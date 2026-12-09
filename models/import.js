@@ -699,7 +699,7 @@ Meteor.methods({
         // boundary above removed - while Problems reports them as sanitized.
         if (EXTERNAL_PARSERS[importSource]) {
           check(board, Match.OneOf(Object, Array));
-          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard);
+          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, importSource === 'openproject' ? data.importFields : undefined);
           creator = new KanboardCreator(data, importSource);
         }
         break;

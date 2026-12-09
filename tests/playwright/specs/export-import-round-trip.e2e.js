@@ -290,11 +290,12 @@ test('OpenProject work package values survive import and export', async ({ reque
   }
 });
 
-test('OpenProject selective import respects description, dates, custom fields, people and subtasks', async ({ loggedInPage: page }) => {
+test('OpenProject selective import respects the selected work package fields', async ({ loggedInPage: page }) => {
   const boardIds = [];
   const doc = { _embedded: { elements: [{
     id: 1, subject: 'Scheduling choice', description: { raw: 'Work package text' }, dueDate: '2028-03-04', derivedStartDate: '2028-02-29',
-    _links: { parent: { href: '/api/v3/work_packages/2', displayId: 'SCHED-2' },
+    _links: { type: { title: 'Feature' }, labels: [{ title: 'Source label' }],
+      parent: { href: '/api/v3/work_packages/2', displayId: 'SCHED-2' },
       budget: { href: '/api/v3/budgets/1', title: 'Operating budget' },
       projectPhaseDefinition: { href: '/api/v3/project_phase_definitions/2', title: 'Delivery phase' },
       assignee: { href: '/api/v3/users/11', title: 'Source assignee' },
@@ -304,7 +305,7 @@ test('OpenProject selective import respects description, dates, custom fields, p
     duration: 'P2D', derivedEstimatedTime: 'PT2H', readonly: false,
   }, { id: 2, subject: 'Parent package' }] } };
   try {
-    for (const field of ['description', 'dates', 'custom-fields', 'people', 'subtasks']) {
+    for (const field of ['description', 'dates', 'custom-fields', 'people', 'subtasks', 'labels']) {
       const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
         { importFields: [field], membersMode: 'me' }, 'openproject'), { doc, field });
       boardIds.push(boardId);
@@ -313,7 +314,8 @@ test('OpenProject selective import respects description, dates, custom fields, p
       const parent = db.findOne('cards', { boardId, title: 'Parent package' });
       expect(card.parentId || null).toBe(field === 'subtasks' ? parent._id : null);
       expect(card.description).toBe(field === 'description' ? 'Work package text' : '');
-      if (field === 'description' || field === 'subtasks') {
+      expect(card.labelIds).toHaveLength(field === 'labels' ? 2 : 0);
+      if (['description', 'subtasks', 'labels'].includes(field)) {
         expect(names).toEqual([]);
         continue;
       }
@@ -335,7 +337,7 @@ test('OpenProject selective import respects description, dates, custom fields, p
         expect(names.sort()).toEqual(['Derived start date', 'OpenProject backlog position', 'OpenProject budget name', 'OpenProject origin identifier', 'OpenProject origin source',
           'OpenProject phase definition name',
           'OpenProject read-only status', 'OpenProject scheduled duration', 'OpenProject source parent identifier',
-          'OpenProject work package identifier', 'Total estimated time (hours)']);
+          'OpenProject work package identifier', 'OpenProject work package type', 'Total estimated time (hours)']);
       }
     }
   } finally {

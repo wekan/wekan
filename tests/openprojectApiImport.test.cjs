@@ -1053,6 +1053,22 @@ test('OpenProject budget names round-trip without carrying the remote budget URL
   }
 });
 
+test('OpenProject imports labels and source type metadata independently', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const source = [{ id: 17, subject: 'Task', _links: {
+    status: { title: 'In progress' }, type: { title: 'Feature' }, labels: [{ title: 'Source label' }],
+  } }];
+  const [labels] = parseOpenProject(source, ['labels']).tasks;
+  assert.equal(labels.column_name, 'In progress');
+  assert.ok(labels.tags.includes('Feature'));
+  assert.ok(labels.tags.some(label => label.endsWith('Source label')));
+  assert.deepEqual(labels.custom_fields, {});
+  const [metadata] = parseOpenProject(source, ['custom-fields']).tasks;
+  assert.deepEqual(metadata.tags, []);
+  assert.equal(metadata.custom_fields['OpenProject work package type'], 'Feature');
+  assert.equal(metadata.custom_fields['OpenProject work package status'], 'In progress');
+});
+
 test('OpenProject workspaces round-trip independently of the board name', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

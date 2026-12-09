@@ -578,7 +578,10 @@ function openProjectScalarSelection(type, value) {
   return { type, localType: localTypes[type], value };
 }
 
-export function parseOpenProject(data) {
+export function parseOpenProject(data, importFields) {
+  const includeLabels = !importFields?.length || importFields.includes('labels');
+  const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase']);
+  const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
   const elements =
     (data._embedded && data._embedded.elements) ||
     data.elements ||
@@ -821,6 +824,7 @@ export function parseOpenProject(data) {
       }
     }
     for (const [remote, { name, valid }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {
+      if (!includeLabelMetadata && labelMetadataFields.has(remote)) continue;
       const value = openProjectTextValue(wp, remote);
       if (valid(value)) {
         custom[name] = value;
@@ -901,7 +905,7 @@ export function parseOpenProject(data) {
       sourceLabels.push(...names);
       if (titles.every(Boolean)) labelCollections[field] = names;
     }
-    const tags = [openProjectTextValue(wp, 'type'), ...sourceLabels].filter(Boolean);
+    const tags = includeLabels ? [openProjectTextValue(wp, 'type'), ...sourceLabels].filter(Boolean) : [];
     const journal = openProjectJournal(wp);
     const closed = typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
