@@ -146,7 +146,7 @@ function apiSyncItemCount(type, raw) {
 const DEPENDENCY_SYNC_SOURCES = ['vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi'];
 
 const LABEL_SYNC_SOURCES = ['vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi'];
-const COMMENT_SYNC_SOURCES = ['planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
+const COMMENT_SYNC_SOURCES = ['vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
 const SUBTASK_SYNC_SOURCES = ['vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi'];
 
 const SOURCE_PLANNING = {
@@ -162,7 +162,7 @@ function listSyncFields(type) {
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'];
-  if (type === 'vikunjaapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'dependencies'];
+  if (type === 'vikunjaapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'dependencies', 'comments'];
   if (type === 'jira') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'estimate',
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraResolution', 'jiraResolutionTimestamp', 'jiraEnvironment', 'jiraIssueType', 'jiraAssignee', 'jiraReporter', 'jiraPeople', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'dueComplete', 'startDate', 'spentTime', ...planning,

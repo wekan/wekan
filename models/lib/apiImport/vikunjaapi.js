@@ -2,6 +2,8 @@ import { MAX_VIKUNJA_TASKS } from '../vikunjaFormat.js';
 
 const MAX_PAGES = 1000;
 const PAGE_SIZE = 100;
+const MAX_COMMENT_TASKS = 5000;
+const MAX_COMMENTS = 20000;
 const viewKinds = new Set(['list', 'table', 'gantt']);
 const idOf = value => {
   const id = typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : value;
@@ -50,10 +52,9 @@ export async function list(credentials, request) {
     .map(project => ({ id: String(project.id), name: project.title || String(project.id) }));
 }
 
-export async function fetch(credentials, id, request) {
+async function fetchProject(get, id) {
   const projectId = idOf(id);
   if (!projectId) throw new Error('Choose a Vikunja project.');
-  const get = reader(credentials, request);
   const project = await get(`/projects/${projectId}`);
   if (idOf(project?.id) !== projectId || project.is_archived === true || typeof project.title !== 'string') {
     throw new Error('Vikunja did not confirm the selected active project.');
@@ -64,11 +65,41 @@ export async function fetch(credentials, id, request) {
   if (!view) throw new Error('The Vikunja project needs an unfiltered List, Table or Gantt view.');
   const tasks = await collection(get, `/projects/${projectId}/views/${view.id}/tasks`, MAX_VIKUNJA_TASKS,
     task => idOf(task?.project_id) === projectId && typeof task.title === 'string' && task.title.trim() ? idOf(task.id) : undefined);
-  return { vikunjaApi: true, project: { id: project.id, title: project.title }, tasks };
+  return { vikunjaApi: true, project: { id: project.id, title: project.title },
+    tasks: tasks.map(({ comments, ...task }) => task) };
+}
+
+async function readTaskComments(get, tasks) {
+  if (tasks.length > MAX_COMMENT_TASKS) throw new Error('Vikunja returned too many tasks to read comments.');
+  let count = 0;
+  const concurrency = 6;
+  for (let offset = 0; offset < tasks.length; offset += concurrency) {
+    await Promise.all(tasks.slice(offset, offset + concurrency).map(async task => {
+      let comments;
+      try {
+        comments = await collection(get, `/tasks/${idOf(task.id)}/comments`, MAX_COMMENTS,
+          comment => typeof comment?.comment === 'string' ? idOf(comment.id) : undefined);
+      } catch (error) {
+        if (error?.status === 403 || error?.status === 404) return;
+        throw error;
+      }
+      count += comments.length;
+      if (count > MAX_COMMENTS) throw new Error('Vikunja returned too many comments.');
+      task.comments = comments;
+    }));
+  }
+}
+
+export async function fetch(credentials, id, request, fields = []) {
+  const get = reader(credentials, request);
+  const data = await fetchProject(get, id);
+  if (!fields.length || fields.includes('comments')) await readTaskComments(get, data.tasks);
+  return data;
 }
 
 export async function fetchForSync(credentials, id, request, fields = []) {
-  const data = await fetch(credentials, id, request);
+  const get = reader(credentials, request);
+  const data = await fetchProject(get, id);
   if (fields.includes('labels') && data.tasks.some(task => task.labels !== null &&
       (!Array.isArray(task.labels) || task.labels.some(label => typeof label?.title !== 'string' || !label.title.trim())))) {
     throw new Error('Vikunja returned incomplete task labels.');
@@ -83,5 +114,6 @@ export async function fetchForSync(credentials, id, request, fields = []) {
     data.tasks = data.tasks.slice().sort((left, right) => Number(left.id) - Number(right.id))
       .map(({ position, kanban_position, ...task }) => task);
   }
+  if (fields.includes('comments')) await readTaskComments(get, data.tasks);
   return data;
 }

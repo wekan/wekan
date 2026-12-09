@@ -414,7 +414,7 @@ function relationKey(from, to, type) {
 }
 
 // The shared task shape of models/kanboardCreator.js for a Vikunja task.
-function parseTask(task, { at, swimlane, column, archived }, unsupported, state) {
+function parseTask(task, { at, swimlane, column, archived, api }, unsupported, state) {
   const title = str(task.title).trim();
   if (!title) {
     unsupported.push({ path: at, reason: 'a Vikunja task without a title is not imported' });
@@ -458,8 +458,9 @@ function parseTask(task, { at, swimlane, column, archived }, unsupported, state)
     text: vikunjaHtmlToText(comment.comment, { checklists: false }).text,
     author: username(comment.author),
     date: vikunjaDate(comment.created),
+    ...(api && /^[1-9]\d{0,14}$/.test(str(comment.id)) ? { externalId: `vikunja:${comment.id}` } : {}),
   })).filter(comment => comment.text);
-  if (comments.length) parsed.comments = comments;
+  if (comments.length || (api && Array.isArray(task.comments))) parsed.comments = comments;
 
   // Relations: subtask/parenttask make the card tree, the rest dependencies.
   const related = isObject(task.related_tasks) ? task.related_tasks : {};
@@ -586,7 +587,7 @@ export function parseVikunjaExport(input) {
       const column = layout.columnOf(task);
       addColumn(column);
       const parsed = parseTask(task, { at: `${at}/tasks/${task.id ?? ''}`, swimlane: swimlaneOf.get(project), column,
-        archived: project.is_archived === true }, unsupported, state);
+        archived: project.is_archived === true, api: archive?.vikunjaApi === true }, unsupported, state);
       if (parsed) tasks.push(parsed);
     });
   });
@@ -609,7 +610,7 @@ export function parseVikunjaApi(data) {
   if (data?.vikunjaApi !== true || !isObject(data.project) || !Array.isArray(data.tasks)) {
     throw new Error('Vikunja API data must contain the selected project and its tasks.');
   }
-  const parsed = parseVikunjaExport([{ ...data.project, tasks: data.tasks }]);
+  const parsed = parseVikunjaExport({ vikunjaApi: true, data: [{ ...data.project, tasks: data.tasks }] });
   const source = new Map(data.tasks.filter(isObject).map(task => [String(task.id), task]));
   for (const task of parsed.tasks) {
     if (!/^[1-9]\d{0,14}$/.test(task.ref || '')) continue;

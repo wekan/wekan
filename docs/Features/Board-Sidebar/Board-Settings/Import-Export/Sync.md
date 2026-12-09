@@ -1352,7 +1352,10 @@ mirror titles, descriptions, start dates, due dates and completion.
 Select **Labels**, **Subtasks** or **Dependencies** to mirror the
 corresponding task data. A confirmed removal clears links or labels
 added by Sync. Missing label or relation data stops the selected run
-before it changes cards.
+before it changes cards. Select **Comments** to mirror edits and deletions
+by Vikunja comment ID. If the token cannot read a task's comments, Sync
+keeps the previous copies. Comments added in WeKan stay on the card.
+Comment reads are limited to 5,000 tasks and 20,000 comments per project.
 
 For **Taiga**, enter the server address and access token, then select a
 project using **List what can be imported**. List Sync brings in its user

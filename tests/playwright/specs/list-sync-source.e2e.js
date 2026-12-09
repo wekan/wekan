@@ -41,7 +41,7 @@ let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
 let deckCard, deckProfile, deckProfileReads;
-let vikunjaTasks;
+let vikunjaTasks, vikunjaComments;
 let redmineIssue, redmineProfile, redmineProfileReads;
 let kanboardTask;
 let kanboardTaskWrites, kanboardMemberProfile;
@@ -161,6 +161,11 @@ test.beforeAll(async () => {
       if (path === '/projects') value = [project];
       if (path === '/projects/7') value = project;
       if (path === '/projects/7/views/13/tasks') value = vikunjaTasks;
+      if (path === '/tasks/21/comments') {
+        if (vikunjaComments === undefined) return res.writeHead(403).end();
+        value = vikunjaComments;
+      }
+      if (path === '/tasks/22/comments') value = [];
       if (!value) return res.writeHead(404).end();
       if (Array.isArray(value)) {
         res.setHeader('X-Pagination-Total-Pages', value.length ? '1' : '0');
@@ -1289,6 +1294,7 @@ test('Vikunja API imports a project and syncs dates and completion with stable I
     { id: 22, project_id: 7, title: 'Review', done: false, labels: null,
       related_tasks: { blocked: [{ id: 21 }], parenttask: [{ id: 21 }] } },
   ];
+  vikunjaComments = [{ id: 31, comment: '<p>Original note</p>', author: { username: 'alex' } }];
   const card = () => db.findOne('cards', { listId, syncExternalId: '21' });
   let importedBoardId;
   try {
@@ -1297,14 +1303,18 @@ test('Vikunja API imports a project and syncs dates and completion with stable I
     importedBoardId = await call(page, 'importBoard', document, { membersMode: 'me' }, 'vikunjaapi');
     expect(db.findOne('cards', { boardId: importedBoardId, title: 'Plan' }))
       .toMatchObject({ description: 'Draft', dueAt: date, dueComplete: true });
+    expect(db.findOne('card_comments', { boardId: importedBoardId }).text).toBe('Original note');
     await openSync(page, listId);
     await page.locator('.js-list-sync-type').selectOption({ label: 'Vikunja' });
     await call(page, 'setListSyncSource', listId, { type: 'vikunjaapi', projectKey: '7', ...sign,
-      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'dependencies'] });
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'dependencies', 'comments'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({
       created: 2, subtasksUpdated: 1, dependenciesUpdated: 1,
     });
     const first = card();
+    const syncedComment = () => db.findOne('card_comments', { cardId: first._id, syncCommentId: 'vikunja:31' });
+    const firstComment = syncedComment();
+    expect(firstComment.text).toBe('alex: Original note');
     expect(first).toMatchObject({ title: 'Plan', description: 'Draft', dueAt: date, dueComplete: true });
     const child = () => db.findOne('cards', { listId, syncExternalId: '22' });
     expect(child().parentId).toBe(first._id);
@@ -1335,8 +1345,21 @@ test('Vikunja API imports a project and syncs dates and completion with stable I
     expect(child().parentId).toBe(first._id);
     expect(await call(page, 'syncCardNow', child()._id)).toMatchObject({ updated: 1, subtasksUpdated: 1 });
     expect(child().parentId).toBe('');
+
+    vikunjaComments[0].comment = '<p>Edited note</p>';
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 1, details: { comments: 1 } });
+    expect(syncedComment()).toMatchObject({ _id: firstComment._id, text: 'alex: Edited note' });
+    vikunjaComments = undefined;
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
+    expect(syncedComment().text).toBe('alex: Edited note');
+    const localCommentId = db.uid('vikunja-local-note');
+    db.insertOne('card_comments', { _id: localCommentId, cardId: first._id, boardId: board.boardId, text: 'Local note' });
+    vikunjaComments = [];
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 1, details: { comments: 1 } });
+    expect(syncedComment()).toBeFalsy();
+    expect(db.findOne('card_comments', { _id: localCommentId }).text).toBe('Local note');
   } finally {
-    vikunjaTasks = undefined;
+    vikunjaTasks = vikunjaComments = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     db.deleteMany('listSyncCredentials', { listId });
   }

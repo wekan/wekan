@@ -39,7 +39,7 @@ test('Vikunja API import and Sync read every page from an unfiltered project vie
     return page([tasks[pageNumber - 1]], 2);
   };
   assert.deepEqual(await list(credentials, request), [{ id: '12', name: 'Project' }]);
-  const raw = await fetch(credentials, '12', request);
+  const raw = await fetch(credentials, '12', request, ['description']);
   const parsed = parseVikunjaApi(raw);
   assert.deepEqual(parsed.tasks.map(task => task.externalId), ['21', '22']);
   assert.equal(parsed.tasks[0].description, 'Draft');
@@ -52,7 +52,7 @@ test('Vikunja API import and Sync read every page from an unfiltered project vie
   for (const [mode, error] of [['wrong-project', /out-of-scope/], ['unconfirmed', /invalid collection/],
     ['repeat', /repeated/], ['filtered', /unfiltered/]]) {
     invalid = mode;
-    await assert.rejects(fetch(credentials, '12', request), error);
+    await assert.rejects(fetch(credentials, '12', request, ['description']), error);
   }
   await assert.rejects(fetch(credentials, '../12', request), /Choose a Vikunja project/);
 });
@@ -85,4 +85,41 @@ test('Vikunja Sync checks selected label and relation snapshots before clearing 
   first.related_tasks = second.related_tasks = {};
   assert.ok(parseVikunjaApi(await read()).tasks.every(task =>
     task.parent_ref === null && task.dependencies.length === 0));
+});
+
+test('Vikunja reads complete comment pages and preserves inaccessible comment snapshots', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/vikunjaapi.js');
+  const { parseVikunjaApi } = await import('../models/lib/vikunjaFormat.js');
+  const credentials = { url: 'https://vikunja.example.test', token: 'test-token' };
+  const views = [{ id: 5, project_id: 12, view_kind: 'table' }];
+  const tasks = [21, 22, 23].map(id => ({
+    id, project_id: 12, title: 'Task ' + id, comments: [{ id: 99, comment: 'Embedded and incomplete' }],
+  }));
+  const requests = [];
+  const page = (data, totalPages) => ({ data, totalPages, resultCount: data.length });
+  let repeated = false;
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/v1/projects/12') return { id: 12, title: 'Project', views };
+    if (url.pathname === '/api/v1/projects/12/views/5/tasks') return page(tasks, 1);
+    const number = Number(url.searchParams.get('page'));
+    requests.push([url.pathname, number]);
+    if (url.pathname === '/api/v1/tasks/22/comments') throw Object.assign(new Error('Forbidden'), { status: 403 });
+    if (url.pathname === '/api/v1/tasks/23/comments') return page([], 0);
+    assert.equal(url.pathname, '/api/v1/tasks/21/comments');
+    return page([{ id: repeated ? 1 : number, comment: '<p>Note ' + number + '</p>',
+      author: { username: 'pat' }, created: '2027-01-03T03:04:05Z' }], 2);
+  };
+  const noComments = await fetchForSync(credentials, '12', request, ['title']);
+  assert.ok(noComments.tasks.every(task => !Object.hasOwn(task, 'comments')));
+  assert.deepEqual(requests, []);
+  const parsed = parseVikunjaApi(await fetch(credentials, '12', request, ['comments']));
+  assert.deepEqual(parsed.tasks[0].comments, [1, 2].map(number => ({
+    externalId: 'vikunja:' + number, author: 'pat', text: 'Note ' + number, date: '2027-01-03T03:04:05.000Z',
+  })));
+  assert.equal(parsed.tasks[1].comments, undefined);
+  assert.deepEqual(parsed.tasks[2].comments, []);
+  assert.ok(requests.some(([path, pageNumber]) => path.endsWith('/21/comments') && pageNumber === 2));
+  repeated = true;
+  await assert.rejects(fetchForSync(credentials, '12', request, ['comments']), /repeated/);
 });
