@@ -382,63 +382,46 @@ free_port() {
 FERRET_PORT="$(free_port "${WEKAN_CONFORMANCE_PORT:-37017}")"
 DB_HOST_PORT_BASE="${WEKAN_CONFORMANCE_DB_PORT:-35432}"
 
-# A run that was interrupted (Ctrl-C, a killed terminal, a machine that went to
-# sleep) leaves its database container behind, still holding the published port -
-# and the next run then reported "container did not start" for every database that
-# needed one, which reads as a broken image and is not. These containers are this
-# script's own, named wekan-conformance-db-<run timestamp>, so removing them is
-# safe: a `docker compose up` stack is named wekan-postgres / wekan-ferretdb and is
-# never touched.
-#
-# But only one whose run has ENDED. Each container and network carries the
-# process id of the run that made it (OWNER_LABEL), and one whose run is still
-# going - a speed test beside a conformance run, two terminals - is left alone:
-# removing it as "left behind" killed the other run's database in the middle of
-# its queries ("connection refused"), and both of its results were lost.
-OWNER_LABEL_KEY="wekan.conformance.pid"
-OWNER_LABEL="$OWNER_LABEL_KEY=$$"
-# The command line comes from /proc on Linux; macOS and the BSDs have no /proc,
-# where every live run looked dead and a second run removed its containers.
-# ps -o command= gives the same line there. Where ps itself may not run (a
-# sandboxed macOS app: "operation not permitted"), pgrep -lf still lists it.
-command_line_of() {
-  if [ -r "/proc/$1/cmdline" ]; then
-    tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null
-  else
-    ps -o command= -p "$1" 2>/dev/null ||
-      pgrep -lf '.' 2>/dev/null | awk -v pid="$1" '$1 == pid { sub(/^[0-9]+ /, ""); print; exit }'
-  fi
-}
-run_still_going() {
-  local pid="$1"
-  [ -n "$pid" ] && [ "$pid" != "$$" ] && kill -0 "$pid" 2>/dev/null &&
-    command_line_of "$pid" | grep -q 'db-conformance\.sh'
-}
+# Use a workspace lock to identify an active run across PID namespaces.
+# Resources from older runs or another workspace have no verifiable lock here.
+RUN_LOCK_DIR="$WEKAN_DIR/.tools/tmp/conformance-locks"
+OWNER_LABEL_KEY="wekan.conformance.run"
+OWNER_LABEL="$OWNER_LABEL_KEY=$RUN_TS"
+run_lock=""
+if command -v flock >/dev/null 2>&1; then
+  mkdir -p "$RUN_LOCK_DIR" || exit 1
+  run_lock="$(mktemp "$RUN_LOCK_DIR/$RUN_TS.XXXXXX")" || exit 1
+  exec {run_lock_fd}>"$run_lock" || exit 1
+  flock -n "$run_lock_fd" || exit 1
+  OWNER_LABEL="$OWNER_LABEL_KEY=${run_lock##*/}"
+fi
+
 left_behind() {
   local kind="$1" id owner
   shift
+  [ -n "$run_lock" ] || return 0
   for id in "$@"; do
     if [ "$kind" = network ]; then
       owner="$(docker_exec network inspect -f "{{index .Labels \"$OWNER_LABEL_KEY\"}}" "$id" 2>/dev/null || true)"
     else
       owner="$(docker_exec container inspect -f "{{index .Config.Labels \"$OWNER_LABEL_KEY\"}}" "$id" 2>/dev/null || true)"
     fi
-    if run_still_going "$owner"; then
-      echo "Keeping $id: its run (process $owner) is still going." >&2
-    else
-      echo "$id"
+    [[ "$owner" =~ ^[0-9_-]+\.[[:alnum:]]{6}$ ]] || continue
+    [ -f "$RUN_LOCK_DIR/$owner" ] || continue
+    if flock -n "$RUN_LOCK_DIR/$owner" true; then
+      printf '%s\n' "$id"
     fi
   done
 }
 # shellcheck disable=SC2046
-stale="$(left_behind container $(docker_exec ps -aq --filter 'name=^wekan-conformance-db-' 2>/dev/null || true))"
+stale="$(left_behind container $(docker_exec ps -aq --filter "label=$OWNER_LABEL_KEY" 2>/dev/null || true))"
 if [ -n "$stale" ]; then
   echo "Removing containers left behind by an earlier run: $(echo "$stale" | tr '\n' ' ')"
   # shellcheck disable=SC2086
   docker_exec rm -fv $stale >/dev/null 2>&1 || true
 fi
 # shellcheck disable=SC2046
-stale_nets="$(left_behind network $(docker_exec network ls -q --filter 'name=^wekan-conformance-db-' 2>/dev/null || true))"
+stale_nets="$(left_behind network $(docker_exec network ls -q --filter "label=$OWNER_LABEL_KEY" 2>/dev/null || true))"
 if [ -n "$stale_nets" ]; then
   # shellcheck disable=SC2086
   docker_exec network rm $stale_nets >/dev/null 2>&1 || true
@@ -446,7 +429,8 @@ fi
 # One container name per run, so a stack somebody started with `docker compose up`
 # - which names its containers wekan-postgres, wekan-ferretdb ... - is never
 # stopped or reused by this.
-CONTAINER="wekan-conformance-db-$RUN_TS"
+CONTAINER="wekan-conformance-db-${run_lock##*/}"
+[ -n "$run_lock" ] || CONTAINER="wekan-conformance-db-$RUN_TS"
 
 # A container's own /tmp is a few hundred megabytes of its writable layer, and
 # a database writes its temporary files there (MySQL's and MariaDB's on-disk
@@ -462,7 +446,10 @@ container_tmp() {
 CONTAINER_TMP="$(container_tmp db)" || exit 1
 follow_container() {
   [[ "$SUITE" == quick-* ]] || return 0
-  docker_exec logs -f "$1" > >(tee -a "$LOGDIR/servers/$name-$2.log") 2>&1 &
+  (
+    [ -z "$run_lock" ] || exec {run_lock_fd}>&-
+    docker_exec logs -f "$1" > >(tee -a "$LOGDIR/servers/$name-$2.log") 2>&1
+  ) &
 }
 
 save_container_logs() {
@@ -484,6 +471,7 @@ cleanup() {
   remove_sqlite_data
   [ -z "${hana_password_file:-}" ] || rm -f -- "$hana_password_file"
   rmdir "$CONTAINER_TMP" "$FERRET2_TMP" 2>/dev/null
+  [ -z "$run_lock" ] || rm -f -- "$run_lock"
 }
 
 # FerretDB 2 runs as a container of its own beside its database, on a network
@@ -1068,11 +1056,14 @@ for entry in "${BACKENDS[@]}"; do
   ferret_args=(--handler="$handler" "--$handler-url=$url"
     --listen-addr="127.0.0.1:$FERRET_PORT" --repl-set-name=rs0
     --telemetry=disable --state-dir=- --debug-addr=- --log-level=error)
-  if [[ "$SUITE" == quick-* ]]; then
-    "$FERRET_BIN" "${ferret_args[@]}" > >(tee -a "$server_log") 2>&1 &
-  else
-    "$FERRET_BIN" "${ferret_args[@]}" >>"$log" 2>&1 &
-  fi
+  (
+    [ -z "$run_lock" ] || exec {run_lock_fd}>&-
+    if [[ "$SUITE" == quick-* ]]; then
+      exec "$FERRET_BIN" "${ferret_args[@]}" > >(tee -a "$server_log") 2>&1
+    else
+      exec "$FERRET_BIN" "${ferret_args[@]}" >>"$log" 2>&1
+    fi
+  ) &
   FERRET_PID=$!
 
   echo -n "waiting for FerretDB "
