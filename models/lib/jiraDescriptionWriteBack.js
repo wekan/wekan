@@ -4,7 +4,7 @@ const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfUrlCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
-  jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
+  jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
@@ -421,8 +421,21 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       const children = token.children || [];
       const alt = children.map(child => child.content).join('');
       if (!/^(?:https?:\/\/[^\s!|{}<>\\]+|[\w.-]+\.(?:png|jpe?g|gif|bmp|webp|svg))$/i.test(src || '') ||
-          children.some(child => child.type !== 'text') || !/^[\p{L}\p{N} ._()'-]+$/u.test(alt) || token.attrGet('title') !== null) unsupported();
-      content.push({ type: 'wikiImage', src, alt });
+          children.some(child => child.type !== 'text') || !/^[\p{L}\p{N} ._()'-]+$/u.test(alt)) unsupported();
+      const title = token.attrGet('title');
+      let options;
+      if (title !== null) {
+        if (!title.startsWith(JIRA_WIKI_IMAGE_OPTIONS_PREFIX) || title.length > 1600) unsupported();
+        const encoded = title.slice(JIRA_WIKI_IMAGE_OPTIONS_PREFIX.length);
+        try {
+          options = decodeURIComponent(encoded);
+        } catch {
+          unsupported();
+        }
+        const parsed = jiraWikiImageOptions(options, src);
+        if (!parsed || encodeURIComponent(options) !== encoded || alt !== (parsed.alt ?? src.split('/').pop())) unsupported();
+      }
+      content.push({ type: 'wikiImage', src, alt, options });
     } else if (token.type === 'text' || token.type === 'code_inline') {
       if (!token.content) continue;
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
@@ -1029,7 +1042,7 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiAnchor') return `{anchor:${node.name}}`;
     if (node.type === 'wikiImage') {
       if (table) unsupported();
-      const attributes = node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
+      const attributes = node.options ? `|${node.options}` : node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
       return `!${node.src}${attributes}!`;
     }
     if (node.type === 'hardBreak') return '\n';
@@ -1222,8 +1235,11 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && wikiParagraphQuoteMarker.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-color-block:\S+ -->$/.test(token.content.trim())) return [token.content.trim()];
-      if (token.type === 'inline') return token.children.filter(child =>
-        child.type === 'html_inline' && wikiAnchorTag.test(child.content)).map(child => child.content);
+      if (token.type === 'inline') return token.children.flatMap(child => {
+        if (child.type === 'html_inline' && wikiAnchorTag.test(child.content)) return [child.content];
+        const title = child.type === 'image' && child.attrGet('title');
+        return title && title.startsWith(JIRA_WIKI_IMAGE_OPTIONS_PREFIX) ? [title] : [];
+      });
       return [];
     });
     if (JSON.stringify(macroInfos(previousMarkdown)) !== JSON.stringify(macroInfos(markdown))) unsupported();

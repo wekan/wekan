@@ -44,7 +44,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('See [the docs|https://example.com/a] now'), 'See [the docs](https://example.com/a) now');
   assert.equal(md('Go to [https://example.com]'), 'Go to <https://example.com>');
   assert.equal(md('Ask [~jsmith] please'), 'Ask @jsmith please');
-  assert.equal(md('!screenshot.png|thumbnail!'), '![screenshot.png](screenshot.png)');
+  assert.equal(md('!screenshot.png|thumbnail!'), '![screenshot.png](screenshot.png "jira-image-options:thumbnail")');
   assert.equal(md('{color:red}Warning{color} text'), '<span style="color:red">Warning</span> text');
   assert.equal(md('bq. A quote'), '> A quote');
   assert.equal(md('{quote}\nline one\nline two\n{quote}'), '> line one\n> line two');
@@ -1111,6 +1111,26 @@ require('node:test').test('Jira Cloud description edits preserve media inside bl
   const sanitized = sanitizeInput(markdown, { allowJiraTextColor: true, allowJiraCloudNodes: true });
   assert.deepEqual(jiraCloudDescription(sanitized, doc), doc);
   assert.doesNotThrow(() => jiraCloudDescription(sanitized, null, { mediaReferencesAsText: true }));
+});
+
+require('node:test').test('Jira Data Center preserves supported image attributes through description edits', async () => {
+  const { jiraWikiToMarkdown, linkImportedImages } = await import('../models/lib/jiraWikiMarkup.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const wiki = 'Review !diagram.png|thumbnail, align=right, vspace=4, width=320, height=240, alt=Build diagram! today.';
+  const markdown = sanitizeInput(jiraWikiToMarkdown(wiki), { allowJiraTextColor: true });
+  const edited = markdown.replace('Review', 'Inspect');
+  const updated = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
+  assert.equal(updated, wiki.replace('Review', 'Inspect'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(updated));
+  assert.match(linkImportedImages(markdown, { 'diagram.png': '/files/diagram' }), /\(\/files\/diagram "jira-image-options:/);
+  assert.throws(() => jiraDataCenterDescription(edited.replace(/ "jira-image-options:[^"]+"/, ''), wiki, jiraWikiToMarkdown), /formatting/);
+  for (const options of ['width=0', 'height=20,height=40', 'align=unknown', 'onload=x', 'thumbnail=true']) {
+    const invalid = `![diagram.png](diagram.png "jira-image-options:${encodeURIComponent(options)}")`;
+    assert.throws(() => jiraDataCenterDescription(invalid, null, jiraWikiToMarkdown), /formatting/);
+  }
+  assert.throws(() => jiraDataCenterDescription('![diagram.png](https://example.test/diagram.png "jira-image-options:thumbnail")',
+    null, jiraWikiToMarkdown), /formatting/);
 });
 
 require('node:test').test('Jira URL destinations retain literal entity-like query text', async () => {

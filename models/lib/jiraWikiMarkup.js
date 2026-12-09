@@ -55,6 +55,34 @@ function inlineWikiColors(text, keep) {
   return text.replace(wikiColorMarker, (_marker, _color, offset) => tags.get(offset) || '');
 }
 
+export const JIRA_WIKI_IMAGE_OPTIONS_PREFIX = 'jira-image-options:';
+const jiraWikiImageOptionPatterns = {
+  alt: /^[\p{L}\p{N} ._()'-]+$/u,
+  width: /^[1-9]\d{0,3}$/,
+  height: /^[1-9]\d{0,3}$/,
+  align: /^(?:left|right|center|top|middle|bottom)$/,
+  hspace: /^\d{1,4}$/,
+  vspace: /^\d{1,4}$/,
+};
+
+export function jiraWikiImageOptions(options, src) {
+  if (typeof options !== 'string' || !options.length || options.length > 512 || /[\r\n]/.test(options)) return undefined;
+  const seen = new Set();
+  let alt;
+  for (const part of options.split(',')) {
+    const attribute = part.trim();
+    const [key, value, extra] = attribute.split('=');
+    if (seen.has(key) || extra !== undefined) return undefined;
+    if (key === 'thumbnail') {
+      if (value !== undefined || !/^[\w.-]+\.(?:png|jpe?g|gif|bmp|webp|svg)$/i.test(src)) return undefined;
+    } else if (!Object.hasOwn(jiraWikiImageOptionPatterns, key) ||
+        value === undefined || !jiraWikiImageOptionPatterns[key].test(value)) return undefined;
+    if (key === 'alt') alt = value;
+    seen.add(key);
+  }
+  return { alt };
+}
+
 const issueAnchor = /^([A-Z][A-Z0-9_]*-\d+)#([\p{L}\p{M}\p{N}_.-]+)$/u;
 
 export function jiraWikiBaseUrl(issue) {
@@ -206,11 +234,14 @@ function inline(line, keep, baseUrl) {
   out = out.replace(/!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!/g, (all, src, options) => {
     const name = src.trim();
     if (!/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(name) && !/^https?:\/\//i.test(name)) return all;
-    const alt = /^alt=([\p{L}\p{N} ._()'-]+)$/u.exec(options || '')?.[1];
+    const attributes = jiraWikiImageOptions(options, name);
+    const alt = attributes?.alt;
     const label = escapeAdfSpanText(alt ?? name.split('/').pop());
     const escapedName = escapeMarkdownUrlEntities(name);
     const destination = /[()]/.test(name) ? `<${escapedName}>` : escapedName;
-    return keep(`![${label}](${destination})`);
+    const title = attributes && (options !== `alt=${alt}` || alt === name.split('/').pop())
+      ? ` "${JIRA_WIKI_IMAGE_OPTIONS_PREFIX}${encodeURIComponent(options)}"` : '';
+    return keep(`![${label}](${destination}${title})`);
   });
   out = inlineWikiColors(out, keep);
   out = out.replace(anchorMacro, (_all, name) => keep(`<span data-jira-anchor="${encodeURIComponent(name)}"></span>`));
@@ -1081,8 +1112,8 @@ export function jiraTextIsMarkdown(data) {
 // `files` is { name: url }; an image of no imported file is left as it is.
 export function linkImportedImages(markdown, files) {
   if (typeof markdown !== 'string' || !markdown || !files) return markdown;
-  return markdown.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g, (all, alt, src) => {
+  return markdown.replace(/!\[([^\]\n]*)\]\(([^)\s]+)( "jira-image-options:[^"\n]*")?\)/g, (all, alt, src, title = '') => {
     const url = Object.prototype.hasOwnProperty.call(files, src) ? files[src] : null;
-    return typeof url === 'string' && url ? `![${alt}](${url})` : all;
+    return typeof url === 'string' && url ? `![${alt}](${url}${title})` : all;
   });
 }

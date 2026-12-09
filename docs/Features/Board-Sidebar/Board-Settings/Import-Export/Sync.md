@@ -551,7 +551,11 @@ line breaks write back as Jira wiki forced line breaks. On Data Center,
 quotes can also contain headings, horizontal rules and basic tables. The Data
 Center wiki renderer also accepts inline Markdown images with HTTP(S) URLs
 or an existing Jira attachment filename, and preserves plain alternative
-text. Compact Data Center panels with one paragraph keep their options and
+text. Imported images keep their thumbnail, alignment, pixel size and
+spacing options when surrounding text is edited and written back.
+[Atlassian image notation](https://genomate.atlassian.net/secure/WikiRendererHelpAction.jspa?section=images)
+
+Compact Data Center panels with one paragraph keep their options and
 spacing when the text is edited. Panels inside quotes and quotes inside
 panels keep their formatting during write-back. Prose immediately before or
 after a panel, color block, or literal code block keeps its original line
