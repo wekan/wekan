@@ -522,7 +522,11 @@ test.beforeAll(async () => {
       });
       return;
     }
-    if (url.pathname === '/api/v3/work_packages/1/revisions' && openProjectRevisionRows) {
+    if (url.pathname === '/api/v3/work_packages/1/revisions' && openProjectRevisionRows !== undefined) {
+      if (openProjectRevisionRows === null) {
+        res.writeHead(403).end();
+        return;
+      }
       res.end(JSON.stringify({ total: openProjectRevisionRows.length, count: openProjectRevisionRows.length,
         _embedded: { elements: openProjectRevisionRows } }));
       return;
@@ -3942,7 +3946,8 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children),
       allocatedPrincipals: JSON.stringify(allocatedPrincipals), self: self.href, schema: schema.href, markdown: markdown.href, customActions: JSON.stringify(customActions), parentDisplayId: parent.displayId });
 
-    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], customActions: [], schema: { href: null } };
+    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], customActions: [], schema: { href: null }, revisions };
+    openProjectRevisionRows = null;
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: ancestorField, value: JSON.stringify(ancestors) },
