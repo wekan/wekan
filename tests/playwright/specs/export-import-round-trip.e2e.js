@@ -185,9 +185,13 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
 });
 
-test('OpenProject cleared effort survives board JSON round trip', async ({ request, user }) => {
+test('OpenProject cleared numeric fields survive board JSON round trip', async ({ request, user }) => {
   const title = 'Cleared effort';
   const effort = { estimatedTime: null, remainingTime: null, percentageDone: null };
+  const numericSchema = {
+    customField1: { name: 'Count', type: 'Integer' },
+    customField2: { name: 'Rate', type: 'Float' },
+  };
   const boardIds = [];
   const importBoard = async board => {
     const response = await request.post('/api/boards/import/openproject', {
@@ -200,20 +204,34 @@ test('OpenProject cleared effort survives board JSON round trip', async ({ reque
   };
   const checkCard = boardId => {
     const card = db.findOne('cards', { boardId, title });
-    for (const name of ['Estimated time (hours)', 'Remaining time (hours)', 'Progress (%)']) {
+    const definitions = [
+      { name: 'Estimated time (hours)' }, { name: 'Remaining time (hours)' },
+      { name: 'Progress (%)' }, ...Object.values(numericSchema),
+    ];
+    for (const { name, type } of definitions) {
       const field = db.findOne('customFields', { boardIds: boardId, name });
       expect(field).toMatchObject({ type: 'number' });
+      if (type) expect(field.settings.openProjectScalarType).toBe(type);
       expect(card.customFields).toContainEqual({ _id: field._id, value: null });
     }
   };
 
   try {
-    const boardId = await importBoard({ _embedded: { elements: [{ id: 1, subject: title, ...effort }] } });
+    const boardId = await importBoard({ _embedded: {
+      schemas: [numericSchema],
+      elements: [{ id: 1, subject: title, ...effort, customField1: null, customField2: null }],
+    } });
     checkCard(boardId);
     const response = await request.get(`/api/boards/${boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported._embedded.elements).toMatchObject([effort]);
+    const [schema] = exported._embedded.schemas;
+    for (const definition of Object.values(numericSchema)) {
+      const field = Object.keys(schema).find(key => schema[key].name === definition.name);
+      expect(schema[field]).toMatchObject(definition);
+      expect(exported._embedded.elements[0][field]).toBeNull();
+    }
     checkCard(await importBoard(exported));
   } finally {
     db.cleanup({ boardIds });
