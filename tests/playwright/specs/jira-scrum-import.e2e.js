@@ -106,6 +106,35 @@ test('invalid Jira issue types and conflicting categories fail before board crea
   }
 });
 
+test('Jira selective import creates custom fields only when requested', async ({ loggedInPage: page }) => {
+  const input = {
+    board: { name: 'Jira selective fields' },
+    names: { customfield_10001: 'Jira review outcome' },
+    issues: [{ key: 'SEL-1', fields: { summary: 'Selective task', description: 'Issue text',
+      environment: 'Staging', customfield_10001: 'Accepted', timetracking: { originalEstimateSeconds: 3600 } } }],
+  };
+  const boardIds = [];
+  try {
+    for (const field of ['description', 'custom-fields']) {
+      const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
+        { importFields: [field], membersMode: 'me' }, 'jira'), { doc: input, field });
+      boardIds.push(boardId);
+      const definitions = db.find('customFields', { boardIds: boardId });
+      if (field === 'description') {
+        expect(definitions).toEqual([]);
+      } else {
+        expect(definitions).toEqual(expect.arrayContaining([
+          expect.objectContaining({ name: 'Jira review outcome' }),
+          expect.objectContaining({ settings: expect.objectContaining({ jiraTimeField: 'original' }) }),
+        ]));
+      }
+    }
+  } finally {
+    for (const boardId of boardIds) db.deleteMany('customFields', { boardIds: boardId });
+    db.cleanup({ boardIds });
+  }
+});
+
 test('Jira project category survives empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
   const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' } }, issues: [] };

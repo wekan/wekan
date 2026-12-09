@@ -72,6 +72,7 @@ export class JiraCreator {
     this.includePeopleReferences = this.includeVoters;
     this.includeBoardDescription = !data?.importFields?.length || data.importFields.includes('description');
     this.includeBoardLabels = !data?.importFields?.length || data.importFields.includes('labels');
+    this.includeCustomFields = !data?.importFields?.length || data.importFields.includes('custom-fields');
     this.includeProjectPlanning = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
     this.members = membersMappingFor(data, () => Meteor.userId());
@@ -231,6 +232,7 @@ export class JiraCreator {
   }
 
   async createTimeFields(data, boardId) {
+    if (!this.includeCustomFields) return;
     if (this.estimateMapping) {
       const { estimateFieldId, estimateUnit } = this.estimateMapping;
       this.estimateFieldId = await CustomFields.direct.insertAsync({
@@ -256,7 +258,7 @@ export class JiraCreator {
     const board = await ReactiveCache.getBoard(boardId);
     const issues = this._issues(data);
     const extras = issues.map(issue => this._extras(data, issue));
-    const fieldPlan = planImportedCustomFields(extras).fields;
+    const fieldPlan = this.includeCustomFields ? planImportedCustomFields(extras).fields : [];
     const fieldIds = {};
     for (const field of fieldPlan) {
       fieldIds[field.name] = await writeImportedEntity(CustomFields, {
@@ -482,7 +484,7 @@ export class JiraCreator {
   async create(board, currentBoardId) {
     if (Meteor.isServer && (await getImportExportSecuritySettings()).anonymizeImportUsers) this.includePeopleReferences = false;
     // Validate before archiving a Sandstorm board or creating any documents.
-    try { this.estimateMapping = validateJiraEstimateMapping(board); }
+    try { this.estimateMapping = this.includeCustomFields && this.includeProjectPlanning ? validateJiraEstimateMapping(board) : null; }
     catch (error) { throw new Meteor.Error('invalid-jira-estimate', error.message); }
     try { jiraScrumListCategories(this._issues(board)); }
     catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
