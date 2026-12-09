@@ -703,7 +703,7 @@ This release adds the following OpenProject integration improvements:
   create form confirms the empty value.
   [Preserve those clears and their field types in JSON round trips](https://github.com/wekan/wekan/commit/64234d5efdbf010035e694315b09893d374a73f6).
   [Verify both types and their empty values through the running board API](https://github.com/wekan/wekan/commit/7857fa5744b1f8b188bd5a989f567b827388df99).
-  All ten OpenProject round-trip tests passed in Chromium.
+  All ten OpenProject round-trip tests also passed in the Firefox container.
   [Retain explicit numeric clears in List Sync](https://github.com/wekan/wekan/commit/eaebe70bfc0df19dae2075e9bd280f06785d5ff6).
   If a later fetch omits the field, its stored empty value is preserved.
   [Honor the recorded Integer or Float type in List Sync](https://github.com/wekan/wekan/commit/2b9ca5f4acb29e55b2fc21db964b3ce36d691e04).
