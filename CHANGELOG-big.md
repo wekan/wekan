@@ -114,6 +114,10 @@ notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Verify rich Jira wiki write-back through List Sync](https://github.com/wekan/wekan/commit/fb4503fc0cae70ab89fa67c15cdd47f94f4f37e0).
+  The browser fixture checks the exact wiki sent back for formatted
+  attachment references, image options, and dash lists. Thanks to xet7.
+
 - [Tighten Jira import and export test assertions](https://github.com/wekan/wekan/commit/e725b5d33e1082ebd63101165b1344504fba567c).
   Check the full Jira API URLs and replace all matching markers in the
   malformed import fixtures. Thanks to xet7.
