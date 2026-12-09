@@ -49,7 +49,7 @@ let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
 test('the compose files are found', () => {
-  assert.ok(composeFiles.length >= 5,
+  assert.ok(composeFiles.length >= 1,
     `expected the docker-compose*.yml set, found ${composeFiles.length}`);
   assert.ok(composeFiles.includes('docker-compose.yml'), 'the default compose file must be there');
 });
@@ -62,7 +62,7 @@ function declaresReplSet(text) {
 }
 
 // Only URLs that point at THIS compose file's own ferretdb service matter. A
-// MongoDB service (docker-compose-mongodb-v7.yml, the multitenancy example) has
+// MongoDB service (the mongodb and multitenancy Compose profiles) has
 // a real replica set with a real, resolvable member list, and must keep using it.
 function ferretdbUrls(text) {
   const urls = [];
@@ -91,7 +91,7 @@ for (const file of composeFiles) {
 
   test(`${file}: every ferretdb URL carries directConnection=true`, () => {
     const missing = urls
-      .filter(u => !/[?&]directConnection=true(&|$)/.test(u.url))
+      .filter(u => !/[?&]directConnection=true(&|}|$)/.test(u.url))
       .map(u => `${u.name}=${u.url}${u.commented ? '  (commented example)' : ''}`);
     assert.deepStrictEqual(missing, [],
       `${file} runs FerretDB with --repl-set-name, so a driver without ` +
@@ -100,38 +100,14 @@ for (const file of composeFiles) {
   });
 }
 
-test('a compose file that does NOT run a replica-set FerretDB is left alone', () => {
-  // FerretDB v2 is not started with --repl-set-name, so its handshake advertises
-  // no replica set, no discovery happens, and directConnection is not needed.
-  // Pinned so that adding --repl-set-name there is a decision, not an accident.
-  const v2 = path.join(repoRoot, 'docker-compose-ferretdb-v2-postgresql.yml');
-  if (!fs.existsSync(v2)) return;
-  const text = fs.readFileSync(v2, 'utf8');
-  if (declaresReplSet(text)) {
-    const urls = ferretdbUrls(text).filter(u => !/directConnection=true/.test(u.url));
-    assert.deepStrictEqual(urls.map(u => u.url), [],
-      'FerretDB v2 gained --repl-set-name, so its URLs need directConnection=true too');
+test('the unified Compose MongoDB profiles retain the replica set', () => {
+  const text = fs.readFileSync(path.join(repoRoot, 'docker-compose.yml'), 'utf8');
+  for (const match of text.matchAll(/mongodb:\/\/wekandb:27017\/[^\s]+/g)) {
+    assert.match(match[0], /replicaSet=rs0/);
+    assert.doesNotMatch(match[0], /directConnection/);
   }
-});
-
-// The MongoDB compose files must NOT be "fixed" the same way: those are real
-// replica sets whose members are configured with resolvable names, and
-// directConnection would pin Meteor to one node of them.
-test('the MongoDB compose files keep replicaSet= and gain no directConnection', () => {
-  for (const file of ['docker-compose-mongodb-v7.yml', 'docker-compose-multitenancy.yml']) {
-    const p = path.join(repoRoot, file);
-    if (!fs.existsSync(p)) continue;
-    const text = fs.readFileSync(p, 'utf8');
-    for (const line of text.split('\n')) {
-      const m = line.match(/^\s*-\s*(MONGO_URL|MONGO_OPLOG_URL)=(\S+)/);
-      if (!m) continue;
-      if (/(wekan-)?ferretdb:/.test(m[2])) continue;
-      assert.ok(!/directConnection=true/.test(m[2]),
-        `${file}: ${m[1]} points at a real MongoDB replica set, whose members ARE ` +
-        `reachable by the names it advertises; directConnection would pin Meteor to ` +
-        `a single node of it. Line: ${line.trim()}`);
-    }
-  }
+  const v2 = text.match(/^  ferretdb2:\n([\s\S]*?)(?=^  \w)/m)[1];
+  assert.ok(!declaresReplSet(v2));
 });
 
 console.log(`\n${passed} passed`);

@@ -229,7 +229,7 @@ const RULES = [
       'limit and the backend should be PostgreSQL: on a snap, ' +
       '"snap set wekan wekan-ferretdb-handler=postgresql ' +
       'wekan-ferretdb-url=postgres://user:pass@HOST:5432/ferretdb"; in Docker, the ' +
-      'docker-compose-ferretdb-v1-postgresql.yml compose file.',
+      'postgresql profile in docker-compose.yml.',
     act: 'retry',
   },
   {

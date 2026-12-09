@@ -32,7 +32,7 @@
 # PostgreSQL.
 #
 # MongoDB 6, 7, 8 and 9 run too - the real servers, from the official
-# mongo:6.0, mongo:7 (the image docker-compose-mongodb-v7.yml runs WeKan with),
+# mongo:6.0, mongo:7 (the image docker-compose.yml runs WeKan with),
 # mongo:8.0 and mongo:9.0 images, queried DIRECTLY with no FerretDB in between.
 # All FerretDB backends can agree with each other and still all be wrong, and
 # only a MongoDB beside them shows it: the first run with MongoDB found that
@@ -95,17 +95,17 @@ FERRET_REPO_HTTPS="https://github.com/wekan/FerretDB"
 BACKENDS=(
   "sqlite|docker-compose.yml||0|sqlite"
   "mongodb6|image:mongo:6.0|mongodb|27017|mongodb"
-  "mongodb7|docker-compose-mongodb-v7.yml|wekandb|27017|mongodb"
+  "mongodb7|docker-compose.yml|wekandb|27017|mongodb"
   "mongodb8|image:mongo:8.0|mongodb|27017|mongodb"
   "mongodb9|image:mongo:9.0|mongodb|27017|mongodb"
-  "postgresql|docker-compose-ferretdb-v1-postgresql.yml|postgres|5432|postgresql"
+  "postgresql|docker-compose.yml|postgres|5432|postgresql"
   "pgrust|image:malisper/pgrust:v0.4-beta|pgrust|5432|postgresql"
-  "mysql|docker-compose-ferretdb-v1-mysql.yml|mysql|3306|mysql"
-  "mariadb|docker-compose-ferretdb-v1-mariadb.yml|mariadb|3306|mysql"
+  "mysql|docker-compose.yml|mysql|3306|mysql"
+  "mariadb|docker-compose.yml|mariadb|3306|mysql"
   "tidb|image:pingcap/tidb:latest|tidb|4000|mysql"
   "dolt|image:dolthub/dolt-sql-server:latest|dolt|3306|mysql"
-  "sap-hana|docker-compose-ferretdb-v1-sap-hana.yml|hana|39017|hana"
-  "ferretdb2|docker-compose-ferretdb-v2-postgresql.yml|postgres-documentdb|5432|ferretdb2"
+  "sap-hana|docker-compose.yml|hana|39017|hana"
+  "ferretdb2|docker-compose.yml|postgres-documentdb|5432|ferretdb2"
 )
 
 if [[ "$SUITE" == quick-* ]]; then
@@ -125,6 +125,9 @@ if [[ "$SUITE" == quick-* ]]; then
     "percona|image:percona/percona-server:8.4|mysql|3306|mysql"
     "yugabytedb2025|image:yugabytedb/yugabyte:2025.2.6.0-b111|yugabytedb|5433|postgresql"
     "yugabytedb|image:yugabytedb/yugabyte:2026.1.3.2-b1|yugabytedb|5433|postgresql"
+    "firebird3|image:firebirdsql/firebird:3|firebird|3050|firebird"
+    "firebird4|image:firebirdsql/firebird:4|firebird|3050|firebird"
+    "firebird|docker-compose.yml|firebird|3050|firebird"
     "oracle21|image:container-registry.oracle.com/database/express:21.3.0-xe|oracle|1521|oracle"
     "oracle|image:container-registry.oracle.com/database/free:latest|oracle|1521|oracle"
     "sqlserver2017|image:mcr.microsoft.com/mssql/server:2017-latest|sqlserver|1433|sqlserver"
@@ -172,7 +175,9 @@ image_of() {
   awk -v svc="  $service:" '
     $0 == svc { inside = 1; next }
     inside && /^  [a-z]/ { inside = 0 }
-    inside && $1 == "image:" { print $2; exit }
+    inside && $1 == "image:" {
+      img = $2; sub(/^\$\{[^:]+:-/, "", img); sub(/}$/, "", img); print img; exit
+    }
   ' "$file"
 }
 
@@ -291,7 +296,7 @@ echo "FerretDB at $(git -C "$FERRET_DIR" rev-parse --short HEAD 2>/dev/null || e
 echo
 echo "---- Building FerretDB v1 from source ----"
 build_action=build
-if [[ "$SUITE" == quick-* && ",${WEKAN_DB_BACKENDS:-oracle}," =~ ,(oracle[0-9]*|sqlserver[0-9]*), ]]; then
+if [[ "$SUITE" == quick-* && ",${WEKAN_DB_BACKENDS:-oracle}," =~ ,(oracle[0-9]*|sqlserver[0-9]*|firebird[0-9]*), ]]; then
   build_action=build-enterprise-sql
   FERRET_BIN="$FERRET_DIR/bin/ferretdb-enterprise-sql"
 fi
@@ -549,6 +554,8 @@ engine_name() {
     sqlite)     v="$(grep -m1 -oE 'modernc.org/sqlite v[0-9.]+' "$FERRET_DIR/go.mod" 2>/dev/null)"
                 v="SQLite (${v:-modernc.org/sqlite})" ;;
     sap-hana)   v="SAP HANA" ;;
+    firebird*) v="$(docker_exec exec "$CONTAINER" isql -z 2>/dev/null </dev/null | sed -n 's/^ISQL Version: //p' | head -1)"
+               v="Firebird ${v:-$image}" ;;
     oracle*)    v="$(docker_exec exec "$CONTAINER" sqlplus -V 2>/dev/null |
                   sed -n 's/^Version //p' | head -1)"
                 v="Oracle Database ${v:-?}" ;;
@@ -680,7 +687,7 @@ for entry in "${BACKENDS[@]}"; do
       image="${image%:*}:$WEKAN_DB_IMAGE_TAG"
     fi
     if [ "$name" = "ferretdb2" ]; then
-      FERRET2_IMAGE="$(image_of "$file" ferretdb)"
+      FERRET2_IMAGE="$(image_of "$file" ferretdb2)"
       printf 'Checking %-12s %-45s\n' "$name" "$FERRET2_IMAGE"
       prepare_image "$FERRET2_IMAGE"
       case $? in
@@ -813,6 +820,10 @@ for entry in "${BACKENDS[@]}"; do
         || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
       url="mongodb://ferretdb:ferretdb_secret@127.0.0.1:$FERRET_PORT/"
       ;;
+    firebird*)
+      start_db_container -e "FIREBIRD_ROOT_PASSWORD=$enterprise_password" -e FIREBIRD_DATABASE=ferretdb.fdb         "$image" || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
+      url="firebird://SYSDBA:$enterprise_password@127.0.0.1:$hostport/var/lib/firebird/data/ferretdb.fdb"
+      ;;
     oracle*)
       oracle_service=FREEPDB1
       if [ "$name" = oracle21 ]; then oracle_service=XEPDB1; fi
@@ -860,6 +871,8 @@ for entry in "${BACKENDS[@]}"; do
                       -D ferretdb -e 'SELECT 1' >/dev/null 2>&1 && up=1 ;;
         tidb)       docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root \
                       -e 'CREATE DATABASE IF NOT EXISTS ferretdb' >/dev/null 2>&1 && up=1 ;;
+        firebird*)  printf 'SELECT 1 FROM RDB$DATABASE;\n' |
+                      docker_exec exec -i "$CONTAINER" isql -b -q -user SYSDBA -password "$enterprise_password" localhost:/var/lib/firebird/data/ferretdb.fdb                         >/dev/null 2>&1 && up=1 ;;
         oracle*)    docker_exec inspect --format '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null |
                       grep -qx healthy && up=1 ;;
         sqlserver*) sqlserver_query 'SELECT 1' >/dev/null 2>&1 && up=1 ;;

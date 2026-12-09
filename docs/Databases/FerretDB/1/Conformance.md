@@ -26,7 +26,7 @@ is the question that decides whether a backend can be trusted with a board.
    MySQL and MariaDB through FerretDB, and MongoDB 6, 7, 8 and 9; on ppc64le and
    s390x, SQLite, PostgreSQL and MariaDB; on riscv64, SQLite and PostgreSQL.
    MongoDB 7 is the `mongo:7` image of
-   [docker-compose-mongodb-v7.yml](../../../../docker-compose-mongodb-v7.yml);
+   [docker-compose.yml mongodb profile](../../../../docker-compose.yml);
    6, 8 and 9 are `mongo:6.0`, `mongo:8.0` and `mongo:9.0`. On a Linux kernel
    MongoDB refuses (6.19 to 7.0.13) its backend is a skip with the reason.
 3. **Runs the query catalogue against each, one at a time.** Sequential on

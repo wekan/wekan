@@ -49,12 +49,6 @@ const ENABLED_VARS = VARS.filter(v => v.endsWith('_ENABLED'));
 
 const COMPOSE_FILES = [
   'docker-compose.yml',
-  'docker-compose-ferretdb-v1-postgresql.yml',
-  'docker-compose-ferretdb-v1-mysql.yml',
-  'docker-compose-ferretdb-v1-mariadb.yml',
-  'docker-compose-ferretdb-v1-sap-hana.yml',
-  'docker-compose-mongodb-v7.yml',
-  'docker-compose-ferretdb-v2-postgresql.yml',
 ];
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

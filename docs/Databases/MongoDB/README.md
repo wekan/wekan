@@ -1,7 +1,7 @@
 # MongoDB
 
 WeKan's classic database. WeKan runs on MongoDB 3.0 … 8.0, and picks the Node
-driver for the server it finds; [docker-compose-mongodb-v7.yml](https://github.com/wekan/wekan/blob/main/docker-compose-mongodb-v7.yml)
+driver for the server it finds; [docker-compose.yml mongodb profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml)
 is the compose file for it. The default database of WeKan is
 [FerretDB v1](../FerretDB/1) instead, which needs no database server.
 

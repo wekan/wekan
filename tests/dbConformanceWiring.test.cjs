@@ -466,8 +466,8 @@ test('MongoDB 6, 7, 8 and 9 are compared too, queried directly, and a refused ke
   const sh = read('releases/db-conformance.sh');
   assert.ok(sh.includes('"mongodb6|image:mongo:6.0|mongodb|27017|mongodb"'));
   // MongoDB 7 is the one WeKan's own compose file runs, read from that file.
-  assert.ok(sh.includes('"mongodb7|docker-compose-mongodb-v7.yml|wekandb|27017|mongodb"'));
-  assert.match(read('docker-compose-mongodb-v7.yml'), /^  wekandb:\n(?:.*\n)*?    image: mongo:7/m);
+  assert.ok(sh.includes('"mongodb7|docker-compose.yml|wekandb|27017|mongodb"'));
+  assert.match(read('docker-compose.yml'), /^  wekandb:\n(?:.*\n)*?    image: \$\{MONGODB_IMAGE:-mongo:7\}/m);
   assert.equal((sh.match(/^\s+mongodb\*\)$/gm) || []).length, 2, 'every mongodb* backend starts and is pinged the same way');
   assert.ok(sh.includes('"mongodb8|image:mongo:8.0|mongodb|27017|mongodb"'));
   assert.ok(sh.includes('"mongodb9|image:mongo:9.0|mongodb|27017|mongodb"'));
@@ -527,7 +527,7 @@ test('quick menu checks list versioned backends and reject invalid image tags be
   const matrix = spawnSync('bash', [runner, '--list-backends'], { env, encoding: 'utf8' });
   assert.equal(matrix.status, 0, matrix.stderr);
   for (const name of ['sqlite', 'mongodb9', 'postgresql14', 'mysql84', 'mariadb1011',
-    'percona80', 'percona', 'yugabytedb2025', 'yugabytedb', 'oracle21', 'oracle',
+    'percona80', 'percona', 'yugabytedb2025', 'yugabytedb', 'firebird3', 'firebird4', 'firebird', 'oracle21', 'oracle',
     'sqlserver2017', 'sqlserver2019', 'sqlserver2022', 'sqlserver']) {
     assert.ok(matrix.stdout.split('\n').includes(name), name);
   }

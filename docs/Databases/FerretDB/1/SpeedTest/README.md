@@ -31,15 +31,15 @@ exist, which images they use or how they are started:
 | Database | How it runs |
 | --- | --- |
 | FerretDB v1 + SQLite | FerretDB built from `.tools/w/FerretDB` (the newest source), data under `.tools/tmp` |
-| FerretDB v1 + PostgreSQL | `postgres:18`, the image of [docker-compose-ferretdb-v1-postgresql.yml](../../../../../docker-compose-ferretdb-v1-postgresql.yml) |
-| FerretDB v1 + MySQL | `mysql:9`, from [docker-compose-ferretdb-v1-mysql.yml](../../../../../docker-compose-ferretdb-v1-mysql.yml) |
-| FerretDB v1 + MariaDB | `mariadb:12`, from [docker-compose-ferretdb-v1-mariadb.yml](../../../../../docker-compose-ferretdb-v1-mariadb.yml) |
+| FerretDB v1 + PostgreSQL | `postgres:18`, the image of [docker-compose.yml postgresql profile](../../../../../docker-compose.yml) |
+| FerretDB v1 + MySQL | `mysql:9`, from [docker-compose.yml mysql profile](../../../../../docker-compose.yml) |
+| FerretDB v1 + MariaDB | `mariadb:12`, from [docker-compose.yml mariadb profile](../../../../../docker-compose.yml) |
 | FerretDB v1 + pgrust | `malisper/pgrust:v0.4-beta`: [PostgreSQL rewritten in Rust](https://github.com/malisper/pgrust), wire compatible, so FerretDB's PostgreSQL handler talks to it unchanged. In the conformance run only with `WEKAN_CONFORMANCE_PGRUST=1` |
 | FerretDB v1 + TiDB | `pingcap/tidb:latest` (Apache-2.0, MySQL protocol) as one process on its own storage, no PD or TiKV. In the conformance run only with `WEKAN_CONFORMANCE_TIDB=1` |
 | FerretDB v1 + Dolt | `dolthub/dolt-sql-server:latest`: [git for data](https://github.com/dolthub/dolt), MySQL protocol, run as it comes (no commit per write). In the conformance run only with `WEKAN_CONFORMANCE_DOLT=1`. What its version history gives WeKan's undo is in [VersionHistory](../VersionHistory/) |
-| MongoDB 6, 7, 8, 9 | `mongo:6.0`, `mongo:7` ([docker-compose-mongodb-v7.yml](../../../../../docker-compose-mongodb-v7.yml)), `mongo:8.0`, `mongo:9.0` - queried directly, no FerretDB |
+| MongoDB 6, 7, 8, 9 | `mongo:6.0`, `mongo:7` ([docker-compose.yml mongodb profile](../../../../../docker-compose.yml)), `mongo:8.0`, `mongo:9.0` - queried directly, no FerretDB |
 | FerretDB v1 + SAP HANA | only with `WEKAN_CONFORMANCE_HANA=1` (amd64, ~16 GB RAM, SAP's licence) |
-| FerretDB 2 + PostgreSQL with DocumentDB | `ghcr.io/ferretdb/ferretdb:2` and `ghcr.io/ferretdb/postgres-documentdb:17`, the images of [docker-compose-ferretdb-v2-postgresql.yml](../../../../../docker-compose-ferretdb-v2-postgresql.yml), on a network of their own; in the conformance run only with `WEKAN_CONFORMANCE_FERRETDB2=1` |
+| FerretDB 2 + PostgreSQL with DocumentDB | `ghcr.io/ferretdb/ferretdb:2` and `ghcr.io/ferretdb/postgres-documentdb:17`, the images of [docker-compose.yml ferretdb2 profile](../../../../../docker-compose.yml), on a network of their own; in the conformance run only with `WEKAN_CONFORMANCE_FERRETDB2=1` |
 
 Only the databases whose image has a build for this CPU run (`docker manifest
 inspect` decides), **one at a time**: a database being timed must not share the
@@ -459,6 +459,6 @@ returns `null` where MongoDB, which ignores nulls, returns `-3`; and `$meta:
 "recordId"` is not supported. The capped one matters to anything that relies on
 a capped collection staying small.
 
-WeKan's [docker-compose-ferretdb-v2-postgresql.yml](../../../../../docker-compose-ferretdb-v2-postgresql.yml)
+WeKan's [docker-compose.yml ferretdb2 profile](../../../../../docker-compose.yml)
 could not start with the current DocumentDB image: its `pg_cron` may only be
 installed in the database named `postgres`, so `POSTGRES_DB` is `postgres` now.

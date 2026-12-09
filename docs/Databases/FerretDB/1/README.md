@@ -17,10 +17,11 @@ is not optional.
 | Backend | Compose file | Status |
 | --- | --- | --- |
 | SQLite (embedded) | [docker-compose.yml](https://github.com/wekan/wekan/blob/main/docker-compose.yml) | **Default.** Confirmed working with Meteor 3 |
-| PostgreSQL | [docker-compose-ferretdb-v1-postgresql.yml](https://github.com/wekan/wekan/blob/main/docker-compose-ferretdb-v1-postgresql.yml) | Confirmed working with Meteor 3 ([#6509](https://github.com/wekan/wekan/issues/6509)) |
-| MySQL | [docker-compose-ferretdb-v1-mysql.yml](https://github.com/wekan/wekan/blob/main/docker-compose-ferretdb-v1-mysql.yml) | Experimental |
-| MariaDB | [docker-compose-ferretdb-v1-mariadb.yml](https://github.com/wekan/wekan/blob/main/docker-compose-ferretdb-v1-mariadb.yml) | Experimental |
-| SAP HANA | [docker-compose-ferretdb-v1-sap-hana.yml](https://github.com/wekan/wekan/blob/main/docker-compose-ferretdb-v1-sap-hana.yml) | Experimental |
+| PostgreSQL | [docker-compose.yml postgresql profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml) | Confirmed working with Meteor 3 ([#6509](https://github.com/wekan/wekan/issues/6509)) |
+| MySQL | [docker-compose.yml mysql profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml) | Experimental |
+| MariaDB | [docker-compose.yml mariadb profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml) | Experimental |
+| Firebird | [docker-compose.yml firebird profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml) | Experimental. Query and wire checks passed on 3, 4, and 5. |
+| SAP HANA | [docker-compose.yml sap-hana profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml) | Experimental |
 
 **Experimental** means: complete enough to run, with the range / `$in` pushdowns
 and the OpLog `ts` index in place, but never verified against a live server with
@@ -35,12 +36,12 @@ Every compose file says at its top how to start it. The default needs no `-f`:
 docker compose up -d
 ```
 
-Any other backend names its file:
+Select another backend from the unified Compose file using its preset:
 
 ```sh
-docker compose -f docker-compose-ferretdb-v1-postgresql.yml up -d
-docker compose -f docker-compose-ferretdb-v1-postgresql.yml logs -f
-docker compose -f docker-compose-ferretdb-v1-postgresql.yml down
+bash releases/docker-compose-backend.sh postgresql up -d
+bash releases/docker-compose-backend.sh postgresql logs -f
+bash releases/docker-compose-backend.sh postgresql down
 ```
 
 `./build.sh` → *Docker* offers the same list, and so does `build.bat` on Windows.

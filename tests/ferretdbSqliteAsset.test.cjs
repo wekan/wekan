@@ -343,18 +343,13 @@ test('negative: no release workflow builds FerretDB from source', () => {
   }
 });
 
-test('the default docker-compose.yml tries ferretdb-sqlite-<arch> first; the other databases keep the full binary', () => {
+test('Compose defaults to the full binary and retains the explicit SQLite-only selection', () => {
   const compose = read('docker-compose.yml');
-  assert.match(compose, /FERRETDB_BINARY: \$\{FERRETDB_BINARY:-ferretdb-sqlite\}/);
-  assert.match(compose, /for name in "\$\$\{FERRETDB_BINARY\}-\$\$\{arch\}" "ferretdb-\$\$\{arch\}"; do/,
-    'the SQLite-only binary first, the full one for a release without it');
-  assert.match(compose, /\$\$\{ASSET\}\.sha256sum/, 'and the checksum of the one taken');
-  for (const f of ['docker-compose-ferretdb-v1-postgresql.yml', 'docker-compose-ferretdb-v1-mysql.yml',
-    'docker-compose-ferretdb-v1-mariadb.yml', 'docker-compose-ferretdb-v1-sap-hana.yml']) {
-    const body = read(f);
-    assert.ok(!/ferretdb-sqlite/.test(code(body)), `${f} needs the full binary, not the SQLite-only one (negative)`);
-    assert.match(body, /\/ferretdb-\$\$\{arch\}"/, `${f} still downloads the full ferretdb-<arch>`);
-  }
+  assert.match(compose, /FERRETDB_BINARY: \$\{FERRETDB_BINARY:-ferretdb\}/);
+  assert.match(compose, /FERRETDB_HANDLER: \$\{FERRETDB_HANDLER:-sqlite\}/);
+  assert.match(compose, /FERRETDB_BINARY=ferretdb-sqlite/);
+  assert.match(compose, /for name in "\$\$\{FERRETDB_BINARY\}-\$\$\{arch\}" "ferretdb-\$\$\{arch\}"; do/);
+  assert.match(compose, /\$\$\{ASSET\}\.sha256sum/);
 });
 
 test('the resume-login floor is checked against the release the helper chose', () => {

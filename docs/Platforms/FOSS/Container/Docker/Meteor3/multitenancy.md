@@ -28,7 +28,7 @@ Configure each instance with:
 - The same MongoDB replica set (separate logical databases per
   tenant)
 
-Working example: see [`docker-compose-multitenancy.yml`](../../../../../../docker-compose-multitenancy.yml)
+Working example: see [`docker-compose.yml`](../../../../../../docker-compose.yml)
 in the repository root.
 
 Sketch of the per-tenant environment block:
