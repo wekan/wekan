@@ -147,6 +147,12 @@ This release fixes the following List Sync issue:
   Project lookup in List Sync uses the board authorized for the current list.
   Thanks to xet7.
 
+This release adds the following repository integration improvement:
+
+- [Sync repository issue details at card and swimlane scope](https://github.com/wekan/wekan/commit/4de2b87c74b81aa4397119c19c13a471feba6ce1).
+  Card and swimlane Sync can preview and refresh comments, labels, state,
+  and files using the source list settings. Thanks to xet7.
+
 This release adds the following Taiga integration improvement:
 
 - [Sync Taiga attachments at card and swimlane scope](https://github.com/wekan/wekan/commit/9f1183abefb70c71dd651b245db906ad1e6f6f40).
