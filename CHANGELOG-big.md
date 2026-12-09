@@ -736,9 +736,9 @@ This release adds the following OpenProject integration improvements:
 - [Import and sync OpenProject work package revision records](https://github.com/wekan/wekan/commit/7b63e0c5c5851e61a50b0176c943e0ffb5e22466).
   WeKan can collect visible revision IDs, timestamps, author names and
   plain commit messages. JSON export preserves those records and
-  anonymized exports exclude them. A [Chromium regression](https://github.com/wekan/wekan/commit/575bf34353f02fcec1b00b6d415e559dec76b6bd)
-  verifies Sync, JSON export, and an explicit empty source collection.
-  Thanks to xet7.
+  anonymized exports exclude them. The [browser regression](https://github.com/wekan/wekan/commit/575bf34353f02fcec1b00b6d415e559dec76b6bd)
+  verifies Sync, JSON export, and an explicit empty source collection in
+  Chromium, WebKit and Docker Firefox. Thanks to xet7.
 
 - [Preserve OpenProject work package revisions references](https://github.com/wekan/wekan/commit/59cf2d5d72d64507c23303c5829ff58d72fd35a1).
   JSON import, JSON export and List Sync preserve the read-only source
