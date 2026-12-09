@@ -43,8 +43,9 @@ details; WeKan's are below.
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
   wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello.
 - wena: run Release All Missing to verify aros-i386, haiku-amd64,
-  linux-armel and linux-mips64le on the hosted runners. Local release
-  configuration checks passed, but this machine has no Docker daemon.
+  linux-armel and linux-mips64le on the hosted runners. Local tests passed
+  for AROS source preparation, release configuration, and the Haiku
+  workspace path built on macOS. The Docker daemon is unavailable here.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.

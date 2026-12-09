@@ -168,6 +168,12 @@ Hosted checks for related projects passed.
   passed with the browser startup retry and required coverage upload.
   Thanks to xet7.
 
+The related Wena project can test workspace creation on macOS.
+
+- [Allow desktop SQLite flags in workspace tests](https://github.com/wekan/wena/commit/5f4dfdb926a2c3df6d76e18ba63222affae8416d).
+  The POSIX and Haiku workspace code paths passed with a SQLite library
+  that supports the test's failure injection. Thanks to xet7.
+
 The related wekango project passed native build and test checks.
 
 - [Windows x64, macOS Intel, and macOS ARM64](https://github.com/wekan/wekango/actions/runs/45531849182)
