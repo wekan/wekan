@@ -792,7 +792,9 @@ This release adds the following OpenProject integration improvements:
 
 - [Reject inconsistent Jira issue creation metadata pages](https://github.com/wekan/wekan/commit/cfceed7e2fdb2dc0c42d6715f2d2de00b6332b7d).
   API export checks issue-type and field metadata for changing totals or
-  premature final pages before using the results. Thanks to xet7.
+  premature final pages before using the results.
+  [Read every create-field page and reject repeated field IDs](https://github.com/wekan/wekan/commit/07d683b918090fe6951d5c78c709cd180eb11b0b).
+  Thanks to xet7.
 
 - [Reject duplicate or missing Jira issue keys during List Sync](https://github.com/wekan/wekan/commit/458b2d41baa8c2a180cd316521339441cd13044a).
   Jira Cloud and Data Center Sync stop when a page repeats an issue key
