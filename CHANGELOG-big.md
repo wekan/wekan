@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud code block unique IDs](https://github.com/wekan/wekan/commit/27923cf36650913e08cd94d4dc4d12838682a7d5).
+  Code blocks retain their optional unique ID alongside the local ID
+  through import, API export and Description List Sync. Thanks to xet7.
+
 - [Preserve Jira Cloud code endings without a local ID](https://github.com/wekan/wekan/commit/bda098ce42495fefafc7255ccdf6421e7b3c2d82).
   Imported code blocks preserve whether the final line ended with a
   newline through export and Description List Sync. Thanks to xet7.
