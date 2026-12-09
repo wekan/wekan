@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Confirm Jira Start date and due date writes independently](https://github.com/wekan/wekan/commit/df6a33484e5a3dfeb37e039fa6dd099bc406d8c1).
+  Sync reads back both dates and reports edits the destination did not confirm,
+  including clears. Thanks to xet7.
+
 - [Confirm Jira issue type changes before workflow transitions](https://github.com/wekan/wekan/commit/136077395303a6ba65ca97514db9aca153b3c3b6).
   Sync verifies the new type on the same issue and project before sending a
   status edit from the same run. If Jira has already moved the issue to the
