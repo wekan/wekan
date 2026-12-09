@@ -85,6 +85,53 @@ async function main() {
   assert.match(odd.unsupported[0].reason, /^2 attachment\(s\) not listed in the export/, 'a count names nothing to download');
   assert.deepEqual(parseNextcloudDeck({}).tasks, []);
 
+  const { fetchForSync } = await import('../models/lib/apiImport/deck.js');
+  const credentials = { url: 'https://deck.example/cloud', username: 'operator', token: 'app-password' };
+  const makeCard = (id, assignedUsers) => ({ id, stackId: 7, title: 'Card', assignedUsers });
+  const assignee = (cardId, uid, type = 0) => ({ cardId, type, participant: { uid } });
+  const cards = [
+    makeCard(21, [assignee(21, 'pat@example.test'), assignee(21, 'team', 1)]),
+    makeCard(22, [assignee(22, 'pat@example.test'), assignee(22, 'hidden')]),
+    makeCard(23, []),
+    makeCard(24, null),
+    makeCard(25, [assignee(25, '..'), assignee(25, 'path/other'), assignee(15, 'wrong-card')]),
+    makeCard(26, [assignee(26, 'wrong-user'), assignee(26, 'disabled')]),
+    { ...makeCard(27, [assignee(27, 'deleted')]), deletedAt: 1 },
+  ];
+  const lookups = [];
+  const request = async (address, { headers }) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://deck.example');
+    assert.equal(headers.Authorization, 'Basic ' + Buffer.from('operator:app-password').toString('base64'));
+    assert.equal(headers['OCS-APIRequest'], 'true');
+    const boardPath = '/cloud/index.php/apps/deck/api/v1.0/boards/5';
+    if (url.pathname === boardPath) return { id: 5, title: 'Board' };
+    if (url.pathname === boardPath + '/stacks') return [{ id: 7, boardId: 5, cards }];
+    const userPath = '/cloud/ocs/v1.php/cloud/users/';
+    assert.ok(url.pathname.startsWith(userPath));
+    assert.equal(url.searchParams.get('format'), 'json');
+    const lookup = url.pathname.slice(userPath.length);
+    lookups.push(lookup);
+    if (lookup === 'hidden') return { ocs: { meta: { statuscode: 404 }, data: [] } };
+    const profiles = {
+      'pat%40example.test': { id: 'pat@example.test', email: 'Pat@Example.Test', enabled: true },
+      'wrong-user': { id: 'other', email: 'other@example.test' },
+      disabled: { id: 'disabled', email: 'disabled@example.test', enabled: false },
+    };
+    return { ocs: { meta: { statuscode: 100 }, data: profiles[lookup] } };
+  };
+  assert.equal((await fetchForSync(credentials, '5', request, ['title'])).memberSnapshots, undefined);
+  assert.deepEqual(lookups, []);
+  const synced = await fetchForSync(credentials, '5', request, ['deckPeople']);
+  assert.deepEqual(lookups, ['pat%40example.test', 'hidden', 'wrong-user', 'disabled']);
+  assert.deepEqual(synced.memberSnapshots, new Map([
+    ['21', { emails: ['pat@example.test'], complete: false }],
+    ['22', { emails: ['pat@example.test'], complete: false }],
+    ['23', { emails: [], complete: true }],
+    ['25', { emails: [], complete: false }],
+    ['26', { emails: [], complete: false }],
+  ]));
+
   console.log('  ok - Deck assignees, comments, order, archive/done state and losses import');
 }
 

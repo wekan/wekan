@@ -160,7 +160,7 @@ function listSyncFields(type) {
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
-  if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete'];
+  if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'];
   if (type === 'jira') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'estimate',
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraResolution', 'jiraResolutionTimestamp', 'jiraEnvironment', 'jiraIssueType', 'jiraAssignee', 'jiraReporter', 'jiraPeople', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'dueComplete', 'startDate', 'spentTime', ...planning,

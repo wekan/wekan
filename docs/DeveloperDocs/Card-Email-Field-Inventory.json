@@ -233,6 +233,7 @@
       "kanboardSyncedMemberIds",
       "redmineSyncedMemberIds",
       "basecampSyncedMemberIds",
+      "deckSyncedMemberIds",
       "linearSyncedMemberIds",
       "mondaySyncedMemberIds",
       "msTodoLabelBaseline",

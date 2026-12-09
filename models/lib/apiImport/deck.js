@@ -1,3 +1,5 @@
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+
 // Nextcloud Deck's REST API. Every request goes through the caller's
 // guarded request function, using the instance root and an app password.
 const MAX_BOARDS = 5000;
@@ -18,12 +20,16 @@ function client({ url, username, token }, request) {
     Authorization: 'Basic ' + Buffer.from(username + ':' + token).toString('base64'),
     'OCS-APIRequest': 'true', 'Content-Type': 'application/json', Accept: 'application/json',
   };
-  const root = base.href.replace(/\/+$/, '') + '/index.php/apps/deck/api/v1.0/boards';
-  return path => request(root + path, { method: 'GET', headers });
+  const root = base.href.replace(/\/+$/, '');
+  const get = path => request(root + path, { method: 'GET', headers });
+  return {
+    boards: path => get('/index.php/apps/deck/api/v1.0/boards' + path),
+    user: uid => get('/ocs/v1.php/cloud/users/' + encodeURIComponent(uid) + '?format=json'),
+  };
 }
 
 export async function list(credentials, request) {
-  const boards = await client(credentials, request)('');
+  const boards = await client(credentials, request).boards('');
   if (!Array.isArray(boards) || boards.length > MAX_BOARDS) throw new Error('Invalid Nextcloud Deck board list.');
   return boards.flatMap(board => {
     const id = idOf(board?.id);
@@ -32,10 +38,10 @@ export async function list(credentials, request) {
   });
 }
 
-export async function fetch(credentials, id, request) {
+async function fetchBoard(credentials, id, request, people = false) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Nextcloud Deck board.');
-  const get = client(credentials, request);
+  const { boards: get, user } = client(credentials, request);
   const board = await get('/' + boardId);
   if (idOf(board?.id) !== boardId || Number(board.deletedAt || 0) !== 0 || board.archived) {
     throw new Error('Nextcloud Deck did not return the selected active board.');
@@ -59,5 +65,57 @@ export async function fetch(credentials, id, request) {
       if (cardIds.size > MAX_CARDS) throw new Error('Nextcloud Deck board has too many cards.');
     }
   }
-  return { ...board, stacks };
+  const data = { ...board, stacks };
+  if (people) {
+    const cards = stacks.filter(stack => !(Number(stack.deletedAt) > 0))
+      .flatMap(stack => stack.cards.filter(card => !(Number(card.deletedAt) > 0)));
+    data.memberSnapshots = await readMemberSnapshots(user, cards);
+  }
+  return data;
+}
+
+function localAssigneeId(assignment, cardId) {
+  // Deck uses type 0 for local users, distinct from groups, circles and federated users.
+  if (assignment?.type !== 0 || idOf(assignment.cardId) !== cardId) return undefined;
+  const uid = assignment.participant?.uid;
+  if (typeof uid !== 'string' || !/^[\p{L}\p{M}\p{N}_.@+' -]{1,255}$/u.test(uid) ||
+      uid !== uid.trim() || uid === '.' || uid === '..') return undefined;
+  return uid;
+}
+
+async function readMemberSnapshots(getUser, cards) {
+  const assignments = cards.map(card => {
+    const id = idOf(card.id);
+    const users = Array.isArray(card.assignedUsers)
+      ? card.assignedUsers.map(assignment => localAssigneeId(assignment, id)) : undefined;
+    return { id, users };
+  });
+  const ids = [...new Set(assignments.flatMap(card => card.users || []).filter(Boolean))];
+  const profiles = new Map();
+  const concurrency = 6;
+  for (let offset = 0; offset < ids.length; offset += concurrency) {
+    await Promise.all(ids.slice(offset, offset + concurrency).map(async uid => {
+      let ocs;
+      try {
+        ({ ocs } = await getUser(uid) || {});
+      } catch (error) {
+        if (error?.status === 403 || error?.status === 404) return;
+        throw error;
+      }
+      const user = ocs?.data;
+      if (String(ocs?.meta?.statuscode) === '100' && user?.id === uid &&
+          ![false, 0, '0', 'false'].includes(user.enabled)) {
+        profiles.set(uid, { email: user.email });
+      }
+    }));
+  }
+  return assigneeEmailSnapshots(assignments, 'id', card => card.users?.map(uid => profiles.get(uid)));
+}
+
+export function fetch(credentials, id, request) {
+  return fetchBoard(credentials, id, request);
+}
+
+export function fetchForSync(credentials, id, request, fields) {
+  return fetchBoard(credentials, id, request, fields?.includes('deckPeople'));
 }

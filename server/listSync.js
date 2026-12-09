@@ -141,6 +141,7 @@ const MEMBER_SYNC_DETAILS = {
   kanboard: ['Kanboard', 'kanboardPeopleUpdated', 'kanboardSyncedMemberIds'],
   redmineapi: ['Redmine', 'redminePeopleUpdated', 'redmineSyncedMemberIds'],
   basecamp: ['Basecamp', 'basecampPeopleUpdated', 'basecampSyncedMemberIds'],
+  deck: ['Nextcloud Deck', 'deckPeopleUpdated', 'deckSyncedMemberIds'],
   github: REPOSITORY_MEMBER_SYNC,
   gitlab: REPOSITORY_MEMBER_SYNC,
   gitea: REPOSITORY_MEMBER_SYNC,
@@ -375,6 +376,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         (source.type === 'kanboard' && source.fields?.includes('kanboardPeople')) ||
         (source.type === 'redmineapi' && source.fields?.includes('redminePeople')) ||
         (source.type === 'basecamp' && source.fields?.includes('basecampPeople')) ||
+        (source.type === 'deck' && source.fields?.includes('deckPeople')) ||
         (source.type === 'wrikeapi' && source.fields?.includes('wrikePeople')) ||
         (source.type === 'mondayapi' && source.fields?.includes('mondayPeople')) ||
         (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople'))) {

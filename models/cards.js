@@ -442,6 +442,8 @@ Cards.attachSchema(
     'redmineSyncedMemberIds.$': { type: String },
     basecampSyncedMemberIds: { type: Array, optional: true },
     'basecampSyncedMemberIds.$': { type: String },
+    deckSyncedMemberIds: { type: Array, optional: true },
+    'deckSyncedMemberIds.$': { type: String },
     jiraSyncedMemberIds: { type: Array, optional: true },
     'jiraSyncedMemberIds.$': { type: String },
     openProjectSyncedMemberIds: { type: Array, optional: true },
@@ -1492,6 +1494,7 @@ Cards.helpers({
     delete cardData.kanboardSyncedMemberIds;
     delete cardData.redmineSyncedMemberIds;
     delete cardData.basecampSyncedMemberIds;
+    delete cardData.deckSyncedMemberIds;
     delete cardData.jiraSyncedMemberIds;
     delete cardData.openProjectSyncedMemberIds;
     delete cardData.openProjectSyncedWatcherIds;
@@ -4585,7 +4588,7 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'asanaSyncedMemberIds',
-    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'taigaSyncedMemberIds', 'kanboardSyncedMemberIds', 'redmineSyncedMemberIds', 'basecampSyncedMemberIds', 'jiraSyncedMemberIds',
+    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'taigaSyncedMemberIds', 'kanboardSyncedMemberIds', 'redmineSyncedMemberIds', 'basecampSyncedMemberIds', 'deckSyncedMemberIds', 'jiraSyncedMemberIds',
     'openProjectSyncedMemberIds', 'openProjectSyncedWatcherIds'];
   Cards.deny({
     insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || memberOwnershipFields.some(field => doc[field] !== undefined) || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },

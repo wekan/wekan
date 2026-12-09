@@ -38,7 +38,7 @@ let plankaChecklistFixture;
 let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
-let deckCard;
+let deckCard, deckProfile, deckProfileReads;
 let redmineIssue, redmineProfile, redmineProfileReads;
 let kanboardTask;
 let kanboardTaskWrites, kanboardMemberProfile;
@@ -146,6 +146,15 @@ test.beforeAll(async () => {
       }[url.pathname];
       if (!payload) return res.writeHead(404).end();
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
+    }
+    if (url.pathname === '/nextcloud/ocs/v1.php/cloud/users/deck-user') {
+      if (req.headers.authorization !== 'Basic ' + Buffer.from('deck-user:deck-app-password').toString('base64') ||
+          req.headers['ocs-apirequest'] !== 'true' || url.searchParams.get('format') !== 'json') return res.writeHead(401).end();
+      deckProfileReads += 1;
+      if (!deckProfile) return res.writeHead(404).end();
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        ocs: { meta: { statuscode: 100 }, data: deckProfile },
+      }));
     }
     const deckRoot = '/nextcloud/index.php/apps/deck/api/v1.0/boards';
     if (url.pathname === deckRoot || url.pathname.startsWith(deckRoot + '/')) {
@@ -1231,19 +1240,26 @@ test('Kanboard API import and List Sync write task text and preserve IDs when a 
   }
 });
 
-test('Nextcloud Deck API import and List Sync use the selected board and stable card IDs', async ({ boardPage: page, board }) => {
+test('Nextcloud Deck API import and List Sync use the selected board and stable card IDs', async ({ boardPage: page, board, user }) => {
   const listId = board.listIds[0];
   const url = base + '/nextcloud';
+  const email = 'deck-fixture@example.test';
   const sign = { url, username: 'deck-user', token: 'deck-app-password' };
   deckCard = { id: 42, stackId: 12, title: 'Deck task', description: 'Original',
-    duedate: '2026-12-01T10:00:00+02:00', done: true };
+    duedate: '2026-12-01T10:00:00+02:00', done: true,
+    assignedUsers: [{ type: 0, cardId: 42, participant: { uid: 'deck-user' } }],
+  };
+  deckProfile = { id: 'deck-user', email, enabled: true };
+  deckProfileReads = 0;
   const card = () => db.findOne('cards', { listId, syncExternalId: '42' });
   let importedBoardId;
   try {
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
     const document = await call(page, 'apiImportFetch', 'deck', sign, '7', []);
     expect(document).toMatchObject({
       id: 7, stacks: [{ cards: [expect.objectContaining({ id: 42 })] }],
     });
+    expect(deckProfileReads).toBe(0);
     importedBoardId = await call(page, 'importBoard', document, { membersMode: 'me' }, 'deck');
     expect(db.findOne('cards', { boardId: importedBoardId, title: 'Deck task' })).toMatchObject({ description: 'Original' });
     await openSync(page, listId);
@@ -1254,17 +1270,29 @@ test('Nextcloud Deck API import and List Sync use the selected board and stable 
     await page.locator('.js-list-sync-find').click();
     await expect(page.locator('.js-list-sync-found option')).toHaveText('Deck fixture');
     await call(page, 'setListSyncSource', listId, {
-      type: 'deck', projectKey: '7', ...sign, fields: ['title', 'description', 'dueDate', 'dueComplete'],
+      type: 'deck', projectKey: '7', ...sign, fields: ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'],
     });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    await expect(page.locator('.js-toggle-sync-field[data-field="deckPeople"]')).toContainText('Members');
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, deckPeopleUpdated: 1 });
+    expect(deckProfileReads).toBe(1);
     const first = card();
     expect(first).toMatchObject({ title: 'Deck task', description: 'Original', dueAt: '2026-12-01T08:00:00.000Z', dueComplete: true });
+    expect(first).toMatchObject({ members: [user.id], deckSyncedMemberIds: [user.id] });
+    deckProfile = undefined;
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
+    expect(card().members).toEqual([user.id]);
+    deckCard.assignedUsers = [];
+    const { preview } = await call(page, 'previewCardListSync', first._id);
+    expect(preview.items).toMatchObject([{ fields: ['members'] }]);
+    expect(card().members).toEqual([user.id]);
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ deckPeopleUpdated: 1 });
+    expect(card()).toMatchObject({ members: [], deckSyncedMemberIds: [] });
     Object.assign(deckCard, { title: 'Changed task', duedate: null, done: false });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     expect(card()).toMatchObject({ _id: first._id, title: 'Changed task', dueComplete: false });
     expect(card().dueAt ?? null).toBeNull();
   } finally {
-    deckCard = undefined;
+    deckCard = deckProfile = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     db.deleteMany('listSyncCredentials', { listId });
   }
