@@ -26,7 +26,9 @@ export async function applyJiraStatusTransition({ get, post, issuePath, projectK
     if (Object.entries(target.fields).some(([field, spec]) => spec?.required !== false &&
         (field !== 'resolution' || !resolutionOption))) return unchanged;
 
-    const verifyResolution = resolutionOption && requireCurrentResolution;
+    // Workflows may clear Resolution as a post-function without listing it on the transition screen.
+    const checkResolution = resolutionOption || resolution === null;
+    const verifyResolution = checkResolution && requireCurrentResolution;
     const current = verifyResolution ? await get(issuePath + '?fields=status,project,resolution') : await read();
     if (verifyResolution) {
       const previous = issue.fields?.resolution;
@@ -41,10 +43,11 @@ export async function applyJiraStatusTransition({ get, post, issuePath, projectK
       ...(resolutionOption ? { fields: { resolution: resolutionOption } } : {}) }, 204);
     submitted = true;
 
-    const saved = resolutionOption ? await get(issuePath + '?fields=status,project,resolution') : await read();
+    const saved = checkResolution ? await get(issuePath + '?fields=status,project,resolution') : await read();
     if (!sameIssue(saved) || String(saved.fields?.status?.id) !== String(target.to.id) ||
         saved.fields?.status?.name !== name) throw new Error('Jira did not confirm the workflow transition.');
-    return { status: true, resolution: Boolean(resolutionOption && String(saved.fields?.resolution?.id) === resolutionOption.id) };
+    return { status: true, resolution: resolution === null ? saved.fields?.resolution === null
+      : Boolean(resolutionOption && String(saved.fields?.resolution?.id) === resolutionOption.id) };
   } catch (error) {
     if (!submitted && [400, 403, 404, 409, 422].includes(error.status)) return unchanged;
     throw error;

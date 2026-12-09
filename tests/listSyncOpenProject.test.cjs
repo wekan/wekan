@@ -88,6 +88,16 @@ test('Jira workflow transitions require one available destination and a current 
   assert.deepEqual({ ...await confirmed.context.transitionJiraIssue(source, credential, resolving, 'Review', current, 'Fixed') },
     { status: true, resolution: true });
   assert.deepEqual(JSON.parse(confirmed.calls[2].options.body), { transition: { id: '22' }, fields: { resolution: { id: '18' } } });
+  const resolved = { ...issue, fields: { ...issue.fields, resolution: fixed } };
+  for (const [resolvedAfter, clears] of [[null, true], [undefined, false], [fixed, false]]) {
+    const reopened = make([choices, { body: resolved }, { status: 204 }, { body: { ...saved,
+      fields: { ...saved.fields, ...(resolvedAfter !== undefined ? { resolution: resolvedAfter } : {}) },
+    } }]);
+    const result = await reopened.context.transitionJiraIssue(source, credential, resolved, 'Review', current, null);
+    assert.deepEqual({ ...result }, { status: true, resolution: clears });
+    assert.deepEqual(JSON.parse(reopened.calls[2].options.body), { transition: { id: '22' } });
+    assert.equal(new URL(reopened.calls[3].url).searchParams.get('fields'), 'status,project,resolution');
+  }
 });
 
 test('Jira Cloud comment creation attaches a delivery marker before awaiting confirmation', async () => {

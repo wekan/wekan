@@ -235,6 +235,8 @@ screen. The export checks that Jira saved the resolution.
 On an unfiltered Jira Sync source, local changes to both the mapped status and
 resolution can use the same transition. Sync checks that both source values
 are current before writing and reports any unconfirmed resolution separately.
+If the local resolution was cleared, Sync lets Jira's workflow clear it and
+checks that the response explicitly reports an empty resolution.
 
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It

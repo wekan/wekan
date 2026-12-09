@@ -1074,8 +1074,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       if (text !== null) assertEquivalentDescription(text, canonicalEnvironment || '');
     }
     const editsStatus = Object.hasOwn(body, 'jiraStatus');
-    const transitionResolution = editsStatus && validJiraResolution(body.jiraResolution) ? body.jiraResolution : undefined;
-    if (body.jiraResolution !== undefined && !transitionResolution) remoteFields.resolution = body.jiraResolution;
+    const transitionResolution = editsStatus && (body.jiraResolution === null || validJiraResolution(body.jiraResolution))
+      ? body.jiraResolution : undefined;
+    if (body.jiraResolution !== undefined && transitionResolution === undefined) remoteFields.resolution = body.jiraResolution;
     if (body.jiraIssueType !== undefined) remoteFields.issuetype = body.jiraIssueType;
     for (const [field, { remote }] of Object.entries(JIRA_SYNC_PEOPLE_FIELDS)) {
       if (body[field] !== undefined) remoteFields[remote] = body[field];
@@ -1112,7 +1113,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (editsStatus) {
       const transition = await transitionJiraIssue(source, credential, issue, body.jiraStatus, stillCurrent, transitionResolution);
       if (!transition.status) skippedStatuses += 1;
-      if (transitionResolution && !transition.resolution) skippedResolutions += 1;
+      if (transitionResolution !== undefined && !transition.resolution) skippedResolutions += 1;
     }
     if (skippedStartDate) skippedStartDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;

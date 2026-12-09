@@ -876,6 +876,7 @@ test.beforeAll(async () => {
           writableJiraIssue.fields.status = destination.to;
           if (fields?.resolution) writableJiraIssue.fields.resolution = destination.fields.resolution.allowedValues
             .find(option => option.id === fields.resolution.id);
+          if (destination.clearsResolution) writableJiraIssue.fields.resolution = null;
           res.writeHead(204).end();
         });
         return;
@@ -4740,6 +4741,13 @@ test('Jira List Sync writes a workflow status and resolution through the allowed
     await call(page, 'syncListNow', listId);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('status transition');
     expect(jiraWrites).toHaveLength(1);
+    writableJiraIssue.transitions.push({ id: '23', to: { id: '1', name: 'Open' }, fields: {}, clearsResolution: true });
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Open' }] } });
+    expect((await call(page, 'syncCardNow', card()._id)).error).toBeUndefined();
+    expect(jiraWrites).toHaveLength(2);
+    expect(jiraWrites[1]).toEqual({ transition: { id: '23' } });
+    expect(card().syncLastSource).toMatchObject({ jiraStatus: 'Open', jiraResolution: null });
+    expect(card().customFields).not.toContainEqual(expect.objectContaining({ _id: resolutionId }));
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;
