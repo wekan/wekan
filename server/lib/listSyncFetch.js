@@ -514,6 +514,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   let skippedResolution = false;
   let skippedFixVersions = false;
   let skippedPeople = 0;
+  const personKey = version === 3 ? 'accountId' : 'name';
   let confirmedIssueType;
   let unconfirmedIssueType = false;
   const personFields = ['assignee', 'reporter'].filter(field => Object.hasOwn(fields, field));
@@ -580,7 +581,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     }
     if (personFields.length) fields = { ...fields };
     for (const field of personFields) {
-      const value = jiraPersonUpdate(fields[field], version === 3 ? 'accountId' : 'name', metadata?.fields?.[field]);
+      const value = jiraPersonUpdate(fields[field], personKey, metadata?.fields?.[field]);
       if (value !== undefined) fields[field] = value;
       else {
         delete fields[field];
@@ -615,7 +616,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
-  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment']
+  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', ...personFields]
     .filter(field => field && Object.hasOwn(fields, field));
   if (confirmFields.length) {
     const saved = await fetchJson(`${url}?fields=${[...confirmFields, 'project'].join(',')}`, { ...auth, Accept: 'application/json' })
@@ -639,6 +640,12 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     }
     if (Object.hasOwn(fields, 'environment') && (!sameIssue || !isDeepStrictEqual(saved.fields?.environment, fields.environment))) {
       skippedEnvironment = true;
+    }
+    for (const field of personFields) {
+      if (!Object.hasOwn(fields, field)) continue;
+      const expected = fields[field];
+      const actual = saved?.fields?.[field];
+      if (!sameIssue || (expected === null ? actual !== null : actual?.[personKey] !== expected[personKey])) skippedPeople += 1;
     }
   }
   return result(true);

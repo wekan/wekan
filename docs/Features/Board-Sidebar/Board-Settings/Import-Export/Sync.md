@@ -178,7 +178,8 @@ To sync Jira people, add board-visible text fields named **Jira assignee**
 and **Jira reporter**, then select the fields you need in List Sync.
 Use Jira Cloud account IDs or Jira Data Center usernames in these fields.
 With write-back enabled, List Sync checks Jira's edit metadata before sending
-an edit. Clearing a field clears the role only when Jira permits it.
+an edit, then reads each assignment back using its Jira identity. A clear
+requires both Jira permission and an explicit empty role in the response.
 Omitted or hidden Jira identities leave the mapped field alone.
 
 For OpenProject, select **OpenProject assignee reference** and

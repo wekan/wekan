@@ -1098,6 +1098,30 @@ test('Jira confirms description edits independently from Environment', async () 
   assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'description,environment,project');
 });
 
+test('Jira confirms people changes by provider identity and requires an explicit null for clears', async () => {
+  const metadata = { body: { fields: {
+    assignee: { required: false, operations: ['set'] }, reporter: { required: true, operations: ['set'] },
+  } } };
+  const credential = { token: 'fixture', username: 'test@example.test' };
+  const { jiraPersonUpdate } = require('../models/lib/jiraSyncTextFields');
+  for (const [url, key] of [['https://jira.example.test', 'name'], ['https://demo.atlassian.net', 'accountId']]) {
+    const source = { url, projectKey: 'DEMO' };
+    const issue = { id: '10', key: 'DEMO-1', fields: { assignee: { [key]: 'old-dev' }, reporter: { [key]: 'old-reporter' } } };
+    for (const [savedFields, skipped] of [
+      [{ assignee: null, reporter: { [key]: 'new-reporter', displayName: 'New Reporter' } }, 0],
+      [{ reporter: { [key]: 'new-reporter' } }, 1],
+      [{ assignee: null, reporter: { [key]: 'wrong-reporter' } }, 1],
+    ]) {
+      const saved = { ...issue, fields: { ...savedFields, project: { key: 'DEMO' } } };
+      const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require, jiraPersonUpdate });
+      const result = await context.updateJiraIssue(source, credential, issue, { assignee: null, reporter: 'new-reporter' }, async () => true);
+      assert.equal(result.skippedPeople || 0, skipped);
+      assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { assignee: null, reporter: { [key]: 'new-reporter' } } });
+      assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'assignee,reporter,project');
+    }
+  }
+});
+
 test('OpenProject phase write-back requires a unique allowed phase on the versioned form', async () => {
   const item = { id: 41, lockVersion: 7 };
   const credential = { token: 'fixture' };
