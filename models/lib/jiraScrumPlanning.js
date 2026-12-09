@@ -366,36 +366,46 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     projectStatuses: data?.jiraProjectStatuses, numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   const done = records.filter(record => record.state === 'closed');
   const started = records.filter(record => record.state === 'active');
-  const startedIds = new Set(started.map(record => record._id));
+  const startedById = new Map(started.map(record => [record._id, record]));
   if (snapshots.size) {
     const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
-    const matchesImport = snapshot => Array.isArray(snapshot?.cards) &&
+    const matchesImport = (snapshot, at) => at && Array.isArray(snapshot?.cards) &&
+      new Date(snapshot.at).getTime() === at.getTime() &&
       snapshot.cards.every(card => keys.has(card?.cardId) && statuses.has(card?.listId)) &&
       (snapshot.estimateSource !== 'customField' || snapshot.estimateCustomFieldId === estimate?.sourceId);
-    for (const sprint of done) {
-      const row = snapshots.get(sprint.provenance.recordId);
-      if (!row) continue;
-      const snapshotKeys = ['startSnapshot', 'closeSnapshot'].filter(key => sprint[key]);
-      if (!snapshotKeys.length || !snapshotKeys.every(key => matchesImport(row[key]))) continue;
-      for (const key of snapshotKeys) sprint[key] = row[key];
-      if (snapshotKeys.length !== 2) continue;
-      const path = `sprint/${sprint.provenance.recordId}`;
-      const lossIndex = losses.findIndex(loss => loss.path === path);
+    const removeReconstructionLoss = id => {
+      const lossIndex = losses.findIndex(loss => loss.path === `sprint/${id}`);
       if (lossIndex !== -1) losses.splice(lossIndex, 1);
+    };
+    for (const sprint of done) {
+      const id = sprint.provenance.recordId;
+      const row = snapshots.get(id);
+      if (!row) continue;
+      const restoreStart = matchesImport(row.startSnapshot, sprint.startedAt);
+      const restoreClose = matchesImport(row.closeSnapshot, sprint.completedAt);
+      if (restoreStart) sprint.startSnapshot = row.startSnapshot;
+      if (restoreClose) sprint.closeSnapshot = row.closeSnapshot;
+      if (restoreStart && restoreClose) removeReconstructionLoss(id);
     }
     for (const plannedSprint of planned) {
       const id = plannedSprint.provenance.recordId;
       const source = active.get(id);
       const startedAt = source?.activatedDate || source?.startDate;
       const startSnapshot = snapshots.get(id)?.startSnapshot;
-      if (startedIds.has(plannedSprint._id) || !startedAt || !matchesImport(startSnapshot) ||
-          new Date(startSnapshot.at).getTime() !== startedAt.getTime()) continue;
-      started.push({ ...plannedSprint, state: 'active', startedAt, startSnapshot });
-      startedIds.add(plannedSprint._id);
+      if (!matchesImport(startSnapshot, startedAt)) continue;
+      const reconstructed = startedById.get(plannedSprint._id);
+      if (reconstructed) {
+        reconstructed.startSnapshot = startSnapshot;
+        removeReconstructionLoss(id);
+      } else {
+        const record = { ...plannedSprint, state: 'active', startedAt, startSnapshot };
+        started.push(record);
+        startedById.set(record._id, record);
+      }
     }
   }
   for (const sprint of active.values()) {
-    if (!startedIds.has(sprintId(sprint.id))) {
+    if (!startedById.has(sprintId(sprint.id))) {
       lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported as planned: Jira did not provide a commitment snapshot`);
     }
   }
@@ -421,7 +431,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     else delete card.scrum.pastSprintIds;
   }
   const any = planned.length > 0 || done.length > 0 || releases.size > 0 || ranks.length > 0;
-  const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: [...planned.filter(sprint => !startedIds.has(sprint._id)), ...started, ...done], releases: [...releases.values()],
+  const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: [...planned.filter(sprint => !startedById.has(sprint._id)), ...started, ...done], releases: [...releases.values()],
     events: [], cards: cards.filter(card => Object.keys(card.scrum).length), lists: [], swimlanes: [] } : null;
   return { fields, transfer, losses, epicParents,
     // The importer leaves these out of its generic custom fields: they are

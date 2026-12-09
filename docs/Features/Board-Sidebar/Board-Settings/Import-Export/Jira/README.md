@@ -356,11 +356,8 @@ the imported file; missing keys cannot resolve to JavaScript object properties.
 
 These mappings follow the [Jira issue field representation](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/)
 and [stable status category keys](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-workflow-status-categories/).
-Sprint snapshots, multiple fix versions, epic relationships and
-automatic schema mapping remain separate implementation work. In particular,
-an external sprint's current membership cannot reconstruct its original
-commitment snapshot. Native WeKan export retains imported issue types and list
-categories through the existing Scrum transfer format.
+Native WeKan export retains imported issue types and list categories
+through the Scrum transfer format.
 
 #### Sprints, fix versions, rank and epics
 
@@ -372,11 +369,17 @@ names; it never guesses a `customfield_*` number. Then:
 | Jira | WeKan |
 | --- | --- |
 | Future sprint | Planned sprint with its goal and dates; the card's sprint |
-| Active sprint | Planned sprint, reported in Admin Panel → Problems → Recovery: issue search has no commitment snapshot, so start it in WeKan to begin measuring |
+| Active sprint | Active when the import can establish a starting snapshot. Otherwise it is imported as planned and reported under Admin Panel → Problems → Recovery. |
 | Closed sprint | A closed sprint, with its start and close snapshots rebuilt from the issues and marked partial (below); one without a start and completion date is reported instead |
 | Fix version | Release, released with its date or planned. Every fix version is one of the card's releases (a card can be in several since 2026-10-08). Versions still also become `version:` labels |
 | Rank | Backlog order: backlog rank 1, 2, ... in Jira's rank order |
 | Epic Link | The card's parent when the epic is imported too; otherwise reported. Newer Jira's `parent` was already followed |
+
+A WeKan Jira JSON export can include separate sprint snapshots. Import
+prefers each saved boundary when its timestamp matches the sprint's
+activation or completion, and its cards, statuses and estimate field
+are present in the import. Each remaining usable boundary is rebuilt
+from available Jira history and marked partial.
 
 Both of Jira's sprint forms are read: sprint objects, and the older
 `com.atlassian.greenhopper.service.sprint.Sprint@...[id=...,state=...]`

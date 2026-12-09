@@ -272,6 +272,24 @@ test('Jira JSON preserves scoped sprint rows and recalculates snapshot totals', 
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
 
+test('Jira restores each matching exported sprint boundary independently', () => {
+  const startDate = '2028-04-04T00:00:00Z';
+  const completeDate = '2028-04-12T00:00:00Z';
+  const doc = { jiraProjectSprints: [{ id: 45, name: 'Previous', state: 'closed', startDate, completeDate }],
+    issues: [{ key: 'TEST-1', fields: { status: { name: 'Doing' } } }] };
+  const snapshot = at => ({ at, unit: 'points', estimateSource: 'poker', estimateCustomFieldId: null,
+    completionPolicy: 'dueComplete', cards: [{ cardId: 'TEST-1', listId: 'Doing', estimate: 5, done: true, archived: false }],
+    missingEstimates: 0, totalEstimate: 5 });
+  doc.wekanSprintSnapshots = [{ id: '45', startSnapshot: snapshot(startDate), closeSnapshot: snapshot(startDate) }];
+  const { transfer, losses } = P.jiraScrumPlanning(doc);
+  const sprint = transfer.sprints[0];
+  assert.deepEqual(sprint.startSnapshot, snapshot(startDate));
+  assert.equal(sprint.closeSnapshot.partial, true);
+  assert.equal(sprint.closeSnapshot.at.toISOString(), '2028-04-12T00:00:00.000Z');
+  assert.ok(losses.some(loss => loss.path === 'sprint/45'));
+  assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+});
+
 test('scoped Jira planning keeps numeric snapshot field references when custom fields are selected', async () => {
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const sprint = { id: '45', name: 'Previous', state: 'closed',
@@ -594,6 +612,19 @@ test('Jira imports active sprints with evidenced partial commitments', () => {
   assert.equal(imported.startedAt.toISOString(), '2028-04-05T00:00:00.000Z');
   assert.equal(imported.startSnapshot.partial, true);
   assert.deepEqual(imported.startSnapshot.cards.map(card => card.cardId), ['ACT-1']);
+  const exported = {
+    ...imported.startSnapshot, partial: false, missingEstimates: 0, totalEstimate: 3,
+    cards: [{ cardId: 'ACT-1', listId: 'Doing', estimate: 3, done: false, archived: false }],
+  };
+  doc.wekanSprintSnapshots = [{ id: '97', startSnapshot: exported }];
+  const restored = P.jiraScrumPlanning(doc);
+  assert.deepEqual(restored.transfer.sprints[0].startSnapshot, exported);
+  assert.ok(!restored.losses.some(loss => loss.path === 'sprint/97'));
+  assert.doesNotThrow(() => normalizeScrumTransfer(restored.transfer));
+  doc.wekanSprintSnapshots[0].startSnapshot = { ...exported, at: sprint.startDate };
+  const mismatched = P.jiraScrumPlanning(doc);
+  assert.deepEqual(mismatched.transfer.sprints[0].startSnapshot, imported.startSnapshot);
+  assert.ok(mismatched.losses.some(loss => loss.path === 'sprint/97'));
   assert.ok(transfer.cards.every(card => card.scrum.sprintId === imported._id && !card.scrum.pastSprintIds));
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
