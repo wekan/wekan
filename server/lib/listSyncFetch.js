@@ -43,6 +43,7 @@ import * as basecampClient from '/models/lib/apiImport/basecamp';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as kanboardClient from '/models/lib/apiImport/kanboard';
 import * as deckClient from '/models/lib/apiImport/deck';
+import * as vikunjaapiClient from '/models/lib/apiImport/vikunjaapi';
 import * as plankaClient from '/models/lib/apiImport/planka';
 import * as notionapiClient from '/models/lib/apiImport/notionapi';
 import * as taigaClient from '/models/lib/apiImport/taiga';
@@ -1454,6 +1455,7 @@ export const LIST_SYNC_FETCHERS = {
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   kanboard: apiSyncFetcher('kanboard', () => kanboardClient),
   deck: apiSyncFetcher('deck', () => deckClient),
+  vikunjaapi: apiSyncFetcher('vikunjaapi', () => vikunjaapiClient),
   planka: apiSyncFetcher('planka', () => plankaClient),
   notionapi: apiSyncFetcher('notionapi', () => notionapiClient),
   taiga: apiSyncFetcher('taiga', () => taigaClient),

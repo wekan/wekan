@@ -1,0 +1,68 @@
+import { MAX_VIKUNJA_TASKS } from '../vikunjaFormat.js';
+
+const MAX_PAGES = 1000;
+const PAGE_SIZE = 100;
+const viewKinds = new Set(['list', 'table', 'gantt']);
+const idOf = value => {
+  const id = typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : value;
+  return typeof id === 'string' && /^[1-9]\d{0,14}$/.test(id) ? id : undefined;
+};
+
+function reader({ url, token }, request) {
+  const root = new URL(url);
+  if (!['http:', 'https:'].includes(root.protocol) || root.username || root.password || root.search || root.hash ||
+      typeof token !== 'string' || !token.trim()) throw new Error('Provide a Vikunja instance URL and API token.');
+  const base = root.href.replace(/\/+$/, '') + '/api/v1';
+  const headers = { Authorization: 'Bearer ' + token.trim(), Accept: 'application/json' };
+  return (path, pagination = false) => request(base + path, { method: 'GET', headers, pagination });
+}
+
+async function collection(get, path, limit, identify) {
+  const rows = [];
+  const seen = new Set();
+  let totalPages;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const result = await get(`${path}?page=${page}&per_page=${PAGE_SIZE}`, true);
+    const items = result?.data;
+    const pages = result?.totalPages;
+    if (!Array.isArray(items) || !Number.isSafeInteger(pages) || pages < 0 || pages > MAX_PAGES ||
+        (totalPages !== undefined && pages !== totalPages) || result.resultCount !== items.length ||
+        (items.length ? page > pages : pages > 1 || page > 1)) {
+      throw new Error('Vikunja returned an incomplete or invalid collection.');
+    }
+    totalPages = pages;
+    for (const item of items) {
+      const key = identify(item);
+      if (!key || seen.has(key)) throw new Error('Vikunja returned a missing, repeated or out-of-scope item.');
+      seen.add(key);
+      rows.push(item);
+    }
+    if (rows.length > limit) throw new Error('Vikunja returned too many items.');
+    if (page >= totalPages) return rows;
+  }
+  throw new Error('Vikunja pagination did not finish.');
+}
+
+export async function list(credentials, request) {
+  const projects = await collection(reader(credentials, request), '/projects', 5000,
+    project => Number.isSafeInteger(project?.id) && project.id !== 0 ? String(project.id) : undefined);
+  return projects.filter(project => idOf(project.id) && project.is_archived !== true)
+    .map(project => ({ id: String(project.id), name: project.title || String(project.id) }));
+}
+
+export async function fetch(credentials, id, request) {
+  const projectId = idOf(id);
+  if (!projectId) throw new Error('Choose a Vikunja project.');
+  const get = reader(credentials, request);
+  const project = await get(`/projects/${projectId}`);
+  if (idOf(project?.id) !== projectId || project.is_archived === true || typeof project.title !== 'string') {
+    throw new Error('Vikunja did not confirm the selected active project.');
+  }
+  const view = Array.isArray(project.views) && project.views.find(item => idOf(item?.id) &&
+    idOf(item.project_id) === projectId && viewKinds.has(item.view_kind) &&
+    (item.filter == null || item.filter.filter === ''));
+  if (!view) throw new Error('The Vikunja project needs an unfiltered List, Table or Gantt view.');
+  const tasks = await collection(get, `/projects/${projectId}/views/${view.id}/tasks`, MAX_VIKUNJA_TASKS,
+    task => idOf(task?.project_id) === projectId && typeof task.title === 'string' && task.title.trim() ? idOf(task.id) : undefined);
+  return { vikunjaApi: true, project: { id: project.id, title: project.title }, tasks };
+}

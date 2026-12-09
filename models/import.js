@@ -576,6 +576,7 @@ Meteor.methods({
         creator = new KanboardCreator(data, 'planner');
         break;
       case 'planka':
+      case 'vikunjaapi':
       case 'mstodo':
       case 'kanbanflow':
       case 'teamworkapi':

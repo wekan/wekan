@@ -17,6 +17,9 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
 const apiSync = require('../models/lib/apiSyncSources.js');
 
 const documents = {
+  vikunjaapi: { vikunjaApi: true, project: { id: 7, title: 'Vikunja' }, tasks: [
+    { id: 1, project_id: 7, title: 'First' }, { id: 2, project_id: 7, title: 'Second', done: true },
+  ] },
   kanboard: { board: { id: 7, name: 'Board' }, columns: [{ id: 1, title: 'Doing' }], tasks: [
     { id: 101, title: 'Buy milk', column_id: 1, date_due: '1796112000', is_active: '1' },
     { id: 102, title: 'Post a letter', column_id: 1, date_due: 0, date_started: null, is_active: '0' },

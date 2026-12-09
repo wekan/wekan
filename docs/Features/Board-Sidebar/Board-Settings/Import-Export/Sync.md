@@ -1344,6 +1344,12 @@ then select a folder or project. WeKan reads its descendants and updates
 existing cards by Wrike task ID. Select the dates, completion and subtask
 fields you want synchronized. Changes flow from Wrike to WeKan.
 
+For **Vikunja**, enter the instance URL and an API token with permission
+to read projects and their tasks, then select a project. WeKan reads an
+unfiltered List, Table or Gantt view, including completed tasks. API import
+uses the existing Vikunja task importer. List Sync follows task IDs and can
+mirror titles, descriptions, start dates, due dates and completion.
+
 For **Taiga**, enter the server address and access token, then select a
 project using **List what can be imported**. List Sync brings in its user
 stories, tasks, issues and epics. Select **Subtasks** to mirror the parent

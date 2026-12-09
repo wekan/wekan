@@ -18,7 +18,7 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false } = {}) {
   const origin = new URL(url).origin;
   const form = body instanceof URLSearchParams;
   const payload = form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
@@ -70,7 +70,16 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   if (/^text\//i.test(accept)) {
     try { return await response.text(); } catch (error) { throw new Error(`${origin} did not answer with text`); }
   }
-  try { return await response.json(); } catch (error) { throw new Error(`${origin} did not answer with JSON`); }
+  try {
+    const data = await response.json();
+    if (!pagination) return data;
+    const numberHeader = name => {
+      const value = response.headers.get(name);
+      return value !== null && /^\d+$/.test(value) ? Number(value) : undefined;
+    };
+    return { data, totalPages: numberHeader('x-pagination-total-pages'),
+      resultCount: numberHeader('x-pagination-result-count') };
+  } catch { throw new Error(`${origin} did not answer with JSON`); }
 }
 
 export default apiImportRequest;

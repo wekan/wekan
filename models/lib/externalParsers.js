@@ -36,7 +36,7 @@ import { parseBusinessmapSheets } from './businessmapFormat.js';
 import { parseSuperProductivity } from './superProductivityFormat.js';
 import { parseNotionApi } from './notionApiFormat.js';
 import { parseTaiga } from './taigaFormat.js';
-import { parseVikunjaExport } from './vikunjaFormat.js';
+import { parseVikunjaExport, parseVikunjaApi } from './vikunjaFormat.js';
 import { parseFizzyExport } from './fizzyFormat.js';
 import { parseWrikeApi } from './wrikeApiFormat.js';
 import { parseWrikeRows } from './wrikeFormat.js';
@@ -1773,6 +1773,7 @@ export const EXTERNAL_PARSERS = {
   notionapi: parseNotionApi,
   // Vikunja's data export: data.json, as server/lib/vikunjaArchive.js reads it from the zip.
   vikunja: parseVikunjaExport,
+  vikunjaapi: parseVikunjaApi,
   fizzy: parseFizzyExport,
   // Wrike's Excel import template, as rows of its Tasks sheet (server/lib/wrikeWorkbook.js).
   wrike: parseWrikeRows,

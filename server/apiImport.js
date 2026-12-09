@@ -25,6 +25,7 @@ import { JIRA_RESOLUTION_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jira
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as kanboard from '/models/lib/apiImport/kanboard';
 import * as deck from '/models/lib/apiImport/deck';
+import * as vikunjaapi from '/models/lib/apiImport/vikunjaapi';
 import * as planka from '/models/lib/apiImport/planka';
 import * as mstodo from '/models/lib/apiImport/mstodo';
 import * as onenote from '/models/lib/apiImport/onenote';
@@ -49,7 +50,7 @@ import * as taiga from '/models/lib/apiImport/taiga';
 
 const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
+const CLIENTS = { vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {

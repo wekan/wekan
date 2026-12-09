@@ -1,0 +1,58 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+
+test('Vikunja API import and Sync read every page from an unfiltered project view', async () => {
+  const { list, fetch } = await import('../models/lib/apiImport/vikunjaapi.js');
+  const { parseVikunjaApi } = await import('../models/lib/vikunjaFormat.js');
+  const credentials = { url: 'https://vikunja.example.test/service', token: 'test-token' };
+  const views = [
+    { id: 3, project_id: 12, view_kind: 'list', filter: { filter: 'done = false' } },
+    { id: 5, project_id: 12, view_kind: 'kanban', filter: null },
+    { id: 6, project_id: 12, view_kind: 'table', filter: null },
+  ];
+  const tasks = [
+    { id: 21, project_id: 12, title: 'Open', description: '<p>Draft</p>', done: false,
+      start_date: '2027-01-02T03:04:05+02:00', due_date: '0001-01-01T00:00:00Z' },
+    { id: 22, project_id: 12, title: 'Done', done: true, due_date: '2027-01-03T03:04:05Z' },
+  ];
+  const gets = [];
+  const page = (data, totalPages) => ({ data, totalPages, resultCount: data.length });
+  let invalid;
+  const request = async (address, options) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://vikunja.example.test');
+    assert.ok(!address.includes(credentials.token));
+    assert.equal(options.headers.Authorization, 'Bearer test-token');
+    assert.equal(options.method, 'GET');
+    const pageNumber = Number(url.searchParams.get('page'));
+    gets.push([url.pathname, pageNumber, options.pagination]);
+    if (url.pathname === '/service/api/v1/projects') {
+      return page(pageNumber === 1 ? [{ id: -1 }, { id: 12, title: 'Project' }] : [{ id: 13, is_archived: true }], 2);
+    }
+    if (url.pathname === '/service/api/v1/projects/12') {
+      return { id: 12, title: 'Project', views: invalid === 'filtered' ? views.slice(0, 2) : views };
+    }
+    assert.equal(url.pathname, '/service/api/v1/projects/12/views/6/tasks');
+    if (invalid === 'wrong-project') return page([{ ...tasks[0], project_id: 99 }], 1);
+    if (invalid === 'unconfirmed') return { data: [] };
+    if (invalid === 'repeat') return page([tasks[0]], 2);
+    return page([tasks[pageNumber - 1]], 2);
+  };
+  assert.deepEqual(await list(credentials, request), [{ id: '12', name: 'Project' }]);
+  const raw = await fetch(credentials, '12', request);
+  const parsed = parseVikunjaApi(raw);
+  assert.deepEqual(parsed.tasks.map(task => task.externalId), ['21', '22']);
+  assert.equal(parsed.tasks[0].description, 'Draft');
+  assert.equal(parsed.tasks[0].startDate, '2027-01-02T01:04:05.000Z');
+  assert.equal(parsed.tasks[0].dueDate, '');
+  assert.equal(parsed.tasks[0].dueComplete, false);
+  assert.equal(parsed.tasks[1].dueComplete, true);
+  assert.equal(parsed.tasks[1].startDate, undefined);
+  assert.deepEqual(gets.slice(-2).map(([, pageNumber, pagination]) => [pageNumber, pagination]), [[1, true], [2, true]]);
+  for (const [mode, error] of [['wrong-project', /out-of-scope/], ['unconfirmed', /invalid collection/],
+    ['repeat', /repeated/], ['filtered', /unfiltered/]]) {
+    invalid = mode;
+    await assert.rejects(fetch(credentials, '12', request), error);
+  }
+  await assert.rejects(fetch(credentials, '../12', request), /Choose a Vikunja project/);
+});

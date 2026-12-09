@@ -41,6 +41,7 @@ let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
 let deckCard, deckProfile, deckProfileReads;
+let vikunjaTasks;
 let redmineIssue, redmineProfile, redmineProfileReads;
 let kanboardTask;
 let kanboardTaskWrites, kanboardMemberProfile;
@@ -148,6 +149,24 @@ test.beforeAll(async () => {
       }[url.pathname];
       if (!payload) return res.writeHead(404).end();
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
+    }
+    if (url.pathname.startsWith('/vikunja/api/v1/')) {
+      if (req.headers.authorization !== 'Bearer vikunja-fixture') return res.writeHead(401).end();
+      const project = { id: 7, title: 'Vikunja fixture', views: [
+        { id: 12, project_id: 7, view_kind: 'list', filter: { filter: 'done = false' } },
+        { id: 13, project_id: 7, view_kind: 'table', filter: null },
+      ] };
+      const path = url.pathname.slice('/vikunja/api/v1'.length);
+      let value;
+      if (path === '/projects') value = [project];
+      if (path === '/projects/7') value = project;
+      if (path === '/projects/7/views/13/tasks') value = vikunjaTasks;
+      if (!value) return res.writeHead(404).end();
+      if (Array.isArray(value)) {
+        res.setHeader('X-Pagination-Total-Pages', value.length ? '1' : '0');
+        res.setHeader('X-Pagination-Result-Count', String(value.length));
+      }
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(value));
     }
     if (url.pathname === '/nextcloud/ocs/v1.php/cloud/users/deck-user') {
       if (req.headers.authorization !== 'Basic ' + Buffer.from('deck-user:deck-app-password').toString('base64') ||
@@ -1254,6 +1273,43 @@ test('Kanboard API import and List Sync write task text and preserve IDs when a 
   } finally {
     kanboardTask = undefined;
     kanboardTaskWrites = undefined;
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Vikunja API imports a project and syncs dates and completion with stable IDs', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const sign = { url: base + '/vikunja', token: 'vikunja-fixture' };
+  const date = '2027-01-03T03:04:05.000Z';
+  vikunjaTasks = [
+    { id: 21, project_id: 7, title: 'Plan', description: '<p>Draft</p>', due_date: date,
+      start_date: '0001-01-01T00:00:00Z', done: true },
+    { id: 22, project_id: 7, title: 'Review', done: false },
+  ];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '21' });
+  let importedBoardId;
+  try {
+    expect(await call(page, 'apiImportList', 'vikunjaapi', sign)).toEqual([{ id: '7', name: 'Vikunja fixture' }]);
+    const document = await call(page, 'apiImportFetch', 'vikunjaapi', sign, '7', []);
+    importedBoardId = await call(page, 'importBoard', document, { membersMode: 'me' }, 'vikunjaapi');
+    expect(db.findOne('cards', { boardId: importedBoardId, title: 'Plan' }))
+      .toMatchObject({ description: 'Draft', dueAt: date, dueComplete: true });
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-type').selectOption({ label: 'Vikunja' });
+    await call(page, 'setListSyncSource', listId, { type: 'vikunjaapi', projectKey: '7', ...sign,
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = card();
+    expect(first).toMatchObject({ title: 'Plan', description: 'Draft', dueAt: date, dueComplete: true });
+    Object.assign(vikunjaTasks[0], { title: 'Plan again', done: false, due_date: '0001-01-01T00:00:00Z',
+      start_date: '2027-01-02T03:04:05+02:00' });
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 1 });
+    expect(card()).toMatchObject({ _id: first._id, title: 'Plan again', dueComplete: false, startAt: '2027-01-02T01:04:05.000Z' });
+    expect(card().dueAt ?? null).toBeNull();
+    expect(db.findOne('cards', { listId, syncExternalId: '22' }).title).toBe('Review');
+  } finally {
+    vikunjaTasks = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     db.deleteMany('listSyncCredentials', { listId });
   }

@@ -605,6 +605,30 @@ export function parseVikunjaExport(input) {
   };
 }
 
+export function parseVikunjaApi(data) {
+  if (data?.vikunjaApi !== true || !isObject(data.project) || !Array.isArray(data.tasks)) {
+    throw new Error('Vikunja API data must contain the selected project and its tasks.');
+  }
+  const parsed = parseVikunjaExport([{ ...data.project, tasks: data.tasks }]);
+  const source = new Map(data.tasks.filter(isObject).map(task => [String(task.id), task]));
+  for (const task of parsed.tasks) {
+    if (!/^[1-9]\d{0,14}$/.test(task.ref || '')) continue;
+    task.externalId = task.ref;
+    const raw = source.get(task.ref);
+    for (const [field, remote] of [['startDate', 'start_date'], ['dueDate', 'due_date']]) {
+      const value = raw[remote];
+      const date = vikunjaDate(value);
+      if (date) task[field] = date;
+      else if (value === null || (typeof value === 'string' && value.startsWith('0001-01-01'))) task[field] = '';
+    }
+    if (typeof raw.done === 'boolean') {
+      task.dueComplete = raw.done;
+      task.due_complete = raw.done;
+    }
+  }
+  return parsed;
+}
+
 // ------------------------------------------------------------------ export ---
 
 // Vikunja's priority number for a WeKan Priority custom field value: one of
