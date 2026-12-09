@@ -604,6 +604,11 @@ export function parseOpenProject(data) {
   const catalogs = data._embedded?.customFieldCatalogs || {};
   const hierarchyItems = new Map([...Object.values(catalogs).flat(), ...embeddedElements(data, 'customFieldItems')].map(item =>
     [openProjectChoicePath(item?._links?.self?.href), item]));
+  const listOptionNames = new Map(embeddedElements(data, 'customFieldOptions').flatMap(item => {
+    const href = openProjectChoicePath(item?._links?.self?.href);
+    return href?.startsWith('/api/v3/custom_options/') && typeof item.value === 'string' && item.value.trim()
+      ? [[href, item.value]] : [];
+  }));
   const choiceReference = link => {
     const href = openProjectChoicePath(link?.href);
     const item = hierarchyItems.get(href);
@@ -612,7 +617,7 @@ export function parseOpenProject(data) {
     const label = openProjectChoiceText(href, item?.label);
     const short = openProjectChoiceText(href, item?.short);
     const suffix = short ?? openProjectChoiceText(href, item?.formattedWeight) ?? weight;
-    const title = halTitle(link) || halTitle(item?._links?.self) ||
+    const title = halTitle(link) || listOptionNames.get(href) || halTitle(item?._links?.self) ||
       (label && suffix ? `${label} (${suffix})` : label) ||
       (href?.startsWith('/api/v3/custom_field_items/') ? `#${href.split('/').pop()}` : undefined);
     return { title, href, ...(label ? { label } : {}), ...(short ? { short } : {}),
@@ -760,7 +765,11 @@ export function parseOpenProject(data) {
       const schemaType = schema?.[key]?.type;
       const resource = choiceResource(schemaType);
       const selectedLinks = Array.isArray(link) ? link : [link];
-      const references = selectedLinks.map(choiceReference);
+      const choices = catalogChoices[resolvedFieldName(key)]?.choices;
+      const references = selectedLinks.map(link => {
+        const choice = choiceReference(link);
+        return choice.title ? choice : choices?.find(option => option.href === choice.href) || choice;
+      });
       const paths = references.map(choice => choice.href);
       const kind = resource || (!schemaType ? 'custom_field_items' : undefined);
       const principal = schemaType === 'User' || schemaType === '[]User';
@@ -783,8 +792,8 @@ export function parseOpenProject(data) {
         openProjectHierarchyLinkKeys.set(index, keys);
       }
       if (Array.isArray(link)) {
-        const choices = references.filter(choice => choice.title);
-        if (choices.length) addField(key, choices.map(choice => choice.title), 'dropdownMultiSelect', choices);
+        const selected = references.filter(choice => choice.title);
+        if (selected.length) addField(key, selected.map(choice => choice.title), 'dropdownMultiSelect', selected);
       } else {
         const [reference] = references;
         addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);

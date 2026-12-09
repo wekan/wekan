@@ -610,6 +610,16 @@ test.beforeAll(async () => {
       ] } }));
       return;
     }
+    if (url.pathname === '/api/v3/custom_options/31') {
+      res.end(JSON.stringify({ _type: 'CustomOption', id: 31, value: 'Copper',
+        _links: { self: { href: '/api/v3/custom_options/31' } },
+      }));
+      return;
+    }
+    if (url.pathname === '/api/v3/custom_options/999') {
+      res.writeHead(404).end();
+      return;
+    }
     if (url.pathname === '/api/v3/projects/13/work_packages') {
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 18, subject: 'List choice', ...openProjectScalarValues,
         _links: {
@@ -621,7 +631,6 @@ test.beforeAll(async () => {
           customField8: { name: 'Material', type: 'CustomOption',
             ...(!openProjectChoiceSchemasWithoutCatalogs ? { _links: { allowedValues: [
               { href: '/api/v3/custom_options/30', title: 'Steel' },
-              { href: '/api/v3/custom_options/31', title: 'Copper' },
             ] } } : {}),
           },
           customField9: { name: 'External count', type: 'Integer' },

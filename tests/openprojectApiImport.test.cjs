@@ -1368,3 +1368,33 @@ test('OpenProject origin metadata round-trips without changing work package iden
     assert.equal(parse({ ...origin, originUrl }).custom_fields['OpenProject origin URL'], undefined);
   }
 });
+
+test('OpenProject resolves untitled custom list options through their exact API identities', async () => {
+  const { readOpenProjectHierarchyMetadata } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const ref = id => ({ href: `/api/v3/custom_options/${id}` });
+  const schema = {
+    customField1: { name: 'Material', type: 'CustomOption' },
+    customField2: { name: 'Tags', type: '[]CustomOption',
+      _links: { allowedValues: [{ ...ref(10), title: 'Known' }] } },
+  };
+  const makePackage = id => ({ id, subject: 'Task', _embedded: { schema }, _links: {
+    customField1: ref(11),
+    customField2: [ref(10), ref(11), ref(12), ref(13), { href: 'https://other.example/14' }],
+    customField3: ref(14),
+  } });
+  const workPackages = [makePackage(1), makePackage(2)];
+  const calls = [];
+  const metadata = await readOpenProjectHierarchyMetadata(async path => {
+    calls.push(path);
+    if (path === ref(12).href) throw Object.assign(new Error('Forbidden'), { status: 403 });
+    return { _type: 'CustomOption', id: 11, value: 'Copper', _links: { self: ref(11) } };
+  }, '5', workPackages);
+  assert.deepEqual(calls, [ref(11).href, ref(12).href, ref(13).href]);
+  assert.equal(metadata.customFieldCatalogsUnavailable, 2);
+  assert.deepEqual(metadata._embedded.customFieldOptions, [{ value: 'Copper', _links: { self: ref(11) } }]);
+  const { tasks } = parseOpenProject({ _embedded: { ...metadata._embedded, elements: workPackages } });
+  assert.deepEqual(tasks[0].custom_fields, { Material: 'Copper', Tags: ['Known', 'Copper'] });
+  assert.deepEqual(tasks[0].custom_field_choice_links.Material, [{ href: ref(11).href, title: 'Copper' }]);
+  assert.equal(tasks[0].openProjectHierarchySelections.Tags, undefined, 'an invalid reference does not produce a partial selection');
+});

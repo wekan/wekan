@@ -197,6 +197,60 @@ async function readCustomVersionCatalogs(get, projectId, schemas) {
   return { catalogs, unavailable };
 }
 
+async function readSelectedCustomOptions(get, workPackages, schemas) {
+  const availableByField = new WeakMap();
+  const catalogChoices = field => {
+    if (availableByField.has(field)) return availableByField.get(field);
+    const available = new Set();
+    const allowed = field._links?.allowedValues;
+    const embedded = field._embedded?.allowedValues;
+    for (const link of Array.isArray(allowed) ? allowed : []) {
+      if (typeof link?.title === 'string' && link.title.trim()) available.add(link.href);
+    }
+    for (const row of Array.isArray(embedded) ? embedded : []) {
+      const name = row?._links?.self?.title || row?.name || row?.value;
+      if (typeof name === 'string' && name.trim()) available.add(row?._links?.self?.href);
+    }
+    availableByField.set(field, available);
+    return available;
+  };
+  const paths = new Set();
+  for (const item of workPackages) {
+    const schema = item._embedded?.schema || schemas.get(openProjectSchemaPath(item._links?.schema));
+    for (const [key, link] of Object.entries(item._links || {})) {
+      const field = schema?.[key];
+      if (!/^customField[1-9]\d{0,15}$/.test(key) ||
+          !['CustomOption', '[]CustomOption'].includes(field?.type)) continue;
+      const available = catalogChoices(field);
+      for (const choice of Array.isArray(link) ? link : [link]) {
+        const href = choice?.href;
+        if (typeof href === 'string' && /^\/api\/v3\/custom_options\/[1-9]\d{0,15}$/.test(href) &&
+            !(typeof choice.title === 'string' && choice.title.trim()) && !available.has(href)) paths.add(href);
+      }
+    }
+  }
+  const selected = [...paths];
+  const options = [];
+  let unavailable = 0;
+  for (let offset = 0; offset < selected.length; offset += 4) {
+    const rows = await Promise.all(selected.slice(offset, offset + 4).map(async path => {
+      try {
+        const item = await get(path);
+        if (item?._type === 'CustomOption' && item._links?.self?.href === path &&
+            '/api/v3/custom_options/' + item.id === path &&
+            typeof item.value === 'string' && item.value.trim()) {
+          return { value: item.value, _links: { self: { href: path } } };
+        }
+      } catch (error) {
+        if (![403, 404, 410].includes(error.status)) throw error;
+      }
+    }));
+    unavailable += rows.filter(row => !row).length;
+    options.push(...rows.filter(Boolean));
+  }
+  return { options, unavailable };
+}
+
 export async function readOpenProjectHierarchyMetadata(get, projectId, workPackages, schemas = new Map()) {
   for (const workPackage of workPackages) {
     const path = openProjectSchemaPath(workPackage._links?.schema);
@@ -214,10 +268,13 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
     readCustomVersionCatalogs(get, projectId, definitions),
   ]);
   const catalogItems = Object.values(hierarchy.catalogs).flat();
-  const selected = await readSelectedCustomFieldItems(get, workPackages, catalogItems);
+  const [selected, listOptions] = await Promise.all([
+    readSelectedCustomFieldItems(get, workPackages, catalogItems),
+    readSelectedCustomOptions(get, workPackages, schemas),
+  ]);
+  const unavailable = hierarchy.unavailable + versions.unavailable + listOptions.unavailable;
   return {
-    ...(hierarchy.unavailable || versions.unavailable
-      ? { customFieldCatalogsUnavailable: hierarchy.unavailable + versions.unavailable } : {}),
+    ...(unavailable ? { customFieldCatalogsUnavailable: unavailable } : {}),
     ...(selected.unavailable ? { customFieldWeightsUnavailable: selected.unavailable } : {}),
     _embedded: {
       ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
@@ -225,6 +282,7 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
       ...(catalogItems.length ? { customFieldCatalogs: hierarchy.catalogs } : {}),
       ...(Object.keys(versions.catalogs).length ? { customFieldVersionCatalogs: versions.catalogs } : {}),
       ...(selected.items.length ? { customFieldItems: selected.items } : {}),
+      ...(listOptions.options.length ? { customFieldOptions: listOptions.options } : {}),
     },
   };
 }
