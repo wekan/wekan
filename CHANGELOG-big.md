@@ -154,6 +154,10 @@ List, card and swimlane Sync can clear an existing imported dropdown
 when OpenProject confirms an empty selection and its schema identifies a
 single matching field. The local choice list stays available.
 
+[Resolve untitled OpenProject custom list options](https://github.com/wekan/wekan/commit/d17b6fd63548658626a92fb947c2a074be2b8652).
+Import and Sync recover missing labels for selected list options from
+OpenProject while preserving their IDs.
+
 </details>
 
 This release fixes the following OpenProject write-back issue:
