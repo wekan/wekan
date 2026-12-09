@@ -752,7 +752,11 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
   if (!matches(current, before) || !catalogDateRangeValid(catalogReleaseDates(source.type, current), fields) ||
       !await stillCurrent()) return false;
   const saved = await writeSyncJson(url, jira ? 'PUT' : 'PATCH', auth, payload);
-  if (!matches(saved, fields)) throw new Error('The provider did not confirm the release catalog update.');
+  if (!matches(saved, fields)) {
+    const error = new Error('The provider did not confirm the release catalog update.');
+    error.code = 'catalog-version-unconfirmed';
+    throw error;
+  }
   return true;
 }
 

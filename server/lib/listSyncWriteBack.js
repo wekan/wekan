@@ -799,7 +799,7 @@ async function removeOpenProjectTimeEntries({ scope, cards, targets, assertCurre
   }
 }
 
-async function writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent }) {
+async function writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent, warn }) {
   const board = await Boards.findOneAsync(list.boardId);
   if (!board?.hasAdmin(catalogActor)) return;
   const catalog = source.type === 'jira' ? raw.jiraProjectVersions : raw.openProjectPlanningCatalog?.versions;
@@ -836,7 +836,18 @@ async function writeCatalogReleaseFields({ list, source, credential, raw, catalo
     };
     if (!await stillCurrent()) continue;
     attempted += 1;
-    await updateSyncCatalogVersion(source, credential, row, change, raw.openProjectPlanningCatalog?.projectId, stillCurrent);
+    try {
+      await updateSyncCatalogVersion(source, credential, row, change, raw.openProjectPlanningCatalog?.projectId, stillCurrent);
+    } catch (error) {
+      const provider = source.type === 'jira' ? 'Jira' : 'OpenProject';
+      if (error.code === 'catalog-version-unconfirmed') {
+        warn(`${provider} did not confirm the update for release ${id}.`);
+      } else if ([400, 409, 422].includes(error.status)) {
+        warn(`${provider} refused the update for release ${id} with HTTP ${error.status}.`);
+      } else {
+        throw error;
+      }
+    }
   }
 }
 
@@ -961,7 +972,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       send: (item, entry, claim) => sendTimeEntry(source, credential, item, entry, source.openProjectTimeActivityId, claim),
     });
   }
-  if (sendCatalog) await writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent });
+  if (sendCatalog) await writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent,
+    warn: message => warnings.add(message) });
   if (warnings.size) throw new Error([...warnings].join(' '));
 }
 
@@ -1253,7 +1265,8 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   }
   if (skippedDueDates) warnings.push(`Jira did not confirm ${skippedDueDates} due date edit(s).`);
   if (sendReleases && catalogActor && !cardScope) {
-    await writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent });
+    await writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent,
+      warn: message => warnings.push(message) });
   }
   if (warnings.length) throw new Error(warnings.join(' '));
 }

@@ -1105,8 +1105,8 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(page));
       return;
     }
-    if (writableJiraIssue?.fixVersionOptions && url.pathname === '/rest/api/2/version/9') {
-      const row = writableJiraIssue.fixVersionOptions.find(version => version.id === '9');
+    if (writableJiraIssue?.fixVersionOptions && /^\/rest\/api\/2\/version\/[79]$/.test(url.pathname)) {
+      const row = writableJiraIssue.fixVersionOptions.find(version => version.id === url.pathname.split('/').at(-1));
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
         return;
@@ -1116,6 +1116,9 @@ test.beforeAll(async () => {
       req.on('end', () => {
         const body = JSON.parse(raw);
         jiraWrites.push({ path: url.pathname, body });
+        if (jiraWrites.length === writableJiraIssue.ignoreVersionWriteAt) {
+          return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+        }
         Object.assign(row, body);
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
       });
@@ -2620,6 +2623,23 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     writableJiraIssue.ignoreFixVersionEdit = false;
     expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.releases).toEqual([]);
+    for (const version of versions) {
+      db.updateOne('scrumReleases', { boardId: board.boardId, 'provenance.recordId': version.id },
+        { $set: { name: `Renamed ${version.id}` } });
+    }
+    const before = jiraWrites.length;
+    writableJiraIssue.ignoreVersionWriteAt = before + 1;
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(before + 2);
+    const ignored = jiraWrites[before].path.split('/').at(-1);
+    const applied = jiraWrites[before + 1].path.split('/').at(-1);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain(`did not confirm the update for release ${ignored}`);
+    expect(versions.find(version => version.id === applied).name).toBe(`Renamed ${applied}`);
+    expect(versions.find(version => version.id === ignored).name).not.toBe(`Renamed ${ignored}`);
+    expect(db.findOne('scrumReleases', { boardId: board.boardId, 'provenance.recordId': ignored }).name).toBe(`Renamed ${ignored}`);
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(before + 3);
+    expect(versions.find(version => version.id === ignored).name).toBe(`Renamed ${ignored}`);
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;
