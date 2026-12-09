@@ -687,11 +687,11 @@ test('Jira imports historical sprint status IDs into archived lists when needed'
   const sprint = { id: 95, name: 'Sprint with status catalog', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
   const source = { board: { name: 'Jira historical status lists' }, names: { customfield_1: 'Sprint' },
-    jiraProjectStatuses: [{ id: '4', name: 'Released', category: 'done', issueTypeId: '4' },
-      { id: '4', name: 'Testing', category: 'indeterminate', issueTypeId: '5' }], issues: [
+    jiraProjectStatuses: [{ id: '4', name: 'Released', category: 'done', issueTypeId: '4', issueTypeName: 'Bug' },
+      { id: '4', name: 'Testing', category: 'indeterminate', issueTypeId: '5', issueTypeName: 'Task' }], issues: [
       { key: 'CAT-1', fields: { summary: 'Reopened', customfield_1: [sprint], issuetype: { id: '5', name: 'Task' },
         status: { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } } },
-        changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', from: '4' }, { fieldId: 'issuetype', from: '4', to: '5' }] }] } },
+        changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', from: '4' }, { fieldId: 'issuetype', fromString: 'Bug', to: '5', toString: 'Task' }] }] } },
       { key: 'CAT-2', fields: { summary: 'Old status name', customfield_1: [sprint],
         status: { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } } },
         changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', from: '32', fromString: 'Legacy review' }] }] } },
@@ -718,6 +718,7 @@ test('Jira imports historical sprint status IDs into archived lists when needed'
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported.wekanArchivedSprintSnapshotLists.slice().sort()).toEqual(['Legacy review', 'Released']);
+    expect(exported.jiraProjectStatuses).toEqual(source.jiraProjectStatuses);
     restoredBoardId = await importBoard(exported);
     const restoredSprint = db.findOne('scrumSprints', { boardId: restoredBoardId, name: sprint.name });
     const restoredRows = db.find('scrumSnapshotRows', { boardId: restoredBoardId, sprintId: restoredSprint._id, kind: 'close' })
