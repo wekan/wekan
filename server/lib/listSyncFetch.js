@@ -1443,8 +1443,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
-      estimates.some(([remote, expected]) => Object.hasOwn(payload, remote) && (expected === null
-        ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600)))) {
+      estimates.some(([remote, expected]) => {
+        if (!Object.hasOwn(payload, remote)) return false;
+        if (expected === null) return updated[remote] !== null;
+        const actualHours = isoDurationHours(updated[remote], null);
+        const sentHours = isoDurationHours(payload[remote], null);
+        return actualHours === undefined ||
+          Math.abs(actualHours - sentHours) > Number.EPSILON * Math.max(1, sentHours);
+      })) {
     warnings.push(`OpenProject did not confirm the update for work package ${id}.`);
   }
   return warnings.join(' ') || undefined;

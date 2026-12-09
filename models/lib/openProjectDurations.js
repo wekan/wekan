@@ -9,8 +9,9 @@ function isoDurationHours(value, precision = 100) {
   const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(value);
   if (!m || value === 'P' || value.endsWith('T')) return undefined;
   const [, d = 0, h = 0, min = 0, sec = 0] = m;
-  const hours = Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
-  return Number.isFinite(hours) ? hours : undefined;
+  const hours = Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600;
+  const result = precision === null ? hours : Math.round(hours * precision) / precision;
+  return Number.isFinite(result) ? result : undefined;
 }
 
 function sameOpenProjectDuration(left, right) {

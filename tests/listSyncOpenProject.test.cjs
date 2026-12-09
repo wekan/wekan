@@ -731,13 +731,15 @@ test('OpenProject estimate write-back confirms equivalent durations and explicit
   assert.match(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
     { originalEstimate: 1.0001 }), /whole-second precision/);
   assert.equal(calls.length, 0);
-  await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
-    { originalEstimate: 1.5, remainingEstimate: null });
+  assert.equal(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { originalEstimate: 1.5, remainingEstimate: null }), undefined);
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, estimatedTime: 'PT5400S', remainingTime: null });
-  const rejected = harness([{ body: { id: 41, estimatedTime: 'PT1H' } }], durations);
-  assert.match(await rejected.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
-    { originalEstimate: 1.5 }), /did not confirm the update for work package 41/);
-  assert.equal(rejected.calls.length, 1);
+  for (const estimatedTime of ['PT1H', 'PT1H30M0.25S']) {
+    const rejected = harness([{ body: { id: 41, estimatedTime } }], durations);
+    assert.match(await rejected.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+      { originalEstimate: 1.5 }), /did not confirm the update for work package 41/);
+    assert.equal(rejected.calls.length, 1);
+  }
 });
 
 test('OpenProject sends and confirms whole-number story points including zero', async () => {
