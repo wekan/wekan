@@ -327,13 +327,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if ((anonymized || !want('people')) && isImportedPersonField(field.definition)) continue;
       const value = field.trueValue;
       const { name, type, settings } = field.definition;
+      let scalarType = settings?.openProjectScalarType;
+      if (type === 'date') scalarType = settings?.openProjectDateOnly ? 'openProjectDate' : 'date';
+      else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
+      else if (type === 'text' && settings?.openProjectLink) scalarType = 'openProjectLink';
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       const emptyChoice = format === 'openproject' && (multi ? field.value.length === 0 : type === 'dropdown' && field.value === '');
       if (!emptyChoice && (value === undefined || value === null || value === '')) {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;
         if (format === 'openproject') {
-          const scalarType = settings?.openProjectScalarType;
-          if ((value === null && ['Integer', 'Float', 'Boolean', 'String'].includes(scalarType)) ||
+          if ((value === null && ['Integer', 'Float', 'Boolean', 'String', 'openProjectDate',
+            'date', 'openProjectFormattable', 'openProjectLink'].includes(scalarType)) ||
               (value === '' && scalarType === 'String')) {
             customFields[name] = value;
             customFieldTypes[name] = scalarType;
@@ -343,15 +347,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         }
         continue;
       }
-      if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {
-        customFieldTypes[name] = type === 'date' && settings?.openProjectDateOnly ? 'openProjectDate' : type;
-      }
-      if (format === 'openproject' && type === 'text' && settings?.openProjectFormattable) {
-        customFieldTypes[name] = 'openProjectFormattable';
-      } else if (format === 'openproject' && type === 'text' && settings?.openProjectLink) {
-        customFieldTypes[name] = 'openProjectLink';
-      } else if (format === 'openproject' && settings?.openProjectScalarType) {
-        customFieldTypes[name] = settings.openProjectScalarType;
+      if (format === 'openproject') {
+        if (scalarType) customFieldTypes[name] = scalarType;
+        else if (['dropdown', 'dropdownMultiSelect'].includes(type)) customFieldTypes[name] = type;
       }
       if (format === 'openproject' && settings?.openProjectCommentKey) {
         openProjectCommentKeys[name] = settings.openProjectCommentKey;

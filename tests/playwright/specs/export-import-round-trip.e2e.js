@@ -193,6 +193,10 @@ test('OpenProject cleared scalar fields survive board JSON round trip', async ({
     customField2: { name: 'Rate', type: 'Float' },
     customField3: { name: 'Approved', type: 'Boolean' },
     customField4: { name: 'Summary', type: 'String' },
+    customField5: { name: 'Review day', type: 'Date' },
+    customField6: { name: 'Timestamp', type: 'DateTime' },
+    customField7: { name: 'Link', type: 'Link' },
+    customField8: { name: 'Notes', type: 'Formattable' },
   };
   const boardIds = [];
   const importBoard = async board => {
@@ -212,8 +216,15 @@ test('OpenProject cleared scalar fields survive board JSON round trip', async ({
     ];
     for (const { name, type } of definitions) {
       const field = db.findOne('customFields', { boardIds: boardId, name });
-      expect(field).toMatchObject({ type: { Boolean: 'checkbox', String: 'text' }[type] || 'number' });
-      if (type) expect(field.settings.openProjectScalarType).toBe(type);
+      const localTypes = { Boolean: 'checkbox', String: 'text', Date: 'date', DateTime: 'date',
+        Link: 'text', Formattable: 'text' };
+      const settings = { Date: { openProjectDateOnly: true }, Link: { openProjectLink: true },
+        Formattable: { openProjectFormattable: true } };
+      expect(field).toMatchObject({ type: localTypes[type] || 'number' });
+      if (settings[type]) expect(field.settings).toMatchObject(settings[type]);
+      else if (['Integer', 'Float', 'Boolean', 'String'].includes(type)) {
+        expect(field.settings.openProjectScalarType).toBe(type);
+      }
       expect(card.customFields).toContainEqual({ _id: field._id, value: null });
     }
   };

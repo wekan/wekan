@@ -411,9 +411,12 @@ async function main() {
         customField1: { name: 'Count', type: 'Integer' }, customField2: { name: 'Rate', type: 'Float' },
         customField3: { name: 'Approved', type: 'Boolean' }, customField4: { name: 'Summary', type: 'String' },
         customField5: { name: 'Blank', type: 'String' }, customField6: { name: 'Declined', type: 'Boolean' },
+        customField7: { name: 'Review day', type: 'Date' }, customField8: { name: 'Timestamp', type: 'DateTime' },
+        customField9: { name: 'Link', type: 'Link' }, customField10: { name: 'Notes', type: 'Formattable' },
       }],
       elements: [{ id: 3, subject: 'Cleared custom values', customField1: null, customField2: null,
-        customField3: null, customField4: null, customField5: '', customField6: false }],
+        customField3: null, customField4: null, customField5: '', customField6: false,
+        customField7: null, customField8: null, customField9: null, customField10: null }],
     } };
     const [scalar] = parseOpenProject(scalarDocument).tasks;
     const { fields: scalarFields } = planImportedCustomFields([scalar]);
@@ -424,10 +427,15 @@ async function main() {
       { name: 'Summary', type: 'text', settings: { openProjectScalarType: 'String' } },
       { name: 'Blank', type: 'text', settings: { openProjectScalarType: 'String' } },
       { name: 'Declined', type: 'checkbox', settings: { openProjectScalarType: 'Boolean' } },
+      { name: 'Review day', type: 'date', settings: { openProjectDateOnly: true } },
+      { name: 'Timestamp', type: 'date' },
+      { name: 'Link', type: 'text', settings: { openProjectLink: true } },
+      { name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
     ]);
     const scalarValues = importedCustomFieldValues(scalar, scalarFields);
     assert.deepEqual(Object.fromEntries(scalarValues.map(({ name, value }) => [name, value])),
-      { Count: null, Rate: null, Approved: null, Summary: null, Blank: '', Declined: false });
+      { Count: null, Rate: null, Approved: null, Summary: null, Blank: '', Declined: false,
+        'Review day': null, Timestamp: null, Link: null, Notes: null });
     const scalarExport = formatters.openproject({ items: [{ cardId: 'scalar', title: 'Cleared custom values',
       customFields: Object.fromEntries(scalarValues.map(({ name, value }) => [name, value])),
       customFieldTypes: scalar.custom_field_types }] });

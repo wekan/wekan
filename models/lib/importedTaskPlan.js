@@ -295,7 +295,11 @@ const openProjectScalarTypes = new Map([
 ]);
 
 function explicitOpenProjectScalarType(hint, value) {
-  if (value === null) return openProjectScalarTypes.get(hint)?.fieldType || (hint === 'number' ? 'number' : undefined);
+  if (value === null) {
+    if (['date', 'openProjectDate'].includes(hint)) return 'date';
+    if (['openProjectLink', 'openProjectFormattable'].includes(hint)) return 'text';
+    return openProjectScalarTypes.get(hint)?.fieldType || (hint === 'number' ? 'number' : undefined);
+  }
   if (value === '' && hint === 'String') return 'text';
   return undefined;
 }
@@ -357,16 +361,16 @@ export function planImportedCustomFields(tasks) {
   });
   const fields = [...values.entries()].map(([name, list]) => {
     const hints = fieldHints.get(name);
-    if (hints.every(({ hint, rawValue }) => hint === 'openProjectDate' && importedDate(rawValue))) {
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectDate' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date', settings: { openProjectDateOnly: true } };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'date' && importedDate(rawValue))) {
+    if (hints.every(({ hint, rawValue }) => hint === 'date' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date' };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'openProjectFormattable' && typeof rawValue === 'string')) {
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectFormattable' && (rawValue === null || typeof rawValue === 'string'))) {
       return { name, type: 'text', settings: { openProjectFormattable: true } };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'openProjectLink' && typeof rawValue === 'string')) {
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectLink' && (rawValue === null || typeof rawValue === 'string'))) {
       return { name, type: 'text', settings: { openProjectLink: true } };
     }
     const type = hints[0].hint;

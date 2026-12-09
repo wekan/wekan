@@ -629,6 +629,7 @@ export const formatters = {
             if (type === 'dropdown') customLinks[key] = value === '' ? { href: null }
               : choiceLink(i.openProjectChoiceLinks?.[name]?.[0] || { title: value });
             else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = i.openProjectChoiceLinks?.[name]?.map(choiceLink) || value.map(title => ({ title }));
+            else if (value === null) customValues[key] = null;
             else if (type === 'openProjectDate') {
               if (Number.isFinite(new Date(value).getTime())) customValues[key] = day(value);
             } else if (type === 'openProjectFormattable') customValues[key] = { raw: value };
