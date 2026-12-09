@@ -34,6 +34,9 @@
     "client/components/lists/listHeader.js": [
       "https://3\\.basecampapi\\.com/123456"
     ],
+    "models/lib/apiSyncSources.js": [
+      "https://3\\.basecampapi\\.com/"
+    ],
     "models/lib/windowsTimeZones.js": [
       "https://raw\\.githubusercontent\\.com/unicode-org/cldr/release-48/common/supplemental/windowsZones\\.xml"
     ],
