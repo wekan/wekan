@@ -564,6 +564,14 @@ a single board-visible text field of that name. A link without a title leaves
 the field intact, and an explicit clear removes it. JSON import and export
 carry the name with the work package.
 
+OpenProject exposes read-only origin metadata for some work packages.
+Select **OpenProject origin source**, **OpenProject origin identifier**,
+**OpenProject origin host** or **OpenProject origin URL** to mirror the
+corresponding value into a board-visible text field of the same name.
+JSON import and export carry these fields. Sync keeps the current value
+on omission and clears it on explicit null. The numeric work package ID
+continues to identify cards during Sync.
+
 To mirror the schedule calculated from descendants, select **Derived start
 date** or **Derived due date**. Each requires a board-visible date field with
 the matching name. Sync applies these values to those fields. Null clears the

@@ -69,7 +69,27 @@ const OPENPROJECT_PEOPLE_FIELDS = {
   responsible: { name: 'OpenProject responsible reference', linked: true, valid: validPrincipalLink },
 };
 
+const OPENPROJECT_ORIGIN_FIELDS = {
+  originSource: { name: 'OpenProject origin source', valid: validLinkTitle },
+  originId: { name: 'OpenProject origin identifier', valid: validLinkTitle },
+  originHost: { name: 'OpenProject origin host', valid: validLinkTitle },
+  originUrl: {
+    name: 'OpenProject origin URL',
+    valid(value) {
+      if (typeof value !== 'string' || value.length > 2048 || /[\s\x00-\x1f\x7f\\]/.test(value) ||
+          !/^https?:\/\//i.test(value)) return false;
+      try {
+        const url = new URL(value);
+        return !url.username && !url.password;
+      } catch {
+        return false;
+      }
+    },
+  },
+};
+
 const OPENPROJECT_TEXT_FIELDS = {
+  ...OPENPROJECT_ORIGIN_FIELDS,
   ...OPENPROJECT_PEOPLE_FIELDS,
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
   createdAt: { name: 'OpenProject source creation time', valid: validOpenProjectTimestamp },
@@ -168,4 +188,4 @@ function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
 }
 
 module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink, openProjectHasClearedPhase, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink, openProjectHasClearedPhase, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

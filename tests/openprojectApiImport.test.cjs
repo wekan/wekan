@@ -1340,3 +1340,31 @@ test('OpenProject watcher snapshots distinguish empty, partial and unavailable l
   assert.ok(requests.some(url => url.startsWith(`${watchPath(2)}?offset=2&`)));
   assert.ok(requests.includes('/api/v3/users/12'));
 });
+
+test('OpenProject origin metadata round-trips without changing work package identity', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const origin = {
+    originSource: 'Jira',
+    originId: 'DEMO-17',
+    originHost: 'issues.example.test',
+    originUrl: 'https://issues.example.test/browse/DEMO-17',
+  };
+  const parse = row => parseOpenProject({ _embedded: { elements: [{ id: 17, subject: 'Moved task', ...row }] } }).tasks[0];
+  const task = parse(origin);
+  assert.equal(task.externalId, '17');
+  assert.deepEqual(task.custom_fields, {
+    'OpenProject origin source': origin.originSource,
+    'OpenProject origin identifier': origin.originId,
+    'OpenProject origin host': origin.originHost,
+    'OpenProject origin URL': origin.originUrl,
+  });
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [
+    { cardId: 'card', title: 'Moved task', customFields: task.custom_fields },
+  ] });
+  for (const [field, value] of Object.entries(origin)) assert.equal(output._embedded.elements[0][field], value);
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, task.custom_fields);
+  for (const originUrl of ['https://user:password@issues.example.test/', 'javascript:example()', '/browse/DEMO-17']) {
+    assert.equal(parse({ ...origin, originUrl }).custom_fields['OpenProject origin URL'], undefined);
+  }
+});

@@ -3160,6 +3160,50 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
   }
 });
 
+test('OpenProject Sync preserves work package origin metadata', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fields = {
+    originSource: 'OpenProject origin source',
+    originId: 'OpenProject origin identifier',
+    originHost: 'OpenProject origin host',
+    originUrl: 'OpenProject origin URL',
+  };
+  const ids = Object.fromEntries(Object.keys(fields).map(field => [field, db.uid(field)]));
+  for (const [field, name] of Object.entries(fields)) {
+    db.insertOne('customFields', { _id: ids[field], boardIds: [board.boardId], type: 'text', name });
+  }
+  const origin = {
+    originSource: 'Jira', originId: 'DEMO-17', originHost: 'issues.example.test',
+    originUrl: 'https://issues.example.test/browse/DEMO-17',
+  };
+  const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
+  try {
+    openProjectScheduleFlags = origin;
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
+      fields: ['title', ...Object.keys(fields)] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="originUrl"]')).toContainText(fields.originUrl);
+    const report = await call(page, 'previewListSync', listId);
+    expect(report.preview.coverage.source.rows).not.toContainEqual(expect.objectContaining({
+      path: '/_embedded/elements/*/originUrl', reason: 'unmapped',
+    }));
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().customFields).toEqual(expect.arrayContaining(Object.entries(origin)
+      .map(([field, value]) => ({ _id: ids[field], value }))));
+    expect(card().syncLastSource).toMatchObject(origin);
+
+    openProjectScheduleFlags = { originId: 'MOVED-17', originUrl: null };
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
+    expect(card().customFields).toContainEqual({ _id: ids.originId, value: 'MOVED-17' });
+    expect(card().customFields).toContainEqual({ _id: ids.originHost, value: origin.originHost });
+    expect(card().customFields.some(field => field._id === ids.originUrl)).toBe(false);
+  } finally {
+    openProjectScheduleFlags = undefined;
+    db.deleteMany('customFields', { _id: { $in: Object.values(ids) } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('OpenProject List Sync mirrors milestone type, scheduling and read-only status checkboxes', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const budget = db.uid('op-budget');

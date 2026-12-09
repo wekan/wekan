@@ -418,3 +418,18 @@ test('OpenProject budget sync distinguishes an omitted title from an explicitly 
   assert.deepEqual(time.syncValueChanges({ budget: parse({ budget: { href: null } }).budget }, changes, null, mappings),
     { customFields: [] });
 });
+
+test('OpenProject Sync mirrors origin fields as read-only board text', () => {
+  const { OPENPROJECT_ORIGIN_FIELDS } = require('../models/lib/openProjectDurations');
+  const fields = Object.keys(OPENPROJECT_ORIGIN_FIELDS);
+  const definitions = fields.map(field => ({ _id: field, name: OPENPROJECT_ORIGIN_FIELDS[field].name, type: 'text' }));
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields }, definitions);
+  const origin = { originSource: 'Jira', originId: 'DEMO-5', originHost: 'issues.example.test',
+    originUrl: 'https://issues.example.test/browse/DEMO-5' };
+  const parse = row => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, ...row }] } }, mappings)[0];
+  assert.deepEqual(parse(origin), { externalId: '5', ...origin });
+  assert.deepEqual(parse({ originId: null }), { externalId: '5', originId: null });
+  assert.deepEqual(parse({}), { externalId: '5' });
+  assert.throws(() => parse({ originUrl: 'https://user:password@issues.example.test/' }), /Invalid OpenProject origin URL/);
+});

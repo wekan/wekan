@@ -5,12 +5,12 @@
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/jiraLabelWriteBack');
 const { JIRA_SYNC_TEXT_FIELDS } = require('../../models/lib/jiraSyncTextFields');
-const { OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
+const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position',
-  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
+  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
   'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'repositoryPeople', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
@@ -59,6 +59,11 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       ignoreNonWorkingDays: mapped(timeMappings.ignoreNonWorkingDays ? 'ignoreNonWorkingDays' : 'custom_fields'),
       updatedAt: mapped(timeMappings.updatedAt ? 'updatedAt' : 'date_modified'),
       displayId: mapped(timeMappings.displayId ? 'displayId' : 'custom_fields'),
+      ...Object.fromEntries(Object.entries(OPENPROJECT_ORIGIN_FIELDS).map(([field, { valid }]) => {
+        const target = timeMappings[field] ? field : 'custom_fields';
+        if (issue[field] === null && timeMappings[field]) return [field, { ...mapped(target), includeEmpty: true }];
+        return [field, valid(issue[field]) ? mapped(target) : { reason: 'unmapped' }];
+      })),
       duration: mapped(timeMappings.duration ? 'duration' : 'custom_fields'),
       readonly: mapped(timeMappings.readonly ? 'readonly' : 'custom_fields'),
       hasProjectAttributes: mapped(timeMappings.hasProjectAttributes ? 'hasProjectAttributes' : 'custom_fields'),
