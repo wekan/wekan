@@ -573,6 +573,32 @@ test('Jira sprint history resolves status evidence for the issue type at the bou
   assert.deepEqual(result.reconstructedHistoricalListNames, ['Released']);
 });
 
+test('Jira sprint history resolves name-only issue types when the catalogs agree', () => {
+  const sprint = { id: 95, name: 'Sprint 95', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, fromString, from) => ({ key, fields: {
+    customfield_1: [sprint], issuetype: { id: '5', name: 'Task' }, status: { id: '2', name: 'Doing' },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [
+    { field: 'status', from: '4' }, { field: 'Issue Type', from, fromString, to: '5' },
+  ] }] } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    board: { projectIdentity: { key: 'TYPE', issueTypes: [
+      { id: '4', name: 'Bug' }, { id: '6', name: 'Task' },
+    ] } },
+    jiraProjectStatuses: [
+      { id: '4', issueTypeId: '4', category: 'done', name: 'Released' },
+      { id: '4', issueTypeId: '5', issueTypeName: 'Task', category: 'indeterminate', name: 'Testing' },
+      { id: '4', issueTypeId: '7', issueTypeName: 'Incident', category: 'done', name: 'Resolved' },
+    ],
+    issues: [makeIssue('TYPE-1', 'Bug'), makeIssue('TYPE-2', 'Task'),
+      makeIssue('TYPE-3', 'Bug', '5'), makeIssue('TYPE-4', 'Incident', null)],
+  });
+  const cards = result.transfer.sprints[0].closeSnapshot.cards;
+  assert.deepEqual(cards.map(({ listId, done }) => [listId, done]),
+    [['Released', true], ['Doing', false], ['Testing', false], ['Resolved', true]]);
+});
+
 test('Jira sprint snapshots keep a changelog status name when the status ID is unavailable in the catalog', () => {
   const sprint = { id: 95, name: 'Sprint 95', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };

@@ -380,7 +380,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
   const active = new Map([...sprints].filter(([, sprint]) => sprint?.state === 'active' && !closed.has(sprint.id)));
   const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly,
-    projectStatuses: data?.jiraProjectStatuses, numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
+    projectStatuses: data?.jiraProjectStatuses, projectIssueTypes: data?.board?.projectIdentity?.issueTypes,
+    numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   const done = records.filter(record => record.state === 'closed');
   const started = records.filter(record => record.state === 'active');
   const startedById = new Map(started.map(record => [record._id, record]));
@@ -498,7 +499,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames, metadataOnly = new Set(), active = new Map() }) {
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map() }) {
   if (!closed.size && !active.size) return [];
   const sprintByName = jiraSprintIdsByName(closed.values());
   jiraSprintIdsByName(sprints.values(), sprintByName);
@@ -559,6 +560,15 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     if (!/^\d{1,16}$/.test(id) || !['new', 'indeterminate', 'done'].includes(category)) return;
     collectEvidence(doneById, id, category === 'done');
   };
+  const issueTypeByName = new Map();
+  const collectIssueType = (id, name) => {
+    if (/^\d{1,16}$/.test(id) && typeof name === 'string' && name.trim() && name.length <= 256) {
+      collectEvidence(issueTypeByName, name.trim(), id);
+    }
+  };
+  if (Array.isArray(projectIssueTypes)) {
+    for (const type of projectIssueTypes) collectIssueType(String(type?.id ?? ''), type?.name);
+  }
   const statusListById = new Map();
   const statusListByTypeAndId = new Map();
   const validHistoricalList = name => typeof name === 'string' && name.trim() && name.length <= 200 && !name.includes('\0');
@@ -570,6 +580,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const id = String(status?.id ?? '');
     collectStatus(id, status?.category);
     const issueTypeId = String(status?.issueTypeId ?? '');
+    collectIssueType(issueTypeId, status?.issueTypeName);
     if (/^\d{1,16}$/.test(issueTypeId) && /^\d{1,16}$/.test(id)) {
       const typedStatus = `${issueTypeId}/${id}`;
       if (['new', 'indeterminate', 'done'].includes(status.category)) {
@@ -652,9 +663,11 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
         categoryChanged <= at && !(categoryChanged < createdAt) ? currentStatus?.statusCategory?.key : undefined;
       const issueType = issue.fields.issuetype;
       const historicalType = (doneByTypeAndId.size || statusListByTypeAndId.size) && historicalId
-        ? valueAt(issue, 'issue type', at, issueType ? { id: issueType.id } : undefined, undefined, 'issuetype')
+        ? valueAt(issue, 'issue type', at, issueType ? { id: issueType.id, name: issueType.name } : undefined, undefined, 'issuetype')
         : undefined;
-      const typedStatus = historicalType?.id == null ? undefined : `${historicalType.id}/${historicalId}`;
+      const typeId = historicalType?.id == null && typeof historicalType?.name === 'string'
+        ? issueTypeByName.get(historicalType.name.trim()) : historicalType?.id;
+      const typedStatus = typeId == null ? undefined : `${typeId}/${historicalId}`;
       const typedList = statusListByTypeAndId.get(typedStatus);
       const knownList = typedList !== undefined ? typedList : statusListById.get(historicalId);
       const status = knownList || (validHistoricalList(then?.name) ? then.name : current);
