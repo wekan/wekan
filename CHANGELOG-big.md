@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Include WeKan sprints in Jira JSON export](https://github.com/wekan/wekan/commit/779235668217644e7e9be6150338085335b530be).
+  The round trip preserves WeKan sprint identity, planned and actual
+  dates, and saved snapshots. Thanks to xet7.
+
 - [Preserve archived cards referenced by Jira sprint snapshots](https://github.com/wekan/wekan/commit/2f5cd4626d7676c1dfb2ed07f3d51b6c487eec74).
   Whole-board Jira JSON keeps archived cards referenced by exported sprint
   snapshots and restores their archive state on import. Thanks to xet7.
