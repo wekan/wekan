@@ -15,6 +15,7 @@ import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, v
 import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -478,6 +479,7 @@ export const formatters = {
         status: { href: `urn:openproject-org:api:v3:sprints:status:${OPENPROJECT_SPRINT_STATUS[sp.state] || 'in_planning'}`,
           title: OPENPROJECT_SPRINT_TITLE[sp.state] || 'In planning' } } }));
     const workFieldsByName = new Map(OPENPROJECT_WORK_FIELDS.map(field => [field.name, field]));
+    workFieldsByName.set(STORY_POINTS_FIELD, { remote: 'storyPoints', unit: 'integer' });
     const workFieldOf = (item, name, value) => {
       const field = workFieldsByName.get(name);
       return field && !item.customFieldTypes?.[name] && validOpenProjectWorkValue(value, field.duration, field.unit) ? field : null;

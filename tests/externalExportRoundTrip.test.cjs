@@ -67,6 +67,20 @@ async function main() {
     assert.deepEqual(t.custom_fields, { Pressure: 42, Room: 'B12', 'OpenProject author name': 'carol', 'OpenProject source creation time': '2026-09-01T00:00:00.000Z', 'OpenProject work package status': 'Done' });
     assert.deepEqual(t.comments, [{ text: 'Looks good', author: 'bob', date: '2026-09-02T00:00:00.000Z' }]);
   }
+  {
+    for (const estimate of [0, 5, 2.5, '5']) {
+      const input = { ...collected, items: [{ ...collected.items[0], customFields: { 'Story points': estimate } }] };
+      const output = formatters.openproject(input);
+      const [workPackage] = output._embedded.elements;
+      if (Number.isInteger(estimate)) {
+        assert.equal(workPackage.storyPoints, estimate);
+        assert.equal(parsers.parseOpenProject(output).tasks[0].custom_fields['Story points'], estimate);
+      } else {
+        assert.equal(Object.hasOwn(workPackage, 'storyPoints'), false);
+        assert.equal(workPackage.customField1, estimate);
+      }
+    }
+  }
   // GitLab (#2698).
   {
     const t = child(parsers.parseGitlab(formatters.gitlab(collected)).tasks);

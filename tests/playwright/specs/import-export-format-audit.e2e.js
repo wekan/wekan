@@ -305,6 +305,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       const input = read(source);
       if (source === 'asana') input.data[0].actual_time_minutes = 75;
       if (source === 'openproject') {
+        input._embedded.elements[0].storyPoints = 0;
         Object.assign(input._embedded.elements[0]._links, { ancestors: openProjectAncestors, children: [], allocatedPrincipals });
       }
       await page.locator('#import-textarea').fill(JSON.stringify(input));
@@ -337,11 +338,13 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         const response = await exportFields(page, `/api/boards/${boardId}/export/openproject`, 'custom-fields', user);
         expect(response.status()).toBe(200);
         const { _embedded: { elements: [workPackage] } } = await response.json();
+        expect(workPackage.storyPoints).toBe(0);
         expect(workPackage._links).toMatchObject({ ancestors: openProjectAncestors, children: [] });
         expect(workPackage._links).not.toHaveProperty('allocatedPrincipals');
         const people = await exportFields(page, `/api/boards/${boardId}/export/openproject`, 'people', user);
         expect(people.status()).toBe(200);
         const { _embedded: { elements: [withPeople] } } = await people.json();
+        expect(withPeople).not.toHaveProperty('storyPoints');
         expect(withPeople._links.allocatedPrincipals).toEqual(allocatedPrincipals);
       }
       if (source === 'asana') {
