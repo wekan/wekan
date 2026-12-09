@@ -1386,14 +1386,16 @@ test('Vikunja API imports a project and syncs dates and completion with stable I
   }
 });
 
-test('Vikunja write-back patches a linked card title, dates and completion through API v2', async ({ boardPage: page, board }) => {
+test('Vikunja write-back patches a linked card title, description, dates and completion through API v2', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const initialDate = '2027-01-03T03:04:05.000Z';
   const newDate = '2027-02-01T04:05:06.000Z';
   const sign = { url: base + '/vikunja', token: 'vikunja-fixture' };
   const zeroDate = '0001-01-01T00:00:00Z';
+  const checklist = '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><p>Review</p></li></ul>';
+  const draft = '<p>Draft</p>' + checklist;
   vikunjaTasks = [
-    { id: 21, project_id: 7, title: 'Plan', description: '<p>Draft</p>', due_date: initialDate, start_date: zeroDate,
+    { id: 21, project_id: 7, title: 'Plan', description: draft, due_date: initialDate, start_date: zeroDate,
       done: true, repeat_after: 0, repeat_mode: 0 },
     { id: 22, project_id: 7, title: 'Review', done: false, repeat_after: 0, repeat_mode: 1 },
   ];
@@ -1421,7 +1423,7 @@ test('Vikunja write-back patches a linked card title, dates and completion throu
       { op: 'replace', path: '/start_date', value: newDate },
       { op: 'replace', path: '/done', value: false },
     ]]);
-    expect(vikunjaTasks[0]).toMatchObject({ title: 'Revised plan', description: '<p>Draft</p>', done: false,
+    expect(vikunjaTasks[0]).toMatchObject({ title: 'Revised plan', description: draft, done: false,
       due_date: zeroDate, start_date: newDate });
     expect(card().syncLastSource).toMatchObject({ title: 'Revised plan', dueDate: '', startDate: newDate, dueComplete: false });
     await call(page, 'syncCardNow', first._id);
@@ -1438,6 +1440,23 @@ test('Vikunja write-back patches a linked card title, dates and completion throu
     expect(vikunjaWrites[2]).toContainEqual({ op: 'replace', path: '/title', value: 'Review monthly' });
     expect(vikunjaWrites[2].every(op => op.path !== '/done')).toBe(true);
     expect(vikunjaTasks[1]).toMatchObject({ title: 'Review monthly', done: false, repeat_mode: 1 });
+
+    const description = 'Updated & reviewed';
+    const rendered = '<p>Updated &amp; reviewed</p>' + checklist;
+    for (const [local, previous, replacement] of [[description, draft, rendered], ['', rendered, checklist]]) {
+      db.updateOne('cards', { _id: first._id }, { $set: { description: local } });
+      expect((await call(page, 'syncCardNow', first._id)).error).toBeUndefined();
+      expect(vikunjaWrites.at(-1)).toEqual([
+        { op: 'test', path: '/id', value: 21 },
+        { op: 'test', path: '/project_id', value: 7 },
+        { op: 'test', path: '/description', value: previous },
+        { op: 'replace', path: '/description', value: replacement },
+      ]);
+      expect(vikunjaTasks[0].description).toBe(replacement);
+      expect(card().syncLastSource.description).toBe(local);
+    }
+    await call(page, 'syncCardNow', first._id);
+    expect(vikunjaWrites).toHaveLength(5);
   } finally {
     vikunjaTasks = vikunjaWrites = undefined;
     db.deleteMany('listSyncCredentials', { listId });

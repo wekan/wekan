@@ -146,6 +146,12 @@ and still sends other eligible changes.
 Description edits and clears retain checklist headings, item text and
 checked states. Checklist formatting is converted to plain text.
 
+Verified the import and Sync API clients against Vikunja 2.8.0 with a
+scoped API token, a filtered default List view and an unfiltered Table view.
+The live API accepted title changes, description and date clears, and
+completion and reopening of non-repeating tasks. Chromium and WebKit
+cover the linked-card write-back flow with a fixture server.
+
 </details>
 
 This release adds the following OpenProject List Sync improvement:

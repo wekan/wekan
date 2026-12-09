@@ -168,11 +168,6 @@ not have:
   users and collaborators, including changes to both assignment types.
 - Verify Trello member Sync against a live list, including assignments to
   the token owner with the account scope and assignments to other members.
-- Verify Vikunja API import and List Sync against a live project with a
-  filtered default List view and an unfiltered Table view.
-  Verify v2 write-back against the live API, including title changes,
-  description changes and clears with existing task checklists, date clears,
-  and completion and reopening of non-repeating tasks.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify that live Jira Cloud and Data Center projects accept release date

@@ -1360,7 +1360,8 @@ Enable write-back to send selected title, description, start date and due date c
 Sync writes the WeKan description as escaped text in Vikunja HTML and
 carries over checklist headings, item text and checked states when replacing
 or clearing the description. Checklist formatting is converted to plain text.
-The token must have task update access on a server with Vikunja's v2 API.
+The token must have the Tasks **Read One** and **Update** permissions
+on a server with Vikunja's v2 API.
 Sync tests the source project and previous field values before applying
 the patch. Clearing either date sends Vikunja's empty date value.
 Write-back can also complete or reopen a non-repeating task. Sync checks
