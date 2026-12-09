@@ -612,8 +612,14 @@ test('Jira Scrum import reads workflow statuses in an empty project', async () =
     if (path.endsWith('/versions')) return [];
     if (path.endsWith('/board')) return { isLast: true, startAt: 0, values: [] };
     assert.equal(path, '/rest/api/2/project/DEMO/statuses');
-    return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
+    return [
+      { id: '4', name: 'Bug', statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] },
+      { id: 5, name: 'Task', statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] },
+    ];
   }, ['scrum']);
   assert.deepEqual(result.issues, []);
-  assert.deepEqual(result.jiraProjectStatuses, [{ id: '18', category: 'done', name: 'Released' }]);
+  assert.deepEqual(result.jiraProjectStatuses, [
+    { id: '18', category: 'done', name: 'Released', issueTypeId: '4', issueTypeName: 'Bug' },
+    { id: '18', category: 'done', name: 'Released', issueTypeId: '5', issueTypeName: 'Task' },
+  ]);
 });

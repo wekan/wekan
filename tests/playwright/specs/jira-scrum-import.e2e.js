@@ -330,7 +330,7 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     schema: { customfield_12: { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' } },
     jiraProjectSprints: [{ id: 45, name: 'Completed sprint', state: 'closed',
       startDate: '2026-09-01T10:00:00Z', completeDate: '2026-09-10T11:00:00Z' }],
-    jiraProjectStatuses: [{ id: '18', category: 'done' }],
+    jiraProjectStatuses: [{ id: '18', category: 'done', issueTypeId: '4', issueTypeName: 'Bug' }],
     issues: [{ key: 'SPRINT-1', fields: { summary: 'Moved card', status: { name: 'Todo' }, customfield_11: [] },
       changelog: { histories: [{ created: '2026-09-05T10:00:00Z', items: [{ field: 'sprint', from: '45' }] }] } },
     { key: 'SPRINT-2', fields: { summary: 'Reopened card', created: '2026-09-02T10:00:00Z', status: { id: '10', name: 'Todo' } },

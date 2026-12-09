@@ -422,11 +422,11 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     Object.assign(projectPlanning, await readJiraProjectSprints(get, projectKey));
     const types = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/statuses`);
     if (Array.isArray(types)) {
-      const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses : []);
-      if (statuses.length <= MAX_ISSUES) {
-        projectPlanning.jiraProjectStatuses = jiraProjectStatuses(statuses.map(status =>
-          ({ id: status?.id, category: status?.statusCategory?.key, name: status?.name })));
-      }
+      const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses.map(status => ({
+        id: status?.id, category: status?.statusCategory?.key, name: status?.name,
+        issueTypeId: type.id, issueTypeName: type.name,
+      })) : []);
+      if (statuses.length <= MAX_ISSUES) projectPlanning.jiraProjectStatuses = jiraProjectStatuses(statuses);
     }
   }
   let projectLabels = {};
