@@ -782,7 +782,9 @@ This release adds the following OpenProject integration improvements:
 
 - [Reject duplicate or missing Jira issue keys during List Sync](https://github.com/wekan/wekan/commit/458b2d41baa8c2a180cd316521339441cd13044a).
   Jira Cloud and Data Center Sync stop when a page repeats an issue key
-  or omits it, before applying the search result. Thanks to xet7.
+  or omits it, before applying the search result.
+  [Reject repeated issue IDs even when the keys differ](https://github.com/wekan/wekan/commit/1b7f9bb52b8a0c97a5e3bf1c0eff8a8502e3c79e)
+  in both API import and List Sync. Thanks to xet7.
 
 - [Preserve Jira sprint snapshot lists absent from current issues](https://github.com/wekan/wekan/commit/22c46105f5444713caf6a9d3fe64b504b0c3ea3f).
   When the status catalog identifies a list used only by sprint history,
