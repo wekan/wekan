@@ -35,14 +35,15 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       ] },
       { type: 'paragraph', content: [
         { type: 'text', text: 'Smart link: ' },
-        { type: 'inlineCard', attrs: { url: 'https://example.test/build?view=1' } },
+        { type: 'inlineCard', attrs: { url: 'https://example.test/build?view=1', localId: 'build-link' } },
       ] },
       { type: 'paragraph', content: [
         { type: 'text', text: 'Open', marks: [link, { type: 'strong' }] },
         { type: 'text', text: ' the runbook', marks: [link] },
       ] },
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
-    ] }] }, { type: 'panel', attrs: { panelType: 'warning' }, content: [
+    ] }] }, { type: 'blockCard', attrs: { url: 'https://example.test/deploy?region=eu&stage=prod', localId: 'deploy-link' } },
+    { type: 'panel', attrs: { panelType: 'warning' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
     ] }, { type: 'expand', attrs: { title: 'Deployment notes', localId: 'deploy-details' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
@@ -110,8 +111,14 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(mention.locator('a, u')).toHaveCount(0);
     await expect(item.locator('u')).toHaveCount(1);
     await expect(item.locator('[data-jira-emoji]')).toHaveText(['👍🏽', ':jira-custom-test:']);
-    await expect(item.getByRole('link', { name: 'https://example.test/build?view=1' }))
-      .toHaveAttribute('href', 'https://example.test/build?view=1');
+    const inlineUrl = 'https://example.test/build?view=1';
+    const inlineCard = item.getByRole('link', { name: inlineUrl });
+    await expect(inlineCard).toHaveAttribute('href', inlineUrl);
+    await expect(inlineCard).toHaveAttribute('title', 'jira-inline-card:build-link');
+    const blockUrl = 'https://example.test/deploy?region=eu&stage=prod';
+    const blockCard = cp.root.getByRole('paragraph').filter({ hasText: blockUrl }).getByRole('link', { name: blockUrl });
+    await expect(blockCard).toHaveAttribute('href', blockUrl);
+    await expect(blockCard).toHaveAttribute('title', 'jira-block-card:deploy-link');
     const runbook = item.getByRole('link', { name: 'Open the runbook' });
     await expect(runbook).toHaveAttribute('title', 'Review "today" & deploy');
     await expect(runbook.locator('strong')).toHaveText('Open');

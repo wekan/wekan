@@ -80,6 +80,31 @@ test('exports Jira Cloud highlights and inline dates as ADF', async () => {
   });
 });
 
+test('exports imported Jira Smart Links and ordinary links as distinct ADF nodes', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const url = 'https://example.test/guide?build=4&mode=preview';
+  const original = { version: 1, type: 'doc', content: [
+    { type: 'paragraph', content: [
+      { type: 'inlineCard', attrs: { url, localId: 'ref-guide' } },
+      { type: 'text', text: ' or ' },
+      { type: 'text', text: 'read the guide', marks: [{ type: 'link', attrs: { href: url } }] },
+    ] },
+    { type: 'blockCard', attrs: { url } },
+  ] };
+  const description = jiraTextToMarkdown(original, adfPlainText);
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
+      assert.deepEqual(body.fields.description, original);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports Jira Cloud table display settings with the edited cell text', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const { jiraAdfTableMarker } = await import('../models/lib/jiraWikiMarkup.js');
