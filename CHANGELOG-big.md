@@ -720,6 +720,11 @@ This release adds the following OpenProject integration improvements:
   All 16 Jira Scrum import tests passed in both Chromium and WebKit.
   Thanks to xet7.
 
+- [Respect OpenProject description and subtask imports](https://github.com/wekan/wekan/commit/786c89d4f67e5882cd7ada70e0a262a26180bb88).
+  Selective imports honor Description for work-package text and Subtasks
+  for parent-card links. Custom Fields can retain the original parent ID
+  independently. Thanks to xet7.
+
 - [Respect Custom Fields selection for OpenProject budgets and phase definitions](https://github.com/wekan/wekan/commit/fe292e7e27b45ec35ec1cc75d1ccd7ef00cdb97a).
   Selective imports include budget and phase definition names only when
   Custom Fields is selected. Thanks to xet7.
