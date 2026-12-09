@@ -100,7 +100,10 @@ details; WeKan's are below.
   Native Firefox still crashed at page creation before reaching WeKan.
   With Docker Desktop running and `DOCKER_HOST` pointed at its per-user
   socket, Firefox passed all eight Jira Scrum import cases in Docker.
-  The full Firefox run and Everything mode verification are still pending.
+  In the December 8 Everything run, Chromium recorded 4,233 passes,
+  12 failures and 61 skips. MongoDB ran out of disk space during Firefox,
+  which stopped with ENOSPC. WebKit then reported MongoDB connection
+  refusals. The complete matrix still needs a run with sufficient disk space.
 
 ## Feature requests: Import, Export and Sync with other programs
 

@@ -1572,6 +1572,16 @@ function run_all_tests(){
 		echo
 		local rc=0
 		case "$k" in
+			e2e|chromium|firefox|webkit|*-shared)
+				if [ "${WEKAN_TEST_SERVER_MODE:-bundle}" != source ] && ! mongo_answers "$TEST_DB_PORT"; then
+					echo "ERROR: MongoDB no longer answers on :$TEST_DB_PORT. See $RUN_LOGDIR/wekan-test-mongod.log."
+					touch "$STATDIR/$k.database-unavailable"
+					echo 1 > "$STATDIR/$k"
+					return
+				fi
+				;;
+		esac
+		case "$k" in
 			# --full-app: 26 integration tests in server/lib/tests (notification
 			# delivery, stored history, Sync hooks) need the whole app's hooks and
 			# skip themselves otherwise - they had never run here before. The app
@@ -1956,6 +1966,10 @@ function run_all_tests(){
 	for k in $ALLKEYS; do
 		rc=$(cat "$STATDIR/$k" 2>/dev/null); rc=${rc:-1}
 		label="$(label_of "$k")"
+		if [ -f "$STATDIR/$k.database-unavailable" ]; then
+			record FAIL "$label" "MongoDB unavailable before the suite started"
+			continue
+		fi
 		case "$k" in
 			chromium|firefox|webkit|*-shared)
 				json="$WEKAN_DIR/tests/playwright/test-results/all-tests-${k}.json"
