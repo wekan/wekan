@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve archived cards referenced by Jira sprint snapshots](https://github.com/wekan/wekan/commit/2f5cd4626d7676c1dfb2ed07f3d51b6c487eec74).
+  Whole-board Jira JSON keeps archived cards referenced by exported sprint
+  snapshots and restores their archive state on import. Thanks to xet7.
+
 - [Preserve archived Jira sprint snapshot lists](https://github.com/wekan/wekan/commit/5b4f5679148a7fb6c5655899053252440e52150f).
   Whole-board Jira JSON retains archived lists referenced by exported
   sprint rows and reinstates them in the archive on import. Thanks to xet7.
