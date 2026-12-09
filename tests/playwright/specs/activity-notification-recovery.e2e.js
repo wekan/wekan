@@ -106,7 +106,17 @@ test('manual retry delivers a stored plan once and removes completed work from t
     await panel.locator('.js-table-page-search').fill(id);
     await panel.locator('.js-table-page-search').press('Enter');
     await expect(panel.locator('tbody tr')).toHaveCount(1);
-    await panel.locator('.js-control-activity-notification').click();
+    const pause = panel.getByRole('button', { name: 'Pause delivery' });
+    const resume = panel.getByRole('button', { name: 'Resume delivery' });
+    const actionError = panel.locator('[role="alert"]');
+    // A disabled recipient prevents delivery, but the sweeper can still
+    // briefly hold the intent lease when the admin clicks Pause.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await pause.click();
+      await expect(resume.or(actionError)).toBeVisible();
+      if (await resume.isVisible()) break;
+      await expect(actionError).toHaveText('Another worker is handling this notification. Refresh and try again.');
+    }
     await expect(panel).toContainText('Activity notification delivery is paused.');
     await expect(panel.locator('.js-retry-activity-notification')).toBeDisabled();
     const held = db.findOne('activityNotificationControls', { _id: intentId });
