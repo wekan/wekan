@@ -411,7 +411,9 @@ This release adds the following OpenProject integration improvements:
 
 - [Preserve cleared OpenProject budget and category links in JSON](https://github.com/wekan/wekan/commit/9f77b1326f5afd3ed9274137a46ab8779bc805ce).
   JSON export keeps explicit clears from synced cards. Older category labels
-  no longer override a mapped single category. Thanks to xet7.
+  no longer override a mapped single category.
+  [API export carries those clears to writable, optional fields](https://github.com/wekan/wekan/commit/693ec59b1ed4c4377ce51d7d6380bf81a880cde3).
+  Thanks to xet7.
 
 - [Apply People export settings to OpenProject source identities](https://github.com/wekan/wekan/commit/27ba695da0c516b66cba87f81fff5b741e9305f8).
   Exports omit original author, assignee, and responsible-party references
