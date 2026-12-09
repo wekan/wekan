@@ -673,6 +673,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Persist OpenProject source work package paths in List Sync](https://github.com/wekan/wekan/commit/071c2705af4cb3bc09c20c1956a1c581f12dbaae).
+  The card retains the source path and its Sync mapping between runs.
+  Verified on a fresh Chromium bundle. Thanks to xet7.
+
 - [Preserve OpenProject custom action resource links](https://github.com/wekan/wekan/commit/f1231df1a7aeab5cefa26e865bcd607ed903aa3a).
   Import, List Sync, and JSON export carry the action references returned
   by current OpenProject APIs. Thanks to xet7.
