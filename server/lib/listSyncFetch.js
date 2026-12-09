@@ -1525,7 +1525,8 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     }
     const rows = body && body._embedded && body._embedded.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0 ||
-        (body.offset !== undefined && body.offset !== page)) throw new Error('Invalid OpenProject page');
+        (body.offset !== undefined && body.offset !== page) ||
+        (body.count !== undefined && body.count !== rows.length)) throw new Error('Invalid OpenProject page');
     if (total !== undefined && total !== body.total) throw new Error('OpenProject results changed during pagination; retry sync');
     total = body.total;
     if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');

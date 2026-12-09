@@ -311,7 +311,9 @@ async function collection(get, path, filters = [], onPage, sortBy, fallbackPath)
     }
     const rows = page?._embedded?.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(page.total) || page.total < 0 ||
-        page.total > PAGE_SIZE * MAX_PAGES || (total !== undefined && total !== page.total)) {
+        page.total > PAGE_SIZE * MAX_PAGES || (total !== undefined && total !== page.total) ||
+        (page.offset !== undefined && page.offset !== offset) ||
+        (page.count !== undefined && page.count !== rows.length)) {
       throw new Error('Invalid OpenProject collection');
     }
     total = page.total;

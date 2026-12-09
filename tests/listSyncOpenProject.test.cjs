@@ -297,6 +297,7 @@ test('OpenProject pagination rejects repeated identities and unexpected offsets 
   for (const [responses, error] of [
     [[page(1, wp(1, 'First')), page(2, wp('1', 'Repeated'))], /repeated work package ID/],
     [[page(1, wp(1, 'First')), page(1, wp(2, 'Second'))], /Invalid OpenProject page/],
+    [[{ body: { ...page(1, wp(1, 'First'), wp(2, 'Second')).body, count: 1 } }], /Invalid OpenProject page/],
     [[page(1, wp(1, 'First'), { subject: 'Unknown identity' })], /Invalid OpenProject work package ID/],
   ]) {
     const { context } = harness(responses);

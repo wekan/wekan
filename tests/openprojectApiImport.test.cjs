@@ -263,6 +263,22 @@ test('OpenProject rejects path input and duplicate or incomplete pages', async (
   await assert.rejects(client.list(credentials, async () => ({ total: 2, _embedded: { elements: [] } })), /Incomplete/);
 });
 
+test('OpenProject import checks collection offsets and reported row counts', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const credentials = { url: 'https://example.test', token: 'test-key' };
+  const importProject = override => fetch(credentials, '1', async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname === '/api/v3/projects/1') return { id: 1, name: 'Project' };
+    assert.equal(pathname, '/api/v3/projects/1/work_packages');
+    const offset = Number(searchParams.get('offset'));
+    return { offset, count: 1, total: 2, _embedded: { elements: [{ id: offset }] },
+      ...(offset === 2 ? override : {}) };
+  }, ['description']);
+  assert.deepEqual((await importProject({}))._embedded.elements.map(row => row.id), [1, 2]);
+  await assert.rejects(importProject({ offset: 1 }), /Invalid OpenProject collection/);
+  await assert.rejects(importProject({ count: 2 }), /Invalid OpenProject collection/);
+});
+
 test('OpenProject JSON round-trips dated worklogs and preserves adjusted card totals', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
