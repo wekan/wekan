@@ -127,6 +127,12 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         if (value === null || JIRA_SYNC_TEXT_FIELDS[field].valid(value)) result[field] = value;
         continue;
       }
+      if (field === 'jiraStatusCategory') {
+        const category = source.status?.statusCategory;
+        if (source.status === null || category === null) result[field] = null;
+        else if (JIRA_SYNC_TEXT_FIELDS[field].valid(category?.key)) result[field] = category.key;
+        continue;
+      }
       if (field === 'jiraResolution' || field === 'jiraStatus') {
         const link = field === 'jiraStatus' ? source.status : source.resolution;
         if (link === null) result[field] = null;

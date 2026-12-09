@@ -12,6 +12,8 @@ const JIRA_SYNC_PEOPLE_FIELDS = {
 };
 const JIRA_RESOLUTION_FIELD = 'Jira resolution';
 const JIRA_STATUS_FIELD = 'Jira source status';
+const JIRA_STATUS_CATEGORY_FIELD = 'Jira source status category';
+const { validJiraStatusCategory } = require('./jiraScrumMetadata');
 const JIRA_RESOLUTION_TIMESTAMP_FIELD = 'Jira resolution timestamp';
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const validJiraResolutionTimestamp = value => typeof value === 'string' &&
@@ -37,6 +39,7 @@ const JIRA_SYNC_TIMESTAMPS = {
 const JIRA_SYNC_TEXT_FIELDS = {
   jiraResolution: { name: JIRA_RESOLUTION_FIELD, valid: validJiraResolution },
   jiraStatus: { name: JIRA_STATUS_FIELD, valid: validJiraResolution },
+  jiraStatusCategory: { name: JIRA_STATUS_CATEGORY_FIELD, valid: validJiraStatusCategory, readOnly: true },
   ...Object.fromEntries(Object.entries(JIRA_SYNC_TIMESTAMPS).map(([field, spec]) =>
     [field, { ...spec, valid: validJiraResolutionTimestamp, readOnly: true }])),
   jiraEnvironment: { name: JIRA_ENVIRONMENT_FIELD, valid: validJiraEnvironment },
@@ -54,4 +57,4 @@ function jiraPersonUpdate(id, key, metadata) {
   return validJiraUserId(id) ? { [key]: id } : undefined;
 }
 
-module.exports = { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, validJiraResolution, jiraResolutionOption, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TIMESTAMPS, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, isJiraPersonField, jiraPersonUpdate };
+module.exports = { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, jiraResolutionOption, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TIMESTAMPS, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, isJiraPersonField, jiraPersonUpdate };

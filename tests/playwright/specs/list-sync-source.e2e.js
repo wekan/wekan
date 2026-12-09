@@ -4519,6 +4519,35 @@ test('Jira List Sync writes allowed resolution corrections and mirrors timestamp
   }
 });
 
+test('Jira List Sync mirrors the source status category without moving the card', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('jira-status-category');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira source status category' });
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  const category = () => card().customFields.find(field => field._id === fieldId)?.value;
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1',
+    fields: { summary: 'Issue', project: { key: 'JIRAWB' }, status: { name: 'Open', statusCategory: { key: 'new' } } } };
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraStatusCategory'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(category()).toBe('new');
+    writableJiraIssue.fields.status = { name: 'Under review', statusCategory: { key: 'indeterminate' } };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(category()).toBe('indeterminate');
+    delete writableJiraIssue.fields.status.statusCategory;
+    await call(page, 'syncListNow', listId);
+    expect(category()).toBe('indeterminate');
+    writableJiraIssue.fields.status.statusCategory = null;
+    await call(page, 'syncListNow', listId);
+    expect(category()).toBeUndefined();
+  } finally {
+    writableJiraIssue = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('Jira List Sync writes a workflow status through the allowed transition and confirms it', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('jira-status');

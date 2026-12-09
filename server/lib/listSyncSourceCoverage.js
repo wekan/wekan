@@ -109,9 +109,14 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       // ADF (Cloud v3) and wiki markup (Server, Data Center, v2) are both
       // converted; only WeKan's own Markdown export is read as it is.
       description: mapped('description', typeof fields.description === 'object' || !markdown),
-      status: timeMappings.jiraStatus && fields.status === null ? resolutionRule('jiraStatus', null)
-        : timeMappings.jiraStatus && JIRA_SYNC_TEXT_FIELDS.jiraStatus.valid(fields.status?.name)
-          ? mapped('jiraStatus') : mapped('column_name'),
+      status: timeMappings.jiraStatusCategory && fields.status !== null ? {
+        name: mapped(timeMappings.jiraStatus ? 'jiraStatus' : 'column_name'),
+        statusCategory: fields.status?.statusCategory === null ? resolutionRule('jiraStatusCategory', null)
+          : { key: resolutionRule('jiraStatusCategory', fields.status?.statusCategory?.key) },
+      } : timeMappings.jiraStatus && fields.status === null ? resolutionRule('jiraStatus', null)
+        : timeMappings.jiraStatusCategory && fields.status === null ? resolutionRule('jiraStatusCategory', null)
+          : timeMappings.jiraStatus && JIRA_SYNC_TEXT_FIELDS.jiraStatus.valid(fields.status?.name)
+            ? mapped('jiraStatus') : mapped('column_name'),
       labels: mapped('labels'), ...optionLabels,
       comment: Array.isArray(issue.syncComments) ? unusedFallback : selected.has('comments') ? undefined : mapped('comments'),
       ...(selected.has('comments') ? { security: mapped('externalId') } : {}),

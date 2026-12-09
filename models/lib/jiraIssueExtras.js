@@ -47,7 +47,8 @@ import { JIRA_VOTES_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_COUNT_FIELDS, validJiraC
 export { JIRA_VOTES_FIELD };
 import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
 export { JIRA_ENVIRONMENT_FIELD };
-import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import { validJiraStatusCategory } from './jiraScrumMetadata.js';
+import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
@@ -134,6 +135,8 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   const environment = text(fields.environment);
   const resolution = fields.resolution?.name;
   const status = fields.status?.name;
+  const statusCategory = fields.status?.statusCategory?.key;
+  const hasStatusCategory = validJiraStatusCategory(statusCategory);
   const timestamps = Object.fromEntries(Object.values(JIRA_SYNC_TIMESTAMPS)
     .filter(({ sourceField }) => validJiraResolutionTimestamp(fields[sourceField]))
     .map(({ name, sourceField }) => [name, fields[sourceField]]));
@@ -145,12 +148,14 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     custom[(environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
       (validJiraCount(watchCount) && name === JIRA_WATCH_COUNT_FIELD) ||
       (validJiraResolution(status) && name === JIRA_STATUS_FIELD) ||
+      (hasStatusCategory && name === JIRA_STATUS_CATEGORY_FIELD) ||
       (validJiraResolution(resolution) && name === JIRA_RESOLUTION_FIELD) ||
       Object.hasOwn(timestamps, name) ? key : name] = value;
   });
 
   if (environment.trim()) custom[JIRA_ENVIRONMENT_FIELD] = environment;
   if (validJiraResolution(status)) custom[JIRA_STATUS_FIELD] = status;
+  if (hasStatusCategory) custom[JIRA_STATUS_CATEGORY_FIELD] = statusCategory;
   if (validJiraResolution(resolution)) custom[JIRA_RESOLUTION_FIELD] = resolution;
   Object.assign(custom, timestamps);
   if (includePeopleReferences) {

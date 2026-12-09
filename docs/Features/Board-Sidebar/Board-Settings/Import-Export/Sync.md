@@ -211,6 +211,12 @@ names. Sync preserves the time zone offset and keeps the previous value
 when Jira omits a timestamp. Jira import and JSON export preserve these
 source timestamps separately from edits made in WeKan.
 
+Select **Jira source status category** to keep Jira's read-only category
+key in a board-visible text field. The values are `new`, `indeterminate` and
+`done`. Sync keeps the value when the category is omitted. This field is
+separate from the workflow status name and the card's WeKan list.
+[Jira workflow status category API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-workflow-status-categories/).
+
 Select **Jira source status** to mirror the issue's workflow status name
 into a board-visible text field of that name. A status change leaves the
 card in its WeKan list. Jira import and JSON export preserve the source

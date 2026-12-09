@@ -534,6 +534,8 @@ Cards.attachSchema(
     'syncLastSource.jiraIssueTypeMapping': { type: String, optional: true },
     'syncLastSource.jiraStatus': { type: String, optional: true, max: 255 },
     'syncLastSource.jiraStatusMapping': { type: String, optional: true },
+    'syncLastSource.jiraStatusCategory': { type: String, optional: true, allowedValues: ['new', 'indeterminate', 'done'] },
+    'syncLastSource.jiraStatusCategoryMapping': { type: String, optional: true },
     'syncLastSource.jiraResolution': { type: String, optional: true, max: 255 },
     'syncLastSource.jiraResolutionMapping': { type: String, optional: true },
     'syncLastSource.jiraCreatedTimestamp': { type: String, optional: true, max: 64 },

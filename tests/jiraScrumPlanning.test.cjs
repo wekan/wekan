@@ -284,9 +284,11 @@ test('scoped Jira planning keeps numeric snapshot field references when custom f
     missingEstimates: 0, totalEstimate: 3.5 });
   doc.wekanSprintSnapshots = [{ id: '45', startSnapshot: snapshot(sprint.startDate), closeSnapshot: snapshot(sprint.completeDate) }];
   const scoped = scopedExternalDocument(doc);
-  assert.deepEqual(scoped.cards[0].customFields, [{ _id: 'jira-estimate', value: 8 }]);
+  const statusField = scoped.customFields.find(field => field.name === 'Jira source status');
+  assert.deepEqual(scoped.cards[0].customFields, [{ _id: statusField._id, value: 'Todo' }, { _id: 'jira-estimate', value: 8 }]);
   assert.equal(scoped.scrumTransfer.sprints[0].closeSnapshot.totalEstimate, 3.5);
-  assert.equal(scoped.customFields[0].settings.jiraEstimateFieldId, 'customfield_12');
+  const estimateField = scoped.customFields.find(field => field._id === 'jira-estimate');
+  assert.equal(estimateField.settings.jiraEstimateFieldId, 'customfield_12');
   const excluded = scopedExternalDocument(doc, { includeCustomFields: false });
   assert.equal(excluded.scrumTransfer.sprints[0].closeSnapshot.estimateCustomFieldId, null);
 });

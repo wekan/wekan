@@ -216,6 +216,19 @@ test('Jira source status maps the issue status independently of its WeKan list',
   assert.equal(read({ status: { name: ' ' } }).jiraStatus, undefined);
   assert.equal(read({ status: null }).jiraStatus, null);
 });
+test('Jira Sync mirrors status category keys independently of the status name', () => {
+  const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraStatusCategory'] },
+    [{ _id: 'category', name: 'Jira source status category', type: 'text' }]);
+  assert.equal(mappings.jiraStatusCategory.jiraReadOnly, true);
+  const read = status => time.addSyncTimeEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields: { status } }] }, mappings)[0].jiraStatusCategory;
+  assert.equal(read({ name: 'Released', statusCategory: { key: 'done' } }), 'done');
+  assert.equal(read({ name: 'Released' }), undefined);
+  assert.equal(read({ statusCategory: { key: 'unknown' } }), undefined);
+  assert.equal(read({ statusCategory: null }), null);
+  assert.equal(read(null), null);
+});
+
 test('time mappings require one unambiguous numeric Jira field and reject shared estimate targets', () => {
   assert.deepEqual(time.syncTimeMappings({ fields: [] }, definitions), {});
   for (const defs of [[], [definitions[0]], [...definitions, definitions[0]], definitions.map(d => ({ ...d, type: 'text' }))]) {

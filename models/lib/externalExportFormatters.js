@@ -10,7 +10,8 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
-import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import { validJiraStatusCategory } from './jiraScrumMetadata.js';
+import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
@@ -756,6 +757,10 @@ export const formatters = {
     };
     const resolutionOf = item => item.customFields?.[JIRA_RESOLUTION_FIELD];
     const statusOf = item => item.customFields?.[JIRA_STATUS_FIELD];
+    const statusCategoryOf = item => {
+      const key = item.customFields?.[JIRA_STATUS_CATEGORY_FIELD];
+      return validJiraStatusCategory(key) ? { key } : item.jiraScrum?.statusCategory;
+    };
     const timestampFields = Object.values(JIRA_SYNC_TIMESTAMPS);
     const timestampsOf = item => Object.fromEntries(timestampFields
       .filter(({ name }) => validJiraResolutionTimestamp(item.customFields?.[name]))
@@ -763,6 +768,7 @@ export const formatters = {
     const customFieldsOf = item => Object.entries(item.customFields || {}).filter(([name, value]) =>
       !(name === JIRA_WATCH_COUNT_FIELD && validJiraCount(value)) && !isVoteCount(name, value) && !(name === JIRA_ENVIRONMENT_FIELD && environmentOf(item)) &&
       !([JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD].includes(name) && validJiraResolution(value)) &&
+      !(name === JIRA_STATUS_CATEGORY_FIELD && validJiraStatusCategory(value)) &&
       !(validJiraResolutionTimestamp(value) && timestampFields.some(field => field.name === name)));
     const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
@@ -804,7 +810,7 @@ export const formatters = {
           description: i.description,
           ...(environmentOf(i) ? { environment: environmentOf(i) } : {}),
           ...(validJiraResolution(resolutionOf(i)) ? { resolution: { name: resolutionOf(i) } } : {}),
-          status: { name: validJiraResolution(statusOf(i)) ? statusOf(i) : i.listTitle, ...(i.jiraScrum?.statusCategory ? { statusCategory: i.jiraScrum.statusCategory } : {}) },
+          status: { name: validJiraResolution(statusOf(i)) ? statusOf(i) : i.listTitle, ...(statusCategoryOf(i) ? { statusCategory: statusCategoryOf(i) } : {}) },
           ...(i.jiraScrum?.issuetype ? { issuetype: i.jiraScrum.issuetype } : {}),
           ...(i.jiraScrum?.fixVersions ? { fixVersions: i.jiraScrum.fixVersions } : {}),
           ...(i.jiraSprint ? { [sprintKey]: [i.jiraSprint] } : {}),

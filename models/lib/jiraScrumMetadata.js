@@ -2,6 +2,7 @@
 
 const { normalizeScrumMetadata, cardReleaseIds } = require('./scrum');
 const categories = new Map([['new', 'todo'], ['indeterminate', 'doing'], ['done', 'done']]);
+const validJiraStatusCategory = value => categories.has(value);
 const jiraCategories = new Map([...categories].map(([key, value]) => [value, key]));
 
 function jiraScrumMetadata(fields = {}) {
@@ -61,4 +62,4 @@ function jiraScrumMetadataExport(card, list, wanted = null, releases = null) {
   };
 }
 
-module.exports = { jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport, jiraFixVersion };
+module.exports = { validJiraStatusCategory, jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport, jiraFixVersion };
