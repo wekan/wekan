@@ -132,6 +132,10 @@ This release fixes the following build and test checks:
   query results and index use, and saves live output with the ranked timings.
   Thanks to xet7.
 
+- [Preserve Jira Data Center wiki images inside tables](https://github.com/wekan/wekan/commit/70791c3e1254e5a549a38f5718ca1348191e6810).
+  Image references and supported options stay in their table cells during
+  description import and write-back. Thanks to xet7.
+
 - [Verify rich Jira wiki write-back through List Sync](https://github.com/wekan/wekan/commit/fb4503fc0cae70ab89fa67c15cdd47f94f4f37e0).
   The browser fixture checks the exact wiki sent back for formatted
   attachment references, image options, and dash lists. Thanks to xet7.
