@@ -810,7 +810,7 @@ export function validJiraAdfLocalId(value) {
     value.isWellFormed() && !/[\x00-\x1f\x7f]/.test(value);
 }
 
-export function jiraAdfBlockCardAttributes(attrs) {
+export function jiraAdfUrlCardAttributes(attrs) {
   const url = attrs?.url;
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url) ||
       /[\s<>\\\x00-\x1f\x7f]/.test(url) ||
@@ -911,18 +911,13 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     const iso = jiraAdfDateIso(node.attrs?.timestamp);
     if (iso) return { type: 'text', text: `<time datetime="${iso}">${iso.slice(0, 10)}</time>` };
   }
-  if (node.type === 'blockCard') {
-    const attrs = jiraAdfBlockCardAttributes(node.attrs);
+  if (node.type === 'blockCard' || node.type === 'inlineCard') {
+    const attrs = jiraAdfUrlCardAttributes(node.attrs);
     if (attrs) {
-      const title = 'jira-block-card' + (attrs.localId ? ':' + encodeURIComponent(attrs.localId) : '');
+      const prefix = node.type === 'blockCard' ? 'jira-block-card' : 'jira-inline-card';
+      const title = prefix + (attrs.localId ? ':' + encodeURIComponent(attrs.localId) : '');
       const link = markdownLink(escapeAdfSpanText(attrs.url), { href: attrs.url.replace(/&/g, '&amp;'), title });
-      return { type: 'text', text: '\n\n' + link + '\n\n' };
-    }
-  }
-  if (node.type === 'inlineCard') {
-    const url = node.attrs?.url;
-    if (typeof url === 'string' && /^https?:\/\//i.test(url) && !/[\s<>\\\x00-\x1f\x7f]/.test(url)) {
-      return { type: 'text', text: '<' + url + '>' };
+      return { type: 'text', text: node.type === 'blockCard' ? '\n\n' + link + '\n\n' : link };
     }
   }
   if (node.type === 'hardBreak') return { type: 'text', text: '  \n' };

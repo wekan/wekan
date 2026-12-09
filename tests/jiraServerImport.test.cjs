@@ -672,11 +672,22 @@ require('node:test').test('Jira Cloud URL cards stay clickable and retain their 
     type: 'paragraph', content: [{ type: 'text', text: 'Read ' }, inlineCard],
   }] };
   const markdown = jiraTextToMarkdown(adf, adfPlainText);
-  assert.equal(markdown, 'Read <' + url + '>');
+  assert.match(markdown, /"jira-inline-card"/);
   const updated = jiraCloudDescription(markdown.replace('Read', 'Review'), adf);
   assert.deepEqual(updated.content[0].content[1], inlineCard);
-  assertEquivalentDescription('Review <' + url + '>', jiraTextToMarkdown(updated, adfPlainText));
-  assert.equal(jiraCloudDescription(markdown, null).content[0].content[1].type, 'text');
+  const legacy = 'Review <' + url + '>';
+  assert.deepEqual(jiraCloudDescription(legacy, adf).content[0].content[1], inlineCard);
+  assertEquivalentDescription(legacy, jiraTextToMarkdown(updated, adfPlainText));
+  assert.deepEqual(jiraCloudDescription(markdown, null), adf);
+  const withLocalId = { ...inlineCard, attrs: { url, localId: 'ref α' } };
+  adf.content[0].content[1] = withLocalId;
+  adf.content[0].content.push({ type: 'text', text: ' or ' }, {
+    type: 'text', text: 'guide', marks: [{ type: 'link', attrs: { href: url } }],
+  });
+  const marked = jiraTextToMarkdown(adf, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(marked, null), adf);
+  assert.deepEqual(jiraCloudDescription(marked, adf), adf);
+  assert.throws(() => assertEquivalentDescription(marked, marked.replace('ref%20%CE%B1', 'another')), /formatting/);
   const dataCard = { ...inlineCard, attrs: { data: { name: 'Guide' } } };
   adf.content[0].content[1] = dataCard;
   assert.throws(() => jiraCloudDescription('Review', adf), /does not support/);
