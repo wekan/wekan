@@ -685,6 +685,10 @@ This release adds the following OpenProject integration improvements:
   List Sync detects one-second changes to logged durations when confirming
   writes or checking an entry before editing or deleting it. Thanks to xet7.
 
+- [Check the exact duration OpenProject returns after an effort update](https://github.com/wekan/wekan/commit/4bd7ee2fd93d7861c65676bbcb6565a570af9576).
+  List Sync reports a changed estimate even when rounding the response to
+  whole seconds would hide the difference. Thanks to xet7.
+
 - [Honor OpenProject effort field restrictions in Sync](https://github.com/wekan/wekan/commit/c41a0daecfd76363db3987f62022837906cfebc2).
   Sync reports read-only work, remaining work, and story points, and
   preserves required values when other card edits can be sent. Thanks to xet7.
