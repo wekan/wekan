@@ -294,7 +294,9 @@ test('OpenProject selective import respects the Dates, Custom Fields and People 
   const boardIds = [];
   const doc = { _embedded: { elements: [{
     id: 1, subject: 'Scheduling choice', dueDate: '2028-03-04', derivedStartDate: '2028-02-29',
-    _links: { assignee: { href: '/api/v3/users/11', title: 'Source assignee' },
+    _links: { budget: { href: '/api/v3/budgets/1', title: 'Operating budget' },
+      projectPhaseDefinition: { href: '/api/v3/project_phase_definitions/2', title: 'Delivery phase' },
+      assignee: { href: '/api/v3/users/11', title: 'Source assignee' },
       responsible: { href: '/api/v3/users/12', title: 'Source responsible' },
       author: { href: '/api/v3/users/13', title: 'Source author' } },
     position: 137, displayId: 'SCHED-1', originSource: 'Jira', originId: 'OLD-1',
@@ -322,7 +324,8 @@ test('OpenProject selective import respects the Dates, Custom Fields and People 
         expect(names).toEqual([]);
       } else {
         expect(card.dueAt ?? null).toBeNull();
-        expect(names.sort()).toEqual(['Derived start date', 'OpenProject backlog position', 'OpenProject origin identifier', 'OpenProject origin source',
+        expect(names.sort()).toEqual(['Derived start date', 'OpenProject backlog position', 'OpenProject budget name', 'OpenProject origin identifier', 'OpenProject origin source',
+          'OpenProject phase definition name',
           'OpenProject read-only status', 'OpenProject scheduled duration',
           'OpenProject work package identifier', 'Total estimated time (hours)']);
       }

@@ -77,6 +77,8 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceMarkdown;
       if (row._links && typeof row._links === 'object') {
         delete row._links.schema;
+        delete row._links.budget;
+        delete row._links.projectPhaseDefinition;
         if (row._links.parent && typeof row._links.parent === 'object') delete row._links.parent.displayId;
         delete row._links.self;
         delete row._links.markdown;

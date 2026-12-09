@@ -1023,7 +1023,10 @@ test('OpenProject project phase title round-trips separately from priority label
 test('OpenProject budget names round-trip without carrying the remote budget URL', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
-  const input = { id: 17, subject: 'Task', _links: { budget: { href: '/api/v3/budgets/1', title: 'Operating budget' } } };
+  const input = { id: 17, subject: 'Task', _links: {
+    budget: { href: '/api/v3/budgets/1', title: 'Operating budget' },
+    projectPhaseDefinition: { href: '/api/v3/project_phase_definitions/2', title: 'Delivery phase' },
+  } };
   const task = parseOpenProject({ _embedded: { elements: [input] } }).tasks[0];
   assert.equal(task.custom_fields['OpenProject budget name'], 'Operating budget');
   const output = formatters.openproject({ board: { title: 'Board' }, items: [
@@ -1031,6 +1034,12 @@ test('OpenProject budget names round-trip without carrying the remote budget URL
   ] });
   assert.deepEqual(output._embedded.elements[0]._links.budget, { title: 'Operating budget' });
   assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject budget name'], 'Operating budget');
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject phase definition name'], 'Delivery phase');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  for (const doc of [[input], output]) {
+    const datesOnly = pruneImportDocument(structuredClone(doc), ['dates'], 'openproject');
+    assert.deepEqual(parseOpenProject(datesOnly).tasks[0].custom_fields, {});
+  }
 });
 
 test('OpenProject workspaces round-trip independently of the board name', async () => {
