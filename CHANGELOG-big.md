@@ -164,6 +164,12 @@ Hosted checks for related projects passed.
   passed with the browser startup retry and required coverage upload.
   Thanks to xet7.
 
+The related Caddy WeKan plugin hardens history queries.
+
+- [Use explicit equality in history selectors](https://github.com/wekan/caddy-wekan-plugin/commit/7475bd6644192fd1ab65ae6eda5a72504ce86673).
+  History reads and updates pass scalar values as operands of fixed
+  query operators. Thanks to xet7.
+
 The related Nekan project fixes a dependency advisory.
 
 - [Remove vulnerable Zod 3 dependencies from Nekan AI features](https://github.com/wekan/nekan/commit/da33fe0a41d5420cf7f4a1b1fcf90454a53e80c1).

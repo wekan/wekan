@@ -37,8 +37,8 @@ details; WeKan's are below.
 
 ## For the maintainer: needs a person, not code
 
-- Verify the two caddy-wekan-plugin history selector CodeQL alerts.
-  Both remain open in the December 9 snapshot.
+- Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
+  selector closes both alerts. The December 9 snapshot predates the fix.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
