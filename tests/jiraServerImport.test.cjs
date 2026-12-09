@@ -954,6 +954,32 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud retains explicit hard break text through sanitization', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const literalBreak = { type: 'hardBreak', attrs: { text: '\n' } };
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'paragraph', content: [literalBreak] },
+    { type: 'paragraph', content: [
+      { type: 'text', text: 'Before' }, literalBreak, { type: 'hardBreak' }, { type: 'text', text: 'After' },
+    ] },
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'First' }, literalBreak, { type: 'text', text: 'Second' }] },
+    ] }] }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  const sanitized = sanitizeInput(markdown, { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  assert.deepEqual(jiraCloudDescription(sanitized, doc), doc);
+  assertEquivalentDescription(sanitized, markdown);
+  assert.throws(() => jiraCloudDescription(markdown.replace('text="true"', 'text="false"'), null), /formatting/);
+  const invalid = structuredClone(doc);
+  invalid.content[0].content[0].attrs.text = 'not a break';
+  assert.throws(() => jiraCloudDescription(markdown, invalid), /formatting/);
+});
+
 require('node:test').test('Jira Cloud round-trips list and item IDs in nested lists and table cells', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

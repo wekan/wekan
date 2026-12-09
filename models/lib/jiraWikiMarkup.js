@@ -768,6 +768,8 @@ function adfMarkdownContent(nodes, readText) {
     if (link) {
       previousLink = link;
       linkedText += adfMarkedText(node.text, node.marks, false);
+    } else if (node?.type === 'hardBreak' && node.attrs?.text === '\n') {
+      content.push({ type: 'text', text: '<br data-jira-hard-break-text="true">' });
     } else if (node?.type === 'hardBreak' &&
         (index === 0 || index === nodes.length - 1 ||
           nodes[index - 1]?.type === 'hardBreak' || nodes[index + 1]?.type === 'hardBreak')) {

@@ -19,7 +19,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
     type: 'doc', version: 1, content: [{ type: 'bulletList', attrs: { localId: 'build-list' }, content: [{ type: 'listItem', attrs: { localId: 'build-item' }, content: [
       { type: 'paragraph', attrs: { localId: 'build-paragraph' }, content: [
-        { type: 'hardBreak' }, { type: 'text', text: 'Build' }, { type: 'hardBreak' },
+        { type: 'hardBreak', attrs: { text: '\n' } }, { type: 'text', text: 'Build' }, { type: 'hardBreak' },
       ] },
       { type: 'paragraph', content: [
         { type: 'text', text: 'Check the logs on ' },
@@ -109,6 +109,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await cp.waitForOpen();
     const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
     await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
+    await expect(item.locator('p', { hasText: 'Build' }).locator('br[data-jira-hard-break-text="true"]')).toHaveCount(1);
     const ids = await item.locator('span[data-jira-list-ids]').getAttribute('data-jira-list-ids');
     expect(JSON.parse(decodeURIComponent(ids))).toMatchObject({ listId: 'build-list', itemId: 'build-item' });
     await expect(cp.root.locator('td ol[data-jira-list-id="gate-list"]')).toHaveAttribute('start', '4');

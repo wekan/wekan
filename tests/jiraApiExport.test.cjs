@@ -126,6 +126,24 @@ test('exports imported Jira Smart Links and ordinary links as distinct ADF nodes
   assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
 });
 
+test('exports the optional Jira Cloud hard break text attribute', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const description = 'First<br data-jira-hard-break-text="true" />Second';
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
+      assert.deepEqual(body.fields.description.content[0].content, [
+        { type: 'text', text: 'First' },
+        { type: 'hardBreak', attrs: { text: '\n' } },
+        { type: 'text', text: 'Second' },
+      ]);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports Jira Cloud numbered lists with list and item IDs', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };

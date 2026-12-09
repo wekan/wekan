@@ -61,7 +61,7 @@ export function getSecureDOMPurifyConfig(urlSchemes = []) {
     ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 'cite', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span', 'time', 'details', 'summary', 'input', ...MATHML_TAGS],
     // Allow safe attributes including href for anchor tags, plus MathML presentation attributes.
     // 'type', 'checked', 'disabled' are for the task-list checkbox above (#2419).
-    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'data-jira-date-id', 'start', 'data-jira-status', 'data-jira-rule-id', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-text-block-id', 'data-jira-list-ids', 'data-jira-list-id', 'data-jira-list-item-id', 'data-jira-panel', 'data-jira-panel-overrides', 'data-jira-anchor', 'data-jira-adf-table', 'data-jira-adf-table-body', 'data-jira-adf-cell', 'type', 'checked', 'disabled', ...MATHML_ATTR],
+    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'data-jira-date-id', 'start', 'data-jira-status', 'data-jira-rule-id', 'data-jira-hard-break-text', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-text-block-id', 'data-jira-list-ids', 'data-jira-list-id', 'data-jira-list-item-id', 'data-jira-panel', 'data-jira-panel-overrides', 'data-jira-anchor', 'data-jira-adf-table', 'data-jira-adf-table-body', 'data-jira-adf-cell', 'type', 'checked', 'disabled', ...MATHML_ATTR],
     // Allow safe protocols for links
     // Plus any custom schemes the administrator listed (#3218).
     ALLOWED_URI_REGEXP: allowedUriRegExp(urlSchemes),

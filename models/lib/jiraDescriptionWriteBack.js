@@ -16,6 +16,7 @@ const wikiContainerBlocks = [...quoteBlocks, 'blockquote', 'heading', 'rule', 't
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
+const jiraBreakTag = /^<br(?: data-jira-hard-break-text="(true)")?\s*\/?>$/;
 const jiraCloudCodeFence = /^(?:([a-zA-Z0-9_+.#-]{1,32}) )?jira-code-id:([^:\s]+)(:no-eol)?$/;
 const wikiAnchorTag = /^<span data-jira-anchor="([A-Za-z0-9%_.-]+)">$/;
 const wikiAnchorHref = /^#jira-anchor-([A-Za-z0-9%_.-]+)$/;
@@ -222,6 +223,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
         continue;
       }
       if (!['text', 'hardBreak'].includes(node?.type)) unsupported();
+      if (node.type === 'hardBreak' && node.attrs &&
+          (block.type === 'codeBlock' || Object.keys(node.attrs).length !== 1 || node.attrs.text !== '\n')) unsupported();
       if (node.marks !== undefined && !Array.isArray(node.marks)) unsupported();
       for (const mark of node.marks || []) {
         if (!['strong', 'em', 'strike', 'link', 'code', 'subsup', 'underline', 'textColor', 'backgroundColor'].includes(mark?.type) ||
@@ -338,6 +341,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       index += 2;
       continue;
     }
+    const hardBreak = !wiki && token.type === 'html_inline' && jiraBreakTag.exec(token.content);
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
     const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite)>$/i.exec(token.content);
     const colorOpen = token.type === 'html_inline' && /^<span style="(color|background-color):([^"<>]+)">$/i.exec(token.content);
@@ -385,9 +389,9 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
       if (!wiki && token.type === 'code_inline' && active.some(mark => mark.type !== 'link')) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
-    } else if (!wiki && token.type === 'html_inline' && ['<br>', '<br />'].includes(token.content)) {
+    } else if (hardBreak) {
       if (active.length) unsupported();
-      content.push({ type: 'hardBreak' });
+      content.push({ type: 'hardBreak', ...(hardBreak[1] ? { attrs: { text: '\n' } } : {}) });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
       if (active.some(mark => ['subsup', 'underline', 'citation', 'textColor', 'backgroundColor'].includes(mark.type))) unsupported();
       content.push({ type: wiki && token.type === 'hardbreak' ? 'wikiHardBreak' : 'hardBreak' });
@@ -622,6 +626,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
         jiraPanelStart.exec(token.content.trim());
       const cloudQuote = !wiki && !endType && token.type === 'html_block' && jiraQuoteStart.exec(token.content.trim());
+      const cloudBreak = !wiki && token.type === 'html_block' && jiraBreakTag.exec(token.content.trim());
       const cloudRule = !wiki && token.type === 'html_block' && jiraRuleTag.exec(token.content.trim());
       if (cloudQuote?.[1]) {
         const body = readBlocks('jira_cloud_quote_close');
@@ -721,8 +726,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           ...(Object.keys(attrs).length ? { attrs } : {}),
           content: inlineContent(children, wiki, inlineCards, restoreInlineMedia),
         });
-      } else if (!wiki && token.type === 'html_block' && ['<br>', '<br />'].includes(token.content.trim())) {
-        content.push({ type: 'paragraph', content: [{ type: 'hardBreak' }] });
+      } else if (cloudBreak) {
+        content.push({ type: 'paragraph', content: [{ type: 'hardBreak', ...(cloudBreak[1] ? { attrs: { text: '\n' } } : {}) }] });
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const info = token.info?.trim();
         const adjacency = wiki && wikiFenceAdjacency.exec(info || '');
@@ -1104,8 +1109,7 @@ function assertEquivalentDescription(markdown, canonical) {
     // without modifying the source of a code block or an inline code span.
     for (const token of tokens) {
       if (token.type === 'html_block') {
-        if (token.content.trim() === '<br />') token.content = token.content.replace('<br />', '<br>');
-        if (jiraRuleTag.test(token.content.trim())) token.content = token.content.replace(/\s*\/>/, '>');
+        if (jiraBreakTag.test(token.content.trim()) || jiraRuleTag.test(token.content.trim())) token.content = token.content.replace(/\s*\/>/, '>');
         token.content = token.content.replace(/^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/gm,
           (_line, suffix, encoded) => '<div data-jira-adf-table' + (suffix || '') + '="' + encoded + '"></div>');
       }
@@ -1120,8 +1124,7 @@ function assertEquivalentDescription(markdown, canonical) {
           linkIndex += 1;
         }
         if (child.type === 'html_inline') {
-          if (child.content === '<br />') child.content = '<br>';
-          if (jiraRuleTag.test(child.content)) child.content = child.content.replace(/\s*\/>/, '>');
+          if (jiraBreakTag.test(child.content) || jiraRuleTag.test(child.content)) child.content = child.content.replace(/\s*\/>/, '>');
           child.content = child.content.replace(/^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,32768}) -->$/,
             (_marker, encoded) => '<span data-jira-adf-cell="' + encoded + '"></span>');
         }

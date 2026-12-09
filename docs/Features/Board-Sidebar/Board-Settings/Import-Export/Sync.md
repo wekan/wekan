@@ -497,6 +497,10 @@ link. Export and Description List Sync restore the `inlineCard`, including
 its local ID when present. Ordinary links to the same URL keep their type.
 [Jira ADF inlineCard node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/inlineCard/).
 
+Jira Cloud hard line breaks preserve the optional newline text attribute
+through import, API export and Description List Sync.
+[Jira ADF hard break](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/hardBreak/).
+
 Jira Cloud bulleted and numbered lists retain their optional local IDs,
 including item IDs, through import, API export and Description List Sync.
 This applies to nested lists and lists inside tables.
