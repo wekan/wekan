@@ -329,12 +329,19 @@ async function main() {
     assert.equal(parseOpenProject(withoutPeople).tasks[0].custom_fields['OpenProject allocated people'], undefined);
     const { isImportedPersonField, redactImportedPersonFields } = await import('../models/lib/importExportSecurity.js');
     const personFields = { allocatedPrincipals: 'OpenProject allocated people', author: 'OpenProject author name',
-      reporter: 'OpenProject reporter name', assignee: 'OpenProject assignee reference', responsible: 'OpenProject responsible reference' };
+      reporter: 'OpenProject reporter name', assignee: 'OpenProject assignee reference', responsible: 'OpenProject responsible reference',
+      revisionRecords: 'OpenProject source revisions' };
     const definitionsWithPeople = Object.entries(personFields).map(([_id, name]) => ({ _id, name }));
-    const anon = { customFields: definitionsWithPeople.map(({ _id }) => ({ _id, value: 'private' })),
-      syncLastSource: Object.fromEntries(Object.keys(personFields).flatMap(key => [[key, 'private'], [key + 'Mapping', 'mapping']])) };
-    redactImportedPersonFields(anon, new Set(definitionsWithPeople.filter(isImportedPersonField).map(field => field._id)));
-    assert.deepEqual(anon, { customFields: [], syncLastSource: {} });
+    const revisionPath = { _id: 'revisions', name: 'OpenProject source revisions path', value: revisions.href };
+    const anon = {
+      customFields: [...definitionsWithPeople.map(({ _id }) => ({ _id, value: 'private' })), revisionPath],
+      syncLastSource: {
+        ...Object.fromEntries(Object.keys(personFields).flatMap(key => [[key, 'private'], [key + 'Mapping', 'mapping']])),
+        revisions: revisions.href,
+      },
+    };
+    redactImportedPersonFields(anon, new Set([...definitionsWithPeople, revisionPath].filter(isImportedPersonField).map(field => field._id)));
+    assert.deepEqual(anon, { customFields: [revisionPath], syncLastSource: { revisions: revisions.href } });
     assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, customFields);
     const withoutCustom = pruneImportDocument(structuredClone(output), ['description'], 'openproject');
     assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source ancestors'], undefined);
