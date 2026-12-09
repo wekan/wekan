@@ -80,7 +80,13 @@ function readPanelOverrides(encoded) {
 
 // Replacing a structured description with only its readable text would lose
 // information from Jira, even when the readable text matches the baseline.
-function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
+function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaByQuote) {
+  const assertBlock = block => {
+    if (block?.type !== 'blockquote') return assertEditableBlock(block, inlineCards);
+    const media = Array.isArray(block.content) ? block.content.filter(jiraAdfMediaBlock) : [];
+    if (media.length) mediaByQuote.push(media);
+    assertEditableBlock(block, inlineCards, false, true);
+  };
   if (value === null) return;
   if (value?.type !== 'doc' || value.version !== 1 || !Array.isArray(value.content)) unsupported();
   for (const block of value.content) {
@@ -93,7 +99,7 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
       continue;
     }
     if (block?.type !== 'expand') {
-      assertEditableBlock(block, inlineCards);
+      assertBlock(block);
       continue;
     }
     const attrs = block.attrs;
@@ -103,7 +109,7 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
     const media = [];
     for (const child of block.content) {
       if (jiraAdfMediaBlock(child)) media.push(child);
-      else assertEditableBlock(child, inlineCards);
+      else assertBlock(child);
     }
     mediaByExpand.push(media);
   }
@@ -140,7 +146,7 @@ function assertEditableTable(table, inlineCards) {
   });
 }
 
-function assertEditableBlock(block, inlineCards, inTableCell = false) {
+function assertEditableBlock(block, inlineCards, inTableCell = false, allowQuoteMedia = false) {
   if (block?.type === 'table') {
     assertEditableTable(block, inlineCards);
   } else if (block?.type === 'rule') {
@@ -161,8 +167,9 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
   } else if (block?.type === 'blockquote') {
     if (!Array.isArray(block.content) || !block.content.length ||
         (block.attrs && (Object.keys(block.attrs).length !== 1 || !validJiraAdfLocalId(block.attrs.localId))) || block.marks?.length ||
-        block.content.some(child => !quoteBlocks.includes(child?.type))) unsupported();
+        block.content.some(child => !quoteBlocks.includes(child?.type) && !(allowQuoteMedia && jiraAdfMediaBlock(child)))) unsupported();
     for (const child of block.content) {
+      if (allowQuoteMedia && jiraAdfMediaBlock(child)) continue;
       if (inTableCell) assertEditableCellBlock(child, inlineCards);
       else assertEditableBlock(child, inlineCards);
     }
@@ -537,9 +544,9 @@ function wikiMacroFence(info) {
   return { language, wikiMacroOptions: options };
 }
 
-function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], mediaByExpand = [],
+function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], mediaByExpand = [], mediaByQuote = [],
   inlineMedia = [], mediaReferencesAsText = false } = {}) {
-  const expectedMedia = mediaByExpand.reduce((count, media) => count + media.length, rootMedia.length);
+  const expectedMedia = [...mediaByExpand, ...mediaByQuote].reduce((count, media) => count + media.length, rootMedia.length);
   if (!markdown.trim()) {
     if (expectedMedia || inlineMedia.length) unsupported();
     return null;
@@ -611,9 +618,14 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
 
   let expandIndex = 0;
   let restoredMedia = 0;
+  let quoteMediaGroup = 0;
+  let quoteMediaNumber = 0;
   let colorDepth = 0;
   function readBlocks(endType, inExpand = false, media = []) {
     let nextMedia = 0;
+    let quoteMedia;
+    let nextQuoteMedia = 0;
+    const inQuote = !wiki && ['blockquote_close', 'jira_cloud_quote_close'].includes(endType);
     const content = [];
     while (index < tokens.length && tokens[index].type !== endType) {
       const token = tokens[index++];
@@ -628,12 +640,13 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const cloudQuote = !wiki && !endType && token.type === 'html_block' && jiraQuoteStart.exec(token.content.trim());
       const cloudBreak = !wiki && token.type === 'html_block' && jiraBreakTag.exec(token.content.trim());
       const cloudRule = !wiki && token.type === 'html_block' && jiraRuleTag.exec(token.content.trim());
-      if (cloudQuote?.[1]) {
+      if (cloudQuote) {
         const body = readBlocks('jira_cloud_quote_close');
-        if (!body.length || body.some(child => !quoteBlocks.includes(child.type))) unsupported();
-        content.push({ type: 'blockquote', attrs: readLocalIdAttribute(cloudQuote[1]), content: body });
+        if (!body.length || body.some(child => !quoteBlocks.includes(child.type) && !jiraAdfMediaBlock(child))) unsupported();
+        content.push({ type: 'blockquote', ...(cloudQuote[1] ? { attrs: readLocalIdAttribute(cloudQuote[1]) } : {}), content: body });
       } else if (endType === 'jira_cloud_quote_close' && token.type === 'html_block' &&
           token.content.trim() === '</blockquote>') {
+        if (quoteMedia && nextQuoteMedia !== quoteMedia.length) unsupported();
         return content;
       } else if (cloudPanel) {
         content.push(jiraPanelFromMarkup(cloudPanel, readBlocks('jira_cloud_panel_close')));
@@ -705,10 +718,18 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           }
         }
         const marker = !wiki && type === 'paragraph' && inline.children?.length === 1 &&
-          inline.children[0].type === 'code_inline' && /^\[Jira media ([1-9]\d*)\]$/.exec(inline.children[0].content);
+          inline.children[0].type === 'code_inline' && /^\[Jira (quote )?media ([1-9]\d*)\]$/.exec(inline.children[0].content);
         if (marker && !mediaReferencesAsText) {
-          if (endType || Number(marker[1]) !== nextMedia + 1 || !media[nextMedia]) unsupported();
-          content.push(structuredClone(media[nextMedia++]));
+          if (marker[1]) {
+            if (!inQuote || Number(marker[2]) !== quoteMediaNumber + 1) unsupported();
+            quoteMedia ??= mediaByQuote[quoteMediaGroup++];
+            if (!quoteMedia?.[nextQuoteMedia]) unsupported();
+            content.push(structuredClone(quoteMedia[nextQuoteMedia++]));
+            quoteMediaNumber += 1;
+          } else {
+            if (endType || Number(marker[2]) !== nextMedia + 1 || !media[nextMedia]) unsupported();
+            content.push(structuredClone(media[nextMedia++]));
+          }
           restoredMedia += 1;
           continue;
         }
@@ -782,7 +803,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         if (paragraphMarker || quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
-        if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
+        if (!children.length || children.some(child => !allowed.includes(child.type) && (wiki || !jiraAdfMediaBlock(child)))) unsupported();
         let attrs;
         if (paragraphMarker) {
           attrs = { wikiQuote: 'paragraph', joinBefore: paragraphMarker[1] === '1' || undefined, joinAfter: paragraphMarker[2] === '1' || undefined };
@@ -846,7 +867,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else unsupported();
     }
     if (inExpand) unsupported();
-    if (endType && tokens[index++]?.type !== endType) unsupported();
+    if ((quoteMedia && nextQuoteMedia !== quoteMedia.length) || (endType && tokens[index++]?.type !== endType)) unsupported();
     return content;
   }
   const content = readBlocks(undefined, false, rootMedia);
@@ -858,13 +879,14 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
   const inlineCards = new Map();
   const rootMedia = [];
   const mediaByExpand = [];
-  assertEditableAdf(previous, inlineCards, rootMedia, mediaByExpand);
+  const mediaByQuote = [];
+  assertEditableAdf(previous, inlineCards, rootMedia, mediaByExpand, mediaByQuote);
   const inlineMedia = [];
   mapJiraAdfInlineMedia(previous, node => {
     inlineMedia.push(node);
     return node;
   });
-  const doc = markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, inlineMedia, mediaReferencesAsText });
+  const doc = markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, mediaByQuote, inlineMedia, mediaReferencesAsText });
   if (previous !== null) {
     const tableMarkers = node => (node?.content || []).flatMap(child =>
       child.type === 'table' ? [[

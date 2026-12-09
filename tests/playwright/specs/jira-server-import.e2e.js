@@ -44,6 +44,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       ] },
       { type: 'codeBlock', attrs: { language: 'js', localId: 'build-code' }, content: [{ type: 'text', text: 'const ready = true;' }] },
     ] }] }, { type: 'blockCard', attrs: { url: 'https://example.test/deploy?region=eu&stage=prod', localId: 'deploy-link' } },
+    { type: 'blockquote', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Quoted deployment image' }] },
+      { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'quote-photo', type: 'file', collection: 'jira' } }] },
+    ] },
     { type: 'panel', attrs: { panelType: 'warning' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
     ] }, { type: 'expand', attrs: { title: 'Deployment notes', localId: 'deploy-details' }, content: [
@@ -149,6 +153,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(cellCode).toHaveText('review();');
     await expect(cp.root.locator('td hr[data-jira-rule-id="gate-rule"]')).toBeVisible();
     await expect(cellCode).toHaveCSS('white-space', 'pre-wrap');
+    const quotedMedia = cp.root.locator('blockquote').filter({ hasText: 'Quoted deployment image' });
+    await expect(quotedMedia.locator('code')).toHaveText('[Jira quote media 1]');
     const panel = cp.root.locator('[data-jira-panel="warning"]');
     await expect(panel.locator('strong')).toHaveText('Read before deploying');
     await expect(panel).toHaveCSS('border-inline-start-width', '3px');

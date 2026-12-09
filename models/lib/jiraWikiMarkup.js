@@ -1009,7 +1009,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   if (node.type === 'blockquote') {
     const body = content.map(child => readText(child).replace(/^\n+/, '')).join('\n\n');
-    if (validJiraAdfLocalId(node.attrs?.localId)) {
+    if (validJiraAdfLocalId(node.attrs?.localId) || node.content.some(child => child?.[mediaMarker]?.startsWith('\x60[Jira quote media '))) {
       return { type: 'text', text: `\n${jiraAdfQuoteOpenTag(node.attrs)}\n\n${body.trimEnd()}\n\n</blockquote>\n\n` };
     }
     const quote = body.split('\n').map(line => line ? '> ' + line : '>').join('\n');
@@ -1038,7 +1038,15 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
   }));
-  return adfPlainText(adfWithMarkdown(withReferences, adfPlainText)).replace(/^\n+/, '');
+  let quoteMediaIndex = 0;
+  const quoteMediaReferences = node => {
+    if (!['doc', 'expand', 'blockquote'].includes(node?.type) || !Array.isArray(node.content)) return node;
+    return { ...node, content: node.content.map(child =>
+      node.type === 'blockquote' && jiraAdfMediaBlock(child)
+        ? { [mediaMarker]: '\x60[Jira quote media ' + (++quoteMediaIndex) + ']\x60' }
+        : quoteMediaReferences(child)) };
+  };
+  return adfPlainText(adfWithMarkdown(quoteMediaReferences(withReferences), adfPlainText)).replace(/^\n+/, '');
 }
 
 // Whether a Jira document is WeKan's own export, whose text is Markdown.

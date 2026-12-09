@@ -954,6 +954,39 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud description edits preserve media inside blockquotes', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const image = id => ({ type: 'mediaSingle', attrs: { layout: 'center' },
+    content: [{ type: 'media', attrs: { id, type: 'file', collection: 'jira' } }] });
+  const group = { type: 'mediaGroup', content: [...image('second').content, ...image('another').content] };
+  const quote = { type: 'blockquote', content: [paragraph('Review'), image('first'), group] };
+  const labeled = { type: 'blockquote', attrs: { localId: 'quoted-result' }, content: [paragraph('Result'), image('third')] };
+  const doc = { type: 'doc', version: 1, content: [
+    paragraph('Summary'), quote, { type: 'expand', attrs: { title: 'Details' }, content: [labeled] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /<blockquote>\n\nReview\n\n`\[Jira quote media 1\]`/);
+  assert.match(markdown, /\[Jira quote media 3\]/);
+  const updated = jiraCloudDescription(markdown.replace('Summary', 'Updated'), doc);
+  assert.deepEqual(updated, { ...doc, content: [paragraph('Updated'), ...doc.content.slice(1)] });
+  assertEquivalentDescription(markdown.replace('Summary', 'Updated'), jiraTextToMarkdown(updated, adfPlainText));
+  for (const changed of [
+    markdown.replace('[Jira quote media 1]', '[Jira quote media 2]'),
+    markdown.replace('<blockquote>', '').replace('</blockquote>', ''),
+    markdown.replace('`[Jira quote media 2]`', 'Removed'),
+  ]) {
+    assert.throws(() => jiraCloudDescription(changed, doc), /formatting/);
+  }
+  assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
+  const sanitized = sanitizeInput(markdown, { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  assert.deepEqual(jiraCloudDescription(sanitized, doc), doc);
+  assert.doesNotThrow(() => jiraCloudDescription(sanitized, null, { mediaReferencesAsText: true }));
+});
+
 require('node:test').test('Jira URL destinations retain literal entity-like query text', async () => {
   const { jiraTextToMarkdown, jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

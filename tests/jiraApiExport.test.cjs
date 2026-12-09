@@ -237,12 +237,15 @@ test('exports Jira Cloud table display settings with the edited cell text', asyn
 test('exporting to a new Jira Cloud issue keeps media placeholders as text', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
-  const cards = [{ cardId: 'one', title: 'Issue', description: 'Review\n\n`[Jira media 1]`' }];
+  const cards = [{ cardId: 'one', title: 'Issue', description: 'Review\n\n`[Jira media 1]`\n\n<blockquote>\n\n`[Jira quote media 1]`\n\n</blockquote>' }];
   await createJiraIssues(credentials, 'PROJ', '10000', cards, async (_url, { method, body }) => {
     if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
     assert.deepEqual(body.fields.description.content, [
       { type: 'paragraph', content: [{ type: 'text', text: 'Review' }] },
       { type: 'paragraph', content: [{ type: 'text', text: '[Jira media 1]', marks: [{ type: 'code' }] }] },
+      { type: 'blockquote', content: [
+        { type: 'paragraph', content: [{ type: 'text', text: '[Jira quote media 1]', marks: [{ type: 'code' }] }] },
+      ] },
     ]);
     return { key: 'PROJ-9', id: '10003' };
   });
