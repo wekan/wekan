@@ -75,6 +75,7 @@ function chatBoard(name, chats, { files = 0, unsupported = [] } = {}) {
       column_name: column,
       swimlane_name: swimlane,
       date_creation: chat.created || (comments[0] && comments[0].date),
+      ...(chat.externalId ? { externalId: chat.externalId, ref: chat.externalId } : {}),
       comments,
       // The message files an export folder carried (server/lib/chatArchives.js).
       ...(Array.isArray(chat.attachments) && chat.attachments.length ? { attachments: chat.attachments } : {}),
@@ -732,7 +733,7 @@ function teamsPersonalChats(conversations, counts) {
   });
 }
 
-export function parseTeamsExport(input) {
+export function parseTeamsExport(input, { forSync = false } = {}) {
   let data = input;
   if (typeof data === 'string') {
     try { data = JSON.parse(data.replace(/^﻿/, '')); } catch (e) { throw new Error('Microsoft Teams data is not valid JSON'); }
@@ -741,6 +742,7 @@ export function parseTeamsExport(input) {
   let chats;
   if (data && data.teams === true && Array.isArray(data.chats)) {
     chats = data.chats.filter(c => c && typeof c === 'object').map(c => ({
+      externalId: clean(c.id),
       title: clean(c.topic) || clean(c.displayName) || clean(c.id) || 'Chat',
       description: clean(c.description),
       column: clean(c.column) || TEAMS_COLUMNS[c.kind === 'channel' ? 'channel' : c.chatType] || TEAMS_COLUMNS.group,
@@ -772,7 +774,26 @@ export function parseTeamsExport(input) {
   const unsupported = [];
   if (counts.system) unsupported.push({ path: '/messages', reason: `${counts.system} Teams system event(s) (calls, members joining) are not imported` });
   if (counts.deleted) unsupported.push({ path: '/messages', reason: `${counts.deleted} deleted Teams message(s) are not imported` });
-  return chatBoard(chats.length === 1 ? chats[0].title : 'Imported Microsoft Teams', chats, { unsupported });
+  const board = chatBoard(chats.length === 1 ? chats[0].title : 'Imported Microsoft Teams', chats, { unsupported });
+  if (forSync) {
+    if (data?.teams !== true || !board.tasks.length || board.tasks.some(task => !task.externalId)) {
+      throw new Error('Teams did not return a stable conversation identity');
+    }
+    const graphId = /^[A-Za-z0-9_-]{1,128}$/;
+    for (const task of board.tasks) {
+      const ids = new Set();
+      for (const comment of task.comments) {
+        if (!graphId.test(comment.ref || '') || (comment.reply_to && !graphId.test(comment.reply_to))) {
+          throw new Error('Teams did not return a stable message identity');
+        }
+        const id = comment.reply_to ? `${comment.reply_to}:${comment.ref}` : comment.ref;
+        if (ids.has(id)) throw new Error('Teams returned a repeated message identity');
+        ids.add(id);
+        comment.externalId = `teams:${id}`;
+      }
+    }
+  }
+  return board;
 }
 
 const teamsBody = value => clean(value).split(/\n{2,}/).map(part => `<p>${part.split('\n')

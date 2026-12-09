@@ -33,6 +33,7 @@ import { applyJiraStatusTransition } from '/models/lib/jiraStatusTransition';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as onenoteClient from '/models/lib/apiImport/onenote';
+import * as teamsClient from '/models/lib/apiImport/teams';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
 import * as clickupapiClient from '/models/lib/apiImport/clickupapi';
@@ -1596,7 +1597,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
     const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
     try {
       const api = client();
-      const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi', 'planka', 'kanboard', 'basecamp', 'deck', 'kanbanflow', 'trellolist'].includes(type)
+      const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi', 'planka', 'kanboard', 'basecamp', 'deck', 'kanbanflow', 'trellolist', 'teams'].includes(type)
         ? [syncSource.fields] : [];
       if (type === 'notionapi') fields.push(syncSource.notionBodyAfter, notionBodyResume, notionRollupResume);
       return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...fields);
@@ -1609,6 +1610,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 export const LIST_SYNC_FETCHERS = {
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
   onenote: apiSyncFetcher('onenote', () => onenoteClient),
+  teams: apiSyncFetcher('teams', () => teamsClient),
   googletasks: apiSyncFetcher('googletasks', () => googletasksClient),
   linearapi: apiSyncFetcher('linearapi', () => linearapiClient),
   clickupapi: apiSyncFetcher('clickupapi', () => clickupapiClient),

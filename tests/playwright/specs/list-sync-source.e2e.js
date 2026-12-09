@@ -6815,6 +6815,24 @@ test('OneNote notebooks can be configured as a read-only List Sync source', asyn
   }
 });
 
+test('Teams channels can be configured as a read-only List Sync source', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  await call(page, 'setListSyncSource', listId, { type: 'teams', projectKey: 'channel:fixture-team:fixture-channel',
+    token: 'fixture', fields: ['title', 'description', 'comments'], writeBack: false, enabled: false });
+  try {
+    await openSync(page, listId);
+    await expect(page.locator('.js-list-sync-type')).toHaveValue('teams');
+    await expect(page.locator('.js-list-sync-find')).toBeVisible();
+    await expect(page.locator('[data-field="comments"] .materialCheckBox')).toHaveClass(/is-checked/);
+    await expect(page.locator('[data-operation="writeBack"]')).toHaveCount(0);
+    expect(db.findOne('lists', { _id: listId }).syncSource).toMatchObject({
+      type: 'teams', url: 'https://graph.microsoft.com', projectKey: 'channel:fixture-team:fixture-channel',
+    });
+  } finally {
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('List Sync provider capabilities control project lookup and write-back choices', async ({ boardPage: page, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   await openSync(page, listId);

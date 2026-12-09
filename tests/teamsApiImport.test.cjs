@@ -119,3 +119,46 @@ test('negative: a next link off Graph, no token, and data that is not Teams\' ar
     await assert.rejects(messagesJsonFromTar(path.join(dir, 'x.tar')), /no messages\.json/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('Sync reads paged channel replies and reconciles comments by conversation-local message IDs', async () => {
+  const calls = [];
+  let wrongChannel = false;
+  const root = 'https://graph.microsoft.com/v1.0/teams/t1';
+  const channel = root + '/channels/ch1';
+  const replies = channel + '/messages/1/replies?$skiptoken=reply';
+  const when = '2026-11-20T09:00:00Z';
+  const request = async (url, options) => {
+    calls.push(url);
+    assert.strictEqual(options.headers.Authorization, 'Bearer fixture');
+    if (url === root) return { id: 't1', displayName: 'Team' };
+    if (url === channel) return { id: wrongChannel ? 'ch2' : 'ch1', displayName: 'General' };
+    if (url === channel + '/messages?$expand=replies') return { value: [
+      graphMessage('1', 'A', 'Original thread', when, { 'replies@odata.nextLink': replies }),
+      graphMessage('2', 'B', 'Independent message', when),
+      graphMessage('3', 'A', 'Deleted', when, { deletedDateTime: when }),
+    ] };
+    if (url === replies) return { value: [graphMessage('2', 'B', 'Reply', when)] };
+    assert.fail(url);
+  };
+  const sign = { token: 'fixture' };
+  const summary = await client.fetchForSync(sign, 'channel:t1:ch1', request, ['title']);
+  assert.deepStrictEqual(calls, [root, channel]);
+  assert.strictEqual(chat.parseTeamsExport(summary, { forSync: true }).tasks[0].externalId, 'ch1');
+  const raw = await client.fetchForSync(sign, 'channel:t1:ch1', request, ['title', 'comments']);
+  const [task] = chat.parseTeamsExport(raw, { forSync: true }).tasks;
+  assert.ok(calls.includes(replies));
+  assert.deepStrictEqual(task.comments.map(comment => comment.externalId), ['teams:1', 'teams:1:2', 'teams:2']);
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails');
+  const operations = planIssueComments(task, [
+    { _id: 'edit', syncCommentId: 'teams:1', text: 'A: Previous text' },
+    { _id: 'remove', syncCommentId: 'teams:3', text: 'A: Deleted' },
+    { _id: 'local', text: 'Keep this local comment' },
+  ], 'teams');
+  assert.deepStrictEqual(operations.updateComments, [{ _id: 'edit', text: 'A: Original thread' }]);
+  assert.deepStrictEqual(operations.removeComments.map(comment => comment._id), ['remove']);
+  assert.deepStrictEqual(operations.insertComments.map(comment => comment.syncCommentId), ['teams:1:2', 'teams:2']);
+  raw.chats[0].messages.push(raw.chats[0].messages[0]);
+  assert.throws(() => chat.parseTeamsExport(raw, { forSync: true }), /repeated message identity/);
+  wrongChannel = true;
+  await assert.rejects(client.fetchForSync(sign, 'channel:t1:ch1', request, ['comments']), /selected channel/);
+});

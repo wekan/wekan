@@ -125,6 +125,7 @@ function planIssueLabels(card, names, labelIdByName, preserveLocalOwnership = fa
 }
 
 const MIRRORED_COMMENT_IDS = {
+  teams: /^teams:[A-Za-z0-9_-]{1,128}(?::[A-Za-z0-9_-]{1,128})?$/,
   planka: /^planka:[A-Za-z0-9_-]{1,64}$/,
   taiga: /^taiga:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
   jira: /^jira:[1-9]\d*$/,
