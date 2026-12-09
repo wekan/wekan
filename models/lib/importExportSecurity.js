@@ -10,6 +10,9 @@
 // The placeholder word ("user") is translatable, so a Finnish user gets
 // "käyttäjä1", "käyttäjä2", etc.
 
+import { isJiraPersonField } from './jiraSyncTextFields.js';
+import { OPENPROJECT_TEXT_FIELDS } from './openProjectDurations.js';
+
 // Read the import/export security settings once. Server-side only.
 export async function getImportExportSecuritySettings() {
   const Settings = require('/models/settings').default;
@@ -158,16 +161,14 @@ export function anonymizeIdentityValue(value, byUsername) {
 // place, using an already-built byUsername map. Shared by export (build()) and
 // import so both scrub the same free-text fields.
 export function isImportedPersonField(field) {
-  const { isJiraPersonField } = require('./jiraSyncTextFields');
-  const { OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
-  return isJiraPersonField(field) || field?.name === OPENPROJECT_TEXT_FIELDS.reporter.name;
+  return isJiraPersonField(field) || [OPENPROJECT_TEXT_FIELDS.reporter.name, OPENPROJECT_TEXT_FIELDS.allocatedPrincipals.name].includes(field?.name);
 }
 
 export function redactImportedPersonFields(card, fieldIds) {
   if (Array.isArray(card.customFields)) card.customFields = card.customFields.filter(field => !fieldIds.has(field._id));
   if (card.syncLastSource) {
     card.syncLastSource = { ...card.syncLastSource };
-    for (const key of ['jiraAssignee', 'jiraReporter', 'reporter']) {
+    for (const key of ['jiraAssignee', 'jiraReporter', 'reporter', 'allocatedPrincipals']) {
       delete card.syncLastSource[key];
       delete card.syncLastSource[key + 'Mapping'];
     }

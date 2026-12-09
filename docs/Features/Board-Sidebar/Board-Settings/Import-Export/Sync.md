@@ -254,6 +254,11 @@ fields. A missing link array leaves the field alone. An empty array records
 that the source returned no links. OpenProject JSON export restores these
 arrays while the card's WeKan parent relationship is managed separately.
 
+Select **OpenProject allocated people** to refresh read-only resource
+allocation references, including placeholder users. A missing array leaves
+the field alone, and an empty array clears it. OpenProject JSON export
+restores the references when **People** is selected and anonymization is off.
+
 For OpenProject, a board administrator can select **Custom Fields** to refresh
 the list, version, or hierarchy choices of an existing board-local dropdown.
 Sync matches fields by name and type. Once a shared OpenProject choice

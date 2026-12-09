@@ -89,33 +89,43 @@ const OPENPROJECT_ORIGIN_FIELDS = {
   },
 };
 
-const OPENPROJECT_WORK_PACKAGE_LINK_FIELDS = ['ancestors', 'children'];
+const OPENPROJECT_LINK_COLLECTION_FIELDS = ['ancestors', 'children', 'allocatedPrincipals'];
+const OPENPROJECT_UNDISCLOSED_PRINCIPAL = 'urn:openproject-org:api:v3:undisclosed';
 // Match the imported custom text field limit so stored JSON stays whole.
 const OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT = 10000;
 
-function workPackageLinks(links) {
+function openProjectLinks(links, field) {
   if (!Array.isArray(links)) return undefined;
   const result = [];
   for (const link of links) {
-    if (typeof link?.href !== 'string' || !/^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/.test(link.href) ||
+    const href = link?.href;
+    if (field === 'allocatedPrincipals' && href === OPENPROJECT_UNDISCLOSED_PRINCIPAL) {
+      result.push({ href });
+      continue;
+    }
+    const path = field === 'allocatedPrincipals' ? /^\/api\/v3\/(?:users|placeholder_users)\/[1-9]\d{0,15}$/
+      : /^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/;
+    if (typeof href !== 'string' || !path.test(href) ||
         (link.title !== undefined && link.title !== null && !validLinkTitle(link.title))) return undefined;
-    result.push({ href: link.href, ...(link.title == null ? {} : { title: link.title }) });
+    result.push({ href, ...(link.title == null ? {} : { title: link.title }) });
   }
   return result;
 }
 
-function readOpenProjectWorkPackageLinks(value) {
+function readOpenProjectLinkCollection(value, field) {
   if (typeof value !== 'string' || value.length > OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT) return undefined;
   try {
-    return workPackageLinks(JSON.parse(value));
+    return openProjectLinks(JSON.parse(value), field);
   } catch {
     return undefined;
   }
 }
 
 const OPENPROJECT_TEXT_FIELDS = {
-  ancestors: { name: 'OpenProject source ancestors', linked: true, valid: value => Boolean(readOpenProjectWorkPackageLinks(value)) },
-  children: { name: 'OpenProject source children', linked: true, valid: value => Boolean(readOpenProjectWorkPackageLinks(value)) },
+  ancestors: { name: 'OpenProject source ancestors', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'ancestors')) },
+  children: { name: 'OpenProject source children', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'children')) },
+  allocatedPrincipals: { name: 'OpenProject allocated people', linked: true,
+    valid: value => Boolean(readOpenProjectLinkCollection(value, 'allocatedPrincipals')) },
   ...OPENPROJECT_ORIGIN_FIELDS,
   ...OPENPROJECT_PEOPLE_FIELDS,
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
@@ -150,8 +160,8 @@ function openProjectTextValue(workPackage, field) {
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
   if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) return undefined;
   const link = workPackage?._links?.[field];
-  if (OPENPROJECT_WORK_PACKAGE_LINK_FIELDS.includes(field)) {
-    const links = workPackageLinks(link);
+  if (OPENPROJECT_LINK_COLLECTION_FIELDS.includes(field)) {
+    const links = openProjectLinks(link, field);
     if (!links) return undefined;
     const value = JSON.stringify(links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
@@ -222,4 +232,4 @@ function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
 }
 
 module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_WORK_PACKAGE_LINK_FIELDS, readOpenProjectWorkPackageLinks, openProjectHasClearedLink, openProjectHasClearedPhase, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, openProjectHasClearedLink, openProjectHasClearedPhase, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

@@ -8,6 +8,10 @@ const path = require('node:path');
 const fixtures = path.resolve(__dirname, '../../fixtures/import-formats');
 const expected = require('../../fixtures/import-formats/expectations.json');
 const openProjectAncestors = [{ href: '/api/v3/work_packages/9', title: 'Source parent' }];
+const allocatedPrincipals = [
+  { href: '/api/v3/users/5', title: 'Visible allocation' },
+  { href: 'urn:openproject-org:api:v3:undisclosed' },
+];
 const { waitForImportedBoard } = require('../helpers/import');
 const sources = ['jira', 'kanboard', 'deck', 'openproject', 'github', 'gitlab', 'gitea', 'forgejo', 'asana', 'zenkit'];
 const read = source => JSON.parse(fs.readFileSync(path.join(fixtures, `${source === 'zenkit' ? 'zenkit-adapter' : source}.json`)));
@@ -144,6 +148,7 @@ const FIDELITY = {
         'OpenProject author name': 'op-author',
         'OpenProject responsible reference': '/api/v3/users/6',
         'OpenProject source ancestors': JSON.stringify(openProjectAncestors),
+        'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
         'OpenProject source children': '[]',
         'OpenProject source creation time': '2026-08-01T10:00:00Z',
         'OpenProject work package priority': 'High',
@@ -300,7 +305,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       const input = read(source);
       if (source === 'asana') input.data[0].actual_time_minutes = 75;
       if (source === 'openproject') {
-        Object.assign(input._embedded.elements[0]._links, { ancestors: openProjectAncestors, children: [] });
+        Object.assign(input._embedded.elements[0]._links, { ancestors: openProjectAncestors, children: [], allocatedPrincipals });
       }
       await page.locator('#import-textarea').fill(JSON.stringify(input));
       await page.locator('.js-import-without-mapping').click();
@@ -333,6 +338,11 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         expect(response.status()).toBe(200);
         const { _embedded: { elements: [workPackage] } } = await response.json();
         expect(workPackage._links).toMatchObject({ ancestors: openProjectAncestors, children: [] });
+        expect(workPackage._links).not.toHaveProperty('allocatedPrincipals');
+        const people = await exportFields(page, `/api/boards/${boardId}/export/openproject`, 'people', user);
+        expect(people.status()).toBe(200);
+        const { _embedded: { elements: [withPeople] } } = await people.json();
+        expect(withPeople._links.allocatedPrincipals).toEqual(allocatedPrincipals);
       }
       if (source === 'asana') {
         expect(card.spentTime).toBe(1.25);

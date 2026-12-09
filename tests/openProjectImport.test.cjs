@@ -220,15 +220,30 @@ async function main() {
     const { pruneImportDocument } = await import('../models/lib/importParts.js');
     const { openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
     const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Root' }, { href: '/api/v3/work_packages/11' }];
-    const source = { id: 16, subject: 'Linked package', _links: { ancestors, children: [] } };
+    const allocatedPrincipals = [
+      { href: '/api/v3/users/9', title: 'Visible allocation' },
+      { href: '/api/v3/placeholder_users/14' },
+      { href: 'urn:openproject-org:api:v3:undisclosed' },
+    ];
+    const source = { id: 16, subject: 'Linked package', _links: { ancestors, children: [], allocatedPrincipals } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': '[]',
+      'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
     const [row] = output._embedded.elements;
     assert.deepEqual(row._links.ancestors, ancestors);
     assert.deepEqual(row._links.children, []);
+    assert.deepEqual(row._links.allocatedPrincipals, allocatedPrincipals);
+    const withoutPeople = pruneImportDocument(structuredClone(output), ['custom-fields'], 'openproject');
+    assert.equal(parseOpenProject(withoutPeople).tasks[0].custom_fields['OpenProject allocated people'], undefined);
+    const { isImportedPersonField, redactImportedPersonFields } = await import('../models/lib/importExportSecurity.js');
+    assert.ok(isImportedPersonField({ name: 'OpenProject allocated people' }));
+    const anon = { customFields: [{ _id: 'allocation', value: JSON.stringify(allocatedPrincipals) }],
+      syncLastSource: { allocatedPrincipals: JSON.stringify(allocatedPrincipals), allocatedPrincipalsMapping: 'mapping' } };
+    redactImportedPersonFields(anon, new Set(['allocation']));
+    assert.deepEqual(anon, { customFields: [], syncLastSource: {} });
     assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, customFields);
     const withoutCustom = pruneImportDocument(structuredClone(output), ['description'], 'openproject');
     assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source ancestors'], undefined);

@@ -169,11 +169,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? await ReactiveCache.getChecklistItems(notDeleted({ checklistId: { $in: checklists.map(c => c._id) } }), { sort: { sort: 1 } }) : [];
   const wantsOpenProjectTimestamp = format === 'openproject' && want('dates');
   const timestampNames = [OPENPROJECT_TEXT_FIELDS.createdAt.name, OPENPROJECT_TEXT_FIELDS.updatedAt.name];
-  const reporterName = OPENPROJECT_TEXT_FIELDS.reporter.name;
-  const wantsOpenProjectReporter = format === 'openproject' && want('people');
+  const openProjectPeopleNames = ['reporter', 'allocatedPrincipals'].map(field => OPENPROJECT_TEXT_FIELDS[field].name);
+  const wantsOpenProjectPeople = format === 'openproject' && want('people');
   const dedicatedNames = [
     ...(wantsOpenProjectTimestamp ? timestampNames : []),
-    ...(wantsOpenProjectReporter ? [reporterName] : []),
+    ...(wantsOpenProjectPeople ? openProjectPeopleNames : []),
   ];
   const definitions = want('custom-fields') || dedicatedNames.length
     ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? { name: { $in: dedicatedNames }, type: 'text' } : {}) }))
@@ -248,7 +248,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
 
   const openProjectClearableFields = format === 'openproject'
     ? [...(want('custom-fields') ? ['projectPhase', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : []),
-      ...(wantsOpenProjectReporter && !anonymized ? ['reporter'] : [])].flatMap(remote => {
+      ...(wantsOpenProjectPeople && !anonymized ? ['reporter'] : [])].flatMap(remote => {
       const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
