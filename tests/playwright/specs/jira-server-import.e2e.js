@@ -43,6 +43,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'text', text: ' the runbook', marks: [link] },
       ] },
       { type: 'codeBlock', attrs: { language: 'js', localId: 'build-code' }, content: [{ type: 'text', text: 'const ready = true;' }] },
+      { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const next = true;' }] },
     ] }] }, { type: 'blockCard', attrs: { url: 'https://example.test/deploy?region=eu&stage=prod', localId: 'deploy-link' } },
     { type: 'blockquote', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Quoted deployment image' }] },
@@ -104,6 +105,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
     expect(card.description).toContain('js jira-code-id:build-code:no-eol');
+    expect(card.description).toContain('js jira-code-no-eol');
     expect(card.description).toContain('<div data-jira-panel="warning">');
     expect(card.description).toContain('<span data-jira-cell-block="code~gate-code">');
     expect(card.description).toContain('<blockquote data-jira-quote-id="gate-quote">');
@@ -120,6 +122,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await cp.waitForOpen();
     const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
     await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
+    const nextCode = item.locator('pre code').filter({ hasText: 'const next = true;' });
+    await expect(nextCode).toHaveText('const next = true;');
+    await expect(nextCode).toHaveClass(/language-js/);
     await expect(item.locator('p', { hasText: 'Build' }).locator('br[data-jira-hard-break-text="true"]')).toHaveCount(1);
     const ids = await item.locator('span[data-jira-list-ids]').getAttribute('data-jira-list-ids');
     expect(JSON.parse(decodeURIComponent(ids))).toMatchObject({ listId: 'build-list', itemId: 'build-item' });
