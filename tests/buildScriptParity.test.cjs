@@ -854,7 +854,8 @@ test('EVERYTHING bounds FerretDB compilation and skips the redundant dependency 
   assert.ok(/WEKAN_FERRETDB_GOFLAGS/.test(flow) && /WEKAN_FERRETDB_GOMEMLIMIT/.test(flow));
   assert.strictEqual((flow.match(/GOFLAGS="\$FERRET_GOFLAGS" GOMEMLIMIT="\$FERRET_GOMEMLIMIT"/g) || []).length, 2);
   const conformance = read('releases/db-conformance.sh');
-  assert.ok(/\.\/build\.sh build/.test(conformance));
+  assert.match(conformance, /^build_action=build$/m);
+  assert.match(conformance, /\.\/build\.sh "\$build_action"/);
   assert.ok(!/\.\/build\.sh deps/.test(conformance));
 });
 // Behaviour, not only menu entries: a .bat label that exists but does less than
