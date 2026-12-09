@@ -3611,7 +3611,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children),
       allocatedPrincipals: JSON.stringify(allocatedPrincipals), schema: schema.href });
 
-    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [] };
+    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], schema: { href: null } };
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: ancestorField, value: JSON.stringify(ancestors) },
@@ -3619,7 +3619,8 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       { _id: allocationField, value: '[]' },
       { _id: schemaField, value: schema.href },
     ]));
-    expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: '[]', allocatedPrincipals: '[]' });
+    expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: '[]',
+      allocatedPrincipals: '[]', schema: schema.href });
   } finally {
     openProjectHierarchyLinks = undefined;
     db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, schemaField] } });

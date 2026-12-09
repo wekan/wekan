@@ -169,12 +169,12 @@ function openProjectTextValue(workPackage, field) {
     const value = JSON.stringify(links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
-  if (link === null || link?.href === null) return null;
   const { sourceHrefProperty, valid } = OPENPROJECT_TEXT_FIELDS[field];
   if (sourceHrefProperty) {
     const href = link?.href ?? workPackage?.[sourceHrefProperty];
     return valid(href) ? href : undefined;
   }
+  if (link === null || link?.href === null) return null;
   if (Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) {
     return validPrincipalLink(link?.href) ? link.href : undefined;
   }
