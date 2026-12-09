@@ -34,7 +34,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('h3. Steps'), '### Steps');
   assert.equal(md('# first\n# second\n## nested'), '1. first\n1. second\n   1. nested');
   assert.equal(md('* one\n** two\n*# mixed'), '- one\n   - two\n   1. mixed');
-  assert.equal(md('- dash item'), '- dash item');
+  assert.equal(md('- dash item'), '+ dash item');
   assert.equal(md('This is *bold* and _italic_.'), 'This is **bold** and _italic_.');
   assert.equal(md('*a*'), '**a**');
   assert.equal(md('was -removed- now'), 'was ~~removed~~ now');
@@ -484,7 +484,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     comment: { comments: [{ body: markdownText, author: { name: 'x' } }] } } }] };
   assert.equal(parseJira(own).tasks[0].description, markdownText, 'List Sync and import read the export back as it was');
   assert.equal(jiraIssueExtras(own.issues[0], { markdown: true }).comments[0].text, markdownText);
-  assert.equal(parseJira({ issues: own.issues }).tasks[0].description, '1. Heading\n- item **em**', 'a Server export is converted');
+  assert.equal(parseJira({ issues: own.issues }).tasks[0].description, '1. Heading\n+ item **em**', 'a Server export is converted');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const exported = formatters.jira({ board: { title: 'Board' }, items: [
     { cardId: 'card', title: 'Issue', description: markdownText, createdAt: '2028-01-02T03:00:00Z', customFields: { 'Jira watcher count': 0, 'Jira source status': 'Awaiting review', 'Jira source status category': 'indeterminate', 'Jira source creation time': '2028-01-01T04:05:06+0200', 'Jira source update time': '2028-01-03T00:00:00Z' } },
@@ -1111,6 +1111,19 @@ require('node:test').test('Jira Cloud description edits preserve media inside bl
   const sanitized = sanitizeInput(markdown, { allowJiraTextColor: true, allowJiraCloudNodes: true });
   assert.deepEqual(jiraCloudDescription(sanitized, doc), doc);
   assert.doesNotThrow(() => jiraCloudDescription(sanitized, null, { mediaReferencesAsText: true }));
+});
+
+require('node:test').test('Jira Data Center preserves alternate dash list markers during edits', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const wiki of ['- Build\n- Verify', '* Plan\n- Build\n# Verify', '* Plan\n\n- Build\n\n* Verify']) {
+    const markdown = jiraWikiToMarkdown(wiki).replace('Build', 'Compile');
+    const written = jiraDataCenterDescription(markdown, wiki, jiraWikiToMarkdown);
+    assert.equal(written, wiki.replace('Build', 'Compile'));
+    assertEquivalentDescription(markdown, jiraWikiToMarkdown(written));
+  }
+  assert.throws(() => jiraDataCenterDescription('- Compile', '- Build', jiraWikiToMarkdown), /formatting/);
+  assert.throws(() => jiraDataCenterDescription('+ Build\n  - Verify', null, jiraWikiToMarkdown), /formatting/);
 });
 
 require('node:test').test('Jira Data Center preserves supported image attributes through description edits', async () => {

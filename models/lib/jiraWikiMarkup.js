@@ -479,7 +479,8 @@ function wikiBlocks(text, renderInline) {
       // * bullet, # numbered, ** and #* nested: each level by the last mark.
       const marks = match[1];
       const indent = '   '.repeat(marks.length - 1);
-      const bullet = marks[marks.length - 1] === '#' ? '1.' : '-';
+      // A Markdown plus bullet retains Jira's alternate dash marker.
+      const bullet = { '#': '1.', '*': '-', '-': '+' }[marks.at(-1)];
       out.push(`${indent}${bullet} ${renderInline(match[2])}`);
     } else if (/^\s*-{4,}\s*$/.test(line)) {
       out.push('---');

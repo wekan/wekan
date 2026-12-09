@@ -638,6 +638,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     return null;
   }
   const tokens = parser.parse(markdown, {});
+  const wikiLines = wiki ? markdown.split(/\r?\n|\r/) : undefined;
   let index = 0;
   let restoredInlineMedia = 0;
   let restoredMedia = 0;
@@ -982,8 +983,16 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           items.push({ type: 'listItem', ...(itemId ? { attrs: { localId: itemId } } : {}), content: children });
         }
         if (tokens[index++]?.type !== close) unsupported();
+        const dashList = wiki && !ordered && token.markup === '+';
+        const previous = content.at(-1);
+        const joinBefore = wiki && (dashList || previous?.attrs?.dashList) &&
+          ['bulletList', 'orderedList'].includes(previous?.type) && Boolean(wikiLines[token.map[0] - 1]?.trim());
+        const attrs = {
+          ...(ordered ? { order } : {}), ...(listId ? { localId: listId } : {}),
+          ...(dashList ? { dashList: true } : {}), ...(joinBefore ? { joinBefore: true } : {}),
+        };
         content.push({ type: ordered ? 'orderedList' : 'bulletList',
-          ...(ordered || listId ? { attrs: { ...(ordered ? { order } : {}), ...(listId ? { localId: listId } : {}) } } : {}), content: items });
+          ...(Object.keys(attrs).length ? { attrs } : {}), content: items });
       } else unsupported();
     }
     if (inExpand) unsupported();
@@ -1124,10 +1133,13 @@ function wikiInline(nodes, { table = false } = {}) {
 
 function wikiList(block, parents = '') {
   if (block.type === 'orderedList' && block.attrs.order !== 1) unsupported();
-  const prefix = parents + (block.type === 'orderedList' ? '#' : '*');
+  const dashList = block.attrs?.dashList;
+  if (dashList && parents) unsupported();
+  const marker = dashList ? '-' : block.type === 'orderedList' ? '#' : '*';
+  const prefix = parents + marker;
   return block.content.flatMap(item => {
     const [paragraph, ...children] = item.content;
-    if (children.some(child => !['bulletList', 'orderedList'].includes(child.type))) unsupported();
+    if ((dashList && children.length) || children.some(child => !['bulletList', 'orderedList'].includes(child.type))) unsupported();
     const text = wikiInline(paragraph.content);
     if (text.includes('\n')) unsupported();
     return [`${prefix} ${text}`, ...children.map(child => wikiList(child, prefix))];
@@ -1229,6 +1241,7 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
     const previousMarkdown = readWiki(previous);
     if ((markdownToWiki(previousMarkdown) || '') !== previous.replace(/\r\n?/g, '\n')) unsupported();
     const macroInfos = value => parser.parse(value, {}).flatMap(token => {
+      if (token.type === 'bullet_list_open' && token.markup === '+') return ['jira-dash-list'];
       if (token.type === 'fence' && (wikiFenceAdjacency.test(token.info.trim()) ||
           wikiMacroFence(token.info.trim()))) return [token.info.trim()];
       if (token.type === 'html_block' && /^<!-- jira-panel(?:-inline)?:\S* -->$/.test(token.content.trim())) return [token.content.trim()];

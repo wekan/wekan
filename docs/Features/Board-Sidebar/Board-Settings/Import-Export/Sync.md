@@ -560,6 +560,11 @@ spacing when the text is edited. Panels inside quotes and quotes inside
 panels keep their formatting during write-back. Prose immediately before or
 after a panel, color block, or literal code block keeps its original line
 breaks, including inside a multiline quote.
+Jira Data Center alternate dash lists import as Markdown plus lists and
+write back with their original dash markers. Descriptions imported before
+this mapping need a fresh import of the list to retain the marker.
+[Jira list notation](https://ipland.atlassian.net/secure/WikiRendererHelpAction.jspa?section=all#Lists)
+
 Both formats support basic tables with a header row and one paragraph per
 cell. Cloud preserves the start number of ordered lists, including zero.
 Inline Jira Cloud dates are displayed in UTC and retain their original
