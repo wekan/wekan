@@ -134,7 +134,9 @@ This release fixes the following build and test checks:
 
 - [Preserve Jira Data Center wiki images inside tables](https://github.com/wekan/wekan/commit/70791c3e1254e5a549a38f5718ca1348191e6810).
   Image references and supported options stay in their table cells during
-  description import and write-back. Thanks to xet7.
+  description import and write-back. A [List Sync browser regression](https://github.com/wekan/wekan/commit/4fd54828257e5a61027d76402ed6e0c0c52d354f)
+  verified the exact wiki sent to a Jira fixture after editing the adjacent
+  table cell in Chromium and WebKit. Thanks to xet7.
 
 - [Verify rich Jira wiki write-back through List Sync](https://github.com/wekan/wekan/commit/fb4503fc0cae70ab89fa67c15cdd47f94f4f37e0).
   The browser fixture checks the exact wiki sent back for formatted
