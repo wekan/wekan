@@ -132,6 +132,10 @@ This release fixes the following build and test checks:
   query results and index use, and saves live output with the ranked timings.
   Thanks to xet7.
 
+- [Recognize the fixed Jira attachment pattern in the regex audit](https://github.com/wekan/wekan/commit/318c7e76e3bde7a514776f40927c6c52c0a48356).
+  The audit checks the constant used for wiki attachments and still scans
+  the rest of the write-back module. Thanks to xet7.
+
 - [Update import and Compose regression assertions](https://github.com/wekan/wekan/commit/9c47883218fdb9fc70988214bda7d585b7fad88b).
   Tests check import run stamps and sanitized parser input, as well as both
   FerretDB services and the database URL default in Compose. Thanks to xet7.
