@@ -33,7 +33,7 @@ globalThis.require = name => {
   if (name === 'meteor/meteor') return { Meteor: { Error: class extends Error { constructor(error, reason) { super(reason); this.error = error; } } } };
   throw new Error(`unexpected require ${name}`);
 };
-const helpers = import(`data:text/javascript;base64,${Buffer.from(read('models/lib/importExportSecurity.js')).toString('base64')}`);
+const helpers = import('../models/lib/importExportSecurity.js');
 const reset = (settings = {}) => Object.assign(state, { settings, board: null, users: [], records: [] });
 function fakeRes() {
   return { status: null, body: null, headersSent: false,

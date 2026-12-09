@@ -1,10 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../models/lib/importExportSecurity.js'),'utf8');
-const helpers=import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const helpers = import('../models/lib/importExportSecurity.js');
 test('Scrum anonymization rewrites known mentions in native and canonical prose without rewriting IDs or units',async()=>{
  const {anonymizeBoardTextInPlace}=await helpers;
  const data={scrum:{productGoal:'Ask @alice',definitionOfDone:'Reviewed by @alice',productOwnerId:'alice'},
