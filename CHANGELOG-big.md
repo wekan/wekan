@@ -168,6 +168,12 @@ Hosted checks for related projects passed.
   passed with the browser startup retry and required coverage upload.
   Thanks to xet7.
 
+The related wekango project passed native build and test checks.
+
+- [Windows x64, macOS Intel, and macOS ARM64](https://github.com/wekan/wekango/actions/runs/45531849182)
+  passed on the same revision, which includes the Windows SQLite URI fix
+  and the macOS loopback alias fix. Thanks to xet7.
+
 The related Caddy plugins passed their hosted Windows checks.
 
 - [Caddy FerretDB plugin](https://github.com/wekan/caddy-ferretdb-plugin/actions/runs/47828086954/job/146659500612)
