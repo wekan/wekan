@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira project categories on imported boards](https://github.com/wekan/wekan/commit/21736b2327a3f6f4fca0c9fd891f0d8cb4554985).
+  The board sidebar shows the category. Whole-board Jira and native WeKan
+  JSON retain its name, ID, and description. Thanks to xet7.
+
 - [Include unassigned WeKan releases in Jira JSON](https://github.com/wekan/wekan/commit/ba8691f4a7edbbd7c7f3024f08935d2b7c382507).
   Whole-board export includes WeKan releases with no cards. Import keeps
   their identity, state, and planned and actual timestamps. Thanks to xet7.
