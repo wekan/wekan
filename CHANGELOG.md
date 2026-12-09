@@ -17,7 +17,7 @@ Card and swimlane Sync can use the source linked to a card, including on
 lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
 GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
-Taiga and Kanboard**.
+Taiga, Kanboard and Redmine**.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

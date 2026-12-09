@@ -130,8 +130,9 @@ Completed import, export and sync changes are recorded in the
   against a live project with levels above Epic.
 - **Sync more than a list**: extend swimlane and single-card execution
   to the remaining provider details.
-  Support more custom field types. Extend verified member mapping to
-  remaining task providers with assignee IDs and accessible account emails.
+  Support more custom field types. For task providers still missing
+  **Members** in Sync, verify whether assignee IDs can be resolved to account
+  emails, then add verified member mapping where the API exposes both.
 - **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
