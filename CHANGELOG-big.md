@@ -132,6 +132,11 @@ This release fixes the following build and test checks:
   query results and index use, and saves live output with the ranked timings.
   Thanks to xet7.
 
+- [Align Helm reference and database suite assertions](https://github.com/wekan/wekan/commit/74d500d558551be90c11475a41da3204617fcd49).
+  The reference test checks settings from the main Compose service, and
+  the database tests cover targeted quick runs. The Helm chart's settings
+  reference now includes `MONGO_OPLOG_URL`. Thanks to xet7.
+
 - [Update Everything assertions for Card Settings and database builds](https://github.com/wekan/wekan/commit/cfbe8ae0776c578f86f7d7d9e22bb5892d5ac8f1).
   The tests check the accessible field toggle and the default FerretDB build
   action used by database conformance. Thanks to xet7.
