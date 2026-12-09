@@ -241,10 +241,14 @@ for (const kind of ['list', 'swimlane', 'card']) {
     if (kind === 'swimlane') await expect(page.locator(`#swimlane-${sourceLane}`)).toHaveCount(0);
     if (kind === 'card') await expect(mini.locator('.minicard')).toHaveClass(/minicard-collapsed/);
     const handle = kind === 'card' ? mini.locator('.minicard-title') : kind === 'list' ? listNode.locator('.list-header-name') : header;
-    const from = await handle.boundingBox(), to = await page.locator(`#js-list-${destinationList} .list-header`).boundingBox();
+    const targetList = page.locator(`#js-list-${destinationList}`);
+    const from = await handle.boundingBox();
+    const to = await (kind === 'swimlane' ? targetList : targetList.locator('.list-header')).boundingBox();
+    // The drop handler computes before/after from the list bounds, including its body.
+    const dropY = kind === 'swimlane' ? to.y + to.height * 0.75 : to.y + to.height - 2;
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
-    await page.mouse.move(to.x + to.width / 2, to.y + to.height - 2, { steps: 30 });
+    await page.mouse.move(to.x + to.width / 2, dropY, { steps: 30 });
     await page.mouse.up();
     await expect.poll(() => db.findOne('checklistItems', { _id: loose.itemId }).cardId).not.toBe(original._id);
     const newCard = db.findOne('cards', { _id: db.findOne('checklistItems', { _id: loose.itemId }).cardId });
@@ -253,6 +257,13 @@ for (const kind of ['list', 'swimlane', 'card']) {
     const moved = db.findOne('cards', { _id: sourceCard });
     expect(moved.listId).toBe(kind === 'card' ? destinationList : sourceList);
     expect(moved.swimlaneId).toBe(kind === 'swimlane' ? sourceLane : destinationLane);
-    if (kind === 'swimlane') expect(db.findOne('swimlanes', { _id: sourceLane }).sort).toBeGreaterThan(db.findOne('swimlanes', { _id: destinationLane }).sort);
+    if (kind === 'swimlane') {
+      // The move updates the checklist item before positioning the selected swimlane.
+      await expect.poll(() => {
+        const source = db.findOne('swimlanes', { _id: sourceLane });
+        const destination = db.findOne('swimlanes', { _id: destinationLane });
+        return source.sort - destination.sort;
+      }).toBeGreaterThan(0);
+    }
   });
 }
