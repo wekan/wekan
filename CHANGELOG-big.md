@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud hard break text attributes](https://github.com/wekan/wekan/commit/7f0c910951cbac81997094d5c8a6f0c2861f2da1).
+  Import, API export and Description List Sync retain the optional
+  newline value, including in table cells. Thanks to xet7.
+
 - [Preserve Jira Cloud list and list item IDs](https://github.com/wekan/wekan/commit/5581ae2ed8592590fdff9432de8e536ed4bcc065).
   Import, API export and Description List Sync keep optional local IDs
   in bulleted and numbered lists, including nested lists and lists in
