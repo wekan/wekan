@@ -954,6 +954,40 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud description edits retain media groups within table cells', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const image = id => ({ type: 'media', attrs: { id, type: 'file', collection: 'jira' } });
+  const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
+    { type: 'tableRow', content: [
+      { type: 'tableHeader', content: [paragraph('Review'), { type: 'mediaSingle', content: [image('first')] }] },
+      { type: 'tableHeader', content: [paragraph('Notes')] },
+    ] },
+    { type: 'tableRow', content: [
+      { type: 'tableCell', content: [{ type: 'mediaGroup', content: [image('second'), image('third')] }] },
+      { type: 'tableCell', content: [paragraph('Ready')] },
+    ] },
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /\[Jira table media 1\]/);
+  assert.match(markdown, /\[Jira table media 2\]/);
+  const updated = sanitizeInput(markdown.replace('Ready', 'Done'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  const expected = structuredClone(doc);
+  expected.content[0].content[1].content[1].content[0] = paragraph('Done');
+  assert.deepEqual(jiraCloudDescription(updated, doc), expected);
+  assertEquivalentDescription(updated, jiraTextToMarkdown(expected, adfPlainText));
+  assert.throws(() => jiraCloudDescription(updated.replace('table media 1', 'table media 2'), doc), /formatting/);
+  const moved = updated.replace('<span data-jira-cell-block="p">`[Jira table media 2]`</span>', '') +
+    '\n\n`[Jira table media 2]`';
+  assert.throws(() => jiraCloudDescription(moved, doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
+  const portable = jiraCloudDescription(markdown, null, { mediaReferencesAsText: true });
+  assert.equal(portable.content[0].content[1].content[0].content[0].content[0].text, '[Jira table media 2]');
+});
+
 require('node:test').test('Jira Cloud description edits preserve media inside blockquotes', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

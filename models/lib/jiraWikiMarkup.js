@@ -559,6 +559,7 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
 
 function adfTableCellMarkdown(cell, readText) {
   function blockMarkup(block) {
+    if (block?.[mediaMarker]) return `<span data-jira-cell-block="p">${block[mediaMarker]}</span>`;
     if (isList(block)) {
       const tag = block.type === 'orderedList' ? 'ol' : 'ul';
       const order = block.attrs?.order;
@@ -606,7 +607,7 @@ function adfTableCellMarkdown(cell, readText) {
     block.content.every(child => jiraAdfPanelBlocks.includes(child?.type) && isCellBlock(child));
   const isQuote = block => block?.type === 'blockquote' && Array.isArray(block.content) &&
     block.content.length > 0 && block.content.every(child => jiraAdfQuoteBlocks.includes(child?.type) && isCellBlock(child));
-  const isSupportedBlock = block => isCellBlock(block) || isPanel(block) || isQuote(block) ||
+  const isSupportedBlock = block => Boolean(block?.[mediaMarker]) || isCellBlock(block) || isPanel(block) || isQuote(block) ||
     block?.type === 'rule' || (block?.type === 'nestedExpand' &&
       Array.isArray(block.content) && block.content.every(child => isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
@@ -1038,15 +1039,17 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
   }));
-  let quoteMediaIndex = 0;
-  const quoteMediaReferences = node => {
-    if (!['doc', 'expand', 'blockquote'].includes(node?.type) || !Array.isArray(node.content)) return node;
+  const mediaNumbers = { quote: 0, table: 0 };
+  const containerMediaReferences = node => {
+    if (!['doc', 'expand', 'blockquote', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
+        !Array.isArray(node.content)) return node;
+    const container = node.type === 'blockquote' ? 'quote' : ['tableCell', 'tableHeader'].includes(node.type) ? 'table' : undefined;
     return { ...node, content: node.content.map(child =>
-      node.type === 'blockquote' && jiraAdfMediaBlock(child)
-        ? { [mediaMarker]: '\x60[Jira quote media ' + (++quoteMediaIndex) + ']\x60' }
-        : quoteMediaReferences(child)) };
+      container && jiraAdfMediaBlock(child)
+        ? { [mediaMarker]: '\x60[Jira ' + container + ' media ' + (++mediaNumbers[container]) + ']\x60' }
+        : containerMediaReferences(child)) };
   };
-  return adfPlainText(adfWithMarkdown(quoteMediaReferences(withReferences), adfPlainText)).replace(/^\n+/, '');
+  return adfPlainText(adfWithMarkdown(containerMediaReferences(withReferences), adfPlainText)).replace(/^\n+/, '');
 }
 
 // Whether a Jira document is WeKan's own export, whose text is Markdown.

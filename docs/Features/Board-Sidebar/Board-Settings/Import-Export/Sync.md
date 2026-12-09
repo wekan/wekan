@@ -552,7 +552,8 @@ content, including headings, lists, and paragraphs.
 [Jira ADF expand node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/expand/).
 
 Jira Cloud media blocks at the top level, inside expandable sections, and
-in blockquotes in those locations appear as numbered references in WeKan. List Sync uses those references to
+in blockquotes and table cells in those locations appear as numbered
+references in WeKan. List Sync uses those references to
 keep the original media when it writes a description back to the same Jira
 issue. Keep each reference in its original section and relative order.
 Export to a new Jira issue keeps the references as text.
