@@ -12,9 +12,11 @@ function dailyObservationId(sprintId, startedAt, day) {
 async function captureDailySprint({ sprint, cards, lists, snapshots, at = new Date(), rows = null, discard = null }) {
   if (sprint.scrumImportPending || sprint.state !== 'active' || !sprint.startSnapshot) return { skipped: true };
   const start = new Date(sprint.startSnapshot.at);
-  if (!Number.isFinite(start.getTime()) || !Number.isFinite(at.getTime()) || at < start) {
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(at.getTime())) {
     throw new Error('Invalid daily Scrum observation timestamp');
   }
+  // Imported active sprints can start after this server's current time.
+  if (at < start) return { skipped: true };
   const policy = sprint.startSnapshot;
   if (!['poker', 'customField'].includes(policy.estimateSource) ||
     !['dueComplete', 'doneLists'].includes(policy.completionPolicy) || !policy.unit) {

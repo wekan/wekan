@@ -45,7 +45,8 @@ test('daily Scrum observations survive retries without inventing missing days', 
   assert.equal(dailyHistoryRows(await collection.find({ startedAt: restarted.startSnapshot.at }).toArray())[0].partial, true);
   for (const state of ['planned', 'closed', 'cancelled']) assert.equal(
     (await captureDailySprint({ ...input, sprint: { ...sprint, state } })).skipped, true);
-  await assert.rejects(captureDailySprint({ ...input, at: new Date('2026-08-31') }), /timestamp/);
+  assert.deepEqual(await captureDailySprint({ ...input, at: new Date('2026-08-31') }), { skipped: true });
+  await assert.rejects(captureDailySprint({ ...input, at: new Date('invalid') }), /timestamp/);
   await assert.rejects(captureDailySprint({ ...input, sprint: { ...sprint, startSnapshot: { at: start } } }), /policy/);
   assert.equal(await collection.countDocuments({}), 3);
 });
