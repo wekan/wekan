@@ -124,6 +124,8 @@ This release adds the following Jira integration improvements:
 - [Preserve Jira Cloud code endings without a local ID](https://github.com/wekan/wekan/commit/bda098ce42495fefafc7255ccdf6421e7b3c2d82).
   Imported code blocks preserve whether the final line ended with a
   newline through export and Description List Sync. Thanks to xet7.
+  [Regression coverage](https://github.com/wekan/wekan/commit/2e0beb5d360fb5870fb673224d5e88c0a048e523)
+  checks the Jira API payload and syntax highlighting in the browser.
 
 - [Preserve Jira Cloud media inside table panels and quotes](https://github.com/wekan/wekan/commit/87bb2323f6797b2e66a1cc44666d85767178002b).
   Import shows numbered references in these containers, and Description
