@@ -101,12 +101,14 @@ details; WeKan's are below.
   With Docker Desktop running and `DOCKER_HOST` pointed at its per-user
   socket, Firefox passed all eight Jira Scrum import cases in Docker.
   In the December 8 Everything run, Chromium recorded 4,233 passes,
-  12 failures and 61 skips. MongoDB ran out of disk space during Firefox,
-  which stopped with ENOSPC. WebKit then reported MongoDB connection
-  refusals. The complete matrix still needs a run with sufficient disk space.
+  12 failures and 61 skips. Docker Firefox passed its first 101 cases,
+  then MongoDB ran out of disk space and Playwright eventually stopped
+  with ENOSPC. WebKit then reported MongoDB connection refusals. The
+  complete matrix still needs a run with sufficient disk space.
   All 12 Chromium failures from that run passed in focused December 9
   reruns on fresh bundles. These covered nine List Sync cases, two Jira
-  import cases, and the collapsed-swimlane drag case.
+  import cases, and the collapsed-swimlane drag case. WebKit also passed
+  all three collapsed-selection drag cases on a fresh December 9 bundle.
 
 ## Feature requests: Import, Export and Sync with other programs
 
