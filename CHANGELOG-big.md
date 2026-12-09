@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud paragraph and heading IDs](https://github.com/wekan/wekan/commit/e6775a7b5db9aaf6dbcf45e314c49d2042f9d380).
+  Import, API export and Description List Sync retain local IDs in
+  paragraphs and headings, including those inside tables. Thanks to xet7.
+
 - [Preserve Jira Cloud mention and emoji local IDs](https://github.com/wekan/wekan/commit/4ecac1881798b047f3c1b402d1aee50e81327136).
   Import, API export and Description List Sync retain local IDs and
   preserve empty mention access levels. Thanks to xet7.
