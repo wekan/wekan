@@ -97,6 +97,12 @@ preserves current memberships. An empty assignee list removes memberships
 created by Sync. When a GitLab issue becomes confidential, Sync removes
 its own memberships and skips profile lookups for the issue.
 
+For Taiga and Kanboard, select **Members** to match assigned accounts to
+active WeKan board members by verified email. Taiga reads the selected
+project’s membership list. Kanboard reads the assigned user’s profile.
+Sync keeps existing memberships if the credential cannot see the account
+email. A cleared assignment removes only memberships that Sync added.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

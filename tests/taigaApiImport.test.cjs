@@ -113,3 +113,34 @@ test('Taiga Sync rejects duplicate attachment IDs before it can apply changes', 
   };
   await assert.rejects(fetchForSync(credentials, '25', request, ['attachments']), /Repeated Taiga attachment ID/);
 });
+
+test('Taiga resolves assigned users from the selected project and keeps incomplete identities', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/taiga.js');
+  const calls = [];
+  const story = { id: 11, ref: 1, project: 25, subject: 'Pump', description: '' };
+  let members = [
+    { project: 25, user: 20, user_email: 'member@example.test' },
+    { project: 25, user: 21, email: 'invitation@example.test' },
+  ];
+  const request = async address => {
+    const path = address.slice(credentials.url.length);
+    calls.push(path);
+    if (path === '/projects/25') return project;
+    if (path === '/memberships?project=25') return members;
+    if (path === '/userstories?project=25') return [
+      { ...story, assigned_users: [20, 21], assigned_to: 20 },
+      { ...story, id: 12, ref: 2, assigned_to: null },
+      { ...story, id: 13, ref: 3 },
+    ];
+    return [];
+  };
+  await fetchForSync(credentials, '25', request, ['title']);
+  assert.ok(!calls.includes('/memberships?project=25'));
+  const selected = await fetchForSync(credentials, '25', request, ['taigaPeople']);
+  assert.deepEqual(selected.memberSnapshots, new Map([
+    ['us-1', { emails: ['member@example.test'], complete: false }],
+    ['us-2', { emails: [], complete: true }],
+  ]));
+  members = [{ project: 26, user: 20, user_email: 'other@example.test' }];
+  await assert.rejects(fetchForSync(credentials, '25', request, ['taigaPeople']), /project membership list/);
+});

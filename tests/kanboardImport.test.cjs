@@ -116,3 +116,34 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
+
+require('node:test').test('Kanboard member Sync verifies the owner profile and only clears a known empty owner', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/kanboard.js');
+  const sign = { url: 'https://kanboard.example.test', username: 'fixture', token: 'fixture' };
+  const fetchedProfiles = [];
+  const task = { id: 10, title: 'Task', project_id: 7 };
+  const request = async (_address, { body }) => {
+    const { method, params, id } = body;
+    if (method === 'getUser') fetchedProfiles.push(params.user_id);
+    const results = {
+      getProjectById: { id: 7, name: 'Board' },
+      getColumns: [{ id: 1 }], getAllSwimlanes: [],
+      getAllTasks: params?.status_id === 1 ? [
+        { ...task, owner_id: '20' }, { ...task, id: 11, owner_id: 21 }, { ...task, id: 12, owner_id: 0 },
+        { ...task, id: 13 }, { ...task, id: 14, owner_id: '20' },
+      ] : [],
+      getUser: { id: 20, email: 'member@example.test' },
+    };
+    return { jsonrpc: '2.0', id, result: results[method] };
+  };
+  await fetchForSync(sign, '7', request, ['title']);
+  assert.deepEqual(fetchedProfiles, []);
+  const selected = await fetchForSync(sign, '7', request, ['kanboardPeople']);
+  assert.deepEqual(fetchedProfiles, [20, 21]);
+  assert.deepEqual(selected.memberSnapshots, new Map([
+    ['10', { emails: ['member@example.test'], complete: true }],
+    ['11', { emails: [], complete: false }],
+    ['12', { emails: [], complete: true }],
+    ['14', { emails: ['member@example.test'], complete: true }],
+  ]));
+});

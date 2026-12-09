@@ -137,6 +137,8 @@ const MEMBER_SYNC_DETAILS = {
   planka: ['Planka', 'plankaPeopleUpdated', 'plankaSyncedMemberIds'],
   wrikeapi: ['Wrike', 'wrikePeopleUpdated', 'wrikeSyncedMemberIds'],
   mondayapi: ['monday.com', 'mondayPeopleUpdated', 'mondaySyncedMemberIds'],
+  taiga: ['Taiga', 'taigaPeopleUpdated', 'taigaSyncedMemberIds'],
+  kanboard: ['Kanboard', 'kanboardPeopleUpdated', 'kanboardSyncedMemberIds'],
   github: REPOSITORY_MEMBER_SYNC,
   gitlab: REPOSITORY_MEMBER_SYNC,
   gitea: REPOSITORY_MEMBER_SYNC,
@@ -367,6 +369,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
     }
     if (source.fields?.includes('repositoryPeople') ||
+        (source.type === 'taiga' && source.fields?.includes('taigaPeople')) ||
+        (source.type === 'kanboard' && source.fields?.includes('kanboardPeople')) ||
         (source.type === 'wrikeapi' && source.fields?.includes('wrikePeople')) ||
         (source.type === 'mondayapi' && source.fields?.includes('mondayPeople')) ||
         (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople'))) {

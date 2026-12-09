@@ -159,7 +159,7 @@ function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
-  if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
+  if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete'];
   if (type === 'jira') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'estimate',
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraResolution', 'jiraResolutionTimestamp', 'jiraEnvironment', 'jiraIssueType', 'jiraAssignee', 'jiraReporter', 'jiraPeople', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
@@ -173,7 +173,7 @@ function listSyncFields(type) {
     ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
     ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : []),
     ...(COMMENT_SYNC_SOURCES.includes(type) ? ['comments'] : []),
-    ...(type === 'taiga' ? ['attachments'] : []),
+    ...(type === 'taiga' ? ['attachments', 'taigaPeople'] : []),
     ...(LABEL_SYNC_SOURCES.includes(type) ? ['labels'] : []),
     ...(type === 'trellolist' ? ['startDate', 'dueDate'] : [
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),

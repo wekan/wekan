@@ -1,4 +1,5 @@
 import { MAX_TAIGA_ITEMS } from '../taigaFormat.js';
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 
 const isId = value => typeof value === 'string' ? /^[1-9]\d{0,15}$/.test(value)
   : Number.isSafeInteger(value) && value > 0;
@@ -25,6 +26,45 @@ export async function list(credentials, request) {
 
 const historyResource = { userstories: 'userstory', tasks: 'task', issues: 'issue', epics: 'epic' };
 const resourceNames = Object.keys(historyResource);
+
+const refPrefix = { userstories: 'us', tasks: 'task', issues: 'issue', epics: 'epic' };
+
+function assignedTaigaUsers(item) {
+  if (Object.hasOwn(item, 'assigned_users')) return Array.isArray(item.assigned_users) ? item.assigned_users : undefined;
+  if (item.assigned_to === null) return [];
+  if (item.assigned_to !== undefined) return [item.assigned_to];
+}
+
+async function readTaigaMemberSnapshots(get, items, projectId) {
+  const assignments = resourceNames.flatMap(resource => items[resource].map(item => ({
+    id: `${refPrefix[resource]}-${item.ref}`, users: assignedTaigaUsers(item),
+  })));
+  const assigned = new Set(assignments.flatMap(item => (item.users || []).filter(isId).map(String)));
+  const members = new Map();
+  if (assigned.size) {
+    let membershipRows;
+    try {
+      membershipRows = await get(`memberships?project=${projectId}`);
+    } catch (error) {
+      if (error?.status !== 403 && error?.status !== 404) throw error;
+      membershipRows = [];
+    }
+    if (!Array.isArray(membershipRows) || membershipRows.length > MAX_TAIGA_ITEMS ||
+        membershipRows.some(row => String(row?.project) !== projectId)) {
+      throw new Error('Invalid Taiga project membership list');
+    }
+    for (const membership of membershipRows) {
+      if (!isId(membership.user)) continue;
+      const userId = String(membership.user);
+      if (!assigned.has(userId)) continue;
+      const email = membership.is_user_active !== false ? membership.user_email : undefined;
+      // Invitation email addresses are not evidence of an assigned account.
+      members.set(userId, members.has(userId) ? undefined : { email });
+    }
+  }
+  return assigneeEmailSnapshots(assignments, 'id', item => item.users?.map(id =>
+    isId(id) ? members.get(String(id)) : undefined));
+}
 
 async function readComments(get, items) {
   const work = resourceNames.flatMap(resource => items[resource].map(item => ({ resource, item })));
@@ -125,6 +165,7 @@ async function fetchProject(credentials, projectId, request, fields) {
 
   if (!fields?.length || fields.includes('comments')) await readComments(get, items);
   if (!fields?.length || fields.includes('attachments')) await readAttachments(get, items, projectId);
+  const memberSnapshots = fields?.includes('taigaPeople') ? await readTaigaMemberSnapshots(get, items, projectId) : undefined;
 
   const statusFields = { userstories: 'us_statuses', tasks: 'task_statuses', issues: 'issue_statuses', epics: 'epic_statuses' };
   const names = Object.fromEntries(Object.entries(statusFields).map(([resource, key]) => [resource, nameById(project[key])]));
@@ -164,6 +205,7 @@ async function fetchProject(credentials, projectId, request, fields) {
   }));
   return {
     name: project.name,
+    ...(memberSnapshots ? { memberSnapshots } : {}),
     us_statuses: orderedMetadata(project.us_statuses),
     epic_statuses: orderedMetadata(project.epic_statuses),
     swimlanes: orderedMetadata(project.swimlanes),

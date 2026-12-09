@@ -40,7 +40,8 @@ let plankaCommentWrites;
 let failPlankaComment;
 let deckCard;
 let kanboardTask;
-let kanboardTaskWrites;
+let kanboardTaskWrites, kanboardMemberProfile;
+let taigaMemberRows, taigaStoryAssignment;
 let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
 test.beforeAll(async () => {
   requests = [];
@@ -69,6 +70,7 @@ test.beforeAll(async () => {
           getAllProjects: [project], getProjectById: project,
           getColumns: [{ id: '1', title: 'Doing' }], getAllSwimlanes: [],
           getTask: kanboardTask, updateTask: true,
+          getUser: params?.user_id === 20 ? kanboardMemberProfile ?? null : null,
           getAllTasks: Number(kanboardTask.is_active) === params?.status_id ? [kanboardTask] : [],
         };
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
@@ -164,12 +166,13 @@ test.beforeAll(async () => {
         'users/me': { id: 2 },
         projects: [project],
         'projects/7': project,
+        ...(taigaMemberRows ? { memberships: taigaMemberRows } : {}),
         'history/userstory/11': taigaHistory,
         'history/task/12': [],
         'userstories/attachments': taigaFile ? [taigaFile] : [],
         'tasks/attachments': [],
         'userstories/attachments/8': { id: 8, url: '/taiga/media/seal.txt?token=sync-fixture' },
-        userstories: [{ id: 11, ref: 1, project: 7, subject: taigaStoryTitle, description: 'Story details' }],
+        userstories: [{ id: 11, ref: 1, project: 7, subject: taigaStoryTitle, description: 'Story details', ...taigaStoryAssignment }],
         tasks: [{ id: 12, ref: 2, project: 7, subject: 'Taiga child', description: '', user_story: taigaTaskParent }],
         issues: [],
         epics: [],
@@ -1081,6 +1084,53 @@ test.beforeAll(async () => {
   base = await listenReachable(server);
 });
 test.afterAll(async () => { await new Promise(resolve => server.close(resolve)); });
+
+for (const provider of ['taiga', 'kanboard']) {
+  test(`List Sync matches ${provider} assignees to verified board members`, async ({ boardPage: page, user, board }) => {
+    const taiga = provider === 'taiga';
+    const listId = board.listIds[0];
+    const externalId = taiga ? 'us-1' : '42';
+    const field = taiga ? 'taigaPeople' : 'kanboardPeople';
+    const ownership = taiga ? 'taigaSyncedMemberIds' : 'kanboardSyncedMemberIds';
+    const count = taiga ? 'taigaPeopleUpdated' : 'kanboardPeopleUpdated';
+    const email = 'provider-owner@example.test';
+    const read = () => db.findOne('cards', { listId, syncExternalId: externalId });
+    taigaStoryTitle = 'Taiga story';
+    taigaStoryAssignment = { assigned_to: 30, assigned_users: [20] };
+    taigaMemberRows = [{ project: 7, user: 20, user_email: email, is_user_active: true }];
+    kanboardTask = { id: '42', project_id: '7', column_id: '1', title: 'Board task', is_active: '1', owner_id: '20' };
+    kanboardMemberProfile = { id: '20', email, is_active: '1' };
+    try {
+      db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
+      await call(page, 'setListSyncSource', listId, {
+        type: provider, url: `${base}/${provider}`, projectKey: '7',
+        token: taiga ? 'taiga-fixture' : 'kanboard-fixture', ...(!taiga ? { username: 'jsonrpc' } : {}),
+        fields: ['title', field],
+      });
+      await openSync(page, listId);
+      await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"]`)).toContainText('Members');
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ [count]: 1 });
+      const card = read();
+      expect(card).toMatchObject({ members: [user.id], [ownership]: [user.id] });
+
+      taigaMemberRows = [{ project: 7, user: 20, email }];
+      kanboardMemberProfile = null;
+      expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: 0 });
+      expect(read().members).toEqual([user.id]);
+
+      taigaStoryAssignment = { assigned_to: null, assigned_users: [] };
+      kanboardTask.owner_id = '0';
+      expect((await call(page, 'previewCardListSync', card._id)).preview.items).toMatchObject([{ fields: ['members'] }]);
+      expect(read().members).toEqual([user.id]);
+      expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ [count]: 1 });
+      expect(read()).toMatchObject({ members: [], [ownership]: [] });
+    } finally {
+      taigaMemberRows = taigaStoryAssignment = undefined;
+      taigaStoryTitle = kanboardMemberProfile = kanboardTask = undefined;
+      db.deleteMany('listSyncCredentials', { listId });
+    }
+  });
+}
 
 test('Kanboard API import and List Sync write task text and preserve IDs when a task closes', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];

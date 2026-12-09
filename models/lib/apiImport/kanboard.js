@@ -1,3 +1,5 @@
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+
 // Kanboard's JSON-RPC API, with every request sent by the caller's guard.
 const MAX_PROJECTS = 5000;
 const MAX_TASKS = 20000;
@@ -36,7 +38,36 @@ export async function list(credentials, request) {
   });
 }
 
-export async function fetch(credentials, id, request) {
+async function readKanboardMemberSnapshots(rpc, tasks) {
+  const ids = [...new Set(tasks.map(task => idOf(task.owner_id)).filter(Boolean))];
+  const profiles = new Map();
+  for (let offset = 0; offset < ids.length; offset += 6) {
+    await Promise.all(ids.slice(offset, offset + 6).map(async id => {
+      let profile;
+      try {
+        profile = await rpc('getUser', { user_id: id });
+      } catch (error) {
+        if (error?.status === 403 || error?.status === 404) return;
+        throw error;
+      }
+      if (idOf(profile?.id) === id && ![false, 0, '0'].includes(profile.is_active)) {
+        profiles.set(id, { email: profile.email });
+      }
+    }));
+  }
+  const assignments = tasks.map(task => ({ id: String(idOf(task.id)), ownerId: task.owner_id }));
+  return assigneeEmailSnapshots(assignments, 'id', task => {
+    if (task.ownerId === undefined) return undefined;
+    if ([0, '0', null].includes(task.ownerId)) return [];
+    return [profiles.get(idOf(task.ownerId))];
+  });
+}
+
+export function fetchForSync(credentials, id, request, fields) {
+  return fetch(credentials, id, request, { people: fields?.includes('kanboardPeople') });
+}
+
+export async function fetch(credentials, id, request, { people = false } = {}) {
   const project_id = idOf(id);
   if (!project_id) throw new Error('Choose a Kanboard project.');
   const rpc = client(credentials, request);
@@ -61,7 +92,8 @@ export async function fetch(credentials, id, request) {
     }
     ids.add(taskId);
   }
-  return { board: { id: project_id, name: board.name }, columns, swimlanes, tasks };
+  return { board: { id: project_id, name: board.name }, columns, swimlanes, tasks,
+    ...(people ? { memberSnapshots: await readKanboardMemberSnapshots(rpc, tasks) } : {}) };
 }
 
 export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {

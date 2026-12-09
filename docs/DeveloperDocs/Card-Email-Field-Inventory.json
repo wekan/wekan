@@ -230,6 +230,7 @@
       "jiraLabelBaseline",
       "jiraSyncedMemberIds",
       "jiraSyncedVoterIds",
+      "kanboardSyncedMemberIds",
       "linearSyncedMemberIds",
       "mondaySyncedMemberIds",
       "msTodoLabelBaseline",
@@ -246,6 +247,7 @@
       "syncMsTodoPreviousStatus",
       "syncParentId",
       "syncTodoistOccurrence",
+      "taigaSyncedMemberIds",
       "teamworkSyncedMemberIds",
       "wrikeSyncedMemberIds"
     ],
