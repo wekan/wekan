@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud inline date IDs](https://github.com/wekan/wekan/commit/17495565d8845cdd93f5b64a94520840c9e1af43).
+  Import, API export and Description List Sync retain the optional local
+  ID alongside the exact timestamp. Thanks to xet7.
+
 - [Preserve Jira Cloud horizontal rule IDs](https://github.com/wekan/wekan/commit/db68b5c7c98a6f12435685103df9b94e3fd8367e).
   Import, API export and Description List Sync retain rule IDs and
   preserve rules inside table cells. Thanks to xet7.
