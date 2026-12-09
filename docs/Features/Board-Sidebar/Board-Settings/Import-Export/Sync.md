@@ -271,8 +271,9 @@ That lets later runs add a newly selected option even if OpenProject
 omits the catalog. Sync keeps existing WeKan option IDs and display labels. When a list selection contains
 only an option ID, import and Sync can recover its label from OpenProject.
 For matching fields, an explicit
-OpenProject selection replaces the card's selection. An explicit clear
-removes it even when the response omits the choice catalog, provided the
+OpenProject selection replaces the card's selection. An explicit clear removes
+a single choice or records an empty multi-choice selection even when the
+response omits the choice catalog, provided the
 schema identifies a single matching imported dropdown by name, type, and
 resource. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value. Custom Fields also mirrors text, long text,

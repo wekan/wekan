@@ -817,11 +817,12 @@ test('OpenProject board import brings unselected hierarchy choices without assig
   const { tasks, warnings } = parseOpenProject(doc);
   assert.deepEqual(warnings, []);
   const { fields } = planImportedCustomFields(tasks);
-  assert.deepEqual(fields[0].settings.dropdownItems.map(item => item.name), ['Motor (M)', 'Housing']);
-  assert.equal(fields[0].settings.dropdownItems[1].openProjectParentHref, self(3).href);
-  assert.deepEqual(importedCustomFieldValues(tasks[0], fields), []);
-  assert.deepEqual(importedCustomFieldValues(tasks[1], fields), [{ name: 'Component', value: '1' }]);
-  assert.equal(planImportedCustomFields([tasks[0]]).fields[0].type, 'dropdown');
+  const component = fields.find(field => field.name === 'Component');
+  assert.deepEqual(component.settings.dropdownItems.map(item => item.name), ['Motor (M)', 'Housing']);
+  assert.equal(component.settings.dropdownItems[1].openProjectParentHref, self(3).href);
+  assert.deepEqual(importedCustomFieldValues(tasks[0], [component]), []);
+  assert.deepEqual(importedCustomFieldValues(tasks[1], [component]), [{ name: 'Component', value: '1' }]);
+  assert.equal(planImportedCustomFields([tasks[0]]).fields.find(field => field.name === 'Component').type, 'dropdown');
 });
 
 test('OpenProject board JSON round-trips hierarchy options even when the field is unset on every card', async () => {

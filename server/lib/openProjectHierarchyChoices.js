@@ -8,7 +8,12 @@ const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
 export function openProjectChoiceResource(field) {
   const options = field?.settings?.dropdownItems;
-  if (!options?.length) return undefined;
+  if (!Array.isArray(options)) return undefined;
+  if (!options.length) {
+    const resource = field.settings.openProjectEmptyChoiceResource;
+    return field.type === 'dropdownMultiSelect' && ['principals', 'versions', 'custom_field_items', 'custom_options'].includes(resource)
+      ? resource : undefined;
+  }
   const resourceOf = option => {
     const resource = /^\/api\/v3\/(custom_field_items|custom_options|versions|users|groups|placeholder_users)\/[1-9]\d{0,15}$/
       .exec(option?.openProjectHref)?.[1];
@@ -183,7 +188,8 @@ function customCardFields(current, task, definitions, scalarDefinitions) {
     const field = definitions.get(name);
     if (!field) continue;
     if (!refs.length) {
-      next.delete(field._id);
+      if (field.type === 'dropdownMultiSelect') next.set(field._id, { _id: field._id, value: [] });
+      else next.delete(field._id);
       continue;
     }
     const options = field.settings.dropdownItems;
