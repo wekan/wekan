@@ -13,6 +13,7 @@ const { jiraScrumMetadata, jiraScrumListCategories } = require('./lib/jiraScrumM
 const { validateJiraEstimateMapping, jiraEstimateValue } = require('./lib/jiraEstimateMapping');
 const { jiraProjectComponents, mapJiraComponentPeople } = require('./lib/jiraProjectComponents');
 const { jiraScrumPlanning } = require('./lib/jiraScrumPlanning');
+const { jiraProjectCategory } = require('./lib/jiraProjectCategory');
 const { normalizeScrumTransfer } = require('./lib/scrumTransfer');
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
@@ -127,7 +128,9 @@ export class JiraCreator {
         this._issues(data)[0].fields.project.name) ||
       `Imported Jira Board ${this._now()}`;
 
+    const projectCategory = this.includeBoardDescription && jiraProjectCategory(data.board?.projectCategory);
     const boardToCreate = {
+      ...(projectCategory ? { jiraProjectCategory: projectCategory } : {}),
       ...plannedBoardFields(this),
       ...(this.includeBoardDescription && typeof data.board?.description === 'string' && data.board.description.trim()
         ? { description: data.board.description } : {}),

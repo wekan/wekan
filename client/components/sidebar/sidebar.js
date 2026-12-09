@@ -428,6 +428,9 @@ Template.sidebar.events({
 Blaze.registerHelper('Sidebar', () => Sidebar);
 
 Template.homeSidebar.helpers({
+  jiraProjectCategory() {
+    return Utils.getCurrentBoard()?.jiraProjectCategory;
+  },
   isVerticalScrollbars() {
     const user = ReactiveCache.getCurrentUser();
     return user && user.isVerticalScrollbars();

@@ -106,6 +106,44 @@ test('invalid Jira issue types and conflicting categories fail before board crea
   }
 });
 
+test('Jira project category survives empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
+  const category = { id: '36', name: 'Research', description: 'Internal programs' };
+  const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' } }, issues: [] };
+  const importBoard = data => page.evaluate(doc => Meteor.callAsync('importBoard', doc, { importFields: ['description'] }, 'jira'), data);
+  const boardId = await importBoard(input);
+  let restored;
+  let nativeRestored;
+  try {
+    expect(db.findOne('boards', { _id: boardId }).jiraProjectCategory).toEqual(category);
+    const { slug } = db.findOne('boards', { _id: boardId });
+    await navigateInApp(page, `/b/${boardId}/${slug}`);
+    const sidebar = page.locator('.board-sidebar');
+    if (!await sidebar.evaluate(el => el.classList.contains('is-open'))) {
+      const BoardPage = require('../pages/BoardPage');
+      await new BoardPage(page).openSidebar();
+    }
+    await expect(sidebar.locator('.jira-project-category')).toHaveText('Jira · Research');
+    await expect(sidebar.locator('.jira-project-category')).toHaveAttribute('title', 'Internal programs');
+    const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
+    const response = await request.get(`${url}&fields=description`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported.board.projectCategory).toEqual(category);
+    restored = await importBoard(exported);
+    expect(db.findOne('boards', { _id: restored }).jiraProjectCategory).toEqual(category);
+    const nativeResponse = await request.get(`/api/boards/${boardId}/export?authToken=${encodeURIComponent(user.token)}`);
+    expect(nativeResponse.status()).toBe(200);
+    const native = await nativeResponse.json();
+    nativeRestored = await page.evaluate(doc => Meteor.callAsync('importBoard', doc, {}, 'wekan'), native);
+    expect(db.findOne('boards', { _id: nativeRestored }).jiraProjectCategory).toEqual(category);
+    const withoutDescription = await request.get(`${url}&fields=dates`);
+    expect(withoutDescription.status()).toBe(200);
+    expect((await withoutDescription.json()).board).not.toHaveProperty('projectCategory');
+  } finally {
+    db.cleanup({ boardIds: [boardId, restored, nativeRestored].filter(Boolean) });
+  }
+});
+
 test('Jira project release without issue assignments survives board import and JSON export', async ({ loggedInPage: page, request, user }) => {
   const source = { board: { name: 'Jira project releases' },
     jiraProjectVersions: [{ id: '42', name: 'Unassigned release', startDate: '2028-01-01',

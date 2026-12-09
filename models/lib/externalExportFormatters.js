@@ -734,7 +734,7 @@ export const formatters = {
   // The issue keys and custom field names are counted over the whole board,
   // whichever page is written (models/lib/exportPaging.js).
   jira: collected => {
-    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels, projectDescription, jiraProjectSprints, jiraProjectComponents, jiraSprintSnapshots } = collected;
+    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels, projectDescription, jiraProjectSprints, jiraProjectComponents, jiraSprintSnapshots, jiraProjectCategory } = collected;
     const { items, all } = pagingOf(collected);
     const keys = new Map(all.map((item, idx) => [item.cardId, `WEKAN-${idx + 1}`]));
     const listNames = new Map((collected.lists || []).map(list => [list._id, list.title]));
@@ -819,6 +819,7 @@ export const formatters = {
     };
     return {
       board: { name: board.title, ...(jiraBoardLabels?.length ? { labels: jiraBoardLabels } : {}),
+        ...(jiraProjectCategory ? { projectCategory: jiraProjectCategory } : {}),
         ...(typeof projectDescription === 'string' && projectDescription ? { description: projectDescription } : {}) },
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).

@@ -359,6 +359,14 @@ and [stable status category keys](https://developer.atlassian.com/cloud/jira/pla
 Native WeKan export retains imported issue types and list categories
 through the Scrum transfer format.
 
+#### Project category
+
+With **Description** selected, Jira API import preserves the project
+category name, ID, and description, including for projects with no issues.
+The category appears in the board sidebar. Whole-board Jira JSON and
+native WeKan JSON preserve the category for reimport.
+[Jira project API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/)
+
 #### Sprints, fix versions, rank and epics
 
 Search with `expand=names,schema` so the export says which custom fields are

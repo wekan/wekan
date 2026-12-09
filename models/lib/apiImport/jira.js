@@ -1,6 +1,7 @@
 import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMapping.js';
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
+import { jiraProjectCategory } from '../jiraProjectCategory.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 
 const MAX_PAGES = 200;
@@ -457,9 +458,13 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       project.key.toUpperCase() === projectKey.toUpperCase();
     const embeddedProject = issues.map(issue => issue.fields?.project).find(project =>
       matchesProject(project) && typeof project.description === 'string');
-    const project = embeddedProject || await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
+    const projectDetails = embeddedProject && Object.hasOwn(embeddedProject, 'projectCategory')
+      ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
+    const project = matchesProject(projectDetails) ? projectDetails : embeddedProject;
     if (matchesProject(project)) {
+      const projectCategory = jiraProjectCategory(project.projectCategory);
       projectBoard = {
+        ...(projectCategory ? { projectCategory } : {}),
         ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
         ...(typeof project.description === 'string' ? { description: project.description } : {}),
       };

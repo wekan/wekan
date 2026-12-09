@@ -527,11 +527,12 @@ test('Jira Data Center does not trust a history count with missing or repeated r
   [complete, ...Array.from({ length: 3 }, () => ({ ...issue, jiraHistoryUnavailable: true }))]);
 });
 
-test('Jira imports project descriptions only when selected and from the requested project', async () => {
+test('Jira imports project descriptions and categories only when selected and from the requested project', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const { pruneImportDocument } = await import('../models/lib/importParts.js');
   const credentials = { url: 'https://example.test', token: 'fixture' };
   const path = '/rest/api/2/project/DEMO';
+  const projectCategory = { id: '36', name: 'Research', description: 'Internal programs' };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async url => {
@@ -540,9 +541,10 @@ test('Jira imports project descriptions only when selected and from the requeste
       if (pathname.endsWith('/search')) return { total: 0, startAt: 0, issues: [] };
       assert.equal(pathname, path);
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-      return { key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes' };
+      return { key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
+        projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
     }, fields);
-    assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes' } : undefined);
+    assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes', projectCategory } : undefined);
     assert.equal(calls.includes(path), mode !== 'excluded');
     if (mode === 'match') assert.deepEqual(pruneImportDocument(result, ['dates'], 'jira').board, { name: 'Jira project' });
   }

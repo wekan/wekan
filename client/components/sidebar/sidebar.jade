@@ -38,6 +38,9 @@ template(name="sidebar")
         +Template.dynamic(template=getViewTemplate)
 
 template(name='homeSidebar')
+  if jiraProjectCategory
+    with jiraProjectCategory
+      p.jira-project-category(title="{{description}}") Jira · {{name}}
   +membersWidget
   hr
   +labelsWidget

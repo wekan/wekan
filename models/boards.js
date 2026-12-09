@@ -705,6 +705,10 @@ Boards.attachSchema(
       type: String,
       optional: true,
     },
+    jiraProjectCategory: { type: Object, optional: true },
+    'jiraProjectCategory.id': { type: String, optional: true, max: 16 },
+    'jiraProjectCategory.name': { type: String, max: 256 },
+    'jiraProjectCategory.description': { type: String, optional: true, max: 4000 },
     subtasksDefaultBoardId: {
       /**
        * The default board ID assigned to subtasks.
