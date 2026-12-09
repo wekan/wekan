@@ -114,6 +114,10 @@ notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Tighten Jira import and export test assertions](https://github.com/wekan/wekan/commit/e725b5d33e1082ebd63101165b1344504fba567c).
+  Check the full Jira API URLs and replace all matching markers in the
+  malformed import fixtures. Thanks to xet7.
+
 - [Verify Basecamp URL allowances in the release audit](https://github.com/wekan/wekan/commit/6809519d3dc60fa90dbc314e7fae17580628eaf7).
   Remove a duplicate policy key and test the two allowed URL literals.
   Thanks to xet7.
