@@ -159,8 +159,8 @@ not have:
   content types Teamwork accepts and how it clears dates before enabling
   write-back for those fields. Docker Firefox passed the project import,
   subtask Sync, and title and completion write-back cases with the API fixture.
-- Basecamp List Sync against an account with card tables and to-do lists.
-  The API fixture and Chromium and WebKit settings tests pass locally.
+- Verify Basecamp List Sync against a live account with card tables and
+  to-do lists, including both visible and redacted assignee email addresses.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify that live Jira Cloud and Data Center projects accept release date
