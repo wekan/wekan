@@ -41,7 +41,7 @@ let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
 let deckCard, deckProfile, deckProfileReads;
-let vikunjaTasks, vikunjaComments;
+let vikunjaTasks, vikunjaComments, vikunjaWrites;
 let redmineIssue, redmineProfile, redmineProfileReads;
 let kanboardTask;
 let kanboardTaskWrites, kanboardMemberProfile;
@@ -149,6 +149,26 @@ test.beforeAll(async () => {
       }[url.pathname];
       if (!payload) return res.writeHead(404).end();
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
+    }
+    if (url.pathname === '/vikunja/api/v2/tasks/21' && req.method === 'PATCH') {
+      if (req.headers.authorization !== 'Bearer vikunja-fixture' ||
+          req.headers['content-type'] !== 'application/json-patch+json') return res.writeHead(400).end();
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const operations = JSON.parse(raw);
+        const task = vikunjaTasks.find(item => item.id === 21);
+        if (operations.some(op => op.op === 'test' && task[op.path.slice(1)] !== op.value)) {
+          res.writeHead(409).end();
+          return;
+        }
+        vikunjaWrites.push(operations);
+        for (const { op, path, value } of operations) {
+          if (op === 'replace') task[path.slice(1)] = value;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(task));
+      });
+      return;
     }
     if (url.pathname.startsWith('/vikunja/api/v1/')) {
       if (req.headers.authorization !== 'Bearer vikunja-fixture') return res.writeHead(401).end();
@@ -1361,6 +1381,48 @@ test('Vikunja API imports a project and syncs dates and completion with stable I
   } finally {
     vikunjaTasks = vikunjaComments = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Vikunja write-back patches a linked card title and dates through API v2', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const initialDate = '2027-01-03T03:04:05.000Z';
+  const newDate = '2027-02-01T04:05:06.000Z';
+  const sign = { url: base + '/vikunja', token: 'vikunja-fixture' };
+  const zeroDate = '0001-01-01T00:00:00Z';
+  vikunjaTasks = [
+    { id: 21, project_id: 7, title: 'Plan', description: '<p>Draft</p>', due_date: initialDate, start_date: zeroDate, done: true },
+    { id: 22, project_id: 7, title: 'Review', done: false },
+  ];
+  vikunjaWrites = [];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '21' });
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'vikunjaapi', projectKey: '7', ...sign,
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = card();
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Revised plan', startAt: new Date(newDate) }, $unset: { dueAt: '' } });
+    const synced = await call(page, 'syncCardNow', first._id);
+    expect(synced.error).toBeUndefined();
+    expect(vikunjaWrites).toEqual([[
+      { op: 'test', path: '/id', value: 21 },
+      { op: 'test', path: '/project_id', value: 7 },
+      { op: 'test', path: '/title', value: 'Plan' },
+      { op: 'test', path: '/due_date', value: initialDate },
+      { op: 'test', path: '/start_date', value: zeroDate },
+      { op: 'replace', path: '/title', value: 'Revised plan' },
+      { op: 'replace', path: '/due_date', value: zeroDate },
+      { op: 'replace', path: '/start_date', value: newDate },
+    ]]);
+    expect(vikunjaTasks[0]).toMatchObject({ title: 'Revised plan', description: '<p>Draft</p>', done: true,
+      due_date: zeroDate, start_date: newDate });
+    expect(card().syncLastSource).toMatchObject({ title: 'Revised plan', dueDate: '', startDate: newDate });
+    await call(page, 'syncCardNow', first._id);
+    expect(vikunjaWrites).toHaveLength(1);
+    expect(vikunjaTasks[1].title).toBe('Review');
+  } finally {
+    vikunjaTasks = vikunjaWrites = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

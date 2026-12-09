@@ -1,4 +1,4 @@
-import { MAX_VIKUNJA_TASKS } from '../vikunjaFormat.js';
+import { MAX_VIKUNJA_TASKS, vikunjaDate } from '../vikunjaFormat.js';
 
 const MAX_PAGES = 1000;
 const PAGE_SIZE = 100;
@@ -10,13 +10,13 @@ const idOf = value => {
   return typeof id === 'string' && /^[1-9]\d{0,14}$/.test(id) ? id : undefined;
 };
 
-function reader({ url, token }, request) {
+function client({ url, token }, request, version = 'v1') {
   const root = new URL(url);
   if (!['http:', 'https:'].includes(root.protocol) || root.username || root.password || root.search || root.hash ||
       typeof token !== 'string' || !token.trim()) throw new Error('Provide a Vikunja instance URL and API token.');
-  const base = root.href.replace(/\/+$/, '') + '/api/v1';
+  const base = root.href.replace(/\/+$/, '') + '/api/' + version;
   const headers = { Authorization: 'Bearer ' + token.trim(), Accept: 'application/json' };
-  return (path, pagination = false) => request(base + path, { method: 'GET', headers, pagination });
+  return (path, options = {}) => request(base + path, { method: 'GET', headers, ...options });
 }
 
 async function collection(get, path, limit, identify) {
@@ -24,7 +24,7 @@ async function collection(get, path, limit, identify) {
   const seen = new Set();
   let totalPages;
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const result = await get(`${path}?page=${page}&per_page=${PAGE_SIZE}`, true);
+    const result = await get(`${path}?page=${page}&per_page=${PAGE_SIZE}`, { pagination: true });
     const items = result?.data;
     const pages = result?.totalPages;
     if (!Array.isArray(items) || !Number.isSafeInteger(pages) || pages < 0 || pages > MAX_PAGES ||
@@ -46,7 +46,7 @@ async function collection(get, path, limit, identify) {
 }
 
 export async function list(credentials, request) {
-  const projects = await collection(reader(credentials, request), '/projects', 5000,
+  const projects = await collection(client(credentials, request), '/projects', 5000,
     project => Number.isSafeInteger(project?.id) && project.id !== 0 ? String(project.id) : undefined);
   return projects.filter(project => idOf(project.id) && project.is_archived !== true)
     .map(project => ({ id: String(project.id), name: project.title || String(project.id) }));
@@ -91,14 +91,14 @@ async function readTaskComments(get, tasks) {
 }
 
 export async function fetch(credentials, id, request, fields = []) {
-  const get = reader(credentials, request);
+  const get = client(credentials, request);
   const data = await fetchProject(get, id);
   if (!fields.length || fields.includes('comments')) await readTaskComments(get, data.tasks);
   return data;
 }
 
 export async function fetchForSync(credentials, id, request, fields = []) {
-  const get = reader(credentials, request);
+  const get = client(credentials, request);
   const data = await fetchProject(get, id);
   if (fields.includes('labels') && data.tasks.some(task => task.labels !== null &&
       (!Array.isArray(task.labels) || task.labels.some(label => typeof label?.title !== 'string' || !label.title.trim())))) {
@@ -116,4 +116,41 @@ export async function fetchForSync(credentials, id, request, fields = []) {
   }
   if (fields.includes('comments')) await readTaskComments(get, data.tasks);
   return data;
+}
+
+const dateFields = { startDate: 'start_date', dueDate: 'due_date' };
+const taskFields = { title: 'title', ...dateFields };
+const zeroDate = '0001-01-01T00:00:00Z';
+
+export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
+  const id = idOf(previous?.id);
+  if (!id || !idOf(projectId) || idOf(previous.project_id) !== idOf(projectId)) {
+    throw new Error('Invalid Vikunja task or project ID.');
+  }
+  const fields = Object.keys(changes);
+  if (!fields.length || fields.some(field => !Object.hasOwn(taskFields, field) ||
+      !Object.hasOwn(previous, taskFields[field]) ||
+      (field === 'title' ? typeof changes[field] !== 'string' || !changes[field].trim()
+        : changes[field] !== '' && vikunjaDate(changes[field]) !== changes[field]))) {
+    throw new Error('Invalid Vikunja task changes.');
+  }
+  const get = client(credentials, request, 'v2');
+  const tests = [
+    { op: 'test', path: '/id', value: previous.id },
+    { op: 'test', path: '/project_id', value: previous.project_id },
+    ...fields.map(field => ({ op: 'test', path: '/' + taskFields[field], value: previous[taskFields[field]] })),
+  ];
+  const replacements = fields.map(field => ({
+    op: 'replace', path: '/' + taskFields[field], value: changes[field] || zeroDate,
+  }));
+  await assertCurrent();
+  const task = await get(`/tasks/${id}`, { method: 'PATCH', jsonPatch: true, body: [...tests, ...replacements] });
+  if (idOf(task?.id) !== id || idOf(task.project_id) !== idOf(projectId) ||
+      fields.some(field => {
+        const value = task[taskFields[field]];
+        return field === 'title' ? value !== changes.title
+          : changes[field] === '' ? value !== null && value !== zeroDate : vikunjaDate(value) !== changes[field];
+      })) {
+    throw new Error('Vikunja did not confirm the task update.');
+  }
 }

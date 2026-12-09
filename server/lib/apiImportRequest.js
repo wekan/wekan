@@ -18,11 +18,12 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false } = {}) {
   const origin = new URL(url).origin;
   const form = body instanceof URLSearchParams;
   const payload = form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
-  const contentType = form ? 'application/x-www-form-urlencoded' : 'application/json';
+  const contentType = form ? 'application/x-www-form-urlencoded'
+    : jsonPatch ? 'application/json-patch+json' : 'application/json';
   let response;
   try {
     if (operatorAllowedImportHost(url)) {

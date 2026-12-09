@@ -123,3 +123,37 @@ test('Vikunja reads complete comment pages and preserves inaccessible comment sn
   repeated = true;
   await assert.rejects(fetchForSync(credentials, '12', request, ['comments']), /repeated/);
 });
+
+test('Vikunja v2 write-back patches only selected fields and checks the task identity and previous values', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/vikunjaapi.js');
+  const credentials = { url: 'https://vikunja.example.test/service', token: 'test-token' };
+  const old = { id: 21, project_id: 12, title: 'Old', due_date: '2027-01-03T03:04:05Z' };
+  let checked = false;
+  const calls = [];
+  const request = async (url, options) => {
+    assert.equal(url, 'https://vikunja.example.test/service/api/v2/tasks/21');
+    assert.equal(options.headers.Authorization, 'Bearer test-token');
+    assert.equal(options.method, 'PATCH');
+    assert.equal(options.jsonPatch, true);
+    assert.equal(checked, true);
+    calls.push(options.body);
+    return { ...old, title: 'New', due_date: '0001-01-01T00:00:00Z' };
+  };
+  await updateTask(credentials, '12', old, request, { title: 'New', dueDate: '' }, async () => { checked = true; });
+  assert.deepEqual(calls, [[
+    { op: 'test', path: '/id', value: 21 },
+    { op: 'test', path: '/project_id', value: 12 },
+    { op: 'test', path: '/title', value: 'Old' },
+    { op: 'test', path: '/due_date', value: '2027-01-03T03:04:05Z' },
+    { op: 'replace', path: '/title', value: 'New' },
+    { op: 'replace', path: '/due_date', value: '0001-01-01T00:00:00Z' },
+  ]]);
+  await assert.rejects(updateTask(credentials, '13', old, request, { title: 'New' }, assert.fail), /Invalid Vikunja task or project/);
+  await assert.rejects(updateTask(credentials, '12', old, request, { project_id: 13 }, assert.fail), /Invalid Vikunja task changes/);
+  await assert.rejects(updateTask(credentials, '12', old, request, { title: 'New' }, async () => {
+    throw new Error('Card changed');
+  }), /Card changed/);
+  assert.equal(calls.length, 1);
+  await assert.rejects(updateTask(credentials, '12', old, async () => old, { title: 'New' }, async () => {}),
+    /did not confirm/);
+});

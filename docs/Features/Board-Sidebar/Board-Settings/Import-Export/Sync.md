@@ -1356,6 +1356,10 @@ before it changes cards. Select **Comments** to mirror edits and deletions
 by Vikunja comment ID. If the token cannot read a task's comments, Sync
 keeps the previous copies. Comments added in WeKan stay on the card.
 Comment reads are limited to 5,000 tasks and 20,000 comments per project.
+Enable write-back to send selected title, start date and due date changes.
+The token must have task update access on a server with Vikunja's v2 API.
+Sync tests the source project and previous field values before applying
+the patch. Clearing either date sends Vikunja's empty date value.
 
 For **Taiga**, enter the server address and access token, then select a
 project using **List what can be imported**. List Sync brings in its user
