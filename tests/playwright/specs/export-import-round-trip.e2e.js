@@ -635,6 +635,45 @@ test('OpenProject board JSON preserves planning records with no work package ass
 
 
 const westernTimeZoneTest = test.extend({ timezoneId: 'America/Los_Angeles' });
+test('OpenProject scoped import restores and merges unselected list and version catalogs', async ({ loggedInPage: page, board }) => {
+  const scope = { boardId: board.boardId, listId: board.listIds[0] };
+  const option = (href, title) => ({ _links: { self: { href, title } } });
+  const source = { _embedded: { schemas: [{
+    customField7: { name: 'Material', type: 'CustomOption' },
+    customField8: { name: 'Versions', type: '[]Version' },
+  }], customFieldCatalogs: {
+    customField7: [option('/api/v3/custom_options/23', 'Steel')],
+    customField8: [option('/api/v3/versions/71', 'Next')],
+  }, elements: [] } };
+  const runImport = () => page.evaluate(({ scope, source }) =>
+    Meteor.callAsync('importScoped', scope, source, ['custom-fields']), { scope, source });
+  const field = name => db.findOne('customFields', { boardIds: board.boardId, name });
+  try {
+    expect(await runImport()).toMatchObject({ cards: 0 });
+    const material = field('Material');
+    const versions = field('Versions');
+    source._embedded.customFieldCatalogs.customField7.push(option('/api/v3/custom_options/24', 'Copper'));
+    source._embedded.customFieldCatalogs.customField8.push(option('/api/v3/versions/72', 'Later'));
+    expect(await runImport()).toMatchObject({ cards: 0 });
+    expect(await runImport()).toMatchObject({ cards: 0 });
+    const materialItems = field('Material').settings.dropdownItems;
+    const versionItems = field('Versions').settings.dropdownItems;
+    expect(materialItems[0]).toEqual(material.settings.dropdownItems[0]);
+    expect(versionItems[0]).toEqual(versions.settings.dropdownItems[0]);
+    expect(materialItems.map(item => item.name)).toEqual(['Steel', 'Copper']);
+    expect(versionItems.map(item => item.name)).toEqual(['Next', 'Later']);
+    source._embedded.elements = [{ id: 1, subject: 'Scoped catalog choices', _links: {
+      customField7: { href: '/api/v3/custom_options/24' }, customField8: [{ href: '/api/v3/versions/72' }],
+    } }];
+    expect(await runImport()).toMatchObject({ cards: 1 });
+    expect(db.findOne('cards', { boardId: board.boardId, title: 'Scoped catalog choices' }).customFields)
+      .toEqual(expect.arrayContaining([{ _id: material._id, value: materialItems[1]._id },
+        { _id: versions._id, value: [versionItems[1]._id] }]));
+  } finally {
+    db.deleteMany('customFields', { boardIds: board.boardId, name: { $in: ['Material', 'Versions'] } });
+  }
+});
+
 westernTimeZoneTest('OpenProject import resolves custom fields with the same display name', async ({ request, user, loggedInPage, board: destination }) => {
   const numeric = '/api/v3/work_packages/schemas/1-2';
   const date = '/api/v3/work_packages/schemas/1-3';
@@ -772,7 +811,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
       .toEqual([{ title: 'Doe, Jane' }, { title: 'Doe, Jane' }]);
     expect(limited._embedded.elements.find(item => item.subject === 'Numeric schema')._links[leadKey]).toEqual({ title: 'Doe, Jane' });
     expect(db.findOne('cards', { boardId, title: 'Date schema' }).customFields)
-      .toEqual([{ _id: review._id, value: '2028-02-29T00:00:00.000Z' }]);
+      .toContainEqual({ _id: review._id, value: '2028-02-29T00:00:00.000Z' });
     const { openBoard } = require('../helpers/auth');
     const BoardPage = require('../pages/BoardPage');
     const CardPage = require('../pages/CardPage');

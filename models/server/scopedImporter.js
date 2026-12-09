@@ -1,5 +1,5 @@
 import { importedOpenProjectJournal } from '/models/lib/openProjectDurations';
-import { mergeOpenProjectHierarchyChoices } from '/server/lib/openProjectHierarchyChoices';
+import { mergeOpenProjectHierarchyChoices, openProjectChoiceResource } from '/server/lib/openProjectHierarchyChoices';
 import { createHash } from 'node:crypto';
 import { writeImportedEntity } from '/models/lib/importPipeline';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -674,23 +674,29 @@ class ScopedImporter {
     if (!incoming.length) return map;
     const existing = await ReactiveCache.getCustomFields({ boardIds: board._id });
     const isAdmin = board.hasAdmin(this._userId);
+    const assertCatalogAccess = async () => {
+      const current = await Boards.findOneAsync(board._id);
+      if (!current?.hasAdmin(this._userId)) throw new Meteor.Error('not-authorized');
+    };
     const usedIds = new Set(cards.flatMap(card => Array.isArray(card.customFields)
       ? card.customFields.map(field => field?._id) : []));
     for (const source of incoming) {
       if (typeof source?.name !== 'string') continue;
-      const options = source.settings?.dropdownItems;
-      const hierarchyCatalog = this._externalSource === 'openproject' && isAdmin && options?.length > 0 &&
-        options.every(option => option?.openProjectHref?.startsWith('/api/v3/custom_field_items/'));
+      const resource = openProjectChoiceResource(source);
+      const openProjectCatalog = this._externalSource === 'openproject' && isAdmin && resource && resource !== 'principals' &&
+        source.settings.dropdownItems.length > 0;
       const jiraEstimate = this._externalSource === 'jira' && isAdmin &&
         source._id === this._doc.scrumTransfer?.settings?.estimateCustomFieldId;
-      if (!usedIds.has(source._id) && !hierarchyCatalog && !jiraEstimate) continue;
+      if (!usedIds.has(source._id) && !openProjectCatalog && !jiraEstimate) continue;
       let destination = existing.find(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (isAdmin || !(field.adminOnly || field.readOnly)));
       if (!destination && this._externalSource && !existing.some(field => field.name === source.name)) {
+        if (openProjectCatalog) await assertCatalogAccess();
         destination = await this._createExternalField(board._id, source);
         if (destination) existing.push(destination);
-      } else if (destination && hierarchyCatalog) {
-        destination = await mergeOpenProjectHierarchyChoices(board._id, source, destination);
+      } else if (destination && openProjectCatalog) {
+        const { definition } = await mergeOpenProjectHierarchyChoices(board._id, source, destination, assertCatalogAccess);
+        destination = definition;
       }
       if (destination) map.set(source._id, { source, destination });
     }

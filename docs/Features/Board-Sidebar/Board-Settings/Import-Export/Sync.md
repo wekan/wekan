@@ -292,6 +292,9 @@ choices even when no card selects them. Import restores the catalogs without
 assigning choices to cards.
 Card, list, and swimlane JSON exports include catalogs for fields present on
 the exported cards.
+Board administrators importing into an existing board can merge list, version,
+and hierarchy catalogs. The import keeps existing option IDs and matches
+selections to the destination choices.
 
 For OpenProject, select **OpenProject budget name**, **OpenProject phase
 definition name**, **OpenProject workspace name**, **OpenProject work package
