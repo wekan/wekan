@@ -235,8 +235,23 @@ async function fetchJiraStartDateField(get, version) {
   return ids.values().next().value;
 }
 
+function appendJiraIssuePage(issues, keys, ids, rows) {
+  for (const issue of rows) {
+    if (typeof issue?.key !== 'string' || !issue.key.trim() || keys.has(issue.key)) {
+      throw new Error('Invalid or repeated Jira issue key during pagination');
+    }
+    if (issue.id != null) {
+      const id = String(issue.id);
+      if (ids.has(id)) throw new Error('Repeated Jira issue ID during pagination');
+      ids.add(id);
+    }
+    keys.add(issue.key);
+    issues.push(issue);
+  }
+}
+
 async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, planning = {}) {
-  const issues = [], tokens = new Set();
+  const issues = [], tokens = new Set(), keys = new Set(), ids = new Set();
   const url = new URL(`${base}/rest/api/3/search/jql`);
   url.searchParams.set('jql', jql);
   url.searchParams.set('maxResults', '200');
@@ -265,7 +280,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(url.href, headers);
     if (!body || !Array.isArray(body.issues) || typeof body.isLast !== 'boolean') throw new Error('Invalid Jira Cloud pagination');
-    issues.push(...body.issues);
+    appendJiraIssuePage(issues, keys, ids, body.issues);
     if (issues.length > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
     if (body.isLast) return planning.sprintField ? { issues, schema: sprintSchema(planning.sprintField) } : { issues };
     const token = body.nextPageToken;
@@ -357,7 +372,8 @@ export async function fetchJiraIssues(syncSource, credential) {
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
   const extraFields = [...(planning.sprintField ? [planning.sprintField] : []), ...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.watchCount ? ['watches'] : []), ...((fields.includes('jiraStatus') || fields.includes('jiraStatusCategory')) ? ['status'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...planning.sourceTimestamps, ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
-  const issues = []; let total;
+  const issues = [], keys = new Set(), ids = new Set();
+  let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(`${url}&startAt=${issues.length}${selectedFields}${history ? '&expand=changelog' : ''}`, headers);
     if (!body || !Array.isArray(body.issues) || !Number.isSafeInteger(body.total) || body.total < 0 || body.startAt !== issues.length) throw new Error('Invalid Jira pagination');
@@ -365,7 +381,7 @@ export async function fetchJiraIssues(syncSource, credential) {
     total = body.total;
     if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
     if (!body.issues.length && issues.length < total) throw new Error('Incomplete Jira pagination');
-    issues.push(...body.issues);
+    appendJiraIssuePage(issues, keys, ids, body.issues);
     if (issues.length > total) throw new Error('Invalid Jira result count');
     // Jira Server/Data Center returns every navigable field, the Sprint field
     // and fixVersions included; the field list names which one is the Sprint.
@@ -1443,8 +1459,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
-      estimates.some(([remote, expected]) => Object.hasOwn(payload, remote) && (expected === null
-        ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600)))) {
+      estimates.some(([remote, expected]) => {
+        if (!Object.hasOwn(payload, remote)) return false;
+        if (expected === null) return updated[remote] !== null;
+        const actualHours = isoDurationHours(updated[remote], null);
+        const sentHours = isoDurationHours(payload[remote], null);
+        return actualHours === undefined ||
+          Math.abs(actualHours - sentHours) > Number.EPSILON * Math.max(1, sentHours);
+      })) {
     warnings.push(`OpenProject did not confirm the update for work package ${id}.`);
   }
   return warnings.join(' ') || undefined;
@@ -1494,6 +1516,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
   let workPackagePath = `${projectPath}/work_packages`;
   const elements = [];
+  const workPackageIds = new Set();
   let total;
   for (let page = 1; page <= MAX_SYNC_PAGES; page += 1) {
     const paging = `pageSize=100&offset=${page}`;
@@ -1518,10 +1541,21 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     }
     const rows = body && body._embedded && body._embedded.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0 ||
-        (filterId && body.offset !== undefined && body.offset !== page)) throw new Error('Invalid OpenProject page');
+        (body.offset !== undefined && body.offset !== page) ||
+        (body.count !== undefined && body.count !== rows.length)) throw new Error('Invalid OpenProject page');
     if (total !== undefined && total !== body.total) throw new Error('OpenProject results changed during pagination; retry sync');
     total = body.total;
     if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
+    for (const row of rows) {
+      const id = row?.id;
+      if ((typeof id !== 'number' && typeof id !== 'string') ||
+          !/^[1-9]\d*$/.test(String(id)) || !Number.isSafeInteger(Number(id))) {
+        throw new Error('Invalid OpenProject work package ID');
+      }
+      const key = String(id);
+      if (workPackageIds.has(key)) throw new Error('OpenProject returned a repeated work package ID');
+      workPackageIds.add(key);
+    }
     elements.push(...rows);
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {

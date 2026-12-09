@@ -144,11 +144,21 @@ test('every value compiled into a RegExp is escaped, or the site is reviewed', (
   for (const file of sourceFiles()) {
     const full = path.join(ROOT, file);
     if (!fs.existsSync(full)) continue;
-    const sites = unescapedSites(fs.readFileSync(full, 'utf8'));
+    const source = fs.readFileSync(full, 'utf8');
+    const sites = unescapedSites(source);
     if (sites === null) continue; // not plain JavaScript (JSX, Flow, a fragment)
     parsed += 1;
     if (REVIEWED[file]) continue;
-    for (const line of sites) offenders.push(`${file}:${line}`);
+    for (const line of sites) {
+      // Markdown-it reuses the fixed Jira attachment pattern with a sticky flag.
+      if (file === 'models/lib/jiraDescriptionWriteBack.js' &&
+          source.split('\n')[line - 1] === "const wikiAttachmentAt = new RegExp(JIRA_WIKI_ATTACHMENT.source, 'uy');") {
+        const markup = fs.readFileSync(path.join(ROOT, 'models/lib/jiraWikiMarkup.js'), 'utf8');
+        assert.match(markup, /^export const JIRA_WIKI_ATTACHMENT = \/[^\n]+\/gu;$/m);
+        continue;
+      }
+      offenders.push(`${file}:${line}`);
+    }
   }
   assert.ok(parsed > 500, `only ${parsed} files parsed - wrong root?`);
   assert.deepStrictEqual(offenders, [],

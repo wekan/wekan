@@ -12,19 +12,27 @@ test('daily Scrum observations survive retries without inventing missing days', 
   const db = client.db(`scrum_daily_${new ObjectId().toHexString()}`);
   t.after(async () => { await db.dropDatabase(); await client.close(); });
   const collection = db.collection('samples');
-  const snapshots = { insertAsync: document => collection.insertOne(document) };
+  const snapshots = {
+    insertAsync: document => collection.insertOne(document),
+    findOneAsync: (_id, { fields }) => collection.findOne({ _id }, { projection: fields }),
+  };
   const start = new Date('2026-09-01T10:00:00Z');
   const cards = [{ _id: 'known', listId: 'todo', poker: { estimation: 3 } },
     { _id: 'unknown', listId: 'todo' }, { _id: 'zero', listId: 'done', poker: { estimation: 0 }, dueComplete: true }];
   const sprint = { _id: 'sprint', boardId: 'board', state: 'active',
     startSnapshot: sprintSnapshot(cards, DEFAULT_SCRUM_SETTINGS, [], start) };
-  const input = { sprint, cards, lists: [], snapshots, at: start };
+  const discarded = [];
+  const input = { sprint, cards, lists: [], snapshots, at: start,
+    rows: ({ snapshot }) => snapshot, discard: request => discarded.push(request) };
   assert.equal((await captureDailySprint({ ...input, sprint: { ...sprint, scrumImportPending: true } })).skipped, true);
   assert.equal(await collection.countDocuments({}), 0);
   const results = await Promise.all([captureDailySprint(input), captureDailySprint(input)]);
   assert.equal(results.filter(result => result.captured).length, 1);
   const changed = structuredClone(cards); changed[0].poker.estimation = 8; changed[0].dueComplete = true;
-  await captureDailySprint({ ...input, cards: changed, at: new Date('2026-09-01T23:00:00Z') });
+  assert.deepEqual(discarded, []);
+  const lateRetry = new Date('2026-09-01T23:00:00Z');
+  await captureDailySprint({ ...input, cards: changed, at: lateRetry });
+  assert.deepEqual(discarded, [{ sprintId: sprint._id, kind: 'daily', at: lateRetry }]);
   await captureDailySprint({ ...input, cards: changed, at: new Date('2026-09-03T00:15:00Z') });
   const samples = await collection.find({}).sort({ capturedAt: 1 }).toArray();
   assert.equal(samples.length, 2);
@@ -45,7 +53,8 @@ test('daily Scrum observations survive retries without inventing missing days', 
   assert.equal(dailyHistoryRows(await collection.find({ startedAt: restarted.startSnapshot.at }).toArray())[0].partial, true);
   for (const state of ['planned', 'closed', 'cancelled']) assert.equal(
     (await captureDailySprint({ ...input, sprint: { ...sprint, state } })).skipped, true);
-  await assert.rejects(captureDailySprint({ ...input, at: new Date('2026-08-31') }), /timestamp/);
+  assert.deepEqual(await captureDailySprint({ ...input, at: new Date('2026-08-31') }), { skipped: true });
+  await assert.rejects(captureDailySprint({ ...input, at: new Date('invalid') }), /timestamp/);
   await assert.rejects(captureDailySprint({ ...input, sprint: { ...sprint, startSnapshot: { at: start } } }), /policy/);
   assert.equal(await collection.countDocuments({}), 3);
 });

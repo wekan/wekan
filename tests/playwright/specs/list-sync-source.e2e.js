@@ -729,6 +729,9 @@ test.beforeAll(async () => {
           },
           customField9: { name: 'External count', type: 'Integer' },
           customField10: { name: 'Externally approved', type: 'Boolean' },
+          customField15: { name: 'External summary', type: 'String' },
+          customField16: { name: 'Review timestamp', type: 'DateTime' },
+          customField17: { name: 'Review notes', type: 'Formattable' },
           customField11: { name: 'Review day', type: 'Date' },
           customField12: { name: 'Review URL', type: 'Link' },
           customField14: { name: 'Reviewers', type: '[]User' },
@@ -2792,6 +2795,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{quote}\nBefore literal\n{noformat}Original literal text{noformat}\nAfter literal\n{quote}\n\n' +
       '{quote}\n{panel:title=Paired}\nOriginal panel\n{panel}\n{noformat}Original adjacent literal{noformat}\n{quote}\n\n' +
       'Original *evidence [^results.pdf] for review* with !diagram.png|thumbnail, width=320, alt=Build diagram!.\n\n' +
+      '||Diagram||Notes||\n|!table-diagram.png|thumbnail, alt=Table diagram!|Original table note|\n\n' +
       '* Standard item\n- Original dash item\n# Numbered item\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
@@ -2809,6 +2813,9 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toContain('<span style="color:teal">Original outer <span style="color:#b0d">**inner**</span> and outer</span>');
     expect(compactCard.description).toContain('**evidence [^results.pdf] for review**');
     expect(compactCard.description).toContain('![Build diagram](diagram.png "jira-image-options:');
+    expect(compactCard.description).toMatch(
+      /\| !\[Table diagram\]\(table-diagram\.png "jira-image-options:[^"]+"\) \| Original table note \|/,
+    );
     expect(compactCard.description).toContain('+ Original dash item');
     expect(compactCard.description).toContain('[#build](#jira-anchor-build)');
     expect(compactCard.description).toContain('[Open the **Guide** for _details_](<' + base +
@@ -3721,17 +3728,26 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     settings: { dropdownItems: [{ _id: 'steel', name: 'Local steel', openProjectHref: '/api/v3/custom_options/30' }] } });
   const countId = db.uid('op-custom-count');
   const approvalId = db.uid('op-custom-approved');
+  const summaryId = db.uid('op-custom-summary');
   const linkId = db.uid('op-custom-link');
   const reviewUrl = 'https://example.test/review?a=1&b=2#notes';
   const dateId = db.uid('op-custom-date');
+  const timestampId = db.uid('op-custom-timestamp');
+  const notesId = db.uid('op-custom-notes');
+  const timestamp = '2028-02-29T11:24:00.000Z';
   db.insertOne('customFields', { _id: countId, boardIds: [board.boardId], type: 'number', name: 'External count' });
   db.insertOne('customFields', { _id: approvalId, boardIds: [board.boardId], type: 'checkbox', name: 'Externally approved' });
+  db.insertOne('customFields', { _id: summaryId, boardIds: [board.boardId], type: 'text', name: 'External summary' });
   db.insertOne('customFields', { _id: dateId, boardIds: [board.boardId], type: 'date', name: 'Review day',
     settings: { openProjectDateOnly: true } });
   db.insertOne('customFields', { _id: linkId, boardIds: [board.boardId], type: 'text', name: 'Review URL',
     settings: { openProjectLink: true } });
+  db.insertOne('customFields', { _id: timestampId, boardIds: [board.boardId], type: 'date', name: 'Review timestamp' });
+  db.insertOne('customFields', { _id: notesId, boardIds: [board.boardId], type: 'text', name: 'Review notes',
+    settings: { openProjectFormattable: true } });
   try {
-    openProjectScalarValues = { customField9: 0, customField10: false, customField11: '2028-02-29', customField12: reviewUrl };
+    openProjectScalarValues = { customField9: 0, customField10: false, customField11: '2028-02-29', customField12: reviewUrl,
+      customField15: '', customField16: timestamp, customField17: { raw: '**Reviewed**' } };
     openProjectListChoice = '/api/v3/custom_options/31';
     openProjectVersionChoices = [{ href: '/api/v3/versions/72' }];
     openProjectPrincipalChoices = [{ href: '/api/v3/groups/23', title: 'Review team' }];
@@ -3755,6 +3771,12 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
       { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
       { _id: linkId, value: reviewUrl },
     ]));
+    db.updateOne('customFields', { _id: countId }, { $set: { 'settings.openProjectScalarType': 'Float' } });
+    openProjectScalarValues = { customField9: null };
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(card().customFields).toContainEqual({ _id: countId, value: 0 });
+    db.updateOne('customFields', { _id: countId }, { $set: { 'settings.openProjectScalarType': 'Integer' } });
+
     openProjectScalarValues = { customField9: 1.5, customField11: '2028-02-30', customField12: 'file:///local/review' };
     openProjectPrincipalChoices = undefined;
     for (const value of [undefined, '/api/v3/custom_options/999']) {
@@ -3771,18 +3793,29 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     openProjectListChoice = null;
     openProjectVersionChoices = [];
     openProjectPrincipalChoices = [];
-    openProjectScalarValues = { customField9: null, customField10: true, customField11: null, customField12: null };
+    expect(card().customFields).toEqual(expect.arrayContaining([
+      { _id: summaryId, value: '' }, { _id: timestampId, value: timestamp }, { _id: notesId, value: '**Reviewed**' },
+    ]));
+    openProjectScalarValues = { customField9: null, customField10: null, customField11: null, customField12: null,
+      customField15: null, customField16: null, customField17: null };
+    const clearedFields = [countId, approvalId, dateId, linkId, summaryId, timestampId, notesId]
+      .map(_id => ({ _id, value: null }));
     expect((await call(page, 'previewCardListSync', card()._id)).preview.items).toContainEqual(expect.objectContaining({
       fields: expect.arrayContaining(['openProjectHierarchy']),
     }));
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 1 });
-    expect(card().customFields).toHaveLength(4);
+    expect(card().customFields).toHaveLength(3 + clearedFields.length);
     expect(card().customFields).toEqual(expect.arrayContaining([
-      { _id: fieldId, value: '' }, { _id: versionsId, value: [] }, { _id: principalsId, value: [] }, { _id: approvalId, value: true },
+      { _id: fieldId, value: '' }, { _id: versionsId, value: [] }, { _id: principalsId, value: [] },
+      ...clearedFields,
     ]));
     expect(db.findOne('customFields', { _id: fieldId }).settings.dropdownItems).toEqual(options);
     expect(db.findOne('customFields', { _id: versionsId }).settings.dropdownItems).toEqual(versionOptions);
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+
+    openProjectScalarValues = {};
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(card().customFields).toEqual(expect.arrayContaining(clearedFields));
 
     db.updateOne('customFields', { _id: versionsId }, { $set: {
       'settings.dropdownItems': [], 'settings.openProjectEmptyChoiceResource': 'versions',
@@ -3809,7 +3842,7 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     openProjectVersionChoices = undefined;
     openProjectPrincipalChoices = undefined;
     openProjectScalarValues = undefined;
-    db.deleteMany('customFields', { _id: { $in: [fieldId, countId, approvalId, dateId, linkId, versionsId, principalsId] } });
+    db.deleteMany('customFields', { _id: { $in: [fieldId, countId, approvalId, summaryId, dateId, linkId, timestampId, notesId, versionsId, principalsId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
@@ -3865,6 +3898,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
   const allocationField = db.uid('op-allocation');
   const schemaField = db.uid('op-schema');
   const selfField = db.uid('op-self');
+  const revisionsField = db.uid('op-revisions');
   const markdownField = db.uid('op-markdown');
   const actionsField = db.uid('op-actions');
   const parentDisplayField = db.uid('op-parent-display');
@@ -3874,6 +3908,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     { _id: allocationField, boardIds: [board.boardId], type: 'text', name: 'OpenProject allocated people' },
     { _id: schemaField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source schema' },
     { _id: selfField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source work package' },
+    { _id: revisionsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source revisions path' },
     { _id: markdownField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source Markdown path' },
     { _id: actionsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject custom action references' },
     { _id: parentDisplayField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source parent identifier' },
@@ -3885,13 +3920,15 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
   try {
     const self = { href: '/api/v3/work_packages/1' };
     const schema = { href: '/api/v3/work_packages/schemas/11-2' };
+    const revisions = { href: '/api/v3/work_packages/1/revisions' };
     const markdown = { href: '/work_packages/1.md' };
     const customActions = [{ href: '/api/v3/custom_actions/4', title: 'Send for review' }];
     const parent = { href: '/api/v3/work_packages/9', displayId: 'SOURCE-9' };
-    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, markdown, customActions, parent };
+    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, revisions, markdown, customActions, parent };
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'markdown', 'customActions', 'parentDisplayId'] });
+      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'markdown', 'customActions', 'parentDisplayId'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().syncLastSource.revisions).toBe(revisions.href);
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children),
       allocatedPrincipals: JSON.stringify(allocatedPrincipals), self: self.href, schema: schema.href, markdown: markdown.href, customActions: JSON.stringify(customActions), parentDisplayId: parent.displayId });
 
@@ -3903,6 +3940,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       { _id: allocationField, value: '[]' },
       { _id: schemaField, value: schema.href },
       { _id: selfField, value: self.href },
+      { _id: revisionsField, value: revisions.href },
       { _id: markdownField, value: markdown.href },
       { _id: actionsField, value: '[]' },
       { _id: parentDisplayField, value: parent.displayId },
@@ -3918,11 +3956,12 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const exported = await request.get(exportUrl);
     expect(exported.ok()).toBe(true);
     const item = (await exported.json())._embedded.elements.find(row => row.subject === 'Dates');
+    expect(item.wekanSourceRevisions).toBe(revisions.href);
     expect(item.parentDisplayId).toBeNull();
     expect(item._links.parent).toBeUndefined();
   } finally {
     openProjectHierarchyLinks = undefined;
-    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, selfField, schemaField, markdownField, actionsField, parentDisplayField] } });
+    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, selfField, schemaField, revisionsField, markdownField, actionsField, parentDisplayField] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

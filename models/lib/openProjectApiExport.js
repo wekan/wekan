@@ -21,6 +21,9 @@ const linkedFields = {
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
 const sourceTimestamps = ['createdAt', 'updatedAt'];
+const nullableEffortFields = new Set([
+  ...openProjectDurations.OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(({ remote }) => remote),
+]);
 const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
@@ -73,12 +76,16 @@ export function openProjectExportScalarFields(card, definitions) {
     if (type === 'text' && field.settings?.openProjectLink) type = 'link';
     else if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';
     if (type === 'date') {
-      if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return [];
       type = field.settings?.openProjectDateOnly ? 'dateOnly' : 'date';
-      value = type === 'dateOnly' ? exportDay(value) : value.toISOString();
+      if (value !== null) {
+        if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return [];
+        value = type === 'dateOnly' ? exportDay(value) : value.toISOString();
+      }
     }
     if (!['text', 'formattable', 'link', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
-    return [{ name: field.name, type, value }];
+    const sourceType = field.settings?.openProjectScalarType;
+    const numericType = type === 'number' && ['Integer', 'Float'].includes(sourceType) ? sourceType : undefined;
+    return [{ name: field.name, type, value, ...(numericType ? { numericType } : {}) }];
   });
 }
 
@@ -94,18 +101,25 @@ function scalarWorkValue(type, value, targetType) {
   return undefined;
 }
 
+const scalarTargetTypes = new Map([
+  ['number', ['Integer', 'Float']], ['checkbox', ['Boolean']], ['text', ['String']],
+  ['formattable', ['Formattable']], ['link', ['Link']], ['dateOnly', ['Date']], ['date', ['DateTime']],
+]);
+
 function applyScalarFields(body, fields, schema) {
   const applied = [];
   const counts = new Map();
   for (const { name } of fields) counts.set(name, (counts.get(name) || 0) + 1);
-  for (const { name, type, value } of fields) {
+  for (const { name, type, value, numericType } of fields) {
     if (counts.get(name) !== 1) continue;
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
-      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
+      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name && (!numericType || field.type === numericType));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
-    const converted = scalarWorkValue(type, value, property.type);
+    const clearsOptionalField = value === null && property.required === false &&
+      scalarTargetTypes.get(type)?.includes(property.type);
+    const converted = clearsOptionalField ? null : scalarWorkValue(type, value, property.type);
     if (converted === undefined) continue;
     body[key] = converted;
     applied.push([key, property.type]);
@@ -114,6 +128,7 @@ function applyScalarFields(body, fields, schema) {
 }
 
 function sameScalarWorkValue(actual, expected, type) {
+  if (expected === null) return actual === null;
   if (type === 'Link') return validOpenProjectCustomLink(actual) && new URL(actual).href === new URL(expected).href;
   if (type === 'Formattable') return actual?.raw === expected.raw;
   if (type === 'DateTime') return typeof actual === 'string' && Date.parse(actual) === Date.parse(expected);
@@ -250,7 +265,9 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
     const value = values[remote];
-    if (remote === 'projectPhase') {
+    if (value === null && nullableEffortFields.has(remote)) {
+      payload[remote] = null;
+    } else if (remote === 'projectPhase') {
       // Older boards supply the phase as a label. A mapped text value wins.
       if (Array.isArray(value)) continue;
       delete payload.projectPhase;
@@ -338,6 +355,7 @@ function applyWorkField(body, field, value, schema) {
     return true;
   }
   if (schema?.[field]?.writable !== true) return false;
+  if (value === null && nullableEffortFields.has(field) && schema[field].required !== false) return false;
   if (field === 'budget' && value === null) {
     if (schema.budget.required === true) return false;
     (body._links ||= {}).budget = { href: null };

@@ -185,6 +185,73 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
 });
 
+test('OpenProject cleared scalar fields survive board JSON round trip', async ({ request, user }) => {
+  const title = 'Cleared effort';
+  const effort = { estimatedTime: null, remainingTime: null, percentageDone: null };
+  const scalarSchema = {
+    customField1: { name: 'Count', type: 'Integer' },
+    customField2: { name: 'Rate', type: 'Float' },
+    customField3: { name: 'Approved', type: 'Boolean' },
+    customField4: { name: 'Summary', type: 'String' },
+    customField5: { name: 'Review day', type: 'Date' },
+    customField6: { name: 'Timestamp', type: 'DateTime' },
+    customField7: { name: 'Link', type: 'Link' },
+    customField8: { name: 'Notes', type: 'Formattable' },
+  };
+  const boardIds = [];
+  const importBoard = async board => {
+    const response = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id } = await response.json();
+    boardIds.push(_id);
+    return _id;
+  };
+  const checkCard = boardId => {
+    const card = db.findOne('cards', { boardId, title });
+    const definitions = [
+      { name: 'Estimated time (hours)' }, { name: 'Remaining time (hours)' },
+      { name: 'Progress (%)' }, ...Object.values(scalarSchema),
+    ];
+    for (const { name, type } of definitions) {
+      const field = db.findOne('customFields', { boardIds: boardId, name });
+      const localTypes = { Boolean: 'checkbox', String: 'text', Date: 'date', DateTime: 'date',
+        Link: 'text', Formattable: 'text' };
+      const settings = { Date: { openProjectDateOnly: true }, Link: { openProjectLink: true },
+        Formattable: { openProjectFormattable: true } };
+      expect(field).toMatchObject({ type: localTypes[type] || 'number' });
+      if (settings[type]) expect(field.settings).toMatchObject(settings[type]);
+      else if (['Integer', 'Float', 'Boolean', 'String'].includes(type)) {
+        expect(field.settings.openProjectScalarType).toBe(type);
+      }
+      expect(card.customFields).toContainEqual({ _id: field._id, value: null });
+    }
+  };
+
+  try {
+    const boardId = await importBoard({ _embedded: {
+      schemas: [scalarSchema],
+      elements: [{ id: 1, subject: title, ...effort,
+        ...Object.fromEntries(Object.keys(scalarSchema).map(key => [key, null])) }],
+    } });
+    checkCard(boardId);
+    const response = await request.get(`/api/boards/${boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported._embedded.elements).toMatchObject([effort]);
+    const [schema] = exported._embedded.schemas;
+    for (const definition of Object.values(scalarSchema)) {
+      const field = Object.keys(schema).find(key => schema[key].name === definition.name);
+      expect(schema[field]).toMatchObject(definition);
+      expect(exported._embedded.elements[0][field]).toBeNull();
+    }
+    checkCard(await importBoard(exported));
+  } finally {
+    db.cleanup({ boardIds });
+  }
+});
+
 test('OpenProject work package values survive import and export', async ({ request, user }) => {
   const overview = '**Workspace notes**\n\nKeep the rollout schedule current.';
   const source = {

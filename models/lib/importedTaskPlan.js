@@ -294,6 +294,16 @@ const openProjectScalarTypes = new Map([
   ['String', { fieldType: 'text', valueType: 'string' }],
 ]);
 
+function explicitOpenProjectScalarType(hint, value) {
+  if (value === null) {
+    if (['date', 'openProjectDate'].includes(hint)) return 'date';
+    if (['openProjectLink', 'openProjectFormattable'].includes(hint)) return 'text';
+    return openProjectScalarTypes.get(hint)?.fieldType || (hint === 'number' ? 'number' : undefined);
+  }
+  if (value === '' && hint === 'String') return 'text';
+  return undefined;
+}
+
 function customFieldValue(value) {
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
@@ -333,7 +343,7 @@ export function planImportedCustomFields(tasks) {
       const value = customFieldValue(rawValue);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       const emptyChoice = isEmptyDropdownValue(hint, rawValue);
-      if (!name || (value === undefined && !hasCatalog && !emptyChoice)) continue;
+      if (!name || (value === undefined && !hasCatalog && !emptyChoice && !explicitOpenProjectScalarType(hint, rawValue))) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
           if (!unsupported.some(u => u.path === '/custom_fields')) {
@@ -351,22 +361,22 @@ export function planImportedCustomFields(tasks) {
   });
   const fields = [...values.entries()].map(([name, list]) => {
     const hints = fieldHints.get(name);
-    if (hints.every(({ hint, rawValue }) => hint === 'openProjectDate' && importedDate(rawValue))) {
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectDate' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date', settings: { openProjectDateOnly: true } };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'date' && importedDate(rawValue))) {
+    if (hints.every(({ hint, rawValue }) => hint === 'date' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date' };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'openProjectFormattable' && typeof rawValue === 'string')) {
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectFormattable' && (rawValue === null || typeof rawValue === 'string'))) {
       return { name, type: 'text', settings: { openProjectFormattable: true } };
     }
-    if (hints.every(({ hint, rawValue }) => hint === 'openProjectLink' && typeof rawValue === 'string')) {
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectLink' && (rawValue === null || typeof rawValue === 'string'))) {
       return { name, type: 'text', settings: { openProjectLink: true } };
     }
     const type = hints[0].hint;
     const scalar = openProjectScalarTypes.get(type);
     if (scalar && hints.every(({ hint, rawValue }) =>
-      hint === type && typeof rawValue === scalar.valueType)) {
+      hint === type && (typeof rawValue === scalar.valueType || rawValue === null))) {
       return { name, type: scalar.fieldType, settings: { openProjectScalarType: type } };
     }
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
@@ -441,7 +451,8 @@ export function importedCustomFieldValues(task, fields) {
     const field = byName.get(String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME));
     let value = customFieldValue(rawValue);
     if (!field) continue;
-    if (task.custom_field_types?.[rawName] === field.type && isEmptyDropdownValue(field.type, rawValue)) {
+    const hint = task.custom_field_types?.[rawName];
+    if (explicitOpenProjectScalarType(hint, rawValue) === field.type || (hint === field.type && isEmptyDropdownValue(field.type, rawValue))) {
       out.push({ name: field.name, value: rawValue });
       continue;
     }

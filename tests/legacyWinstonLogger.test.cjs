@@ -36,7 +36,7 @@ test('Winston and its Zulip transport are not application dependencies', () => {
 
 test('Docker keeps its database URL and no longer advertises the removed logger', () => {
   const compose = read('docker-compose.yml');
-  assert.match(compose, /MONGO_URL=mongodb:\/\/ferretdb:27017\/wekan/);
+  assert.match(compose, /MONGO_URL=\$\{WEKAN_MONGO_URL:-mongodb:\/\/ferretdb:27017\/wekan\?directConnection=true\}/);
   assert.doesNotMatch(compose, /Console, file, and zulip logger on database changes/);
   assert.match(compose, /legacy Winston\/Zulip database-change logger was removed/);
 });

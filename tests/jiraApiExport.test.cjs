@@ -398,6 +398,45 @@ test('paginates Cloud create metadata and excludes types that require a parent',
   assert.deepEqual(types, [{ id: '2', name: 'Task' }]);
 });
 
+test('Jira export rejects changing create metadata totals and premature final pages', async () => {
+  const { listCreateIssueTypes } = await import('../models/lib/apiImport/jira.js');
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  for (const cloud of [true, false]) {
+    const credentials = { url: cloud ? 'https://example.atlassian.net' : 'https://jira.example.test',
+      username: 'name@example.com', token: 'test-token' };
+    for (const finalPage of [{ total: 3 }, { last: true }]) {
+      const request = rows => async (url, { method }) => {
+        assert.equal(method, 'GET', 'incomplete metadata must prevent issue creation');
+        const offset = Number(new URL(url).searchParams.get('startAt'));
+        return { startAt: offset, total: 4, [rows]: [rows === 'fields' || url.includes('/issuetypes/12?')
+          ? { fieldId: offset ? 'description' : 'summary' } : { id: String(offset + 1), name: 'Task', subtask: false }],
+        ...(offset ? finalPage : {}) };
+      };
+      await assert.rejects(listCreateIssueTypes(credentials, 'PROJ', request(cloud ? 'issueTypes' : 'values')),
+        /Invalid Jira issue type metadata/);
+      await assert.rejects(createJiraIssues(credentials, 'PROJ', '12',
+        [{ cardId: 'one', title: 'First', dueAt: new Date('2026-12-09') }], request(cloud ? 'fields' : 'values')),
+      /Invalid Jira create field metadata/);
+    }
+  }
+});
+
+test('Jira export rejects duplicate create fields even if it already found the requested field', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const cards = [{ cardId: 'one', title: 'First', dueAt: new Date('2026-12-09') }];
+  for (const [url, rows] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test', 'values']]) {
+    const offsets = [];
+    await assert.rejects(createJiraIssues({ url, username: 'test', token: 'test-token' }, 'PROJ', '12',
+      cards, async (url, { method }) => {
+        assert.equal(method, 'GET');
+        const offset = Number(new URL(url).searchParams.get('startAt'));
+        offsets.push(offset);
+        return { startAt: offset, total: 2, [rows]: [{ fieldId: 'duedate', operations: offset ? [] : ['set'] }] };
+      }), /Invalid or repeated Jira create field metadata/);
+    assert.deepEqual(offsets, [0, 1]);
+  }
+});
+
 test('uses project-scoped legacy metadata when the Data Center endpoint is unavailable', async () => {
   const { listCreateIssueTypes } = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://jira.example.test/jira', token: 'test-token' };

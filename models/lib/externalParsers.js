@@ -738,7 +738,8 @@ export function parseOpenProject(data, importFields) {
     const resolvedFieldName = key => resolvedOpenProjectFieldName(schema, key);
     const catalogChoices = catalogChoicesFor(schema);
     const addField = (key, value, type = fieldType(key), references) => {
-      if (value === undefined || value === null || (value === '' && type !== 'dropdown')) return;
+      if (value === undefined || (value === null && !['Integer', 'Float', 'Boolean', 'String', 'openProjectDate', 'date', 'openProjectLink', 'openProjectFormattable'].includes(type)) ||
+          (value === '' && type !== 'dropdown' && type !== 'String')) return;
       const name = resolvedFieldName(key);
       custom[name] = value;
       if (type) customTypes[name] = type;
@@ -804,7 +805,12 @@ export function parseOpenProject(data, importFields) {
         else addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
       }
     });
-    for (const { remote, name, duration, unit } of OPENPROJECT_WORK_FIELDS) {
+    for (const { remote, name, duration, unit, nullable } of OPENPROJECT_WORK_FIELDS) {
+      if (nullable && wp[remote] === null) {
+        custom[name] = null;
+        customTypes[name] = 'number';
+        continue;
+      }
       const value = duration ? isoDurationHours(wp[remote], 3600) : wp[remote];
       if (validOpenProjectWorkValue(value, duration, unit)) {
         custom[name] = value;

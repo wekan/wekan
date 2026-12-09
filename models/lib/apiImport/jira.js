@@ -55,6 +55,19 @@ export async function list(credentials, request) {
   throw new Error('Jira project pagination did not finish');
 }
 
+export function jiraCreateMetadataTotal(result, rows, cloud, offset, previousTotal, kind) {
+  const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
+  const reportedTotal = result?.total;
+  const total = reportedTotal ?? previousTotal;
+  if (!Array.isArray(rows) || start !== offset ||
+      (reportedTotal == null ? cloud || typeof result.last !== 'boolean'
+        : !Number.isSafeInteger(reportedTotal) || (previousTotal !== undefined && reportedTotal !== previousTotal)) ||
+      (total !== undefined && (total < offset + rows.length || (result.last === true && total !== offset + rows.length)))) {
+    throw new Error(`Invalid Jira ${kind} metadata`);
+  }
+  return total;
+}
+
 export async function listCreateIssueTypes(credentials, projectKey, request, includeSubtasks = false) {
   if (!/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Invalid Jira project key');
   const { cloud, get } = jiraApiClient(credentials, request);
@@ -65,6 +78,7 @@ export async function listCreateIssueTypes(credentials, projectKey, request, inc
     .map(({ id, name, subtask }) => ({ id, name, ...(subtask ? { subtask } : {}) }));
   const types = [];
   const seen = new Set();
+  let total;
   for (let page = 0; page < MAX_PAGES; page += 1) {
     let result;
     try {
@@ -77,11 +91,8 @@ export async function listCreateIssueTypes(credentials, projectKey, request, inc
       return choices(project.issuetypes);
     }
     const rows = cloud ? result?.issueTypes : result?.values;
-    const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
-    if (!Array.isArray(rows) || start !== types.length ||
-        (!Number.isSafeInteger(result.total) && (cloud || typeof result.last !== 'boolean')) ||
-        (Number.isSafeInteger(result.total) && result.total < types.length + rows.length) ||
-        rows.some(row => typeof row?.id !== 'string')) {
+    total = jiraCreateMetadataTotal(result, rows, cloud, types.length, total, 'issue type');
+    if (rows.some(row => typeof row?.id !== 'string')) {
       throw new Error('Invalid Jira issue type metadata');
     }
     for (const row of rows) {
@@ -89,7 +100,7 @@ export async function listCreateIssueTypes(credentials, projectKey, request, inc
       seen.add(row.id);
       types.push(row);
     }
-    if (result.last === true || types.length === result.total) return choices(types);
+    if (result.last === true || types.length === total) return choices(types);
     if (!rows.length) throw new Error('Incomplete Jira issue type metadata');
   }
   throw new Error('Jira issue type pagination did not finish');
@@ -453,16 +464,24 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       project.key.toUpperCase() === projectKey.toUpperCase();
     const embeddedProjects = issues.map(issue => issue.fields?.project).filter(matchesProject);
     const embeddedProject = embeddedProjects.find(project => typeof project.description === 'string') || embeddedProjects[0];
-    const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory')
+    const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory') &&
+      Array.isArray(embeddedProject.issueTypes)
       ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
     const project = matchesProject(projectDetails) ? projectDetails : embeddedProject;
-    if (matchesProject(project)) {
-      const projectCategory = jiraProjectCategory(project.projectCategory);
+    const identity = jiraProjectIdentity(project);
+    if (identity) {
+      const embeddedIdentity = jiraProjectIdentity(embeddedProject);
+      const sameProject = !identity.id || !embeddedIdentity?.id || identity.id === embeddedIdentity.id;
+      const fallback = sameProject ? embeddedProject : undefined;
+      const projectIdentity = { ...(sameProject ? embeddedIdentity : undefined), ...identity };
+      const projectCategory = jiraProjectCategory(
+        Object.hasOwn(project, 'projectCategory') ? project.projectCategory : fallback?.projectCategory);
+      const description = typeof project.description === 'string' ? project.description : fallback?.description;
       projectBoard = {
         ...(projectCategory ? { projectCategory } : {}),
-        projectIdentity: jiraProjectIdentity(project),
-        ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
-        ...(typeof project.description === 'string' ? { description: project.description } : {}),
+        projectIdentity,
+        ...(projectIdentity.name ? { name: projectIdentity.name } : {}),
+        ...(typeof description === 'string' ? { description } : {}),
       };
     }
   }
@@ -484,6 +503,7 @@ export async function fetch(credentials, id, request, fields) {
   const { cloud, get } = jiraApiClient(credentials, request);
   const issues = [];
   const tokens = new Set();
+  const keys = new Set();
   const ids = new Set();
   const query = new URLSearchParams({ jql: `project = "${id}" ORDER BY key ASC`, maxResults: '100',
     fields: '*all', expand: !cloud && (includeScrumHistory(fields) || fields.includes('comments')) ? 'names,schema,changelog' : 'names,schema' });
@@ -503,8 +523,13 @@ export async function fetch(credentials, id, request, fields) {
     names ??= response.names;
     schema ??= response.schema;
     for (const issue of response.issues) {
-      if (typeof issue?.key !== 'string' || !issue.key || ids.has(issue.key)) throw new Error('Invalid or repeated Jira issue');
-      ids.add(issue.key);
+      if (typeof issue?.key !== 'string' || !issue.key.trim() || keys.has(issue.key)) throw new Error('Invalid or repeated Jira issue');
+      if (issue.id != null) {
+        const id = String(issue.id);
+        if (ids.has(id)) throw new Error('Repeated Jira issue ID during pagination');
+        ids.add(id);
+      }
+      keys.add(issue.key);
       issues.push(issue);
       if (issues.length > MAX_ISSUES) throw new Error('Jira issue limit exceeded');
     }

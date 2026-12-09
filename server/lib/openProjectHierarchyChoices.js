@@ -186,6 +186,8 @@ async function matchingScalarFields(boardId, tasks) {
 function scalarFieldValue(field, selection) {
   const { type, localType, value } = selection;
   if (field.type !== localType) return undefined;
+  const sourceType = field.settings?.openProjectScalarType;
+  if (localType === 'number' && sourceType && sourceType !== type) return undefined;
   if (localType === 'text' && ((type === 'Link') !== Boolean(field.settings?.openProjectLink) ||
       (type === 'Formattable') !== Boolean(field.settings?.openProjectFormattable))) return undefined;
   if (localType === 'date' && (type === 'Date') !== Boolean(field.settings?.openProjectDateOnly)) return undefined;
@@ -214,8 +216,7 @@ function customCardFields(current, task, definitions, scalarDefinitions) {
     const field = scalarDefinitions.get(name);
     if (!field) continue;
     const value = scalarFieldValue(field, selection);
-    if (value === null) next.delete(field._id);
-    else if (value !== undefined && JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) {
+    if (value !== undefined && JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) {
       next.set(field._id, { _id: field._id, value });
     }
   }

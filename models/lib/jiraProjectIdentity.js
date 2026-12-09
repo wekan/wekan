@@ -1,5 +1,26 @@
 'use strict';
 
+const MAX_JIRA_PROJECT_ISSUE_TYPES = 1000;
+
+function jiraProjectIssueTypes(value) {
+  if (!Array.isArray(value) || value.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
+  const types = new Map();
+  for (const row of value) {
+    const id = typeof row?.id === 'number' && Number.isSafeInteger(row.id) ? String(row.id) : row?.id;
+    const name = typeof row?.name === 'string' ? row.name.trim() : '';
+    if (typeof id !== 'string' || !/^[1-9]\d{0,15}$/.test(id) || types.has(id) ||
+        !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) continue;
+    const { description, subtask, hierarchyLevel } = row;
+    types.set(id, { id, name,
+      ...(typeof description === 'string' && description.length <= 4000 &&
+        !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
+      ...(typeof subtask === 'boolean' ? { subtask } : {}),
+      ...(Number.isSafeInteger(hierarchyLevel) && hierarchyLevel >= -1 ? { hierarchyLevel } : {}),
+    });
+  }
+  return [...types.values()];
+}
+
 function jiraProjectIdentity(project) {
   const key = project?.key;
   if (typeof key !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(key)) return undefined;
@@ -23,6 +44,8 @@ function jiraProjectIdentity(project) {
       // Ignore malformed homepages from source files.
     }
   }
+  const issueTypes = jiraProjectIssueTypes(project.issueTypes);
+  if (issueTypes) identity.issueTypes = issueTypes;
   return identity;
 }
 

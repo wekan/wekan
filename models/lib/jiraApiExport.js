@@ -1,6 +1,6 @@
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
-import { jiraApiClient, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectVersions } from './apiImport/jira.js';
+import { jiraApiClient, jiraCreateMetadataTotal, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectVersions } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescriptionWriteBack.js';
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
@@ -52,7 +52,8 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
     return available;
   }
   const base = `/rest/api/${cloud ? '3' : '2'}/issue/createmeta`;
-  let offset = 0;
+  let offset = 0, total;
+  const seenFields = new Set();
   for (let page = 0; page < 200; page += 1) {
     let result;
     try {
@@ -67,18 +68,17 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       return finish();
     }
     const rows = cloud ? result?.fields : result?.values;
-    const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
-    if (!Array.isArray(rows) || start !== offset ||
-        (!Number.isSafeInteger(result.total) && (cloud || typeof result.last !== 'boolean')) ||
-        (Number.isSafeInteger(result.total) && result.total < offset + rows.length)) {
-      throw new Error('Invalid Jira create field metadata');
-    }
+    total = jiraCreateMetadataTotal(result, rows, cloud, offset, total, 'create field');
     for (const row of rows) {
       const field = row?.fieldId ?? row?.key ?? row?.schema?.system;
+      if (typeof field !== 'string' || !field.trim() || seenFields.has(field)) {
+        throw new Error('Invalid or repeated Jira create field metadata');
+      }
+      seenFields.add(field);
       registerField(field, row);
     }
     offset += rows.length;
-    if ((!wantsStart && !wantsPoints && available.size === requested.size) || result.last === true || offset === result.total) return finish();
+    if (result.last === true || offset === total) return finish();
     if (!rows.length) throw new Error('Incomplete Jira create field metadata');
   }
   throw new Error('Jira create field pagination did not finish');

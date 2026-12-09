@@ -9,8 +9,9 @@ function isoDurationHours(value, precision = 100) {
   const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(value);
   if (!m || value === 'P' || value.endsWith('T')) return undefined;
   const [, d = 0, h = 0, min = 0, sec = 0] = m;
-  const hours = Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
-  return Number.isFinite(hours) ? hours : undefined;
+  const hours = Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600;
+  const result = precision === null ? hours : Math.round(hours * precision) / precision;
+  return Number.isFinite(result) ? result : undefined;
 }
 
 function sameOpenProjectDuration(left, right) {
@@ -150,6 +151,9 @@ const OPENPROJECT_TEXT_FIELDS = {
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
+  revisions: { name: 'OpenProject source revisions path', linked: true, sourceHrefProperty: 'wekanSourceRevisions',
+    valid: value => typeof value === 'string' && value === value.trim() &&
+      /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/revisions$/.test(value) },
   markdown: { name: 'OpenProject source Markdown path', linked: true, sourceHrefProperty: 'wekanSourceMarkdown',
     valid: value => typeof value === 'string' && value.length <= 512 &&
       /^\/(?:[A-Za-z0-9_-]+\/)*work_packages\/(?:[A-Za-z][A-Za-z0-9_-]*-)?[1-9]\d{0,15}\.md$/.test(value) &&
@@ -237,8 +241,8 @@ function validOpenProjectBacklogPosition(value) {
 const OPENPROJECT_READ_ONLY_WORK_NAMES = Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(field => [field.remote, field.name]));
 
 const OPENPROJECT_WORK_FIELDS = [
-  ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, duration: true })),
-  { ...OPENPROJECT_PROGRESS_FIELD, duration: false },
+  ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, duration: true, nullable: true })),
+  { ...OPENPROJECT_PROGRESS_FIELD, duration: false, nullable: true },
   ...OPENPROJECT_READ_ONLY_WORK_FIELDS,
 ];
 

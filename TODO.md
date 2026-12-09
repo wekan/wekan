@@ -45,7 +45,9 @@ details; WeKan's are below.
 - wena: run Release All Missing to verify aros-i386, haiku-amd64,
   linux-armel and linux-mips64le on the hosted runners. Local tests passed
   for AROS source preparation, release configuration, and the Haiku
-  workspace path built on macOS. The Docker daemon is unavailable here.
+  workspace path built on macOS. The configured Docker manifests now
+  include Linux ARMv5 and MIPS64LE. The builds and smoke tests still need
+  to run on the hosted runners.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
@@ -95,6 +97,9 @@ details; WeKan's are below.
   reruns on fresh bundles. These covered nine List Sync cases, two Jira
   import cases, and the collapsed-swimlane drag case. WebKit also passed
   all three collapsed-selection drag cases on a fresh December 9 bundle.
+  All 16 Jira Scrum import cases also passed against the source server in
+  Chromium, WebKit and Docker Firefox. The native Firefox renderer still
+  crashes before opening a page on this macOS runner.
 
 ## Feature requests: Import, Export and Sync with other programs
 

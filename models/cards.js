@@ -604,6 +604,8 @@ Cards.attachSchema(
     'syncLastSource.selfMapping': { type: String, optional: true },
     'syncLastSource.customActions': { type: String, optional: true, max: 10000 },
     'syncLastSource.customActionsMapping': { type: String, optional: true },
+    'syncLastSource.revisions': { type: String, optional: true, max: 64 },
+    'syncLastSource.revisionsMapping': { type: String, optional: true },
     'syncLastSource.markdown': { type: String, optional: true, max: 512 },
     'syncLastSource.markdownMapping': { type: String, optional: true },
     'syncLastSource.originSource': { type: String, optional: true, max: 256 },

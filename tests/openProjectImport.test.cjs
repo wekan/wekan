@@ -266,8 +266,9 @@ async function main() {
     const self = { href: '/api/v3/work_packages/16' };
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
     const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
+    const revisions = { href: '/api/v3/work_packages/16/revisions' };
     const source = { id: 16, subject: 'Linked package',
-      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent, revisions } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
@@ -276,6 +277,7 @@ async function main() {
       'OpenProject source work package': self.href,
       'OpenProject source parent identifier': parent.displayId,
       'OpenProject source Markdown path': markdown.href,
+      'OpenProject source revisions path': revisions.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
@@ -286,6 +288,10 @@ async function main() {
     assert.deepEqual(row._links.allocatedPrincipals, allocatedPrincipals);
     assert.deepEqual(row._links.customActions, [actionResource, action]);
     assert.equal(row.wekanSourceSchema, schema.href);
+    assert.equal(row.wekanSourceRevisions, revisions.href);
+    assert.equal(parseOpenProject([{ id: 16, subject: 'Unsafe revisions reference',
+      _links: { revisions: { href: 'https://other.example/api/v3/work_packages/16/revisions' } },
+    }]).tasks[0].custom_fields?.['OpenProject source revisions path'], undefined);
     assert.equal(row.wekanSourceWorkPackage, self.href);
     assert.equal(row.parentDisplayId, parent.displayId);
     const cleared = formatters.openproject({ items: [{ cardId: 'card', title: 'Child',
@@ -389,8 +395,59 @@ async function main() {
     assert.deepEqual(customFieldTypes, { 'Derived start date': 'date', 'Derived due date': 'date' });
     assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
     assert.deepEqual(parseOpenProject([{ ...source, duration: 'P2DT', estimatedTime: null, remainingTime: null, percentageDone: 101, derivedEstimatedTime: 'invalid', allocatedTime: 'invalid', lockVersion: 1.5,
-      derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields, {});
+      derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields,
+    { 'Estimated time (hours)': null, 'Remaining time (hours)': null });
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
+    const [cleared] = parseOpenProject([{ id: 2, subject: 'Cleared', estimatedTime: null,
+      remainingTime: null, percentageDone: null }]).tasks;
+    const { fields } = planImportedCustomFields([cleared]);
+    const values = importedCustomFieldValues(cleared, fields);
+    assert.deepEqual(fields.map(field => field.type), ['number', 'number', 'number']);
+    assert.equal(values.length, 3);
+    const clearedDocument = formatters.openproject({ items: [{ cardId: 'cleared', title: 'Cleared',
+      customFields: Object.fromEntries(values.map(({ name, value }) => [name, value])) }] });
+    const [clearedRow] = clearedDocument._embedded.elements;
+    assert.equal(clearedRow.estimatedTime, null);
+    assert.equal(clearedRow.remainingTime, null);
+    assert.equal(clearedRow.percentageDone, null);
+    assert.deepEqual(parseOpenProject(clearedDocument).tasks[0].custom_fields, cleared.custom_fields);
+
+    const scalarDocument = { _embedded: {
+      schemas: [{
+        customField1: { name: 'Count', type: 'Integer' }, customField2: { name: 'Rate', type: 'Float' },
+        customField3: { name: 'Approved', type: 'Boolean' }, customField4: { name: 'Summary', type: 'String' },
+        customField5: { name: 'Blank', type: 'String' }, customField6: { name: 'Declined', type: 'Boolean' },
+        customField7: { name: 'Review day', type: 'Date' }, customField8: { name: 'Timestamp', type: 'DateTime' },
+        customField9: { name: 'Link', type: 'Link' }, customField10: { name: 'Notes', type: 'Formattable' },
+      }],
+      elements: [{ id: 3, subject: 'Cleared custom values', customField1: null, customField2: null,
+        customField3: null, customField4: null, customField5: '', customField6: false,
+        customField7: null, customField8: null, customField9: null, customField10: null }],
+    } };
+    const [scalar] = parseOpenProject(scalarDocument).tasks;
+    const { fields: scalarFields } = planImportedCustomFields([scalar]);
+    assert.deepEqual(scalarFields, [
+      { name: 'Count', type: 'number', settings: { openProjectScalarType: 'Integer' } },
+      { name: 'Rate', type: 'number', settings: { openProjectScalarType: 'Float' } },
+      { name: 'Approved', type: 'checkbox', settings: { openProjectScalarType: 'Boolean' } },
+      { name: 'Summary', type: 'text', settings: { openProjectScalarType: 'String' } },
+      { name: 'Blank', type: 'text', settings: { openProjectScalarType: 'String' } },
+      { name: 'Declined', type: 'checkbox', settings: { openProjectScalarType: 'Boolean' } },
+      { name: 'Review day', type: 'date', settings: { openProjectDateOnly: true } },
+      { name: 'Timestamp', type: 'date' },
+      { name: 'Link', type: 'text', settings: { openProjectLink: true } },
+      { name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
+    ]);
+    const scalarValues = importedCustomFieldValues(scalar, scalarFields);
+    assert.deepEqual(Object.fromEntries(scalarValues.map(({ name, value }) => [name, value])),
+      { Count: null, Rate: null, Approved: null, Summary: null, Blank: '', Declined: false,
+        'Review day': null, Timestamp: null, Link: null, Notes: null });
+    const scalarExport = formatters.openproject({ items: [{ cardId: 'scalar', title: 'Cleared custom values',
+      customFields: Object.fromEntries(scalarValues.map(({ name, value }) => [name, value])),
+      customFieldTypes: scalar.custom_field_types }] });
+    const [restored] = parseOpenProject(scalarExport).tasks;
+    assert.deepEqual(restored.custom_fields, scalar.custom_fields);
+    assert.deepEqual(restored.custom_field_types, scalar.custom_field_types);
   }
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');

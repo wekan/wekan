@@ -157,12 +157,13 @@ test('a repo inside .tools still finds the WeKan log directory', () => {
   const ferretCode = ferret.replace(/^\s*#.*$/gm, '');
   assert.ok(!/\$ROOT\/\.\.\/\.\.\/log/.test(ferretCode),
     'counting ../ from the repo is what broke when the repo moved');
-  assert.ok(/-d "\$d\/\.meteor" \] && \[ -f "\$d\/build\.sh"/.test(ferret),
+  assert.ok(/-f "\$dir\/releases\/db-conformance\.sh" \] && \[ -d "\$dir\/\.meteor"/.test(ferret),
     'it recognises a WeKan checkout by what is in it');
   const unit = ferret.slice(ferret.indexOf('act_unit()'), ferret.indexOf('act_test_all()'));
-  assert.ok(unit.indexOf('go run generate.go') < unit.indexOf('go test -count=1'),
+  const generate = unit.indexOf('go run -mod=readonly generate.go');
+  assert.ok(generate >= 0 && generate < unit.indexOf('go test -count=1'),
     'version metadata is generated before unit packages initialize');
-  assert.ok(ferret.includes('logdir="$wekan_dir/.tools/log/$stamp"'),
+  assert.ok(ferret.includes('base="$base/.tools/log/FerretDB"'),
     'a standalone companion run uses WeKan .tools/log');
   assert.ok(/WEKAN_LOGDIR/.test(ferret),
     'and a run driven by WeKan still shares that run\'s directory');

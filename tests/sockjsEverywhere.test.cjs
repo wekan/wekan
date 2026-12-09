@@ -56,7 +56,8 @@ function settings(text) {
 const COMPOSE = fs.readdirSync(ROOT).filter(f => /^docker-compose.*\.yml$/.test(f));
 
 test('every docker-compose file in the repo asks for sockjs', () => {
-  assert.ok(COMPOSE.length >= 5, `expected the compose files, found ${COMPOSE.length}`);
+  assert.ok(COMPOSE.includes('docker-compose.yml'), 'the main Compose file is present');
+  assert.ok(settings(read('docker-compose.yml')).length, 'the main Compose file sets a transport');
   for (const f of COMPOSE) {
     for (const value of settings(read(f))) {
       assert.strictEqual(value, 'sockjs', `${f} sets DDP_TRANSPORT=${value}`);

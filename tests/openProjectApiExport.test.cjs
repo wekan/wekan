@@ -357,6 +357,34 @@ test('uses the work package create schema for mapped estimates and progress', as
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
 });
 
+test('exports explicit effort clears only when the create schema reports optional writable fields', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'estimate', type: 'number', name: 'Estimated time (hours)' },
+    { _id: 'remaining', type: 'number', name: 'Remaining time (hours)' },
+    { _id: 'progress', type: 'number', name: 'Progress (%)' },
+  ]);
+  assert.deepEqual(openProjectExportWorkValues({ customFields: [] }, mappings), {});
+  const workFields = openProjectExportWorkValues({ customFields: [
+    { _id: 'estimate', value: null }, { _id: 'remaining', value: null }, { _id: 'progress', value: null },
+  ] }, mappings);
+  assert.deepEqual(workFields, { estimatedTime: null, remainingTime: null, percentageDone: null });
+  const created = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5',
+    [{ cardId: 'one', title: 'First', workFields }], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        estimatedTime: { writable: true, required: false },
+        remainingTime: { writable: true, required: true },
+        percentageDone: { writable: false, required: false },
+      } } };
+      created.push(body);
+      return { _type: 'WorkPackage', id: 41 };
+    });
+  assert.deepEqual(created, [{ subject: 'First', estimatedTime: null }]);
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
+});
+
 test('exports mapped scheduling fields only when consistent and writable', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');
@@ -1041,6 +1069,55 @@ test('exports compatible scalar custom fields using the destination schema and f
       customField10: { raw: '**Reviewed**' } },
   ]);
   assert.equal(result.skippedWorkFields, 2);
+});
+
+test('exports explicit scalar custom field clears only when the create form confirms them', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = ['Count', 'Required', 'Read only', 'Adjusted', 'Wrong type'].map((name, index) =>
+    ({ _id: String(index), name, type: 'number',
+      ...([0, 4].includes(index) ? { settings: { openProjectScalarType: 'Integer' } } : {}) }));
+  definitions.push({ _id: 'approved', name: 'Approved', type: 'checkbox' },
+    { _id: 'summary', name: 'Summary', type: 'text' },
+    { _id: 'rich', name: 'Rich text', type: 'text' },
+    { _id: 'notes', name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
+    { _id: 'link', name: 'Link', type: 'text', settings: { openProjectLink: true } },
+    { _id: 'day', name: 'Day', type: 'date', settings: { openProjectDateOnly: true } },
+    { _id: 'timestamp', name: 'Timestamp', type: 'date' });
+  const scalarFields = openProjectExportScalarFields({ customFields: definitions.map(({ _id }) =>
+    ({ _id, value: null })) }, definitions);
+  const schema = {
+    customField7: { name: 'Count', type: 'Integer', writable: true, required: false },
+    customField8: { name: 'Required', type: 'Float', writable: true, required: true },
+    customField9: { name: 'Read only', type: 'Float', writable: false, required: false },
+    customField10: { name: 'Adjusted', type: 'Float', writable: true, required: false },
+    customField11: { name: 'Wrong type', type: 'Float', writable: true, required: false },
+    customField12: { name: 'Count', type: 'Float', writable: true, required: false },
+    customField13: { name: 'Approved', type: 'Boolean', writable: true, required: false },
+    customField14: { name: 'Summary', type: 'String', writable: true, required: false },
+    customField15: { name: 'Rich text', type: 'Formattable', writable: true, required: false },
+    customField16: { name: 'Notes', type: 'Formattable', writable: true, required: false },
+    customField17: { name: 'Link', type: 'Link', writable: true, required: false },
+    customField18: { name: 'Day', type: 'Date', writable: true, required: false },
+    customField19: { name: 'Timestamp', type: 'DateTime', writable: true, required: false },
+  };
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'item', title: 'Review', scalarFields },
+  ], async (url, { body }) => {
+    sent.push(structuredClone(body));
+    if (url.endsWith('/form')) return body.customField7 === undefined
+      ? { _type: 'Form', _embedded: { schema } }
+      : { _type: 'Form', _embedded: { payload: { ...body, customField10: 0 } } };
+    return { ...packageResponse(9), ...body };
+  });
+  assert.deepEqual(sent, [
+    { subject: 'Review' },
+    { subject: 'Review', customField7: null, customField10: null, customField13: null, customField14: null,
+      customField16: null, customField17: null, customField18: null, customField19: null },
+    { subject: 'Review', customField7: null, customField13: null, customField14: null,
+      customField16: null, customField17: null, customField18: null, customField19: null },
+  ]);
+  assert.equal(result.skippedWorkFields, 5);
 });
 
 test('exports uniquely matched OpenProject custom choices and skips incomplete selections', async () => {

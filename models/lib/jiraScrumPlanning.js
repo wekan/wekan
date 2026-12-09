@@ -117,13 +117,29 @@ function jiraHistoryFieldMatches(item, name, fieldId) {
   return field === name || (fieldId === 'issuetype' && field === 'issuetype');
 }
 
+function jiraChangelogIncomplete(changelog) {
+  if (changelog == null) return false;
+  const { histories, startAt, total } = changelog;
+  if (!Array.isArray(histories) || (startAt !== undefined && startAt !== 0) ||
+      (total !== undefined && total !== histories.length)) return true;
+  const ids = new Set();
+  for (const history of histories) {
+    if (history?.id == null) continue;
+    const id = String(history.id);
+    if (ids.has(id)) return true;
+    ids.add(id);
+  }
+  return false;
+}
+
 // A Jira field's value at a moment, from the issue's change history
 // (search with expand=changelog - documented): start from the value now and
 // undo every change made after that moment, newest first. `undefined` when
 // the issue carries no change history.
 function jiraHistoryNewestFirst(issue) {
-  const histories = issue && issue.changelog && Array.isArray(issue.changelog.histories) ? issue.changelog.histories : null;
-  if (!histories) return undefined;
+  const changelog = issue?.changelog;
+  if (changelog == null || jiraChangelogIncomplete(changelog)) return undefined;
+  const { histories } = changelog;
   // The Cloud changelog endpoint delivers oldest-first history. Undo ties
   // in reverse source order instead of relying on the timestamp alone.
   const oldestFirst = issue.changelog.oldestFirst === true;
@@ -237,9 +253,10 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     sprints.set(record.id, record.state === 'closed' ? null : record);
   };
   const lost = (path, reason) => losses.push({ path, reason });
-  const unavailableHistory = issues.filter(issue => issue.jiraHistoryUnavailable === true).length;
+  const unavailableHistory = issues.filter(issue =>
+    issue.jiraHistoryUnavailable === true || jiraChangelogIncomplete(issue.changelog)).length;
   if (unavailableHistory) {
-    lost('issues/changelog', `Jira changelogs unavailable for imported issues (count: ${unavailableHistory}). Snapshots omit boundaries that cannot be established from the available issue data.`);
+    lost('issues/changelog', `Jira changelogs unavailable or incomplete for imported issues (count: ${unavailableHistory}). Snapshots omit boundaries that cannot be established from the available issue data.`);
   }
   const localRelease = version => {
     const local = data?.wekanTextFormat === 'markdown' && typeof version.id === 'string' &&
@@ -380,7 +397,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
   const active = new Map([...sprints].filter(([, sprint]) => sprint?.state === 'active' && !closed.has(sprint.id)));
   const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly,
-    projectStatuses: data?.jiraProjectStatuses, numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
+    projectStatuses: data?.jiraProjectStatuses, projectIssueTypes: data?.board?.projectIdentity?.issueTypes,
+    numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   const done = records.filter(record => record.state === 'closed');
   const started = records.filter(record => record.state === 'active');
   const startedById = new Map(started.map(record => [record._id, record]));
@@ -498,7 +516,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames, metadataOnly = new Set(), active = new Map() }) {
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map() }) {
   if (!closed.size && !active.size) return [];
   const sprintByName = jiraSprintIdsByName(closed.values());
   jiraSprintIdsByName(sprints.values(), sprintByName);
@@ -518,17 +536,20 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   const updatedWithoutHistory = new Map();
   for (const issue of issues) {
     if (!issue.fields) continue;
-    if (issue.jiraHistoryUnavailable === true) {
+    const historyUnavailable = issue.jiraHistoryUnavailable === true;
+    const history = historyUnavailable ? undefined : jiraHistoryNewestFirst(issue);
+    if (!history) {
       const { created, updated, security } = issue.fields;
       const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
       const updatedAt = typeof updated === 'string' ? Date.parse(updated) : NaN;
-      if (security !== null || !Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt) continue;
-      updatedWithoutHistory.set(issue, updatedAt);
+      if (security === null && Number.isFinite(createdAt) && Number.isFinite(updatedAt) && updatedAt >= createdAt) {
+        updatedWithoutHistory.set(issue, updatedAt);
+      } else if (historyUnavailable || issue.changelog != null) continue;
     }
     const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
     const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint)) ||
       Array.isArray(issue.fields.closedSprints);
-    const histories = updatedWithoutHistory.has(issue) ? [] : jiraHistoryNewestFirst(issue);
+    const histories = updatedWithoutHistory.has(issue) ? [] : history;
     const changes = [];
     for (const history of histories || []) {
       for (const item of history.items) {
@@ -559,6 +580,15 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     if (!/^\d{1,16}$/.test(id) || !['new', 'indeterminate', 'done'].includes(category)) return;
     collectEvidence(doneById, id, category === 'done');
   };
+  const issueTypeByName = new Map();
+  const collectIssueType = (id, name) => {
+    if (/^\d{1,16}$/.test(id) && typeof name === 'string' && name.trim() && name.length <= 256) {
+      collectEvidence(issueTypeByName, name.trim(), id);
+    }
+  };
+  if (Array.isArray(projectIssueTypes)) {
+    for (const type of projectIssueTypes) collectIssueType(String(type?.id ?? ''), type?.name);
+  }
   const statusListById = new Map();
   const statusListByTypeAndId = new Map();
   const validHistoricalList = name => typeof name === 'string' && name.trim() && name.length <= 200 && !name.includes('\0');
@@ -570,6 +600,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const id = String(status?.id ?? '');
     collectStatus(id, status?.category);
     const issueTypeId = String(status?.issueTypeId ?? '');
+    collectIssueType(issueTypeId, status?.issueTypeName);
     if (/^\d{1,16}$/.test(issueTypeId) && /^\d{1,16}$/.test(id)) {
       const typedStatus = `${issueTypeId}/${id}`;
       if (['new', 'indeterminate', 'done'].includes(status.category)) {
@@ -639,6 +670,8 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
       const currentStatus = issue.fields.status;
+      const unchangedAtBoundary = updatedWithoutHistory.get(issue) <= at;
+      const observedCategory = unchangedAtBoundary ? currentStatus?.statusCategory?.key : undefined;
       const then = valueAt(issue, 'status', at,
         currentStatus ? { id: currentStatus.id, name: currentStatus.name } : undefined, undefined, 'status');
       const historicalId = String(then?.id ?? '');
@@ -652,18 +685,24 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
         categoryChanged <= at && !(categoryChanged < createdAt) ? currentStatus?.statusCategory?.key : undefined;
       const issueType = issue.fields.issuetype;
       const historicalType = (doneByTypeAndId.size || statusListByTypeAndId.size) && historicalId
-        ? valueAt(issue, 'issue type', at, issueType ? { id: issueType.id } : undefined, undefined, 'issuetype')
+        ? valueAt(issue, 'issue type', at, issueType ? { id: issueType.id, name: issueType.name } : undefined, undefined, 'issuetype')
         : undefined;
-      const typedStatus = historicalType?.id == null ? undefined : `${historicalType.id}/${historicalId}`;
+      const typeId = historicalType?.id == null && typeof historicalType?.name === 'string'
+        ? issueTypeByName.get(historicalType.name.trim()) : historicalType?.id;
+      const typedStatus = typeId == null ? undefined : `${typeId}/${historicalId}`;
       const typedList = statusListByTypeAndId.get(typedStatus);
       const knownList = typedList !== undefined ? typedList : statusListById.get(historicalId);
-      const status = knownList || (validHistoricalList(then?.name) ? then.name : current);
+      const status = unchangedAtBoundary && validHistoricalList(currentStatus?.name)
+        ? currentStatus.name : knownList || (validHistoricalList(then?.name) ? then.name : current);
       const doneForType = doneByTypeAndId.get(typedStatus);
       const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name) ??
         (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);
-      if (typeof historicalDone === 'boolean') isDone = historicalDone;
+      if (['new', 'indeterminate', 'done'].includes(observedCategory)) isDone = observedCategory === 'done';
+      else if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else {
-        const resolution = valueAt(issue, 'resolution', at, undefined, undefined, 'resolution');
+        const currentResolution = unchangedAtBoundary ? issue.fields.resolution : undefined;
+        const resolution = currentResolution === null ? { id: null } : currentResolution ??
+          valueAt(issue, 'resolution', at, undefined, undefined, 'resolution');
         if (resolution?.id !== undefined) isDone = Boolean(String(resolution.id ?? '').trim());
         else if (typeof resolution?.name === 'string') {
           const name = resolution.name.trim();

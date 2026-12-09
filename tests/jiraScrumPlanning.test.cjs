@@ -515,6 +515,77 @@ test('closed sprint snapshots recover unchanged issues when Jira history is unav
   assert.equal(record.closeSnapshot.partial, true);
 });
 
+test('Jira file imports use timestamp evidence when a changelog is omitted', () => {
+  const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, updated) => ({ key, fields: {
+    created: '2028-04-01T00:00:00Z', updated, security: null, customfield_1: [sprint],
+    status: { id: '5', name: 'Done', statusCategory: { key: 'done' } },
+  } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    jiraProjectStatuses: [{ id: '5', name: 'Stale catalog status', category: 'indeterminate' }],
+    issues: [makeIssue('FILE-1', '2028-04-02T00:00:00Z'),
+      makeIssue('FILE-2', '2028-04-08T00:00:00Z'), makeIssue('FILE-3', '2028-04-13T00:00:00Z')],
+  });
+  const { startSnapshot, closeSnapshot } = result.transfer.sprints[0];
+  const rows = snapshot => snapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]);
+  assert.deepEqual(rows(startSnapshot), [['FILE-1', 'Done', true]]);
+  assert.deepEqual(rows(closeSnapshot), [['FILE-1', 'Done', true], ['FILE-2', 'Done', true]]);
+  assert.ok(closeSnapshot.partial);
+});
+
+test('Jira file imports exclude incomplete changelogs from sprint reconstruction', () => {
+  const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, metadata, updated) => ({ key, fields: {
+    created: '2028-04-01T00:00:00Z', updated, security: null, customfield_1: [sprint],
+    status: { id: '5', name: 'Done', statusCategory: { key: 'done' } },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', fromString: 'To do' }] }],
+    ...metadata } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    issues: [makeIssue('FILE-1', { startAt: 0, total: 1 }),
+      makeIssue('FILE-2', { startAt: 1, total: 1 }), makeIssue('FILE-3', { total: 2 }),
+      makeIssue('FILE-4', { total: 2, histories: [] }, '2028-04-08T00:00:00Z'),
+      makeIssue('FILE-5', { startAt: 0, total: 2, histories: [
+        { id: '18', created: '2028-04-13T00:00:00Z', items: [{ field: 'status', fromString: 'To do' }] },
+        { id: 18, created: '2028-04-13T00:00:00Z', items: [{ field: 'status', fromString: 'To do' }] },
+      ] })],
+  });
+  assert.match(result.losses.find(loss => loss.path === 'issues/changelog').reason, /count: 4/);
+  const { startSnapshot, closeSnapshot } = result.transfer.sprints[0];
+  const rows = snapshot => snapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]);
+  assert.deepEqual(rows(startSnapshot), [['FILE-1', 'To do', false]]);
+  assert.deepEqual(rows(closeSnapshot), [['FILE-1', 'To do', false], ['FILE-4', 'Done', true]]);
+  assert.ok(closeSnapshot.partial);
+});
+
+test('Jira snapshots prefer directly observed status for issues unchanged at the boundary', () => {
+  const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, status, extra = {}) => ({ key, jiraHistoryUnavailable: true, fields: {
+    created: '2028-04-01T00:00:00Z', updated: '2028-04-02T00:00:00Z', security: null,
+    customfield_1: [sprint], status, issuetype: { id: '5' }, ...extra,
+  } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    jiraProjectStatuses: [{ id: '4', issueTypeId: '5', name: 'Released', category: 'done' }],
+    issues: [
+      makeIssue('REC-1', { id: '4', name: 'In review', statusCategory: { key: 'indeterminate' } }),
+      makeIssue('REC-2', { id: '7', name: 'Reopened' }, { resolution: null, resolutiondate: '2028-04-01T12:00:00Z' }),
+      makeIssue('REC-3', { id: '8', name: 'Resolved' }, { resolution: { id: '1', name: 'Fixed' } }),
+    ],
+  });
+  const record = result.transfer.sprints[0];
+  for (const snapshot of [record.startSnapshot, record.closeSnapshot]) {
+    assert.deepEqual(snapshot.cards.map(({ listId, done }) => [listId, done]), [
+      ['In review', false], ['Reopened', false], ['Resolved', true],
+    ]);
+    assert.equal(snapshot.partial, true);
+  }
+});
+
 test('Jira category change dates establish sprint completion when status history is absent', () => {
   const sprint = { id: 94, name: 'Sprint 94', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
@@ -571,6 +642,32 @@ test('Jira sprint history resolves status evidence for the issue type at the bou
     [['TYPE-1', 'Released', true], ['TYPE-2', 'Doing', false]]);
   assert.deepEqual(result.historicalListNames, ['Released']);
   assert.deepEqual(result.reconstructedHistoricalListNames, ['Released']);
+});
+
+test('Jira sprint history resolves name-only issue types when the catalogs agree', () => {
+  const sprint = { id: 95, name: 'Sprint 95', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, fromString, from) => ({ key, fields: {
+    customfield_1: [sprint], issuetype: { id: '5', name: 'Task' }, status: { id: '2', name: 'Doing' },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [
+    { field: 'status', from: '4' }, { field: 'Issue Type', from, fromString, to: '5' },
+  ] }] } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    board: { projectIdentity: { key: 'TYPE', issueTypes: [
+      { id: '4', name: 'Bug' }, { id: '6', name: 'Task' },
+    ] } },
+    jiraProjectStatuses: [
+      { id: '4', issueTypeId: '4', category: 'done', name: 'Released' },
+      { id: '4', issueTypeId: '5', issueTypeName: 'Task', category: 'indeterminate', name: 'Testing' },
+      { id: '4', issueTypeId: '7', issueTypeName: 'Incident', category: 'done', name: 'Resolved' },
+    ],
+    issues: [makeIssue('TYPE-1', 'Bug'), makeIssue('TYPE-2', 'Task'),
+      makeIssue('TYPE-3', 'Bug', '5'), makeIssue('TYPE-4', 'Incident', null)],
+  });
+  const cards = result.transfer.sprints[0].closeSnapshot.cards;
+  assert.deepEqual(cards.map(({ listId, done }) => [listId, done]),
+    [['Released', true], ['Doing', false], ['Testing', false], ['Resolved', true]]);
 });
 
 test('Jira sprint snapshots keep a changelog status name when the status ID is unavailable in the catalog', () => {

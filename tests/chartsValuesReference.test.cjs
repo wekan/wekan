@@ -32,8 +32,10 @@ try {
     assert.strictEqual(r.status, 0, r.stderr);
     const out = fs.readFileSync(values, 'utf8');
     const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
-    const settings = new Set([...compose.matchAll(/^\s*#?\s*-\s+([A-Z][A-Z_0-9]{2,})=/gm)].map(m => m[1]));
+    const app = compose.slice(compose.indexOf('\n  wekan:\n'));
+    const settings = new Set([...app.matchAll(/^\s*#?\s*-\s+([A-Z][A-Z_0-9]{2,})=/gm)].map(m => m[1]));
     for (const name of settings) assert.ok(out.includes(`#  - name: "${name}"`), name);
+    assert.ok(!out.includes('value: "8081"'), 'tenant examples are outside the main service');
     assert.ok(!out.includes('OLD_SETTING'), 'the old block is replaced, not appended to');
     assert.ok(out.startsWith('env:\n  - name: "WITH_API"'), 'what is above it is untouched');
     assert.ok(out.endsWith('\nextraEnvFrom: ""\n'), 'and what is below it');

@@ -67,6 +67,19 @@ test('Jira rejects repeat search cursors and incomplete Data Center pages', asyn
     async () => ({ issues: [], startAt: 0, total: 1 })), /Incomplete/);
 });
 
+test('Jira Cloud and Data Center import reject a repeated issue ID under a different key', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  for (const url of ['https://team.atlassian.net', 'https://jira.example.test']) {
+    let calls = 0;
+    await assert.rejects(fetch({ url, username: 'test', token: 'test-token' }, 'DEMO', async () => {
+      const first = calls++ === 0;
+      return { issues: [{ id: first ? '42' : 42, key: first ? 'DEMO-1' : 'DEMO-2' }],
+        startAt: first ? 0 : 1, total: 2, isLast: !first, nextPageToken: 'next' };
+    }, ['title']), /Repeated Jira issue ID/);
+    assert.equal(calls, 2);
+  }
+});
+
 test('Jira follows truncated comments and worklogs, honoring the comment selection', async () => {
   const client = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://example.test', token: 'fixture' };
@@ -537,7 +550,9 @@ test('Jira imports project descriptions and categories only when selected and fr
   const projectCategory = { id: '36', name: 'Research', description: 'Internal programs' };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Jira project', style: 'CLASSIC', simplified: false,
-    assigneeType: 'UNASSIGNED', url: 'https://projects.example.test/demo' };
+    assigneeType: 'UNASSIGNED', url: 'https://projects.example.test/demo',
+    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
+      { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async url => {
@@ -547,6 +562,7 @@ test('Jira imports project descriptions and categories only when selected and fr
       assert.equal(pathname, path);
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
       return { ...projectIdentity, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
+        issueTypes: [...projectIdentity.issueTypes, { id: '7', name: 'Duplicate' }, { id: 'unsafe', name: 'Invalid' }],
         projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
     }, fields);
     assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes', projectCategory, projectIdentity } : undefined);
@@ -575,6 +591,28 @@ test('Jira project identity falls back to matching search data when project deta
   }
 });
 
+
+test('Jira project import fills sparse details from matching issue records', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const embedded = { key: 'DEMO', id: '84', name: 'Search name', projectTypeKey: 'software',
+    projectCategory: { name: 'Research' } };
+  const readBoard = async details => (await fetch(credentials, 'DEMO', async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/search')) return { total: 1, startAt: 0,
+      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project: embedded } }] };
+    assert.equal(path, '/rest/api/2/project/DEMO');
+    return { key: 'DEMO', ...details };
+  }, ['description'])).board;
+  assert.deepEqual(await readBoard({ id: 84, name: 'Current name', description: 'Overview' }), {
+    name: 'Current name', description: 'Overview', projectCategory: { name: 'Research' },
+    projectIdentity: { key: 'DEMO', id: '84', name: 'Current name', projectTypeKey: 'software' },
+  });
+  assert.equal((await readBoard({ id: 84, projectCategory: null })).projectCategory, undefined);
+  assert.deepEqual(await readBoard({ id: 92, description: '' }), {
+    description: '', projectIdentity: { key: 'DEMO', id: '92' },
+  });
+});
 
 test('Jira project identity keeps valid management settings and ignores invalid values', async () => {
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');

@@ -1065,7 +1065,6 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiAutolink') return '[' + node.target + ']';
     if (node.type === 'wikiAnchor') return `{anchor:${node.name}}`;
     if (node.type === 'wikiImage') {
-      if (table) unsupported();
       const attributes = node.options ? `|${node.options}` : node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
       return `!${node.src}${attributes}!`;
     }
