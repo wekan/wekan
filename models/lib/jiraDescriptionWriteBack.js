@@ -203,7 +203,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
       }
       if (node?.type === 'date') {
         if (block.type === 'codeBlock' || node.marks || node.content ||
-            !jiraAdfDateIso(node.attrs?.timestamp) || Object.keys(node.attrs).length !== 1) unsupported();
+            !jiraAdfDateIso(node.attrs?.timestamp) || Object.keys(node.attrs).some(key =>
+              key !== 'timestamp' && (key !== 'localId' || !validJiraAdfLocalId(node.attrs.localId)))) unsupported();
         continue;
       }
       if (node?.type === 'inlineCard') {
@@ -321,15 +322,15 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       continue;
     }
     const dateTag = !wiki && token.type === 'html_inline' &&
-      /^<time datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)">$/.exec(token.content);
+      /^<time datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)"(?: data-jira-date-id="([^"<>\s]+)")?>$/.exec(token.content);
     if (dateTag) {
-      const [, iso] = dateTag;
+      const [, iso, encodedId] = dateTag;
       const timestamp = String(Date.parse(iso));
       const [text, close] = tokens.slice(index + 1, index + 3);
       if (active.length || jiraAdfDateIso(timestamp) !== iso ||
           text?.type !== 'text' || text.content !== iso.slice(0, 10) ||
           close?.type !== 'html_inline' || close.content !== '</time>') unsupported();
-      content.push({ type: 'date', attrs: { timestamp } });
+      content.push({ type: 'date', attrs: { timestamp, ...readLocalIdAttribute(encodedId) } });
       index += 2;
       continue;
     }
@@ -818,7 +819,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
     const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule'].includes(child.type) && child.attrs?.localId !== undefined
+      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date'].includes(child.type) && child.attrs?.localId !== undefined
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();

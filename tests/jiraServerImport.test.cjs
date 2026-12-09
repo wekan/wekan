@@ -699,13 +699,17 @@ require('node:test').test('Jira Cloud dates stay distinct from literal dates and
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
-  const date = { type: 'date', attrs: { timestamp: '1690344879000' } };
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const date = { type: 'date', attrs: { timestamp: '1690344879000', localId: 'milestone α' } };
   const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
     { type: 'text', text: 'On ' }, date, { type: 'text', text: ' (2023-07-26)' },
   ] }] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
-  assert.match(markdown, /<time datetime="2023-07-26T04:14:39.000Z">2023-07-26<\/time>/);
-  const edited = markdown.replace('On', 'Reviewed on');
+  assert.match(markdown, /<time datetime="2023-07-26T04:14:39.000Z" data-jira-date-id="milestone%20%CE%B1">2023-07-26<\/time>/);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  const edited = sanitizeInput(markdown.replace('On', 'Reviewed on'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  assert.throws(() => jiraCloudDescription(markdown.replace('milestone%20%CE%B1', 'changed'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('milestone%20%CE%B1', '%GG'), null), /formatting/);
   const updated = jiraCloudDescription(edited, doc);
   assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
   assert.deepEqual(updated.content[0].content, [

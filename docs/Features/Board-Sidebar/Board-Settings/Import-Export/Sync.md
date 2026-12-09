@@ -488,6 +488,8 @@ Both formats support basic tables with a header row and one paragraph per
 cell. Cloud preserves the start number of ordered lists, including zero.
 Inline Jira Cloud dates are displayed in UTC and retain their original
 timestamp when the description is synced back.
+An optional date local ID travels with the timestamp through API export and
+Description List Sync.
 [Jira ADF date node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/date/).
 
 An inline Jira Cloud Smart Link with a URL imports as a clickable Markdown

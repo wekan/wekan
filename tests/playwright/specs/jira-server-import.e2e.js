@@ -23,7 +23,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       ] },
       { type: 'paragraph', content: [
         { type: 'text', text: 'Check the logs on ' },
-        { type: 'date', attrs: { timestamp: '1690344879000' } },
+        { type: 'date', attrs: { timestamp: '1690344879000', localId: 'build-date' } },
         { type: 'text', text: ' ' },
         { type: 'status', attrs: { text: 'Needs *review* & check', color: 'yellow', localId: 'status-one' } },
         { type: 'text', text: ' assigned to ' },
@@ -98,7 +98,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     expect(card.description).toContain('<div data-jira-adf-table=');
     expect(card.description).toContain('<div data-jira-adf-table-body=');
     expect(card.description).toContain('<span data-jira-adf-cell=');
-    expect(card.description).toContain('<time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>');
+    expect(card.description).toContain('<time datetime="2023-07-26T04:14:39.000Z" data-jira-date-id="build-date">2023-07-26</time>');
     await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
     const cp = new CardPage(page);
     await cp.waitForOpen();
@@ -106,6 +106,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
     await expect(item).toContainText('Check the logs on 2023-07-26');
     await expect(item.locator('time')).toHaveAttribute('datetime', '2023-07-26T04:14:39.000Z');
+    await expect(item.locator('time')).toHaveAttribute('data-jira-date-id', 'build-date');
     const status = item.locator('[data-jira-status^="yellow/"]');
     await expect(status).toHaveText('Needs *review* & check');
     await expect(status).toHaveCSS('border-top-color', 'rgb(234, 179, 8)');

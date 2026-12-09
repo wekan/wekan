@@ -914,7 +914,11 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   if (node.type === 'date') {
     const iso = jiraAdfDateIso(node.attrs?.timestamp);
-    if (iso) return { type: 'text', text: `<time datetime="${iso}">${iso.slice(0, 10)}</time>` };
+    if (iso) {
+      const localId = validJiraAdfLocalId(node.attrs.localId)
+        ? ` data-jira-date-id="${encodeURIComponent(node.attrs.localId)}"` : '';
+      return { type: 'text', text: `<time datetime="${iso}"${localId}>${iso.slice(0, 10)}</time>` };
+    }
   }
   if (node.type === 'blockCard' || node.type === 'inlineCard') {
     const attrs = jiraAdfUrlCardAttributes(node.attrs);
