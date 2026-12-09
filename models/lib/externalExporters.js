@@ -170,7 +170,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const wantsOpenProjectTimestamp = format === 'openproject' && want('dates');
   const timestampNames = [OPENPROJECT_TEXT_FIELDS.createdAt.name, OPENPROJECT_TEXT_FIELDS.updatedAt.name];
   const openProjectPeopleNames = OPENPROJECT_PERSON_FIELD_KEYS.map(field => OPENPROJECT_TEXT_FIELDS[field].name);
-  const wantsOpenProjectPeople = format === 'openproject' && want('people') && !anonymized;
+  const wantsOpenProjectPeople = format === 'openproject' && want('people');
   const dedicatedNames = [
     ...(wantsOpenProjectTimestamp ? timestampNames : []),
     ...(wantsOpenProjectPeople ? openProjectPeopleNames : []),
@@ -248,7 +248,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
 
   const openProjectClearableFields = format === 'openproject'
     ? [...(want('custom-fields') ? ['projectPhase'] : []),
-      ...(wantsOpenProjectPeople ? ['reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : [])].flatMap(remote => {
+      ...(wantsOpenProjectPeople && !anonymized ? ['reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : [])].flatMap(remote => {
       const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
