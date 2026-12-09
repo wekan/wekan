@@ -76,6 +76,7 @@ function pruneOpenProject(doc, wanted) {
         delete row._links.schema;
         delete row._links.ancestors;
         delete row._links.children;
+        delete row._links.customActions;
       }
     }
   }

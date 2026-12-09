@@ -91,13 +91,21 @@ const OPENPROJECT_ORIGIN_FIELDS = {
   },
 };
 
-const OPENPROJECT_LINK_COLLECTION_FIELDS = ['ancestors', 'children', 'allocatedPrincipals'];
+const OPENPROJECT_PACKAGE_PATH = /^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/;
+const OPENPROJECT_LINK_COLLECTION_PATHS = {
+  ancestors: OPENPROJECT_PACKAGE_PATH,
+  children: OPENPROJECT_PACKAGE_PATH,
+  allocatedPrincipals: /^\/api\/v3\/(?:users|placeholder_users)\/[1-9]\d{0,15}$/,
+  customActions: /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/custom_actions\/[1-9]\d{0,15}\/execute$/,
+};
+const OPENPROJECT_LINK_COLLECTION_FIELDS = Object.keys(OPENPROJECT_LINK_COLLECTION_PATHS);
 const OPENPROJECT_UNDISCLOSED_PRINCIPAL = 'urn:openproject-org:api:v3:undisclosed';
 // Match the imported custom text field limit so stored JSON stays whole.
 const OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT = 10000;
 
 function openProjectLinks(links, field) {
-  if (!Array.isArray(links)) return undefined;
+  if (!Array.isArray(links) || !Object.hasOwn(OPENPROJECT_LINK_COLLECTION_PATHS, field)) return undefined;
+  const path = OPENPROJECT_LINK_COLLECTION_PATHS[field];
   const result = [];
   for (const link of links) {
     const href = link?.href;
@@ -105,8 +113,6 @@ function openProjectLinks(links, field) {
       result.push({ href });
       continue;
     }
-    const path = field === 'allocatedPrincipals' ? /^\/api\/v3\/(?:users|placeholder_users)\/[1-9]\d{0,15}$/
-      : /^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/;
     if (typeof href !== 'string' || !path.test(href) ||
         (link.title !== undefined && link.title !== null && !validLinkTitle(link.title))) return undefined;
     result.push({ href, ...(link.title == null ? {} : { title: link.title }) });
@@ -128,6 +134,8 @@ const OPENPROJECT_TEXT_FIELDS = {
   children: { name: 'OpenProject source children', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'children')) },
   allocatedPrincipals: { name: 'OpenProject allocated people', linked: true,
     valid: value => Boolean(readOpenProjectLinkCollection(value, 'allocatedPrincipals')) },
+  customActions: { name: 'OpenProject custom action references', linked: true,
+    valid: value => Boolean(readOpenProjectLinkCollection(value, 'customActions')) },
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },

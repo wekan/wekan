@@ -392,6 +392,23 @@ test('OpenProject hierarchy link Sync distinguishes an empty array from an omitt
   assert.deepEqual(read({ ancestors: [{ href: '//tracker.invalid/api/v3/work_packages/2' }] }), { externalId: '1' });
 });
 
+test('OpenProject custom action references preserve empty lists and ignore invalid links', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['customActions'] }, [
+    { _id: 'actions', name: 'OpenProject custom action references', type: 'text' },
+  ]);
+  const read = links => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, _links: links }] } }, mappings)[0];
+  const action = { href: '/api/v3/work_packages/16/custom_actions/4/execute', title: 'Send for review' };
+  const expected = { customActions: JSON.stringify([action]) };
+  const { externalId, ...changes } = read({ customActions: [{ ...action, method: 'post' }] });
+  assert.equal(externalId, '16');
+  assert.deepEqual(changes, expected);
+  assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(changes, null, null, mappings), mappings), expected);
+  assert.deepEqual(read({ customActions: [] }), { externalId: '16', customActions: '[]' });
+  assert.deepEqual(read({}), { externalId: '16' });
+  assert.deepEqual(read({ customActions: [{ href: '//tracker.invalid' + action.href }] }), { externalId: '16' });
+});
+
 test('OpenProject derived dates map to date fields and reject invalid calendar days', () => {
   const source = { type: 'openproject', fields: ['derivedStartDate'] };
   const definitions = [{ _id: 'start', name: 'Derived start date', type: 'date' }];

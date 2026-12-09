@@ -269,6 +269,13 @@ fields. A missing link array leaves the field alone. An empty array records
 that the source returned no links. OpenProject JSON export restores these
 arrays while the card's WeKan parent relationship is managed separately.
 
+Select **OpenProject custom action references** to copy the paths and
+titles of custom actions into a board-visible text field of the same name.
+JSON import and export preserve these references. Sync replaces them with
+an empty list if OpenProject returns one and keeps the previous value if
+OpenProject omits the field. The references are stored as text for display.
+[OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/#actions)
+
 Select **OpenProject allocated people** to refresh read-only resource
 allocation references, including placeholder users. A missing array leaves
 the field alone, and an empty array clears it. OpenProject JSON export
