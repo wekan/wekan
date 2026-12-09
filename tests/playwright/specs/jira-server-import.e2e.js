@@ -61,7 +61,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         ] },
         { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Verify the gate' }] }] },
-        { type: 'rule' },
+        { type: 'rule', attrs: { localId: 'gate-rule' } },
         { type: 'codeBlock', attrs: { localId: 'gate-code' }, content: [{ type: 'text', text: 'review();' }] },
         { type: 'blockquote', attrs: { localId: 'gate-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote from the gate' }] }] },
       ] }] },
@@ -127,6 +127,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(runbook.locator('strong')).toHaveText('Open');
     const cellCode = cp.root.locator('td span[data-jira-cell-block="code~gate-code"]');
     await expect(cellCode).toHaveText('review();');
+    await expect(cp.root.locator('td hr[data-jira-rule-id="gate-rule"]')).toBeVisible();
     await expect(cellCode).toHaveCSS('white-space', 'pre-wrap');
     const panel = cp.root.locator('[data-jira-panel="warning"]');
     await expect(panel.locator('strong')).toHaveText('Read before deploying');

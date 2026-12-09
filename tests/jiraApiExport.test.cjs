@@ -105,6 +105,23 @@ test('exports imported Jira Smart Links and ordinary links as distinct ADF nodes
   assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
 });
 
+test('exports a Jira Cloud horizontal rule with its local ID', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const description = 'Checklist\n\n<hr data-jira-rule-id="section%20one" />';
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
+      assert.deepEqual(body.fields.description.content, [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Checklist' }] },
+        { type: 'rule', attrs: { localId: 'section one' } },
+      ]);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports a Jira Cloud code block with its local ID and literal ending', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };

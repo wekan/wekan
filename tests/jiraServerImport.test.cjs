@@ -946,6 +946,31 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud preserves horizontal rules and their local IDs through export sanitization', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const doc = { type: 'doc', version: 1, content: [
+    paragraph('Before'),
+    { type: 'rule', attrs: { localId: 'draft α' } },
+    paragraph('After'),
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [
+      paragraph('Checklist'), { type: 'rule', attrs: { localId: 'cell rule' } },
+      paragraph('Notes'), { type: 'rule' },
+    ] }] }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  const sanitized = sanitizeInput(markdown.replace('Before', 'Reviewed'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  const updated = jiraCloudDescription(sanitized, doc);
+  assert.deepEqual(updated, { ...doc, content: [paragraph('Reviewed'), ...doc.content.slice(1)] });
+  assertEquivalentDescription(sanitized, jiraTextToMarkdown(updated, adfPlainText));
+  assert.throws(() => jiraCloudDescription(markdown.replace('cell%20rule', 'changed'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('draft%20%CE%B1', '%GG'), null), /formatting/);
+});
+
 require('node:test').test('Jira Cloud code fences preserve local IDs and literal code endings', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

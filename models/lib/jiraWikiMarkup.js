@@ -550,7 +550,7 @@ function adfTableCellMarkdown(cell, readText) {
       return '<' + tag + start + '>' + items.join('') + '</' + tag + '>';
     }
     if (block.type === 'blockquote') return jiraAdfQuoteOpenTag(block.attrs) + block.content.map(blockMarkup).join('') + '</blockquote>';
-    if (block.type === 'rule') return '<hr>';
+    if (block.type === 'rule') return jiraAdfRuleTag(block.attrs);
     if (block.type === 'panel') {
       return jiraAdfPanelOpenTag(block.attrs) + block.content.map(blockMarkup).join('') + '</div>';
     }
@@ -824,6 +824,10 @@ export function jiraAdfUrlCardAttributes(attrs) {
   return { ...attrs };
 }
 
+function jiraAdfRuleTag(attrs) {
+  return validJiraAdfLocalId(attrs?.localId) ? `<hr data-jira-rule-id="${encodeURIComponent(attrs.localId)}">` : '<hr>';
+}
+
 function jiraAdfExpandOpenTag(kind, attrs) {
   const localId = validJiraAdfLocalId(attrs?.localId) ? ` data-jira-expand-id="${encodeURIComponent(attrs.localId)}"` : '';
   return `<details data-jira-expand="${kind}"${localId}>`;
@@ -922,7 +926,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     }
   }
   if (node.type === 'hardBreak') return { type: 'text', text: '  \n' };
-  if (node.type === 'rule') return { type: 'text', text: '\n\n---\n\n' };
+  if (node.type === 'rule') {
+    const rule = validJiraAdfLocalId(node.attrs?.localId) ? jiraAdfRuleTag(node.attrs) : '---';
+    return { type: 'text', text: '\n\n' + rule + '\n\n' };
+  }
   if (node.type === 'codeBlock') {
     const language = node.attrs?.language;
     const safeLanguage = typeof language === 'string' && /^[a-z0-9_+.#-]{1,32}$/i.test(language) ? language : '';

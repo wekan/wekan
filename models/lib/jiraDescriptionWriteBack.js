@@ -143,7 +143,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
   if (block?.type === 'table') {
     assertEditableTable(block, inlineCards);
   } else if (block?.type === 'rule') {
-    if (block.attrs || block.marks || block.content) unsupported();
+    if ((block.attrs && (Object.keys(block.attrs).length !== 1 || !validJiraAdfLocalId(block.attrs.localId))) ||
+        block.marks || block.content) unsupported();
   } else if (block?.type === 'panel') {
     const attrs = block.attrs;
     const overrides = attrs && jiraAdfPanelOverrides(attrs);
@@ -394,7 +395,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?(?:~([^"<>]+))?)">$/;
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
-const jiraCellRule = /^<hr\s*\/?>$/;
+const jiraRuleTag = /^<hr(?: data-jira-rule-id="([^"<>\s]+)")?\s*\/?>$/;
 const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?>$/;
 const nestedExpandStart = /^<details data-jira-expand="nested"(?: data-jira-expand-id="([^"<>\s]+)")?>$/;
 
@@ -427,7 +428,8 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
           blocks.some(child => !quoteBlocks.includes(child.type))) unsupported();
       return { type: 'blockquote', ...(quote[1] ? { attrs: readLocalIdAttribute(quote[1]) } : {}), content: blocks };
     }
-    if (allowContainers && opener?.type === 'html_inline' && jiraCellRule.test(opener.content)) return { type: 'rule' };
+    const rule = allowContainers && opener?.type === 'html_inline' && jiraRuleTag.exec(opener.content);
+    if (rule) return { type: 'rule', ...(rule[1] ? { attrs: readLocalIdAttribute(rule[1]) } : {}) };
     const list = opener?.type === 'html_inline' && jiraCellListStart.exec(opener.content);
     if (list) {
       const [, tag, start] = list;
@@ -571,7 +573,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           }
           if (!wiki && children.some(child => child.type === 'html_inline' &&
               (nestedExpandStart.test(child.content) || jiraPanelStart.test(child.content) || jiraQuoteStart.test(child.content) ||
-                jiraCellRule.test(child.content) || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
+                jiraRuleTag.test(child.content) || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
             cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
           } else {
             const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia);
@@ -609,6 +611,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
         jiraPanelStart.exec(token.content.trim());
       const cloudQuote = !wiki && !endType && token.type === 'html_block' && jiraQuoteStart.exec(token.content.trim());
+      const cloudRule = !wiki && token.type === 'html_block' && jiraRuleTag.exec(token.content.trim());
       if (cloudQuote?.[1]) {
         const body = readBlocks('jira_cloud_quote_close');
         if (!body.length || body.some(child => !quoteBlocks.includes(child.type))) unsupported();
@@ -745,8 +748,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         content.push(table);
       } else if (token.type === 'table_open') {
         content.push(readTable());
-      } else if (token.type === 'hr') {
-        content.push({ type: 'rule' });
+      } else if (token.type === 'hr' || cloudRule) {
+        content.push({ type: 'rule', ...(cloudRule?.[1] ? { attrs: readLocalIdAttribute(cloudRule[1]) } : {}) });
       } else if (token.type === 'blockquote_open') {
         const marker = wiki && tokens[index]?.type === 'html_block' ? tokens[index].content.trim() : '';
         const paragraphMarker = wikiParagraphQuoteMarker.exec(marker);
@@ -815,7 +818,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
     const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock'].includes(child.type) && child.attrs?.localId !== undefined
+      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule'].includes(child.type) && child.attrs?.localId !== undefined
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();
@@ -1053,6 +1056,7 @@ function assertEquivalentDescription(markdown, canonical) {
     for (const token of tokens) {
       if (token.type === 'html_block') {
         if (token.content.trim() === '<br />') token.content = token.content.replace('<br />', '<br>');
+        if (jiraRuleTag.test(token.content.trim())) token.content = token.content.replace(/\s*\/>/, '>');
         token.content = token.content.replace(/^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/gm,
           (_line, suffix, encoded) => '<div data-jira-adf-table' + (suffix || '') + '="' + encoded + '"></div>');
       }
@@ -1068,6 +1072,7 @@ function assertEquivalentDescription(markdown, canonical) {
         }
         if (child.type === 'html_inline') {
           if (child.content === '<br />') child.content = '<br>';
+          if (jiraRuleTag.test(child.content)) child.content = child.content.replace(/\s*\/>/, '>');
           child.content = child.content.replace(/^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,32768}) -->$/,
             (_marker, encoded) => '<span data-jira-adf-cell="' + encoded + '"></span>');
         }
