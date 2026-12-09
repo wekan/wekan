@@ -307,8 +307,8 @@ template(name="boardCardSettingsPopup")
   Only the one clicked animates.
 template(name="cardSettingsSideToggle")
   span.card-settings-side(class="card-settings-side-{{row.side}}")
-    a.flex.card-field-order-toggle(class="{{#if row.writable}}{{row.toggle}}{{else}}is-disabled{{/if}} {{#if row.checked}}is-checked{{/if}} {{#if row.animating}}is-animating{{/if}}" title="{{row.title}}" role="checkbox" aria-checked="{{#if row.checked}}true{{else}}false{{/if}}")
-      .materialCheckBox(class="{{#if row.checked}}is-checked{{/if}}")
+    button.flex.card-field-order-toggle(type="button" disabled="{{#unless row.writable}}disabled{{/unless}}" class="{{#if row.writable}}{{row.toggle}}{{else}}is-disabled{{/if}} {{#if row.checked}}is-checked{{/if}} {{#if row.animating}}is-animating{{/if}}" title="{{row.title}}" aria-label="{{row.title}}" role="checkbox" aria-checked="{{#if row.checked}}true{{else}}false{{/if}}")
+      span.materialCheckBox(class="{{#if row.checked}}is-checked{{/if}}")
 
 
 //- A row's name in Card Settings, and what it is dragged by: with drag handles
@@ -391,11 +391,11 @@ template(name="cardSettingsInlineSection")
         section is shown on this side. A board admin's, like the rows.
       span.card-settings-side.card-settings-section-side
         if section.flagRow
-          a.flex.card-field-order-toggle.card-settings-section-toggle(class="{{#if section.flagWritable}}js-card-settings-single-toggle{{else}}is-disabled{{/if}} {{#if section.flagChecked}}is-checked{{/if}} {{#if section.flagRow.animating}}is-animating{{/if}}" data-side="{{section.side}}" title="{{section.sideTitle}}" aria-label="{{section.sideTitle}}" role="checkbox" aria-checked="{{#if section.flagChecked}}true{{else}}false{{/if}}")
-            .materialCheckBox(class="{{#if section.flagChecked}}is-checked{{/if}}")
+          button.flex.card-field-order-toggle.card-settings-section-toggle(type="button" disabled="{{#unless section.flagWritable}}disabled{{/unless}}" class="{{#if section.flagWritable}}js-card-settings-single-toggle{{else}}is-disabled{{/if}} {{#if section.flagChecked}}is-checked{{/if}} {{#if section.flagRow.animating}}is-animating{{/if}}" data-side="{{section.side}}" title="{{section.sideTitle}}" aria-label="{{section.sideTitle}}" role="checkbox" aria-checked="{{#if section.flagChecked}}true{{else}}false{{/if}}")
+            span.materialCheckBox(class="{{#if section.flagChecked}}is-checked{{/if}}")
         else
-          a.flex.card-field-order-toggle.card-settings-section-toggle(class="{{#if section.writable}}js-card-settings-section-shown{{else}}is-disabled{{/if}} {{#if section.shown}}is-checked{{/if}} {{#if section.animatingShown}}is-animating{{/if}}" data-side="{{section.side}}" title="{{section.sideTitle}}" aria-label="{{section.sideTitle}}" role="checkbox" aria-checked="{{#if section.shown}}true{{else}}false{{/if}}")
-            .materialCheckBox(class="{{#if section.shown}}is-checked{{/if}}")
+          button.flex.card-field-order-toggle.card-settings-section-toggle(type="button" disabled="{{#unless section.writable}}disabled{{/unless}}" class="{{#if section.writable}}js-card-settings-section-shown{{else}}is-disabled{{/if}} {{#if section.shown}}is-checked{{/if}} {{#if section.animatingShown}}is-animating{{/if}}" data-side="{{section.side}}" title="{{section.sideTitle}}" aria-label="{{section.sideTitle}}" role="checkbox" aria-checked="{{#if section.shown}}true{{else}}false{{/if}}")
+            span.materialCheckBox(class="{{#if section.shown}}is-checked{{/if}}")
       if section.flagRow
         //- The field's real checkbox, out of sight: the line's checkbox
           clicks it, so the field is set by its own handler.
@@ -420,8 +420,8 @@ template(name="cardSettingsInlineSection")
           each field in section.customFieldItems
             .card-settings-line.card-settings-inline-item.card-settings-custom-field.js-card-settings-custom-field(class="{{#if field.draggable}}is-positioned{{/if}}" data-id="{{field.id}}" data-side="{{field.side}}")
               span.card-settings-side
-                a.flex.card-field-order-toggle(class="{{#if field.writable}}js-card-settings-custom-field-toggle{{else}}is-disabled{{/if}} {{#if field.checked}}is-checked{{/if}} {{#if field.animating}}is-animating{{/if}}" title="{{field.sideTitle}}" role="checkbox" aria-checked="{{#if field.checked}}true{{else}}false{{/if}}")
-                  .materialCheckBox(class="{{#if field.checked}}is-checked{{/if}}")
+                button.flex.card-field-order-toggle(type="button" disabled="{{#unless field.writable}}disabled{{/unless}}" class="{{#if field.writable}}js-card-settings-custom-field-toggle{{else}}is-disabled{{/if}} {{#if field.checked}}is-checked{{/if}} {{#if field.animating}}is-animating{{/if}}" title="{{field.sideTitle}}" aria-label="{{field.sideTitle}}" role="checkbox" aria-checked="{{#if field.checked}}true{{else}}false{{/if}}")
+                  span.materialCheckBox(class="{{#if field.checked}}is-checked{{/if}}")
               span.card-settings-line-label(class="{{#if field.draggable}}{{#unless field.showDragHandles}}js-card-settings-custom-field-handle card-field-order-drag-label{{/unless}}{{/if}}" tabindex="{{#if field.draggable}}{{#unless field.showDragHandles}}0{{/unless}}{{/if}}" title="{{#if field.draggable}}{{#unless field.showDragHandles}}{{_ 'drag-to-reorder'}}{{/unless}}{{/if}}")
                 if field.draggable
                   if field.showDragHandles

@@ -8,14 +8,22 @@ const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const BoardPage = require('../pages/BoardPage');
 
-async function toggleMinicardRow(page, key) {
+async function toggleMinicardRow(page, key, activationKey) {
   if (!await page.locator('.board-sidebar.is-open').isVisible()) await page.locator('.js-toggle-page-sidebar').click();
   await page.locator('.board-sidebar .js-open-board-menu').click();
   await page.locator('.js-pop-over .js-open-board-card-settings').click();
   const popup = page.locator('.js-pop-over');
-  const toggle = popup.locator(`.js-card-settings-pane[data-side="minicard"] .js-card-settings-section[data-section="card"] .js-card-field-order-row[data-key="${key}"][data-side="minicard"] a.card-field-order-toggle`);
+  const toggle = popup.locator(`.js-card-settings-pane[data-side="minicard"] .js-card-settings-section[data-section="card"] .js-card-field-order-row[data-key="${key}"][data-side="minicard"] button.card-field-order-toggle`);
   await toggle.scrollIntoViewIfNeeded();
-  await toggle.click();
+  if (activationKey) {
+    await expect(toggle).toHaveJSProperty('tabIndex', 0);
+    await expect(toggle).toBeEnabled();
+    await toggle.focus();
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press(activationKey);
+  } else {
+    await toggle.click();
+  }
   await popup.locator('.js-close-pop-over').click();
 }
 
@@ -41,7 +49,7 @@ test('Board Settings / Card hides the minicard caret and menu, and the content w
     expect(box.height).toBeGreaterThanOrEqual(24);
   }
 
-  await toggleMinicardRow(page, 'minicardMenu');
+  await toggleMinicardRow(page, 'minicardMenu', 'Space');
   await expect.poll(() => db.findOne('boards', { _id: board.boardId }).allowsMinicardMenu).toBe(false);
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(0);
   await expect(mini.locator('.minicard')).toHaveClass(/minicard-no-menu/);
@@ -61,7 +69,7 @@ test('Board Settings / Card hides the minicard caret and menu, and the content w
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(0);
 
   // Ticked again, the menu is back.
-  await toggleMinicardRow(page, 'minicardMenu');
+  await toggleMinicardRow(page, 'minicardMenu', 'Enter');
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(1);
 });
 

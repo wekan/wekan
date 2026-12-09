@@ -184,6 +184,16 @@
 .card-settings-side > a.flex {
   margin: 0;
 }
+.card-settings-side > button.card-field-order-toggle {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  display: inline-flex;
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+}
 .card-field-order-toggle,
 .card-field-order-move {
   flex-shrink: 0;
