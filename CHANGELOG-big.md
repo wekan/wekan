@@ -113,6 +113,18 @@ GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
 Trello**.
 
+This release adds the following Vikunja import and Sync feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/37fd2eb332b1981a8fd3a24937dc6a9fd079c6a2">Import and sync Vikunja projects through the API</a>. Thanks to xet7.</summary>
+
+Choose a project using the instance URL and an API token. WeKan reads
+all task pages from an unfiltered project view, including completed
+tasks. List, card and swimlane Sync can follow task titles, descriptions,
+start dates, due dates and completion by task ID.
+
+</details>
+
 This release adds the following OpenProject List Sync improvement:
 
 <details>
