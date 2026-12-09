@@ -200,6 +200,17 @@ async function main() {
     assert.equal(parseOpenProject(document).tasks[0].custom_fields['OpenProject assignee reference'], '/api/v3/users/5');
     assert.equal(parseOpenProject(document).tasks[0].custom_fields['OpenProject author name'], 'Source Author');
   }
+  {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const document = formatters.openproject({ items: [{ cardId: 'ref', title: 'Cleared work',
+      labels: ['OpenProject category: Old category'],
+      customFields: { 'OpenProject budget name': null, 'OpenProject work package category': null } }] });
+    const [row] = document._embedded.elements;
+    assert.deepEqual(row._links.budget, { href: null });
+    assert.deepEqual(row._links.category, { href: null });
+    assert.equal(Object.hasOwn(row._links, 'categories'), false);
+    assert.ok(!parseOpenProject(document).tasks[0].tags.includes('OpenProject category: Old category'));
+  }
   // Remaining time in; spent time out and back.
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');

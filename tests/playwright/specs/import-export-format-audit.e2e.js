@@ -349,6 +349,22 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         expect(withPeople).not.toHaveProperty('storyPoints');
         expect(withPeople._links).toMatchObject({ allocatedPrincipals,
           assignee: { href: '/api/v3/users/5' }, responsible: { href: '/api/v3/users/6' }, author: { title: 'op-author' } });
+        const clearedFields = [
+          { key: 'budget', name: 'OpenProject budget name' },
+          { key: 'category', name: 'OpenProject work package category' },
+        ];
+        const baseline = {};
+        for (const { key, name } of clearedFields) {
+          const _id = db.uid(`cleared-${key}`);
+          db.insertMany('customFields', [{ _id, boardIds: [boardId], name, type: 'text' }]);
+          baseline[key] = null;
+          baseline[`${key}Mapping`] = JSON.stringify([_id, key, 'text']);
+        }
+        db.updateOne('cards', { _id: card._id }, { $set: { syncSourceType: 'openproject', syncLastSource: baseline } });
+        const cleared = await exportFields(page, `/api/boards/${boardId}/export/openproject`, 'custom-fields', user);
+        expect(cleared.status()).toBe(200);
+        const { _embedded: { elements: [withClears] } } = await cleared.json();
+        expect(withClears._links).toMatchObject({ category: { href: null }, budget: { href: null } });
       }
       if (source === 'asana') {
         expect(card.spentTime).toBe(1.25);

@@ -17,7 +17,7 @@ import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD 
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -486,10 +486,11 @@ export const formatters = {
     };
     const textFieldsByName = new Map(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .map(([remote, { name, valid }]) => [name, { remote, valid }]));
+    const clearableTextLinks = new Set([...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)]);
     const workPackageTextField = (item, name, value) => {
       const field = textFieldsByName.get(name);
       if (!field || item.customFieldTypes?.[name]) return undefined;
-      return field.valid(value) || ((['projectPhase', 'reporter'].includes(field.remote) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field.remote)) && value === null) ? field.remote : undefined;
+      return field.valid(value) || (value === null && clearableTextLinks.has(field.remote)) ? field.remote : undefined;
     };
     const flagNames = new Map(Object.entries(OPENPROJECT_BOOLEAN_FIELDS).map(([remote, name]) => [name, remote]));
     const flagOf = (name, value) => typeof value === 'boolean' ? flagNames.get(name) : undefined;
@@ -629,6 +630,8 @@ export const formatters = {
             } else if (type === 'openProjectFormattable') customValues[key] = { raw: value };
             else customValues[key] = value;
           }
+          const labelLinks = openProjectLabelLinks(i);
+          if (Object.hasOwn(customLinks, 'category')) delete labelLinks.categories;
           const sourceStatus = customLinks.status?.title;
           const sourcePosition = i.customFields?.[OPENPROJECT_BACKLOG_POSITION_FIELD];
           const rank = ranks.get(i.cardId);
@@ -656,7 +659,7 @@ export const formatters = {
               ? { wekanListName: i.listTitle } : {}),
             _links: {
               status: { title: i.listTitle },
-              ...openProjectLabelLinks(i),
+              ...labelLinks,
               ...customLinks,
               ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
                 title: releaseOf(planning, i).name } } : {}),
