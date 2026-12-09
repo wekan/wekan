@@ -729,6 +729,7 @@ test.beforeAll(async () => {
           },
           customField9: { name: 'External count', type: 'Integer' },
           customField10: { name: 'Externally approved', type: 'Boolean' },
+          customField15: { name: 'External summary', type: 'String' },
           customField11: { name: 'Review day', type: 'Date' },
           customField12: { name: 'Review URL', type: 'Link' },
           customField14: { name: 'Reviewers', type: '[]User' },
