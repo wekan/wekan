@@ -211,6 +211,11 @@ names. Sync preserves the time zone offset and keeps the previous value
 when Jira omits a timestamp. Jira import and JSON export preserve these
 source timestamps separately from edits made in WeKan.
 
+Select **Jira source status** to mirror the issue's workflow status name
+into a board-visible text field of that name. A status change leaves the
+card in its WeKan list. Jira import and JSON export preserve the source
+status name.
+
 For OpenProject, **Comments** also mirrors public journal changes. On the
 card, each journal groups its field changes under **OpenProject · Activity**.
 An OpenProject JSON export keeps those changes and the accompanying note

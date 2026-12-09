@@ -204,6 +204,18 @@ test('Jira source timestamps keep their offset and skip omissions and impossible
   assert.deepEqual(read({ created, updated: '2027-02-29T03:04:05Z' }), { externalId: 'A', jiraCreatedTimestamp: created });
   assert.deepEqual(read({ updated: null }), { externalId: 'A', jiraUpdatedTimestamp: null });
 });
+test('Jira source status maps the issue status independently of its WeKan list', () => {
+  const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraStatus'] },
+    [{ _id: 'status', name: 'Jira source status', type: 'text' }]);
+  assert.equal(mappings.jiraStatus.jiraReadOnly, true);
+  const read = fields => time.addSyncTimeEstimates([{ externalId: 'A', column: 'Inbox' }],
+    { issues: [{ key: 'A', fields }] }, mappings)[0];
+  assert.deepEqual(read({ status: { name: 'Awaiting review', statusCategory: { key: 'indeterminate' } } }),
+    { externalId: 'A', column: 'Inbox', jiraStatus: 'Awaiting review' });
+  assert.equal(read({}).jiraStatus, undefined);
+  assert.equal(read({ status: { name: ' ' } }).jiraStatus, undefined);
+  assert.equal(read({ status: null }).jiraStatus, null);
+});
 test('time mappings require one unambiguous numeric Jira field and reject shared estimate targets', () => {
   assert.deepEqual(time.syncTimeMappings({ fields: [] }, definitions), {});
   for (const defs of [[], [definitions[0]], [...definitions, definitions[0]], definitions.map(d => ({ ...d, type: 'text' }))]) {

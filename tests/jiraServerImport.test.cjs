@@ -477,10 +477,12 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(parseJira({ issues: own.issues }).tasks[0].description, '1. Heading\n- item **em**', 'a Server export is converted');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const exported = formatters.jira({ board: { title: 'Board' }, items: [
-    { cardId: 'card', title: 'Issue', description: markdownText, createdAt: '2028-01-02T03:00:00Z', customFields: { 'Jira watcher count': 0, 'Jira source creation time': '2028-01-01T04:05:06+0200', 'Jira source update time': '2028-01-03T00:00:00Z' } },
+    { cardId: 'card', title: 'Issue', description: markdownText, createdAt: '2028-01-02T03:00:00Z', customFields: { 'Jira watcher count': 0, 'Jira source status': 'Awaiting review', 'Jira source creation time': '2028-01-01T04:05:06+0200', 'Jira source update time': '2028-01-03T00:00:00Z' } },
   ] });
   assert.equal(exported.wekanTextFormat, 'markdown');
   assert.deepEqual(exported.issues[0].fields.watches, { watchCount: 0 });
+  assert.equal(exported.issues[0].fields.status.name, 'Awaiting review');
+  assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira source status'], 'Awaiting review');
   assert.equal(exported.issues[0].fields.created, '2028-01-01T04:05:06+0200');
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira source update time'], '2028-01-03T00:00:00Z');
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira watcher count'], 0);

@@ -107,7 +107,10 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       // ADF (Cloud v3) and wiki markup (Server, Data Center, v2) are both
       // converted; only WeKan's own Markdown export is read as it is.
       description: mapped('description', typeof fields.description === 'object' || !markdown),
-      status: mapped('column_name'), labels: mapped('labels'), ...optionLabels,
+      status: timeMappings.jiraStatus && fields.status === null ? resolutionRule('jiraStatus', null)
+        : timeMappings.jiraStatus && JIRA_SYNC_TEXT_FIELDS.jiraStatus.valid(fields.status?.name)
+          ? mapped('jiraStatus') : mapped('column_name'),
+      labels: mapped('labels'), ...optionLabels,
       comment: Array.isArray(issue.syncComments) ? unusedFallback : selected.has('comments') ? undefined : mapped('comments'),
       ...(selected.has('comments') ? { security: mapped('externalId') } : {}),
       duedate: mapped('dueDate', true),
