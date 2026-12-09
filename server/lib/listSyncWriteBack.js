@@ -1031,9 +1031,17 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
         const priorityId = priority !== undefined ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
         const optionChanges = planJiraOptionWriteBack(card, board?.labels || [], issue.fields);
         if (sendReleases) delete optionChanges.fixVersions;
-        const optionIds = Object.keys(optionChanges).length
-          ? await updateJiraIssueOptions(source, credential, issue, optionChanges, assertCard) : {};
-        jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId, optionIds });
+        const { optionIds, skippedOptions } = Object.keys(optionChanges).length
+          ? await updateJiraIssueOptions(source, credential, issue, optionChanges, assertCard) : { optionIds: {}, skippedOptions: [] };
+        if (priority !== undefined && priorityId === undefined) {
+          rejectedUpdates.push(`Jira did not allow the priority edit for issue ${issue.id}.`);
+        }
+        if (skippedOptions.length) {
+          rejectedUpdates.push(`Jira did not allow ${skippedOptions.length} label field edit(s) for issue ${issue.id}.`);
+        }
+        if ((priority === undefined || priorityId !== undefined) && !skippedOptions.length) {
+          jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId, optionIds });
+        }
       } catch (error) {
         if (![400, 409, 422].includes(error.status)) throw error;
         rejectedUpdates.push(`Jira refused the label update for issue ${issue.id} with HTTP ${error.status}.`);

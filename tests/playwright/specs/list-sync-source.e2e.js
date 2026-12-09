@@ -828,7 +828,7 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         fields: {
           priority: { required: jiraLabelWriteFixture.priorityRequired !== false, operations: ['set'], allowedValues: [{ id: '2', name: 'Low' }] },
-          components: { required: false, operations: ['set'], allowedValues: [{ id: '4', name: 'Frontend' }] },
+          components: { required: false, operations: jiraLabelWriteFixture.denyComponentEdit ? [] : ['set'], allowedValues: [{ id: '4', name: 'Frontend' }] },
           fixVersions: { required: false, operations: ['set'], allowedValues: [{ id: '6', name: 'Later' }] },
           versions: { required: false, operations: ['set'], allowedValues: [{ id: '8', name: '2.0' }] },
         },
@@ -4122,8 +4122,14 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     await call(page, 'syncListNow', listId);
     expect(fixture.writes.at(-1)).toEqual({ fields: { priority: { id: '2' } } });
     expect(card().jiraLabelBaseline.priorityId).toBe('2');
-    fixture.priorityRequired = false;
     db.updateOne('cards', { _id: card()._id }, { $pull: { labelIds: low._id } });
+    const priorityWriteCount = fixture.writes.length;
+    await call(page, 'syncListNow', listId);
+    expect(fixture.writes).toHaveLength(priorityWriteCount);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('did not allow the priority edit');
+    expect(card().labelIds).not.toContain(low._id);
+    expect(card().jiraLabelBaseline.priorityId).toBe('2');
+    fixture.priorityRequired = false;
     await call(page, 'syncListNow', listId);
     expect(fixture.writes.at(-1)).toEqual({ fields: { priority: null } });
     expect(card().jiraLabelBaseline.priorityId).toBe('none');
@@ -4140,10 +4146,17 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [
       ...card().labelIds.filter(id => !replaced.has(id)), ...replacements.map(label => label._id),
     ] } });
+    fixture.denyComponentEdit = true;
     await call(page, 'syncListNow', listId);
     expect(fixture.writes.at(-1)).toEqual({ fields: {
-      components: [{ id: '4' }], fixVersions: [{ id: '5' }, { id: '6' }], versions: [{ id: '8' }],
+      fixVersions: [{ id: '5' }, { id: '6' }], versions: [{ id: '8' }],
     } });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('did not allow 1 label field edit');
+    expect(card().labelIds).toContain(replacements[0]._id);
+    expect(card().jiraLabelBaseline.optionIds.components).toEqual(['3']);
+    fixture.denyComponentEdit = false;
+    await call(page, 'syncListNow', listId);
+    expect(fixture.writes.at(-1)).toEqual({ fields: { components: [{ id: '4' }] } });
     expect(card().jiraLabelBaseline.optionIds).toEqual({ components: ['4'], fixVersions: ['5', '6'], versions: ['8'] });
     expect(card().labelIds).toContain(marker._id);
   } finally {

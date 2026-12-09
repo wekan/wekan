@@ -571,6 +571,26 @@ test('release write-back requires a matching OpenProject baseline and exact vers
   assert.equal(planOpenProjectReleaseWriteBack({ ...options, remote: { _links: { targetVersions: [] } } }), undefined);
 });
 
+test('Jira distinguishes local-only option labels from skipped remote assignments', async () => {
+  const credential = { token: 'fixture' };
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '41', key: 'DEMO-1', fields: { components: [{ id: '3', name: 'Backend' }] } };
+  const metadata = { body: { fields: { components: {
+    operations: [], allowedValues: [{ id: '4', name: 'Frontend' }],
+  } } } };
+  for (const [names, skipped] of [
+    [['backend', 'local label'], []],
+    [['frontend'], ['components']],
+    [['local label'], ['components']],
+  ]) {
+    const { context, calls } = harness([metadata], { require: () => require('../models/lib/jiraLabelWriteBack') });
+    const result = await context.updateJiraIssueOptions(source, credential, issue, { components: names }, async () => true);
+    assert.deepEqual(Object.keys(result.optionIds), []);
+    assert.deepEqual(Array.from(result.skippedOptions), skipped);
+    assert.equal(calls.length, 1);
+  }
+});
+
 test('Jira reports per-issue update rejections without retrying or confirming them', async () => {
   const credential = { token: 'fixture' };
   const issue = { id: '41', key: 'DEMO-1', fields: { summary: 'Original' } };

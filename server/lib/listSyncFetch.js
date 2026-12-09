@@ -823,27 +823,38 @@ export async function updateJiraIssueOptions(source, credential, issue, optionCh
   const headers = { ...auth, Accept: 'application/json' };
   const { body: metadata } = await fetchJson(`${url}/editmeta`, headers);
   const { JIRA_OPTION_MARKERS, jiraOptionIds, jiraOptionWriteBackIds } = require('/models/lib/jiraLabelWriteBack');
-  const idsByField = {};
+  const optionIds = {};
+  const skippedOptions = [];
   for (const [field, names] of Object.entries(optionChanges)) {
     if (!Object.hasOwn(JIRA_OPTION_MARKERS, field)) continue;
     const spec = metadata?.fields?.[field];
-    if (!Array.isArray(spec?.operations) || !spec.operations.includes('set')) continue;
-    if (!names.length && spec.required !== false) continue;
-    const ids = jiraOptionWriteBackIds(names, spec.allowedValues, issue.fields[field]);
-    if (ids) idsByField[field] = ids;
+    const attached = issue.fields[field];
+    const ids = jiraOptionWriteBackIds(names, spec?.allowedValues, attached);
+    const removesRemoteOption = attached.some(option => !names.includes(option.name.trim().toLowerCase()));
+    if (ids && Array.isArray(spec?.operations) && spec.operations.includes('set') && (names.length || spec.required === false)) {
+      optionIds[field] = ids;
+    } else if (ids || removesRemoteOption) {
+      skippedOptions.push(field);
+    }
   }
-  const candidateFields = Object.keys(idsByField);
-  if (!candidateFields.length) return {};
+  const candidateFields = Object.keys(optionIds);
+  if (!candidateFields.length) return { optionIds, skippedOptions };
   const { body: current } = await fetchJson(`${url}?fields=${['project', ...candidateFields].join(',')}`, headers);
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
-      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase()) return {};
-  for (const field of candidateFields) {
-    if (JSON.stringify(jiraOptionIds(current.fields[field])) !== JSON.stringify(jiraOptionIds(issue.fields[field]))) delete idsByField[field];
+      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase()) {
+    return { optionIds: {}, skippedOptions: [...skippedOptions, ...candidateFields] };
   }
-  const fields = Object.fromEntries(Object.entries(idsByField).map(([field, ids]) => [field, ids.map(id => ({ id }))]));
-  if (!Object.keys(fields).length || !await assertCurrent()) return {};
+  for (const field of candidateFields) {
+    if (JSON.stringify(jiraOptionIds(current.fields[field])) !== JSON.stringify(jiraOptionIds(issue.fields[field]))) {
+      delete optionIds[field];
+      skippedOptions.push(field);
+    }
+  }
+  const fields = Object.fromEntries(Object.entries(optionIds).map(([field, ids]) => [field, ids.map(id => ({ id }))]));
+  if (!Object.keys(fields).length) return { optionIds, skippedOptions };
+  if (!await assertCurrent()) return { optionIds: {}, skippedOptions: [...skippedOptions, ...Object.keys(fields)] };
   await writeSyncJson(url, 'PUT', auth, { fields }, true);
-  return idsByField;
+  return { optionIds, skippedOptions };
 }
 
 export async function updateJiraIssueLabels(source, credential, issue, operations, assertCurrent) {
