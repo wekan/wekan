@@ -747,7 +747,9 @@ This release adds the following OpenProject integration improvements:
   plain commit messages. JSON export preserves those records and
   anonymized exports exclude them. The [browser regression](https://github.com/wekan/wekan/commit/575bf34353f02fcec1b00b6d415e559dec76b6bd)
   verifies Sync, JSON export, and an explicit empty source collection in
-  Chromium, WebKit and Docker Firefox. Thanks to xet7.
+  Chromium, WebKit and Docker Firefox. An [anonymization regression](https://github.com/wekan/wekan/commit/deed3abf4775b291598c0b6d4ba47f3aa84179e6)
+  verifies the records are removed from the custom field and Sync baseline.
+  Thanks to xet7.
 
 - [Preserve OpenProject work package revisions references](https://github.com/wekan/wekan/commit/59cf2d5d72d64507c23303c5829ff58d72fd35a1).
   JSON import, JSON export and List Sync preserve the read-only source
