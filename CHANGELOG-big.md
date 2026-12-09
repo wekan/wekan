@@ -137,6 +137,11 @@ Opt-in write-back sends title, start date and due date changes, including
 date clears. The patch checks the source project and previous field
 values before replacing them.
 
+[Write Vikunja completion changes back for non-repeating tasks](https://github.com/wekan/wekan/commit/4b47c073886e7afd04ec3d14e6e76448da4c9504).
+Opt-in write-back can complete or reopen a task once its repeat settings
+confirm it is non-repeating. Sync reports skipped completion edits
+and still sends other eligible changes.
+
 </details>
 
 This release adds the following OpenProject List Sync improvement:
