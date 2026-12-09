@@ -190,6 +190,11 @@ This release fixes the following build and test checks:
   Remove a duplicate policy key and test the two allowed URL literals.
   Thanks to xet7.
 
+- [Recalculate the drop target after starting a Card Settings drag](https://github.com/wekan/wekan/commit/838c6cebf61d04c1d07fb63e58a5fb8b5425b42b).
+  The browser test measures the destination after the sortable placeholder
+  appears. The focused Card and Minicard cases passed in WebKit, and both
+  Card drag cases passed in Chromium. Thanks to xet7.
+
 - [Retry a busy pause in the activity recovery browser test](https://github.com/wekan/wekan/commit/e3195a3199aa87b69237102264a5d9694e678d63).
   The test retries when automatic recovery holds the lease and still
   checks that the notification is delivered exactly once. It passed in
