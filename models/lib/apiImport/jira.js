@@ -456,13 +456,20 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory')
       ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
     const project = matchesProject(projectDetails) ? projectDetails : embeddedProject;
-    if (matchesProject(project)) {
-      const projectCategory = jiraProjectCategory(project.projectCategory);
+    const identity = jiraProjectIdentity(project);
+    if (identity) {
+      const embeddedIdentity = jiraProjectIdentity(embeddedProject);
+      const sameProject = !identity.id || !embeddedIdentity?.id || identity.id === embeddedIdentity.id;
+      const fallback = sameProject ? embeddedProject : undefined;
+      const projectIdentity = { ...(sameProject ? embeddedIdentity : undefined), ...identity };
+      const projectCategory = jiraProjectCategory(
+        Object.hasOwn(project, 'projectCategory') ? project.projectCategory : fallback?.projectCategory);
+      const description = typeof project.description === 'string' ? project.description : fallback?.description;
       projectBoard = {
         ...(projectCategory ? { projectCategory } : {}),
-        projectIdentity: jiraProjectIdentity(project),
-        ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
-        ...(typeof project.description === 'string' ? { description: project.description } : {}),
+        projectIdentity,
+        ...(projectIdentity.name ? { name: projectIdentity.name } : {}),
+        ...(typeof description === 'string' ? { description } : {}),
       };
     }
   }
