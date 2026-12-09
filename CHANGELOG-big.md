@@ -362,7 +362,11 @@ selection, and an unavailable field value preserves it.
 
 </details>
 
-This release adds the following OpenProject import and export improvement:
+This release adds the following OpenProject integration improvements:
+
+- [Preserve visible OpenProject ancestor and child references](https://github.com/wekan/wekan/commit/962005a8e121ae31faf28a47e4950fe7c3bf9e03).
+  Import and List Sync store the source references on cards, and OpenProject
+  JSON export restores the link arrays. Thanks to xet7.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0861b4844ff87b8db830a996978466899ef07da5">Preserve work package origin metadata</a>. Thanks to xet7.</summary>
