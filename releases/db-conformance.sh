@@ -925,7 +925,12 @@ for entry in "${BACKENDS[@]}"; do
       # confusing connection error.
       case "$name" in
         postgresql*) docker_exec exec "$CONTAINER" pg_isready -U ferretdb -d ferretdb >/dev/null 2>&1 && up=1 ;;
-        pgrust)     docker_exec exec "$CONTAINER" psql -U ferretdb -d ferretdb -tAc 'SELECT 1' 2>/dev/null | grep -q 1 && up=1 ;;
+        # Check the catalog over TCP so the Unix-socket-only init server
+        # cannot pass readiness before the database is created and restarted.
+        pgrust)     docker_exec exec "$CONTAINER" sh -c '
+                      PGPASSWORD="$POSTGRES_PASSWORD" exec psql -h 127.0.0.1 -U ferretdb -d postgres -tAc "$1"
+                    ' sh "SELECT 1 FROM pg_database WHERE datname = 'ferretdb' AND datallowconn" 2>/dev/null |
+                      grep -Fxq 1 && up=1 ;;
         # Ready once the DocumentDB extension is installed, not merely accepting
         # connections - the entrypoint restarts the server after its init scripts.
         ferretdb2)  docker_exec exec "$CONTAINER" psql -U ferretdb -d postgres -tAc \
