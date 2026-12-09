@@ -265,14 +265,16 @@ async function main() {
     const customActions = [actionResource, { ...action, method: 'post' }];
     const self = { href: '/api/v3/work_packages/16' };
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
+    const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
     const source = { id: 16, subject: 'Linked package',
-      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
       'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
       'OpenProject source schema': schema.href,
       'OpenProject source work package': self.href,
+      'OpenProject source parent identifier': parent.displayId,
       'OpenProject source Markdown path': markdown.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
@@ -285,6 +287,14 @@ async function main() {
     assert.deepEqual(row._links.customActions, [actionResource, action]);
     assert.equal(row.wekanSourceSchema, schema.href);
     assert.equal(row.wekanSourceWorkPackage, self.href);
+    assert.equal(row.parentDisplayId, parent.displayId);
+    assert.equal(parseOpenProject([{ id: 16, subject: 'Child', _links: { parent } }])
+      .tasks[0].custom_fields['OpenProject source parent identifier'], parent.displayId);
+    const parentWithoutCustom = pruneImportDocument([{ id: 16, subject: 'Child', _links: { parent: { ...parent } } }],
+      ['subtasks'], 'openproject');
+    const [parentWithoutCustomTask] = parseOpenProject(parentWithoutCustom).tasks;
+    assert.equal(parentWithoutCustomTask.parent_ref, '22');
+    assert.equal(parentWithoutCustomTask.custom_fields['OpenProject source parent identifier'], undefined);
     assert.equal(row.wekanSourceMarkdown, markdown.href);
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source Markdown path'], markdown.href);
     for (const href of ['//other.example/work_packages/16.md', '/work_packages/16.md?key=secret',

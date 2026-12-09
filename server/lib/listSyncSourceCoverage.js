@@ -11,7 +11,7 @@ const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
-  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
+  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -46,7 +46,12 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       .map(([field, { sourceHrefProperty, valid }]) => [sourceHrefProperty,
         valid(issue._links?.[field]?.href) ? unusedFallback : !valid(openProjectTextValue(issue, field)) ? { reason: 'unmapped' }
           : link(timeMappings[field] ? field : 'custom_fields')]));
+    const parentIdentifier = openProjectTextValue(issue, 'parentDisplayId');
+    const parentDisplayId = { ...mapped(timeMappings.parentDisplayId ? 'parentDisplayId' : 'custom_fields'),
+      includeEmpty: Boolean(timeMappings.parentDisplayId && parentIdentifier === null) };
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
+      parentDisplayId: parentIdentifier === null || OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier)
+        ? parentDisplayId : { reason: 'unmapped' },
       ...sourceReferences,
       wekanListName: mapped('column_name'), openProjectStatusClosed: mapped('dueComplete', true),
       ...Object.fromEntries(['status', 'type'].map(field => {
@@ -93,7 +98,11 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
         projectPhase: timeMappings.projectPhase ? linkedText.projectPhase : planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: planning('labels', link('tags')),
-        sprint: planning('sprint', undefined), parent: link('subtasks') } };
+        sprint: planning('sprint', undefined), parent: Object.hasOwn(issue._links?.parent || {}, 'displayId') ? {
+          href: { ...link('subtasks'), includeEmpty: issue._links.parent.href === null },
+          displayId: Object.hasOwn(issue, 'parentDisplayId') ? unusedFallback
+            : OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier) ? parentDisplayId : { reason: 'unmapped' },
+        } : link('subtasks') } };
   }
   if (type === 'jira') {
     const fields = issue.fields || {};

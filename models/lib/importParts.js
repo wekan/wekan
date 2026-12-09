@@ -21,7 +21,7 @@ const OPENPROJECT_CUSTOM_PROPERTIES = [
   ...OPENPROJECT_WORK_FIELDS.map(({ remote }) => remote),
   ...Object.keys(OPENPROJECT_DERIVED_DATES),
   ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS),
-  'storyPoints', 'duration',
+  'storyPoints', 'duration', 'parentDisplayId',
 ];
 
 // selection key -> the arrays it covers, whatever the source calls them
@@ -76,6 +76,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceMarkdown;
       if (row._links && typeof row._links === 'object') {
         delete row._links.schema;
+        if (row._links.parent && typeof row._links.parent === 'object') delete row._links.parent.displayId;
         delete row._links.self;
         delete row._links.markdown;
         delete row._links.ancestors;

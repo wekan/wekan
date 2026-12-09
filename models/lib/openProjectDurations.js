@@ -170,6 +170,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   priority: { name: 'OpenProject work package priority', linked: true, valid: validLinkTitle },
   category: { name: 'OpenProject work package category', linked: true, valid: validLinkTitle },
   displayId: { name: 'OpenProject work package identifier', valid: validOpenProjectDisplayId },
+  parentDisplayId: { name: 'OpenProject source parent identifier', valid: validOpenProjectDisplayId },
 };
 
 function openProjectHasClearedLink(card, field, fieldId) {
@@ -180,6 +181,14 @@ function openProjectHasClearedLink(card, field, fieldId) {
 }
 
 function openProjectTextValue(workPackage, field) {
+  if (field === 'parentDisplayId') {
+    // An exported work package may have a renumbered local parent link.
+    if (Object.hasOwn(workPackage || {}, field)) return workPackage[field];
+    const parent = workPackage?._links?.parent;
+    if (parent === null || parent?.href === null) return null;
+    return typeof parent?.href === 'string' && OPENPROJECT_PACKAGE_PATH.test(parent.href) &&
+      validOpenProjectDisplayId(parent.displayId) ? parent.displayId : undefined;
+  }
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
   if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) return undefined;
   const link = workPackage?._links?.[field];

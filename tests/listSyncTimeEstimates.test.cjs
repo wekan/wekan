@@ -426,6 +426,23 @@ test('OpenProject Sync stores the Markdown reference without replacing it when a
   assert.deepEqual(read({}), { externalId: '16' });
 });
 
+test('OpenProject Sync stores the direct parent display ID independently of ancestor links', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['parentDisplayId'] }, [
+    { _id: 'parent-display-id', name: 'OpenProject source parent identifier', type: 'text' },
+  ]);
+  const read = parent => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, _links: { parent } }] } }, mappings)[0];
+  const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
+  const expected = { parentDisplayId: parent.displayId };
+  const { externalId, ...changes } = read(parent);
+  assert.equal(externalId, '16');
+  assert.deepEqual(changes, expected);
+  assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(changes, null, null, mappings), mappings), expected);
+  assert.equal(read({ href: null }).parentDisplayId, null);
+  assert.equal(read().parentDisplayId, undefined);
+  assert.equal(read({ ...parent, href: '//tracker.invalid' + parent.href }).parentDisplayId, undefined);
+});
+
 test('OpenProject custom action references preserve empty lists and ignore invalid links', () => {
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['customActions'] }, [
     { _id: 'actions', name: 'OpenProject custom action references', type: 'text' },

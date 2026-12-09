@@ -590,6 +590,8 @@ Cards.attachSchema(
     'syncLastSource.categoryMapping': { type: String, optional: true },
     'syncLastSource.displayId': { type: String, optional: true, max: 128 },
     'syncLastSource.displayIdMapping': { type: String, optional: true },
+    'syncLastSource.parentDisplayId': { type: String, optional: true, max: 128 },
+    'syncLastSource.parentDisplayIdMapping': { type: String, optional: true },
     'syncLastSource.ancestors': { type: String, optional: true, max: 10000 },
     'syncLastSource.ancestorsMapping': { type: String, optional: true },
     'syncLastSource.children': { type: String, optional: true, max: 10000 },
