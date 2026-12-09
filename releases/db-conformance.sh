@@ -59,7 +59,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 WEKAN_DIR="$(pwd)"
 
-RUN_TS="$(date '+%Y-%m-%d_%H-%M-%S')"
+RUN_TS="$(date '+%Y-%m-%d_%H-%M-%S')-$$"
 # One run, one directory: when build.sh's "EVERYTHING" is driving this, it passes
 # the directory the whole run is writing to, so the WeKan suite, this and
 # FerretDB's own tests end up together under log/<datetime>/.
@@ -70,8 +70,8 @@ if [ -z "${WEKAN_LOG_ROOT:-}" ]; then
 fi
 SUITE="${WEKAN_DB_SUITE:-conformance}"
 case "$SUITE" in
-  conformance|speedtest) ;;
-  *) echo "ERROR: WEKAN_DB_SUITE must be conformance or speedtest, not '$SUITE'." >&2; exit 1 ;;
+  conformance|speedtest|quick-check|quick-speed) ;;
+  *) echo "ERROR: WEKAN_DB_SUITE must be conformance, speedtest, quick-check or quick-speed, not '$SUITE'." >&2; exit 1 ;;
 esac
 # db-conformance-<backend>.log / db-speedtest-<backend>.log
 PREFIX="db-$SUITE"
@@ -80,8 +80,6 @@ if [ "$SUITE" = speedtest ]; then
 else
   LOGDIR="${WEKAN_LOGDIR:-$WEKAN_LOG_ROOT/test-db-conformance/$RUN_TS}"
 fi
-mkdir -p "$LOGDIR"
-LOGDIR="$(cd "$LOGDIR" && pwd)"
 
 # .tools/w/FerretDB: companion repos live in one ignored directory inside the
 # checkout, instead of one ignored subdirectory each at the repo root.
@@ -109,6 +107,59 @@ BACKENDS=(
   "sap-hana|docker-compose-ferretdb-v1-sap-hana.yml|hana|39017|hana"
   "ferretdb2|docker-compose-ferretdb-v2-postgresql.yml|postgres-documentdb|5432|ferretdb2"
 )
+
+if [[ "$SUITE" == quick-* ]]; then
+  BACKENDS+=(
+    "mongodb|image:mongo:latest|mongodb|27017|mongodb"
+    "postgresql14|image:postgres:14|postgres|5432|postgresql"
+    "postgresql15|image:postgres:15|postgres|5432|postgresql"
+    "postgresql16|image:postgres:16|postgres|5432|postgresql"
+    "postgresql17|image:postgres:17|postgres|5432|postgresql"
+    "postgresql18|image:postgres:18|postgres|5432|postgresql"
+    "mysql80|image:mysql:8.0|mysql|3306|mysql"
+    "mysql84|image:mysql:8.4|mysql|3306|mysql"
+    "mariadb1011|image:mariadb:10.11|mariadb|3306|mysql"
+    "mariadb114|image:mariadb:11.4|mariadb|3306|mysql"
+    "mariadb118|image:mariadb:11.8|mariadb|3306|mysql"
+    "oracle21|image:container-registry.oracle.com/database/express:21.3.0-xe|oracle|1521|oracle"
+    "oracle|image:container-registry.oracle.com/database/free:latest|oracle|1521|oracle"
+    "sqlserver2017|image:mcr.microsoft.com/mssql/server:2017-latest|sqlserver|1433|sqlserver"
+    "sqlserver2019|image:mcr.microsoft.com/mssql/server:2019-latest|sqlserver|1433|sqlserver"
+    "sqlserver2022|image:mcr.microsoft.com/mssql/server:2022-latest|sqlserver|1433|sqlserver"
+    "sqlserver|image:mcr.microsoft.com/mssql/server:2025-latest|sqlserver|1433|sqlserver"
+  )
+fi
+
+if [ "${1:-}" = --list-backends ]; then
+  printf '%s\n' "${BACKENDS[@]%%|*}"
+  exit 0
+fi
+
+if [[ "$SUITE" == quick-* && -n "${WEKAN_DB_IMAGE_TAG:-}" ]]; then
+  if [[ ! "$WEKAN_DB_IMAGE_TAG" =~ ^[[:alnum:]_][[:alnum:]_.-]{0,127}$ ||
+        ! "${WEKAN_DB_BACKENDS:-}" =~ ^[[:alnum:]-]+$ || "$WEKAN_DB_BACKENDS" = sqlite ]]; then
+    echo "ERROR: select one container backend and pass a valid image tag." >&2
+    exit 2
+  fi
+fi
+
+if [[ "$SUITE" == quick-* && -n "${WEKAN_DB_BACKENDS:-}" ]]; then
+  IFS=, read -ra selected <<< "$WEKAN_DB_BACKENDS"
+  for backend in "${selected[@]}"; do
+    if ! printf '%s\n' "${BACKENDS[@]%%|*}" | grep -Fxq -- "$backend"; then
+      echo "ERROR: unknown database '$backend'. Use --list-backends for choices." >&2
+      exit 2
+    fi
+  done
+fi
+
+mkdir -p "$LOGDIR" || exit 1
+LOGDIR="$(cd "$LOGDIR" && pwd)"
+BUILD_LOG="$LOGDIR/$PREFIX-build.log"
+if [[ "$SUITE" == quick-* ]]; then
+  mkdir -p "$LOGDIR/build" "$LOGDIR/servers" || exit 1
+  BUILD_LOG="$LOGDIR/build/ferretdb.log"
+fi
 
 # The image a compose file uses for its database service. Read from the file, so
 # the two can never name different versions of the same database.
@@ -147,9 +198,25 @@ image_has_platform() {
   return 1
 }
 
+prepare_image() {
+  local image="$1" output
+  if [[ "$SUITE" != quick-* ]]; then
+    image_has_platform "$image" "$PLATFORM"
+    return
+  fi
+  output="$LOGDIR/servers/$name-pull.log"
+  docker_exec pull --platform "linux/$PLATFORM" "$image" 2>&1 | tee -a "$output"
+  local status=("${PIPESTATUS[@]}")
+  if [ "${status[0]}" -eq 0 ] && [ "${status[1]}" -eq 0 ]; then return 0; fi
+  if grep -Ei 'no matching manifest|no match for platform' "$output" >/dev/null; then return 1; fi
+  return 2
+}
+
 PLATFORM="$(host_platform)"
 echo "=========================================================================="
-if [ "$SUITE" = speedtest ]; then
+if [[ "$SUITE" == quick-* ]]; then
+  echo "WeKan database checks ($SUITE)"
+elif [ "$SUITE" = speedtest ]; then
   echo "WeKan database speed test: the common WeKan queries, on every database this CPU runs."
 else
   echo "FerretDB v1 conformance: the same queries, on every database this CPU runs."
@@ -187,12 +254,14 @@ if [ ! -d node_modules/mongodb ]; then
 fi
 
 # ── 1. the FerretDB source ──────────────────────────────────────────────────
-if [ ! -d "$FERRET_DIR/.git" ]; then
+if [[ "$SUITE" == quick-* ]]; then
+  echo "Using the local FerretDB checkout."
+elif [ ! -d "$FERRET_DIR/.git" ]; then
   echo "---- FerretDB source is not in .tools/; cloning wekan/FerretDB ----"
   mkdir -p "$(dirname "$FERRET_DIR")"
-  if ! git clone "$FERRET_REPO_SSH" "$FERRET_DIR" 2>&1 | tee -a "$LOGDIR/$PREFIX-build.log"; then
+  if ! git clone "$FERRET_REPO_SSH" "$FERRET_DIR" 2>&1 | tee -a "$BUILD_LOG"; then
     echo "SSH clone failed (no key for github.com?); trying HTTPS."
-    git clone "$FERRET_REPO_HTTPS" "$FERRET_DIR" 2>&1 | tee -a "$LOGDIR/$PREFIX-build.log" || {
+    git clone "$FERRET_REPO_HTTPS" "$FERRET_DIR" 2>&1 | tee -a "$BUILD_LOG" || {
       echo "ERROR: could not clone FerretDB from $FERRET_REPO_SSH or $FERRET_REPO_HTTPS." >&2
       exit 1
     }
@@ -202,7 +271,7 @@ else
   if [ -n "$(git -C "$FERRET_DIR" status --porcelain)" ]; then
     echo "NOTE: $FERRET_DIR has local changes - building them as they are, not pulling."
   else
-    git -C "$FERRET_DIR" pull --ff-only 2>&1 | tee -a "$LOGDIR/$PREFIX-build.log" \
+    git -C "$FERRET_DIR" pull --ff-only 2>&1 | tee -a "$BUILD_LOG" \
       || echo "NOTE: could not pull; building the checkout as it is."
   fi
 fi
@@ -217,18 +286,23 @@ echo "FerretDB at $(git -C "$FERRET_DIR" rev-parse --short HEAD 2>/dev/null || e
 # dependencies on demand. Keeping the Go cache makes either fetch a one-time cost.
 echo
 echo "---- Building FerretDB v1 from source ----"
-( cd "$FERRET_DIR" && ./build.sh build ) 2>&1 \
-  | tee -a "$LOGDIR/$PREFIX-build.log"
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-  echo "ERROR: FerretDB build failed - see $LOGDIR/$PREFIX-build.log" >&2
+build_action=build
+if [[ "$SUITE" == quick-* && ",${WEKAN_DB_BACKENDS:-oracle}," =~ ,(oracle[0-9]*|sqlserver[0-9]*), ]]; then
+  build_action=build-enterprise-sql
+  FERRET_BIN="$FERRET_DIR/bin/ferretdb-enterprise-sql"
+fi
+( cd "$FERRET_DIR" && ./build.sh "$build_action" ) 2>&1 \
+  | tee -a "$BUILD_LOG"
+if [ "$?" -ne 0 ]; then
+  echo "ERROR: FerretDB build failed - see $BUILD_LOG" >&2
   exit 1
 fi
 if [ ! -x "$FERRET_BIN" ]; then
-  echo "ERROR: the build produced no $FERRET_BIN - see $LOGDIR/$PREFIX-build.log" >&2
+  echo "ERROR: the build produced no $FERRET_BIN - see $BUILD_LOG" >&2
   exit 1
 fi
 echo "Built: $FERRET_BIN"
-"$FERRET_BIN" --version 2>&1 | tee -a "$LOGDIR/$PREFIX-build.log" || true
+"$FERRET_BIN" --version 2>&1 | tee -a "$BUILD_LOG" || true
 echo
 
 SUMMARY="$LOGDIR/$PREFIX-summary.txt"
@@ -353,6 +427,15 @@ container_tmp() {
   printf '%s\n' "$dir"
 }
 CONTAINER_TMP="$(container_tmp db)"
+follow_container() {
+  [[ "$SUITE" == quick-* ]] || return 0
+  docker_exec logs -f "$1" > >(tee -a "$LOGDIR/servers/$name-$2.log") 2>&1 &
+}
+
+save_container_logs() {
+  if [[ "$SUITE" != quick-* ]]; then docker_exec logs "$1" >>"$log" 2>&1; fi
+}
+
 remove_container() {
   docker_exec exec "$1" sh -c 'rm -rf /tmp/* /tmp/.[!.]* 2>/dev/null' >/dev/null 2>&1
   docker_exec rm -fv "$1" >/dev/null 2>&1
@@ -392,7 +475,9 @@ remove_sqlite_data() {
 # What each suite runs against one database, and how it compares them all.
 run_suite() {
   local uri="$1" label="$2" engine="$3"
-  if [ "$SUITE" = speedtest ]; then
+  if [[ "$SUITE" == quick-* ]]; then
+    node tests/dbConformance/quick.cjs "$SUITE" "$LOGDIR" "$uri" "$label" "$engine"
+  elif [ "$SUITE" = speedtest ]; then
     node docs/Databases/FerretDB/1/SpeedTest/run.cjs --uri "$uri" --label "$label" \
       --engine "$engine" --out "$LOGDIR"
   else
@@ -400,6 +485,10 @@ run_suite() {
   fi
 }
 compare_suite() {
+  case "$SUITE" in
+    quick-speed) node tests/dbConformance/quick.cjs rank "$LOGDIR"; return ;;
+    quick-check) return 0 ;;
+  esac
   if [ "$SUITE" = speedtest ]; then
     node docs/Databases/FerretDB/1/SpeedTest/report.cjs --dir "$LOGDIR" \
       --results "${WEKAN_SPEEDTEST_RESULTS:-docs/Databases/FerretDB/1/SpeedTest/Results.md}"
@@ -412,20 +501,28 @@ compare_suite() {
 FERRET_VERSION="$(grep -m1 -oE '^## \[v[0-9][^]]*\]' "$FERRET_DIR/CHANGELOG.md" 2>/dev/null | tr -d '#[] ')"
 FERRET_VERSION="FerretDB ${FERRET_VERSION:-v1} ($(git -C "$FERRET_DIR" rev-parse --short HEAD 2>/dev/null || echo '?'))"
 
+sqlserver_query() {
+  docker_exec exec "$CONTAINER" sh -c '
+    sqlcmd=/opt/mssql-tools18/bin/sqlcmd
+    if [ ! -x "$sqlcmd" ]; then sqlcmd=/opt/mssql-tools/bin/sqlcmd; fi
+    exec "$sqlcmd" -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -h -1 -Q "$1"
+  ' sh "$1"
+}
+
 # The database's own name and version, asked from the running server or binary.
 engine_name() {
   local v=""
   case "$name" in
     mongodb*)   v="$(docker_exec exec "$CONTAINER" mongod --version 2>/dev/null | sed -n 's/^db version v//p' | head -1)"
                 echo "MongoDB ${v:-?}"; return ;;
-    postgresql) v="$(docker_exec exec "$CONTAINER" postgres --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
+    postgresql*) v="$(docker_exec exec "$CONTAINER" postgres --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
                 v="PostgreSQL ${v:-?}" ;;
     # pgrust (https://github.com/malisper/pgrust): PostgreSQL rewritten in Rust,
     # wire compatible, so FerretDB's postgresql handler talks to it unchanged.
     # `postgres --version` says "pgrust 0.4-beta (PostgreSQL 18.6 compatible)".
     pgrust)     v="$(docker_exec exec "$CONTAINER" postgres --version 2>/dev/null | head -1)"
                 v="${v:-pgrust ?}" ;;
-    mysql)      v="$(docker_exec exec "$CONTAINER" mysqld --version 2>/dev/null | grep -oE 'Ver [0-9.]+' | head -1)"
+    mysql*)      v="$(docker_exec exec "$CONTAINER" mysqld --version 2>/dev/null | grep -oE 'Ver [0-9.]+' | head -1)"
                 v="MySQL ${v#Ver }" ;;
     # `select version()` says 8.0.11-TiDB-v7.5.1. The image has no client, so the
     # mysql image's is used, over the host network.
@@ -433,11 +530,17 @@ engine_name() {
                 v="Dolt ${v:-?}" ;;
     tidb)       v="$(docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root -N -e 'select version()' 2>/dev/null | grep -oE 'TiDB-v[0-9.]+' | head -1)"
                 v="TiDB ${v#TiDB-}" ;;
-    mariadb)    v="$(docker_exec exec "$CONTAINER" mariadbd --version 2>/dev/null | grep -oE 'Ver [0-9.]+' | head -1)"
+    mariadb*)    v="$(docker_exec exec "$CONTAINER" mariadbd --version 2>/dev/null | grep -oE 'Ver [0-9.]+' | head -1)"
                 v="MariaDB ${v#Ver }" ;;
     sqlite)     v="$(grep -m1 -oE 'modernc.org/sqlite v[0-9.]+' "$FERRET_DIR/go.mod" 2>/dev/null)"
                 v="SQLite (${v:-modernc.org/sqlite})" ;;
     sap-hana)   v="SAP HANA" ;;
+    oracle*)    v="$(docker_exec exec "$CONTAINER" sqlplus -V 2>/dev/null |
+                  sed -n 's/^Version //p' | head -1)"
+                v="Oracle Database ${v:-?}" ;;
+    sqlserver*) v="$(sqlserver_query "SET NOCOUNT ON; SELECT CONVERT(varchar(40), SERVERPROPERTY('ProductVersion'))" |
+                  tr -d '[:space:]')"
+                v="SQL Server ${v:-?}" ;;
     ferretdb2)  local f p
                 f="$(docker_exec image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$FERRET2_IMAGE" 2>/dev/null)"
                 p="$(docker_exec exec "$CONTAINER" postgres --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
@@ -469,6 +572,8 @@ stop_on_failure() {
 for entry in "${BACKENDS[@]}"; do
   IFS='|' read -r name file service port handler <<< "$entry"
   log="$LOGDIR/$PREFIX-$name.log"
+  server_log="$log"
+  if [[ "$SUITE" == quick-* ]]; then server_log="$LOGDIR/servers/$name-ferretdb.log"; fi
 
   # WEKAN_DB_BACKENDS=postgresql,mysql runs only those - to repeat one database
   # into an earlier run's WEKAN_LOGDIR after a change, say. Unset: all of them.
@@ -478,11 +583,17 @@ for entry in "${BACKENDS[@]}"; do
     continue
   fi
 
+  if [ "$SUITE" = quick-speed ] && [ -z "${WEKAN_DB_BACKENDS:-}" ] && [[ "$name" =~ [0-9]$ && "$name" != ferretdb2 ]]; then
+    echo "SKIP  $name  version-specific image; check it from the Tests submenu" >> "$SUMMARY"
+    skipped=$((skipped + 1))
+    continue
+  fi
+
   # FerretDB 2 (upstream, PostgreSQL with the DocumentDB extension) is a database
   # WeKan's compose file offers but does not ship by default. The speed test
   # includes it; the conformance run only with WEKAN_CONFORMANCE_FERRETDB2=1, so
   # a case it answers differently is a finding, not a failed EVERYTHING run.
-  if [ "$name" = "ferretdb2" ] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_FERRETDB2:-0}" != "1" ]; then
+  if [ "$name" = "ferretdb2" ] && [[ "$SUITE" != quick-* ]] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_FERRETDB2:-0}" != "1" ]; then
     echo "SKIP  ferretdb2    (FerretDB 2 + DocumentDB; set WEKAN_CONFORMANCE_FERRETDB2=1 to include)"
     echo "SKIP  ferretdb2  not requested" >> "$SUMMARY"
     skipped=$((skipped + 1))
@@ -492,7 +603,7 @@ for entry in "${BACKENDS[@]}"; do
   # pgrust is a young database (v0.4-beta): in the speed test it is one more row to
   # compare, but a conformance case it answers differently is a finding about
   # pgrust, not a failed EVERYTHING run - so there it is opt-in, like FerretDB 2.
-  if [ "$name" = "pgrust" ] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_PGRUST:-0}" != "1" ]; then
+  if [ "$name" = "pgrust" ] && [[ "$SUITE" != quick-* ]] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_PGRUST:-0}" != "1" ]; then
     echo "SKIP  pgrust       (PostgreSQL in Rust; set WEKAN_CONFORMANCE_PGRUST=1 to include)"
     echo "SKIP  pgrust  not requested" >> "$SUMMARY"
     skipped=$((skipped + 1))
@@ -501,7 +612,7 @@ for entry in "${BACKENDS[@]}"; do
 
   # TiDB (MySQL wire, Apache-2.0) is a distributed SQL database run here as one
   # process on its own storage; same reasoning as pgrust above.
-  if [ "$name" = "tidb" ] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_TIDB:-0}" != "1" ]; then
+  if [ "$name" = "tidb" ] && [[ "$SUITE" != quick-* ]] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_TIDB:-0}" != "1" ]; then
     echo "SKIP  tidb         (TiDB, MySQL protocol; set WEKAN_CONFORMANCE_TIDB=1 to include)"
     echo "SKIP  tidb  not requested" >> "$SUMMARY"
     skipped=$((skipped + 1))
@@ -511,7 +622,7 @@ for entry in "${BACKENDS[@]}"; do
   # Dolt (git for data, MySQL protocol) is run as it comes: without
   # dolt_transaction_commit, so it makes no commit per write and is measured as a
   # database. Same reasoning as pgrust above.
-  if [ "$name" = "dolt" ] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_DOLT:-0}" != "1" ]; then
+  if [ "$name" = "dolt" ] && [[ "$SUITE" != quick-* ]] && [ "$SUITE" != speedtest ] && [ "${WEKAN_CONFORMANCE_DOLT:-0}" != "1" ]; then
     echo "SKIP  dolt         (Dolt, MySQL protocol; set WEKAN_CONFORMANCE_DOLT=1 to include)"
     echo "SKIP  dolt  not requested" >> "$SUMMARY"
     skipped=$((skipped + 1))
@@ -519,7 +630,7 @@ for entry in "${BACKENDS[@]}"; do
   fi
 
   # SAP HANA only on purpose (see the note at the top).
-  if [ "$name" = "sap-hana" ] && [ "${WEKAN_CONFORMANCE_HANA:-0}" != "1" ]; then
+  if [ "$name" = "sap-hana" ] && [ "${WEKAN_DB_BACKENDS:-}" != sap-hana ] && [ "${WEKAN_CONFORMANCE_HANA:-0}" != "1" ]; then
     echo "SKIP  sap-hana     (needs ~16 GB RAM and SAP's licence; set WEKAN_CONFORMANCE_HANA=1 to include)"
     echo "SKIP  sap-hana  not requested" >> "$SUMMARY"
     skipped=$((skipped + 1))
@@ -527,6 +638,7 @@ for entry in "${BACKENDS[@]}"; do
   fi
 
   image=""
+  enterprise_password='FerretTest2026!'
   if [ -n "$service" ]; then
     if [ "$docker_ready" -eq 0 ]; then
       echo "ERROR $name  Docker daemon unavailable" | tee -a "$SUMMARY"
@@ -543,10 +655,20 @@ for entry in "${BACKENDS[@]}"; do
       stop_on_failure
       continue
     fi
+    if [[ "$SUITE" == quick-* ]]; then
+      case "$name" in
+        postgresql) image=postgres:latest ;;
+        mysql)      image=mysql:latest ;;
+        mariadb)    image=mariadb:latest ;;
+      esac
+    fi
+    if [[ "$SUITE" == quick-* && -n "${WEKAN_DB_IMAGE_TAG:-}" ]]; then
+      image="${image%:*}:$WEKAN_DB_IMAGE_TAG"
+    fi
     if [ "$name" = "ferretdb2" ]; then
       FERRET2_IMAGE="$(image_of "$file" ferretdb)"
-      printf 'Checking %-12s %-45s ' "$name" "$FERRET2_IMAGE"
-      image_has_platform "$FERRET2_IMAGE" "$PLATFORM"
+      printf 'Checking %-12s %-45s\n' "$name" "$FERRET2_IMAGE"
+      prepare_image "$FERRET2_IMAGE"
       case $? in
         0) echo "has linux/$PLATFORM" ;;
         1) echo "NO linux/$PLATFORM - skipping"
@@ -558,8 +680,8 @@ for entry in "${BACKENDS[@]}"; do
            continue ;;
       esac
     fi
-    printf 'Checking %-12s %-45s ' "$name" "$image"
-    image_has_platform "$image" "$PLATFORM"
+    printf 'Checking %-12s %-45s\n' "$name" "$image"
+    prepare_image "$image"
     case $? in
       0) echo "has linux/$PLATFORM" ;;
       1) echo "NO linux/$PLATFORM - skipping"
@@ -586,7 +708,8 @@ for entry in "${BACKENDS[@]}"; do
   start_db_container() {
     local attempt
     for attempt in 1 2 3 4 5; do
-      if docker_exec run -d --label "$OWNER_LABEL" --name "$CONTAINER" -v "$CONTAINER_TMP:/tmp" -p "127.0.0.1:$hostport:$port" "$@" >>"$log" 2>&1; then
+      if docker_exec run -d --label "$OWNER_LABEL" --name "$CONTAINER" -v "$CONTAINER_TMP:/tmp" -p "127.0.0.1:$hostport:$port" "$@" 2>&1 | tee -a "$log"; then
+        follow_container "$CONTAINER" database
         return 0
       fi
 
@@ -613,7 +736,7 @@ for entry in "${BACKENDS[@]}"; do
       SQLITE_DATA="$(mktemp -d "$WEKAN_DIR/.tools/tmp/$PREFIX-sqlite.XXXXXX")"
       url="file:$SQLITE_DATA/"
       ;;
-    postgresql|pgrust)
+    postgresql*|pgrust)
       # pgrust's image is a drop-in for postgres: the same variables and the same
       # data directory, initialised by pgrust's own initdb.
       start_db_container \
@@ -622,19 +745,19 @@ for entry in "${BACKENDS[@]}"; do
         || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
       url="postgres://ferretdb:ferretdb_secret@127.0.0.1:$hostport/ferretdb"
       ;;
-    mysql)
+    mysql*)
       start_db_container \
         -e MYSQL_DATABASE=ferretdb -e MYSQL_USER=ferretdb -e MYSQL_PASSWORD=ferretdb_secret \
-        -e MYSQL_ROOT_PASSWORD=ferretdb_root_secret "$image" \
+        -e MYSQL_ROOT_HOST=% -e MYSQL_ROOT_PASSWORD=ferretdb_root_secret "$image" \
         || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
       # root, for the same reason as the compose file: FerretDB CREATES a SQL
       # database per MongoDB database, which a per-database grant cannot allow.
       url="mysql://root:ferretdb_root_secret@127.0.0.1:$hostport/ferretdb"
       ;;
-    mariadb)
+    mariadb*)
       start_db_container \
         -e MARIADB_DATABASE=ferretdb -e MARIADB_USER=ferretdb -e MARIADB_PASSWORD=ferretdb_secret \
-        -e MARIADB_ROOT_PASSWORD=ferretdb_root_secret "$image" \
+        -e MARIADB_ROOT_HOST=% -e MARIADB_ROOT_PASSWORD=ferretdb_root_secret "$image" \
         || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
       # root, for the same reason as the compose file: FerretDB CREATES a SQL
       # database per MongoDB database, which a per-database grant cannot allow.
@@ -671,6 +794,18 @@ for entry in "${BACKENDS[@]}"; do
         || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
       url="mongodb://ferretdb:ferretdb_secret@127.0.0.1:$FERRET_PORT/"
       ;;
+    oracle*)
+      oracle_service=FREEPDB1
+      if [ "$name" = oracle21 ]; then oracle_service=XEPDB1; fi
+      start_db_container -e "ORACLE_PWD=$enterprise_password" "$image" \
+        || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
+      url="oracle://system:$enterprise_password@127.0.0.1:$hostport/$oracle_service"
+      ;;
+    sqlserver*)
+      start_db_container -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e "MSSQL_SA_PASSWORD=$enterprise_password" "$image" \
+        || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
+      url="sqlserver://sa:$enterprise_password@127.0.0.1:$hostport?database=master&encrypt=disable"
+      ;;
     sap-hana)
       mkdir -p "$WEKAN_DIR/hana-config"
       [ -f "$WEKAN_DIR/hana-config/password.json" ] || \
@@ -693,18 +828,21 @@ for entry in "${BACKENDS[@]}"; do
       # its database is initialised, and starting FerretDB early only produces a
       # confusing connection error.
       case "$name" in
-        postgresql) docker_exec exec "$CONTAINER" pg_isready -U ferretdb -d ferretdb >/dev/null 2>&1 && up=1 ;;
+        postgresql*) docker_exec exec "$CONTAINER" pg_isready -U ferretdb -d ferretdb >/dev/null 2>&1 && up=1 ;;
         pgrust)     docker_exec exec "$CONTAINER" psql -U ferretdb -d ferretdb -tAc 'SELECT 1' 2>/dev/null | grep -q 1 && up=1 ;;
         # Ready once the DocumentDB extension is installed, not merely accepting
         # connections - the entrypoint restarts the server after its init scripts.
         ferretdb2)  docker_exec exec "$CONTAINER" psql -U ferretdb -d postgres -tAc \
                       "SELECT 1 FROM pg_extension WHERE extname = 'documentdb'" 2>/dev/null | grep -q 1 && up=1 ;;
-        mysql)      docker_exec exec "$CONTAINER" mysqladmin ping -h 127.0.0.1 -u root -pferretdb_root_secret --silent >/dev/null 2>&1 && up=1 ;;
-        mariadb)    docker_exec exec "$CONTAINER" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && up=1 ;;
+        mysql*)      docker_exec exec "$CONTAINER" mysqladmin ping -h 127.0.0.1 -u root -pferretdb_root_secret --silent >/dev/null 2>&1 && up=1 ;;
+        mariadb*)   docker_exec exec "$CONTAINER" mariadb-admin -h 127.0.0.1 -u root                       -pferretdb_root_secret ping --silent >/dev/null 2>&1 && up=1 ;;
         dolt)       docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root -pferretdb_root_secret \
                       -D ferretdb -e 'SELECT 1' >/dev/null 2>&1 && up=1 ;;
         tidb)       docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root \
                       -e 'CREATE DATABASE IF NOT EXISTS ferretdb' >/dev/null 2>&1 && up=1 ;;
+        oracle*)    docker_exec inspect --format '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null |
+                      grep -qx healthy && up=1 ;;
+        sqlserver*) sqlserver_query 'SELECT 1' >/dev/null 2>&1 && up=1 ;;
         sap-hana)   docker_exec logs "$CONTAINER" 2>&1 | grep -q "Startup finished" && up=1 ;;
         mongodb*)
                     docker_exec exec "$CONTAINER" mongosh --quiet --eval 'db.runCommand({ping:1}).ok' 2>/dev/null | grep -q 1 && up=1 ;;
@@ -716,6 +854,10 @@ for entry in "${BACKENDS[@]}"; do
         up=2; break
       fi
       [ "$up" -eq 1 ] && break
+      if [[ "$SUITE" == quick-* ]] &&
+         [ "$(docker_exec inspect --format '{{.State.Running}}' "$CONTAINER")" != true ]; then
+        break
+      fi
       printf '.'
       sleep 5
     done
@@ -724,14 +866,14 @@ for entry in "${BACKENDS[@]}"; do
       kernel="$(docker_exec info --format '{{.KernelVersion}}' 2>/dev/null || uname -r)"
       echo "SKIP  $name: MongoDB refuses to start on this Linux kernel ($kernel), 6.19-7.0.13"
       echo "SKIP  $name  MongoDB refuses Linux kernel $kernel (6.19-7.0.13; upgrade the kernel)" >> "$SUMMARY"
-      docker_exec logs "$CONTAINER" >>"$log" 2>&1
+      save_container_logs "$CONTAINER"
       remove_container "$CONTAINER"
       skipped=$((skipped + 1))
       continue
     fi
     if [ "$up" -ne 1 ]; then
       echo "ERROR $name: the database never became ready (see $log)"
-      docker_exec logs "$CONTAINER" >>"$log" 2>&1
+      save_container_logs "$CONTAINER"
       echo "ERROR $name  database never ready" >> "$SUMMARY"
       stop_on_failure
       remove_container "$CONTAINER"
@@ -745,12 +887,13 @@ for entry in "${BACKENDS[@]}"; do
     if ! docker_exec run -d --label "$OWNER_LABEL" --name "$FERRET2_CONTAINER" --network "$FERRET2_NETWORK" \
          -v "$FERRET2_TMP:/tmp" -p "127.0.0.1:$FERRET_PORT:27017" \
          -e "FERRETDB_POSTGRESQL_URL=postgres://ferretdb:ferretdb_secret@$CONTAINER:5432/postgres" \
-         -e FERRETDB_TELEMETRY=disable "$FERRET2_IMAGE" >>"$log" 2>&1; then
+         -e FERRETDB_TELEMETRY=disable "$FERRET2_IMAGE" 2>&1 | tee -a "$log"; then
       echo "ERROR $name  FerretDB 2 container did not start" >> "$SUMMARY"
       stop_on_failure
       remove_container "$CONTAINER"; remove_ferretdb2
       continue
     fi
+    follow_container "$FERRET2_CONTAINER" ferretdb
     echo -n "waiting for FerretDB 2 "
     up=0
     for _ in $(seq 1 60); do
@@ -765,7 +908,7 @@ for entry in "${BACKENDS[@]}"; do
     echo
     if [ "$up" -ne 1 ]; then
       echo "ERROR $name: FerretDB 2 did not accept a connection (see $log)"
-      docker_exec logs "$FERRET2_CONTAINER" >>"$log" 2>&1
+      save_container_logs "$FERRET2_CONTAINER"
       echo "ERROR $name  FerretDB 2 did not start" >> "$SUMMARY"
       stop_on_failure
       remove_container "$CONTAINER"; remove_ferretdb2
@@ -778,12 +921,12 @@ for entry in "${BACKENDS[@]}"; do
     if [ "$rc" -eq 0 ]; then
       ran=$((ran + 1)); echo "RAN   $name" >> "$SUMMARY"
     else
-      echo "ERROR $name  the $SUITE suite could not be run" >> "$SUMMARY"
+      echo "ERROR $name  the $SUITE suite failed" >> "$SUMMARY"
       stop_on_failure
     fi
     echo "---- $name: stopping ----"
-    docker_exec logs "$FERRET2_CONTAINER" >>"$log" 2>&1
-    docker_exec logs "$CONTAINER" >>"$log" 2>&1
+    save_container_logs "$FERRET2_CONTAINER"
+    save_container_logs "$CONTAINER"
     remove_container "$CONTAINER"
     remove_ferretdb2
     echo
@@ -799,11 +942,11 @@ for entry in "${BACKENDS[@]}"; do
     if [ "$rc" -eq 0 ]; then
       ran=$((ran + 1)); echo "RAN   $name" >> "$SUMMARY"
     else
-      echo "ERROR $name  the catalogue could not be run" >> "$SUMMARY"
+      echo "ERROR $name  the $SUITE suite failed" >> "$SUMMARY"
       stop_on_failure
     fi
     echo "---- $name: stopping ----"
-    docker_exec logs "$CONTAINER" >>"$log" 2>&1
+    save_container_logs "$CONTAINER"
     remove_container "$CONTAINER"
     echo
     if [ "${WEKAN_TEST_BAIL:-0}" = 1 ]; then
@@ -814,20 +957,14 @@ for entry in "${BACKENDS[@]}"; do
   fi
 
   echo "---- $name: starting the FerretDB we just built ----"
-  case "$handler" in
-    sqlite)     "$FERRET_BIN" --handler=sqlite --sqlite-url="$url" \
-                  --listen-addr=127.0.0.1:$FERRET_PORT --repl-set-name=rs0 \
-                  --telemetry=disable --debug-addr=- --log-level=error >>"$log" 2>&1 & ;;
-    postgresql) "$FERRET_BIN" --handler=postgresql --postgresql-url="$url" \
-                  --listen-addr=127.0.0.1:$FERRET_PORT --repl-set-name=rs0 \
-                  --telemetry=disable --debug-addr=- --log-level=error >>"$log" 2>&1 & ;;
-    mysql)      "$FERRET_BIN" --handler=mysql --mysql-url="$url" \
-                  --listen-addr=127.0.0.1:$FERRET_PORT --repl-set-name=rs0 \
-                  --telemetry=disable --debug-addr=- --log-level=error >>"$log" 2>&1 & ;;
-    hana)       "$FERRET_BIN" --handler=hana --hana-url="$url" \
-                  --listen-addr=127.0.0.1:$FERRET_PORT --repl-set-name=rs0 \
-                  --telemetry=disable --debug-addr=- --log-level=error >>"$log" 2>&1 & ;;
-  esac
+  ferret_args=(--handler="$handler" "--$handler-url=$url"
+    --listen-addr="127.0.0.1:$FERRET_PORT" --repl-set-name=rs0
+    --telemetry=disable --debug-addr=- --log-level=error)
+  if [[ "$SUITE" == quick-* ]]; then
+    "$FERRET_BIN" "${ferret_args[@]}" > >(tee -a "$server_log") 2>&1 &
+  else
+    "$FERRET_BIN" "${ferret_args[@]}" >>"$log" 2>&1 &
+  fi
   FERRET_PID=$!
 
   echo -n "waiting for FerretDB "
@@ -848,12 +985,12 @@ for entry in "${BACKENDS[@]}"; do
     # Say WHY here, not just where to look: the reason is usually one line, and a
     # startup panic (a stale build/version, a URL it cannot parse) is answered
     # from that line alone.
-    echo "----- last 15 lines of $log -----"
-    tail -n 15 "$log" 2>/dev/null | sed 's/^/  /'
+    echo "----- last 15 lines of $server_log -----"
+    tail -n 15 "$server_log" 2>/dev/null | sed 's/^/  /'
     echo "---------------------------------"
     echo "ERROR $name  FerretDB did not start on this backend" >> "$SUMMARY"
     stop_on_failure
-    kill "$FERRET_PID" 2>/dev/null; FERRET_PID=""
+    kill "$FERRET_PID" 2>/dev/null; wait "$FERRET_PID" 2>/dev/null; FERRET_PID=""
     remove_container "$CONTAINER"
     continue
   fi
@@ -865,7 +1002,7 @@ for entry in "${BACKENDS[@]}"; do
   if [ "$rc" -eq 0 ]; then
     ran=$((ran + 1)); echo "RAN   $name" >> "$SUMMARY"
   else
-    echo "ERROR $name  the catalogue could not be run" >> "$SUMMARY"
+    echo "ERROR $name  the $SUITE suite failed" >> "$SUMMARY"
     stop_on_failure
   fi
 
@@ -873,7 +1010,7 @@ for entry in "${BACKENDS[@]}"; do
   kill "$FERRET_PID" 2>/dev/null; wait "$FERRET_PID" 2>/dev/null; FERRET_PID=""
   remove_sqlite_data
   if [ -n "$service" ]; then
-    docker_exec logs "$CONTAINER" >>"$log" 2>&1
+    save_container_logs "$CONTAINER"
     remove_container "$CONTAINER"
   fi
   echo
@@ -886,6 +1023,7 @@ for entry in "${BACKENDS[@]}"; do
 done
 
 echo "=========================================================================="
+if [[ "$SUITE" == quick-* ]]; then cat "$SUMMARY"; fi
 echo "Ran $ran backend(s); skipped $skipped (no image for linux/$PLATFORM, not requested, or a kernel MongoDB refuses - see $SUMMARY)."
 echo
 
@@ -910,8 +1048,11 @@ rc=${PIPESTATUS[0]}
 
 echo
 echo "All results: $LOGDIR/"
-echo "  $PREFIX-build.log        cloning and building FerretDB"
-if [ "$SUITE" = speedtest ]; then
+echo "  $BUILD_LOG  FerretDB build output"
+if [[ "$SUITE" == quick-* ]]; then
+  echo "  servers/  Docker pull and server logs"
+  [ "$SUITE" != quick-speed ] || echo "  ranking.txt  fastest-to-slowest query timings"
+elif [ "$SUITE" = speedtest ]; then
   echo "  speedtest-<backend>.json      each backend's timings and answer fingerprints"
   echo "  $PREFIX-<backend>.log    that backend's database + FerretDB output"
   echo "  ${WEKAN_SPEEDTEST_RESULTS:-docs/Databases/FerretDB/1/SpeedTest/Results.md}"
