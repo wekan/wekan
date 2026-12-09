@@ -733,33 +733,36 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
         return sendErrorResponse(res, 403, 'You do not have permission to access this board');
       }
 
-      // If cardId is provided, verify it belongs to the board
+      const scope = await assignedOnlyAttachmentScope(board, userId);
+      const location = {};
+      if (swimlaneId && swimlaneId !== 'null') location.swimlaneId = swimlaneId;
+      if (listId && listId !== 'null') location.listId = listId;
+      let query = { 'meta.boardId': boardId };
+
       if (cardId && cardId !== 'null') {
         const card = await ReactiveCache.getCard(cardId);
         if (!card || card.boardId !== boardId) {
           return sendErrorResponse(res, 404, 'Card not found or does not belong to the specified board');
         }
-      }
-
-      let query = { 'meta.boardId': boardId };
-
-      if (swimlaneId && swimlaneId !== 'null') {
-        query['meta.swimlaneId'] = swimlaneId;
-      }
-
-      if (listId && listId !== 'null') {
-        query['meta.listId'] = listId;
-      }
-
-      if (cardId && cardId !== 'null') {
+        if ((location.swimlaneId && card.swimlaneId !== location.swimlaneId) ||
+            (location.listId && card.listId !== location.listId)) {
+          return sendJsonResponse(res, 200, { success: true, attachments: [], count: 0 });
+        }
         query['meta.cardId'] = cardId;
+      } else if (location.swimlaneId || location.listId) {
+        // Imported card attachments can have just boardId and cardId.
+        const cards = await ReactiveCache.getCards({ boardId, ...location }, { fields: { _id: 1 } });
+        const withoutCard = { 'meta.cardId': null };
+        if (location.swimlaneId) withoutCard['meta.swimlaneId'] = location.swimlaneId;
+        if (location.listId) withoutCard['meta.listId'] = location.listId;
+        query.$or = [{ 'meta.cardId': { $in: cards.map(card => card._id) } }, withoutCard];
       }
 
-      const scope = await assignedOnlyAttachmentScope(board, userId);
       if (scope) query = { $and: [query, scope] };
       const attachments = await ReactiveCache.getAttachments(liveAttachments(query));
 
-      const attachmentList = attachments.map(attachment => {
+      // The CollectionFS fallback looks up files by card ID alone.
+      const attachmentList = attachments.filter(file => file.meta?.boardId === boardId).map(attachment => {
         const strategy = fileStoreStrategyFactory.getFileStrategy(attachment, 'original');
         return {
           attachmentId: attachment._id,
@@ -786,10 +789,10 @@ WebApp.handlers.use('/api/attachment/upload', async (req, res, next) => {
     }
   };
 
-  WebApp.handlers.use('/api/attachment/list/:boardId', handleAttachmentList);
-  WebApp.handlers.use('/api/attachment/list/:boardId/:swimlaneId', handleAttachmentList);
-  WebApp.handlers.use('/api/attachment/list/:boardId/:swimlaneId/:listId', handleAttachmentList);
-  WebApp.handlers.use('/api/attachment/list/:boardId/:swimlaneId/:listId/:cardId', handleAttachmentList);
+  WebApp.handlers.get('/api/attachment/list/:boardId', handleAttachmentList);
+  WebApp.handlers.get('/api/attachment/list/:boardId/:swimlaneId', handleAttachmentList);
+  WebApp.handlers.get('/api/attachment/list/:boardId/:swimlaneId/:listId', handleAttachmentList);
+  WebApp.handlers.get('/api/attachment/list/:boardId/:swimlaneId/:listId/:cardId', handleAttachmentList);
 // Board attachments endpoint (legacy)
 WebApp.handlers.use('/api/boards/:boardId/attachments', async (req, res, next) => {
   if (req.method !== 'GET') {
