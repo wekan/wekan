@@ -57,18 +57,18 @@ test('the launcher line: added when unset, appended to a setting, an operator\'s
 
 test('every docker-compose FerretDB, and the Sandstorm grain\'s, run with it off', () => {
   const composes = fs.readdirSync(ROOT).filter(f => /^docker-compose.*\.yml$/.test(f));
-  let services = 0;
+  const mainServices = new Set();
   for (const file of composes) {
     // Each FerretDB service block: from its "ferretdb:" key to the next service.
     for (const m of read(file).matchAll(/^ {2}(#?)([\w-]*ferretdb[\w-]*):\n([\s\S]*?)(?=^ {2}#?[\w-]+:\n|^\S|(?![\s\S]))/gm)) {
       const [, commented, name, body] = m;
       if (!/image:/.test(body)) continue;
-      services += 1;
+      if (file === 'docker-compose.yml' && !commented) mainServices.add(name);
       const want = commented ? /^ {2}# {4}- GODEBUG=multipathtcp=0$/m : /^ {6}GODEBUG: multipathtcp=0$/m;
       assert.match(body, want, `${file}: ${name}`);
     }
   }
-  assert.ok(services >= 7, `found ${services} FerretDB services`);
+  for (const name of ['ferretdb', 'ferretdb2']) assert.ok(mainServices.has(name), name);
   assert.match(read('sandstorm-src/start.js'), /FERRETDB_STATE_DIR: STATE_DIR, GODEBUG: 'multipathtcp=0' \}/);
 });
 

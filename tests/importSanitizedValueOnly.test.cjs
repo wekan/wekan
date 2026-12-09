@@ -132,7 +132,7 @@ async function main() {
   const importJs = fs.readFileSync(path.join(ROOT, 'models/import.js'), 'utf8');
   const parserCalls = importJs.match(/EXTERNAL_PARSERS(?:\.\w+|\[\w+\])\(([^)]*)\)/g) || [];
   assert.ok(parserCalls.length >= 2, 'both parser branches are present');
-  for (const call of parserCalls) assert.match(call, /\(importedBoard(?:, data\.importFields)?\)$/, call);
+  for (const call of parserCalls) assert.match(call, /\(importedBoard(?:, (?:data\.importFields|importSource === 'openproject' \? data\.importFields : undefined))?\)$/, call);
   // The board to replace is now checked first (tests/sandstormReplaceBoard.test.cjs);
   // what this pins is that the SANITIZED board is what the creator receives.
   assert.match(importJs, /creator\.create\(importedBoard, await replaceableBoardId\(this\.userId, currentBoard\)\)/);

@@ -478,7 +478,7 @@ test('every creator inserts its board with the planned id and the run stamp', ()
   assert.ok(creators.length >= 5, creators.join());
   for (const file of creators) {
     const source = read(`models/${file}`);
-    assert.match(source, /const boardToCreate = \{\n\s+\.\.\.plannedBoardFields\(this\),/, file);
+    assert.match(source, /const boardToCreate = \{(?:\n[ \t]+[^\n]+)*?\n[ \t]+\.\.\.plannedBoardFields\(this\),/, file);
     assert.match(source, /import \{[^}]*plannedBoardFields[^}]*\} from '[^']*importPipeline'/, file);
   }
   const pipeline = read('models/lib/importPipeline.js');
