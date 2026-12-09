@@ -690,6 +690,10 @@ This release adds the following OpenProject integration improvements:
   when the destination's create form marks the field optional and writable.
   Thanks to xet7.
 
+- [Reject inconsistent OpenProject List Sync pages before applying changes](https://github.com/wekan/wekan/commit/adb61cc80267c920acfc4e77f4779aea31dfb4fb).
+  A repeated or invalid work package ID, or an unexpected page offset,
+  stops Sync before it can apply an incomplete result. Thanks to xet7.
+
 - [Export cleared OpenProject numeric custom fields](https://github.com/wekan/wekan/commit/0d1a51f55ce5d81cf55ca367ff456ccd577079b2).
   Optional Integer and Float fields keep explicit clears when the destination's
   create form confirms the empty value.
