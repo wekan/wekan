@@ -1486,6 +1486,12 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
     _type: 'Revision', id: 8, identifier: 'abc123', formattedIdentifier: 'abc',
     createdAt: '2026-12-09T12:01:00Z', authorName: 'Source author',
     message: { format: 'plain', raw: 'Commit summary\nDetails' },
+    _links: {
+      author: { href: '/api/v3/users/1', title: 'Source author' },
+      project: { href: '/api/v3/projects/5', title: 'Source project' },
+      showRevision: { href: '/projects/source/repository/revision/abc' },
+      self: { href: '/api/v3/revisions/8' },
+    },
   };
   const wireRecord = { ...record, message: { ...record.message, html: '<p>Commit summary</p>' } };
   const source = { id: 16, subject: 'Changes', _links: { revisions: { href } } };
@@ -1501,6 +1507,17 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
   const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
   assert.deepEqual(output._embedded.elements[0]._embedded.revisions, [record]);
   assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], customFields[field]);
+  const [untrustedLinks] = await readOpenProjectWorkPackageDetails(async () => ({
+    total: 1, count: 1, _embedded: { elements: [{ ...wireRecord, _links: {
+      author: { href: 'https://other.example/api/v3/users/1' },
+      project: { href: '/api/v3/projects/5?access_token=secret' },
+      showRevision: { href: '/../projects/source/repository/revision/abc' },
+      self: { href: '/api/v3/revisions/9' },
+    } }] },
+  }), [source], ['revisionRecords'], { requireComplete: true });
+  const retained = JSON.parse(parseOpenProject([untrustedLinks]).tasks[0].custom_fields[field]);
+  assert.equal(retained[0].identifier, record.identifier);
+  assert.equal(retained[0]._links, undefined);
   const [empty] = await readOpenProjectWorkPackageDetails(async () => ({
     total: 0, count: 0, _embedded: { elements: [] },
   }), [source], ['revisionRecords'], { requireComplete: true });

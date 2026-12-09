@@ -150,6 +150,20 @@ function normalizeOpenProjectRevisionRecords(rows) {
         !validLinkTitle(row.identifier) || !validOpenProjectTimestamp(row.createdAt)) return undefined;
     const message = row.message?.raw;
     if (message !== undefined && (typeof message !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(message))) return undefined;
+    const links = {};
+    for (const [key, path] of [
+      ['author', /^\/api\/v3\/users\/[1-9]\d{0,15}$/],
+      ['project', /^\/api\/v3\/(?:projects|workspaces)\/[1-9]\d{0,15}$/],
+      ['showRevision', /^\/(?:[A-Za-z0-9._~-]+\/)*projects\/[A-Za-z0-9_-]+\/repository\/revision\/[A-Za-z0-9_-]+$/],
+    ]) {
+      const link = row._links?.[key];
+      if (typeof link?.href !== 'string' || link.href.length > 512 || !path.test(link.href) ||
+          link.href.split('/').some(segment => segment === '.' || segment === '..')) continue;
+      links[key] = { href: link.href, ...(validLinkTitle(link.title) ? { title: link.title } : {}) };
+    }
+    if (row._links?.self?.href === `/api/v3/revisions/${row.id}`) {
+      links.self = { href: row._links.self.href };
+    }
     ids.add(row.id);
     records.push({
       _type: 'Revision',
@@ -159,6 +173,7 @@ function normalizeOpenProjectRevisionRecords(rows) {
       ...(validLinkTitle(row.formattedIdentifier) ? { formattedIdentifier: row.formattedIdentifier } : {}),
       ...(validLinkTitle(row.authorName) ? { authorName: row.authorName } : {}),
       ...(message === undefined ? {} : { message: { format: 'plain', raw: message } }),
+      ...(Object.keys(links).length ? { _links: links } : {}),
     });
   }
   return JSON.stringify(records).length <= openProjectRevisionTextLimit ? records : undefined;
