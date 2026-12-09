@@ -354,6 +354,15 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         expect(workPackage._links).not.toHaveProperty(versionCatalog);
         const material = Object.keys(schema).find(key => schema[key].name === 'Audit list field');
         expect(customFieldCatalogs[material]).toContainEqual({ _links: { self: { href: '/api/v3/custom_options/77', title: 'Unselected option' } } });
+        for (const [scope, id] of Object.entries({ cardId: card._id, listId: card.listId, swimlaneId: card.swimlaneId })) {
+          const scoped = await exportFields(page, `/api/boards/${boardId}/export/openproject?${scope}=${id}`, 'custom-fields', user);
+          expect(scoped.status()).toBe(200);
+          const { _embedded: { schemas: [scopedSchema], customFieldCatalogs: scopedCatalogs, elements: [scopedPackage] } } = await scoped.json();
+          const scopedMaterial = Object.keys(scopedSchema).find(key => scopedSchema[key].name === 'Audit list field');
+          expect(scopedCatalogs[scopedMaterial]).toEqual(customFieldCatalogs[material]);
+          expect(scopedPackage._links[scopedMaterial]).toEqual({ href: '/api/v3/custom_options/9', title: 'Option B' });
+          expect(Object.values(scopedSchema)).not.toContainEqual(expect.objectContaining({ name: 'Unselected versions' }));
+        }
         for (const field of ['allocatedPrincipals', 'assignee', 'responsible', 'author']) {
           expect(workPackage._links).not.toHaveProperty(field);
         }

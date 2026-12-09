@@ -182,9 +182,12 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
         !timestampNames.includes(d.name) || d.type !== 'text')
     : [];
-  const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields') && !cardSelector
+  const scopedChoiceFieldIds = format === 'openproject' && want('custom-fields') && cardSelector
+    ? new Set(cards.flatMap(card => (card.customFields || []).map(field => field?._id))) : null;
+  const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields')
     ? definitions.flatMap(field => {
-      if (field.adminOnly || !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
+      if (field.adminOnly || (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
+          !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
       const options = field.settings?.dropdownItems || [];
       const choices = options.flatMap(option => {
         const href = openProjectChoicePath(option?.openProjectHref);
@@ -429,6 +432,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   const context = { direction: 'export', source: `export:${format}` };
   let all = null;
   let jiraSprintSnapshots;
+  let openProjectChoiceCatalogs;
   let ids;
   let scopedOutlineLists;
   // The board's, lists' and swimlanes' titles pass the boundary as the cards
@@ -446,6 +450,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
       if (options.cardSelector.listId) scopedOutlineLists.add(options.cardSelector.listId);
     }
     jiraSprintSnapshots = light.jiraSprintSnapshots;
+    openProjectChoiceCatalogs = light.openProjectChoiceCatalogs;
     const paging = require('./exportPaging');
     // `order`: a format's own order of the cards (Teamwork's task tree).
     if (options.order) all = options.order(all);
@@ -474,6 +479,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     const rank = new Map(pageIds.map((id, i) => [id, i]));
     const items = secureTransfer(collected.items, context).sort((a, b) => rank.get(a.cardId) - rank.get(b.cardId));
     yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined, scoped: Boolean(options.cardSelector),
+      ...(format === 'openproject' && all ? { openProjectChoiceCatalogs } : {}),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }
 }

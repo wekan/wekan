@@ -290,6 +290,8 @@ it as it is.
 OpenProject board JSON export includes known list, version, and hierarchy
 choices even when no card selects them. Import restores the catalogs without
 assigning choices to cards.
+Card, list, and swimlane JSON exports include catalogs for fields present on
+the exported cards.
 
 For OpenProject, select **OpenProject budget name**, **OpenProject phase
 definition name**, **OpenProject workspace name**, **OpenProject work package
