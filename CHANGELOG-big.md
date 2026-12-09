@@ -113,6 +113,12 @@ GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
 Trello**.
 
+This release fixes the following release check:
+
+- [Allow the Basecamp account URL in the release audit](https://github.com/wekan/wekan/commit/a49d9b959ad13212040db3e1033369cf485de3ab).
+  The audit accepts the documented URL in the List Sync validation message.
+  Thanks to xet7.
+
 This release fixes the following List Sync issue:
 
 - [Find Jira and OpenProject projects with a saved import credential](https://github.com/wekan/wekan/commit/265e58dbd3c42c82c38cb625c8cec658926c5c8e).
