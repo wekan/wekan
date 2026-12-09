@@ -50,6 +50,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     ] },
     { type: 'panel', attrs: { panelType: 'warning' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
+      { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'panel-photo', type: 'file', collection: 'jira' } }] },
     ] }, { type: 'expand', attrs: { title: 'Deployment notes', localId: 'deploy-details' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
       { type: 'panel', attrs: { panelType: 'custom', localId: 'custom-panel', panelColor: '#deebff', panelIconText: '👋' }, content: [
@@ -159,6 +160,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(quotedMedia.locator('code')).toHaveText('[Jira quote media 1]');
     const panel = cp.root.locator('[data-jira-panel="warning"]');
     await expect(panel.locator('strong')).toHaveText('Read before deploying');
+    await expect(panel.locator('code')).toHaveText('[Jira panel media 1]');
     await expect(panel).toHaveCSS('border-inline-start-width', '3px');
     const details = cp.root.locator('details').filter({ hasText: 'Deployment notes' });
     await expect(details.locator('strong')).toBeHidden();

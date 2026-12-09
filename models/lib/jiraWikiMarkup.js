@@ -1047,11 +1047,12 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
   }));
-  const mediaNumbers = { quote: 0, table: 0 };
+  const mediaNumbers = { quote: 0, panel: 0, table: 0 };
   const containerMediaReferences = node => {
-    if (!['doc', 'expand', 'blockquote', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
+    if (!['doc', 'expand', 'blockquote', 'panel', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
         !Array.isArray(node.content)) return node;
-    const container = node.type === 'blockquote' ? 'quote' : ['tableCell', 'tableHeader'].includes(node.type) ? 'table' : undefined;
+    const container = node.type === 'blockquote' ? 'quote' : node.type === 'panel' ? 'panel'
+      : ['tableCell', 'tableHeader'].includes(node.type) ? 'table' : undefined;
     return { ...node, content: node.content.map(child =>
       container && jiraAdfMediaBlock(child)
         ? { [mediaMarker]: '\x60[Jira ' + container + ' media ' + (++mediaNumbers[container]) + ']\x60' }
