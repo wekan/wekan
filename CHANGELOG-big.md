@@ -673,6 +673,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Respect Custom Fields selection for OpenProject backlog positions](https://github.com/wekan/wekan/commit/bc27c966c75903a5fefd097ff2eca61a1ceb8bf1).
+  Selective imports store the original backlog position only when
+  Custom Fields is selected. Thanks to xet7.
+
 - [Respect Custom Fields selection for OpenProject source identifiers](https://github.com/wekan/wekan/commit/4e8f092ade46b2eaa9e7e5ab11858f64ef5ef1c2).
   Selective imports include the work package display ID and origin metadata
   only when Custom Fields is selected. Thanks to xet7.
