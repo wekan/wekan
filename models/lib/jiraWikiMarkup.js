@@ -216,8 +216,8 @@ function inline(line, keep, baseUrl) {
   out = out.replace(anchorMacro, (_all, name) => keep(`<span data-jira-anchor="${encodeURIComponent(name)}"></span>`));
   out = out.replace(/\{anchor:[^}]*\}/g, '');
   out = inlineEffects(out);
-  // A forced line break.
-  out = out.replace(/\s*\\\\\s*/g, '  \n');
+  // An inline tag also represents breaks in table cells and at line edges.
+  out = out.replace(/\s*\\\\\s*/g, '<br>');
   return out;
 }
 

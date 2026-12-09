@@ -712,7 +712,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     const grid = jiraAdfTableGrid(rows, true);
     if (!grid || rowMarkerColumns.some((column, row) => column !== undefined && column !== grid[row].findIndex(Boolean))) unsupported();
     const table = { type: 'table', content: rows.map((row, index) => ({ ...row, content: grid[index].filter(Boolean) })) };
-    assertEditableTable(table, inlineCards, { table: [], disclosure: [], 'table panel': [], 'table quote': [], 'table list': [] });
+    // Wiki cells use internal tokens that are rendered by wikiTable.
+    if (!wiki) assertEditableTable(table, inlineCards, { table: [], disclosure: [], 'table panel': [], 'table quote': [], 'table list': [] });
     return table;
   }
 
@@ -1256,7 +1257,12 @@ function assertEquivalentDescription(markdown, canonical) {
           linkIndex += 1;
         }
         if (child.type === 'html_inline') {
-          if (jiraBreakTag.test(child.content) || jiraRuleTag.test(child.content)) child.content = child.content.replace(/\s*\/>/, '>');
+          const breakTag = jiraBreakTag.exec(child.content);
+          if (breakTag && !breakTag[1]) {
+            child.type = 'hardbreak';
+            continue;
+          }
+          if (breakTag || jiraRuleTag.test(child.content)) child.content = child.content.replace(/\s*\/>/, '>');
           child.content = child.content.replace(/^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,32768}) -->$/,
             (_marker, encoded) => '<span data-jira-adf-cell="' + encoded + '"></span>');
         }

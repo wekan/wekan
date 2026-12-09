@@ -48,7 +48,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('{color:red}Warning{color} text'), '<span style="color:red">Warning</span> text');
   assert.equal(md('bq. A quote'), '> A quote');
   assert.equal(md('{quote}\nline one\nline two\n{quote}'), '> line one\n> line two');
-  assert.equal(md('line one\\\\line two'), 'line one  \nline two');
+  assert.equal(md('line one\\\\line two'), 'line one<br>line two');
   assert.equal(md('above\n----\nbelow'), 'above\n---\nbelow');
   assert.equal(md('{code:java}\nint x = 1 * 2 * 3;\n# not a list\n{code}'), '```java\nint x = 1 * 2 * 3;\n# not a list\n```');
   assert.equal(md('{code:title=Main.java|borderStyle=solid}\nmain();\n{code}'), '```text jira-macro:title%3DMain.java%7CborderStyle%3Dsolid\nmain();\n```');
@@ -260,6 +260,16 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const forcedBreakMarkdown = 'first  \nsecond';
   assert.equal(jiraDataCenterDescription(forcedBreakMarkdown, forcedBreak, jiraWikiToMarkdown), forcedBreak);
   assertEquivalentDescription(forcedBreakMarkdown, jiraWikiToMarkdown(forcedBreak));
+  const breakToken = '\\\\';
+  for (const wiki of [
+    breakToken, breakToken + 'first' + breakToken.repeat(2) + 'second' + breakToken,
+    '* first' + breakToken + 'second',
+    '||Steps||\n|first' + breakToken + 'second|',
+  ]) {
+    const imported = jiraWikiToMarkdown(wiki);
+    assert.ok(imported.includes('<br>'));
+    assert.equal(jiraDataCenterDescription(imported, wiki, jiraWikiToMarkdown), wiki);
+  }
   assert.equal(jiraDataCenterDescription('first\nsecond', null, jiraWikiToMarkdown), 'first\nsecond');
   assert.equal(jiraCloudDescription(forcedBreakMarkdown, null).content[0].content[1].type, 'hardBreak');
 
