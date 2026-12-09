@@ -225,18 +225,23 @@ test('recurring completion uses the same Todoist command UUID after a lost respo
   await assert.rejects(completeRecurringOccurrence(options), /selected task state/);
 });
 
-test('Todoist List Sync completes the recorded occurrence then restores the card for the next one', async () => {
+test('Todoist Sync completes the recorded occurrence then restores the card for the next one', async () => {
   const { recurringOccurrence, completeRecurringOccurrence } = await import('../models/lib/apiImport/todoistapi.js');
   const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
   const fs = require('node:fs');
   const vm = require('node:vm');
   const since = new Date('2026-11-30T00:00:00Z');
-  const card = { _id: 'card', syncExternalId: 'Task1', archived: false };
+  const { pendingTodoistOccurrence } = require('../models/lib/todoistScopedOccurrence');
+  const card = { _id: 'card', syncExternalId: 'Task1', syncSourceType: 'todoistapi', swimlaneId: 'lane', archived: false };
   const task = { id: 'Task1', project_id: 'P1', checked: false, due: { is_recurring: true, date: '2026-12-01' } };
   const raw = { tasks: [task] };
   const commands = [];
+  const selectors = [];
   const Cards = {
-    find: () => ({ fetchAsync: async () => [card] }),
+    find: selector => {
+      selectors.push(selector);
+      return { fetchAsync: async () => [card] };
+    },
     findOneAsync: async () => card,
     updateAsync: async (selector, modifier) => {
       Object.assign(card, modifier.$set);
@@ -269,11 +274,29 @@ test('Todoist List Sync completes the recorded occurrence then restores the card
   assert.equal(card.syncTodoistOccurrence.date, '2026-12-01');
   card.archived = true;
   card.archivedAt = new Date('2026-12-01T10:00:00Z');
-  await writer(options);
-  await writer(options);
+  assert.ok(pendingTodoistOccurrence(card, options.source));
+  assert.equal(pendingTodoistOccurrence({ ...card, syncArchivedFromSourceAt: card.archivedAt }, options.source), false);
+  assert.equal(pendingTodoistOccurrence({ ...card, deletedAt: card.archivedAt }, options.source), false);
+  const scopeCards = vm.runInNewContext(`(async function scopedWriteBackCards${read('../server/listSync.js')
+    .split('async function scopedWriteBackCards')[1].split('async function reconcileList')[0]})`,
+  { Cards, pendingTodoistOccurrence });
+  const targets = [
+    [{ cardId: 'card', externalId: 'Task1' }, undefined],
+    [undefined, { swimlaneId: 'lane' }],
+  ];
+  for (const [targetCard, targetSwimlane] of targets) {
+    const cardScope = await scopeCards(options.list, options.source, options.sourceKey, targetCard, targetSwimlane);
+    assert.deepEqual(JSON.parse(JSON.stringify(cardScope.$or)), [{ _id: 'card', syncExternalId: 'Task1', archived: true }]);
+    await writer({ ...options, cardScope });
+    assert.equal(selectors.at(-1).$or, cardScope.$or);
+  }
   assert.equal(commands.length, 1);
   assert.equal(commands[0].type, 'item_close');
-  await reader({ ...options, sourceTasks: raw.tasks });
+  const changed = [];
+  await reader({ ...options, sourceTasks: raw.tasks, cardScope: { _id: 'card', deletedAt: null },
+    markChanged: id => changed.push(id) });
+  assert.equal(selectors.at(-1)._id, 'card');
+  assert.deepEqual(changed, ['card']);
   assert.equal(card.archived, false);
   assert.equal(card.archivedAt, undefined);
   assert.equal(card.syncTodoistOccurrence.date, '2026-12-02');

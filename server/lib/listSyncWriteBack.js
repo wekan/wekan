@@ -153,7 +153,7 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   }
   const active = new Map(raw.tasks.map(task => [task.id, task]));
   const parents = new Set(raw.tasks.map(task => task.parent_id).filter(Boolean));
-  const stateSince = cardScope ? undefined : source.todoistStateSince;
+  const stateSince = source.todoistStateSince;
   let writes = textWrites.length;
   for (const card of stateSince ? cards : []) {
     if (writes >= MAX_WRITES_PER_RUN) break;
@@ -185,6 +185,7 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
       writes += 1;
       continue;
     }
+    if (cardScope) continue;
     const close = localClose && !!task && !task.due?.is_recurring && !parents.has(id) && !occurrence;
     const reopen = card.archived !== true && card.syncClosedByWeKan === true;
     if (!close && !reopen) continue;

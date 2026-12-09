@@ -359,7 +359,8 @@ The separate **WeKan → Todoist (Archive card, Restore)** option sends
 new local archive and restore actions. Run Sync with that option enabled
 before archiving a recurring task so WeKan records its current occurrence.
 Archiving then completes that occurrence. When Todoist reports the next
-occurrence, WeKan restores the card. If the scheduled occurrence changed
+occurrence, WeKan restores the card. List, card, and swimlane Sync can
+send a recorded recurring completion. If the scheduled occurrence changed
 upstream before the completion, the new occurrence stays open. Tasks
 with active subtasks must be completed in Todoist.
 

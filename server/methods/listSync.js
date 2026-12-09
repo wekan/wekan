@@ -15,6 +15,7 @@ import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import CustomFields from '/models/customFields';
 const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
+const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
@@ -102,8 +103,9 @@ async function readOpenProjectCardEntries(userId, cardId) {
 async function readCardSyncTarget(userId, cardId, forSettings = false) {
   check(cardId, String);
   if (!userId) throw new Meteor.Error('not-authorized');
-  const card = await Cards.findOneAsync({ _id: cardId, archived: { $ne: true }, deletedAt: null },
-    { fields: { boardId: 1, listId: 1, syncExternalId: 1, syncSourceKey: 1, syncSourceType: 1 } });
+  const card = await Cards.findOneAsync({ _id: cardId, deletedAt: null },
+    { fields: { boardId: 1, listId: 1, syncExternalId: 1, syncSourceKey: 1, syncSourceType: 1,
+      archived: 1, archivedAt: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 } });
   if (!card || typeof card.syncExternalId !== 'string' || !card.syncExternalId || !card.syncSourceKey) {
     throw new Meteor.Error('not-authorized');
   }
@@ -114,8 +116,11 @@ async function readCardSyncTarget(userId, cardId, forSettings = false) {
   };
   await authorize();
   const source = linkedScopedSource(card.syncSourceKey, card.syncSourceType);
-  if (!source || (!forSettings &&
-      configuredSyncSourceKey(await effectiveScopedSyncSource(list, 'card', cardId)) !== card.syncSourceKey)) {
+  const effective = await effectiveScopedSyncSource(list, 'card', cardId);
+  if (card.archived && (forSettings || !pendingTodoistOccurrence(card, effective))) {
+    throw new Meteor.Error('not-authorized');
+  }
+  if (!source || (!forSettings && configuredSyncSourceKey(effective) !== card.syncSourceKey)) {
     throw new Meteor.Error('invalid-sync-source');
   }
   return { list, card, source, authorize };
@@ -125,10 +130,10 @@ async function runCardListSync(userId, cardId, dryRun) {
   const { list, card, authorize } = await readCardSyncTarget(userId, cardId);
   const result = await syncOneList(list, { dryRun, assertConflictAccess: authorize,
     targetCard: { cardId, externalId: card.syncExternalId, sourceKey: card.syncSourceKey } });
-  if (dryRun && !await Cards.findOneAsync({ _id: cardId, boardId: card.boardId, listId: card.listId,
-    archived: { $ne: true }, deletedAt: null, syncExternalId: card.syncExternalId,
-    syncSourceKey: card.syncSourceKey, syncSourceType: card.syncSourceType }, { fields: { _id: 1 } })) {
-    throw new Meteor.Error('not-authorized');
+  if (dryRun) {
+    const current = await readCardSyncTarget(userId, cardId);
+    if (current.card.listId !== card.listId || current.card.syncSourceKey !== card.syncSourceKey ||
+        current.card.syncExternalId !== card.syncExternalId) throw new Meteor.Error('not-authorized');
   }
   return result;
 }
@@ -140,9 +145,11 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
   if (!swimlane) throw new Meteor.Error('not-authorized');
   const board = await assertWriteAccess(userId, swimlane.boardId);
   if (assignedOnlyCardScope(board, userId)) throw new Meteor.Error('not-authorized');
-  const cards = await Cards.find({ swimlaneId, boardId: swimlane.boardId, archived: { $ne: true },
-    deletedAt: null, syncExternalId: { $type: 'string' } },
-  { fields: { listId: 1, syncSourceType: 1, syncSourceKey: 1 } }).fetchAsync();
+  const cards = await Cards.find({ swimlaneId, boardId: swimlane.boardId,
+    deletedAt: null, syncExternalId: { $type: 'string' },
+    $or: [{ archived: { $ne: true } }, { syncSourceType: 'todoistapi', syncTodoistOccurrence: { $exists: true } }] },
+  { fields: { listId: 1, syncSourceType: 1, syncSourceKey: 1, archived: 1,
+    archivedAt: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 } }).fetchAsync();
   const lists = await Lists.find({ _id: { $in: [...new Set(cards.map(card => card.listId))] },
     boardId: swimlane.boardId, archived: { $ne: true } },
   { sort: { sort: 1, _id: 1 } }).fetchAsync();
@@ -161,7 +168,8 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
   const targets = (await Promise.all(settings.map(async ({ list, sources }) => {
     const source = await effectiveScopedSyncSource(list, 'swimlane', swimlaneId);
     const sourceKey = configuredSyncSourceKey(source);
-    if (sources.some(([key]) => key === sourceKey)) return { list, sourceKey };
+    if (sources.some(([key]) => key === sourceKey) && cards.some(card => card.listId === list._id &&
+        card.syncSourceKey === sourceKey && (!card.archived || pendingTodoistOccurrence(card, source)))) return { list, sourceKey };
     return null;
   }))).filter(Boolean);
   const authorize = async list => {

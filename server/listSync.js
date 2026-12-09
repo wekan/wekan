@@ -66,6 +66,7 @@ import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
 import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 import { syncGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrder';
+const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
 import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToVikunja, writeBackToTeamwork, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
@@ -187,20 +188,21 @@ function jiraVoterChanges(card, voters, idsFor) {
 async function scopedWriteBackCards(list, source, sourceKey, targetCard, targetSwimlane) {
   const identity = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncSourceType: source.type };
   const existing = await Cards.find(identity, {
-    fields: { syncExternalId: 1, swimlaneId: 1, archived: 1, deletedAt: 1 },
+    fields: { syncExternalId: 1, syncSourceType: 1, swimlaneId: 1, archived: 1, deletedAt: 1,
+      archivedAt: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 },
   }).fetchAsync();
   const counts = new Map();
   for (const card of existing) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
-  const selected = existing.filter(card => !card.archived && !card.deletedAt &&
+  const selected = existing.filter(card => (!card.archived || pendingTodoistOccurrence(card, source)) && !card.deletedAt &&
     (targetCard ? card._id === targetCard.cardId && card.syncExternalId === targetCard.externalId
       : card.swimlaneId === targetSwimlane.swimlaneId));
   if (selected.some(card => counts.get(card.syncExternalId) !== 1)) {
     throw new Error('Duplicate local Sync identity. Resolve duplicate card mappings before retrying.');
   }
   if (!selected.length) return null;
-  return { archived: false, deletedAt: null, syncSourceType: source.type,
+  return { ...(source.type !== 'todoistapi' ? { archived: false } : {}), deletedAt: null, syncSourceType: source.type,
     ...(targetSwimlane ? { swimlaneId: targetSwimlane.swimlaneId } : {}),
-    $or: selected.map(card => ({ _id: card._id, syncExternalId: card.syncExternalId })) };
+    $or: selected.map(card => ({ _id: card._id, syncExternalId: card.syncExternalId, archived: Boolean(card.archived) })) };
 }
 
 async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, previewConflicts = false, dryRun = false,
@@ -639,11 +641,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     ...(dryRun && jiraVoterSnapshots?.size ? { jiraSyncedVoterIds: c.jiraSyncedVoterIds } : {}),
     ...(dryRun && selectedSourceLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
     archived: c.archived,
+    ...(scoped && source.type === 'todoistapi' ? { archivedAt: c.archivedAt, syncArchivedFromSourceAt: c.syncArchivedFromSourceAt,
+      syncTodoistOccurrence: c.syncTodoistOccurrence } : {}),
     deletedAt: c.deletedAt,
   }));
 
   if (targetCard && (existingCards.length !== 1 || existingCards[0]._id !== targetCard.cardId ||
-      existingCards[0].syncSourceKey !== targetCard.sourceKey || existingCards[0].archived || existingCards[0].deletedAt)) {
+      existingCards[0].syncSourceKey !== targetCard.sourceKey ||
+      (existingCards[0].archived && !pendingTodoistOccurrence(existingCards[0], source)) || existingCards[0].deletedAt)) {
     return { error: 'This card no longer has a unique active Sync mapping in the list.' };
   }
 
@@ -657,7 +662,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (targetSwimlane) {
       const counts = new Map();
       for (const card of existingCards) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
-      existingCards = existingCards.filter(card => card.swimlaneId === targetSwimlane.swimlaneId && !card.archived && !card.deletedAt);
+      existingCards = existingCards.filter(card => card.swimlaneId === targetSwimlane.swimlaneId &&
+        (!card.archived || pendingTodoistOccurrence(card, source)) && !card.deletedAt);
       if (existingCards.some(card => counts.get(card.syncExternalId) !== 1)) {
         return { error: 'Duplicate local Sync identity. Resolve duplicate card mappings before retrying.' };
       }
@@ -870,7 +876,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (targetSwimlane && existingCards.length !== await Cards.find({
       _id: { $in: existingCards.map(card => card._id) }, boardId: list.boardId, listId: list._id,
       swimlaneId: targetSwimlane.swimlaneId, syncSourceKey: sourceKey, syncSourceType: source.type,
-      archived: { $ne: true }, deletedAt: null,
+      $or: [{ archived: { $ne: true } }, ...existingCards.filter(card => card.archived)
+        .map(card => ({ _id: card._id, archived: true }))], deletedAt: null,
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
@@ -1065,9 +1072,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return updated;
       }, 'Jira voters did not finish; the next Sync tries again.']);
     }
-    if (!scopedRun && todoistOccurrenceTasks) steps.push(['todoistOccurrencesUpdated',
+    if (todoistOccurrenceTasks) steps.push(['todoistOccurrencesUpdated',
       ({ list, sourceKey, assertCurrent }) => syncTodoistOccurrences({
         list, sourceKey, source, sourceTasks: todoistOccurrenceTasks, assertCurrent,
+        ...(scopedRun ? { cardScope: { _id: scopedCards._id, deletedAt: null,
+          ...(targetSwimlane ? { swimlaneId: targetSwimlane.swimlaneId } : {}) },
+        markChanged: id => scopedUpdates.add(id) } : {}),
       }), 'Todoist occurrences did not finish; the next Sync tries again.']);
     if (dependencies && (!scopedRun || scopedDependencies)) steps.push(['dependenciesUpdated',
       options => syncDependencies({ ...options, requireComplete: requireCompleteDependencies,

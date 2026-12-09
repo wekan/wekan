@@ -153,6 +153,8 @@ Template.swimlaneSyncPreviewPopup.events({
   },
 });
 
+const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
+
 Template.swimlaneActionPopup.helpers({
   canShowSwimlaneSyncHistory() {
     const swimlane = Template.currentData();
@@ -165,12 +167,16 @@ Template.swimlaneActionPopup.helpers({
     const board = ReactiveCache.getBoard(swimlane.boardId);
     const user = ReactiveCache.getCurrentUser();
     if (swimlane.archived || !user || user.isReadAssignedOnly() || !Utils.currentUserCan('write', board)) return false;
-    return Cards.find({ swimlaneId: swimlane._id, archived: { $ne: true }, deletedAt: null,
-      syncExternalId: { $exists: true } }).fetch().some(card => {
+    return Cards.find({ swimlaneId: swimlane._id, deletedAt: null, syncExternalId: { $exists: true },
+      $or: [{ archived: { $ne: true } }, { syncSourceType: 'todoistapi', syncTodoistOccurrence: { $exists: true } }] }).fetch().some(card => {
       const list = ReactiveCache.getList(card.listId);
-      return list && !list.archived && linkedSyncSource(card.syncSourceKey, card.syncSourceType) &&
+      return list && !list.archived && (!card.archived || pendingTodoistOccurrence(card, list.syncSource)) && linkedSyncSource(card.syncSourceKey, card.syncSourceType) &&
         listCan(board, list, user._id, 'write');
-    });
+    }) || ReactiveCache.getLists({
+      boardId: swimlane.boardId, archived: false, 'syncSource.type': 'todoistapi',
+      'syncSource.writeBack': true, 'syncSource.todoistStateSince': { $exists: true },
+      $or: [{ swimlaneId: swimlane._id }, { swimlaneId: '' }, { swimlaneId: { $exists: false } }],
+    }).some(list => listCan(board, list, user._id, 'write'));
   },
   isCommentOnly() {
     return ReactiveCache.getCurrentUser().isCommentOnly();

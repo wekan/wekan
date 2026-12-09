@@ -12,6 +12,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { resolveShowCardLabelText } from '/client/lib/minicardLabelText';
 const { isCardFieldHiddenOnBoard } = require('/models/lib/cardFieldVisibility');
 const { syncSourceKey, linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
+const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
 import { cardBoardView } from '/client/components/cards/cardAddFields';
 import { hasUnreadComments } from '/models/lib/unreadComments';
 import {
@@ -2109,11 +2110,14 @@ Template.cardDetailsActionsPopup.helpers({
     const user = ReactiveCache.getCurrentUser();
     return Boolean(card.syncExternalId && user && !user.isReadAssignedOnly() && Utils.canModifyCard(card));
   },
+  canEditCardSyncSettings() {
+    return !(this.card || this).archived;
+  },
   canPreviewCardSync() {
     const card = this.card || this;
     const list = card.list?.();
     const user = ReactiveCache.getCurrentUser();
-    if (!card.syncExternalId || !card.syncSourceKey || card.archived || card.deletedAt ||
+    if (!card.syncExternalId || !card.syncSourceKey || (card.archived && !pendingTodoistOccurrence(card, list?.syncSource)) || card.deletedAt ||
         !list || list.archived ||
         !user || user.isReadAssignedOnly() || !Utils.canModifyCard(card)) return false;
     return Boolean(linkedSyncSource(card.syncSourceKey, card.syncSourceType));
