@@ -1356,7 +1356,10 @@ before it changes cards. Select **Comments** to mirror edits and deletions
 by Vikunja comment ID. If the token cannot read a task's comments, Sync
 keeps the previous copies. Comments added in WeKan stay on the card.
 Comment reads are limited to 5,000 tasks and 20,000 comments per project.
-Enable write-back to send selected title, start date and due date changes.
+Enable write-back to send selected title, description, start date and due date changes.
+Sync writes the WeKan description as escaped text in Vikunja HTML and
+carries over checklist headings, item text and checked states when replacing
+or clearing the description. Checklist formatting is converted to plain text.
 The token must have task update access on a server with Vikunja's v2 API.
 Sync tests the source project and previous field values before applying
 the patch. Clearing either date sends Vikunja's empty date value.

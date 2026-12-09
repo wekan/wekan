@@ -179,3 +179,23 @@ test('Vikunja completion patches test recurrence and verify the resulting boolea
   await assert.rejects(updateTask(credentials, '12', existing, async () => existing, { dueComplete: false }, ready),
     /did not confirm/);
 });
+
+test('Vikunja description patches escape text and retain the existing checklist when clearing prose', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/vikunjaapi.js');
+  const credentials = { url: 'https://vikunja.example.test', token: 'test-token' };
+  const checklist = '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><p>Review</p></li></ul>';
+  const before = { id: 21, project_id: 12, description: '<p>Draft</p>' + checklist };
+  const ready = async () => {};
+  const request = async (_address, { body }) => {
+    assert.deepEqual(body[2], { op: 'test', path: '/description', value: before.description });
+    assert.equal(body[3].path, '/description');
+    assert.equal(body[3].op, 'replace');
+    return { ...before, description: body[3].value };
+  };
+  const edited = await updateTask(credentials, '12', before, request, { description: 'Code <tag> & notes' }, ready);
+  assert.equal(edited.description, '<p>Code &lt;tag&gt; &amp; notes</p>' + checklist);
+  const cleared = await updateTask(credentials, '12', before, request, { description: '' }, ready);
+  assert.equal(cleared.description, checklist);
+  await assert.rejects(updateTask(credentials, '12', before, async () => ({ ...before, description: '' }),
+    { description: '' }, ready), /did not confirm/);
+});

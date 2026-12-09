@@ -22,7 +22,7 @@ import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTeamworkProject, updateTask as updateTeamworkTask, teamworkWriteEstimateMinutes } from '/models/lib/apiImport/teamworkapi';
 import { parseTeamworkApi } from '/models/lib/teamworkApiFormat';
 import { fetchForSync as fetchVikunjaProject, updateTask as updateVikunjaTask, vikunjaCanWriteCompletion } from '/models/lib/apiImport/vikunjaapi';
-import { parseVikunjaApi } from '/models/lib/vikunjaFormat';
+import { parseVikunjaApi, vikunjaHtmlToText } from '/models/lib/vikunjaFormat';
 import { fetch as fetchKanboardProject, updateTask as updateKanboardTask } from '/models/lib/apiImport/kanboard';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writePlankaChecklistEdits } from '/server/lib/plankaSyncChecklists';
@@ -548,7 +548,7 @@ export async function writeBackToTeamwork({ list, source, sourceKey, credential,
 export async function writeBackToVikunja({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'vikunjaapi' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Vikunja List Sync is not available in Sandstorm.');
-  const fields = (source.fields || ['title']).filter(field => ['title', 'startDate', 'dueDate', 'dueComplete'].includes(field));
+  const fields = (source.fields || ['title']).filter(field => ['title', 'description', 'startDate', 'dueDate', 'dueComplete'].includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const raw = await fetchVikunjaProject(sign, source.projectKey, request, fields);
@@ -556,7 +556,7 @@ export async function writeBackToVikunja({ list, source, sourceKey, credential, 
   const tasks = parseVikunjaApi(raw).tasks;
   const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
     deletedAt: null, ...cardScope };
-  const tracked = ['syncExternalId', 'title', 'startAt', 'dueAt', 'dueComplete', 'archived', 'syncLastSource'];
+  const tracked = ['syncExternalId', 'title', 'description', 'startAt', 'dueAt', 'dueComplete', 'archived', 'syncLastSource'];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } },
     { transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])) }).fetchAsync();
   const datedCards = cards.map(card => ({ ...card, startDate: card.startAt?.toISOString() || '', dueDate: card.dueAt?.toISOString() || '' }));
@@ -572,16 +572,22 @@ export async function writeBackToVikunja({ list, source, sourceKey, credential, 
     await assertCurrent();
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     if (body.title) body.title = body.title.trim();
-    await updateVikunjaTask(sign, source.projectKey, task, request, body, async () => {
+    const updated = await updateVikunjaTask(sign, source.projectKey, task, request, body, async () => {
       await assertCurrent();
       if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) {
         throw new Error('Sync card changed while writing back to Vikunja.');
       }
       await assertCurrent();
     });
-    if (body.title !== undefined && body.title !== card.title) {
+    const canonical = {};
+    if (body.title !== undefined && body.title !== card.title) canonical.title = body.title;
+    if (body.description !== undefined) {
+      const { text } = vikunjaHtmlToText(updated.description);
+      if (text !== card.description) canonical.description = text;
+    }
+    if (Object.keys(canonical).length) {
       await assertCurrent();
-      await Cards.updateAsync(selector, { $set: { title: body.title } });
+      await Cards.updateAsync(selector, { $set: canonical });
     }
   }
   if (skipped) throw new Error('Vikunja skipped completion changes for tasks with recurrence or unknown repeat settings.');
