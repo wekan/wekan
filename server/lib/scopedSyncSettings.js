@@ -4,6 +4,7 @@ const { configuredSyncSourceKey, linkedSyncSource } = require('/models/lib/listS
 
 const { listSyncFields, SYNC_CAPABLE_SOURCES } = require('/models/lib/apiSyncSources');
 const { canApplyScopedSync, SCOPED_WRITE_BACK_SOURCES } = require('/models/lib/listSyncTextMerge');
+const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { MAPPED_FIELDS, syncTimeMappings } = require('/models/lib/listSyncTimeEstimates');
 
 const ScopedSyncSettings = new Mongo.Collection('scopedSyncSettings');
@@ -27,9 +28,21 @@ export function scopedSourcePolicy(parent, independent, definitions = [], savedM
   if (!type) return { fields: [], canArchive: false, canWriteBack: false, usesListPolicy: false };
   const usesListPolicy = parent?.type === type;
   const fields = usesListPolicy ? parent.fields || DEFAULT_FIELDS : listSyncFields(type);
+  const estimateFields = independent && fields.includes('estimate') ? definitions.filter(definition => {
+    if (definition.adminOnly || definition.type !== 'number') return false;
+    try {
+      return Boolean(syncEstimateMapping({ ...independent, fields: ['estimate'], estimateSourceField: 'weight',
+        estimateCustomFieldId: definition._id }, definition));
+    } catch (error) {
+      if (error.code !== 'sync-estimate-invalid') throw error;
+      return false;
+    }
+  }).map(({ _id, name }) => ({ _id, name })) : [];
   return {
+    ...(estimateFields.length ? { estimateFields, ...(type === 'gitlab' ? { gitlabEstimate: true } : {}) } : {}),
     fields: independent ? fields.filter(field => {
-      if (field === 'estimate' || (!usesListPolicy && !canApplyScopedSync({ type, fields: [field] }))) return false;
+      if (!usesListPolicy && !canApplyScopedSync({ type, fields: [field] })) return false;
+      if (field === 'estimate') return estimateFields.length > 0 || Boolean(savedMappings.estimate);
       if (!MAPPED_FIELDS.includes(field)) return true;
       if (Object.hasOwn(savedMappings, field)) return true;
       try {
@@ -56,12 +69,14 @@ export function applyScopedSyncSettings(source, settings) {
   if (!settings) return source;
   const independent = linkedScopedSource(settings.sourceKey);
   if (!source?.type && !independent) return source;
-  const policy = scopedSourcePolicy(source, independent, [], settings.timeMappingIdentities);
+  const policy = scopedSourcePolicy(source, independent, [], {
+    ...settings.timeMappingIdentities, estimate: settings.estimateSettings?.estimateMappingIdentity,
+  });
   const fields = policy.fields.filter(field => settings.fields.includes(field));
   // List filters, field mappings and write-back start times only describe its own project.
   const base = independent ? { ...independent, ...(policy.usesListPolicy ? {
     enabled: source.enabled, issueDetails: source.issueDetails,
-  } : {}), writeBackSince: settings.writeBackSince } : source;
+  } : {}), ...settings.estimateSettings, writeBackSince: settings.writeBackSince } : source;
   return { ...base, fields,
     writeBack: policy.canWriteBack && (independent ? settings.writeBack === true : settings.writeBack !== false),
     archiveCards: policy.canArchive && settings.archiveCards,
@@ -69,10 +84,10 @@ export function applyScopedSyncSettings(source, settings) {
       .filter(([field]) => fields.includes(field))) };
 }
 
-export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey, writeBackSince, timeMappingIdentities }) {
+export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey, writeBackSince, timeMappingIdentities, estimateSettings }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

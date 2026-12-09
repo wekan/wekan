@@ -4191,6 +4191,9 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
   const [listId, otherListId] = board.listIds;
   let summary = 'Alternate issue';
   let environment = 'Original environment';
+  let estimate = 2;
+  const listEstimate = db.uid('list-estimate');
+  const independentEstimate = db.uid('independent-estimate');
   const environmentField = db.uid('independent-environment');
   const calls = [];
   const alternate = http.createServer((req, res) => {
@@ -4202,7 +4205,7 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-      startAt: 0, total: 1, issues: [{ key: 'SAME-1', fields: { summary, description: '', environment } }],
+      startAt: 0, total: 1, issues: [{ key: 'SAME-1', fields: { summary, description: '', environment, customfield_10100: estimate } }],
     }));
   });
   const alternateUrl = await listenReachable(alternate);
@@ -4210,10 +4213,18 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
   const remoteKey = syncSourceKey(remote);
   try {
     db.insertOne('customFields', { _id: environmentField, boardIds: [board.boardId], type: 'text', name: 'Jira environment' });
+    db.insertMany('customFields', [
+      { _id: listEstimate, boardIds: [board.boardId], type: 'number', name: 'List points',
+        settings: { jiraEstimateFieldId: 'customfield_10000', jiraEstimateUnit: 'points' } },
+      { _id: independentEstimate, boardIds: [board.boardId], type: 'number', name: 'Independent points',
+        settings: { jiraEstimateFieldId: 'customfield_10100', jiraEstimateUnit: 'points' } },
+    ]);
     await call(page, 'setListSyncSource', listId, {
-      type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title', 'jiraEnvironment'],
+      type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title', 'jiraEnvironment', 'estimate'],
+      estimateCustomFieldId: listEstimate,
     });
-    await call(page, 'setListSyncSource', otherListId, { ...remote, token: 'setup-alternate', fields: ['title', 'jiraEnvironment'] });
+    await call(page, 'setListSyncSource', otherListId, { ...remote, token: 'setup-alternate', fields: ['title', 'jiraEnvironment', 'estimate'],
+      estimateCustomFieldId: independentEstimate });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     expect(await call(page, 'syncListNow', otherListId)).toMatchObject({ created: 1 });
     const main = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
@@ -4238,15 +4249,20 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
     const cardForm = page.locator('.js-scoped-sync-settings');
     await cardForm.locator('[name="sourceKey"]').selectOption(remoteKey);
     await cardForm.locator('[name="fields"][value="jiraEnvironment"]').check();
+    await cardForm.locator('[name="fields"][value="estimate"]').check();
+    await cardForm.locator('[name="estimateCustomFieldId"]').selectOption(independentEstimate);
     await cardForm.locator('[name="token"]').fill('card-alternate');
     await cardForm.getByRole('button', { name: 'Save' }).click();
     await expect(page.locator('.js-pop-over')).toContainText('Saved.');
     summary = 'Updated by independent Card Sync';
     environment = 'Card environment';
+    estimate = 3;
     expect(await call(page, 'syncCardNow', linked._id)).toMatchObject({ updated: 1 });
     expect(calls.at(-1)).toEqual({ project: 'project=ALTERNATE', auth: 'Bearer card-alternate' });
     const readLinked = () => db.findOne('cards', { _id: linked._id });
     expect(readLinked().customFields).toContainEqual({ _id: environmentField, value: environment });
+    expect(readLinked().customFields).toContainEqual({ _id: independentEstimate, value: estimate });
+    expect(readLinked().customFields.some(field => field._id === listEstimate)).toBe(false);
     const substitute = db.uid('replacement-environment');
     db.updateOne('customFields', { _id: environmentField }, { $set: { name: 'Previous environment' } });
     db.insertOne('customFields', { _id: substitute, boardIds: [board.boardId], type: 'text', name: 'Jira environment' });
@@ -4258,15 +4274,19 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
 
     const [lane] = await call(page, 'getScopedSyncSettings', 'swimlane', main.swimlaneId);
     await call(page, 'setScopedSyncSettings', 'swimlane', main.swimlaneId, listId, {
-      key: lane.key, version: lane.version, fields: ['title', 'jiraEnvironment'], archiveCards: false,
+      key: lane.key, version: lane.version, fields: ['title', 'jiraEnvironment', 'estimate'], archiveCards: false,
+      estimateCustomFieldId: independentEstimate,
       sourceKey: remoteKey, token: 'lane-alternate',
     });
     summary = 'Updated by independent Swimlane Sync';
     environment = 'Swimlane environment';
+    estimate = 4;
     expect(await call(page, 'syncSwimlaneNow', main.swimlaneId)).toMatchObject([{ updated: 1 }]);
     expect(calls.at(-1)).toEqual({ project: 'project=ALTERNATE', auth: 'Bearer lane-alternate' });
     expect(readLinked().title).toContain(summary);
     expect(readLinked().customFields).toContainEqual({ _id: environmentField, value: environment });
+    expect(readLinked().customFields).toContainEqual({ _id: independentEstimate, value: estimate });
+    expect(readLinked().customFields.some(field => field._id === listEstimate)).toBe(false);
     expect(db.findOne('cards', { _id: main._id }).title).toBe(main.title);
     expect(db.findOne('lists', { _id: listId }).syncSource.projectKey).toBe('CARDSCOPE');
 

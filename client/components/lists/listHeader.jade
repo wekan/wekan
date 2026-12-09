@@ -811,6 +811,17 @@ template(name="scopedSyncSettingsPopup")
           label
             input(type="checkbox" name="fields" value=field checked=selected disabled=busy)
             |  {{name}}
+        if scopeEstimateFields.length
+          if scopeEstimateSources.length
+            label {{_ 'sync-estimate-source'}}
+              select(name="estimateSourceField" disabled=busy)
+                each scopeEstimateSources
+                  option(value=value selected=selected) {{_ label}}
+          label {{_ 'sync-estimate-field-gitlab'}}
+            select(name="estimateCustomFieldId" disabled=busy)
+              option(value="") {{_ 'sync-estimate-field-gitlab'}}
+              each scopeEstimateFields
+                option(value=_id selected=selected)= name
         if scopeCanArchive
           label
             input(type="checkbox" name="archiveCards" checked=scopeArchiveSelected disabled=busy)

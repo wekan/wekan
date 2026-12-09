@@ -985,6 +985,20 @@ Template.scopedSyncSettingsPopup.helpers({
     const choice = scopedDraftChoice(Template.instance(), this);
     return (!choice || choice.key === this.sourceKey || choice.usesListPolicy) && this.writeBack;
   },
+  scopeEstimateFields() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return choice?.estimateFields?.map(field => ({ ...field,
+      selected: choice.key === this.sourceKey && field._id === this.estimateSettings?.estimateCustomFieldId })) || [];
+  },
+  scopeEstimateSources() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    if (!choice?.gitlabEstimate) return [];
+    const selected = choice.key === this.sourceKey ? this.estimateSettings?.estimateSourceField : undefined;
+    return [
+      { value: 'weight', label: 'sync-estimate-source-weight', selected: selected !== 'time_estimate' },
+      { value: 'time_estimate', label: 'sync-estimate-source-time', selected: selected === 'time_estimate' },
+    ];
+  },
   fieldChoices() {
     const choice = scopedDraftChoice(Template.instance(), this);
     const available = choice?.fields || this.availableFields;
@@ -1007,6 +1021,8 @@ Template.scopedSyncSettingsPopup.events({
     const entries = new FormData(form);
     const fields = entries.getAll('fields');
     const sourceKey = entries.get('sourceKey');
+    const estimateCustomFieldId = entries.get('estimateCustomFieldId');
+    const estimateSourceField = entries.get('estimateSourceField');
     const archiveCards = entries.has('archiveCards');
     const writeBack = entries.has('writeBack');
     const token = entries.has('removeCredential') ? null : entries.get('token') || undefined;
@@ -1017,6 +1033,8 @@ Template.scopedSyncSettingsPopup.events({
       await Meteor.callAsync('setScopedSyncSettings', tpl.data.type, tpl.data.id, this.listId, {
         key: this.key, version: this.version, fields, archiveCards, writeBack,
         ...(sourceKey === null ? {} : { sourceKey }),
+        ...(estimateCustomFieldId === null ? {} : { estimateCustomFieldId }),
+        ...(estimateSourceField ? { estimateSourceField } : {}),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),
       });
       if (tpl.view.isDestroyed) return;

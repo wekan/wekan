@@ -517,6 +517,7 @@ Meteor.methods({
         sourceChoices: choices.length > 1 ? choices.map(choice => ({ ...choice, selected: choice.key === sourceKey })) : [],
         sourceKey,
       } : {}),
+        estimateSettings: current?.estimateSettings || {},
         listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
         version: current?.version || null, availableFields: policy.fields,
         fields: current ? policy.fields.filter(field => current.fields.includes(field)) : policy.fields,
@@ -534,7 +535,9 @@ Meteor.methods({
     check(listId, String);
     check(settings, { key: String, version: Match.OneOf(String, null), fields: [String], archiveCards: Boolean,
       writeBack: Match.Optional(Boolean), token: Match.Optional(Match.OneOf(String, null)),
-      username: Match.Optional(String), sourceKey: Match.Optional(String) });
+      username: Match.Optional(String), sourceKey: Match.Optional(String),
+      estimateCustomFieldId: Match.Optional(String),
+      estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
     return withListSyncLease(listId, async ({ assertCurrent }) => {
@@ -590,10 +593,27 @@ Meteor.methods({
       const writeBackSince = alternate && (writeBack ?? current?.writeBack)
         ? (!changingSource && current?.writeBackSince) || new Date() : null;
       const selectedFields = fields.filter(field => settings.fields.includes(field));
-      const mappings = alternate ? syncTimeMappings({ ...alternate, fields: selectedFields, writeBack }, definitions) : {};
+      let estimateSettings = {};
+      let mappings = {};
+      if (alternate) {
+        const previousEstimate = changingSource ? {} : current?.estimateSettings || {};
+        const estimateCustomFieldId = settings.estimateCustomFieldId ?? previousEstimate.estimateCustomFieldId;
+        const estimateSourceField = settings.estimateSourceField ?? previousEstimate.estimateSourceField;
+        const config = { ...alternate, fields: selectedFields, writeBack, estimateCustomFieldId, estimateSourceField };
+        try {
+          const definition = definitions.find(field => field._id === estimateCustomFieldId && !field.adminOnly);
+          const estimate = syncEstimateMapping(config, definition);
+          if (estimate) estimateSettings = { estimateCustomFieldId: estimate.localFieldId,
+            estimateMappingIdentity: estimate.identity,
+            ...(estimate.provider === 'gitlab' ? { estimateSourceField: estimate.estimateFieldId } : {}) };
+          mappings = syncTimeMappings(config, definitions, estimate);
+        } catch (error) {
+          throw new Meteor.Error('invalid-sync-source', error.message);
+        }
+      }
       await assertCurrent();
       return writeScopedSyncSettings(key, {
-        fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings),
+        fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
         writeBack, writeBackSince, credential,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });

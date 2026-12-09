@@ -991,7 +991,10 @@ list with Sync unconfigured. Save a separate credential for that
 connection. Each run updates only cards linked to the selected source.
 An independent source uses its own write-back start time and board-local
 field mappings. Mapped fields are offered when the board has a matching
-definition. Save the scope again after replacing a mapped field.
+definition. For **Estimate**, choose a board-visible numeric field in the
+scope. Jira fields need source field metadata, and GitLab also asks whether
+to use weight or time estimate. Save the scope again after replacing a
+mapped field.
 When the scope uses a different provider or the list has no saved source,
 a board admin can enable supported write-back and archival in the scope
 itself.
