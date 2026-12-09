@@ -136,7 +136,11 @@ test('negative, anywhere in server/models: no single-item GET route answers 200 
     const source = read(rel);
     for (const m of source.matchAll(/WebApp\.handlers\.get\(\s*'([^']+:\w+)'/g)) {
       if (EXEMPT.has(m[1])) continue;
-      if (!/404|NotFound|not-found|notFound/.test(routeSource(source, m[1]))) gaps.push(`${rel} ${m[1]}`);
+      const handler = routeSource(source, m[1]);
+      // These location parameters scope a collection response.
+      if (rel === 'server/routes/attachmentApi.js' && m[1].startsWith('/api/attachment/list/') &&
+          handler === `WebApp.handlers.get('${m[1]}', handleAttachmentList)`) continue;
+      if (!/404|NotFound|not-found|notFound/.test(handler)) gaps.push(`${rel} ${m[1]}`);
     }
     return null;
   });
