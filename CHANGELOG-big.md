@@ -127,6 +127,11 @@ start dates, due dates and completion by task ID.
 Sync also mirrors labels, parent links and dependencies. Confirmed
 removals clear only labels and links created by Sync.
 
+[Import and mirror Vikunja task comments](https://github.com/wekan/wekan/commit/c66b0367ef1b3f74d1e1573155a5a0293512eef8).
+Import reads the task's comment pages, and Sync follows edits and
+deletions by comment ID. Existing copies stay in place when the API
+denies access.
+
 </details>
 
 This release adds the following OpenProject List Sync improvement:
