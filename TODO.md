@@ -45,7 +45,9 @@ details; WeKan's are below.
 - wena: run Release All Missing to verify aros-i386, haiku-amd64,
   linux-armel and linux-mips64le on the hosted runners. Local tests passed
   for AROS source preparation, release configuration, and the Haiku
-  workspace path built on macOS. The Docker daemon is unavailable here.
+  workspace path built on macOS. The configured Docker manifests now
+  include Linux ARMv5 and MIPS64LE. The builds and smoke tests still need
+  to run on the hosted runners.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
