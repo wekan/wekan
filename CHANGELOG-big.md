@@ -681,6 +681,10 @@ This release adds the following OpenProject integration improvements:
   Sync preserves read-only and required start, due, and milestone dates
   when sending other card edits. Thanks to xet7.
 
+- [Compare OpenProject time entries at logged duration precision](https://github.com/wekan/wekan/commit/5630b7ce7e377077cbbe9aa9543e18caf8fedd10).
+  List Sync detects one-second changes to logged durations when confirming
+  writes or checking an entry before editing or deleting it. Thanks to xet7.
+
 - [Honor OpenProject effort field restrictions in Sync](https://github.com/wekan/wekan/commit/c41a0daecfd76363db3987f62022837906cfebc2).
   Sync reports read-only work, remaining work, and story points, and
   preserves required values when other card edits can be sent. Thanks to xet7.
