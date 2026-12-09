@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud media inside list items](https://github.com/wekan/wekan/commit/b8439eaae3e4d3b0433bf20d59ab79ca363b40ac).
+  Numbered media references stay in their list items, including nested
+  lists and lists in tables, during Description List Sync. Thanks to xet7.
+
 - [Preserve Jira Data Center inline colors during export](https://github.com/wekan/wekan/commit/6e7f602428e6e371454e7f3da96c38cd7cee3c90).
   API export retains supported named colors and short hexadecimal colors
   when rebuilding Jira wiki markup. Thanks to xet7.
