@@ -1078,7 +1078,11 @@ test('exports explicit scalar custom field clears only when the create form conf
       ...([0, 4].includes(index) ? { settings: { openProjectScalarType: 'Integer' } } : {}) }));
   definitions.push({ _id: 'approved', name: 'Approved', type: 'checkbox' },
     { _id: 'summary', name: 'Summary', type: 'text' },
-    { _id: 'rich', name: 'Rich text', type: 'text' });
+    { _id: 'rich', name: 'Rich text', type: 'text' },
+    { _id: 'notes', name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
+    { _id: 'link', name: 'Link', type: 'text', settings: { openProjectLink: true } },
+    { _id: 'day', name: 'Day', type: 'date', settings: { openProjectDateOnly: true } },
+    { _id: 'timestamp', name: 'Timestamp', type: 'date' });
   const scalarFields = openProjectExportScalarFields({ customFields: definitions.map(({ _id }) =>
     ({ _id, value: null })) }, definitions);
   const schema = {
@@ -1091,6 +1095,10 @@ test('exports explicit scalar custom field clears only when the create form conf
     customField13: { name: 'Approved', type: 'Boolean', writable: true, required: false },
     customField14: { name: 'Summary', type: 'String', writable: true, required: false },
     customField15: { name: 'Rich text', type: 'Formattable', writable: true, required: false },
+    customField16: { name: 'Notes', type: 'Formattable', writable: true, required: false },
+    customField17: { name: 'Link', type: 'Link', writable: true, required: false },
+    customField18: { name: 'Day', type: 'Date', writable: true, required: false },
+    customField19: { name: 'Timestamp', type: 'DateTime', writable: true, required: false },
   };
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -1104,8 +1112,10 @@ test('exports explicit scalar custom field clears only when the create form conf
   });
   assert.deepEqual(sent, [
     { subject: 'Review' },
-    { subject: 'Review', customField7: null, customField10: null, customField13: null, customField14: null },
-    { subject: 'Review', customField7: null, customField13: null, customField14: null },
+    { subject: 'Review', customField7: null, customField10: null, customField13: null, customField14: null,
+      customField16: null, customField17: null, customField18: null, customField19: null },
+    { subject: 'Review', customField7: null, customField13: null, customField14: null,
+      customField16: null, customField17: null, customField18: null, customField19: null },
   ]);
   assert.equal(result.skippedWorkFields, 5);
 });

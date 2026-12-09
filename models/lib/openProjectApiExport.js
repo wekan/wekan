@@ -76,9 +76,11 @@ export function openProjectExportScalarFields(card, definitions) {
     if (type === 'text' && field.settings?.openProjectLink) type = 'link';
     else if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';
     if (type === 'date') {
-      if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return [];
       type = field.settings?.openProjectDateOnly ? 'dateOnly' : 'date';
-      value = type === 'dateOnly' ? exportDay(value) : value.toISOString();
+      if (value !== null) {
+        if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return [];
+        value = type === 'dateOnly' ? exportDay(value) : value.toISOString();
+      }
     }
     if (!['text', 'formattable', 'link', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
     const sourceType = field.settings?.openProjectScalarType;
@@ -99,6 +101,11 @@ function scalarWorkValue(type, value, targetType) {
   return undefined;
 }
 
+const scalarTargetTypes = new Map([
+  ['number', ['Integer', 'Float']], ['checkbox', ['Boolean']], ['text', ['String']],
+  ['formattable', ['Formattable']], ['link', ['Link']], ['dateOnly', ['Date']], ['date', ['DateTime']],
+]);
+
 function applyScalarFields(body, fields, schema) {
   const applied = [];
   const counts = new Map();
@@ -110,11 +117,8 @@ function applyScalarFields(body, fields, schema) {
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
-    const clearsOptionalField = value === null && property.required === false && (
-      (type === 'number' && ['Integer', 'Float'].includes(property.type)) ||
-      (type === 'checkbox' && property.type === 'Boolean') ||
-      (type === 'text' && property.type === 'String')
-    );
+    const clearsOptionalField = value === null && property.required === false &&
+      scalarTargetTypes.get(type)?.includes(property.type);
     const converted = clearsOptionalField ? null : scalarWorkValue(type, value, property.type);
     if (converted === undefined) continue;
     body[key] = converted;
@@ -124,6 +128,7 @@ function applyScalarFields(body, fields, schema) {
 }
 
 function sameScalarWorkValue(actual, expected, type) {
+  if (expected === null) return actual === null;
   if (type === 'Link') return validOpenProjectCustomLink(actual) && new URL(actual).href === new URL(expected).href;
   if (type === 'Formattable') return actual?.raw === expected.raw;
   if (type === 'DateTime') return typeof actual === 'string' && Date.parse(actual) === Date.parse(expected);
