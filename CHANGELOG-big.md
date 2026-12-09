@@ -1759,6 +1759,12 @@ and reopening all updated the same WeKan card.
 
 </details>
 
+and updates the following documentation:
+
+- [List the FerretDB v1 database versions verified with WeKan](https://github.com/wekan/wekan/commit/04c7649a35960ec082e88d251da2d80dac0b9b21).
+  Include passing results for 12 database families and identify SAP HANA as an
+  opt-in test target. Thanks to xet7.
+
 # v13.50 2026-12-08 WeKan ® release
 
 **In short:** **Jira Data Center** preserves description quote markers, and
