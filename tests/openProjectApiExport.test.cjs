@@ -183,6 +183,7 @@ test('exports imported user-valued fields using writable destination schemas and
     customField41: { name: 'Review team', type: '[]User', writable: true, _links: { allowedValues: { href: principals } } },
   };
   const sent = [];
+  let created = 0;
   const result = await createOpenProjectWorkPackages(credentials, '5', cards.slice(0, 2).map(card => ({
     ...card, principalFields,
   })), async (url, options) => {
@@ -194,9 +195,12 @@ test('exports imported user-valued fields using writable destination schemas and
       { _links: { self: { href: '/api/v3/groups/24', title: 'QA' } } },
       { _links: { self: { href: '/api/v3/users/98', title: 'QA' } } },
     ] } };
-    return packageResponse(sent.length);
+    const result = packageResponse(++created);
+    return { ...result, _links: { ...result._links, customField40: options.body._links.customField40,
+      customField41: created === 1 ? [...options.body._links.customField41].reverse() : options.body._links.customField41.slice(0, 1) } };
   });
-  assert.equal(result.skippedWorkFields, undefined);
+  assert.equal(result.created.length, 2);
+  assert.equal(result.skippedWorkFields, 1, 'a partial assignment counts as one unconfirmed field');
   assert.equal(sent.filter(row => row.path === principals).length, 1);
   for (const { body } of sent.filter(row => row.path === '/api/v3/projects/5/work_packages')) {
     assert.deepEqual(body._links, {

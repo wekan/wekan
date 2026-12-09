@@ -386,6 +386,7 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
 async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   let skipped = 0;
   const clears = [];
+  const assignments = [];
   for (const { name, multi, choices, complete, clear } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
@@ -422,8 +423,9 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
       continue;
     }
     (body._links ||= {})[key] = multi ? links : links[0];
+    assignments.push(key);
   }
-  return { skipped, clears };
+  return { skipped, clears, assignments };
 }
 
 async function confirmedTargetVersions(request, formUrl, headers, body) {
@@ -874,6 +876,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     let authorLink;
     let appliedScalars = [];
     let appliedChoices = [];
+    let appliedPrincipalAssignments = [];
     const { type, milestone, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
     const completionStatus = complete && !workKeys.includes('status');
@@ -996,6 +999,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       const principals = await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
       skipped += principals.skipped;
+      appliedPrincipalAssignments = principals.assignments;
       if (wantsAuthor && OPENPROJECT_TEXT_FIELDS.author.valid(authorName) &&
           schema?.author?.type === 'User' && (schema.author.location == null || schema.author.location === '_links')) {
         const userPath = /^\/api\/v3\/users\/[1-9]\d{0,15}$/;
@@ -1094,7 +1098,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (!(expected.href === null && actual === null) && !sameCustomChoice(actual, expected)) skipped += 1;
     }
     skippedWorkFields += skipped + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
-      !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
+      !sameScalarWorkValue(result[key], body[key], type)).length + [...appliedChoices, ...appliedPrincipalAssignments].filter(key =>
       !sameCustomChoice(result._links?.[key], body._links[key])).length;
     if (pendingVersionStatuses.size) {
       const confirmed = result._links?.targetVersions;
