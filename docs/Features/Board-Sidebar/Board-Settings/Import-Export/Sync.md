@@ -1368,11 +1368,12 @@ then select a folder or project. WeKan reads its descendants and updates
 existing cards by Wrike task ID. Select the dates, completion and subtask
 fields you want synchronized. Changes flow from Wrike to WeKan.
 
-For **Plane** API v2, enter the API server URL followed by the workspace slug,
+For **Plane**, enter the API server URL followed by the workspace slug,
 and an API key with project, state and work-item read access. For example,
 use `https://api.plane.so/my-team` for the hosted workspace `my-team`.
-Choose the project from the lookup results. API import creates lists from
-project states and preserves the work item hierarchy. List Sync follows
+Choose the project from the lookup results. WeKan uses API v2 and falls back
+to Community Edition’s API v1 when the v2 project API is unavailable.
+API import creates lists from project states and preserves the work item hierarchy. List Sync follows
 work item UUIDs and can mirror titles, descriptions, start and target
 dates, completion, labels, and parent links. Select **Members** to match
 Plane assignees with verified WeKan board-member emails. Missing emails

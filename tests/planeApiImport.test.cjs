@@ -94,3 +94,54 @@ test('Plane assignee Sync joins expanded people by ID and distinguishes redactio
   task = { ...base, assignee_ids: [], assignees: [] };
   assert.deepEqual(await read(), { emails: [], complete: true });
 });
+
+test('Plane Community Edition API v1 shares the v2 item and assignee identities', async () => {
+  const { list, fetchForSync } = await import('../models/lib/apiImport/planeapi.js');
+  const { parsePlaneApi } = await import('../models/lib/planeApiFormat.js');
+  const info = { id: project, name: 'Community project' };
+  const pageV1 = (results, cursor = null) => ({ results, next_page_results: cursor !== null, next_cursor: cursor });
+  const calls = [];
+  let v2Error = 404, v2ListingExists = false;
+  const request = async address => {
+    const url = new URL(address);
+    calls.push(url.pathname);
+    if (url.pathname.includes('/v2/')) {
+      if (v2ListingExists && url.pathname.endsWith('/projects/')) return page([info]);
+      throw Object.assign(new Error('HTTP ' + v2Error), { status: v2Error });
+    }
+    assert.ok(url.pathname.startsWith('/service/api/v1/workspaces/our-team/projects/'));
+    assert.equal(url.searchParams.has('paginate'), false);
+    if (url.pathname.endsWith('/projects/')) return pageV1([info]);
+    if (url.pathname.endsWith('/projects/' + project + '/')) return info;
+    if (url.pathname.endsWith('/states/')) return pageV1([{ id: state, name: 'Review' }]);
+    assert.ok(url.pathname.endsWith('/work-items/'));
+    assert.ok(url.searchParams.get('fields').split(',').includes('assignees'));
+    assert.ok(url.searchParams.get('fields').split(',').includes('project'));
+    assert.equal(url.searchParams.get('expand'), 'state,labels,assignees');
+    const item = { project, state: { id: state, name: 'Review' }, labels: [{ id: label, name: 'Frontend' }],
+      assignees: [{ id: child, email: 'member@example.test' }], start_date: '2028-03-01' };
+    if (!url.searchParams.has('cursor')) {
+      return pageV1([{ ...item, id: parent, name: 'First', description_html: '<p>Draft <strong>steps</strong></p>' }], '50:1:0');
+    }
+    assert.equal(url.searchParams.get('cursor'), '50:1:0');
+    return pageV1([{ ...item, id: child, name: 'Second', parent, assignees: [] }]);
+  };
+  assert.deepEqual(await list(credentials, request), [{ id: project, name: info.name }]);
+  const raw = await fetchForSync(credentials, project, request, ['planePeople']);
+  const parsed = parsePlaneApi(raw);
+  assert.deepEqual(parsed.tasks.map(item => item.externalId), [parent, child]);
+  assert.equal(parsed.tasks[0].description, 'Draft **steps**');
+  assert.equal(parsed.tasks[1].parent_ref, parent);
+  assert.deepEqual(parsed.tasks[0].tags, ['Frontend']);
+  assert.deepEqual(raw.memberSnapshots.get(parent), { emails: ['member@example.test'], complete: true });
+  assert.deepEqual(raw.memberSnapshots.get(child), { emails: [], complete: true });
+  calls.length = 0;
+  v2Error = 403;
+  await assert.rejects(list(credentials, request), /HTTP 403/);
+  assert.equal(calls.length, 1);
+  v2Error = 404;
+  v2ListingExists = true;
+  calls.length = 0;
+  await assert.rejects(fetchForSync(credentials, project, request, ['planePeople']), /HTTP 404/);
+  assert.ok(calls.every(path => path.includes('/v2/')));
+});

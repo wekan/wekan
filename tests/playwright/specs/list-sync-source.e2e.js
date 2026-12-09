@@ -11,7 +11,7 @@ let progressWritable, progressRequired;
 const planeProjectId = '00000000-0000-4000-8000-000000000001';
 const planeStateId = '00000000-0000-4000-8000-000000000002';
 const planeCardId = '00000000-0000-4000-8000-000000000003';
-let planeTask;
+let planeTask, planeApiVersion;
 
 let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
@@ -211,19 +211,23 @@ test.beforeAll(async () => {
         ocs: { meta: { statuscode: 100 }, data: deckProfile },
       }));
     }
-    const planeRoot = '/plane/api/v2/workspaces/our-team/projects/';
+    const planeRoot = `/plane/api/v${planeApiVersion}/workspaces/our-team/projects/`;
     if (url.pathname.startsWith(planeRoot) && planeTask) {
       if (req.headers['x-api-key'] !== 'plane-fixture') return res.writeHead(401).end();
       const project = { id: planeProjectId, name: 'Plane fixture' };
       const path = url.pathname.slice(planeRoot.length);
-      const envelope = data => ({ data, has_more: false, next_cursor: null });
+      const envelope = data => planeApiVersion === 1 ? { results: data, next_page_results: false, next_cursor: null }
+        : { data, has_more: false, next_cursor: null };
+      const task = planeApiVersion === 1 ? { ...planeTask, project: planeTask.project_id,
+        state: { id: planeTask.state_id, name: 'Review' }, parent: planeTask.parent_id } : planeTask;
       const body = path === '' ? envelope([project]) : path === planeProjectId + '/' ? project
         : path === planeProjectId + '/states/' ? envelope([{ id: planeStateId, name: 'Review', group: 'started' }])
-          : path === planeProjectId + '/work-items/' ? envelope([planeTask]) : undefined;
+          : path === planeProjectId + '/work-items/' ? envelope([task]) : undefined;
       if (!body) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
       return;
     }
+    if (url.pathname.startsWith('/plane/api/')) return res.writeHead(404).end();
     const deckRoot = '/nextcloud/index.php/apps/deck/api/v1.0/boards';
     if (url.pathname === deckRoot || url.pathname.startsWith(deckRoot + '/')) {
       if (req.headers.authorization !== 'Basic ' + Buffer.from('deck-user:deck-app-password').toString('base64') ||
@@ -1507,12 +1511,13 @@ test('Vikunja write-back patches a linked card title, description, dates and com
   }
 });
 
-test('Plane API imports and syncs work items by UUID', async ({ boardPage: page, board, user }) => {
+for (const version of [1, 2]) test(`Plane API imports and syncs work items by UUID through v${version}`, async ({ boardPage: page, board, user }) => {
   const listId = board.listIds[0];
   const sign = { url: base + '/plane/our-team', token: 'plane-fixture' };
   const assigneeId = '00000000-0000-4000-8000-000000000005';
   const email = 'plane-member@example.test';
   const labelId = '00000000-0000-4000-8000-000000000004';
+  planeApiVersion = version;
   planeTask = { id: planeCardId, project_id: planeProjectId, state_id: planeStateId, name: 'Plan',
     description_html: '<p>Draft <strong>steps</strong></p>', start_date: '2028-01-03', target_date: '2028-01-04',
     completed_at: null, parent_id: null, assignee_ids: [assigneeId], assignees: [{ id: assigneeId, email }], label_ids: [labelId], labels: [{ id: labelId, name: 'Frontend' }] };
@@ -1544,6 +1549,7 @@ test('Plane API imports and syncs work items by UUID', async ({ boardPage: page,
     expect(card()).toMatchObject({ members: [], planeSyncedMemberIds: [] });
   } finally {
     planeTask = undefined;
+    planeApiVersion = undefined;
     if (imported) db.cleanup({ boardIds: [imported] });
     db.deleteMany('listSyncCredentials', { listId });
   }
