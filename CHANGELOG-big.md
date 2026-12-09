@@ -178,7 +178,9 @@ This release adds the following Jira integration improvements:
 
 - [Set Jira resolution through supported export transitions](https://github.com/wekan/wekan/commit/4d13d12a8c27257023bb3f963e20e2444c8c7ec1).
   When the create form leaves out Resolution, export can set it on the workflow
-  transition and verify the saved value. Thanks to xet7.
+  transition and verify the saved value.
+  [Sync can send local status and resolution edits together](https://github.com/wekan/wekan/commit/0baaf75d6433dcc4ca0ff57244e62e648de94237).
+  Thanks to xet7.
 
 - [Sync Jira source history at card and swimlane scope](https://github.com/wekan/wekan/commit/f4473ca89a2b5869411a5d378111586dd62c5555).
   Card and swimlane Sync preview and apply complete changelogs for the
