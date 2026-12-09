@@ -229,6 +229,9 @@ When **Custom Fields** is selected in Jira API export, a card's source
 status is applied after issue creation with the same transition checks.
 An unconfirmed transition is reported as a skipped custom field while
 the created issue stays in the export results.
+If the create form leaves out Resolution, the export can send it with that
+transition when Jira offers a unique matching resolution on the transition
+screen. The export checks that Jira saved the resolution.
 
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It

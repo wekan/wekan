@@ -691,11 +691,12 @@ export async function transitionJiraIssue(source, credential, issue, name, still
   const base = source.url.replace(/\/+$/, '');
   const issuePath = `/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
   const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
-  return applyJiraStatusTransition({
+  const result = await applyJiraStatusTransition({
     get: async path => (await fetchJson(base + path, auth)).body,
     post: (path, body) => writeSyncJson(base + path, 'POST', auth, body, true),
     issuePath, projectKey: source.projectKey, issue, name, stillCurrent,
   });
+  return result.status;
 }
 
 export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {

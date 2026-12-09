@@ -315,14 +315,15 @@ async function archiveCreatedJiraVersions(client, base, pending, unconfirmed) {
   return false;
 }
 
-async function exportIssueStatus(client, base, projectKey, { id, key }, name) {
-  if (!/^[1-9]\d{0,19}$/.test(String(id))) return false;
+async function exportIssueStatus(client, base, projectKey, { id, key }, name, resolution) {
+  if (!/^[1-9]\d{0,19}$/.test(String(id))) return {};
   const issuePath = `${base}/issue/${id}`;
-  const issue = await client.get(issuePath + '?fields=status,project');
+  const issue = await client.get(issuePath + (resolution ? '?fields=status,project,resolution' : '?fields=status,project'));
   if (String(issue?.id) !== String(id) || issue.key !== key ||
-      issue.fields?.project?.key?.toUpperCase() !== projectKey.toUpperCase()) return false;
-  if (issue.fields?.status?.name === name) return true;
-  return applyJiraStatusTransition({ ...client, issuePath, projectKey, issue, name, stillCurrent: async () => true });
+      issue.fields?.project?.key?.toUpperCase() !== projectKey.toUpperCase()) return {};
+  if (issue.fields?.status?.name === name) return { status: true,
+    resolution: Boolean(resolution && issue.fields?.resolution?.name?.toLowerCase() === resolution.toLowerCase()) };
+  return applyJiraStatusTransition({ ...client, issuePath, projectKey, issue, name, resolution, stillCurrent: async () => true });
 }
 
 async function exportIssueComments(client, base, key, comments, eligibleProject) {
@@ -549,10 +550,13 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const comments = await exportIssueComments(client, base, key, cards[index].comments || [], eligibleCommentProject);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;
+    let transitionedResolution = false;
     if (validJiraResolution(workflowStatus)) {
       // The issue already exists, so never retry its creation if the transition fails.
-      const confirmed = await exportIssueStatus(client, base, projectKey, result, workflowStatus).catch(() => false);
-      if (!confirmed) skippedWorkFields += 1;
+      const confirmed = await exportIssueStatus(client, base, projectKey, result, workflowStatus,
+        wantsResolution && !fields.resolution ? resolution : undefined).catch(() => ({}));
+      if (!confirmed.status) skippedWorkFields += 1;
+      transitionedResolution = confirmed.resolution;
     }
     const archivesToConfirm = (fixVersions || []).filter(name => pendingArchives.has(name));
     if (archivesToConfirm.length) {
@@ -566,7 +570,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     for (const [field, value] of Object.entries({ description, environment })) {
       if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
     }
-    if (wantsResolution && !fields.resolution) skippedWorkFields += 1;
+    if (wantsResolution && !fields.resolution && !transitionedResolution) skippedWorkFields += 1;
     if (points !== undefined && !pointField) skippedWorkFields += 1;
     skippedWorkFields += skippedVersions;
     skippedPeople += omittedPeople;

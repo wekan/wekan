@@ -931,3 +931,41 @@ test('Jira API export confirms a created issue status without retrying issue cre
       ? ['/rest/api/2/issue/30/transitions'] : [])]);
   }
 });
+
+test('Jira export sets resolution on a supported transition when creation omits it', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const card = { cardId: 'one', title: 'First', workflowStatus: 'Review', resolution: 'Fixed' };
+  const target = { id: '2', name: 'Review' };
+  const resolution = { id: '18', name: 'Fixed' };
+  for (const [cloud, confirmed, allowed] of [[false, true, true], [false, false, true], [false, false, false], [true, true, true]]) {
+    const credentials = { url: cloud ? 'https://jira-fixture.atlassian.net' : 'https://jira.example.test', token: 'test-token',
+      ...(cloud ? { username: 'test@example.test' } : {}) };
+    const issuePath = `/rest/api/${cloud ? 3 : 2}/issue`;
+    let status = { id: '1', name: 'Open' };
+    const writes = [];
+    const result = await createJiraIssues(credentials, 'PROJ', '12', [card], async (url, options) => {
+      const { pathname, searchParams } = new URL(url);
+      if (options.method === 'POST') writes.push(pathname);
+      if (pathname.endsWith('/createmeta/PROJ/issuetypes/12')) return cloud ? { startAt: 0, total: 0, fields: [] }
+        : { start: 0, last: true, values: [] };
+      if (pathname === issuePath) {
+        assert.equal(Object.hasOwn(options.body.fields, 'resolution'), false);
+        return { id: '30', key: 'PROJ-9' };
+      }
+      if (pathname === `${issuePath}/30`) return { id: '30', key: 'PROJ-9', fields: {
+        project: { key: 'PROJ' }, status,
+        ...(confirmed && status === target && searchParams.get('fields').includes('resolution') ? { resolution } : {}),
+      } };
+      assert.equal(pathname, `${issuePath}/30/transitions`);
+      if (options.method === 'GET') return { transitions: [{ id: '6', to: target, fields: {
+        resolution: { required: true, operations: ['set'], allowedValues: allowed ? [resolution] : [] },
+      } }] };
+      assert.deepEqual(options.body, { transition: { id: '6' }, fields: { resolution: { id: '18' } } });
+      status = target;
+      return null;
+    });
+    assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+    assert.equal(result.skippedWorkFields, confirmed ? undefined : allowed ? 1 : 2);
+    assert.deepEqual(writes, [issuePath, ...(allowed ? [`${issuePath}/30/transitions`] : [])]);
+  }
+});
