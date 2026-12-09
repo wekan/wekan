@@ -203,14 +203,14 @@ test('exports a Jira Cloud horizontal rule with its local ID', async () => {
 test('exports a Jira Cloud code block with and without local IDs and preserves literal endings', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
-  const description = '```js jira-code-id:build%20step:no-eol\nconst ready = true;\n```' +
+  const description = '```js jira-code-unique-id:revision:local:build%20step:no-eol\nconst ready = true;\n```' +
     '\n\n```js jira-code-no-eol\nconst next = true;\n```';
   const result = await createJiraIssues(credentials, 'PROJ', '10000',
     [{ cardId: 'one', title: 'Issue', description }], async (endpoint, { method, body }) => {
       if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
       assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
       assert.deepEqual(body.fields.description.content, [{
-        type: 'codeBlock', attrs: { language: 'js', localId: 'build step' },
+        type: 'codeBlock', attrs: { language: 'js', localId: 'build step', uniqueId: 'revision' },
         content: [{ type: 'text', text: 'const ready = true;' }],
       }, {
         type: 'codeBlock', attrs: { language: 'js' },

@@ -17,7 +17,7 @@ const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 const jiraBreakTag = /^<br(?: data-jira-hard-break-text="(true)")?\s*\/?>$/;
-const jiraCloudCodeFence = /^(?:([a-zA-Z0-9_+.#-]{1,32}) )?(?:jira-code-id:([^:\s]+)(:no-eol)?|(jira-code-no-eol))$/;
+const jiraCloudCodeFence = /^(?:([a-zA-Z0-9_+.#-]{1,32}) )?(?:jira-code-id:([^:\s]+)(:no-eol)?|(jira-code-no-eol)|jira-code-unique-id:([^:\s]+)(?::local:([^:\s]+))?(:no-eol)?)$/;
 const wikiAnchorTag = /^<span data-jira-anchor="([A-Za-z0-9%_.-]+)">$/;
 const wikiAnchorHref = /^#jira-anchor-([A-Za-z0-9%_.-]+)$/;
 
@@ -53,7 +53,7 @@ function validExpandAttributes(attrs) {
     : key === 'localId' && validJiraAdfLocalId(attrs.localId));
 }
 
-function readLocalIdAttribute(encodedId) {
+function readLocalIdAttribute(encodedId, key = 'localId') {
   if (encodedId === undefined) return {};
   let localId;
   try {
@@ -62,7 +62,7 @@ function readLocalIdAttribute(encodedId) {
     unsupported();
   }
   if (!validJiraAdfLocalId(localId) || encodeURIComponent(localId) !== encodedId) unsupported();
-  return { localId };
+  return { [key]: localId };
 }
 
 function readPanelOverrides(encoded) {
@@ -210,7 +210,7 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
     if (block.marks?.length || Object.keys(block.attrs || {}).some(attr =>
       !((attr === 'localId' && validJiraAdfLocalId(block.attrs.localId)) ||
         (block.type === 'heading' && attr === 'level') ||
-        (block.type === 'codeBlock' && attr === 'language')))) unsupported();
+        (block.type === 'codeBlock' && (attr === 'language' || (attr === 'uniqueId' && validJiraAdfLocalId(block.attrs.uniqueId))))))) unsupported();
     if (block.type === 'heading' && (!Number.isInteger(block.attrs?.level) || block.attrs.level < 1 || block.attrs.level > 6)) unsupported();
     if (block.type === 'codeBlock' && block.attrs?.language && !safeLanguage.test(block.attrs.language)) unsupported();
     for (const node of block.content || []) {
@@ -425,7 +425,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
   return content;
 }
 
-const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?">$/;
+const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?>$/;
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraRuleTag = /^<hr(?: data-jira-rule-id="([^"<>\s]+)")?\s*\/?>$/;
@@ -491,7 +491,8 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
     }
     const blockTag = opener?.type === 'html_inline' && jiraCellBlockStart.exec(opener.content);
     if (!blockTag) unsupported();
-    const [, kind, encodedId] = blockTag;
+    const [, kind, encodedId, encodedUniqueId] = blockTag;
+    if (encodedUniqueId && !kind.startsWith('code')) unsupported();
     const start = index;
     let depth = 1;
     while (index < tokens.length) {
@@ -507,7 +508,8 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
             if (isHtml(child, '<br>') || isHtml(child, '<br />')) return '\n';
             unsupported();
           }).join('');
-          const attrs = { ...(language ? { language } : {}), ...readLocalIdAttribute(encodedId) };
+          const attrs = { ...(language ? { language } : {}), ...readLocalIdAttribute(encodedId),
+            ...readLocalIdAttribute(encodedUniqueId, 'uniqueId') };
           return { type: 'codeBlock', ...(Object.keys(attrs).length ? { attrs } : {}),
             ...(code ? { content: [{ type: 'text', text: code }] } : {}) };
         }
@@ -834,16 +836,17 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const fenceMarker = jiraCloudCodeFence.exec(info || '');
         const codeMarker = !wiki || fenceMarker?.[4] ? fenceMarker : null;
         const language = codeMarker ? codeMarker[1] : adjacency ? info.slice(0, adjacency.index) : info;
-        const code = codeMarker?.[3] || codeMarker?.[4] ? token.content.replace(/\n$/, '') : token.content;
+        const code = codeMarker?.[3] || codeMarker?.[4] || codeMarker?.[7] ? token.content.replace(/\n$/, '') : token.content;
         const attrs = wiki && wikiMacroFence(language);
         if (!attrs && language && !safeLanguage.test(language)) unsupported();
         const joinBefore = adjacency && /:join(?=:|$)/.test(adjacency[0]);
         const joinAfter = adjacency && adjacency[0].endsWith(':join-after');
         content.push({
           type: 'codeBlock',
-          ...(language || adjacency || codeMarker?.[2] ? { attrs: {
+          ...(language || adjacency || codeMarker?.[2] || codeMarker?.[5] ? { attrs: {
             ...(attrs || (language ? { language } : {})),
-            ...readLocalIdAttribute(codeMarker?.[2]),
+            ...readLocalIdAttribute(codeMarker?.[2] ?? codeMarker?.[6]),
+            ...readLocalIdAttribute(codeMarker?.[5], 'uniqueId'),
             ...(joinBefore ? { joinBefore: true } : {}), ...(joinAfter ? { joinAfter: true } : {}),
           } } : {}),
           ...(code ? { content: [{ type: 'text', text: code }] } : {}),
@@ -979,6 +982,9 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();
+    const uniqueCodeIds = node => (node?.content || []).flatMap(child =>
+      child.type === 'codeBlock' && child.attrs?.uniqueId !== undefined ? [child.attrs.uniqueId] : uniqueCodeIds(child));
+    if (JSON.stringify(uniqueCodeIds(previous)) !== JSON.stringify(uniqueCodeIds(doc))) unsupported();
     const panelFormats = node => (node?.content || []).flatMap(child => {
       const overrides = child.type === 'panel' && jiraAdfPanelOverrides(child.attrs);
       const descendants = panelFormats(child);

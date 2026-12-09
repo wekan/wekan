@@ -1225,20 +1225,21 @@ require('node:test').test('Jira Cloud code fences preserve local IDs and literal
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const block = (attrs, text) => ({ type: 'codeBlock', attrs, content: [{ type: 'text', text }] });
   const doc = { type: 'doc', version: 1, content: [
-    block({ language: 'javascript', localId: 'draft α' }, 'const value = "```";'),
-    block({ localId: 'plain-code' }, 'second line\n'),
+    block({ language: 'javascript', localId: 'draft α', uniqueId: 'revision α' }, 'const value = "```";'),
+    block({ uniqueId: 'plain-code' }, 'second line\n'),
   ] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
   assert.deepEqual(jiraCloudDescription(markdown, null), doc);
   const updated = jiraCloudDescription(markdown.replace('value', 'result'), doc);
   assert.deepEqual(updated.content, [
-    block({ language: 'javascript', localId: 'draft α' }, 'const result = "```";'),
+    block({ language: 'javascript', localId: 'draft α', uniqueId: 'revision α' }, 'const result = "```";'),
     doc.content[1],
   ]);
   assertEquivalentDescription(markdown, jiraTextToMarkdown(doc, adfPlainText));
   assert.throws(() => assertEquivalentDescription(markdown,
     markdown.replace('draft%20%CE%B1', 'changed')), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('draft%20%CE%B1', 'changed'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('revision%20%CE%B1', 'changed'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('draft%20%CE%B1', '%GG'), null), /formatting/);
 });
 
@@ -1248,7 +1249,7 @@ require('node:test').test('Jira Cloud table cells retain literal code and its la
   const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const code = '\n  const value = "<script>" | 2;\n\n\tconsole.log(value, "\\|", "&lt;", "javascript:");\n';
-  const block = { type: 'codeBlock', attrs: { language: 'TypeScript', localId: 'table code' }, content: [{ type: 'text', text: code }] };
+  const block = { type: 'codeBlock', attrs: { language: 'TypeScript', localId: 'table code', uniqueId: 'table revision' }, content: [{ type: 'text', text: code }] };
   const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
     { type: 'tableRow', content: [{ type: 'tableCell', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Example' }] }, block, { type: 'codeBlock' },
@@ -1256,6 +1257,7 @@ require('node:test').test('Jira Cloud table cells retain literal code and its la
   ] }] };
   const imported = jiraTextToMarkdown(doc, adfPlainText);
   assert.match(imported, /data-jira-cell-block="code-TypeScript~table%20code"/);
+  assert.match(imported, /data-jira-code-unique-id="table%20revision"/);
   assert.deepEqual(jiraCloudDescription(imported, null), doc);
   const edited = imported.replace('console.log', 'console.warn');
   const sanitized = sanitizeInput(edited, { allowJiraTextColor: true, allowJiraCloudNodes: true });

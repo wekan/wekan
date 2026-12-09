@@ -522,9 +522,9 @@ API export and Description List Sync. Rules inside table cells also survive
 export sanitization.
 [Jira ADF rule node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/rule/).
 
-Jira Cloud code blocks retain their language and optional local ID in
-Markdown, including code blocks inside tables. API export and Description
-List Sync restore the ID when rebuilding the ADF and retain whether the
+Jira Cloud code blocks retain their language and optional local and unique
+IDs in Markdown, including code blocks inside tables. API export and
+Description List Sync restore the IDs when rebuilding the ADF and retain whether the
 code ended with a newline.
 [Jira ADF codeBlock node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/codeBlock/).
 

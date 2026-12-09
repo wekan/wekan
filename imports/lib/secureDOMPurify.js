@@ -12,7 +12,7 @@ export function getSecureDOMPurifyConfig(options = {}) {
     // Allow common markdown elements including anchor tags
     ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 'cite', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span', 'time', 'details', 'summary'],
     // Allow safe attributes including href for anchor tags
-    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'data-jira-date-id', 'start', 'data-jira-status', 'data-jira-rule-id', 'data-jira-hard-break-text', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-text-block-id', 'data-jira-list-ids', 'data-jira-list-id', 'data-jira-list-item-id', 'data-jira-panel', 'data-jira-panel-overrides', 'data-jira-anchor', 'data-jira-adf-table', 'data-jira-adf-table-body', 'data-jira-adf-cell', 'data-jira-row-id'],
+    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'data-jira-date-id', 'start', 'data-jira-status', 'data-jira-rule-id', 'data-jira-hard-break-text', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-code-unique-id', 'data-jira-text-block-id', 'data-jira-list-ids', 'data-jira-list-id', 'data-jira-list-item-id', 'data-jira-panel', 'data-jira-panel-overrides', 'data-jira-anchor', 'data-jira-adf-table', 'data-jira-adf-table-body', 'data-jira-adf-cell', 'data-jira-row-id'],
     // Allow safe protocols for links
     // Plus the custom schemes an administrator listed (#3218, options.urlSchemes
     // from models/lib/urlSchemeAllowlist.js, which never includes javascript:

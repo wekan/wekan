@@ -590,7 +590,9 @@ function adfTableCellMarkdown(cell, readText) {
           ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character] || '\\' + character)
         .replace(/\n/g, '<br>');
       const localId = validJiraAdfLocalId(block.attrs?.localId) ? '~' + encodeURIComponent(block.attrs.localId) : '';
-      return '<span data-jira-cell-block="' + kind + localId + '">' + body + '</span>';
+      const uniqueId = validJiraAdfLocalId(block.attrs?.uniqueId)
+        ? ` data-jira-code-unique-id="${encodeURIComponent(block.attrs.uniqueId)}"` : '';
+      return `<span data-jira-cell-block="${kind}${localId}"${uniqueId}>${body}</span>`;
     }
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
@@ -976,9 +978,12 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
       child?.type === 'text' && typeof child.text === 'string' ? child.text : child?.type === 'hardBreak' ? '\n' : '').join('');
     const localId = node.attrs?.localId;
     const noFinalNewline = code && !code.endsWith('\n');
-    const metadata = validJiraAdfLocalId(localId)
-      ? 'jira-code-id:' + encodeURIComponent(localId) + (noFinalNewline ? ':no-eol' : '')
-      : noFinalNewline ? 'jira-code-no-eol' : '';
+    const uniqueId = node.attrs?.uniqueId;
+    const ids = validJiraAdfLocalId(uniqueId)
+      ? 'jira-code-unique-id:' + encodeURIComponent(uniqueId) +
+        (validJiraAdfLocalId(localId) ? ':local:' + encodeURIComponent(localId) : '')
+      : validJiraAdfLocalId(localId) ? 'jira-code-id:' + encodeURIComponent(localId) : '';
+    const metadata = ids ? ids + (noFinalNewline ? ':no-eol' : '') : noFinalNewline ? 'jira-code-no-eol' : '';
     const info = [safeLanguage, metadata].filter(Boolean).join(' ');
     return { type: 'text', text: '\n' + fence(code, info, { preserveBlankLines: true }) + '\n\n' };
   }

@@ -79,7 +79,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
             { type: 'paragraph', content: [{ type: 'text', text: 'Gate checklist' }] },
           ] },
         ] },
-        { type: 'codeBlock', attrs: { localId: 'gate-code' }, content: [{ type: 'text', text: 'review();' }] },
+        { type: 'codeBlock', attrs: { localId: 'gate-code', uniqueId: 'gate-code-revision' }, content: [{ type: 'text', text: 'review();' }] },
         { type: 'blockquote', attrs: { localId: 'gate-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote from the gate' }] }] },
       ] }] },
     ] }, { type: 'table', content: [
@@ -107,7 +107,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     expect(card.description).toContain('js jira-code-id:build-code:no-eol');
     expect(card.description).toContain('js jira-code-no-eol');
     expect(card.description).toContain('<div data-jira-panel="warning">');
-    expect(card.description).toContain('<span data-jira-cell-block="code~gate-code">');
+    expect(card.description).toContain('<span data-jira-cell-block="code~gate-code" data-jira-code-unique-id="gate-code-revision">');
     expect(card.description).toContain('<blockquote data-jira-quote-id="gate-quote">');
     expect(card.description).toContain('<blockquote data-jira-quote-id="expand-quote">');
     expect(card.description).toContain('<div data-jira-panel="custom" data-jira-panel-id="custom-panel" data-jira-panel-overrides=');
@@ -162,6 +162,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(runbook.locator('strong')).toHaveText('Open');
     const cellCode = cp.root.locator('td span[data-jira-cell-block="code~gate-code"]');
     await expect(cellCode).toHaveText('review();');
+    await expect(cellCode).toHaveAttribute('data-jira-code-unique-id', 'gate-code-revision');
     await expect(cp.root.locator('td [data-jira-panel] code')).toHaveText('[Jira table panel media 1]');
     await expect(cp.root.locator('td hr[data-jira-rule-id="gate-rule"]')).toBeVisible();
     await expect(cp.root.locator('td code').filter({ hasText: '[Jira table media 1]' })).toBeVisible();
