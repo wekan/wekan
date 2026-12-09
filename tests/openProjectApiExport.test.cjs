@@ -1071,11 +1071,14 @@ test('exports compatible scalar custom fields using the destination schema and f
   assert.equal(result.skippedWorkFields, 2);
 });
 
-test('exports explicit numeric custom field clears only when the create form confirms them', async () => {
+test('exports explicit scalar custom field clears only when the create form confirms them', async () => {
   const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
   const definitions = ['Count', 'Required', 'Read only', 'Adjusted', 'Wrong type'].map((name, index) =>
     ({ _id: String(index), name, type: 'number',
       ...([0, 4].includes(index) ? { settings: { openProjectScalarType: 'Integer' } } : {}) }));
+  definitions.push({ _id: 'approved', name: 'Approved', type: 'checkbox' },
+    { _id: 'summary', name: 'Summary', type: 'text' },
+    { _id: 'rich', name: 'Rich text', type: 'text' });
   const scalarFields = openProjectExportScalarFields({ customFields: definitions.map(({ _id }) =>
     ({ _id, value: null })) }, definitions);
   const schema = {
@@ -1085,6 +1088,9 @@ test('exports explicit numeric custom field clears only when the create form con
     customField10: { name: 'Adjusted', type: 'Float', writable: true, required: false },
     customField11: { name: 'Wrong type', type: 'Float', writable: true, required: false },
     customField12: { name: 'Count', type: 'Float', writable: true, required: false },
+    customField13: { name: 'Approved', type: 'Boolean', writable: true, required: false },
+    customField14: { name: 'Summary', type: 'String', writable: true, required: false },
+    customField15: { name: 'Rich text', type: 'Formattable', writable: true, required: false },
   };
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -1098,10 +1104,10 @@ test('exports explicit numeric custom field clears only when the create form con
   });
   assert.deepEqual(sent, [
     { subject: 'Review' },
-    { subject: 'Review', customField7: null, customField10: null },
-    { subject: 'Review', customField7: null },
+    { subject: 'Review', customField7: null, customField10: null, customField13: null, customField14: null },
+    { subject: 'Review', customField7: null, customField13: null, customField14: null },
   ]);
-  assert.equal(result.skippedWorkFields, 4);
+  assert.equal(result.skippedWorkFields, 5);
 });
 
 test('exports uniquely matched OpenProject custom choices and skips incomplete selections', async () => {
