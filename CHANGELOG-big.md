@@ -113,7 +113,11 @@ GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
 Trello**.
 
-This release fixes the following release check:
+This release fixes the following build and test checks:
+
+- [Check MongoDB before each bundle test suite](https://github.com/wekan/wekan/commit/5578701035ab7116be565e2e19c0a4a3e2cf5b44).
+  Server-dependent suites report the unavailable database before launching,
+  and the summary omits results from earlier runs. Thanks to xet7.
 
 - [Allow the Basecamp account URL in the release audit](https://github.com/wekan/wekan/commit/a49d9b959ad13212040db3e1033369cf485de3ab).
   The audit accepts the documented URL in the List Sync validation message.
