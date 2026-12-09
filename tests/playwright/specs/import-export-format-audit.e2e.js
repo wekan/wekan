@@ -136,7 +136,7 @@ const FIDELITY = {
       const byId = Object.fromEntries(fields.map(f => [f._id, f]));
       const values = Object.fromEntries(card.customFields.map(({ _id, value }) => {
         const field = byId[_id];
-        const displayValue = field.type === 'dropdown'
+        const displayValue = field.type === 'dropdown' && value !== ''
           ? field.settings.dropdownItems.find(option => option._id === value)?.name
           : value;
         return [field.name, displayValue];
