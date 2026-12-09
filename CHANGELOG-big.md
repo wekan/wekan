@@ -815,7 +815,9 @@ This release adds the following OpenProject integration improvements:
   categories used to reconstruct sprint history.
   [Scrum imports fetch the catalog for empty Jira projects too](https://github.com/wekan/wekan/commit/c6ea42a093bdc1bc10cd84830c67de86482e81a0).
   [Retain status associations with issue types](https://github.com/wekan/wekan/commit/b00163dba2187d6e781e6873c699c10c2a58012a)
-  when several issue types share a status. Thanks to xet7.
+  when several issue types share a status.
+  [Resolve issue types recorded only by name](https://github.com/wekan/wekan/commit/cb3db15bc51ce02812d7148cd97d183c9d296350)
+  when the project catalogs identify a unique type. Thanks to xet7.
 
 - [Preserve Jira project homepage and default assignment mode](https://github.com/wekan/wekan/commit/3127a3b4e5cdc0ebfe7544f9c482b8a2ab6f5446).
   Both settings survive Jira and native WeKan JSON round trips as
