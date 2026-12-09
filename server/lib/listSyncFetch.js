@@ -507,6 +507,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const auth = { Authorization: jiraAuthorization(base, credential) };
   const { isDeepStrictEqual } = require('node:util');
   let skippedStartDate = false;
+  let skippedDueDate = false;
   let skippedEnvironment = false;
   let skippedIssueType = false;
   let skippedResolution = false;
@@ -587,6 +588,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     }
   }
   const result = updated => ({ updated, skippedStartDate,
+    ...(skippedDueDate ? { skippedDueDate } : {}),
     ...(confirmedIssueType ? { confirmedIssueType } : {}), ...(unconfirmedIssueType ? { unconfirmedIssueType } : {}),
     ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}),
     ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}),
@@ -611,7 +613,8 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
-  const confirmFields = ['issuetype', 'resolution'].filter(field => Object.hasOwn(fields, field));
+  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField]
+    .filter(field => field && Object.hasOwn(fields, field));
   if (confirmFields.length) {
     const saved = await fetchJson(`${url}?fields=${[...confirmFields, 'project'].join(',')}`, { ...auth, Accept: 'application/json' })
       .then(result => result.body).catch(() => undefined);
@@ -625,6 +628,10 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
       }
     }
     if (fields.resolution && (!sameIssue || saved.fields?.resolution?.id !== fields.resolution.id)) skippedResolution = true;
+    if (Object.hasOwn(fields, 'duedate') && (!sameIssue || saved.fields?.duedate !== fields.duedate)) skippedDueDate = true;
+    if (startDateField && Object.hasOwn(fields, startDateField) && (!sameIssue || saved.fields?.[startDateField] !== fields[startDateField])) {
+      skippedStartDate = true;
+    }
   }
   return result(true);
 }

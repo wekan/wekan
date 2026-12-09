@@ -1006,7 +1006,9 @@ test('Jira start date writes require edit metadata and an unchanged remote field
   } });
   const extras = { require };
   for (const [responses, value, expected, skippedStartDate = false] of [
-    [[metadata(['set']), { body: issue }, { status: 204 }], '2028-03-04', true],
+    [[metadata(['set']), { body: issue }, { status: 204 }, { body: { ...issue, fields: {
+      [field]: '2028-03-04', project: { key: 'DEMO' },
+    } } }], '2028-03-04', true],
     [[metadata(['set']), { body: { ...issue, fields: { [field]: '2028-03-02' } } }], '2028-03-04', false],
     [[metadata([])], '2028-03-04', false, true],
     [[metadata(['set'], true)], null, false, true],
@@ -1024,6 +1026,27 @@ test('Jira start date writes require edit metadata and an unchanged remote field
   assert.deepEqual({ ...updated }, { updated: true, skippedStartDate: true });
   assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New' } });
 
+});
+
+test('Jira confirms Start and due date clears independently on the same issue', async () => {
+  const field = 'customfield_105';
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { [field]: '2028-02-29', duedate: '2028-03-05' } };
+  const metadata = { body: { fields: { [field]: { schema: { type: 'date' }, operations: ['set'], required: false } } } };
+  for (const [dates, project, startConfirmed, dueConfirmed] of [
+    [{ [field]: null, duedate: null }, 'DEMO', true, true],
+    [{ [field]: null }, 'DEMO', true, false],
+    [{ [field]: '2028-02-29', duedate: null }, 'DEMO', false, true],
+    [{ [field]: null, duedate: null }, 'OTHER', false, false],
+  ]) {
+    const saved = { ...issue, fields: { ...dates, project: { key: project } } };
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { [field]: null, duedate: null }, async () => true, undefined, field);
+    assert.equal(result.skippedStartDate, !startConfirmed);
+    assert.equal(Boolean(result.skippedDueDate), !dueConfirmed);
+    assert.equal(new URL(calls[3].url).searchParams.get('fields'), `duedate,${field},project`);
+  }
 });
 
 test('Jira Environment writes require edit permission, an unchanged issue and a current card', async () => {

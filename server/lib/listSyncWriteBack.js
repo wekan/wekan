@@ -1036,6 +1036,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
   let invalidTimeEstimates = 0;
   let skippedStartDates = 0;
+  let skippedDueDates = 0;
   let skippedEnvironments = 0;
   let skippedIssueTypes = 0;
   let skippedPeopleEdits = 0;
@@ -1106,7 +1107,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
-    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
+    const { updated, skippedStartDate, skippedDueDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
       confirmedIssueType, unconfirmedIssueType } =
       Object.keys(remoteFields).length || timetracking
         ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField)
@@ -1119,6 +1120,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       if (transitionResolution !== undefined && !transition.resolution) skippedResolutions += 1;
     }
     if (skippedStartDate) skippedStartDates += 1;
+    if (skippedDueDate) skippedDueDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;
     if (skippedIssueType) skippedIssueTypes += 1;
     skippedPeopleEdits += skippedPeople;
@@ -1216,6 +1218,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (skippedStartDates) {
     warnings.push(`Jira did not allow ${skippedStartDates} Start date edit(s).`);
   }
+  if (skippedDueDates) warnings.push(`Jira did not confirm ${skippedDueDates} due date edit(s).`);
   if (sendReleases && catalogActor && !cardScope) {
     await writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent });
   }
