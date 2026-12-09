@@ -147,6 +147,13 @@ This release fixes the following List Sync issue:
   Project lookup in List Sync uses the board authorized for the current list.
   Thanks to xet7.
 
+This release adds the following Todoist integration improvement:
+
+- [Complete recorded Todoist occurrences through card and swimlane Sync](https://github.com/wekan/wekan/commit/7071bcfb068cdd97fac026ca13b20719e586cf8f).
+  With archive write-back enabled, scoped Sync can complete a locally
+  archived occurrence and restore the card when Todoist advances it.
+  Thanks to xet7.
+
 This release adds the following repository integration improvement:
 
 - [Sync repository issue details at card and swimlane scope](https://github.com/wekan/wekan/commit/4de2b87c74b81aa4397119c19c13a471feba6ce1).
