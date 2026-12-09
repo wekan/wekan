@@ -121,6 +121,11 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud media inside table disclosures](https://github.com/wekan/wekan/commit/96c1c2b0f15c56e50494a87fe8af01b3a9aeae1d).
+  Imported table disclosures show numbered media references. Description
+  List Sync keeps the original media when writing back to the same Jira
+  issue. Thanks to xet7.
+
 - [Preserve Jira Cloud media inside panels](https://github.com/wekan/wekan/commit/d93c2809bf16ce533a38d44e349a886c13c35e54).
   Import shows numbered references in panels. Description List Sync keeps
   the original media when writing back to the same issue. Thanks to xet7.
