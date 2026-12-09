@@ -6557,6 +6557,14 @@ test('OpenProject List Sync writes only allowed work package status, priority, t
       _links: { category: { href: null } } });
     expect(card().syncLastSource).toMatchObject({ budget: 'Operations', category: null });
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('budget as writable and optional');
+    writablePackage.readonly = true;
+    db.updateOne('cards', { _id: card()._id }, { $set: { title: 'Local read-only edit', dueComplete: false } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[7].body).toEqual({ lockVersion: 14, _links: { status: { href: '/api/v3/statuses/4' } } });
+    expect(card().syncLastSource).toMatchObject({ status: 'In progress', dueComplete: false });
+    expect(card().title).toBe('Local read-only edit');
+    expect(writablePackage.subject).toBe('Update with a required budget');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('only allows status changes');
   } finally {
     db.deleteMany('customFields', { _id: { $in: [fieldId, priorityId, typeId, budgetId, categoryId] } });
     db.deleteMany('listSyncCredentials', { listId });

@@ -1026,6 +1026,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     throw new Error('Invalid OpenProject work package identity or version.');
   }
   const base = source.url.replace(/\/+$/, '');
+  const warnings = [];
+  if (workPackage.readonly === true) {
+    const statusFields = Object.fromEntries(Object.entries(fields)
+      .filter(([field]) => field === 'status' || field === 'dueComplete'));
+    if (Object.keys(statusFields).length !== Object.keys(fields).length) {
+      warnings.push('OpenProject only allows status changes on this read-only work package.');
+    }
+    fields = statusFields;
+  }
   const dueField = Object.hasOwn(workPackage, 'date') ? 'date' : 'dueDate';
   const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const payload = { lockVersion,
@@ -1039,7 +1048,6 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (typeof fields[field] !== 'boolean') throw new Error(`OpenProject ${field} requires a boolean.`);
     payload[field] = fields[field];
   }
-  const warnings = [];
   let schemaPromise;
   const readSchema = () => {
     const path = workPackage._links?.schema && openProjectSchemaPath(workPackage._links.schema);

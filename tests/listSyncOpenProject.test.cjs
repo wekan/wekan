@@ -802,6 +802,26 @@ test('OpenProject status write-back uses a unique transition from the versioned 
   assert.equal(calls.length, 2);
 });
 
+test('OpenProject read-only work packages allow status edits without sending other changes', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7, readonly: true };
+  const status = { href: '/api/v3/statuses/6' };
+  const { context, calls } = harness([
+    { body: { _embedded: { schema: { status: { writable: true, _links: {
+      allowedValues: [{ ...status, title: 'Done' }],
+    } } } } } },
+    { body: { id: 41, _links: { status } } },
+  ]);
+  assert.match(await context.updateOpenProjectWorkPackage(config, credential, workPackage,
+    { title: 'Local edit', assignee: '/api/v3/users/9' }), /only allows status changes/);
+  assert.equal(calls.length, 0);
+  assert.match(await context.updateOpenProjectWorkPackage(config, credential, workPackage,
+    { title: 'Local edit', status: 'Done' }), /only allows status changes/);
+  assert.deepEqual(calls.map(call => JSON.parse(call.options.body)), [
+    { lockVersion: 7 }, { lockVersion: 7, _links: { status } },
+  ]);
+});
+
 test('OpenProject confirms a linked status collection choice through the versioned edit form', async () => {
   const { openProjectWorkspaceResourceChoices } = await import('../models/lib/apiImport/openproject.js');
   const status = { href: '/api/v3/statuses/4' };
