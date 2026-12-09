@@ -27,6 +27,7 @@ const { withScheduledSyncActor } = require('/server/lib/scheduledSyncActor');
 const { listCan } = require('/models/lib/listPermissions');
 import Lists from '/models/lists';
 import Cards from '/models/cards';
+import Attachments from '/models/attachments';
 import CardComments from '/models/cardComments';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
@@ -822,6 +823,28 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const mirroredMembers = await previewSyncPeople(list, plan, existingCards, peopleSnapshots, memberOwnershipField, 'members');
     const mirroredWatchers = await previewSyncPeople(list, plan, existingCards, watcherSnapshots, 'openProjectSyncedWatcherIds', 'watchers');
+    const attachmentUpdates = [];
+    if (plan && source.type === 'taiga' && source.fields?.includes('attachments')) {
+      const { planTaigaAttachments } = require('/models/lib/listSyncIssueDetails');
+      const tasks = new Map(parsed.tasks.map(task => [String(task.externalId), task]));
+      const archived = new Set(plan.toArchive);
+      const cards = existingCards.filter(card => !card.archived && !card.deletedAt && !archived.has(card._id));
+      const filesByCard = new Map();
+      const files = cards.length ? await Attachments.collection.find({
+        'meta.boardId': list.boardId, 'meta.cardId': { $in: cards.map(card => card._id) },
+        'meta.syncUrl': { $exists: true }, deletedAt: null,
+      }, { fields: { meta: 1 } }).fetchAsync() : [];
+      for (const file of files) {
+        const rows = filesByCard.get(file.meta.cardId) || [];
+        rows.push(file);
+        filesByCard.set(file.meta.cardId, rows);
+      }
+      for (const card of cards) {
+        if (planTaigaAttachments(tasks.get(card.syncExternalId), filesByCard.get(card._id) || [], sourceKey).changed) {
+          attachmentUpdates.push(card._id);
+        }
+      }
+    }
     const historyUpdates = plan && histories.size
       ? existingCards.filter(card => !card.archived && !card.deletedAt &&
         !plan.toArchive.includes(card._id) && historyChanged(card)).map(card => card._id) : [];
@@ -845,7 +868,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, historyUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, historyUpdates, attachmentUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }

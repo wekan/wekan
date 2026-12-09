@@ -278,7 +278,24 @@ function rateLimitWait(status, headers, nowMs = Date.now()) {
   return status === 429 ? 60 * 1000 : null;
 }
 
+function planTaigaAttachments(task, files, sourceKey) {
+  const attachments = Array.isArray(task?.attachments) ? task.attachments : [];
+  const paths = new Set(attachments.map(file => file.path));
+  const owned = files.filter(({ meta }) => meta?.taigaSyncSourceKey === sourceKey ||
+    (!meta?.taigaSyncSourceKey && meta?.source === 'import' && paths.has(meta.syncUrl)));
+  const transfers = attachments.map(file => {
+    const prior = owned.filter(old => old.meta.syncUrl === file.path);
+    const revision = JSON.stringify([file.name, file.sha1 || '', file.modified || '']);
+    return { file, prior, revision, current: prior.find(old => old.meta.taigaSyncRevision === revision) };
+  });
+  const retained = new Set(transfers.map(({ current }) => current?._id));
+  const changed = Array.isArray(task?.attachments) &&
+    (transfers.some(transfer => !transfer.current) || owned.some(old => !retained.has(old._id)));
+  return { owned, transfers, changed };
+}
+
 module.exports = {
+  planTaigaAttachments,
   ISSUE_DETAIL_SOURCES,
   MAX_DOWNLOADS_PER_RUN,
   issueLabelNames,

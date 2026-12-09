@@ -19,7 +19,7 @@ import { softDeleteAttachment } from '/server/attachmentSoftDelete';
 
 const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
-  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
+  planTaigaAttachments, ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
 } = require('/models/lib/listSyncIssueDetails');
 
 // The board's label ids by name, making the labels the issues use and the
@@ -268,19 +268,11 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       counts.comments += removed;
       if (removed) markChanged?.(card._id);
     }
-    // Older copies did not record their source. Adopt them only when the
-    // current Taiga item still returns the exact attachment reference.
-    const remotePaths = new Set(taigaAttachments ? (task.attachments || []).map(file => file.path) : []);
-    const ownedFiles = taigaAttachments ? files.filter(file => file.meta?.cardId === card._id
-      && (file.meta.taigaSyncSourceKey === sourceKey || (
-        !file.meta.taigaSyncSourceKey && file.meta.source === 'import' && remotePaths.has(file.meta.syncUrl)
-      ))) : [];
+    const taiga = taigaAttachments
+      ? planTaigaAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey) : undefined;
+    const pendingFiles = taiga?.transfers || (fullDetails ? plan.files.map(file => ({ file, prior: [] })) : []);
     const retainedFiles = new Set();
-    const pendingFiles = taigaAttachments ? task.attachments || [] : fullDetails ? plan.files : [];
-    for (const file of pendingFiles) {
-      const prior = ownedFiles.filter(old => old.meta.syncUrl === file.path);
-      const revision = JSON.stringify([file.name, file.sha1 || '', file.modified || '']);
-      const current = prior.find(old => old.meta.taigaSyncRevision === revision);
+    for (const { file, prior, revision, current } of pendingFiles) {
       if (current) {
         retainedFiles.add(current._id);
         continue;
@@ -302,7 +294,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         // writeAsync's after-upload hook checks the type and size and moves
         // the file to Admin Panel / Attachments / Default Storage.
         // eslint-disable-next-line no-await-in-loop
-        await assertCurrent();
+        await assertCardCurrent(card);
         const written = await Attachments.writeAsync(downloaded.buffer, {
           fileName: file.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
@@ -314,16 +306,17 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
           _id: written?._id, 'meta.taigaSyncSourceKey': sourceKey, deletedAt: null,
         })) throw new Error('Attachment upload failed');
         counts.files += 1;
+        markChanged?.(card._id);
       } catch (error) {
         prior.forEach(old => retainedFiles.add(old._id));
         counts.failedFiles += 1;
       }
     }
     if (taigaAttachments && Array.isArray(task.attachments)) {
-      for (const file of ownedFiles) {
+      for (const file of taiga.owned) {
         if (retainedFiles.has(file._id)) continue;
-        await assertCurrent();
-        await softDeleteAttachment({ userId: actorId, attachment: file });
+        await assertCardCurrent(card);
+        if (await softDeleteAttachment({ userId: actorId, attachment: file })) markChanged?.(card._id);
       }
     }
   }

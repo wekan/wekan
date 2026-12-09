@@ -66,6 +66,7 @@ function syncCoverage(parsed, source) {
         : START_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_started' ? 'startDate' : field;
       const supported = SYNC_FIELDS.includes(part) || parent || sourceLabels || hierarchy ||
         (COMMENT_SYNC_SOURCES.includes(source.type) && field === 'comments') ||
+        (source.type === 'taiga' && field === 'attachments') ||
         (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
       if (supported && selected.has(part)) continue;
       const reason = supported ? 'excluded' : 'unmapped';
@@ -98,7 +99,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], historyUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], historyUpdates = [], attachmentUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -140,6 +141,9 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   }
   for (const cardId of voterUpdates) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'jiraVoterIdentities']);
+  }
+  for (const cardId of attachmentUpdates) {
+    updates.set(cardId, [...(updates.get(cardId) || []), 'attachments']);
   }
   for (const cardId of historyUpdates) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'jiraHistory']);

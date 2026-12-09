@@ -6504,13 +6504,18 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   taigaFile.name = 'revised-seal.txt';
   taigaFile.modified_date = '2026-11-30T13:00:00Z';
   taigaFileError = true;
-  await call(page, 'syncListNow', listId);
+  expect(await call(page, 'previewCardListSync', story._id)).toMatchObject({
+    canApply: true, preview: { items: [{ externalId: 'us-1', fields: ['attachments'] }] },
+  });
+  const neighbor = db.findOne('cards', { _id: task._id });
+  expect(await call(page, 'syncCardNow', story._id)).toMatchObject({ updated: 0, details: { failedFiles: 1 } });
   expect(attachments().map(file => file.name).sort()).toEqual(['local.txt', 'seal.txt']);
   taigaFileError = false;
-  await call(page, 'syncListNow', listId);
+  expect(await call(page, 'syncCardNow', story._id)).toMatchObject({ updated: 1, details: { files: 1 } });
+  expect(db.findOne('cards', { _id: task._id })).toEqual(neighbor);
   expect(attachments().map(file => file.name).sort()).toEqual(['local.txt', 'revised-seal.txt']);
   expect(db.findOne('attachments', { _id: old._id }).deletedAt).toBeTruthy();
   taigaFile = null;
-  await call(page, 'syncListNow', listId);
+  expect(await call(page, 'syncSwimlaneNow', story.swimlaneId)).toMatchObject([{ updated: 1 }]);
   expect(attachments().map(file => file._id)).toEqual([localId]);
 });
