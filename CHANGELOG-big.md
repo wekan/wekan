@@ -151,6 +151,12 @@ The related Nekan project fixes a dependency advisory.
   [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
   Thanks to xet7.
 
+**Card Settings**
+
+- [Make visibility controls keyboard accessible](https://github.com/wekan/wekan/commit/55b60614fbbc48dd4892a0f6e3a8e7297e58ffb7).
+  Use Tab to reach a visibility control and Space or Enter to change it,
+  including the minicard menu and collapse caret. Thanks to xet7.
+
 This release fixes the following List Sync issue:
 
 - [Find Jira and OpenProject projects with a saved import credential](https://github.com/wekan/wekan/commit/265e58dbd3c42c82c38cb625c8cec658926c5c8e).
