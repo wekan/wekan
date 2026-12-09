@@ -89,6 +89,32 @@ class RiskAudit(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'new URL'):
                 r.inspect(self.root, self.policy)
 
+    def test_basecamp_sync_allowances_are_unique_and_file_specific(self):
+        def unique_keys(pairs):
+            obj = {}
+            for key, value in pairs:
+                self.assertNotIn(key, obj, f'Duplicate audit policy key: {key}')
+                obj[key] = value
+            return obj
+
+        policy = json.loads((ROOT/'releases/risk-baseline.json').read_text(),
+                            object_pairs_hook=unique_keys)
+        self.policy['allowUrlPatternsByFile'] = policy['allowUrlPatternsByFile']
+        urls_by_file = {
+            'client/components/lists/listHeader.js': 'https://3.basecampapi.com/123456',
+            'models/lib/apiSyncSources.js': 'https://3.basecampapi.com/',
+        }
+        for name, url in urls_by_file.items():
+            with self.subTest(file=name):
+                module = self.root/name
+                module.parent.mkdir(parents=True)
+                module.write_text(f'const message = "Use {url}";')
+                r.inspect(self.root, self.policy)
+                module.write_text(f'const message = "Use {url}?report=1";')
+                with self.assertRaisesRegex(ValueError, 'new URL'):
+                    r.inspect(self.root, self.policy)
+                module.unlink()
+
     def test_baselined_keyword_is_not_blanket_for_new_occurrences(self):
         self.file.write_text('/* TelemetryClient compatibility */')
         self.policy['files']=r.collect(self.root,self.policy)
