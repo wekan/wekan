@@ -142,6 +142,10 @@ Opt-in write-back can complete or reopen a task once its repeat settings
 confirm it is non-repeating. Sync reports skipped completion edits
 and still sends other eligible changes.
 
+[Write Vikunja task descriptions back through API v2](https://github.com/wekan/wekan/commit/8049daf040ae452292a303120380a6ccc8e4c67d).
+Description edits and clears retain checklist headings, item text and
+checked states. Checklist formatting is converted to plain text.
+
 </details>
 
 This release adds the following OpenProject List Sync improvement:
