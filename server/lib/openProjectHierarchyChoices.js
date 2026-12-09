@@ -214,7 +214,7 @@ function customCardFields(current, task, definitions, scalarDefinitions) {
     const field = scalarDefinitions.get(name);
     if (!field) continue;
     const value = scalarFieldValue(field, selection);
-    if (value === null) next.delete(field._id);
+    if (value === null && field.type !== 'number') next.delete(field._id);
     else if (value !== undefined && JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) {
       next.set(field._id, { _id: field._id, value });
     }

@@ -3776,13 +3776,18 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
       fields: expect.arrayContaining(['openProjectHierarchy']),
     }));
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 1 });
-    expect(card().customFields).toHaveLength(4);
+    expect(card().customFields).toHaveLength(5);
     expect(card().customFields).toEqual(expect.arrayContaining([
-      { _id: fieldId, value: '' }, { _id: versionsId, value: [] }, { _id: principalsId, value: [] }, { _id: approvalId, value: true },
+      { _id: fieldId, value: '' }, { _id: versionsId, value: [] }, { _id: principalsId, value: [] },
+      { _id: approvalId, value: true }, { _id: countId, value: null },
     ]));
     expect(db.findOne('customFields', { _id: fieldId }).settings.dropdownItems).toEqual(options);
     expect(db.findOne('customFields', { _id: versionsId }).settings.dropdownItems).toEqual(versionOptions);
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+
+    openProjectScalarValues = { customField10: true };
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(card().customFields).toContainEqual({ _id: countId, value: null });
 
     db.updateOne('customFields', { _id: versionsId }, { $set: {
       'settings.dropdownItems': [], 'settings.openProjectEmptyChoiceResource': 'versions',
