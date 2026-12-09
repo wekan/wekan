@@ -443,6 +443,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Sync status separately for read-only OpenProject work packages](https://github.com/wekan/wekan/commit/7a8bf7e19cebc8c8810c236fa5ae142b36ac670a).
+  Sync sends permitted status transitions and preserves other edits in
+  WeKan when the work package is read-only. Thanks to xet7.
+
 - [Honor OpenProject scheduling date restrictions in Sync](https://github.com/wekan/wekan/commit/139a21b7ef67cb4ed91a3d834c8ce14f7aa671ce).
   Sync preserves read-only and required start, due, and milestone dates
   when sending other card edits. Thanks to xet7.
