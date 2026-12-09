@@ -409,6 +409,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Export OpenProject story points as native estimates](https://github.com/wekan/wekan/commit/d37f3f23389d2f7538bad126cbaa96ca51d8ff7f).
+  JSON export writes whole-number story points, including zero, to the work
+  package's estimate field. Thanks to xet7.
+
 - [Preserve OpenProject resource allocation people](https://github.com/wekan/wekan/commit/619a0413e4b7b856d2a3c6786bf9bb73a7669142).
   Import and Sync preserve visible allocation references, including placeholder
   users. OpenProject JSON export includes them when People is selected and
