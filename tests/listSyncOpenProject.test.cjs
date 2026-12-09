@@ -1055,7 +1055,8 @@ test('Jira start date writes require edit metadata and an unchanged remote field
     assert.equal(calls.some(call => call.options.method === 'PUT'), expected);
   }
   const current = { ...issue, fields: { ...issue.fields, summary: 'Old' } };
-  const { context, calls } = harness([{ status: 404 }, { body: current }, { status: 204 }], extras);
+  const { context, calls } = harness([{ status: 404 }, { body: current }, { status: 204 },
+    { body: { ...current, fields: { summary: 'New', project: { key: 'DEMO' } } } }], extras);
   const updated = await context.updateJiraIssue(source, credential, current, {
     summary: 'New', [field]: '2028-03-04',
   }, async () => true, undefined, field);
@@ -1118,6 +1119,25 @@ test('Jira Environment writes require edit permission, an unchanged issue and a 
       assert.equal(Boolean(put), updated);
       if (put) assert.deepEqual(JSON.parse(put.options.body), { fields: { environment: value } });
     }
+  }
+});
+
+test('Jira confirms titles independently from other issue fields', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', description: 'Old body' } };
+  const fields = { summary: 'New', description: 'New body' };
+  for (const [summary, project, skippedTitle, skippedDescription] of [
+    ['New', 'DEMO', undefined, undefined],
+    ['Old', 'DEMO', true, undefined],
+    [undefined, 'DEMO', true, undefined],
+    ['New', 'OTHER', true, true],
+  ]) {
+    const saved = { ...issue, fields: { summary, description: 'New body', project: { key: project } } };
+    const { context, calls } = harness([{ body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, fields, async () => true);
+    assert.equal(result.skippedTitle, skippedTitle);
+    assert.equal(result.skippedDescription, skippedDescription);
+    assert.equal(new URL(calls[2].url).searchParams.get('fields'), 'summary,description,project');
   }
 });
 

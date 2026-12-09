@@ -1039,6 +1039,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedDueDates = 0;
   let skippedEnvironments = 0;
   let skippedDescriptions = 0;
+  let skippedTitles = 0;
   let skippedIssueTypes = 0;
   let skippedPeopleEdits = 0;
   let unconfirmedEstimateEdits = 0;
@@ -1111,7 +1112,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
-    const { updated, skippedStartDate, skippedDueDate, skippedDescription, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
+    const { updated, skippedStartDate, skippedDueDate, skippedDescription, skippedTitle, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
       confirmedIssueType, unconfirmedIssueType, skippedEstimates = 0, rejectedStatus } =
       Object.keys(remoteFields).length || timetracking
         ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField, estimateField)
@@ -1130,6 +1131,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (skippedDueDate) skippedDueDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;
     if (skippedDescription) skippedDescriptions += 1;
+    if (skippedTitle) skippedTitles += 1;
     if (skippedIssueType) skippedIssueTypes += 1;
     skippedPeopleEdits += skippedPeople;
     unconfirmedEstimateEdits += skippedEstimates;
@@ -1137,7 +1139,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (skippedFixVersions) skippedReleaseEdits += 1;
     if (!updated) continue;
     const changes = {};
-    if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;
+    if (!skippedTitle && remoteFields.summary && card.title !== prefix + remoteFields.summary) {
+      changes.title = prefix + remoteFields.summary;
+    }
     if (!skippedDescription && canonicalDescription !== undefined && card.description !== canonicalDescription) changes.description = canonicalDescription;
     if (!skippedEnvironment && canonicalEnvironment !== undefined && card.jiraEnvironment !== canonicalEnvironment) {
       Object.assign(changes, syncValueChanges({ jiraEnvironment: canonicalEnvironment }, card, null, writableCustomFields));
@@ -1225,6 +1229,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (skippedResolutions) warnings.push('Jira did not allow ' + skippedResolutions + ' resolution edit(s).');
   if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
   if (skippedEnvironments) warnings.push(`Jira did not allow ${skippedEnvironments} Environment edit(s).`);
+  if (skippedTitles) warnings.push(`Jira did not confirm ${skippedTitles} title edit(s).`);
   if (skippedDescriptions) warnings.push(`Jira did not confirm ${skippedDescriptions} description edit(s).`);
   if (skippedStartDates) {
     warnings.push(`Jira did not allow ${skippedStartDates} Start date edit(s).`);

@@ -510,6 +510,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   let skippedDueDate = false;
   let skippedEnvironment = false;
   let skippedDescription = false;
+  let skippedTitle = false;
   let skippedIssueType = false;
   let skippedResolution = false;
   let skippedFixVersions = false;
@@ -593,6 +594,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const result = updated => ({ updated, skippedStartDate,
     ...(skippedDueDate ? { skippedDueDate } : {}),
     ...(skippedDescription ? { skippedDescription } : {}),
+    ...(skippedTitle ? { skippedTitle } : {}),
     ...(confirmedIssueType ? { confirmedIssueType } : {}), ...(unconfirmedIssueType ? { unconfirmedIssueType } : {}),
     ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}),
     ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}),
@@ -623,7 +625,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (![400, 409, 422].includes(error.status)) throw error;
     return { ...result(false), rejectedStatus: error.status };
   }
-  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', 'fixVersions', estimateField, ...personFields]
+  const confirmFields = ['summary', 'issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', 'fixVersions', estimateField, ...personFields]
     .filter(field => field && Object.hasOwn(fields, field));
   if (timetracking) confirmFields.push('timetracking');
   if (confirmFields.length) {
@@ -642,6 +644,9 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (Object.hasOwn(fields, 'duedate') && (!sameIssue || saved.fields?.duedate !== fields.duedate)) skippedDueDate = true;
     if (startDateField && Object.hasOwn(fields, startDateField) && (!sameIssue || saved.fields?.[startDateField] !== fields[startDateField])) {
       skippedStartDate = true;
+    }
+    if (Object.hasOwn(fields, 'summary') && (!sameIssue || saved.fields?.summary !== fields.summary)) {
+      skippedTitle = true;
     }
     if (Object.hasOwn(fields, 'description') && (!sameIssue || !isDeepStrictEqual(saved.fields?.description, fields.description))) {
       skippedDescription = true;

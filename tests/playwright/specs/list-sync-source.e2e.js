@@ -930,6 +930,7 @@ test.beforeAll(async () => {
           if (rejectFirstJiraPut && jiraWrites.length === 1) return res.writeHead(400).end();
           const fields = { ...jiraWrites.at(-1).body.fields };
           if (jiraIssue.ignoreReporterEdit) delete fields.reporter;
+          if (jiraIssue.ignoreSummaryEdit) delete fields.summary;
           if (jiraIssue.ignoreFixVersionEdit) delete fields.fixVersions;
           Object.assign(jiraIssue.fields, fields);
           const fixVersions = fields.fixVersions;
@@ -2622,6 +2623,17 @@ test('Jira List Sync continues after one issue rejects its update', async ({ boa
     await call(page, 'syncListNow', listId);
     expect(jiraWrites).toHaveLength(3);
     expect(rejected.fields.summary).toBe(`Edit ${rejected.id}`);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+    saved.ignoreSummaryEdit = true;
+    const pending = '  Title with local spacing  ';
+    db.updateOne('cards', { _id: card(saved.key)._id }, { $set: { title: pending } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[3].body.fields.summary).toBe('Title with local spacing');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Jira did not confirm 1 title edit');
+    expect(card(saved.key).title).toBe(pending);
+    saved.ignoreSummaryEdit = false;
+    await call(page, 'syncListNow', listId);
+    expect(card(saved.key).title).toBe(`[${saved.key}] Title with local spacing`);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
   } finally {
     rejectFirstJiraPut = undefined;
