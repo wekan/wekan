@@ -748,6 +748,7 @@ This release adds the following OpenProject integration improvements:
   writes or checking an entry before editing or deleting it. Thanks to xet7.
 
 - [Import and sync OpenProject work package revision records](https://github.com/wekan/wekan/commit/7b63e0c5c5851e61a50b0176c943e0ffb5e22466).
+  [Revision references](https://github.com/wekan/wekan/commit/eb5ade64298465a6d853f7e643cd9ee1efe4bf43) preserve the source author, project, revision and repository paths.
   WeKan can collect visible revision IDs, timestamps, author names and
   plain commit messages. JSON export preserves those records and
   anonymized exports exclude them. The [browser regression](https://github.com/wekan/wekan/commit/575bf34353f02fcec1b00b6d415e559dec76b6bd)
