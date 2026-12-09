@@ -2,7 +2,7 @@
 const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
-const { JIRA_VOTES_FIELD } = require('./jiraVotes');
+const { JIRA_COUNT_FIELDS, validJiraCount } = require('./jiraVotes');
 const { validJiraEnvironment } = require('./jiraEnvironment');
 const { validJiraIssueType } = require('./jiraIssueType');
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS } = require('./jiraSyncTextFields');
@@ -23,10 +23,10 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
   position: { remote: 'position', name: OPENPROJECT_BACKLOG_POSITION_FIELD, unit: 'rank' },
   ...Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
-const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS)];
+const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), ...Object.keys(JIRA_COUNT_FIELDS), ...Object.keys(JIRA_SYNC_TEXT_FIELDS)];
 function syncTimeFieldSelector(type) {
   return type === 'openproject' ? { name: { $in: [...Object.values(OPENPROJECT_TIME_FIELDS), ...Object.values(OPENPROJECT_READ_ONLY_FIELDS)].map(spec => spec.name) } }
-    : { $or: [{ 'settings.jiraTimeField': { $in: ['original', 'remaining'] } }, { name: { $in: [JIRA_VOTES_FIELD, ...Object.values(JIRA_SYNC_TEXT_FIELDS).map(spec => spec.name)] } }] };
+    : { $or: [{ 'settings.jiraTimeField': { $in: ['original', 'remaining'] } }, { name: { $in: [...Object.values(JIRA_COUNT_FIELDS), ...Object.values(JIRA_SYNC_TEXT_FIELDS)].map(spec => spec.name) } }] };
 }
 function invalid(message) {
   const error = new Error(message); error.code = 'sync-time-estimate-invalid'; throw error;
@@ -49,14 +49,15 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
         ...(readOnly || matches[0].readOnly ? { jiraReadOnly: true } : {}) };
       continue;
     }
-    if (field === 'jiraVotes') {
-      const matches = definitions.filter(definition => definition.name === JIRA_VOTES_FIELD && definition.type === 'number');
+    if (Object.hasOwn(JIRA_COUNT_FIELDS, field)) {
+      const { name } = JIRA_COUNT_FIELDS[field];
+      const matches = definitions.filter(definition => definition.name === name && definition.type === 'number');
       const localFieldId = matches[0]?._id;
       if (source.type !== 'jira' || matches.length !== 1 || matches[0].adminOnly ||
           typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) {
-        invalid(`Sync Jira votes requires exactly one board-visible numeric field named "${JIRA_VOTES_FIELD}".`);
+        invalid(`Sync requires exactly one board-visible numeric field named "${name}".`);
       }
-      mappings[field] = { localFieldId, identity: JSON.stringify([localFieldId, 'jiraVotes', 'count']) };
+      mappings[field] = { localFieldId, identity: JSON.stringify([localFieldId, field, 'count']) };
       continue;
     }
     const readOnly = OPENPROJECT_READ_ONLY_FIELDS[field];
@@ -147,10 +148,10 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         else if (valid(id)) result[field] = id;
         continue;
       }
-      if (field === 'jiraVotes') {
-        const value = source.votes?.votes;
+      if (Object.hasOwn(JIRA_COUNT_FIELDS, field)) {
+        const value = JIRA_COUNT_FIELDS[field].read(source);
         if (value === undefined) continue;
-        if (!Number.isSafeInteger(value) || value < 0 || value > 1e12) invalid('Invalid Jira vote count.');
+        if (!validJiraCount(value)) invalid(`Invalid ${JIRA_COUNT_FIELDS[field].name}.`);
         result[field] = value;
         continue;
       }

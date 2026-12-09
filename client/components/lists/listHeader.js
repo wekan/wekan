@@ -1,6 +1,6 @@
 import { JIRA_SYNC_TEXT_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_BACKLOG_POSITION_FIELD, OPENPROJECT_TEXT_FIELDS } from '/models/lib/openProjectDurations';
-import { JIRA_VOTES_FIELD } from '/models/lib/jiraVotes';
+import { JIRA_COUNT_FIELDS } from '/models/lib/jiraVotes';
 import { titlesFromComposer } from '/client/components/forms/multilineTitleChoice';
 import { relativePosition } from '/models/lib/relativePosition';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
@@ -947,7 +947,7 @@ function syncFieldText(field) {
   if (field === 'openProjectResponsiblePeople') return `OpenProject responsible · ${TAPi18n.__('members')}`;
   if (field === 'reminderDate') return 'Microsoft To Do · Reminder';
   if (Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field)) return JIRA_SYNC_TEXT_FIELDS[field].name;
-  if (field === 'jiraVotes') return JIRA_VOTES_FIELD;
+  if (Object.hasOwn(JIRA_COUNT_FIELDS, field)) return JIRA_COUNT_FIELDS[field].name;
   if (field === 'jiraHistory') return `Jira · ${TAPi18n.__('history')}`;
   if (field === 'jiraVoterIdentities') return `Jira · ${TAPi18n.__('vote-public')}`;
   return openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));

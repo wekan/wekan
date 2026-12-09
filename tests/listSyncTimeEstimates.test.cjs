@@ -178,6 +178,19 @@ test('Jira vote count maps separately from a card vote and preserves zero', () =
   assert.deepEqual(time.syncValueChanges({ jiraVotes: 0 }, { vote: { positive: ['user'] } }, null, voteMappings),
     { customFields: [{ _id: 'votes', value: 0 }] });
 });
+test('Jira watcher count distinguishes zero, missing data and the legacy watcher field', () => {
+  assert.ok(time.syncTimeFieldSelector('jira').$or[1].name.$in.includes('Jira watcher count'));
+  const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraWatchCount'] },
+    [{ _id: 'watch-count', name: 'Jira watcher count', type: 'number' }]);
+  const read = fields => time.addSyncTimeEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields }] }, mappings)[0];
+  assert.equal(read({ watches: { watchCount: 0 }, watcher: { watchCount: 5 } }).jiraWatchCount, 0);
+  assert.equal(read({ watcher: { watchCount: 5 } }).jiraWatchCount, 5);
+  assert.equal(read({ watches: { isWatching: false } }).jiraWatchCount, undefined);
+  for (const watchCount of [-1, 0.5, '5', null]) assert.throws(() => read({ watches: { watchCount } }));
+  assert.deepEqual(time.syncValueChanges({ jiraWatchCount: 0 }, { watchers: ['user'] }, null, mappings),
+    { customFields: [{ _id: 'watch-count', value: 0 }] });
+});
 test('time mappings require one unambiguous numeric Jira field and reject shared estimate targets', () => {
   assert.deepEqual(time.syncTimeMappings({ fields: [] }, definitions), {});
   for (const defs of [[], [definitions[0]], [...definitions, definitions[0]], definitions.map(d => ({ ...d, type: 'text' }))]) {

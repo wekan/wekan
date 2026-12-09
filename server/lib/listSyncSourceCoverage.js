@@ -11,7 +11,7 @@ const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
-  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'repositoryPeople', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
+  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -97,7 +97,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       : JIRA_SYNC_TEXT_FIELDS[field].valid(value) ? mapped(field, true) : { reason: 'unmapped' };
     const timeRules = {}, trackingRules = { timeSpentSeconds: mapped('spentTime', true) };
     for (const [field, mapping] of Object.entries(timeMappings)) {
-      if (field === 'jiraVotes' || Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field)) continue;
+      if (['jiraVotes', 'jiraWatchCount'].includes(field) || Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field)) continue;
       timeRules[mapping.flat] = Object.hasOwn(fields.timetracking || {}, mapping.nested) ? unusedFallback : mapped(field, true);
       trackingRules[mapping.nested] = mapped(field, true);
     }
@@ -120,6 +120,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       ...(timeMappings.jiraResolutionTimestamp ? { resolutiondate: resolutionRule('jiraResolutionTimestamp', fields.resolutiondate) } : {}),
       ...(timeMappings.jiraResolution ? { resolution: resolutionRule('jiraResolution', fields.resolution === null ? null : fields.resolution?.name) } : {}),
       ...(timeMappings.jiraIssueType ? { issuetype: mapped('jiraIssueType', true) } : {}),
+      ...(timeMappings.jiraWatchCount ? { watches: { watchCount: mapped('jiraWatchCount') }, watcher: { watchCount: mapped('jiraWatchCount') } } : {}),
       ...(timeMappings.jiraVotes ? { votes: { votes: mapped('jiraVotes') } } : {}),
       ...(selected.has('releases') ? { fixVersions: mapped('releases', true) } : {}),
       ...(selected.has('sprint') ? {

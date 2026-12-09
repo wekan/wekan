@@ -426,7 +426,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.deepEqual(jiraIssueExtras({ key: 'A', fields: { watches: { watchCount: 1, watchers: [server('carl')] } } }).watchers, ['carl']);
   // Negative: no votes, no watchers, no worklog: nothing invented.
   const bare = jiraIssueExtras({ key: 'B', fields: { votes: { votes: 0 }, watches: { watchCount: 2 } } });
-  assert.deepEqual([bare.watchers, bare.worklogs, bare.remoteLinks, bare.custom_fields], [[], [], [], {}]);
+  assert.deepEqual([bare.watchers, bare.worklogs, bare.remoteLinks, bare.custom_fields], [[], [], [], { 'Jira watcher count': 2 }]);
 
   // Time entries: the mapped author's own, the unmapped one's name in the
   // note, and the rest of the card's time spent as one undated entry.
@@ -477,9 +477,11 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(parseJira({ issues: own.issues }).tasks[0].description, '1. Heading\n- item **em**', 'a Server export is converted');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const exported = formatters.jira({ board: { title: 'Board' }, items: [
-    { cardId: 'card', title: 'Issue', description: markdownText },
+    { cardId: 'card', title: 'Issue', description: markdownText, customFields: { 'Jira watcher count': 0 } },
   ] });
   assert.equal(exported.wekanTextFormat, 'markdown');
+  assert.deepEqual(exported.issues[0].fields.watches, { watchCount: 0 });
+  assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira watcher count'], 0);
   assert.equal(parseJira(exported).tasks[0].description, markdownText);
 
   // --- Everywhere: no Jira text reaches a card unconverted ----------------------

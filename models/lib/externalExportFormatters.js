@@ -11,6 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -756,7 +757,7 @@ export const formatters = {
     const resolutionOf = item => item.customFields?.[JIRA_RESOLUTION_FIELD];
     const resolutionTimestampOf = item => item.customFields?.[JIRA_RESOLUTION_TIMESTAMP_FIELD];
     const customFieldsOf = item => Object.entries(item.customFields || {}).filter(([name, value]) =>
-      !isVoteCount(name, value) && !(name === JIRA_ENVIRONMENT_FIELD && environmentOf(item)) &&
+      !(name === JIRA_WATCH_COUNT_FIELD && validJiraCount(value)) && !isVoteCount(name, value) && !(name === JIRA_ENVIRONMENT_FIELD && environmentOf(item)) &&
       !(name === JIRA_RESOLUTION_FIELD && validJiraResolution(value)) &&
       !(name === JIRA_RESOLUTION_TIMESTAMP_FIELD && validJiraResolutionTimestamp(value)));
     const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
@@ -813,6 +814,8 @@ export const formatters = {
                 ? i.customFields[JIRA_VOTES_FIELD] : 0, list(i.voters).length),
               ...(list(i.voters).length ? { voters: i.voters.map(name => ({ name })) } : {}),
             } } : {}),
+          ...(validJiraCount(i.customFields?.[JIRA_WATCH_COUNT_FIELD])
+            ? { watches: { watchCount: i.customFields[JIRA_WATCH_COUNT_FIELD] } } : {}),
           duedate: i.dueAt,
           ...(Object.keys(i.timetracking || {}).length ? { timetracking: i.timetracking } : {}),
           worklog: jiraWorklogs(i),

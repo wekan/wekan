@@ -43,7 +43,7 @@ function jiraName(value) {
   return undefined;
 }
 
-import { JIRA_VOTES_FIELD } from './jiraVotes.js';
+import { JIRA_VOTES_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_COUNT_FIELDS, validJiraCount } from './jiraVotes.js';
 export { JIRA_VOTES_FIELD };
 import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
 export { JIRA_ENVIRONMENT_FIELD };
@@ -128,6 +128,8 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   const peopleNames = new Set(Object.values(JIRA_SYNC_PEOPLE_FIELDS).map(field => field.name));
   // The source count remains useful when Jira hides voter identities.
   if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
+  const watchCount = JIRA_COUNT_FIELDS.jiraWatchCount.read(fields);
+  if (validJiraCount(watchCount)) custom[JIRA_WATCH_COUNT_FIELD] = watchCount;
   const skip = new Set(skipFields);
   const environment = text(fields.environment);
   const resolution = fields.resolution?.name;
@@ -138,6 +140,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     const name = typeof names[key] === 'string' && names[key] ? names[key] : key;
     if (!includePeopleReferences && peopleNames.has(name)) return;
     custom[(environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
+      (validJiraCount(watchCount) && name === JIRA_WATCH_COUNT_FIELD) ||
       (validJiraResolution(resolution) && name === JIRA_RESOLUTION_FIELD) ||
       (resolutionTimestamp && name === JIRA_RESOLUTION_TIMESTAMP_FIELD) ? key : name] = value;
   });

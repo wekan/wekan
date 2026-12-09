@@ -199,6 +199,12 @@ The Jira votes count has its own setting, and WeKan votes stay independent.
 A confirmed empty voter list clears the names. An unavailable or incomplete
 list leaves the previous names in place.
 
+For Jira, select **Jira watcher count** to mirror the source count into a
+single board-visible number field with that name. Zero is a valid count.
+When Jira omits the count, Sync keeps the previous value. The field is
+read-only in the integration and independent of WeKan card watchers.
+Jira import and JSON export also carry the count.
+
 For OpenProject, **Comments** also mirrors public journal changes. On the
 card, each journal groups its field changes under **OpenProject · Activity**.
 An OpenProject JSON export keeps those changes and the accompanying note
