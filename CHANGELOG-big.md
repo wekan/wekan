@@ -1761,6 +1761,10 @@ and reopening all updated the same WeKan card.
 
 and updates the following documentation:
 
+- [Verify SAP HANA Express through FerretDB v1](https://github.com/wekan/wekan/commit/1d87b5125b2e36bd037a1489d414c948fddcca66).
+  Add the HANA SQL handler to the database test menu and record the 115
+  query results that matched SQLite. Thanks to xet7.
+
 - [List the FerretDB v1 database versions verified with WeKan](https://github.com/wekan/wekan/commit/04c7649a35960ec082e88d251da2d80dac0b9b21).
   Include passing results for 12 database families and identify SAP HANA as an
   opt-in test target. Thanks to xet7.
