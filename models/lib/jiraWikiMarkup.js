@@ -808,7 +808,8 @@ export function jiraAdfStatusAttributes(attrs) {
   if (!attrs || typeof attrs.text !== 'string' || !attrs.text.trim() || /[\x00-\x1f\x7f]/.test(attrs.text) ||
       typeof attrs.color !== 'string' || !/^(?:neutral|purple|blue|red|yellow|green|#[a-fA-F0-9]{6})$/.test(attrs.color) ||
       Object.keys(attrs).some(key => !['text', 'color', 'localId', 'style'].includes(key)) ||
-      ['localId', 'style'].some(key => Object.hasOwn(attrs, key) && typeof attrs[key] !== 'string')) return null;
+      (Object.hasOwn(attrs, 'localId') && !validJiraAdfLocalId(attrs.localId)) ||
+      (Object.hasOwn(attrs, 'style') && typeof attrs.style !== 'string')) return null;
   const { text, color, localId, style } = attrs;
   return { text, color, ...(localId !== undefined ? { localId } : {}), ...(style !== undefined ? { style } : {}) };
 }
