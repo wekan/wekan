@@ -243,6 +243,10 @@ Import, JSON export and Sync preserve the read-only origin source,
 identifier, host and URL in board text fields. Card matching continues
 to use the numeric work package ID.
 
+[Preserve OpenProject work package source revisions](https://github.com/wekan/wekan/commit/1964e0d97b12462f3aa3d082c84b2ecd1c5be00f).
+JSON import and export and List Sync preserve the read-only revision in
+a board-visible number field, including zero.
+
 </details>
 
 This release fixes the following OpenProject custom field issue:
