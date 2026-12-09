@@ -1698,6 +1698,7 @@ export function parseJira(data) {
       }) } : {}),
       title: [issue.key ? `[${issue.key}]` : null, fields.summary]
         .filter(Boolean).join(' ') || 'Imported issue',
+      ...(markdown && issue.wekanArchived === true ? { archived: true } : {}),
       description: jiraTextToMarkdown(fields.description, adfPlainText, textOptions),
       column_name: (fields.status && fields.status.name) || 'Imported',
       swimlane_name: 'Default',

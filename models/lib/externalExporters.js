@@ -89,9 +89,6 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const open = ARCHIVED_FORMATS.has(format) ? notDeleted({}) : { archived: false };
   const lists = await ReactiveCache.getLists({ boardId, ...open }, { sort: { sort: 1 } });
   const swimlanes = await ReactiveCache.getSwimlanes({ boardId, archived: false }, { sort: { sort: 1 } });
-  const cardsQuery = { boardId, ...open, ...(Array.isArray(pageCardIds) ? { _id: { $in: pageCardIds } } : {}) };
-  const cards = await ReactiveCache.getCards(cardSelector ? { $and: [cardsQuery, cardSelector] } : cardsQuery,
-    { sort: { sort: 1 } });
   const listById = {};
   const listRecords = new Map(lists.map(list => [list._id, list]));
   lists.forEach(l => { listById[l._id] = l.title; });
@@ -153,15 +150,39 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       jiraSprintSnapshots.push({ id: sprint.provenance.recordId, startSnapshot, closeSnapshot });
     }
   }
+  const includeJiraHistory = format === 'jira' && !cardSelector && want('scrum');
+  const snapshotCardIds = new Set();
+  const historicalIds = new Set();
+  if (includeJiraHistory) {
+    for (const { startSnapshot, closeSnapshot } of jiraSprintSnapshots) {
+      for (const snapshot of [startSnapshot, closeSnapshot]) {
+        for (const row of snapshot?.cards || []) {
+          historicalIds.add(row.listId);
+          snapshotCardIds.add(row.cardId);
+        }
+      }
+    }
+  }
+  const cardsQuery = {
+    boardId,
+    ...(includeJiraHistory && pageCardIds ? notDeleted({})
+      : snapshotCardIds.size ? notDeleted({ $or: [{ archived: false }, { _id: { $in: [...snapshotCardIds] } }] })
+        : open),
+    ...(pageCardIds ? { _id: { $in: pageCardIds } } : {}),
+  };
+  const cards = await ReactiveCache.getCards(cardSelector ? { $and: [cardsQuery, cardSelector] } : cardsQuery,
+    { sort: { sort: 1 } });
   let jiraArchivedSnapshotLists = [];
-  if (!cardSelector && jiraSprintSnapshots.length) {
-    const historicalIds = new Set(jiraSprintSnapshots.flatMap(({ startSnapshot, closeSnapshot }) =>
-      [startSnapshot, closeSnapshot].flatMap(snapshot => (snapshot?.cards || []).map(row => row.listId))));
+  if (includeJiraHistory) {
+    for (const card of cards) {
+      if (card.archived) historicalIds.add(card.listId);
+    }
     for (const list of lists) historicalIds.delete(list._id);
     if (historicalIds.size) {
       jiraArchivedSnapshotLists = await ReactiveCache.getLists(notDeleted({
         boardId, archived: true, _id: { $in: [...historicalIds] },
       }), { fields: { _id: 1, title: 1 } });
+      for (const list of jiraArchivedSnapshotLists) listById[list._id] = list.title;
     }
   }
   const planning = SCRUM_FORMATS.has(format) && want('scrum') ? await scrumPlanning(boardId) : null;

@@ -746,8 +746,15 @@ export const formatters = {
       return validJiraResolution(status) ? status : item.listTitle;
     };
     const exportedListNames = new Set(all.map(statusNameOf));
+    const activeStatusNames = new Set(all.filter(item => !item.archived).map(statusNameOf));
     const historicalListNames = new Set();
     const archivedHistoryNames = new Set();
+    for (const item of all) {
+      const name = archivedLists.get(item.listId);
+      if (item.archived && name && name === statusNameOf(item) && !activeListNames.has(name) && !activeStatusNames.has(name)) {
+        archivedHistoryNames.add(name);
+      }
+    }
     const exportSnapshot = snapshot => {
       const cards = snapshot.cards.flatMap(row => {
         const cardId = keys.get(row.cardId);
@@ -828,6 +835,7 @@ export const formatters = {
       ...(Object.keys(names).length ? { names } : {}),
       issues: items.map(i => ({
         key: keys.get(i.cardId),
+        ...(i.archived ? { wekanArchived: true } : {}),
         ...(list(i.jiraPastSprints).length ? { wekanPastSprints: i.jiraPastSprints } : {}),
         ...(list(i.jiraIssueHistory).length ? { changelog: {
           histories: i.jiraIssueHistory.map(({ id, created, author, changes }) => ({

@@ -208,8 +208,10 @@ export class JiraCreator {
     const categories = jiraScrumListCategories(this._issues(data));
     let sort = 0;
     const statusNames = new Set(this._issues(data).map(issue => issue.fields?.status?.name || 'Imported'));
+    const activeStatuses = new Set(this._issues(data).filter(issue => !jiraTextIsMarkdown(data) || issue.wekanArchived !== true)
+      .map(issue => issue.fields?.status?.name || 'Imported'));
     const archived = new Set(Array.isArray(data?.wekanArchivedSprintSnapshotLists)
-      ? data.wekanArchivedSprintSnapshotLists.filter(name => !statusNames.has(name)) : []);
+      ? data.wekanArchivedSprintSnapshotLists.filter(name => !activeStatuses.has(name)) : []);
     for (const name of this.planning?.historicalListNames || []) statusNames.add(name);
     for (const statusName of statusNames) {
       const listId = await Lists.direct.insertAsync({
@@ -270,7 +272,7 @@ export class JiraCreator {
       if (fields.summary) titleParts.push(fields.summary);
 
       const cardToCreate = {
-        archived: false,
+        archived: jiraTextIsMarkdown(data) && issue.wekanArchived === true,
         boardId,
         dateLastActivity: this._now(),
         // ADF from Cloud's API v3; wiki markup from Server, Data Center and v2.

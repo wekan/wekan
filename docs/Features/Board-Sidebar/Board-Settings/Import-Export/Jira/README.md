@@ -481,9 +481,10 @@ stop the import before the board is created.
 Assignees who are not mapped do not become card members. Only the first
 assignee is read.
 
-Jira export leaves out archived cards, swimlanes, issue links, attachments
-and checklists other than as sub-task entries. It includes archived lists
-when an exported whole-board sprint snapshot references them. Several checklists
+Whole-board Jira JSON includes archived cards and lists referenced by
+exported sprint snapshots and restores their archive state on import.
+Jira JSON leaves out other archived cards and lists, swimlanes, issue
+links, attachments and checklists other than as sub-task entries. Several checklists
 are flattened into one sub-task list.
 
 ### Attachment files
