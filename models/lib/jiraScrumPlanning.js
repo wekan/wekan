@@ -117,15 +117,29 @@ function jiraHistoryFieldMatches(item, name, fieldId) {
   return field === name || (fieldId === 'issuetype' && field === 'issuetype');
 }
 
+function jiraChangelogIncomplete(changelog) {
+  if (changelog == null) return false;
+  const { histories, startAt, total } = changelog;
+  if (!Array.isArray(histories) || (startAt !== undefined && startAt !== 0) ||
+      (total !== undefined && total !== histories.length)) return true;
+  const ids = new Set();
+  for (const history of histories) {
+    if (history?.id == null) continue;
+    const id = String(history.id);
+    if (ids.has(id)) return true;
+    ids.add(id);
+  }
+  return false;
+}
+
 // A Jira field's value at a moment, from the issue's change history
 // (search with expand=changelog - documented): start from the value now and
 // undo every change made after that moment, newest first. `undefined` when
 // the issue carries no change history.
 function jiraHistoryNewestFirst(issue) {
   const changelog = issue?.changelog;
-  if (!Array.isArray(changelog?.histories)) return undefined;
-  const { histories, startAt, total } = changelog;
-  if ((startAt !== undefined && startAt !== 0) || (total !== undefined && total !== histories.length)) return undefined;
+  if (changelog == null || jiraChangelogIncomplete(changelog)) return undefined;
+  const { histories } = changelog;
   // The Cloud changelog endpoint delivers oldest-first history. Undo ties
   // in reverse source order instead of relying on the timestamp alone.
   const oldestFirst = issue.changelog.oldestFirst === true;
@@ -239,9 +253,10 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     sprints.set(record.id, record.state === 'closed' ? null : record);
   };
   const lost = (path, reason) => losses.push({ path, reason });
-  const unavailableHistory = issues.filter(issue => issue.jiraHistoryUnavailable === true).length;
+  const unavailableHistory = issues.filter(issue =>
+    issue.jiraHistoryUnavailable === true || jiraChangelogIncomplete(issue.changelog)).length;
   if (unavailableHistory) {
-    lost('issues/changelog', `Jira changelogs unavailable for imported issues (count: ${unavailableHistory}). Snapshots omit boundaries that cannot be established from the available issue data.`);
+    lost('issues/changelog', `Jira changelogs unavailable or incomplete for imported issues (count: ${unavailableHistory}). Snapshots omit boundaries that cannot be established from the available issue data.`);
   }
   const localRelease = version => {
     const local = data?.wekanTextFormat === 'markdown' && typeof version.id === 'string' &&
