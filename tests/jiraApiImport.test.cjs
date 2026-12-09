@@ -534,7 +534,8 @@ test('Jira imports project descriptions and categories only when selected and fr
   const path = '/rest/api/2/project/DEMO';
   const projectCategory = { id: '36', name: 'Research', description: 'Internal programs' };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
-    name: 'Jira project', style: 'CLASSIC', simplified: false };
+    name: 'Jira project', style: 'CLASSIC', simplified: false,
+    assigneeType: 'UNASSIGNED', url: 'https://projects.example.test/demo' };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async url => {
@@ -579,4 +580,7 @@ test('Jira project identity keeps valid management settings and ignores invalid 
     { key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' });
   assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'next gen', simplified: 'false', name: 'invalid\nname' }),
     { key: 'DEMO' });
+  for (const url of ['https://user:password@projects.example.test/', 'javascript:example()', '/demo', 'https://']) {
+    assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', url, assigneeType: 'INVALID' }), { key: 'DEMO' });
+  }
 });

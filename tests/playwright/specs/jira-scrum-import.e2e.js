@@ -176,7 +176,8 @@ test('Jira selective import separates checklists, parent cards and dependencies'
 test('Jira project identity and category survive empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
-    name: 'Original Jira project', style: 'CLASSIC', simplified: false };
+    name: 'Original Jira project', style: 'CLASSIC', simplified: false,
+    assigneeType: 'PROJECT_LEAD', url: 'https://projects.example.test/demo' };
   const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' },
     projectIdentity: { ...projectIdentity, self: 'https://example.test/project' } }, issues: [] };
   const importBoard = data => page.evaluate(doc => Meteor.callAsync('importBoard', doc, { importFields: ['description'] }, 'jira'), data);
