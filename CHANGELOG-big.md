@@ -179,6 +179,10 @@ Export reads all pages of the existing watcher list before adding any
 missing watchers. This also avoids sending duplicate additions for
 people already watching on a later page.
 
+[Resolve untitled destination options in OpenProject API export](https://github.com/wekan/wekan/commit/895a298f5bc4b3a9d933ec51ad0113adf4738f5d).
+Export looks up labels for destination options offered as IDs and sends
+a selection when its label is unique and the create form confirms it.
+
 </details>
 
 This release adds the following List Sync improvement:
