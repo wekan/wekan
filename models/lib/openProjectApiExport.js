@@ -21,6 +21,10 @@ const linkedFields = {
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
 const sourceTimestamps = ['createdAt', 'updatedAt'];
+const nullableEffortFields = new Set([
+  ...Object.values(OPENPROJECT_TIME_FIELDS).map(({ remote }) => remote),
+  OPENPROJECT_PROGRESS_FIELD.remote,
+]);
 const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
@@ -250,7 +254,9 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
     const value = values[remote];
-    if (remote === 'projectPhase') {
+    if (value === null && nullableEffortFields.has(remote)) {
+      payload[remote] = null;
+    } else if (remote === 'projectPhase') {
       // Older boards supply the phase as a label. A mapped text value wins.
       if (Array.isArray(value)) continue;
       delete payload.projectPhase;
@@ -338,6 +344,7 @@ function applyWorkField(body, field, value, schema) {
     return true;
   }
   if (schema?.[field]?.writable !== true) return false;
+  if (value === null && nullableEffortFields.has(field) && schema[field].required !== false) return false;
   if (field === 'budget' && value === null) {
     if (schema.budget.required === true) return false;
     (body._links ||= {}).budget = { href: null };

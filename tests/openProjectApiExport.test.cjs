@@ -357,6 +357,34 @@ test('uses the work package create schema for mapped estimates and progress', as
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
 });
 
+test('exports explicit effort clears only when the create schema reports optional writable fields', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'estimate', type: 'number', name: 'Estimated time (hours)' },
+    { _id: 'remaining', type: 'number', name: 'Remaining time (hours)' },
+    { _id: 'progress', type: 'number', name: 'Progress (%)' },
+  ]);
+  assert.deepEqual(openProjectExportWorkValues({ customFields: [] }, mappings), {});
+  const workFields = openProjectExportWorkValues({ customFields: [
+    { _id: 'estimate', value: null }, { _id: 'remaining', value: null }, { _id: 'progress', value: null },
+  ] }, mappings);
+  assert.deepEqual(workFields, { estimatedTime: null, remainingTime: null, percentageDone: null });
+  const created = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5',
+    [{ cardId: 'one', title: 'First', workFields }], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        estimatedTime: { writable: true, required: false },
+        remainingTime: { writable: true, required: true },
+        percentageDone: { writable: false, required: false },
+      } } };
+      created.push(body);
+      return { _type: 'WorkPackage', id: 41 };
+    });
+  assert.deepEqual(created, [{ subject: 'First', estimatedTime: null }]);
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
+});
+
 test('exports mapped scheduling fields only when consistent and writable', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');
