@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Data Center anchors during API export](https://github.com/wekan/wekan/commit/2376e19296011f8fe1d665059c22920f6c68033d).
+  Named anchor targets, including Unicode names, survive description
+  sanitization so links within the issue still work. Thanks to xet7.
+
 - [Preserve Jira Data Center rich macros during export](https://github.com/wekan/wekan/commit/fb7d4b49730d24bd26bd8dbc4a2786ba40994eb5).
   API export retains adjacent paragraph quotes, compact panels and
   multiline color sections through sanitization. Thanks to xet7.
