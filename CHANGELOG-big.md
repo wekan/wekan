@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Confirm Jira description and Environment writes independently](https://github.com/wekan/wekan/commit/92c623d799847ebc46e3a1e3dc6ff40a20dee34d).
+  Sync checks the saved rich text and reports edits Jira did not confirm.
+  Thanks to xet7.
+
 - [Confirm Jira Start date and due date writes independently](https://github.com/wekan/wekan/commit/df6a33484e5a3dfeb37e039fa6dd099bc406d8c1).
   Sync reads back both dates and reports edits the destination did not confirm,
   including clears. Thanks to xet7.
