@@ -130,8 +130,11 @@ test.describe('Attachments & links', () => {
       return attachment()._id;
     }));
 
+    const preview = id => boardPage.locator(`.open-preview[data-attachment-id="${id}"]`);
+    // Upload completion in MongoDB can precede publication of the second tile.
+    await expect(preview(second)).toBeVisible();
     const pdf = boardPage.locator('#pdf-viewer');
-    await boardPage.locator(`.open-preview[data-attachment-id="${first}"]`).click();
+    await preview(first).click();
     await expect(pdf).toBeVisible();
     await expect(pdf).toHaveAttribute('type', 'application/pdf');
     // #6612: the open preview should use most of a desktop viewport.
