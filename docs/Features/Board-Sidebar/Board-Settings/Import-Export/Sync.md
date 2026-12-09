@@ -281,6 +281,13 @@ allocation references, including placeholder users. A missing array leaves
 the field alone, and an empty array clears it. OpenProject JSON export
 restores the references when **People** is selected and anonymization is off.
 
+Select **OpenProject source work package** to copy the original API path
+into a board-visible text field of that name. JSON export stores the
+source path separately from the work package IDs generated for the export.
+The source path is preserved on import and the existing Sync identity
+continues to use the numeric work package ID.
+[OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/#linked-properties)
+
 Select **OpenProject source schema** to refresh the source work package's
 schema reference. OpenProject JSON export records this reference as
 `wekanSourceSchema`, alongside the generated field definitions for the export.

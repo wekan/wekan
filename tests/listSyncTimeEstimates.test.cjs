@@ -392,6 +392,23 @@ test('OpenProject hierarchy link Sync distinguishes an empty array from an omitt
   assert.deepEqual(read({ ancestors: [{ href: '//tracker.invalid/api/v3/work_packages/2' }] }), { externalId: '1' });
 });
 
+test('OpenProject Sync stores the source work package path without changing card identity', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['self'] }, [
+    { _id: 'source-package', name: 'OpenProject source work package', type: 'text' },
+  ]);
+  const read = row => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, ...row }] } }, mappings)[0];
+  const href = '/api/v3/work_packages/16';
+  const fallback = '/api/v3/work_packages/22';
+  const { externalId, ...changes } = read({ _links: { self: { href } }, wekanSourceWorkPackage: fallback });
+  assert.equal(externalId, '16');
+  assert.deepEqual(changes, { self: href });
+  assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(changes, null, null, mappings), mappings), changes);
+  assert.deepEqual(read({ wekanSourceWorkPackage: fallback }), { externalId: '16', self: fallback });
+  assert.deepEqual(read({ _links: { self: { href: href + '/activities' } } }), { externalId: '16' });
+  assert.deepEqual(read({}), { externalId: '16' });
+});
+
 test('OpenProject custom action references preserve empty lists and ignore invalid links', () => {
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['customActions'] }, [
     { _id: 'actions', name: 'OpenProject custom action references', type: 'text' },

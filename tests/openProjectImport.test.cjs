@@ -260,12 +260,14 @@ async function main() {
     const schema = { href: '/api/v3/work_packages/schemas/11-2' };
     const action = { href: '/api/v3/work_packages/16/custom_actions/4/execute', title: 'Send for review' };
     const customActions = [{ ...action, method: 'post' }];
-    const source = { id: 16, subject: 'Linked package', _links: { ancestors, children: [], allocatedPrincipals, schema, customActions } };
+    const self = { href: '/api/v3/work_packages/16' };
+    const source = { id: 16, subject: 'Linked package', _links: { ancestors, children: [], allocatedPrincipals, schema, self, customActions } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': '[]',
       'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
       'OpenProject source schema': schema.href,
+      'OpenProject source work package': self.href,
       'OpenProject custom action references': JSON.stringify([action]),
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
@@ -275,6 +277,10 @@ async function main() {
     assert.deepEqual(row._links.allocatedPrincipals, allocatedPrincipals);
     assert.deepEqual(row._links.customActions, [action]);
     assert.equal(row.wekanSourceSchema, schema.href);
+    assert.equal(row.wekanSourceWorkPackage, self.href);
+    assert.notEqual(row.id, source.id);
+    assert.equal(parseOpenProject([{ ...source, _links: { self: { href: 'https://other.invalid' + self.href } } }])
+      .tasks[0].custom_fields['OpenProject source work package'], undefined);
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source schema'], schema.href);
     const withCustomDate = formatters.openproject({ items: [{ cardId: 'card', title: source.subject,
       customFields: { ...customFields, Review: '2026-12-09' }, customFieldTypes: { Review: 'openProjectDate' } }] });
@@ -295,6 +301,7 @@ async function main() {
     const withoutCustom = pruneImportDocument(structuredClone(output), ['description'], 'openproject');
     assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source ancestors'], undefined);
     assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source schema'], undefined);
+    assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source work package'], undefined);
     assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject custom action references'], undefined);
     const definitions = Object.keys(customFields).map(name => ({ _id: name, name, type: 'text' }));
     const card = { customFields: definitions.map(({ _id }) => ({ _id, value: customFields[_id] })) };

@@ -136,6 +136,8 @@ const OPENPROJECT_TEXT_FIELDS = {
     valid: value => Boolean(readOpenProjectLinkCollection(value, 'allocatedPrincipals')) },
   customActions: { name: 'OpenProject custom action references', linked: true,
     valid: value => Boolean(readOpenProjectLinkCollection(value, 'customActions')) },
+  self: { name: 'OpenProject source work package', linked: true, sourceHrefProperty: 'wekanSourceWorkPackage',
+    valid: value => typeof value === 'string' && OPENPROJECT_PACKAGE_PATH.test(value) },
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
