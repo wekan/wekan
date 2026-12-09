@@ -1,4 +1,4 @@
-import { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
+import { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution } from '/models/lib/jiraSyncTextFields';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // #2698: List Sync writes what members changed in WeKan back to GitLab
 // (syncSource.writeBack; models/lib/listSyncWriteBack.js decides what). Run
@@ -1073,7 +1073,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
         : jiraTextToMarkdown(remoteFields.environment, adfPlainText, { baseUrl: jiraWikiBaseUrl(issue) });
       if (text !== null) assertEquivalentDescription(text, canonicalEnvironment || '');
     }
-    if (body.jiraResolution !== undefined) remoteFields.resolution = body.jiraResolution;
+    const editsStatus = Object.hasOwn(body, 'jiraStatus');
+    const transitionResolution = editsStatus && validJiraResolution(body.jiraResolution) ? body.jiraResolution : undefined;
+    if (body.jiraResolution !== undefined && !transitionResolution) remoteFields.resolution = body.jiraResolution;
     if (body.jiraIssueType !== undefined) remoteFields.issuetype = body.jiraIssueType;
     for (const [field, { remote }] of Object.entries(JIRA_SYNC_PEOPLE_FIELDS)) {
       if (body[field] !== undefined) remoteFields[remote] = body[field];
@@ -1094,7 +1096,6 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       edit[field] = `${minutes}m`;
     }
     const timetracking = Object.keys(edit).length ? edit : undefined;
-    const editsStatus = Object.hasOwn(body, 'jiraStatus');
     if (!Object.keys(remoteFields).length && !timetracking && !editsStatus) continue;
     const selector = { ...scope, _id: card._id, deletedAt: null, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : []),
@@ -1108,7 +1109,11 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       Object.keys(remoteFields).length || timetracking
         ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField)
         : {};
-    if (editsStatus && !await transitionJiraIssue(source, credential, issue, body.jiraStatus, stillCurrent)) skippedStatuses += 1;
+    if (editsStatus) {
+      const transition = await transitionJiraIssue(source, credential, issue, body.jiraStatus, stillCurrent, transitionResolution);
+      if (!transition.status) skippedStatuses += 1;
+      if (transitionResolution && !transition.resolution) skippedResolutions += 1;
+    }
     if (skippedStartDate) skippedStartDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;
     if (skippedIssueType) skippedIssueTypes += 1;

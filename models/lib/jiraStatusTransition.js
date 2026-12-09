@@ -1,6 +1,6 @@
 import { jiraResolutionOption, validJiraResolution } from './jiraSyncTextFields.js';
 
-export async function applyJiraStatusTransition({ get, post, issuePath, projectKey, issue, name, resolution, stillCurrent }) {
+export async function applyJiraStatusTransition({ get, post, issuePath, projectKey, issue, name, resolution, requireCurrentResolution, stillCurrent }) {
   const id = String(issue?.id);
   const old = issue?.fields?.status;
   const validId = value => /^[1-9]\d{0,19}$/.test(String(value));
@@ -26,7 +26,15 @@ export async function applyJiraStatusTransition({ get, post, issuePath, projectK
     if (Object.entries(target.fields).some(([field, spec]) => spec?.required !== false &&
         (field !== 'resolution' || !resolutionOption))) return unchanged;
 
-    const current = await read();
+    const verifyResolution = resolutionOption && requireCurrentResolution;
+    const current = verifyResolution ? await get(issuePath + '?fields=status,project,resolution') : await read();
+    if (verifyResolution) {
+      const previous = issue.fields?.resolution;
+      const latest = current?.fields?.resolution;
+      const unchangedResolution = previous === null ? latest === null : previous && latest &&
+        previous.id === latest.id && previous.name === latest.name;
+      if (!unchangedResolution) return unchanged;
+    }
     if (!sameIssue(current) || String(current.fields?.status?.id) !== String(old.id) ||
         current.fields?.status?.name !== old.name || !await stillCurrent()) return unchanged;
     await post(path, { transition: { id: String(target.id) },

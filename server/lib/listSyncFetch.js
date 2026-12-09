@@ -683,20 +683,19 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
   return true;
 }
 
-export async function transitionJiraIssue(source, credential, issue, name, stillCurrent) {
+export async function transitionJiraIssue(source, credential, issue, name, stillCurrent, resolution) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const id = String(issue?.id);
-  if (source.statusId || source.filterId || !/^[1-9]\d{0,19}$/.test(id)) return false;
+  if (source.statusId || source.filterId || !/^[1-9]\d{0,19}$/.test(id)) return { status: false, resolution: false };
 
   const base = source.url.replace(/\/+$/, '');
   const issuePath = `/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
   const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
-  const result = await applyJiraStatusTransition({
+  return applyJiraStatusTransition({
     get: async path => (await fetchJson(base + path, auth)).body,
     post: (path, body) => writeSyncJson(base + path, 'POST', auth, body, true),
-    issuePath, projectKey: source.projectKey, issue, name, stillCurrent,
+    issuePath, projectKey: source.projectKey, issue, name, stillCurrent, resolution, requireCurrentResolution: true,
   });
-  return result.status;
 }
 
 export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {

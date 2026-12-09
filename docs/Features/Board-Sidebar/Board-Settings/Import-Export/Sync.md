@@ -232,6 +232,9 @@ the created issue stays in the export results.
 If the create form leaves out Resolution, the export can send it with that
 transition when Jira offers a unique matching resolution on the transition
 screen. The export checks that Jira saved the resolution.
+On an unfiltered Jira Sync source, local changes to both the mapped status and
+resolution can use the same transition. Sync checks that both source values
+are current before writing and reports any unconfirmed resolution separately.
 
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It

@@ -869,11 +869,13 @@ test.beforeAll(async () => {
         let body = '';
         req.on('data', chunk => { body += chunk; });
         req.on('end', () => {
-          const transition = JSON.parse(body).transition;
+          const { transition, fields } = JSON.parse(body);
           const destination = writableJiraIssue.transitions.find(row => row.id === transition.id);
           if (!destination) return res.writeHead(400).end();
-          jiraWrites.push({ transition });
+          jiraWrites.push({ transition, ...(fields ? { fields } : {}) });
           writableJiraIssue.fields.status = destination.to;
+          if (fields?.resolution) writableJiraIssue.fields.resolution = destination.fields.resolution.allowedValues
+            .find(option => option.id === fields.resolution.id);
           res.writeHead(204).end();
         });
         return;
@@ -4710,34 +4712,38 @@ test('Jira List Sync mirrors the source status category without moving the card'
   }
 });
 
-test('Jira List Sync writes a workflow status through the allowed transition and confirms it', async ({ boardPage: page, board }) => {
+test('Jira List Sync writes a workflow status and resolution through the allowed transition', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('jira-status');
+  const resolutionId = db.uid('jira-transition-resolution');
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira source status' });
+  db.insertOne('customFields', { _id: resolutionId, boardIds: [board.boardId], type: 'text', name: 'Jira resolution' });
   const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
   writableJiraIssue = { id: '901', key: 'JIRAWB-1',
-    fields: { summary: 'Issue', project: { key: 'JIRAWB' }, status: { id: '1', name: 'Open' } },
-    transitions: [{ id: '22', to: { id: '2', name: 'Review' }, fields: {} }] };
+    fields: { summary: 'Issue', project: { key: 'JIRAWB' }, status: { id: '1', name: 'Open' }, resolution: null },
+    transitions: [{ id: '22', to: { id: '2', name: 'Review' }, fields: {
+      resolution: { required: true, operations: ['set'], allowedValues: [{ id: '18', name: 'Fixed' }] },
+    } }] };
   jiraWrites = [];
   try {
     await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
-      token: 'fixture', fields: ['title', 'jiraStatus'], writeBack: true });
+      token: 'fixture', fields: ['title', 'jiraStatus', 'jiraResolution'], writeBack: true });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().syncLastSource.jiraStatus).toBe('Open');
-    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Review' }] } });
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Review' }, { _id: resolutionId, value: 'Fixed' }] } });
     expect((await call(page, 'syncCardNow', card()._id)).error).toBeUndefined();
-    expect(jiraWrites).toEqual([{ transition: { id: '22' } }]);
-    expect(card().syncLastSource.jiraStatus).toBe('Review');
+    expect(jiraWrites).toEqual([{ transition: { id: '22' }, fields: { resolution: { id: '18' } } }]);
+    expect(card().syncLastSource).toMatchObject({ jiraStatus: 'Review', jiraResolution: 'Fixed' });
     await call(page, 'syncCardNow', card()._id);
     expect(jiraWrites).toHaveLength(1);
-    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Done' }] } });
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Done' }, { _id: resolutionId, value: 'Fixed' }] } });
     await call(page, 'syncListNow', listId);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('status transition');
     expect(jiraWrites).toHaveLength(1);
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;
-    db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('customFields', { _id: { $in: [fieldId, resolutionId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
