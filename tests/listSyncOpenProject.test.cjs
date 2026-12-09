@@ -1417,6 +1417,18 @@ test('OpenProject writes valid fields alongside unsupported numeric edits', asyn
   });
 });
 
+test('OpenProject reports work package PATCH conflicts and validation errors without retrying', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  for (const status of [409, 422, 503]) {
+    const { context, calls } = harness([{ status }]);
+    const result = context.updateOpenProjectWorkPackage(config, credential, workPackage, { title: 'Local edit' });
+    if (status === 503) await assert.rejects(result, /HTTP 503/);
+    else assert.match(await result, new RegExp(`work package 41 with HTTP ${status}`));
+    assert.deepEqual(calls.map(call => call.options.method), ['PATCH']);
+  }
+});
+
 test('OpenProject honors date restrictions without dropping independent edits', async () => {
   const credential = { token: 'fixture' };
   const path = '/api/v3/work_packages/schemas/10-20';

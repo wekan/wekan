@@ -1387,8 +1387,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   const warning = warnings.join(' ') || undefined;
   if (Object.keys(payload).length === 1) return warning;
-  const updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH',
-    auth, payload);
+  let updated;
+  try {
+    updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH', auth, payload);
+  } catch (error) {
+    if (![409, 422].includes(error.status)) throw error;
+    warnings.push(`OpenProject refused the update for work package ${id} with HTTP ${error.status}.`);
+    return warnings.join(' ');
+  }
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||

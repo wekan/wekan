@@ -35,7 +35,7 @@ let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
-let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage;
+let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage, rejectFirstOpenProjectPatch;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let openProjectHierarchyLinks;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
@@ -643,6 +643,7 @@ test.beforeAll(async () => {
       req.on('end', () => {
         const body = JSON.parse(raw);
         openProjectWrites.push({ body, authorization: req.headers.authorization });
+        if (rejectFirstOpenProjectPatch && openProjectWrites.length === 1) return res.writeHead(422).end();
         if (body.lockVersion !== secondaryOpenProjectPackage.lockVersion) return res.writeHead(409).end();
         secondaryOpenProjectPackage.subject = body.subject;
         secondaryOpenProjectPackage.lockVersion += 1;
@@ -656,6 +657,7 @@ test.beforeAll(async () => {
       req.on('end', () => {
         const body = JSON.parse(raw);
         openProjectWrites.push({ body, authorization: req.headers.authorization });
+        if (rejectFirstOpenProjectPatch && openProjectWrites.length === 1) return res.writeHead(422).end();
         if (raceOpenProject) {
           writablePackage.subject = 'Concurrent remote title';
           writablePackage.lockVersion++;
@@ -3141,6 +3143,44 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     db.deleteMany('customFields', { _id: { $in: fields.map(field => field._id) } });
     writablePackage = undefined;
     raceOpenProject = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync continues after one work package rejects its update', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  writablePackage = { id: 41, subject: 'First package', lockVersion: 7 };
+  secondaryOpenProjectPackage = { id: 42, subject: 'Second package', lockVersion: 11 };
+  openProjectWrites = [];
+  rejectFirstOpenProjectPatch = true;
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+      token: 'fixture', fields: ['title'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const packages = [writablePackage, secondaryOpenProjectPackage];
+    const card = id => db.findOne('cards', { listId, syncExternalId: String(id) });
+    for (const item of packages) {
+      db.updateOne('cards', { _id: card(item.id)._id }, { $set: { title: `Edit ${item.id}` } });
+    }
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(2);
+    const rejected = packages.find(item => `Edit ${item.id}` === openProjectWrites[0].body.subject);
+    const saved = packages.find(item => item !== rejected);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain(`work package ${rejected.id} with HTTP 422`);
+    expect(card(rejected.id).title).toBe(`Edit ${rejected.id}`);
+    expect(card(rejected.id).syncLastSource.title).toBe(rejected.subject);
+    expect(saved.subject).toBe(`Edit ${saved.id}`);
+    expect(card(saved.id).syncLastSource.title).toBe(saved.subject);
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(3);
+    expect(rejected.subject).toBe(`Edit ${rejected.id}`);
+    expect(card(rejected.id).syncLastSource.title).toBe(rejected.subject);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+  } finally {
+    rejectFirstOpenProjectPatch = undefined;
+    writablePackage = undefined;
+    secondaryOpenProjectPackage = undefined;
+    openProjectWrites = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
