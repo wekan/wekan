@@ -1397,6 +1397,28 @@ test('OpenProject writes valid fields alongside unsupported numeric edits', asyn
   });
 });
 
+test('OpenProject honors date restrictions without dropping independent edits', async () => {
+  const credential = { token: 'fixture' };
+  const path = '/api/v3/work_packages/schemas/10-20';
+  const workPackage = { id: 41, lockVersion: 7, _links: { schema: { href: path } } };
+  const { openProjectSchemaPath } = await import('../models/lib/apiImport/openproject.js');
+  const { context, calls } = harness([
+    { body: { startDate: { writable: false }, dueDate: { writable: true, required: true } } },
+    { body: { id: 41, subject: 'Updated title' } },
+  ], { openProjectSchemaPath });
+  const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage, {
+    title: 'Updated title', startDate: '2028-03-01', dueDate: '',
+  });
+  assert.match(warning, /startDate as read-only/);
+  assert.match(warning, /requires dueDate/);
+  assert.equal(new URL(calls[0].url).pathname, path);
+  assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, subject: 'Updated title' });
+  const milestone = harness([{ body: { date: { writable: true, required: true } } }], { openProjectSchemaPath });
+  assert.match(await milestone.context.updateOpenProjectWorkPackage(config, credential,
+    { ...workPackage, date: '2028-03-01' }, { dueDate: '' }), /requires date/);
+  assert.equal(milestone.calls.length, 1);
+});
+
 test('OpenProject honors effort field restrictions without suppressing independent edits', async () => {
   const credential = { token: 'fixture' };
   const path = '/api/v3/work_packages/schemas/10-20';

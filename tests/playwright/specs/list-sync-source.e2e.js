@@ -3153,18 +3153,20 @@ test('OpenProject List Sync preserves read-only scheduling and sends other edits
   db.insertOne('customFields', { _id: duration, boardIds: [board.boardId], type: 'text', name: 'OpenProject scheduled duration' });
   writablePackage = { id: 41, lockVersion: 7, subject: 'Scheduling issue', dueDate: '2028-03-04',
     scheduleManually: true, duration: 'P1D', _links: { schema: { href: '/api/v3/work_packages/schemas/10-20' } },
-    schedulingSchema: { scheduleManually: { writable: false }, duration: { writable: true } } };
+    schedulingSchema: { dueDate: { writable: false }, scheduleManually: { writable: false }, duration: { writable: true } } };
   openProjectWrites = [];
   try {
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
-      token: 'fixture', fields: ['title', 'scheduleManually', 'duration'], writeBack: true });
+      token: 'fixture', fields: ['title', 'dueDate', 'scheduleManually', 'duration'], writeBack: true });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: '41' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title',
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', dueAt: new Date('2028-03-05'),
       customFields: [{ _id: manual, value: false }, { _id: duration, value: 'P2D' }] } });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, subject: 'Edited title', duration: 'P2D' }]);
     expect(writablePackage.scheduleManually).toBe(true);
+    expect(writablePackage.dueDate).toBe('2028-03-04');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('dueDate as read-only');
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('scheduleManually as read-only');
   } finally {
     db.deleteMany('customFields', { _id: { $in: [manual, duration] } });

@@ -1049,15 +1049,21 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         return undefined;
       })) : undefined;
   };
-  const textFields = ['subject', 'description'].filter(field => Object.hasOwn(payload, field));
-  if (textFields.length && workPackage._links?.schema) {
+  const scalarFields = ['subject', 'description', 'startDate', dueField]
+    .filter(field => Object.hasOwn(payload, field));
+  if (scalarFields.length && workPackage._links?.schema) {
     const schema = await readSchema();
     if (stillCurrent && !await stillCurrent()) return;
-    for (const field of textFields) {
-      if (schema?.[field]?.writable === false) {
-        delete payload[field];
+    for (const field of scalarFields) {
+      const property = schema?.[field];
+      if (property?.writable === false) {
         warnings.push(`OpenProject reports this ${field} as read-only.`);
+      } else if (payload[field] === null && property?.required === true) {
+        warnings.push(`OpenProject requires ${field} and cannot clear it.`);
+      } else {
+        continue;
       }
+      delete payload[field];
     }
   }
   if (Object.hasOwn(fields, 'duration')) {
