@@ -9,6 +9,10 @@ function jiraProjectIdentity(project) {
   if (typeof project.projectTypeKey === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(project.projectTypeKey)) {
     identity.projectTypeKey = project.projectTypeKey;
   }
+  const name = typeof project.name === 'string' ? project.name.trim() : '';
+  if (name && name.length <= 256 && !/[\x00-\x1f\x7f]/.test(name)) identity.name = name;
+  if (typeof project.style === 'string' && /^[A-Z][A-Z0-9_]{0,31}$/.test(project.style)) identity.style = project.style;
+  if (typeof project.simplified === 'boolean') identity.simplified = project.simplified;
   return identity;
 }
 
