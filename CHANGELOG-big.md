@@ -113,6 +113,12 @@ GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
 Trello**.
 
+This release fixes the following List Sync issue:
+
+- [Find Jira and OpenProject projects with a saved import credential](https://github.com/wekan/wekan/commit/265e58dbd3c42c82c38cb625c8cec658926c5c8e).
+  Project lookup in List Sync uses the board authorized for the current list.
+  Thanks to xet7.
+
 This release adds the following Jira integration improvements:
 
 - [Preserve Jira watcher counts in import, export and List Sync](https://github.com/wekan/wekan/commit/20e1f4fa8f2989c2db1b71c013f862bceb1d870e).
