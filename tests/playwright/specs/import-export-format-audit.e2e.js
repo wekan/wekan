@@ -143,7 +143,7 @@ const FIDELITY = {
       }));
       expect(values).toEqual({
         'Audit text field': 'Audit value', 'Audit list field': 'Option B',
-        'Estimated time (hours)': 3, 'Progress (%)': 40,
+        'Estimated time (hours)': 3, 'Progress (%)': 40, 'Story points': 0,
         'OpenProject assignee reference': '/api/v3/users/5',
         'OpenProject author name': 'op-author',
         'OpenProject responsible reference': '/api/v3/users/6',
