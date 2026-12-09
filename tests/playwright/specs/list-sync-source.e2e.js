@@ -3933,7 +3933,14 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const schema = { href: '/api/v3/work_packages/schemas/11-2' };
     const revisions = { href: '/api/v3/work_packages/1/revisions' };
     const revision = { _type: 'Revision', id: 8, identifier: 'abc123',
-      createdAt: '2026-12-09T12:01:00Z', message: { format: 'plain', raw: 'Preserve the revision' } };
+      createdAt: '2026-12-09T12:01:00Z', message: { format: 'plain', raw: 'Preserve the revision' },
+      _links: {
+        author: { href: '/api/v3/users/1', title: 'Source author' },
+        project: { href: '/api/v3/projects/5', title: 'Source project' },
+        showRevision: { href: '/projects/source/repository/revision/abc123' },
+        self: { href: '/api/v3/revisions/8' },
+      },
+    };
     openProjectRevisionRows = [revision];
     const markdown = { href: '/work_packages/1.md' };
     const customActions = [{ href: '/api/v3/custom_actions/4', title: 'Send for review' }];
