@@ -109,9 +109,6 @@ details; WeKan's are below.
   reruns on fresh bundles. These covered nine List Sync cases, two Jira
   import cases, and the collapsed-swimlane drag case. WebKit also passed
   all three collapsed-selection drag cases on a fresh December 9 bundle.
-- Rerun the full Node sweep on the current checkout. All 13 suites that
-  failed in the December 9 sweep passed on targeted reruns after fixes and
-  adding Node to PATH for the Snap fixture. A complete rerun is pending.
 
 ## Feature requests: Import, Export and Sync with other programs
 

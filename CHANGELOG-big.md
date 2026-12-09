@@ -118,7 +118,8 @@ This release fixes the following build and test checks:
 - [Fix the remaining failures from the December Node sweep](https://github.com/wekan/wekan/commit/2a9ec4e50756502f2c37bb0e1f1fd9cda11b0903).
   Refresh the checklist, comment, history, and hostname checks. Classify
   scoped Sync settings in the data inventory and group the Plane and
-  Vikunja API entries with their tools. Thanks to xet7.
+  Vikunja API entries with their tools. The full December 9 rerun finished
+  with all 2,392 Node suites passing. Thanks to xet7.
 
 - [Update integration checks for current providers and source fields](https://github.com/wekan/wekan/commit/58d860401686a73a8ed5328f18519b37214cca7a).
   The checks cover Plane and Vikunja API entries, Jira workflow metadata,
