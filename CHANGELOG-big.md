@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud code block local IDs](https://github.com/wekan/wekan/commit/a81413c02d1cbaaebe79d38f9daafbe41624f47b).
+  Import, API export and Description List Sync preserve code block IDs
+  and keep code inside tables readable. Thanks to xet7.
+
 - [Preserve inline Jira Cloud Smart Links through export and Sync](https://github.com/wekan/wekan/commit/5d106018351245860178c6a6947c9746164989b2).
   Inline cards retain their local IDs and remain distinct from ordinary links
   to the same URL. Thanks to xet7.
