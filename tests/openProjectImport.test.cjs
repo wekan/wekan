@@ -389,8 +389,22 @@ async function main() {
     assert.deepEqual(customFieldTypes, { 'Derived start date': 'date', 'Derived due date': 'date' });
     assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
     assert.deepEqual(parseOpenProject([{ ...source, duration: 'P2DT', estimatedTime: null, remainingTime: null, percentageDone: 101, derivedEstimatedTime: 'invalid', allocatedTime: 'invalid', lockVersion: 1.5,
-      derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields, {});
+      derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields,
+    { 'Estimated time (hours)': null, 'Remaining time (hours)': null });
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
+    const [cleared] = parseOpenProject([{ id: 2, subject: 'Cleared', estimatedTime: null,
+      remainingTime: null, percentageDone: null }]).tasks;
+    const { fields } = planImportedCustomFields([cleared]);
+    const values = importedCustomFieldValues(cleared, fields);
+    assert.deepEqual(fields.map(field => field.type), ['number', 'number', 'number']);
+    assert.equal(values.length, 3);
+    const clearedDocument = formatters.openproject({ items: [{ cardId: 'cleared', title: 'Cleared',
+      customFields: Object.fromEntries(values.map(({ name, value }) => [name, value])) }] });
+    const [clearedRow] = clearedDocument._embedded.elements;
+    assert.equal(clearedRow.estimatedTime, null);
+    assert.equal(clearedRow.remainingTime, null);
+    assert.equal(clearedRow.percentageDone, null);
+    assert.deepEqual(parseOpenProject(clearedDocument).tasks[0].custom_fields, cleared.custom_fields);
   }
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');

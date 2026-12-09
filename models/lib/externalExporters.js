@@ -5,7 +5,7 @@ import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters'
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
-const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_JSON_FIELDS, openProjectHasClearedLink } = require('./openProjectDurations');
+const { OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_JSON_FIELDS, openProjectHasClearedLink } = require('./openProjectDurations');
 const { isImportedPersonField, rewriteMentionsInText } = require('./importExportSecurity');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
@@ -305,6 +305,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
+  const nullableOpenProjectWorkNames = new Set(OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(field => field.name));
   const phaseFieldId = openProjectClearableFields.find(([remote]) => remote === 'projectPhase')?.[1];
 
   const items = cards.map(c => {
@@ -329,7 +330,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       const emptyChoice = format === 'openproject' && (multi ? field.value.length === 0 : type === 'dropdown' && field.value === '');
       if (!emptyChoice && (value === undefined || value === null || value === '')) {
-        if (field._id === phaseFieldId && (value === null || value === '')) customFields[field.definition.name] = null;
+        if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;
+        if (format === 'openproject' && value === null && type === 'number' &&
+            !settings?.openProjectScalarType && nullableOpenProjectWorkNames.has(name)) customFields[name] = null;
         continue;
       }
       if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {

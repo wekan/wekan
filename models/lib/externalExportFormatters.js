@@ -482,7 +482,10 @@ export const formatters = {
     workFieldsByName.set(STORY_POINTS_FIELD, { remote: 'storyPoints', unit: 'integer' });
     const workFieldOf = (item, name, value) => {
       const field = workFieldsByName.get(name);
-      return field && !item.customFieldTypes?.[name] && validOpenProjectWorkValue(value, field.duration, field.unit) ? field : null;
+      const type = item.customFieldTypes?.[name];
+      if (!field) return null;
+      if (field.nullable && value === null && (!type || type === 'number')) return field;
+      return !type && validOpenProjectWorkValue(value, field.duration, field.unit) ? field : null;
     };
     const textFieldsByName = new Map(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .map(([remote, { name, valid }]) => [name, { remote, valid }]));
@@ -608,7 +611,7 @@ export const formatters = {
             }
             const workField = workFieldOf(i, name, value);
             if (workField) {
-              workPackageFields[workField.remote] = workField.duration ? `PT${Math.round(value * 3600)}S` : value;
+              workPackageFields[workField.remote] = workField.duration && value !== null ? `PT${Math.round(value * 3600)}S` : value;
               continue;
             }
             const derivedDate = derivedDateOf(i, name, value);

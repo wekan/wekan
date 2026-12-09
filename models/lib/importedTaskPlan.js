@@ -333,7 +333,8 @@ export function planImportedCustomFields(tasks) {
       const value = customFieldValue(rawValue);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       const emptyChoice = isEmptyDropdownValue(hint, rawValue);
-      if (!name || (value === undefined && !hasCatalog && !emptyChoice)) continue;
+      const clearedNumber = hint === 'number' && rawValue === null;
+      if (!name || (value === undefined && !hasCatalog && !emptyChoice && !clearedNumber)) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
           if (!unsupported.some(u => u.path === '/custom_fields')) {
@@ -441,7 +442,8 @@ export function importedCustomFieldValues(task, fields) {
     const field = byName.get(String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME));
     let value = customFieldValue(rawValue);
     if (!field) continue;
-    if (task.custom_field_types?.[rawName] === field.type && isEmptyDropdownValue(field.type, rawValue)) {
+    if (task.custom_field_types?.[rawName] === field.type &&
+        (isEmptyDropdownValue(field.type, rawValue) || (field.type === 'number' && rawValue === null))) {
       out.push({ name: field.name, value: rawValue });
       continue;
     }

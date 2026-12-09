@@ -804,7 +804,12 @@ export function parseOpenProject(data, importFields) {
         else addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
       }
     });
-    for (const { remote, name, duration, unit } of OPENPROJECT_WORK_FIELDS) {
+    for (const { remote, name, duration, unit, nullable } of OPENPROJECT_WORK_FIELDS) {
+      if (nullable && wp[remote] === null) {
+        custom[name] = null;
+        customTypes[name] = 'number';
+        continue;
+      }
       const value = duration ? isoDurationHours(wp[remote], 3600) : wp[remote];
       if (validOpenProjectWorkValue(value, duration, unit)) {
         custom[name] = value;

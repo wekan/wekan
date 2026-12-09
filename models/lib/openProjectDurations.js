@@ -238,8 +238,8 @@ function validOpenProjectBacklogPosition(value) {
 const OPENPROJECT_READ_ONLY_WORK_NAMES = Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(field => [field.remote, field.name]));
 
 const OPENPROJECT_WORK_FIELDS = [
-  ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, duration: true })),
-  { ...OPENPROJECT_PROGRESS_FIELD, duration: false },
+  ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, duration: true, nullable: true })),
+  { ...OPENPROJECT_PROGRESS_FIELD, duration: false, nullable: true },
   ...OPENPROJECT_READ_ONLY_WORK_FIELDS,
 ];
 

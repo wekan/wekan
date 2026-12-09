@@ -22,8 +22,7 @@ const linkedFields = {
 };
 const sourceTimestamps = ['createdAt', 'updatedAt'];
 const nullableEffortFields = new Set([
-  ...Object.values(OPENPROJECT_TIME_FIELDS).map(({ remote }) => remote),
-  OPENPROJECT_PROGRESS_FIELD.remote,
+  ...openProjectDurations.OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(({ remote }) => remote),
 ]);
 const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
 const workFields = [
