@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Protect Jira Cloud status badge IDs during write-back](https://github.com/wekan/wekan/commit/d21f1bb8b4f9bc72156ce3e8b5fe4024e96b6945).
+  Description List Sync keeps the original badge ID when its label is
+  edited and refuses an edit that drops or replaces the ID. Thanks to xet7.
+
 - [Preserve Jira Cloud table row IDs](https://github.com/wekan/wekan/commit/e588a3cfec16047aa851f561a432e721191740bf).
   Import, API export and Description List Sync preserve row IDs even when
   a merged cell covers the start of the row. Thanks to xet7.
