@@ -106,7 +106,9 @@ async function main() {
     const parentKey = exported.issues.find(i => i.fields.summary === 'Parent').key;
     const extras = jiraIssueExtras(issue, { names: exported.names, importedKeys: new Set(exported.issues.map(i => i.key)) });
     assert.equal(extras.parentKey, parentKey);
-    assert.deepEqual(extras.custom_fields, { Pressure: 42, Room: 'B12' });
+    assert.deepEqual(extras.custom_fields, {
+      Pressure: 42, Room: 'B12', 'Jira source creation time': '2026-09-01T00:00:00.000Z', 'Jira source status': 'Done',
+    });
     assert.deepEqual(extras.checklists[0].items, [{ title: 'Check valve', done: true }, { title: 'Test pump', done: false }]);
     assert.deepEqual(extras.comments.map(c => [c.text, c.author, c.date]), [['Looks good', 'bob', '2026-09-02T00:00:00.000Z']]);
     assert.deepEqual([issue.fields.created, issue.fields.assignee.name, issue.fields.reporter.displayName],

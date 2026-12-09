@@ -24,7 +24,7 @@ async function main() {
   const [issue] = fixture.issues;
   const extra = jiraIssueExtras(issue, { names: fixture.names, importedKeys: new Set(['AUDIT-1']) });
   assert.deepEqual(extra.tags, ['priority:High', 'Audit component', 'component:Audit component', 'version:1.0']);
-  assert.deepEqual(extra.custom_fields, { 'Audit points': 5, 'Audit team': 'Blue' });
+  assert.deepEqual(extra.custom_fields, { 'Audit points': 5, 'Audit team': 'Blue', 'Jira source status': 'Audit list' });
   assert.deepEqual(extra.checklists, [{ title: 'Sub-tasks', items: [{ title: '[AUDIT-9] Audit subtask', done: true }] }]);
   assert.equal(extra.parentKey, undefined);
   assert.deepEqual(extra.unsupported.map(u => u.path), []);
@@ -37,8 +37,8 @@ async function main() {
   assert.equal(comment.createdAt.toISOString(), '2026-09-30T12:34:56.000Z');
   assert.equal(importedComment(extra.comments[0], { 'jira-acc': 'uJ' }).userId, 'uJ');
   const fields = planImportedCustomFields([extra]).fields;
-  assert.deepEqual(fields, [{ name: 'Audit points', type: 'number' }, { name: 'Audit team', type: 'text' }]);
-  assert.deepEqual(importedCustomFieldValues(extra, fields).map(v => v.value), [5, 'Blue']);
+  assert.deepEqual(fields, [{ name: 'Audit points', type: 'number' }, { name: 'Audit team', type: 'text' }, { name: 'Jira source status', type: 'text' }]);
+  assert.deepEqual(importedCustomFieldValues(extra, fields).map(v => v.value), [5, 'Blue', 'Audit list']);
   assert.equal(importedChecklists(extra.checklists)[0].items[0].isFinished, true);
 
   // Custom field value shapes; the mapped estimate field is not imported twice.

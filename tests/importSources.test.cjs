@@ -20,7 +20,7 @@ async function main() {
   test('every source is described once, with what its file is sent as', () => {
     const keys = reg.IMPORT_SOURCES.map(s => s.key);
     assert.equal(new Set(keys).size, keys.length, 'no source twice');
-    assert.equal(keys.length, 93, "every source the import page offers");
+    assert.equal(keys.length, 95, "every source the import page offers");
     for (const key of ['teamworkapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'notionapi']) {
       assert.ok(reg.isApiImport(key), `${key} is available for API import`);
     }
