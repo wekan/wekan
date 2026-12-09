@@ -181,6 +181,10 @@ This release fixes the following build and test checks:
   Remove a duplicate policy key and test the two allowed URL literals.
   Thanks to xet7.
 
+- [Wait for both uploaded PDFs before testing viewer navigation](https://github.com/wekan/wekan/commit/79a6ed9ac2797ab685382f5cee8df198a5fc9c64).
+  The browser test waits for both preview tiles to appear before navigating
+  between them. The test passed in Chromium and WebKit. Thanks to xet7.
+
 - [Install PDFKit with isolated Playwright test dependencies](https://github.com/wekan/wekan/commit/f9d443b20b22b6f7ad304e79d5239dff9cf978cb).
   The single-file release browser job can generate PDF attachments from
   its own clean test install. A fresh Playwright install generated a PDF,
