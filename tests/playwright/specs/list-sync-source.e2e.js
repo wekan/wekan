@@ -27,6 +27,7 @@ let jiraEnvironment;
 let cardScopeTitles, includeSecondCommentIssue, cardScopeAuthorizations;
 let jiraVoters;
 let jiraHistoryFixture;
+let repositoryIssueDetails;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
@@ -65,6 +66,18 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    const repositoryPath = '/api/v1/repos/scoped/reports/issues';
+    if (repositoryIssueDetails && [repositoryPath, repositoryPath + '/comments'].includes(url.pathname)) {
+      const fixture = repositoryIssueDetails;
+      const issues = [1, 2].map(number => ({ number, id: number, title: `Repository issue ${number}`,
+        state: fixture.state, labels: [{ name: fixture.label }] }));
+      const comments = issues.map(({ number }) => ({
+        id: number, body: fixture.comment, user: { login: 'author' },
+        issue_url: `${base}${repositoryPath}/${number}`,
+      }));
+      return res.writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify(url.pathname === repositoryPath ? issues : comments));
+    }
     if (url.pathname.startsWith('/redmine/')) {
       if (req.headers['x-redmine-api-key'] !== 'redmine-fixture') return res.writeHead(401).end();
       const project = { id: 7, name: 'Redmine fixture' };
@@ -4359,6 +4372,39 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
       db.deleteMany('importSyncCredentials', { _id: { $in: boardIds } });
       db.cleanup({ boardIds });
     }
+  }
+});
+
+test('Repository issue details follow card and swimlane Sync scope', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const card = id => db.findOne('cards', { listId, syncExternalId: id });
+  const comments = id => db.find('card_comments', { cardId: card(id)._id }).map(row => row.text);
+  try {
+    repositoryIssueDetails = { state: 'open', label: 'Original label', comment: 'Original note' };
+    await call(page, 'setListSyncSource', listId, { type: 'gitea', url: base, projectKey: 'scoped/reports',
+      token: 'fixture', issueDetails: true, fields: ['title'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, details: { comments: 2 } });
+
+    repositoryIssueDetails = { state: 'closed', label: 'Changed label', comment: 'Updated note' };
+    expect(await call(page, 'previewCardListSync', card('1')._id)).toMatchObject({
+      canApply: true, preview: { items: [{ externalId: '1', fields: ['issueDetails'] }] },
+    });
+    expect(db.findOne('boards', { _id: board.boardId }).labels.some(label => label.name === 'Changed label')).toBe(false);
+    expect(await call(page, 'syncCardNow', card('1')._id)).toMatchObject({
+      updated: 1, details: { states: 1, labels: 1, comments: 1 },
+    });
+    expect(comments('1')).toEqual(['author: Updated note']);
+    expect(comments('2')).toEqual(['author: Original note']);
+    expect(card('2').syncIssueState).toBe('open');
+
+    expect(await call(page, 'syncSwimlaneNow', card('2').swimlaneId)).toMatchObject([
+      { updated: 1, details: { states: 1, labels: 1, comments: 1 } },
+    ]);
+    expect(card('2').syncIssueState).toBe('closed');
+    expect(comments('2')).toEqual(['author: Updated note']);
+  } finally {
+    repositoryIssueDetails = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
   }
 });
 

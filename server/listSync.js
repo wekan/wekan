@@ -823,6 +823,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const mirroredMembers = await previewSyncPeople(list, plan, existingCards, peopleSnapshots, memberOwnershipField, 'members');
     const mirroredWatchers = await previewSyncPeople(list, plan, existingCards, watcherSnapshots, 'openProjectSyncedWatcherIds', 'watchers');
+    const repositoryDetailUpdates = new Set();
+    if (scoped && plan && source.issueDetails) {
+      await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks,
+        cardScope: { ...scopedCards, _id: { $in: existingCards.filter(card => !plan.toArchive.includes(card._id)).map(card => card._id) } },
+        markChanged: id => repositoryDetailUpdates.add(id), dryRun: true });
+    }
     const attachmentUpdates = [];
     if (plan && source.type === 'taiga' && source.fields?.includes('attachments')) {
       const { planTaigaAttachments } = require('/models/lib/listSyncIssueDetails');
@@ -868,7 +874,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, historyUpdates, attachmentUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, historyUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -1120,6 +1126,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });
         return { ...result, error };
       }
+      if (scopedRun) return { ...result, error: 'Repository issue details did not finish; the next Sync tries again.' };
       console.error('listSync: issue details stopped for list', list._id, String((e && (e.code || e.message)) || e).slice(0, 120));
       await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError':
         'Comments, labels, state and files did not finish; the next Sync tries again.' } });

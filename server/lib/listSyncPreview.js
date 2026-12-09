@@ -99,7 +99,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], historyUpdates = [], attachmentUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], historyUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -141,6 +141,9 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   }
   for (const cardId of voterUpdates) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'jiraVoterIdentities']);
+  }
+  for (const cardId of repositoryDetailUpdates) {
+    updates.set(cardId, [...(updates.get(cardId) || []), 'issueDetails']);
   }
   for (const cardId of attachmentUpdates) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'attachments']);

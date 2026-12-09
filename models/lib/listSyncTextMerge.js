@@ -3,6 +3,7 @@ const { createHash } = require('node:crypto');
 const { MAPPED_FIELDS } = require('./listSyncTimeEstimates');
 const { sameOpenProjectDuration } = require('./openProjectDurations');
 const { exactFieldSelector } = require('./exactFieldSelector');
+const { ISSUE_DETAIL_SOURCES } = require('./listSyncIssueDetails');
 const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, SOURCE_PLANNING } = require('./apiSyncSources');
 
 // All workers protect the same first mapping, independent of cursor order.
@@ -95,7 +96,8 @@ const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'asanaPeople', '
 const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'kanboard', 'vikunjaapi', 'planka', 'trellolist', 'gitlab', 'mstodo', 'googletasks', 'todoistapi']);
 
 function canApplyScopedSync(source) {
-  return Boolean(source?.type && source.enabled !== false && !source.issueDetails &&
+  return Boolean(source?.type && source.enabled !== false &&
+    (!source.issueDetails || ISSUE_DETAIL_SOURCES.includes(source.type)) &&
     (!source.writeBack || SCOPED_WRITE_BACK_SOURCES.has(source.type)) &&
     (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || CORE_SYNC_FIELDS.includes(field) ||
       (SOURCE_PLANNING[source.type] || []).includes(field) ||

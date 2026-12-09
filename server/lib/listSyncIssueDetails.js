@@ -47,7 +47,7 @@ async function ensureLabels(boardId, names, components, assertCurrent) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents: sourceComponents, cardScope, markChanged }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents: sourceComponents, cardScope, markChanged, dryRun = false }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
@@ -83,9 +83,14 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     return selectedLabels ? selectedIssueLabelNames(task, source.type) : issueLabelNames(task);
   };
   const cardLabelNames = fullDetails || selectedLabels ? cards.flatMap(card => namesForCard(card) || []) : [];
-  const labelIdByName = fullDetails || selectedLabels
-    ? await ensureLabels(list.boardId, cardScope ? cardLabelNames : [...components.keys(), ...cardLabelNames],
-      components, cardScope ? assertCurrent : undefined) : new Map();
+  let labelIdByName = new Map();
+  if (dryRun) {
+    labelIdByName = boardLabelIdsByName((await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels);
+    for (const name of cardLabelNames) if (!labelIdByName.has(name)) labelIdByName.set(name, Symbol());
+  } else if (fullDetails || selectedLabels) {
+    labelIdByName = await ensureLabels(list.boardId, cardScope ? cardLabelNames : [...components.keys(), ...cardLabelNames],
+      components, cardScope ? assertCurrent : undefined);
+  }
   if (!cards.length) return counts;
   const labelNameById = new Map([...labelIdByName].map(([name, id]) => [id, name]));
   const cardIds = cards.map(c => c._id);
@@ -107,12 +112,18 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   for (const card of cards) {
     if (pendingCards.has(card._id)) continue;
     const task = byExternalId.get(String(card.syncExternalId));
+    if (!task) continue;
     const cardComments = comments.filter(comment => comment.cardId === card._id);
     const plan = fullDetails ? planIssueDetails({
       card, task, labelIdByName,
       comments: cardComments,
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
     }) : planIssueComments(task, cardComments, mirrorsComments ? source.type : undefined);
+    if (dryRun) {
+      if (Object.keys(plan.set || {}).length || plan.insertComments.length ||
+          plan.updateComments.length || plan.files?.length) markChanged?.(card._id);
+      continue;
+    }
     for (const { comment, remoteId } of plan.confirmedDeliveries || []) {
       await assertCardCurrent(card);
       const filter = { _id: comment._id, boardId: list.boardId, cardId: card._id,
@@ -216,12 +227,17 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       // Through the hooked collection: the change history records it, and
       // the board history's Restore can undo it like any other edit.
       // eslint-disable-next-line no-await-in-loop
-      await Cards.updateAsync(card._id, { $set: plan.set });
+      await assertCardCurrent(card);
+      const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+      const updated = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+        ...exactFieldSelector(card, Object.keys(plan.set)) }, { $set: plan.set });
+      if (!updated) throw new Error('Card details changed during Sync.');
+      markChanged?.(card._id);
       if (plan.set.labelIds) counts.labels += 1;
       if (plan.set.syncIssueState) counts.states += 1;
     }
     for (const comment of fullDetails || commentsOnly ? plan.insertComments : []) {
-      if (commentsOnly) await assertCardCurrent(card);
+      await assertCardCurrent(card);
       const createdAt = comment.date && !Number.isNaN(new Date(comment.date).getTime()) ? new Date(comment.date) : new Date();
       // eslint-disable-next-line no-await-in-loop
       await CardComments.insertAsync({
@@ -236,7 +252,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       markChanged?.(card._id);
     }
     for (const comment of fullDetails || commentsOnly ? plan.updateComments : []) {
-      if (commentsOnly) await assertCardCurrent(card);
+      await assertCardCurrent(card);
       // eslint-disable-next-line no-await-in-loop
       if (mirrorsComments) {
         // The run owns only its synced copies, even when a different

@@ -1257,11 +1257,11 @@ card** in the Sync popup. With it, a list synced from an issue tracker also
 brings each issue's comments, labels, open or closed state and files, so the
 board works as that repository's issue tracker in
 [Board View / Version Control](../../../Board-Header/Board-Views/Version-Control-View.md), where the
-details are described.
+details are described. Cards and swimlanes using that list's settings can
+preview and refresh these details in their own scope.
 
-It runs after a successful sync, as a step of its own: if it fails, the
-list's Sync status says so and the next run tries again, and the title and
-description sync is not undone. Everything is keyed by the tracker's own ids
+Repository details run after title and description Sync. Any failure is
+reported in the Sync result so you can retry it. Everything is keyed by the tracker's own ids
 (the comment id, the file's URL, the labels sync itself added), so a second
 run writes only what changed upstream, and nothing written in WeKan is
 changed or removed.
