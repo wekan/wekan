@@ -527,7 +527,8 @@ test('quick menu checks list versioned backends and reject invalid image tags be
   const matrix = spawnSync('bash', [runner, '--list-backends'], { env, encoding: 'utf8' });
   assert.equal(matrix.status, 0, matrix.stderr);
   for (const name of ['sqlite', 'mongodb9', 'postgresql14', 'mysql84', 'mariadb1011',
-    'oracle21', 'oracle', 'sqlserver2017', 'sqlserver2019', 'sqlserver2022', 'sqlserver']) {
+    'percona80', 'percona', 'yugabytedb2025', 'yugabytedb', 'oracle21', 'oracle',
+    'sqlserver2017', 'sqlserver2019', 'sqlserver2022', 'sqlserver']) {
     assert.ok(matrix.stdout.split('\n').includes(name), name);
   }
   for (const [backend, tag] of [['sqlserver', 'unsafe/tag'], ['sqlite', 'latest'], ['missing', 'latest']]) {

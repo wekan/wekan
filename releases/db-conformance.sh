@@ -121,6 +121,10 @@ if [[ "$SUITE" == quick-* ]]; then
     "mariadb1011|image:mariadb:10.11|mariadb|3306|mysql"
     "mariadb114|image:mariadb:11.4|mariadb|3306|mysql"
     "mariadb118|image:mariadb:11.8|mariadb|3306|mysql"
+    "percona80|image:percona/percona-server:8.0|mysql|3306|mysql"
+    "percona|image:percona/percona-server:8.4|mysql|3306|mysql"
+    "yugabytedb2025|image:yugabytedb/yugabyte:2025.2.6.0-b111|yugabytedb|5433|postgresql"
+    "yugabytedb|image:yugabytedb/yugabyte:2026.1.3.2-b1|yugabytedb|5433|postgresql"
     "oracle21|image:container-registry.oracle.com/database/express:21.3.0-xe|oracle|1521|oracle"
     "oracle|image:container-registry.oracle.com/database/free:latest|oracle|1521|oracle"
     "sqlserver2017|image:mcr.microsoft.com/mssql/server:2017-latest|sqlserver|1433|sqlserver"
@@ -509,6 +513,12 @@ sqlserver_query() {
   ' sh "$1"
 }
 
+yugabyte_query() {
+  docker_exec exec -e PGCONNECT_TIMEOUT=2 "$CONTAINER" sh -c '
+    exec bin/ysqlsh -h "$(hostname)" -U yugabyte -d yugabyte -tAc "$1"
+  ' sh "$1"
+}
+
 # The database's own name and version, asked from the running server or binary.
 engine_name() {
   local v=""
@@ -522,6 +532,10 @@ engine_name() {
     # `postgres --version` says "pgrust 0.4-beta (PostgreSQL 18.6 compatible)".
     pgrust)     v="$(docker_exec exec "$CONTAINER" postgres --version 2>/dev/null | head -1)"
                 v="${v:-pgrust ?}" ;;
+    yugabytedb*) v="$(yugabyte_query 'SELECT version()' 2>/dev/null | head -1)"
+                v="YugabyteDB ${v:-?}" ;;
+    percona*)   v="$(docker_exec exec "$CONTAINER" mysqld --version 2>/dev/null | sed -n 's/.* Ver \([^ ]*\).*/\1/p' | head -1)"
+                v="Percona Server ${v:-?}" ;;
     mysql*)      v="$(docker_exec exec "$CONTAINER" mysqld --version 2>/dev/null | grep -oE 'Ver [0-9.]+' | head -1)"
                 v="MySQL ${v#Ver }" ;;
     # `select version()` says 8.0.11-TiDB-v7.5.1. The image has no client, so the
@@ -745,7 +759,12 @@ for entry in "${BACKENDS[@]}"; do
         || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
       url="postgres://ferretdb:ferretdb_secret@127.0.0.1:$hostport/ferretdb"
       ;;
-    mysql*)
+    yugabytedb*)
+      start_db_container "$image" bin/yugabyted start --background=false \
+        || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
+      url="postgres://yugabyte@127.0.0.1:$hostport/yugabyte?sslmode=disable"
+      ;;
+    mysql*|percona*)
       start_db_container \
         -e MYSQL_DATABASE=ferretdb -e MYSQL_USER=ferretdb -e MYSQL_PASSWORD=ferretdb_secret \
         -e MYSQL_ROOT_HOST=% -e MYSQL_ROOT_PASSWORD=ferretdb_root_secret "$image" \
@@ -834,7 +853,8 @@ for entry in "${BACKENDS[@]}"; do
         # connections - the entrypoint restarts the server after its init scripts.
         ferretdb2)  docker_exec exec "$CONTAINER" psql -U ferretdb -d postgres -tAc \
                       "SELECT 1 FROM pg_extension WHERE extname = 'documentdb'" 2>/dev/null | grep -q 1 && up=1 ;;
-        mysql*)      docker_exec exec "$CONTAINER" mysqladmin ping -h 127.0.0.1 -u root -pferretdb_root_secret --silent >/dev/null 2>&1 && up=1 ;;
+        yugabytedb*) yugabyte_query 'SELECT 1' 2>/dev/null | grep -qx 1 && up=1 ;;
+        mysql*|percona*) docker_exec exec "$CONTAINER" mysqladmin ping -h 127.0.0.1 -u root -pferretdb_root_secret --silent >/dev/null 2>&1 && up=1 ;;
         mariadb*)   docker_exec exec "$CONTAINER" mariadb-admin -h 127.0.0.1 -u root                       -pferretdb_root_secret ping --silent >/dev/null 2>&1 && up=1 ;;
         dolt)       docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root -pferretdb_root_secret \
                       -D ferretdb -e 'SELECT 1' >/dev/null 2>&1 && up=1 ;;
