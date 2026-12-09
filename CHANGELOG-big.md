@@ -134,9 +134,9 @@ This release fixes the following build and test checks:
 
 - [Repair anonymization and FerretDB companion test setup](https://github.com/wekan/wekan/commit/102c4ca4031eb72eb602688ce5431340a8cec957).
   The anonymization tests load the module with its dependencies, and the
-  companion test checks the current checkout and log paths. All 17 Node
-  suites that failed in the December 9 Everything run passed on retest.
-  Thanks to xet7.
+  companion test checks the current checkout and log paths. All 2,392
+  Node suites passed in a fresh run, including the 17 that failed in the
+  December 9 Everything run. Thanks to xet7.
 
 - [Update Compose transport and OpenProject journal test coverage](https://github.com/wekan/wekan/commit/b0974aa8aeb27c6a1c6541014ff731efa10b83eb).
   The transport check covers the unified Compose file, and the Sync journal
