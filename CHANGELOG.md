@@ -17,7 +17,7 @@ lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
 GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
-Trello**.
+Trello**. **Microsoft OneNote** notebooks can sync pages into a WeKan list.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
