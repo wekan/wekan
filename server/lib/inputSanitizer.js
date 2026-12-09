@@ -17,7 +17,10 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     allowedTags: ['span', 'u', 'sub', 'sup', ...(allowJiraCloudNodes ? ['time', 'details', 'summary', 'div', 'blockquote', 'br', 'hr', 'ul', 'ol', 'li'] : ['cite'])],
     allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-code-unique-id', 'data-jira-text-block-id', 'data-jira-list-ids', 'data-jira-adf-cell', 'data-jira-row-id'] : [])], ...(allowJiraCloudNodes ? { br: ['data-jira-hard-break-text'], hr: ['data-jira-rule-id'], ul: ['data-jira-list-id'], ol: ['start', 'data-jira-list-id'], li: ['data-jira-list-item-id'], time: ['datetime', 'data-jira-date-id'], blockquote: ['data-jira-quote-id'], details: ['data-jira-expand', 'data-jira-expand-id'], div: ['data-jira-panel', 'data-jira-panel-id', 'data-jira-panel-overrides', 'data-jira-adf-table', 'data-jira-adf-table-body'] } : {}) },
     allowedStyles: { span: {
-      color: [/^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i],
+      color: [
+        /^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i,
+        ...(!allowJiraCloudNodes ? [/^(?:#[a-f0-9]{3}|aqua|fuchsia|fuschia|lime|maroon|navy|olive|silver|teal)$/i] : []),
+      ],
       ...(allowJiraBackgroundColor ? { 'background-color': [/^#[a-f0-9]{6}$/i] } : {}),
     } },
     exclusiveFilter: frame => frame.tag === 'div' && !/^(?:info|note|tip|warning|success|error|custom)$/.test(frame.attribs['data-jira-panel']) &&
