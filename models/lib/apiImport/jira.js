@@ -484,6 +484,7 @@ export async function fetch(credentials, id, request, fields) {
   const { cloud, get } = jiraApiClient(credentials, request);
   const issues = [];
   const tokens = new Set();
+  const keys = new Set();
   const ids = new Set();
   const query = new URLSearchParams({ jql: `project = "${id}" ORDER BY key ASC`, maxResults: '100',
     fields: '*all', expand: !cloud && (includeScrumHistory(fields) || fields.includes('comments')) ? 'names,schema,changelog' : 'names,schema' });
@@ -503,8 +504,13 @@ export async function fetch(credentials, id, request, fields) {
     names ??= response.names;
     schema ??= response.schema;
     for (const issue of response.issues) {
-      if (typeof issue?.key !== 'string' || !issue.key || ids.has(issue.key)) throw new Error('Invalid or repeated Jira issue');
-      ids.add(issue.key);
+      if (typeof issue?.key !== 'string' || !issue.key.trim() || keys.has(issue.key)) throw new Error('Invalid or repeated Jira issue');
+      if (issue.id != null) {
+        const id = String(issue.id);
+        if (ids.has(id)) throw new Error('Repeated Jira issue ID during pagination');
+        ids.add(id);
+      }
+      keys.add(issue.key);
       issues.push(issue);
       if (issues.length > MAX_ISSUES) throw new Error('Jira issue limit exceeded');
     }

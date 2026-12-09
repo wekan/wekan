@@ -67,6 +67,19 @@ test('Jira rejects repeat search cursors and incomplete Data Center pages', asyn
     async () => ({ issues: [], startAt: 0, total: 1 })), /Incomplete/);
 });
 
+test('Jira Cloud and Data Center import reject a repeated issue ID under a different key', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  for (const url of ['https://team.atlassian.net', 'https://jira.example.test']) {
+    let calls = 0;
+    await assert.rejects(fetch({ url, username: 'test', token: 'test-token' }, 'DEMO', async () => {
+      const first = calls++ === 0;
+      return { issues: [{ id: first ? '42' : 42, key: first ? 'DEMO-1' : 'DEMO-2' }],
+        startAt: first ? 0 : 1, total: 2, isLast: !first, nextPageToken: 'next' };
+    }, ['title']), /Repeated Jira issue ID/);
+    assert.equal(calls, 2);
+  }
+});
+
 test('Jira follows truncated comments and worklogs, honoring the comment selection', async () => {
   const client = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://example.test', token: 'fixture' };

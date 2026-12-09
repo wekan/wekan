@@ -86,6 +86,17 @@ test('Jira Cloud and Data Center Sync reject duplicate and missing issue keys ac
   }
 });
 
+test('Jira Cloud and Data Center Sync reject a repeated issue ID under a different key', async () => {
+  for (const url of ['https://team.atlassian.net', config.url]) {
+    const { context, calls } = harness([
+      { body: { issues: [{ id: '42', key: 'A' }], startAt: 0, total: 2, isLast: false, nextPageToken: 'next' } },
+      { body: { issues: [{ id: 42, key: 'B' }], startAt: 1, total: 2, isLast: true } },
+    ]);
+    await assert.rejects(context.fetchJiraIssues({ ...config, url }, credential), /Repeated Jira issue ID/);
+    assert.equal(calls.length, 2);
+  }
+});
+
 test('Jira Cloud requests the mapped estimate field and refuses invalid field IDs before fetching',async()=>{
  const {context,calls}=harness([{body:{issues:[],isLast:true}}]);
  await context.fetchJiraIssues({...config,url:'https://team.atlassian.net',estimateFieldId:'customfield_100'},credential);
