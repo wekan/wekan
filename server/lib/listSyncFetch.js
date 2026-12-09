@@ -705,8 +705,26 @@ export async function transitionJiraIssue(source, credential, issue, name, still
   const base = source.url.replace(/\/+$/, '');
   const issuePath = `/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
   const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
+  const get = async path => (await fetchJson(base + path, auth)).body;
+  if (issueTypeId && issueTypeId !== issue.fields?.issuetype?.id) {
+    const saved = await get(issuePath + '?fields=status,project,issuetype' + (resolution !== undefined ? ',resolution' : ''));
+    const status = saved?.fields?.status;
+    if (String(saved?.id) !== id || saved.key !== issue.key ||
+        saved.fields?.project?.key?.toUpperCase() !== source.projectKey?.toUpperCase() ||
+        saved.fields?.issuetype?.id !== issueTypeId || !/^[1-9]\d{0,19}$/.test(String(status?.id))) {
+      return { status: false, resolution: false };
+    }
+    if (status.name === name && await stillCurrent()) {
+      const currentResolution = saved.fields.resolution;
+      return { status: true, resolution: resolution === null ? currentResolution === null :
+        typeof resolution === 'string' && currentResolution?.name?.toLowerCase() === resolution.toLowerCase() };
+    }
+    if (String(status.id) !== String(issue.fields?.status?.id) || status.name !== issue.fields?.status?.name) {
+      return { status: false, resolution: false };
+    }
+  }
   return applyJiraStatusTransition({
-    get: async path => (await fetchJson(base + path, auth)).body,
+    get,
     post: (path, body) => writeSyncJson(base + path, 'POST', auth, body, true),
     issuePath, projectKey: source.projectKey, issue, name, stillCurrent, resolution, requireCurrentResolution: true, issueTypeId,
   });

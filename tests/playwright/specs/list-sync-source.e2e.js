@@ -929,6 +929,7 @@ test.beforeAll(async () => {
           const issueType = jiraWrites.at(-1).body.fields?.issuetype;
           if (issueType) writableJiraIssue.fields.issuetype =
             writableJiraIssue.issueTypeOptions.find(option => option.id === issueType.id);
+          if (issueType && writableJiraIssue.typeChangeStatus) writableJiraIssue.fields.status = writableJiraIssue.typeChangeStatus;
           const edit = jiraWrites.at(-1).body.update?.timetracking?.[0]?.edit;
           for (const [field, duration] of Object.entries(edit || {})) {
             writableJiraIssue.fields.timetracking[field + 'Seconds'] = Number.parseInt(duration, 10) * 60;
@@ -4778,8 +4779,8 @@ test('Jira List Sync writes only permitted edits to the mapped issue type', asyn
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().customFields).toContainEqual({ _id: fieldId, value: 'Task' });
     expect(card().syncLastSource.jiraIssueType).toBe('Task');
-    const setType = value => db.updateOne('cards', { _id: card()._id },
-      { $set: { customFields: [...(value ? [{ _id: fieldId, value }] : []), { _id: statusId, value: 'Review' }] } });
+    const setType = (value, status = 'Review') => db.updateOne('cards', { _id: card()._id },
+      { $set: { customFields: [...(value ? [{ _id: fieldId, value }] : []), { _id: statusId, value: status }] } });
     setType('Bug');
     await call(page, 'syncListNow', listId);
     expect(jiraWrites.map(write => write.body || { transition: write.transition }), db.findOne('lists', { _id: listId })?.syncWriteBackError)
@@ -4792,6 +4793,13 @@ test('Jira List Sync writes only permitted edits to the mapped issue type', asyn
       expect(writableJiraIssue.fields.issuetype).toEqual(bug);
       expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('did not allow 1 issue type edit');
     }
+    writableJiraIssue.typeChangeStatus = { id: '1', name: 'Open' };
+    setType('Task', 'Open');
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(3);
+    expect(jiraWrites[2].body).toEqual({ fields: { issuetype: { id: '10' } } });
+    expect(card().syncLastSource).toMatchObject({ jiraIssueType: 'Task', jiraStatus: 'Open' });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError || '').not.toContain('status transition');
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;

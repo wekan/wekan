@@ -89,8 +89,17 @@ test('Jira workflow transitions require one available destination and a current 
     { status: true, resolution: true });
   assert.deepEqual(JSON.parse(confirmed.calls[2].options.body), { transition: { id: '22' }, fields: { resolution: { id: '18' } } });
   const changedType = make([choices, { body: { ...issue, fields: { ...issue.fields, issuetype: { id: '11' } } } }]);
-  assert.equal((await changedType.context.transitionJiraIssue(source, credential, issue, 'Review', current, undefined, '10')).status, false);
+  const typed = { ...issue, fields: { ...issue.fields, issuetype: { id: '10' } } };
+  assert.equal((await changedType.context.transitionJiraIssue(source, credential, typed, 'Review', current, undefined, '10')).status, false);
   assert.ok(changedType.calls.every(call => !call.options.method || call.options.method === 'GET'));
+  const migrated = { ...saved, fields: { ...saved.fields, issuetype: { id: '11' }, resolution: fixed } };
+  const already = make([{ body: migrated }]);
+  assert.deepEqual({ ...await already.context.transitionJiraIssue(source, credential, typed, 'Review', current, 'Fixed', '11') },
+    { status: true, resolution: true });
+  assert.equal(already.calls.length, 1);
+  const unexpected = make([{ body: { ...migrated, fields: { ...migrated.fields, status: { id: '3', name: 'Unexpected' } } } }]);
+  assert.equal((await unexpected.context.transitionJiraIssue(source, credential, typed, 'Review', current, 'Fixed', '11')).status, false);
+  assert.equal(unexpected.calls.length, 1);
   const resolved = { ...issue, fields: { ...issue.fields, resolution: fixed } };
   for (const [resolvedAfter, clears] of [[null, true], [undefined, false], [fixed, false]]) {
     const reopened = make([choices, { body: resolved }, { status: 204 }, { body: { ...saved,
