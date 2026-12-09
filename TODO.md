@@ -109,6 +109,11 @@ details; WeKan's are below.
   reruns on fresh bundles. These covered nine List Sync cases, two Jira
   import cases, and the collapsed-swimlane drag case. WebKit also passed
   all three collapsed-selection drag cases on a fresh December 9 bundle.
+- Finish the full Node sweep on the current checkout. The December 9 run
+  found 13 failing suites out of 2,392. After correcting integration test
+  fixtures and rerunning the Snap fixture with Node on PATH, seven passed.
+  The remaining reports concern checklist cleanup, comment boundaries,
+  history templates, the data inventory, hostname patterns, and tool groups.
 
 ## Feature requests: Import, Export and Sync with other programs
 

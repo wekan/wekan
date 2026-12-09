@@ -115,6 +115,10 @@ Trello**.
 
 This release fixes the following build and test checks:
 
+- [Update integration checks for current providers and source fields](https://github.com/wekan/wekan/commit/58d860401686a73a8ed5328f18519b37214cca7a).
+  The checks cover Plane and Vikunja API entries, Jira workflow metadata,
+  and OpenProject hierarchy fields in durable Sync. Thanks to xet7.
+
 - [Verify source workflow status in the Jira import audit](https://github.com/wekan/wekan/commit/491d04c82484e1c9a61b62e451f987241b4be4eb).
   The browser test checks that the original Jira status survives import
   alongside the custom fields. Thanks to xet7.
