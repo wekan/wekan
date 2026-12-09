@@ -44,7 +44,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const sourceReferences = Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .filter(([, spec]) => spec.sourceHrefProperty)
       .map(([field, { sourceHrefProperty, valid }]) => [sourceHrefProperty,
-        valid(issue._links?.[field]?.href) ? unusedFallback : !valid(issue[sourceHrefProperty]) ? { reason: 'unmapped' }
+        valid(issue._links?.[field]?.href) ? unusedFallback : !valid(openProjectTextValue(issue, field)) ? { reason: 'unmapped' }
           : link(timeMappings[field] ? field : 'custom_fields')]));
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       ...sourceReferences,

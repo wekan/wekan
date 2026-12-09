@@ -208,13 +208,14 @@ test('OpenProject reports native and exported schema references without exposing
     { id: 2, _links: { schema: { href: null } }, wekanSourceSchema: href },
     { id: 3, wekanSourceSchema: 'https://other.example/schema' },
     { id: 4, _links: { schema: { href: null } } },
+    { id: 5, _links: { schema: { href: 'https://other.example/schema' } }, wekanSourceSchema: href },
   ] } };
   const result = report('openproject', raw, ['schema'], null, { schema: {} });
   const path = '/_embedded/elements/*/';
   assert.equal(row(result, path + '_links/schema', 'converted').count, 1);
   assert.equal(row(result, path + 'wekanSourceSchema', 'converted').count, 1);
   assert.equal(row(result, path + 'wekanSourceSchema', 'fallback').count, 1);
-  assert.equal(row(result, path + 'wekanSourceSchema', 'unmapped').count, 1);
+  assert.equal(row(result, path + 'wekanSourceSchema', 'unmapped').count, 2);
   assert.doesNotMatch(JSON.stringify(result), /work_packages|other\.example/);
 });
 
