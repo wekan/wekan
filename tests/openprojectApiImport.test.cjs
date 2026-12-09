@@ -1381,6 +1381,15 @@ test('OpenProject origin metadata round-trips without changing work package iden
   ] });
   for (const [field, value] of Object.entries(origin)) assert.equal(output._embedded.elements[0][field], value);
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, task.custom_fields);
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const native = [{ id: 17, subject: 'Moved task', displayId: 'NEW-17', ...origin }];
+  for (const doc of [native, output]) {
+    const datesOnly = pruneImportDocument(structuredClone(doc), ['dates'], 'openproject');
+    assert.deepEqual(parseOpenProject(datesOnly).tasks[0].custom_fields, {});
+    const customOnly = pruneImportDocument(structuredClone(doc), ['custom-fields'], 'openproject');
+    assert.equal(parseOpenProject(customOnly).tasks[0].custom_fields['OpenProject origin identifier'], origin.originId);
+  }
+
   for (const originUrl of ['https://user:password@issues.example.test/', 'javascript:example()', '/browse/DEMO-17']) {
     assert.equal(parse({ ...origin, originUrl }).custom_fields['OpenProject origin URL'], undefined);
   }
