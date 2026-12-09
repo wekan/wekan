@@ -248,10 +248,12 @@ async function main() {
     const withoutPeople = pruneImportDocument(structuredClone(output), ['custom-fields'], 'openproject');
     assert.equal(parseOpenProject(withoutPeople).tasks[0].custom_fields['OpenProject allocated people'], undefined);
     const { isImportedPersonField, redactImportedPersonFields } = await import('../models/lib/importExportSecurity.js');
-    assert.ok(isImportedPersonField({ name: 'OpenProject allocated people' }));
-    const anon = { customFields: [{ _id: 'allocation', value: JSON.stringify(allocatedPrincipals) }],
-      syncLastSource: { allocatedPrincipals: JSON.stringify(allocatedPrincipals), allocatedPrincipalsMapping: 'mapping' } };
-    redactImportedPersonFields(anon, new Set(['allocation']));
+    const personFields = { allocatedPrincipals: 'OpenProject allocated people', author: 'OpenProject author name',
+      reporter: 'OpenProject reporter name', assignee: 'OpenProject assignee reference', responsible: 'OpenProject responsible reference' };
+    const definitionsWithPeople = Object.entries(personFields).map(([_id, name]) => ({ _id, name }));
+    const anon = { customFields: definitionsWithPeople.map(({ _id }) => ({ _id, value: 'private' })),
+      syncLastSource: Object.fromEntries(Object.keys(personFields).flatMap(key => [[key, 'private'], [key + 'Mapping', 'mapping']])) };
+    redactImportedPersonFields(anon, new Set(definitionsWithPeople.filter(isImportedPersonField).map(field => field._id)));
     assert.deepEqual(anon, { customFields: [], syncLastSource: {} });
     assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, customFields);
     const withoutCustom = pruneImportDocument(structuredClone(output), ['description'], 'openproject');

@@ -340,12 +340,15 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         const { _embedded: { elements: [workPackage] } } = await response.json();
         expect(workPackage.storyPoints).toBe(0);
         expect(workPackage._links).toMatchObject({ ancestors: openProjectAncestors, children: [] });
-        expect(workPackage._links).not.toHaveProperty('allocatedPrincipals');
+        for (const field of ['allocatedPrincipals', 'assignee', 'responsible', 'author']) {
+          expect(workPackage._links).not.toHaveProperty(field);
+        }
         const people = await exportFields(page, `/api/boards/${boardId}/export/openproject`, 'people', user);
         expect(people.status()).toBe(200);
         const { _embedded: { elements: [withPeople] } } = await people.json();
         expect(withPeople).not.toHaveProperty('storyPoints');
-        expect(withPeople._links.allocatedPrincipals).toEqual(allocatedPrincipals);
+        expect(withPeople._links).toMatchObject({ allocatedPrincipals,
+          assignee: { href: '/api/v3/users/5' }, responsible: { href: '/api/v3/users/6' }, author: { title: 'op-author' } });
       }
       if (source === 'asana') {
         expect(card.spentTime).toBe(1.25);

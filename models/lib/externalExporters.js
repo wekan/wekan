@@ -5,7 +5,7 @@ import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters'
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
-const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink } = require('./openProjectDurations');
+const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, openProjectHasClearedLink } = require('./openProjectDurations');
 const { isImportedPersonField, rewriteMentionsInText } = require('./importExportSecurity');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
@@ -169,8 +169,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? await ReactiveCache.getChecklistItems(notDeleted({ checklistId: { $in: checklists.map(c => c._id) } }), { sort: { sort: 1 } }) : [];
   const wantsOpenProjectTimestamp = format === 'openproject' && want('dates');
   const timestampNames = [OPENPROJECT_TEXT_FIELDS.createdAt.name, OPENPROJECT_TEXT_FIELDS.updatedAt.name];
-  const openProjectPeopleNames = ['reporter', 'allocatedPrincipals'].map(field => OPENPROJECT_TEXT_FIELDS[field].name);
-  const wantsOpenProjectPeople = format === 'openproject' && want('people');
+  const openProjectPeopleNames = OPENPROJECT_PERSON_FIELD_KEYS.map(field => OPENPROJECT_TEXT_FIELDS[field].name);
+  const wantsOpenProjectPeople = format === 'openproject' && want('people') && !anonymized;
   const dedicatedNames = [
     ...(wantsOpenProjectTimestamp ? timestampNames : []),
     ...(wantsOpenProjectPeople ? openProjectPeopleNames : []),
@@ -247,8 +247,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   };
 
   const openProjectClearableFields = format === 'openproject'
-    ? [...(want('custom-fields') ? ['projectPhase', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : []),
-      ...(wantsOpenProjectPeople && !anonymized ? ['reporter'] : [])].flatMap(remote => {
+    ? [...(want('custom-fields') ? ['projectPhase'] : []),
+      ...(wantsOpenProjectPeople ? ['reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : [])].flatMap(remote => {
       const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
