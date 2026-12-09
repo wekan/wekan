@@ -132,6 +132,10 @@ This release fixes the following build and test checks:
   query results and index use, and saves live output with the ranked timings.
   Thanks to xet7.
 
+- [Update Compose transport and OpenProject journal test coverage](https://github.com/wekan/wekan/commit/b0974aa8aeb27c6a1c6541014ff731efa10b83eb).
+  The transport check covers the unified Compose file, and the Sync journal
+  test verifies structured OpenProject references. Thanks to xet7.
+
 - [Keep attachment listings out of the single-item REST assertion](https://github.com/wekan/wekan/commit/7a797a939688373e77f5b3697c15d2fb11cc85a9).
   The check recognizes the shared attachment collection handler and still
   requires a not-found branch in single-item routes. Thanks to xet7.
