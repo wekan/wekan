@@ -545,31 +545,34 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   const doneById = new Map();
   const doneByTypeAndId = new Map();
   const doneByName = new Map();
-  const collectCategory = (map, key, done) => {
-    map.set(key, !map.has(key) || map.get(key) === done ? done : null);
+  const collectEvidence = (map, key, value) => {
+    map.set(key, !map.has(key) || map.get(key) === value ? value : null);
   };
   const collectStatus = (id, category) => {
     if (!/^\d{1,16}$/.test(id) || !['new', 'indeterminate', 'done'].includes(category)) return;
-    collectCategory(doneById, id, category === 'done');
+    collectEvidence(doneById, id, category === 'done');
   };
   const statusListById = new Map();
+  const statusListByTypeAndId = new Map();
   const collectList = (id, name) => {
     if (!/^\d{1,16}$/.test(id) || !statusLists.has(name)) return;
-    if (!statusListById.has(id)) statusListById.set(id, name);
-    else if (statusListById.get(id) !== name) statusListById.set(id, null);
+    collectEvidence(statusListById, id, name);
   };
   for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
     const id = String(status?.id ?? '');
     collectStatus(id, status?.category);
     const issueTypeId = String(status?.issueTypeId ?? '');
-    if (/^\d{1,16}$/.test(issueTypeId) && /^\d{1,16}$/.test(id) &&
-        ['new', 'indeterminate', 'done'].includes(status.category)) {
-      collectCategory(doneByTypeAndId, `${issueTypeId}/${id}`, status.category === 'done');
+    if (/^\d{1,16}$/.test(issueTypeId) && /^\d{1,16}$/.test(id)) {
+      const typedStatus = `${issueTypeId}/${id}`;
+      if (['new', 'indeterminate', 'done'].includes(status.category)) {
+        collectEvidence(doneByTypeAndId, typedStatus, status.category === 'done');
+      }
+      if (typeof status.name === 'string' && status.name.trim()) collectEvidence(statusListByTypeAndId, typedStatus, status.name);
     }
     collectList(id, status?.name);
     if (/^\d{1,16}$/.test(id) && typeof status?.name === 'string' && status.name &&
         ['new', 'indeterminate', 'done'].includes(status.category)) {
-      collectCategory(doneByName, status.name, status.category === 'done');
+      collectEvidence(doneByName, status.name, status.category === 'done');
     }
   }
   for (const issue of issues) {
@@ -578,7 +581,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     collectStatus(id, status?.statusCategory?.key);
     const category = status?.statusCategory?.key;
     if (status?.name && ['new', 'indeterminate', 'done'].includes(category)) {
-      collectCategory(doneByName, status.name, category === 'done');
+      collectEvidence(doneByName, status.name, category === 'done');
     }
     collectList(id, status?.name);
   }
@@ -631,7 +634,6 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const then = valueAt(issue, 'status', at,
         currentStatus ? { id: currentStatus.id, name: currentStatus.name } : undefined, undefined, 'status');
       const historicalId = String(then?.id ?? '');
-      const status = statusListById.get(historicalId) || (then && statusLists.has(then.name) ? then.name : current);
       let isDone;
       const { statuscategorychangedate: categoryChangedAt, created } = issue.fields;
       const categoryChanged = typeof categoryChangedAt === 'string' ? Date.parse(categoryChangedAt) : NaN;
@@ -641,11 +643,14 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const currentCategory = !then && !issue.fields.security && Number.isFinite(categoryChanged) &&
         categoryChanged <= at && !(categoryChanged < createdAt) ? currentStatus?.statusCategory?.key : undefined;
       const issueType = issue.fields.issuetype;
-      const historicalType = doneByTypeAndId.size && historicalId
+      const historicalType = (doneByTypeAndId.size || statusListByTypeAndId.size) && historicalId
         ? valueAt(issue, 'issue type', at, issueType ? { id: issueType.id } : undefined, undefined, 'issuetype')
         : undefined;
-      const doneForType = historicalType?.id == null ? undefined
-        : doneByTypeAndId.get(`${historicalType.id}/${historicalId}`);
+      const typedStatus = historicalType?.id == null ? undefined : `${historicalType.id}/${historicalId}`;
+      const typedList = statusListByTypeAndId.get(typedStatus);
+      const knownList = typedList !== undefined ? typedList : statusListById.get(historicalId);
+      const status = statusLists.has(knownList) ? knownList : statusLists.has(then?.name) ? then.name : current;
+      const doneForType = doneByTypeAndId.get(typedStatus);
       const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name) ??
         (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);
       if (typeof historicalDone === 'boolean') isDone = historicalDone;
