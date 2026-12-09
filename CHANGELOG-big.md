@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Keep Jira issue export results when category checks fail](https://github.com/wekan/wekan/commit/3a0cba8439f8f05f1decff0fd56139700f573693).
+  Jira issue IDs remain visible if the category lookup or permission
+  check fails after the issues were created. Thanks to xet7.
+
 - [Assign the destination project category during Jira API export](https://github.com/wekan/wekan/commit/4b2a53cf32f8a85fbf3486e04cb2ebc9bd3947c8).
   Board admins can opt in during whole-board export. WeKan resolves the
   category by name on the destination and checks the result. Thanks to xet7.
