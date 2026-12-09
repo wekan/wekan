@@ -127,6 +127,10 @@ This release adds the following Jira integration improvements:
   Jira import, JSON export and List Sync preserve the source status name
   independently of the card's WeKan list. Thanks to xet7.
 
+- [Write Jira source status edits through workflow transitions](https://github.com/wekan/wekan/commit/0027b37dc2340c83cfbc23a32eb2c488ce92ee8d).
+  Opt-in write-back uses a single available transition that needs no
+  additional required fields. Thanks to xet7.
+
 This release adds the following Vikunja import and Sync feature:
 
 <details>
