@@ -142,6 +142,14 @@ This release adds the following Jira integration improvements:
   after creating the issue. If Jira cannot confirm a transition, the issue
   remains in the results and the status is reported as skipped. Thanks to xet7.
 
+This release adds the following Plane integration:
+
+- [Import and sync Plane API v2 projects](https://github.com/wekan/wekan/commit/9ad07fe1b035fe3390481b9846b8417b5f5a2f96).
+  Choose a project with an API key and a workspace URL. Import uses Plane
+  states as lists, and List Sync uses stable work item UUIDs to mirror
+  titles, descriptions, dates, completion, labels and parent links.
+  Thanks to xet7.
+
 This release adds the following Vikunja import and Sync feature:
 
 <details>
