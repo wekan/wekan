@@ -17,6 +17,7 @@ let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
+let secondaryJiraIssue, rejectFirstJiraPut;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraComponentCatalogForbidden = false;
 let jiraVoteCount;
@@ -905,15 +906,17 @@ test.beforeAll(async () => {
       }));
       return;
     }
-    if (url.pathname === '/rest/api/2/issue/901') {
+    const jiraIssue = url.pathname === '/rest/api/2/issue/901' ? writableJiraIssue
+      : url.pathname === '/rest/api/2/issue/903' ? secondaryJiraIssue : undefined;
+    if (jiraIssue) {
       if (req.method === 'GET') {
-        if (changeJiraBeforeWrite) writableJiraIssue.fields.summary = 'New Jira title';
+        if (changeJiraBeforeWrite) jiraIssue.fields.summary = 'New Jira title';
         if (changeJiraEstimateBeforeWrite) {
           const [field, seconds] = changeJiraEstimateBeforeWrite;
-          writableJiraIssue.fields.timetracking[field] = seconds;
+          jiraIssue.fields.timetracking[field] = seconds;
           changeJiraEstimateBeforeWrite = undefined;
         }
-        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writableJiraIssue));
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraIssue));
         return;
       }
       if (req.method === 'PUT') {
@@ -921,24 +924,25 @@ test.beforeAll(async () => {
         req.on('data', chunk => { raw += chunk; });
         req.on('end', () => {
           jiraWrites.push({ body: JSON.parse(raw), authorization: req.headers.authorization });
+          if (rejectFirstJiraPut && jiraWrites.length === 1) return res.writeHead(400).end();
           const fields = { ...jiraWrites.at(-1).body.fields };
-          if (writableJiraIssue.ignoreReporterEdit) delete fields.reporter;
-          if (writableJiraIssue.ignoreFixVersionEdit) delete fields.fixVersions;
-          Object.assign(writableJiraIssue.fields, fields);
+          if (jiraIssue.ignoreReporterEdit) delete fields.reporter;
+          if (jiraIssue.ignoreFixVersionEdit) delete fields.fixVersions;
+          Object.assign(jiraIssue.fields, fields);
           const fixVersions = fields.fixVersions;
-          if (fixVersions) writableJiraIssue.fields.fixVersions =
-            fixVersions.map(({ id }) => writableJiraIssue.fixVersionOptions.find(option => option.id === id));
+          if (fixVersions) jiraIssue.fields.fixVersions =
+            fixVersions.map(({ id }) => jiraIssue.fixVersionOptions.find(option => option.id === id));
           const resolution = jiraWrites.at(-1).body.fields?.resolution;
-          if (resolution) writableJiraIssue.fields.resolution =
-            writableJiraIssue.resolutionOptions.find(option => option.id === resolution.id);
+          if (resolution) jiraIssue.fields.resolution =
+            jiraIssue.resolutionOptions.find(option => option.id === resolution.id);
           const issueType = jiraWrites.at(-1).body.fields?.issuetype;
-          if (issueType) writableJiraIssue.fields.issuetype =
-            writableJiraIssue.issueTypeOptions.find(option => option.id === issueType.id);
-          if (issueType && writableJiraIssue.typeChangeStatus) writableJiraIssue.fields.status = writableJiraIssue.typeChangeStatus;
+          if (issueType) jiraIssue.fields.issuetype =
+            jiraIssue.issueTypeOptions.find(option => option.id === issueType.id);
+          if (issueType && jiraIssue.typeChangeStatus) jiraIssue.fields.status = jiraIssue.typeChangeStatus;
           const edit = jiraWrites.at(-1).body.update?.timetracking?.[0]?.edit;
           for (const [field, duration] of Object.entries(edit || {})) {
-            if (writableJiraIssue.ignoreEstimateEdit === field) continue;
-            writableJiraIssue.fields.timetracking[field + 'Seconds'] = Number.parseInt(duration, 10) * 60;
+            if (jiraIssue.ignoreEstimateEdit === field) continue;
+            jiraIssue.fields.timetracking[field + 'Seconds'] = Number.parseInt(duration, 10) * 60;
           }
           res.writeHead(204).end();
         });
@@ -1211,7 +1215,10 @@ test.beforeAll(async () => {
     }
     if (project === 'VOTERS') issues.push({ key: 'VOTERS-2',
       fields: { summary: 'Other voter issue', security: null } });
-    if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
+    if (project === 'JIRAWB') {
+      issues.splice(0, issues.length, writableJiraIssue);
+      if (secondaryJiraIssue) issues.push(secondaryJiraIssue);
+    }
     if (project === 'LINKS') {
       issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
       issues[0].fields.description = { type: 'doc', version: 1, content: [{ type: 'heading', attrs: { level: 2 }, content: [
@@ -2579,6 +2586,45 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     writableJiraIssue = undefined;
     jiraWrites = undefined;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync continues after one issue rejects its update', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const issue = (id, number) => ({ id, key: `JIRAWB-${number}`, fields: {
+    summary: `Issue ${number}`, project: { key: 'JIRAWB' },
+  } });
+  writableJiraIssue = issue('901', 1);
+  secondaryJiraIssue = issue('903', 2);
+  jiraWrites = [];
+  rejectFirstJiraPut = true;
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const issues = [writableJiraIssue, secondaryJiraIssue];
+    const card = key => db.findOne('cards', { listId, syncExternalId: key });
+    for (const item of issues) {
+      db.updateOne('cards', { _id: card(item.key)._id }, { $set: { title: `Edit ${item.id}` } });
+    }
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(2);
+    const rejected = issues.find(item => `Edit ${item.id}` === jiraWrites[0].body.fields.summary);
+    const saved = issues.find(item => item !== rejected);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain(`issue ${rejected.id} with HTTP 400`);
+    expect(card(rejected.key).title).toBe(`Edit ${rejected.id}`);
+    expect(saved.fields.summary).toBe(`Edit ${saved.id}`);
+    expect(card(saved.key).syncLastSource.title).toBe(`[${saved.key}] Edit ${saved.id}`);
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(3);
+    expect(rejected.fields.summary).toBe(`Edit ${rejected.id}`);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+  } finally {
+    rejectFirstJiraPut = undefined;
+    secondaryJiraIssue = undefined;
+    writableJiraIssue = undefined;
+    jiraWrites = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

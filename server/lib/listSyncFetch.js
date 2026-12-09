@@ -614,10 +614,15 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (changed) return result(false);
   }
   if (!await assertCurrent()) return result(false);
-  await writeSyncJson(url, 'PUT', auth, {
-    ...(Object.keys(fields).length ? { fields } : {}),
-    ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
-  }, true);
+  try {
+    await writeSyncJson(url, 'PUT', auth, {
+      ...(Object.keys(fields).length ? { fields } : {}),
+      ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
+    }, true);
+  } catch (error) {
+    if (![400, 409, 422].includes(error.status)) throw error;
+    return { ...result(false), rejectedStatus: error.status };
+  }
   const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', 'fixVersions', estimateField, ...personFields]
     .filter(field => field && Object.hasOwn(fields, field));
   if (timetracking) confirmFields.push('timetracking');

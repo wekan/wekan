@@ -1045,6 +1045,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedResolutions = 0;
   let skippedStatuses = 0;
   let skippedReleaseEdits = 0;
+  const rejectedUpdates = [];
   const edits = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })
     .map(row => [row.card._id, row]));
   if (sendReleases) await addReleaseAssignmentEdits({ cards, edits, list, source,
@@ -1111,12 +1112,15 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
     const { updated, skippedStartDate, skippedDueDate, skippedDescription, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
-      confirmedIssueType, unconfirmedIssueType, skippedEstimates = 0 } =
+      confirmedIssueType, unconfirmedIssueType, skippedEstimates = 0, rejectedStatus } =
       Object.keys(remoteFields).length || timetracking
         ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField, estimateField)
         : {};
+    if (rejectedStatus) {
+      rejectedUpdates.push(`Jira refused the update for issue ${issue.id} with HTTP ${rejectedStatus}.`);
+    }
     if (editsStatus) {
-      const transition = unconfirmedIssueType ? { status: false, resolution: false }
+      const transition = unconfirmedIssueType || rejectedStatus ? { status: false, resolution: false }
         : await transitionJiraIssue(source, credential, issue, body.jiraStatus, stillCurrent, transitionResolution,
           confirmedIssueType || issue.fields?.issuetype?.id);
       if (!transition.status) skippedStatuses += 1;
@@ -1210,7 +1214,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       send: (issue, body, claim) => addJiraServiceRequestComment(source, credential, issue, body, claim),
     });
   }
-  const warnings = [];
+  const warnings = rejectedUpdates;
   if (invalidTimeEstimates) {
     warnings.push(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }

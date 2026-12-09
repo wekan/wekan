@@ -568,6 +568,19 @@ test('release write-back requires a matching OpenProject baseline and exact vers
   assert.equal(planOpenProjectReleaseWriteBack({ ...options, remote: { _links: { targetVersions: [] } } }), undefined);
 });
 
+test('Jira reports per-issue update rejections without retrying or confirming them', async () => {
+  const credential = { token: 'fixture' };
+  const issue = { id: '41', key: 'DEMO-1', fields: { summary: 'Original' } };
+  for (const status of [400, 401, 409, 422, 503]) {
+    const { context, calls } = harness([{ body: issue }, { status }], { require });
+    const result = context.updateJiraIssue({ url: 'https://jira.example.test' }, credential, issue,
+      { summary: 'Local edit' }, async () => true);
+    if ([401, 503].includes(status)) await assert.rejects(result, new RegExp(`HTTP ${status}`));
+    else assert.equal((await result).rejectedStatus, status);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['GET', 'PUT']);
+  }
+});
+
 test('Jira Cloud and Data Center require fix-version edit permission and a current assignment', async () => {
   const versions = [{ id: '7', name: 'Current' }];
   const issue = { id: '41', key: 'DEMO-1', fields: { fixVersions: versions } };
