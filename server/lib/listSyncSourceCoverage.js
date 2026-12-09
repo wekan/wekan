@@ -9,7 +9,7 @@ const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
-  'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position',
+  'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
   'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
@@ -74,6 +74,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       derivedEstimatedTime: mapped(timeMappings.derivedEstimatedTime ? 'derivedEstimatedTime' : 'custom_fields', true),
       derivedRemainingTime: mapped(timeMappings.derivedRemainingTime ? 'derivedRemainingTime' : 'custom_fields', true),
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),
+      lockVersion: { ...mapped(timeMappings.lockVersion ? 'lockVersion' : 'custom_fields'),
+        includeEmpty: Boolean(timeMappings.lockVersion && issue.lockVersion === null) },
       position: { ...mapped(timeMappings.position ? 'position' : null), includeEmpty: Boolean(timeMappings.position && issue.position === null) },
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },

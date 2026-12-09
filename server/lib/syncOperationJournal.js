@@ -154,7 +154,7 @@ function validateStep(step) {
           : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
         if (value !== null && !valid) fail('invalid-sync-operation-estimate');
         if (value !== null && ((OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'percent' && (!Number.isInteger(value) || value > 100)) ||
-            ((unit === 'rank' || Object.hasOwn(JIRA_COUNT_FIELDS, key) || (key === 'estimate' && snapshot.syncSourceType === 'openproject')) && !Number.isSafeInteger(value)))) {
+            ((['rank', 'integer'].includes(unit) || Object.hasOwn(JIRA_COUNT_FIELDS, key) || (key === 'estimate' && snapshot.syncSourceType === 'openproject')) && !Number.isSafeInteger(value)))) {
           fail('invalid-sync-operation-estimate');
         }
         estimateIdentity(snapshot.syncLastSource[`${key}Mapping`], key, snapshot.syncSourceType);

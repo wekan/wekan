@@ -479,7 +479,7 @@ export const formatters = {
     const workFieldsByName = new Map(OPENPROJECT_WORK_FIELDS.map(field => [field.name, field]));
     const workFieldOf = (item, name, value) => {
       const field = workFieldsByName.get(name);
-      return field && !item.customFieldTypes?.[name] && validOpenProjectWorkValue(value, field.duration) ? field : null;
+      return field && !item.customFieldTypes?.[name] && validOpenProjectWorkValue(value, field.duration, field.unit) ? field : null;
     };
     const textFieldsByName = new Map(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .map(([remote, { name, valid }]) => [name, { remote, valid }]));

@@ -604,6 +604,12 @@ The field does not change the WeKan list order. OpenProject JSON import
 creates the field when the source reports a position. JSON export preserves
 that value alongside any Scrum ranking already set in WeKan.
 
+Select **OpenProject source revision** to mirror the last observed work
+package revision into a board-visible number field with that name. JSON import
+and export preserve the revision, including zero. API writes use the latest
+revision returned by OpenProject for optimistic locking.
+[OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/).
+
 Select **OpenProject author name** to mirror the displayed source author in
 a single board-visible text field of that name. A link without a title leaves
 the field intact, and an explicit clear removes it. JSON import and export

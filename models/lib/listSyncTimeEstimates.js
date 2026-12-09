@@ -1,5 +1,5 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, validOpenProjectWorkValue, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_COUNT_FIELDS, validJiraCount } = require('./jiraVotes');
@@ -21,7 +21,7 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
       ...(remote === 'duration' ? { identityUnit: 'duration' } : {}) }])),
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   position: { remote: 'position', name: OPENPROJECT_BACKLOG_POSITION_FIELD, unit: 'rank' },
-  ...Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
+  ...Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.unit ?? (spec.duration ? 'hours' : 'percent') }])),
 };
 const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), ...Object.keys(JIRA_COUNT_FIELDS), ...Object.keys(JIRA_SYNC_TEXT_FIELDS)];
 function syncTimeFieldSelector(type) {
@@ -193,6 +193,13 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         if (mapping.unit === 'rank') {
           if (value !== null && !validOpenProjectBacklogPosition(value)) {
             invalid('Invalid OpenProject backlog position: expected a nonnegative integer or null.');
+          }
+          result[field] = value;
+          continue;
+        }
+        if (mapping.unit === 'integer') {
+          if (value !== null && !validOpenProjectWorkValue(value, false, mapping.unit)) {
+            invalid(`Invalid OpenProject ${mapping.remote}: expected a nonnegative integer or null.`);
           }
           result[field] = value;
           continue;

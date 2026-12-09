@@ -23,12 +23,13 @@ function sameOpenProjectDuration(left, right) {
 
 const OPENPROJECT_PROGRESS_FIELD = { remote: 'percentageDone', name: 'Progress (%)' };
 
-// Read-only work totals include rollups and confirmed resource allocations.
+// Read-only work package values include rollups, allocations and the source revision.
 const OPENPROJECT_READ_ONLY_WORK_FIELDS = [
   { remote: 'derivedEstimatedTime', name: 'Total estimated time (hours)', duration: true },
   { remote: 'derivedRemainingTime', name: 'Total remaining time (hours)', duration: true },
   { remote: 'derivedPercentageDone', name: 'Total progress (%)', duration: false },
   { remote: 'allocatedTime', name: 'Allocated time (hours)', duration: true },
+  { remote: 'lockVersion', name: 'OpenProject source revision', unit: 'integer' },
 ];
 
 const OPENPROJECT_ACTIVITY_HEADING = '**OpenProject activity**';
@@ -161,7 +162,8 @@ const OPENPROJECT_WORK_FIELDS = [
   ...OPENPROJECT_READ_ONLY_WORK_FIELDS,
 ];
 
-function validOpenProjectWorkValue(value, duration) {
+function validOpenProjectWorkValue(value, duration, unit) {
+  if (unit === 'integer') return Number.isSafeInteger(value) && value >= 0 && value <= 1e12;
   return Number.isFinite(value) && value >= 0 &&
     (duration ? Number.isSafeInteger(Math.round(value * 3600)) : Number.isInteger(value) && value <= 100);
 }

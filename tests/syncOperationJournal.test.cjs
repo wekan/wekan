@@ -146,12 +146,14 @@ test('durable OpenProject plans validate points, work estimates, progress and ba
     remainingEstimate: null, remainingEstimateMapping: JSON.stringify(['remaining', 'remainingTime', 'hours']),
     progress: 50, progressMapping: JSON.stringify(['progress', 'percentageDone', 'percent']),
     position: 137, positionMapping: JSON.stringify(['rank', 'position', 'rank']),
+    lockVersion: 0, lockVersionMapping: JSON.stringify(['revision', 'lockVersion', 'integer']),
   };
   assert.doesNotThrow(() => validateStep(s));
   for (const mutate of [
     after => { after.syncSourceType = 'jira'; },
     after => { after.syncLastSource.progress = 101; },
     after => { after.syncLastSource.position = 2.5; },
+    after => { after.syncLastSource.lockVersion = 2.5; },
     after => { after.syncLastSource.estimate = 0.5; },
     after => { after.syncLastSource.progressMapping = JSON.stringify(['progress', 'percentageDone', 'hours']); },
     after => { after.syncLastSource.remainingEstimateMapping = JSON.stringify(['hours', 'remainingTime', 'hours']); },

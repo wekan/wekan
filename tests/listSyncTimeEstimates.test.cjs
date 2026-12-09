@@ -346,6 +346,24 @@ test('OpenProject backlog position requires a whole number and keeps missing sep
   assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
 });
 
+test('OpenProject source revision Sync preserves zero and leaves omitted values alone', () => {
+  const source = { type: 'openproject', fields: ['lockVersion'] };
+  const definition = { _id: 'revision', name: 'OpenProject source revision', type: 'number' };
+  const mappings = time.syncTimeMappings(source, [definition]);
+  const read = values => time.addSyncTimeEstimates([{ externalId: '1' }],
+    { _embedded: { elements: [{ id: 1, ...values }] } }, mappings)[0];
+  assert.deepEqual(read({}), { externalId: '1' });
+  assert.equal(read({ lockVersion: null }).lockVersion, null);
+  const { externalId, ...changes } = read({ lockVersion: 0 });
+  const card = time.syncValueChanges(changes, null, null, mappings);
+  assert.deepEqual(card.customFields, [{ _id: 'revision', value: 0 }]);
+  assert.deepEqual(time.cardSyncTimes(card, mappings), changes);
+  for (const lockVersion of [0.5, -1, '12']) {
+    assert.throws(() => read({ lockVersion }), /Invalid OpenProject lockVersion/);
+  }
+  assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
+});
+
 test('OpenProject derived dates map to date fields and reject invalid calendar days', () => {
   const source = { type: 'openproject', fields: ['derivedStartDate'] };
   const definitions = [{ _id: 'start', name: 'Derived start date', type: 'date' }];

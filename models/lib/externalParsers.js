@@ -800,9 +800,9 @@ export function parseOpenProject(data) {
         addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
       }
     });
-    for (const { remote, name, duration } of OPENPROJECT_WORK_FIELDS) {
+    for (const { remote, name, duration, unit } of OPENPROJECT_WORK_FIELDS) {
       const value = duration ? isoDurationHours(wp[remote], 3600) : wp[remote];
-      if (validOpenProjectWorkValue(value, duration)) {
+      if (validOpenProjectWorkValue(value, duration, unit)) {
         custom[name] = value;
         delete customTypes[name];
       }
