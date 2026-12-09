@@ -163,6 +163,11 @@ Card and swimlane Sync add missing options selected on the cards in
 scope. Preview reports the affected dropdowns, and rerunning Sync
 keeps the existing option IDs.
 
+[Remember matched OpenProject dropdown fields across Sync runs](https://github.com/wekan/wekan/commit/bc928d5358f16d4eb9bc57ce5bb75a07bcbbc504).
+After matching a shared option, Sync remembers the source connection
+and field ID. Later runs can add a resolved selection even when the
+source omits its catalog and the new option has no local match.
+
 </details>
 
 This release fixes the following OpenProject write-back issue:
