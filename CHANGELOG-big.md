@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Assign the destination project category during Jira API export](https://github.com/wekan/wekan/commit/4b2a53cf32f8a85fbf3486e04cb2ebc9bd3947c8).
+  Board admins can opt in during whole-board export. WeKan resolves the
+  category by name on the destination and checks the result. Thanks to xet7.
+
 - [Preserve Jira project categories on imported boards](https://github.com/wekan/wekan/commit/21736b2327a3f6f4fca0c9fd891f0d8cb4554985).
   The board sidebar shows the category. Whole-board Jira and native WeKan
   JSON retain its name, ID, and description. Thanks to xet7.
