@@ -733,6 +733,11 @@ This release adds the following OpenProject integration improvements:
   List Sync detects one-second changes to logged durations when confirming
   writes or checking an entry before editing or deleting it. Thanks to xet7.
 
+- [Import and sync OpenProject work package revision records](https://github.com/wekan/wekan/commit/7b63e0c5c5851e61a50b0176c943e0ffb5e22466).
+  WeKan can collect visible revision IDs, timestamps, author names and
+  plain commit messages. JSON export preserves those records and
+  anonymized exports exclude them. Thanks to xet7.
+
 - [Preserve OpenProject work package revisions references](https://github.com/wekan/wekan/commit/59cf2d5d72d64507c23303c5829ff58d72fd35a1).
   JSON import, JSON export and List Sync preserve the read-only source
   revisions path as a board-visible text field. The [browser regression](https://github.com/wekan/wekan/commit/9cd365dc02a041a2cd600d2a5189c4d9de8a3c57)
