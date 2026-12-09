@@ -30,7 +30,7 @@ Everything the question touches. Paths are from the repository root.
 | --- | --- | --- |
 | `docs/Platforms/FOSS/Container/Docker/Meteor3` | `.md` guide | The shipped topology: Caddy in front, one WeKan container per customer, one MongoDB, one database per customer. |
 | `docs/Platforms/FOSS/Container/Docker/Meteor3/multitenancy.md` | `.md` guide | The two supported transports for that topology, and why each instance in one network namespace needs its own internal `uws.port`. |
-| `docker-compose-multitenancy.yml` | `.yml` compose file | The working example: per-tenant `PORT`, `ROOT_URL`, `MONGO_URL` database and `uws.port`. |
+| `docker-compose.yml` | `.yml` compose file | The multitenancy profile uses a separate `PORT`, `ROOT_URL`, and `MONGO_URL` database for each tenant. |
 | `models/lib/universalUrlGenerator.js` | `.js` module | Builds attachment/avatar URLs that do **not** depend on `ROOT_URL`. Already tenant-safe, and the model the rest of the code should follow. |
 | `server/routes/universalFileServer.js` | `.js` route | Serves `/cdn/storage/…` for any host. Two `Meteor.absoluteUrl()` calls are the only `ROOT_URL` dependency left in it. |
 | `models/boards.js` | `.js` model | `absoluteUrl()` for a board — one of the places a per-tenant root URL has to reach. |
@@ -178,7 +178,7 @@ mongodb://127.0.0.1:27017/wekan_tenant1?replicaSet=rs0
 mongodb://127.0.0.1:27017/wekan_tenant2?replicaSet=rs0
 ```
 
-— which is `docker-compose-multitenancy.yml` unchanged. What differs from (A) is
+The Compose multitenancy profile uses the same logical database names and connects through the `wekandb` service. What differs from (A) is
 only the Node side: **one** process opens **all** of those databases instead of
 *n* processes opening one each.
 

@@ -785,27 +785,42 @@ REM ===========================================================================
 :menu_docker
 echo.
 echo -- Docker: pick a backend --   ^(0 = Back^)
-echo   1^) FerretDB v1 SQLite ^(default^)     ^(docker-compose.yml^)
-echo   2^) FerretDB v1 PostgreSQL            ^(docker-compose-ferretdb-v1-postgresql.yml^)
-echo   3^) FerretDB v1 MySQL ^(experimental^)   ^(docker-compose-ferretdb-v1-mysql.yml^)
-echo   4^) FerretDB v1 MariaDB ^(experimental^) ^(docker-compose-ferretdb-v1-mariadb.yml^)
-echo   5^) FerretDB v1 SAP HANA ^(experimental^)^(docker-compose-ferretdb-v1-sap-hana.yml^)
-echo   6^) FerretDB v2 PostgreSQL            ^(docker-compose-ferretdb-v2-postgresql.yml^)
-echo   7^) MongoDB 7                         ^(docker-compose-mongodb-v7.yml^)
-echo   8^) MongoDB Multitenancy              ^(docker-compose-multitenancy.yml^)
+echo   1^) FerretDB v1 SQLite
+echo   2^) FerretDB v1 PostgreSQL
+echo   3^) FerretDB v1 MySQL
+echo   4^) FerretDB v1 MariaDB
+echo   5^) FerretDB v1 SAP HANA
+echo   6^) FerretDB v1 Percona Server
+echo   7^) FerretDB v1 YugabyteDB
+echo   8^) FerretDB v1 TiDB
+echo   9^) FerretDB v1 Dolt
+echo   10^) FerretDB v1 Oracle
+echo   11^) FerretDB v1 SQL Server
+echo   12^) FerretDB v2 PostgreSQL
+echo   13^) MongoDB
+echo   14^) MongoDB Multitenancy
+echo   15^) FerretDB v1 Firebird
 set "choice="
 set /p "choice=Backend: "
 if "%choice%"=="0" goto menu
-set "CF="
-if "%choice%"=="1" set "CF=docker-compose.yml"
-if "%choice%"=="2" set "CF=docker-compose-ferretdb-v1-postgresql.yml"
-if "%choice%"=="3" set "CF=docker-compose-ferretdb-v1-mysql.yml"
-if "%choice%"=="4" set "CF=docker-compose-ferretdb-v1-mariadb.yml"
-if "%choice%"=="5" set "CF=docker-compose-ferretdb-v1-sap-hana.yml"
-if "%choice%"=="6" set "CF=docker-compose-ferretdb-v2-postgresql.yml"
-if "%choice%"=="7" set "CF=docker-compose-mongodb-v7.yml"
-if "%choice%"=="8" set "CF=docker-compose-multitenancy.yml"
-if not defined CF goto menu_docker
+set "CF=docker-compose.yml"
+set "DB_PRESET="
+if "%choice%"=="1" set "DB_PRESET=sqlite"
+if "%choice%"=="2" set "DB_PRESET=postgresql"
+if "%choice%"=="3" set "DB_PRESET=mysql"
+if "%choice%"=="4" set "DB_PRESET=mariadb"
+if "%choice%"=="5" set "DB_PRESET=sap-hana"
+if "%choice%"=="6" set "DB_PRESET=percona"
+if "%choice%"=="7" set "DB_PRESET=yugabytedb"
+if "%choice%"=="8" set "DB_PRESET=tidb"
+if "%choice%"=="9" set "DB_PRESET=dolt"
+if "%choice%"=="10" set "DB_PRESET=oracle"
+if "%choice%"=="11" set "DB_PRESET=sqlserver"
+if "%choice%"=="12" set "DB_PRESET=ferretdb2"
+if "%choice%"=="13" set "DB_PRESET=mongodb"
+if "%choice%"=="14" set "DB_PRESET=multitenancy"
+if "%choice%"=="15" set "DB_PRESET=firebird"
+if not defined DB_PRESET goto menu_docker
 echo.
 echo -- Action --   ^(0 = Back^)
 echo   1^) Start ^(up -d^)
@@ -821,8 +836,8 @@ if "%choice%"=="1" set "AC=up -d"
 if "%choice%"=="3" set "AC=logs -f"
 if "%choice%"=="4" set "AC=down"
 if not defined AC goto menu_docker
-echo Running: docker compose -f %CF% %AC%
-docker compose -f %CF% %AC%
+echo Running: bash releases/docker-compose-backend.sh %DB_PRESET% %AC%
+bash releases/docker-compose-backend.sh %DB_PRESET% %AC%
 goto end
 
 :docker_build_start
@@ -841,8 +856,8 @@ if not defined WK_IMG set "WK_IMG=ghcr.io/wekan/wekan:latest"
 echo ==^> Building wekan-app image from local source, tagging it as: %WK_IMG%
 docker build -t %WK_IMG% -f "%REPO%\Dockerfile" "%REPO%"
 if errorlevel 1 ( echo ERROR: Docker build failed. & goto end )
-echo Running: docker compose -f %CF% up -d
-docker compose -f %CF% up -d
+echo Running: bash releases/docker-compose-backend.sh %DB_PRESET% up -d
+bash releases/docker-compose-backend.sh %DB_PRESET% up -d
 goto end
 
 REM ===========================================================================

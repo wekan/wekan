@@ -149,8 +149,9 @@ test('every setting docker-compose.yml documents is in values.yaml', () => {
   // WeKan takes.
   const compose = fs.readFileSync(path.join(repoRoot, 'docker-compose.yml'), 'utf8');
   const values = read('values.yaml');
+  const app = compose.slice(compose.indexOf('\n  wekan:\n'));
   const inCompose = new Set(
-    [...compose.matchAll(/^\s*#?\s*-\s+([A-Z][A-Z_0-9]{2,})=/gm)].map(m => m[1]));
+    [...app.matchAll(/^\s*#?\s*-\s+([A-Z][A-Z_0-9]{2,})=/gm)].map(m => m[1]));
   assert.ok(inCompose.size > 100, `only found ${inCompose.size} settings in docker-compose.yml`);
   const missing = [...inCompose].filter(name => !values.includes(`"${name}"`));
   assert.deepStrictEqual(missing, [],
@@ -193,7 +194,7 @@ test('every FerretDB-specific setting says what it would be on MongoDB', () => {
   // Somebody reading values.yaml is usually deciding between the two, or moving
   // from one to the other. The comparison belongs where they are editing, not
   // only in a README - and each pairing here is a real difference between
-  // WeKan's own docker-compose.yml and docker-compose-mongodb-v7.yml.
+  // WeKan's default Compose services and its mongodb profile.
   const values = read('values.yaml');
   const envBlock = values.slice(values.indexOf('\nenv:'), values.indexOf('## EVERY OTHER SETTING'));
   for (const [setting, mongoValue] of [
@@ -208,7 +209,7 @@ test('every FerretDB-specific setting says what it would be on MongoDB', () => {
   }
   assert.ok(/ON MONGODB/.test(envBlock),
     'the MongoDB side has to be labelled, or the reader has to guess which value is which');
-  assert.ok(/docker-compose-mongodb-v7\.yml/.test(values),
+  assert.ok(/docker-compose\.yml/.test(values),
     'and the file those values come from must be named');
 });
 
@@ -262,8 +263,8 @@ test('the chart declares what is new in it, and which images it runs', () => {
   // The declared database image has to be the one values.yaml actually uses.
   const values = read('values.yaml');
   const at = values.indexOf('\nferretdb:');
-  const repo = (/^    repository: (\S+)/m.exec(values.slice(at, at + 2000)) || [])[1];
-  const tag = (/^    tag: (\S+)/m.exec(values.slice(at, at + 2000)) || [])[1];
+  const repo = (/^    repository: (\S+)/m.exec(values.slice(at)) || [])[1];
+  const tag = (/^    tag: (\S+)/m.exec(values.slice(at)) || [])[1];
   assert.ok(chart.includes(`${repo}:${tag}`),
     `Chart.yaml declares a database image that values.yaml does not use (${repo}:${tag})`);
 });

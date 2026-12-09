@@ -357,9 +357,9 @@ test('the classifier no longer promises a retry nobody performs', async () => {
   // snap installation, and it is.
   assert.ok(/wekan-ferretdb-handler=postgresql/.test(deadlock.whatToDo),
     'the snap setting that moves the FerretDB backend to PostgreSQL');
-  assert.ok(/docker-compose-ferretdb-v1-postgresql\.yml/.test(deadlock.whatToDo),
+  assert.ok(/postgresql profile in docker-compose\.yml/.test(deadlock.whatToDo),
     'and the compose file that does it in Docker');
-  assert.ok(fs.existsSync(path.join(ROOT, 'docker-compose-ferretdb-v1-postgresql.yml')),
+  assert.ok(fs.existsSync(path.join(ROOT, 'docker-compose.yml')),
     'which has to be a file that exists');
   assert.ok(/wekan-ferretdb-handler/.test(read('snap-src/bin/ferretdb-control')),
     'and a setting the snap really honours');

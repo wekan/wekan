@@ -42,12 +42,6 @@ assert.ok(/this\.subscribe\('mailServer'\)/.test(emailOwner),
 
 const deploymentExamples = [
   'docker-compose.yml',
-  'docker-compose-mongodb-v7.yml',
-  'docker-compose-ferretdb-v2-postgresql.yml',
-  'docker-compose-ferretdb-v1-postgresql.yml',
-  'docker-compose-ferretdb-v1-mysql.yml',
-  'docker-compose-ferretdb-v1-mariadb.yml',
-  'docker-compose-ferretdb-v1-sap-hana.yml',
   'docs/Databases/ToroDB/PostgreSQL/docker-compose.yml',
   'start-wekan.sh',
   'start-wekan.bat',

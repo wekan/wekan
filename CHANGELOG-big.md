@@ -114,6 +114,19 @@ notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Unify database deployments in Docker Compose](https://github.com/wekan/wekan/commit/abee2f07dcea64791af4978e62773e70b3fecc1a).
+  One file now contains the SQLite default, alternate database versions,
+  external connection examples, and the optional multitenancy profile.
+  Thanks to xet7.
+
+- [Add Percona Server and YugabyteDB to the database checks](https://github.com/wekan/wekan/commit/58bd34abb51d5626f64419a8209debb5228058a2).
+  Verify exact card query results and index use on two releases of each
+  database. Thanks to xet7.
+
+- [Isolate temporary directories for concurrent database tests](https://github.com/wekan/wekan/commit/e79cf082bd2fb68fa45cd779877e043dc9e5335b).
+  Each run owns its container's temporary directory, so another run can
+  finish and clean up without interrupting database startup. Thanks to xet7.
+
 - [Add versioned database checks and a short speed ranking](https://github.com/wekan/wekan/commit/5faa565e79c6c4122cd4d546193d59ed6732d386).
   The FerretDB Tests submenu runs selected container versions, checks exact
   query results and index use, and saves live output with the ranked timings.

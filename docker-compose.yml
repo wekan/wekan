@@ -1,44 +1,492 @@
-# This docker-compose.yml uses FerretDB v1 with SQLite from
-# https://github.com/wekan/FerretDB by default.
-#
-# WeKan with FerretDB v1 + embedded SQLite (no PostgreSQL, no MongoDB)
-#
-# This is the DEFAULT WeKan compose file (docker-compose.yml): a light,
-# self-contained database — FerretDB v1 (the wekan/FerretDB fork,
-# https://github.com/wekan/FerretDB) with its embedded pure-Go SQLite backend,
-# which speaks the MongoDB wire protocol. There is no separate PostgreSQL or
-# MongoDB server — FerretDB stores everything in SQLite files on a volume, and
-# WeKan stores attachments/avatars on the filesystem.
-#
-# The other WeKan compose files:
-#   docker-compose.yml                           FerretDB v1 + SQLite (default)
-#   docker-compose-ferretdb-v1-postgresql.yml    FerretDB v1 + PostgreSQL
-#   docker-compose-ferretdb-v1-mysql.yml         FerretDB v1 + MySQL
-#   docker-compose-ferretdb-v1-mariadb.yml       FerretDB v1 + MariaDB
-#   docker-compose-ferretdb-v1-sap-hana.yml      FerretDB v1 + SAP HANA
-#   docker-compose-ferretdb-v2-postgresql.yml    FerretDB 2 + PostgreSQL
-#   docker-compose-mongodb-v7.yml                MongoDB 7
-#   docker-compose-multitenancy.yml              MongoDB, multitenancy example
-#
-# The FerretDB binary is downloaded (once, then cached on the volume) from the
-# newest wekan/FerretDB release: https://github.com/wekan/FerretDB/releases
-# Each platform is a separate asset there; the container downloads only the one
-# matching its architecture (amd64, arm64, ppc64le, s390x, riscv64, ...), and
-# takes the SQLite-only ferretdb-sqlite-<arch> - smaller, and SQLite is all this
-# file uses. A release without it gets the full ferretdb-<arch>, which has the
-# SQLite handler too. The same binary is also published as an image,
-# ghcr.io/wekan/ferretdb-sqlite (wekanteam/ferretdb-sqlite, quay.io/wekan/ferretdb-sqlite).
-#
-# Setup (this is the default docker-compose.yml, so no -f is needed):
+# WeKan Compose. SQLite via the full FerretDB v1 release is the default.
 #   docker compose up -d
 #
-# To follow the logs:
-#   docker compose logs -f
+# Start another bundled backend with releases/docker-compose-backend.sh.
+# Examples:
+#   bash releases/docker-compose-backend.sh postgresql up -d
+#   bash releases/docker-compose-backend.sh mongodb up -d
+#   bash releases/docker-compose-backend.sh multitenancy up -d
 #
-# To stop:
-#   docker compose down
+# Set image overrides and password variables in an untracked .env.
+# The alternatives below show the image tags exercised by the database test
+# matrix. Keep one database profile active per Compose project.
+#
+# External SQL: keep the FerretDB service, select FERRETDB_HANDLER and set the
+# matching FERRETDB_*_URL below. No database profile is needed. URL-encode
+# reserved characters in credentials. Configure TLS in the connection URL.
+#
+# External MongoDB or FerretDB: set FERRETDB_REPLICAS=0 and WEKAN_MONGO_URL.
+#   WEKAN_MONGO_URL=mongodb://USER:PASSWORD@mongo.example.com:27017/wekan?authSource=admin&tls=true
+#   WEKAN_MONGO_URL=mongodb://USER:PASSWORD@ferretdb.example.com:27017/wekan?authSource=admin&directConnection=true
+#   WEKAN_MONGO_OPLOG_URL=mongodb://USER:PASSWORD@mongo.example.com:27017/local?authSource=admin&replicaSet=rs0&tls=true
+#
+# Multitenancy option (MongoDB, separate tenant databases and file volumes):
+#   docker compose --profile multitenancy up -d wekan-tenant1 wekan-tenant2
+# Change the tenant ROOT_URL and PORT values below before using this example.
 
 services:
+
+  postgres:
+    profiles: [postgresql]
+    # PostgreSQL 14–17 need POSTGRES_DATA_PATH=/var/lib/postgresql/data.
+    # Use a volume prepared for the selected major version.
+    # POSTGRES_IMAGE=postgres:14
+    # POSTGRES_IMAGE=postgres:15
+    # POSTGRES_IMAGE=postgres:16
+    # POSTGRES_IMAGE=postgres:17
+    # POSTGRES_IMAGE=postgres:18
+    # POSTGRES_IMAGE=postgres:latest
+    # POSTGRES_IMAGE=malisper/pgrust:v0.4-beta
+    image: ${POSTGRES_IMAGE:-postgres:18}
+    container_name: wekan-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ferretdb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ferretdb_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-ferretdb}
+    # Healthy only once the server answers, so FerretDB never starts against a
+    # database that is still initialising.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-ferretdb} -d $${POSTGRES_DB:-ferretdb}"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+    volumes:
+      - postgres-data:${POSTGRES_DATA_PATH:-/var/lib/postgresql}
+    networks:
+      - wekan-tier
+
+  mysql:
+    profiles: [mysql]
+    # MYSQL_IMAGE=mysql:8.0
+    # MYSQL_IMAGE=mysql:8.4
+    # MYSQL_IMAGE=mysql:9
+    # MYSQL_IMAGE=mysql:latest
+    image: ${MYSQL_IMAGE:-mysql:latest}
+    container_name: wekan-mysql
+    restart: always
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ferretdb}
+      MYSQL_USER: ${MYSQL_USER:-ferretdb}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ferretdb_secret}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ferretdb_root_secret}
+    # Healthy only once the server answers, so FerretDB never starts against a
+    # database that is still initialising.
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 40s
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - wekan-tier
+
+  mariadb:
+    profiles: [mariadb]
+    # MARIADB_IMAGE=mariadb:10.11
+    # MARIADB_IMAGE=mariadb:11.4
+    # MARIADB_IMAGE=mariadb:11.8
+    # MARIADB_IMAGE=mariadb:latest
+    image: ${MARIADB_IMAGE:-mariadb:latest}
+    container_name: wekan-mariadb
+    restart: always
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-ferretdb}
+      MARIADB_USER: ${MARIADB_USER:-ferretdb}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-ferretdb_secret}
+      MARIADB_ROOT_HOST: "%"
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-ferretdb_root_secret}
+    # Healthy only once the server answers, so FerretDB never starts against a
+    # database that is still initialising.
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 40s
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    networks:
+      - wekan-tier
+
+  hana:
+    profiles: [sap-hana]
+    # HANA_IMAGE=saplabs/hanaexpress:2.00.088.00.20251110.1
+    image: ${HANA_IMAGE:-saplabs/hanaexpress:2.00.088.00.20251110.1}
+    container_name: wekan-hana
+    restart: always
+    # HANA needs these to start at all.
+    ulimits:
+      nofile:
+        soft: 1048576
+        hard: 1048576
+    sysctls:
+      kernel.shmmax: 1073741824
+      kernel.shmmni: 524288
+      kernel.shmall: 8388608
+    command:
+      - --passwords-url
+      - file:///hana/password/password.json
+      - --agree-to-sap-license
+    volumes:
+      - hana-data:/hana/mounts
+      - ./hana-config:/hana/password:ro
+    networks:
+      - wekan-tier
+
+  percona:
+    profiles: [percona]
+    # PERCONA_IMAGE=percona/percona-server:8.0
+    # PERCONA_IMAGE=percona/percona-server:8.4
+    image: ${PERCONA_IMAGE:-percona/percona-server:8.4}
+    container_name: wekan-percona
+    restart: always
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ferretdb}
+      MYSQL_USER: ${MYSQL_USER:-ferretdb}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ferretdb_secret}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ferretdb_root_secret}
+    # Healthy only once the server answers, so FerretDB never starts against a
+    # database that is still initialising.
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 40s
+    volumes:
+      - percona-data:/var/lib/mysql
+    networks:
+      - wekan-tier
+
+  yugabytedb:
+    profiles: [yugabytedb]
+    # YUGABYTEDB_IMAGE=yugabytedb/yugabyte:2025.2.6.0-b111
+    # YUGABYTEDB_IMAGE=yugabytedb/yugabyte:2026.1.3.2-b1
+    image: ${YUGABYTEDB_IMAGE:-yugabytedb/yugabyte:2026.1.3.2-b1}
+    command: ["bin/yugabyted", "start", "--background=false", "--base_dir=/home/yugabyte/yb_data"]
+    volumes:
+      - yugabytedb-data:/home/yugabyte/yb_data
+    networks: [wekan-tier]
+    healthcheck:
+      test: ["CMD-SHELL", "bin/ysqlsh -h $$(hostname) -U yugabyte -d yugabyte -tAc 'SELECT 1' | grep -qx 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  tidb:
+    profiles: [tidb]
+    # TIDB_IMAGE=pingcap/tidb:latest
+    image: ${TIDB_IMAGE:-pingcap/tidb:latest}
+    command: ["--store=unistore", "--path=/data/tidb", "--host=0.0.0.0"]
+    volumes:
+      - tidb-data:/data
+    networks: [wekan-tier]
+
+  dolt:
+    profiles: [dolt]
+    # DOLT_IMAGE=dolthub/dolt-sql-server:latest
+    image: ${DOLT_IMAGE:-dolthub/dolt-sql-server:latest}
+    environment:
+      DOLT_ROOT_HOST: "%"
+      DOLT_ROOT_PASSWORD: ${DOLT_ROOT_PASSWORD:-ferretdb_root_secret}
+      DOLT_DATABASE: ferretdb
+    volumes:
+      - dolt-data:/var/lib/dolt
+    networks: [wekan-tier]
+
+  firebird:
+    profiles: [firebird]
+    # FIREBIRD_IMAGE=firebirdsql/firebird:3
+    # FIREBIRD_IMAGE=firebirdsql/firebird:4
+    # FIREBIRD_IMAGE=firebirdsql/firebird:5
+    image: ${FIREBIRD_IMAGE:-firebirdsql/firebird:5}
+    environment:
+      FIREBIRD_ROOT_PASSWORD: ${FIREBIRD_ROOT_PASSWORD:-FerretTest2026!}
+      FIREBIRD_DATABASE: ferretdb.fdb
+    volumes:
+      - firebird-data:/var/lib/firebird/data
+    networks: [wekan-tier]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          printf 'SELECT 1 FROM RDB$$DATABASE;\n' |
+          isql -b -q -user SYSDBA -password "$$FIREBIRD_ROOT_PASSWORD" localhost:/var/lib/firebird/data/ferretdb.fdb >/dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 15s
+
+  oracle:
+    profiles: [oracle]
+    # ORACLE_IMAGE=container-registry.oracle.com/database/express:21.3.0-xe
+    # Set FERRETDB_ORACLE_URL to use service XEPDB1 with the XE image.
+    # ORACLE_IMAGE=container-registry.oracle.com/database/free:latest
+    image: ${ORACLE_IMAGE:-container-registry.oracle.com/database/free:latest}
+    environment:
+      ORACLE_PWD: ${ORACLE_PWD:-FerretTest2026!}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    networks: [wekan-tier]
+
+  sqlserver:
+    profiles: [sqlserver]
+    # SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2017-latest
+    # SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2019-latest
+    # SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2022-latest
+    # SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2025-latest
+    image: ${SQLSERVER_IMAGE:-mcr.microsoft.com/mssql/server:2025-latest}
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-FerretTest2026!}
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks: [wekan-tier]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          client=/opt/mssql-tools18/bin/sqlcmd;
+          [ -x "$$client" ] || client=/opt/mssql-tools/bin/sqlcmd;
+          "$$client" -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -b -Q 'SELECT 1' >/dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  postgres-documentdb:
+    profiles: [ferretdb2]
+    # DOCUMENTDB_IMAGE=ghcr.io/ferretdb/postgres-documentdb:17
+    image: ${DOCUMENTDB_IMAGE:-ghcr.io/ferretdb/postgres-documentdb:17}
+    container_name: wekan-postgres-documentdb
+    restart: always
+    environment:
+      POSTGRES_USER: ferretdb
+      POSTGRES_PASSWORD: ${FERRETDB_POSTGRES_PASSWORD:-ferretdb_secret}
+      # postgres, not ferretdb: the image installs pg_cron, which can only be
+      # created in the database cron.database_name names (postgres), and the
+      # DocumentDB extension then fails to install and the server never starts.
+      POSTGRES_DB: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U ferretdb -d postgres -tAc \"SELECT 1 FROM pg_extension WHERE extname = 'documentdb'\" | grep -qx 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    volumes:
+      - postgres-documentdb-data:/var/lib/postgresql/data
+    networks:
+      - wekan-tier
+
+  # FerretDB 2 - MongoDB-compatible protocol layer over PostgreSQL (on :27017).
+
+  ferretdb2:
+    profiles: [ferretdb2]
+    # FERRETDB2_IMAGE=ghcr.io/ferretdb/ferretdb:2
+    image: ${FERRETDB2_IMAGE:-ghcr.io/ferretdb/ferretdb:2}
+    container_name: wekan-ferretdb2
+    restart: always
+    environment:
+      FERRETDB_POSTGRESQL_URL: postgres://ferretdb:${FERRETDB_POSTGRES_PASSWORD:-ferretdb_secret}@postgres-documentdb/postgres
+      # CVE-2026-98432: no MPTCP listener (Go's default since 1.24).
+      GODEBUG: multipathtcp=0
+    depends_on:
+      postgres-documentdb: {condition: service_healthy}
+    networks:
+      - wekan-tier
+    # Expose only on localhost by default; remove to keep it internal to the network.
+    ports:
+      - 127.0.0.1:27017:27017
+
+  wekandb:
+    profiles: [mongodb, multitenancy]
+    # MONGODB_IMAGE=mongo:6.0
+    # MONGODB_IMAGE=mongo:7
+    # MONGODB_IMAGE=mongo:8.0
+    # MONGODB_IMAGE=mongo:9.0
+    # MONGODB_IMAGE=mongo:latest
+    image: ${MONGODB_IMAGE:-mongo:7}
+    container_name: wekan-db
+    restart: always
+    #command: mongod --logpath /dev/null --storageEngine wiredTiger --wiredTigerCacheSizeGB ${MONGODB_CACHE_GB:-1} --timeZoneInfo /usr/share/zoneinfo --setParameter logicalSessionRefreshMillis=900000 --setParameter localLogicalSessionTimeoutMinutes=45 --oplogSize ${MONGODB_OPLOG_MB:-2048} --replSet rs0 --quiet
+    #command: mongod --storageEngine wiredTiger --wiredTigerCacheSizeGB ${MONGODB_CACHE_GB:-1} --timeZoneInfo /usr/share/zoneinfo --setParameter logicalSessionRefreshMillis=900000 --setParameter localLogicalSessionTimeoutMinutes=45 --oplogSize ${MONGODB_OPLOG_MB:-2048} --replSet rs0 --quiet
+    command: >
+      sh -c '
+        mongod --storageEngine wiredTiger --wiredTigerCacheSizeGB ${MONGODB_CACHE_GB:-1} --timeZoneInfo /usr/share/zoneinfo --setParameter logicalSessionRefreshMillis=900000 --setParameter localLogicalSessionTimeoutMinutes=45 --oplogSize ${MONGODB_OPLOG_MB:-2048} --replSet rs0 --bind_ip_all --quiet &
+        until mongosh --host 127.0.0.1 --quiet --eval "
+          try {
+            const status = rs.status();
+            quit(status.ok === 1 ? 0 : 1);
+          } catch (e) {
+            if (
+              e.codeName === \"NotYetInitialized\" ||
+              e.message.includes(\"no replset config has been received\") ||
+              e.message.includes(\"not yet initialized\")
+            ) {
+              rs.initiate({
+                _id: \"rs0\",
+                members: [{ _id: 0, host: \"wekandb:27017\" }]
+              });
+              quit(1);
+            }
+            quit(1);
+          }
+        " >/dev/null 2>&1; do
+          sleep 2
+        done
+        wait
+      '
+    networks:
+      - wekan-tier
+    expose:
+      - 27017
+    # Healthcheck: report healthy only once the replica set has an elected
+    # primary, so the wekan app (depends_on: condition: service_healthy) does
+    # not start before MongoDB is ready and crash with "Topology is closed".
+    # start_period gives a large database time to replay its journal after an
+    # upgrade before failures are counted.
+    healthcheck:
+      test: ["CMD", "mongosh", "--host", "127.0.0.1", "--port", "27017", "--quiet", "--eval", "try { quit(rs.status().ok === 1 && db.hello().isWritablePrimary ? 0 : 1) } catch (e) { quit(1) }"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - wekan-db:/data/db
+      - wekan-db-dump:/dump
+
+  wekan-tenant1:
+    profiles: [multitenancy]
+    image: ghcr.io/wekan/wekan:latest
+    container_name: wekan-tenant1
+    restart: always
+    networks: [wekan-tier]
+    ports: ["8081:8081"]
+    depends_on:
+      wekandb:
+        condition: service_healthy
+    environment:
+      - PORT=8081
+      - ROOT_URL=https://tenant1.example.com
+      - MONGO_URL=mongodb://wekandb:27017/wekan_tenant1?replicaSet=rs0
+      - MONGO_OPLOG_URL=mongodb://wekandb:27017/local?replicaSet=rs0
+      - DDP_TRANSPORT=sockjs
+      - METEOR_REACTIVITY_ORDER=changeStreams,oplog,polling
+      # Internal uws proxy port — MUST be distinct per service.
+      - WRITABLE_PATH=/data
+      - WITH_API=true
+      # SAML overrides: Admin Panel / People / SAML
+      #- SAML_ENABLED=false
+      #- SAML_PROVIDER=
+      #- SAML_ENTRYPOINT=
+      #- SAML_ISSUER=
+      #- SAML_CERT=
+      #- SAML_IDPSLO_REDIRECTURL=
+      #- SAML_PRIVATE_KEYFILE=
+      #- SAML_PUBLIC_CERTFILE=
+      #- SAML_IDENTIFIER_FORMAT=
+      # SAML_LOCAL_PROFILE_MATCH_ATTRIBUTE : assertion attribute whose value becomes
+      # the WeKan username (e.g. username). Empty = the email / NameID. With
+      # SAML_MERGE_EXISTING_USERS=true an existing account is found by that
+      # username, or - when the value is the assertion's email - by a verified
+      # email, so an LDAP account with its own short username can be linked.
+      # Linking an existing account ALSO requires the assertion to carry the
+      # attribute email_verified=true (SAML has no standard one: add it at the
+      # IdP only if the IdP verifies addresses) and that email to be verified on
+      # the local account. A refused link logs its reason in the server log.
+      # docs/Features/Login-Page/SAML.md
+      #- SAML_LOCAL_PROFILE_MATCH_ATTRIBUTE=
+      # SAML_ATTRIBUTES : not used by login at the moment; attributes are read
+      # from the validated assertion as named (email, username, displayName).
+      #- SAML_ATTRIBUTES=
+      #- SAML_MERGE_EXISTING_USERS=false
+      #- SAML_IDP_PROFILE=standard
+      #- SAML_WANT_RESPONSE_SIGNED=
+      #- SAML_WANT_ASSERTIONS_SIGNED=
+      #- SAML_LOGIN_FLOW=
+    volumes:
+      - wekan-tenant1-data:/data
+
+  # ---------------------------------------------------------------------
+  # Tenant 2 — same template, distinct PORT / database / uws.port
+  # ---------------------------------------------------------------------
+
+  wekan-tenant2:
+    profiles: [multitenancy]
+    image: ghcr.io/wekan/wekan:latest
+    container_name: wekan-tenant2
+    restart: always
+    networks: [wekan-tier]
+    ports: ["8082:8082"]
+    depends_on:
+      wekandb:
+        condition: service_healthy
+    environment:
+      - PORT=8082
+      - ROOT_URL=https://tenant2.example.com
+      - MONGO_URL=mongodb://wekandb:27017/wekan_tenant2?replicaSet=rs0
+      - MONGO_OPLOG_URL=mongodb://wekandb:27017/local?replicaSet=rs0
+      - DDP_TRANSPORT=sockjs
+      - METEOR_REACTIVITY_ORDER=changeStreams,oplog,polling
+      - WRITABLE_PATH=/data
+      - WITH_API=true
+      # SAML overrides: Admin Panel / People / SAML
+      #- SAML_ENABLED=false
+      #- SAML_PROVIDER=
+      #- SAML_ENTRYPOINT=
+      #- SAML_ISSUER=
+      #- SAML_CERT=
+      #- SAML_IDPSLO_REDIRECTURL=
+      #- SAML_PRIVATE_KEYFILE=
+      #- SAML_PUBLIC_CERTFILE=
+      #- SAML_IDENTIFIER_FORMAT=
+      # SAML_LOCAL_PROFILE_MATCH_ATTRIBUTE : assertion attribute whose value becomes
+      # the WeKan username (e.g. username). Empty = the email / NameID. With
+      # SAML_MERGE_EXISTING_USERS=true an existing account is found by that
+      # username, or - when the value is the assertion's email - by a verified
+      # email, so an LDAP account with its own short username can be linked.
+      # Linking an existing account ALSO requires the assertion to carry the
+      # attribute email_verified=true (SAML has no standard one: add it at the
+      # IdP only if the IdP verifies addresses) and that email to be verified on
+      # the local account. A refused link logs its reason in the server log.
+      # docs/Features/Login-Page/SAML.md
+      #- SAML_LOCAL_PROFILE_MATCH_ATTRIBUTE=
+      # SAML_ATTRIBUTES : not used by login at the moment; attributes are read
+      # from the validated assertion as named (email, username, displayName).
+      #- SAML_ATTRIBUTES=
+      #- SAML_MERGE_EXISTING_USERS=false
+      #- SAML_IDP_PROFILE=standard
+      #- SAML_WANT_RESPONSE_SIGNED=
+      #- SAML_WANT_ASSERTIONS_SIGNED=
+      #- SAML_LOGIN_FLOW=
+    volumes:
+      - wekan-tenant2-data:/data
+
+  # ---------------------------------------------------------------------
+  # Add more tenants by copying a block above and bumping:
+  #   PORT       (e.g. 8083, 8084, …)
+  #   ROOT_URL   (the tenant's public domain)
+  #   MONGO_URL  (a new database name)
+  #   uws.port   (5003, 5004, …)
+  # ---------------------------------------------------------------------
 
   # FerretDB v1 with the embedded SQLite backend (MongoDB-compatible on :27017).
   # A tiny Debian container fetches the wekan/FerretDB v1 release binary for its
@@ -48,6 +496,7 @@ services:
   ferretdb:
     image: debian:bookworm-slim
     container_name: wekan-ferretdb
+    scale: ${FERRETDB_REPLICAS:-1}
     restart: always
     environment:
       DO_NOT_TRACK: "1"
@@ -57,8 +506,53 @@ services:
       # Follow the newest published release. A specific download/vX.Y.Z remains
       # available for rollback; the marker below upgrades an older cached binary.
       FERRETDB_RELEASE: ${FERRETDB_RELEASE:-latest/download}
-      # ferretdb-sqlite: the SQLite-only binary. ferretdb: every handler.
-      FERRETDB_BINARY: ${FERRETDB_BINARY:-ferretdb-sqlite}
+      # ferretdb is the full binary. Set FERRETDB_BINARY=ferretdb-sqlite for SQLite only.
+      FERRETDB_BINARY: ${FERRETDB_BINARY:-ferretdb}
+      FERRETDB_HANDLER: ${FERRETDB_HANDLER:-sqlite}
+      FERRETDB_STORAGE_SERVICE: ${FERRETDB_STORAGE_SERVICE:-}
+      # Bundled storage examples (the backend helper supplies these defaults).
+      # FERRETDB_SQLITE_URL=file:/data/files/db/
+      # FERRETDB_POSTGRESQL_URL=postgres://ferretdb:ferretdb_secret@postgres:5432/ferretdb
+      # FERRETDB_POSTGRESQL_URL=postgres://yugabyte@yugabytedb:5433/yugabyte?sslmode=disable
+      # FERRETDB_MYSQL_URL=mysql://root:ferretdb_root_secret@mysql:3306/ferretdb
+      # FERRETDB_MYSQL_URL=mysql://root:ferretdb_root_secret@mariadb:3306/ferretdb
+      # FERRETDB_MYSQL_URL=mysql://root:ferretdb_root_secret@percona:3306/ferretdb
+      # FERRETDB_MYSQL_URL=mysql://root@tidb:4000/mysql
+      # FERRETDB_MYSQL_URL=mysql://root:ferretdb_root_secret@dolt:3306/ferretdb
+      # FERRETDB_HANA_URL=hdb://SYSTEM:PASSWORD@hana:39017?databaseName=HXE
+      # FERRETDB_ORACLE_URL=oracle://system:PASSWORD@oracle:1521/FREEPDB1
+      # FERRETDB_SQLSERVER_URL=sqlserver://sa:PASSWORD@sqlserver:1433?database=master&encrypt=disable
+      # External URL examples (replace USER, PASSWORD and the host).
+      # FERRETDB_SQLITE_URL=file:/data/files/db/
+      # FERRETDB_POSTGRESQL_URL=postgres://USER:PASSWORD@postgres.example.com:5432/ferretdb?sslmode=require
+      # FERRETDB_MYSQL_URL=mysql://USER:PASSWORD@mysql.example.com:3306/ferretdb?tls=true
+      # FERRETDB_MYSQL_URL=mysql://USER:PASSWORD@mariadb.example.com:3306/ferretdb?tls=true
+      # FERRETDB_MYSQL_URL=mysql://USER:PASSWORD@percona.example.com:3306/ferretdb?tls=true
+      # FERRETDB_MYSQL_URL=mysql://USER:PASSWORD@tidb.example.com:4000/ferretdb?tls=true
+      # FERRETDB_MYSQL_URL=mysql://USER:PASSWORD@dolt.example.com:3306/ferretdb?tls=true
+      # FERRETDB_POSTGRESQL_URL=postgres://USER:PASSWORD@yugabyte.example.com:5433/yugabyte?sslmode=require
+      # FERRETDB_HANA_URL=hdb://USER:PASSWORD@hana.example.com:39017?databaseName=HXE
+      # FERRETDB_ORACLE_URL=oracle://USER:PASSWORD@oracle.example.com:1521/FREEPDB1
+      # FERRETDB_SQLSERVER_URL=sqlserver://USER:PASSWORD@sql.example.com:1433?database=ferretdb&encrypt=true
+      FERRETDB_SQLITE_URL: ${FERRETDB_SQLITE_URL:-file:/data/files/db/}
+      FERRETDB_POSTGRESQL_URL: ${FERRETDB_POSTGRESQL_URL:-}
+      FERRETDB_MYSQL_URL: ${FERRETDB_MYSQL_URL:-}
+      FERRETDB_HANA_URL: ${FERRETDB_HANA_URL:-}
+      FERRETDB_ORACLE_URL: ${FERRETDB_ORACLE_URL:-}
+      FERRETDB_SQLSERVER_URL: ${FERRETDB_SQLSERVER_URL:-}
+      BUNDLED_POSTGRES_URL: "postgres://${POSTGRES_USER:-ferretdb}:${POSTGRES_PASSWORD:-ferretdb_secret}@postgres:5432/${POSTGRES_DB:-ferretdb}"
+      BUNDLED_YUGABYTE_URL: "postgres://yugabyte@yugabytedb:5433/yugabyte?sslmode=disable"
+      BUNDLED_MYSQL_URL: "mysql://root:${MYSQL_ROOT_PASSWORD:-ferretdb_root_secret}@mysql:3306/${MYSQL_DATABASE:-ferretdb}"
+      BUNDLED_PERCONA_URL: "mysql://root:${MYSQL_ROOT_PASSWORD:-ferretdb_root_secret}@percona:3306/${MYSQL_DATABASE:-ferretdb}"
+      BUNDLED_MARIADB_URL: "mysql://root:${MARIADB_ROOT_PASSWORD:-ferretdb_root_secret}@mariadb:3306/${MARIADB_DATABASE:-ferretdb}"
+      BUNDLED_TIDB_URL: "mysql://root@tidb:4000/mysql"
+      BUNDLED_DOLT_URL: "mysql://root:${DOLT_ROOT_PASSWORD:-ferretdb_root_secret}@dolt:3306/ferretdb"
+      BUNDLED_HANA_URL: "hdb://SYSTEM:${HANA_PASSWORD:-HXEHana1}@hana:39017?databaseName=HXE"
+      FERRETDB_FIREBIRD_URL: ${FERRETDB_FIREBIRD_URL:-}
+      # FERRETDB_FIREBIRD_URL=firebird://USER:PASSWORD@firebird.example.com:3050/var/lib/firebird/data/ferretdb.fdb
+      BUNDLED_FIREBIRD_URL: "firebird://SYSDBA:${FIREBIRD_ROOT_PASSWORD:-FerretTest2026!}@firebird:3050/var/lib/firebird/data/ferretdb.fdb"
+      BUNDLED_ORACLE_URL: "oracle://system:${ORACLE_PWD:-FerretTest2026!}@oracle:1521/FREEPDB1"
+      BUNDLED_SQLSERVER_URL: "sqlserver://sa:${MSSQL_SA_PASSWORD:-FerretTest2026!}@sqlserver:1433?database=master&encrypt=disable"
     command:
       - sh
       - -c
@@ -118,9 +612,22 @@ services:
         # --repl-set-name only makes FerretDB keep local.oplog.rs, which Admin Panel /
         # Attachments / Continuous backup streams the database from (maintainer
         # decision of 2026-10-03). WeKan itself still polls: no MONGO_OPLOG_URL.
+        case "$$FERRETDB_STORAGE_SERVICE" in
+          postgresql) : "$${FERRETDB_POSTGRESQL_URL:=$$BUNDLED_POSTGRES_URL}" ;;
+          yugabytedb) : "$${FERRETDB_POSTGRESQL_URL:=$$BUNDLED_YUGABYTE_URL}" ;;
+          mysql) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_MYSQL_URL}" ;;
+          percona) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_PERCONA_URL}" ;;
+          mariadb) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_MARIADB_URL}" ;;
+          tidb) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_TIDB_URL}" ;;
+          dolt) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_DOLT_URL}" ;;
+          sap-hana) : "$${FERRETDB_HANA_URL:=$$BUNDLED_HANA_URL}" ;;
+          firebird) : "$${FERRETDB_FIREBIRD_URL:=$$BUNDLED_FIREBIRD_URL}" ;;
+          oracle) : "$${FERRETDB_ORACLE_URL:=$$BUNDLED_ORACLE_URL}" ;;
+          sqlserver) : "$${FERRETDB_SQLSERVER_URL:=$$BUNDLED_SQLSERVER_URL}" ;;
+        esac
+        export FERRETDB_POSTGRESQL_URL FERRETDB_MYSQL_URL FERRETDB_HANA_URL FERRETDB_ORACLE_URL FERRETDB_SQLSERVER_URL FERRETDB_FIREBIRD_URL
         exec "$$BIN" \
-          --handler=sqlite \
-          --sqlite-url=file:/data/files/db/ \
+          --handler="$$FERRETDB_HANDLER" \
           --listen-addr=0.0.0.0:27017 \
           --repl-set-name=rs0 \
           --telemetry=disable \
@@ -137,6 +644,18 @@ services:
       timeout: 3s
       retries: 40
       start_period: 30s
+    depends_on:
+      postgres: {condition: service_healthy, required: false}
+      mysql: {condition: service_healthy, required: false}
+      mariadb: {condition: service_healthy, required: false}
+      percona: {condition: service_healthy, required: false}
+      yugabytedb: {condition: service_healthy, required: false}
+      sqlserver: {condition: service_healthy, required: false}
+      tidb: {condition: service_started, required: false}
+      dolt: {condition: service_started, required: false}
+      hana: {condition: service_started, required: false}
+      oracle: {condition: service_healthy, required: false}
+      firebird: {condition: service_healthy, required: false}
     volumes:
       - ferretdb-data:/data
     networks:
@@ -190,10 +709,10 @@ services:
       # remove port mapping if you use nginx reverse proxy, port 8080 is already exposed to wekan-tier network
       - 80:8080
     environment:
-      # FerretDB v1 deployments are polling-only. Use docker-compose-mongodb-v7.yml
+      # FerretDB v1 deployments are polling-only. Use the mongodb profile
       # for MongoDB replica-set/change-stream reactivity.
       - DEFAULT_METEOR_REACTIVITY_ORDER=polling
-      - METEOR_REACTIVITY_ORDER=polling
+      - METEOR_REACTIVITY_ORDER=${WEKAN_REACTIVITY:-polling}
       # uws does not work at s390x. sockjs works.
       # sockjs is the only transport WeKan ships: no bundle or image carries
       # uWebSockets.js, and DDP_TRANSPORT=uws is coerced to sockjs at startup.
@@ -212,10 +731,12 @@ services:
       #- S3_SECRET_KEY_FILE=/run/secrets/s3_secret_key
       #-----------------------------------------------------------------
       # ==== MONGO_URL — points to FerretDB (MongoDB-compatible) ====
-      #- MONGO_URL=mongodb://wekan-ferretdb:27017/wekan?directConnection=true
+      # Bundled MongoDB: mongodb://wekandb:27017/wekan?replicaSet=rs0
+      # Bundled FerretDB 2: mongodb://ferretdb:PASSWORD@ferretdb2:27017/wekan?authMechanism=PLAIN
       # directConnection: FerretDB answers as a one-member replica set whose
       # member is its listen address 0.0.0.0, which is nowhere from this container.
-      - MONGO_URL=mongodb://ferretdb:27017/wekan?directConnection=true
+      - MONGO_URL=${WEKAN_MONGO_URL:-mongodb://ferretdb:27017/wekan?directConnection=true}
+      - MONGO_OPLOG_URL=${WEKAN_MONGO_OPLOG_URL:-}
       #- MONGO_URL_FILE=/run/secrets/mongo_url
       #---------------------------------------------------------------
       # ==== ROOT_URL SETTING ====
@@ -1150,17 +1671,16 @@ services:
       # Wait spinner to use
       # - WAIT_SPINNER=Bounce
       #---------------------------------------------------------------------
-    # Wait for MongoDB to be healthy (replica-set primary elected) before
-    # starting WeKan, so index creation does not crash with "Topology is closed".
-    # If you use FerretDB instead, comment out the wekandb block below and
-    # uncomment the wekan-ferretdb block.
     depends_on:
       ferretdb:
         condition: service_healthy
-    #  wekan-migrate:
-    #    condition: service_completed_successfully
-    #  wekan-ferretdb:
-    #    condition: service_healthy
+        required: false
+      wekandb:
+        condition: service_healthy
+        required: false
+      ferretdb2:
+        condition: service_started
+        required: false
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - wekan-files:/data:rw
@@ -1170,6 +1690,22 @@ volumes:
     driver: local
   ferretdb-data:
     driver: local
+  postgres-data:
+  mysql-data:
+  mariadb-data:
+  hana-data:
+  percona-data:
+  yugabytedb-data:
+  tidb-data:
+  dolt-data:
+  oracle-data:
+  firebird-data:
+  sqlserver-data:
+  postgres-documentdb-data:
+  wekan-db:
+  wekan-db-dump:
+  wekan-tenant1-data:
+  wekan-tenant2-data:
 
 networks:
   wekan-tier:

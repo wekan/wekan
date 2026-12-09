@@ -35,16 +35,27 @@ WeKan yet: [ZimaOS / CasaOS](CasaOS/README.md), [TrueNAS](TrueNAS/README.md),
 [Coolify](Coolify/README.md) and [Dokploy](Dokploy/README.md). The status of each, and
 other possible platforms: [Possible additional platforms](../../../Platforms.md#possible-additional-platforms).
 
-## WeKan Docker compose files (which database?)
+## Select a database in Docker Compose
 
-Since the default database changed, the compose files in https://github.com/wekan/wekan are:
+[The unified Compose file](../../../../../docker-compose.yml) uses the full
+FerretDB v1 binary with embedded SQLite when you run `docker compose up -d`.
+The same file contains version tags and connection URL examples for the SQL
+backends, direct MongoDB, and FerretDB 2.
 
-- **docker-compose.yml** — the default: **FerretDB v1 with embedded SQLite** (from https://github.com/wekan/FerretDB). Light and self-contained, no separate database server. Just `docker compose up -d`.
-- **docker-compose-mongodb-v7.yml** — the classic **MongoDB 7** setup. Use it with `docker compose -f docker-compose-mongodb-v7.yml up -d`, or rename/copy it to `docker-compose.yml`.
-- **docker-compose-ferretdb-v2-postgresql.yml** — **FerretDB 2 with PostgreSQL** (DocumentDB extension).
-- **docker-compose-multitenancy.yml** — MongoDB multitenancy setup.
+Run a bundled alternative from the WeKan checkout, for example:
 
-Note: the older instructions below were written for the MongoDB setup; where they say `docker-compose.yml` for MongoDB-specific things (and the `#L...` line-number links), they now refer to **docker-compose-mongodb-v7.yml**.
+```sh
+bash releases/docker-compose-backend.sh postgresql up -d
+bash releases/docker-compose-backend.sh mongodb up -d
+bash releases/docker-compose-backend.sh ferretdb2 up -d
+bash releases/docker-compose-backend.sh multitenancy up -d
+```
+
+For an external database, follow the examples at the top of
+`docker-compose.yml`. If upgrading a deployment that used a separate Compose
+file, keep its project name, verify the existing volume mount and container
+names, and back up the database before switching. PostgreSQL 14–17 and
+PostgreSQL 18 use different data directory layouts.
 
 ## Building custom Docker image
 

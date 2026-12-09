@@ -230,7 +230,7 @@ services:
     # All Wekan data is stored in MongoDB. For backup and restore, see:
     #   [Export Docker Mongo Data](../../Platforms/FOSS/Container/Docker/Export-Docker-Mongo-Data.md)
     # MongoDB 7. For the replica set that Meteor's change streams use, and for
-    # FerretDB (the default database), see docker-compose-mongodb-v7.yml and
+    # FerretDB with SQLite (the default), see the database profiles in
     # docker-compose.yml at the repository root.
     image: mongo:7
     container_name: wekan-db

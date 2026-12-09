@@ -11,10 +11,6 @@ const ferretPaths = [
   'releases/ferretdb/start-wekan.bat',
   'releases/ferretdb/wekan-entrypoint.mjs',
   'docker-compose.yml',
-  'docker-compose-ferretdb-v1-postgresql.yml',
-  'docker-compose-ferretdb-v1-mysql.yml',
-  'docker-compose-ferretdb-v1-mariadb.yml',
-  'docker-compose-ferretdb-v1-sap-hana.yml',
 ];
 
 test('activity pages stay bounded while polling', () => {
@@ -27,7 +23,9 @@ test('activity pages stay bounded while polling', () => {
 // WeKan polls FerretDB everywhere: no OpLog URL, no OpLog reactivity.
 for (const rel of ferretPaths) {
   test(`${rel} keeps WeKan on polling`, () => {
-    const source = read(rel);
+    let source = read(rel);
+    if (rel === 'docker-compose.yml') source = source.slice(source.indexOf('\n  wekan:\n'))
+      .replace('=${WEKAN_REACTIVITY:-polling}', '=polling');
     assert.doesNotMatch(source, /MONGO_OPLOG_URL=.*mongodb:|WEKAN_FERRETDB_OPLOG|WEKAN_FERRETDB_REPL_SET/);
     assert.match(source, /METEOR_REACTIVITY_ORDER(?:[=:]| = )["']?polling/);
     assert.doesNotMatch(source, /METEOR_REACTIVITY_ORDER[=:][^\n]*oplog/);
@@ -51,18 +49,18 @@ for (const rel of ferretPaths.slice(3)) {
   test(`${rel} keeps an OpLog for continuous backup, with a direct connection`, () => {
     const source = read(rel);
     assert.match(source, /--listen-addr=0\.0\.0\.0:27017 \\\n\s+--repl-set-name=rs0 \\/);
-    assert.match(source, /- MONGO_URL=mongodb:\/\/ferretdb:27017\/wekan\?directConnection=true\n/);
-    assert.doesNotMatch(source, /- MONGO_URL=[^\n]*replicaSet=/);
+    assert.match(source, /- MONGO_URL=\$\{WEKAN_MONGO_URL:-mongodb:\/\/ferretdb:27017\/wekan\?directConnection=true\}\n/);
+    assert.doesNotMatch(source.slice(source.indexOf("\n  wekan:\n")), /- MONGO_URL=[^\n]*replicaSet=/);
   });
 }
 
 test('MongoDB v7 initializes and waits for replica set rs0', () => {
-  const source = read('docker-compose-mongodb-v7.yml');
+  const source = read('docker-compose.yml');
   assert.match(source, /--replSet rs0/);
   assert.match(source, /rs\.initiate\(/);
   assert.match(source, /isWritablePrimary/);
-  assert.match(source, /MONGO_URL=mongodb:\/\/wekandb:27017\/wekan\?replicaSet=rs0/);
-  assert.match(source, /MONGO_OPLOG_URL=mongodb:\/\/wekandb:27017\/local\?replicaSet=rs0/);
+  assert.match(source, /mongodb:\/\/wekandb:27017\/wekan\?replicaSet=rs0/);
+  assert.match(source, /mongodb:\/\/wekandb:27017\/local\?replicaSet=rs0/);
   assert.match(source, /METEOR_REACTIVITY_ORDER=changeStreams,oplog,polling/);
 });
 

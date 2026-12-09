@@ -19,7 +19,7 @@ each was checked:
 | FerretDB 2 + PostgreSQL/DocumentDB | Not tested | — |
 | **MongoDB 9** | Works for the queries WeKan makes | Conformance catalogue (9.0.2) |
 | **MongoDB 8** | Works | Conformance catalogue (8.0.32); WeKan's Mocha tests and dev server run on Meteor's bundled MongoDB 8.0.29 |
-| **MongoDB 7** | Works | Conformance catalogue (7.0.43); [docker-compose-mongodb-v7.yml](../../docker-compose-mongodb-v7.yml) runs WeKan on it |
+| **MongoDB 7** | Works | Conformance catalogue (7.0.43); [docker-compose.yml mongodb profile](../../docker-compose.yml) runs WeKan on it |
 | **MongoDB 6** | Works for the queries WeKan makes | Conformance catalogue (6.0.28) |
 | MongoDB 3.x – 5.x | Not tested with current WeKan | Use only to dump an old database, then restore it into a supported one |
 

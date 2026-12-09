@@ -3086,17 +3086,21 @@ releases_menu() {
 
 # Docker submenu: pick a backend, then Start / Follow logs / Stop.
 # Returns 0 when an action ran, 1 on Back (so the caller re-shows the menu).
-# One entry per docker-compose*.yml in the repo, so every compose file can be
-# started from here. Keep this list and build.bat's in step with the files
-# themselves - tests/dockerComposeBackends.test.cjs fails when one drifts.
-DOCKER_DBS=("FerretDB v1 SQLite (default)|docker-compose.yml"
-            "FerretDB v1 PostgreSQL|docker-compose-ferretdb-v1-postgresql.yml"
-            "FerretDB v1 MySQL (experimental)|docker-compose-ferretdb-v1-mysql.yml"
-            "FerretDB v1 MariaDB (experimental)|docker-compose-ferretdb-v1-mariadb.yml"
-            "FerretDB v1 SAP HANA (experimental)|docker-compose-ferretdb-v1-sap-hana.yml"
-            "FerretDB v2 PostgreSQL|docker-compose-ferretdb-v2-postgresql.yml"
-            "MongoDB 7|docker-compose-mongodb-v7.yml"
-            "MongoDB Multitenancy|docker-compose-multitenancy.yml")
+DOCKER_DBS=("FerretDB v1 SQLite (default)|sqlite"
+            "FerretDB v1 PostgreSQL|postgresql"
+            "FerretDB v1 MySQL|mysql"
+            "FerretDB v1 MariaDB|mariadb"
+            "FerretDB v1 SAP HANA|sap-hana"
+            "FerretDB v1 Percona Server|percona"
+            "FerretDB v1 YugabyteDB|yugabytedb"
+            "FerretDB v1 TiDB|tidb"
+            "FerretDB v1 Dolt|dolt"
+            "FerretDB v1 Firebird|firebird"
+            "FerretDB v1 Oracle|oracle"
+            "FerretDB v1 SQL Server|sqlserver"
+            "FerretDB v2 PostgreSQL|ferretdb2"
+            "MongoDB|mongodb"
+            "MongoDB Multitenancy|multitenancy")
 docker_menu() {
 	local shorts=() files=() it
 	for it in "${DOCKER_DBS[@]}"; do shorts+=("${it%%|*}"); files+=("${it#*|}"); done
@@ -3111,10 +3115,10 @@ docker_menu() {
 	local act
 	select act in "Start (up -d)" "Build from source & start (up -d --build)" "Follow logs (logs -f)" "Stop (down)" "Back"; do
 		case $act in
-			"Start (up -d)")                          wekan_docker "$file" up -d;   return 0 ;;
-			"Build from source & start (up -d --build)") wekan_docker_build_image "$file" && wekan_docker "$file" up -d; return 0 ;;
-			"Follow logs (logs -f)")                  wekan_docker "$file" logs -f; return 0 ;;
-			"Stop (down)")                            wekan_docker "$file" down;    return 0 ;;
+			"Start (up -d)")                          bash releases/docker-compose-backend.sh "$file" up -d;   return 0 ;;
+			"Build from source & start (up -d --build)") wekan_docker_build_image docker-compose.yml && bash releases/docker-compose-backend.sh "$file" up -d; return 0 ;;
+			"Follow logs (logs -f)")                  bash releases/docker-compose-backend.sh "$file" logs -f; return 0 ;;
+			"Stop (down)")                            bash releases/docker-compose-backend.sh "$file" down;    return 0 ;;
 			"Back")                                   return 1 ;;
 		esac
 	done

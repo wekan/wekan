@@ -4,7 +4,7 @@
 
 ## WeKan
 
-- Alternatively, use the ready-made FerretDB 2 + PostgreSQL compose file from https://raw.githubusercontent.com/wekan/wekan/refs/heads/main/docker-compose-ferretdb-v2-postgresql.yml (the default docker-compose.yml uses FerretDB v1 with SQLite instead)
+- Alternatively, select the FerretDB 2 profile in [docker-compose.yml](https://github.com/wekan/wekan/blob/main/docker-compose.yml) with `bash releases/docker-compose-backend.sh ferretdb2 up -d`
 
 ```
 git clone --branch main --depth 1 https://github.com/wekan/wekan.git

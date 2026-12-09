@@ -133,7 +133,7 @@ which one was chosen and why the others cannot run.
 
 The Docker Compose files run FerretDB in a separate container, where WeKan
 cannot see the SQLite file. Since 2026-10-03 `docker-compose.yml` and the
-`docker-compose-ferretdb-v1-*.yml` files start it with `--repl-set-name=rs0`, so
+`docker-compose.yml` starts it with `--repl-set-name=rs0`, so
 it keeps `local.oplog.rs` and the `oplog` engine streams the database. Three
 details matter when you change those files:
 

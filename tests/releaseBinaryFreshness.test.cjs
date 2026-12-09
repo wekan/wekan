@@ -12,10 +12,6 @@ const checks = read('releases/check-arch-binaries.sh');
 const repack = read('releases/repack-bundle-for-arch.sh');
 const composeVariants = [
   'docker-compose.yml',
-  'docker-compose-ferretdb-v1-postgresql.yml',
-  'docker-compose-ferretdb-v1-mysql.yml',
-  'docker-compose-ferretdb-v1-mariadb.yml',
-  'docker-compose-ferretdb-v1-sap-hana.yml',
 ];
 
 for (const [name, source] of [

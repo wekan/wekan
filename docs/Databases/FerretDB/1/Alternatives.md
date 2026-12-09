@@ -79,7 +79,7 @@ Two things are worth reading twice.
 
 **PostgreSQL is the only widely-portable database server here.** It is the one
 that publishes ppc64le, s390x *and* riscv64 — which is why
-[docker-compose-ferretdb-v1-postgresql.yml](https://github.com/wekan/wekan/blob/main/docker-compose-ferretdb-v1-postgresql.yml)
+[docker-compose.yml postgresql profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml)
 is the recommended choice when a separate database server is wanted at all.
 MariaDB covers ppc64le and s390x but not riscv64; MySQL covers neither.
 
@@ -190,7 +190,7 @@ inside FerretDB. That is not a backend, it is a database.
 MongoDB.**
 
 **Missing: nothing.** WeKan points `MONGO_URL` straight at them —
-[docker-compose-mongodb-v7.yml](https://github.com/wekan/wekan/blob/main/docker-compose-mongodb-v7.yml)
+[docker-compose.yml mongodb profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml)
 does exactly that. The reason this page exists is that on ppc64le, s390x, riscv64
 and loong64 this family has no members.
 

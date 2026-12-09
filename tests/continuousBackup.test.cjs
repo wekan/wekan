@@ -202,9 +202,9 @@ test('NEGATIVE: the oplog tail asks for nothing FerretDB refuses', () => {
   assert.doesNotMatch(source, /noCursorTimeout/);
   assert.match(source, /\{ tailable: true, awaitData: true, maxAwaitTimeMS: 1000 \}/);
   // And the Compose files give it a FerretDB that keeps an oplog, over a direct connection.
-  for (const file of ['docker-compose.yml', 'docker-compose-ferretdb-v1-postgresql.yml']) {
+  for (const file of ['docker-compose.yml']) {
     const compose = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.match(compose, /--repl-set-name=rs0/, file);
-    assert.match(compose, /MONGO_URL=mongodb:\/\/ferretdb:27017\/wekan\?directConnection=true/, file);
+    assert.match(compose, /WEKAN_MONGO_URL:-mongodb:\/\/ferretdb:27017\/wekan\?directConnection=true/, file);
   }
 });
