@@ -114,6 +114,10 @@ notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Fix Dolt readiness checks and speed report version labels](https://github.com/wekan/wekan/commit/a5c5753a131c1b628db5f9d7e4477aa7d240dd0d).
+  Use Dolt's client to wait for the test database and read the version from
+  the FerretDB binary used in the run. Thanks to xet7.
+
 - [Unify database deployments in Docker Compose](https://github.com/wekan/wekan/commit/abee2f07dcea64791af4978e62773e70b3fecc1a).
   One file now contains the SQLite default, alternate database versions,
   external connection examples, and the optional multitenancy profile.
