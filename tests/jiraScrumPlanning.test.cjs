@@ -551,6 +551,24 @@ test('Jira project status catalog maps historical IDs to existing lists', () => 
   assert.deepEqual(cards.map(({ listId, done }) => [listId, done]), [['Released', true], ['Doing', true]]);
 });
 
+test('Jira sprint history resolves status evidence for the issue type at the boundary', () => {
+  const sprint = { id: 95, name: 'Sprint 95', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, from) => ({ key, fields: {
+    customfield_1: [sprint], issuetype: { id: '5', name: 'Task' },
+    status: { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [
+    { field: 'status', from: '4' }, { field: 'Issue Type', from, to: '5' },
+  ] }] } });
+  const result = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' },
+    jiraProjectStatuses: [{ id: '4', issueTypeId: '4', category: 'done' },
+      { id: '4', issueTypeId: '5', category: 'indeterminate' }],
+    issues: [makeIssue('TYPE-1', '4'), makeIssue('TYPE-2', undefined)],
+  });
+  const cards = result.transfer.sprints[0].closeSnapshot.cards;
+  assert.deepEqual(cards.map(({ cardId, done }) => [cardId, done]), [['TYPE-1', true], ['TYPE-2', false]]);
+});
+
 test('Jira recovers omitted fields from the latest destination before a sprint boundary', () => {
   const issue = { changelog: { histories: [
     { created: '2028-04-04T00:00:00Z', items: [{ field: 'resolution', from: 'Fixed', to: null }] },

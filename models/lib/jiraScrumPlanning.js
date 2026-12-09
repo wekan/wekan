@@ -113,7 +113,8 @@ function jiraIssueClosedSprints(fields, catalog) {
 
 function jiraHistoryFieldMatches(item, name, fieldId) {
   if (fieldId && typeof item?.fieldId === 'string' && item.fieldId) return item.fieldId === fieldId;
-  return typeof item?.field === 'string' && item.field.trim().toLowerCase() === name;
+  const field = typeof item?.field === 'string' ? item.field.trim().toLowerCase() : undefined;
+  return field === name || (fieldId === 'issuetype' && field === 'issuetype');
 }
 
 // A Jira field's value at a moment, from the issue's change history
@@ -542,6 +543,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     jiraHistoryValueAt(historyByIssue.get(issue), field, at, current, numericFields, fieldId);
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneById = new Map();
+  const doneByTypeAndId = new Map();
   const doneByName = new Map();
   const collectCategory = (map, key, done) => {
     map.set(key, !map.has(key) || map.get(key) === done ? done : null);
@@ -559,6 +561,11 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
     const id = String(status?.id ?? '');
     collectStatus(id, status?.category);
+    const issueTypeId = String(status?.issueTypeId ?? '');
+    if (/^\d{1,16}$/.test(issueTypeId) && /^\d{1,16}$/.test(id) &&
+        ['new', 'indeterminate', 'done'].includes(status.category)) {
+      collectCategory(doneByTypeAndId, `${issueTypeId}/${id}`, status.category === 'done');
+    }
     collectList(id, status?.name);
     if (/^\d{1,16}$/.test(id) && typeof status?.name === 'string' && status.name &&
         ['new', 'indeterminate', 'done'].includes(status.category)) {
@@ -633,7 +640,13 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       // exact historical status within that category.
       const currentCategory = !then && !issue.fields.security && Number.isFinite(categoryChanged) &&
         categoryChanged <= at && !(categoryChanged < createdAt) ? currentStatus?.statusCategory?.key : undefined;
-      const historicalDone = doneById.get(historicalId) ?? doneByName.get(then?.name) ??
+      const issueType = issue.fields.issuetype;
+      const historicalType = doneByTypeAndId.size && historicalId
+        ? valueAt(issue, 'issue type', at, issueType ? { id: issueType.id } : undefined, undefined, 'issuetype')
+        : undefined;
+      const doneForType = historicalType?.id == null ? undefined
+        : doneByTypeAndId.get(`${historicalType.id}/${historicalId}`);
+      const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name) ??
         (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);
       if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else {
