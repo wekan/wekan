@@ -694,6 +694,8 @@ This release adds the following OpenProject integration improvements:
   Optional Integer and Float fields keep explicit clears when the destination's
   create form confirms the empty value.
   [Preserve those clears and their field types in JSON round trips](https://github.com/wekan/wekan/commit/64234d5efdbf010035e694315b09893d374a73f6).
+  [Verify both types and their empty values through the running board API](https://github.com/wekan/wekan/commit/7857fa5744b1f8b188bd5a989f567b827388df99).
+  All ten OpenProject round-trip tests passed in Chromium.
   Thanks to xet7.
 
 - [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
