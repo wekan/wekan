@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Include unassigned WeKan releases in Jira JSON](https://github.com/wekan/wekan/commit/ba8691f4a7edbbd7c7f3024f08935d2b7c382507).
+  Whole-board export includes WeKan releases with no cards. Import keeps
+  their identity, state, and planned and actual timestamps. Thanks to xet7.
+
 - [Include WeKan sprints in Jira JSON export](https://github.com/wekan/wekan/commit/779235668217644e7e9be6150338085335b530be).
   The round trip preserves WeKan sprint identity, planned and actual
   dates, and saved snapshots. Thanks to xet7.
