@@ -413,6 +413,7 @@ This release adds the following OpenProject integration improvements:
   An empty selection carries across when the destination confirms the same
   optional list, version, or hierarchy field type.
   [JSON import and export preserve empty selections and their field types](https://github.com/wekan/wekan/commit/d757e3b7625017550ac0add00402046ded9253f6).
+  [Sync keeps explicit empty selections when the source reports a clear](https://github.com/wekan/wekan/commit/bd6ed44f6a4d7ce020a47e34674ac63275c96aa2).
   Thanks to xet7.
 
 - [Preserve cleared OpenProject budget and category links in JSON](https://github.com/wekan/wekan/commit/9f77b1326f5afd3ed9274137a46ab8779bc805ce).
