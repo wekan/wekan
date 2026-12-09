@@ -489,6 +489,11 @@ link. Export and Description List Sync restore the `inlineCard`, including
 its local ID when present. Ordinary links to the same URL keep their type.
 [Jira ADF inlineCard node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/inlineCard/).
 
+Jira Cloud code blocks retain their language and optional local ID in
+Markdown, including code blocks inside tables. API export and Description
+List Sync restore the ID when rebuilding the ADF.
+[Jira ADF codeBlock node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/codeBlock/).
+
 A standalone Jira Cloud Smart Link with a URL imports as a clickable Markdown
 link. Export and Description List Sync restore the link as a `blockCard`
 and keep its local ID when present. Description List Sync refuses to overwrite

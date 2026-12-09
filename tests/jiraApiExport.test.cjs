@@ -105,6 +105,23 @@ test('exports imported Jira Smart Links and ordinary links as distinct ADF nodes
   assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
 });
 
+test('exports a Jira Cloud code block with its local ID and literal ending', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const description = '```js jira-code-id:build%20step:no-eol\nconst ready = true;\n```';
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
+      assert.deepEqual(body.fields.description.content, [{
+        type: 'codeBlock', attrs: { language: 'js', localId: 'build step' },
+        content: [{ type: 'text', text: 'const ready = true;' }],
+      }]);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports Jira Cloud table display settings with the edited cell text', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const { jiraAdfTableMarker } = await import('../models/lib/jiraWikiMarkup.js');

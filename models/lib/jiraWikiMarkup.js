@@ -567,7 +567,8 @@ function adfTableCellMarkdown(cell, readText) {
         .replace(/[&<>\\\x60*_[\]~!=+():@$"'-]/g, character =>
           ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character] || '\\' + character)
         .replace(/\n/g, '<br>');
-      return '<span data-jira-cell-block="' + kind + '">' + body + '</span>';
+      const localId = validJiraAdfLocalId(block.attrs?.localId) ? '~' + encodeURIComponent(block.attrs.localId) : '';
+      return '<span data-jira-cell-block="' + kind + localId + '">' + body + '</span>';
     }
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
@@ -927,7 +928,11 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     const safeLanguage = typeof language === 'string' && /^[a-z0-9_+.#-]{1,32}$/i.test(language) ? language : '';
     const code = (Array.isArray(node.content) ? node.content : []).map(child =>
       child?.type === 'text' && typeof child.text === 'string' ? child.text : child?.type === 'hardBreak' ? '\n' : '').join('');
-    return { type: 'text', text: '\n' + fence(code, safeLanguage, { preserveBlankLines: true }) + '\n\n' };
+    const localId = node.attrs?.localId;
+    const metadata = validJiraAdfLocalId(localId)
+      ? 'jira-code-id:' + encodeURIComponent(localId) + (code && !code.endsWith('\n') ? ':no-eol' : '') : '';
+    const info = [safeLanguage, metadata].filter(Boolean).join(' ');
+    return { type: 'text', text: '\n' + fence(code, info, { preserveBlankLines: true }) + '\n\n' };
   }
   if (node.type === 'text' && typeof node.text === 'string') {
     return { ...node, text: adfMarkedText(node.text, Array.isArray(node.marks) ? node.marks : []) };

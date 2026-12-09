@@ -41,7 +41,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'text', text: 'Open', marks: [link, { type: 'strong' }] },
         { type: 'text', text: ' the runbook', marks: [link] },
       ] },
-      { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
+      { type: 'codeBlock', attrs: { language: 'js', localId: 'build-code' }, content: [{ type: 'text', text: 'const ready = true;' }] },
     ] }] }, { type: 'blockCard', attrs: { url: 'https://example.test/deploy?region=eu&stage=prod', localId: 'deploy-link' } },
     { type: 'panel', attrs: { panelType: 'warning' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
@@ -62,6 +62,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Verify the gate' }] }] },
         { type: 'rule' },
+        { type: 'codeBlock', attrs: { localId: 'gate-code' }, content: [{ type: 'text', text: 'review();' }] },
         { type: 'blockquote', attrs: { localId: 'gate-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote from the gate' }] }] },
       ] }] },
     ] }, { type: 'table', content: [
@@ -86,7 +87,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   try {
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
+    expect(card.description).toContain('js jira-code-id:build-code:no-eol');
     expect(card.description).toContain('<div data-jira-panel="warning">');
+    expect(card.description).toContain('<span data-jira-cell-block="code~gate-code">');
     expect(card.description).toContain('<blockquote data-jira-quote-id="gate-quote">');
     expect(card.description).toContain('<blockquote data-jira-quote-id="expand-quote">');
     expect(card.description).toContain('<div data-jira-panel="custom" data-jira-panel-id="custom-panel" data-jira-panel-overrides=');
@@ -122,6 +125,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const runbook = item.getByRole('link', { name: 'Open the runbook' });
     await expect(runbook).toHaveAttribute('title', 'Review "today" & deploy');
     await expect(runbook.locator('strong')).toHaveText('Open');
+    const cellCode = cp.root.locator('td span[data-jira-cell-block="code~gate-code"]');
+    await expect(cellCode).toHaveText('review();');
+    await expect(cellCode).toHaveCSS('white-space', 'pre-wrap');
     const panel = cp.root.locator('[data-jira-panel="warning"]');
     await expect(panel.locator('strong')).toHaveText('Read before deploying');
     await expect(panel).toHaveCSS('border-inline-start-width', '3px');
