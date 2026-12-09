@@ -3103,9 +3103,11 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(1);
     const currentFields = db.findOne('cards', { _id: card._id }).customFields;
+    writablePackage._links = { schema: { href: '/api/v3/work_packages/schemas/10-20' } };
+    writablePackage.schedulingSchema = { remainingTime: { writable: false } };
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Update without duration',
       customFields: [...currentFields.filter(field => ![fields[0]._id, fields[5]._id].includes(field._id)),
-        { _id: fields[0]._id, value: 1.0001 }, { _id: fields[2]._id, value: 0.5 }] } });
+        { _id: fields[0]._id, value: 1.0001 }, { _id: fields[1]._id, value: 2 }, { _id: fields[2]._id, value: 0.5 }] } });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites[1]?.body).toEqual({ lockVersion: 8, subject: 'Update without duration' });
     expect(writablePackage.duration).toBe('PT48H');
@@ -3113,6 +3115,8 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     expect(skipped).toContain('duration as writable and optional');
     expect(skipped).toContain('whole-second precision');
     expect(skipped).toContain('nonnegative whole numbers');
+    expect(skipped).toContain('remainingTime as read-only');
+    expect(writablePackage.remainingTime).toBeNull();
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title', customFields: currentFields } });
     raceOpenProject = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [{ field: 'title' }] });

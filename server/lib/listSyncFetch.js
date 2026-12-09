@@ -1252,6 +1252,23 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     payload[remote] = seconds === null ? null : `PT${seconds}S`;
     estimates.push([remote, value]);
   }
+  const effortFields = ['storyPoints', ...estimates.map(([remote]) => remote)]
+    .filter(field => Object.hasOwn(payload, field));
+  if (effortFields.length && workPackage._links?.schema) {
+    const schema = await readSchema();
+    if (stillCurrent && !await stillCurrent()) return;
+    for (const field of effortFields) {
+      const property = schema?.[field];
+      if (property?.writable === false) {
+        warnings.push(`OpenProject reports ${field} as read-only.`);
+      } else if (payload[field] === null && property?.required === true) {
+        warnings.push(`OpenProject requires ${field} and cannot clear it.`);
+      } else {
+        continue;
+      }
+      delete payload[field];
+    }
+  }
   for (const [field, { valid }] of Object.entries(OPENPROJECT_PEOPLE_FIELDS)) {
     if (!Object.hasOwn(fields, field)) continue;
     const value = fields[field];
@@ -1368,8 +1385,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
-      estimates.some(([remote, expected]) => expected === null
-        ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
+      estimates.some(([remote, expected]) => Object.hasOwn(payload, remote) && (expected === null
+        ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600)))) {
     throw new Error('OpenProject did not confirm the work package update.');
   }
   return warning;
