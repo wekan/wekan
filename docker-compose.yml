@@ -519,7 +519,8 @@ services:
       # FERRETDB_MYSQL_URL=mysql://root:ferretdb_root_secret@percona:3306/ferretdb
       # FERRETDB_MYSQL_URL=mysql://root@tidb:4000/mysql
       # FERRETDB_MYSQL_URL=mysql://root:ferretdb_root_secret@dolt:3306/ferretdb
-      # FERRETDB_HANA_URL=hdb://SYSTEM:PASSWORD@hana:39017?databaseName=HXE
+      # FERRETDB_HANA_SQL_URL=hdb://SYSTEM:PASSWORD@hana:39017?databaseName=HXE
+      # Existing Document Store deployments use FERRETDB_HANDLER=hana and FERRETDB_HANA_URL.
       # FERRETDB_ORACLE_URL=oracle://system:PASSWORD@oracle:1521/FREEPDB1
       # FERRETDB_SQLSERVER_URL=sqlserver://sa:PASSWORD@sqlserver:1433?database=master&encrypt=disable
       # External URL examples (replace USER, PASSWORD and the host).
@@ -531,13 +532,14 @@ services:
       # FERRETDB_MYSQL_URL=mysql://USER:PASSWORD@tidb.example.com:4000/ferretdb?tls=true
       # FERRETDB_MYSQL_URL=mysql://USER:PASSWORD@dolt.example.com:3306/ferretdb?tls=true
       # FERRETDB_POSTGRESQL_URL=postgres://USER:PASSWORD@yugabyte.example.com:5433/yugabyte?sslmode=require
-      # FERRETDB_HANA_URL=hdb://USER:PASSWORD@hana.example.com:39017?databaseName=HXE
+      # FERRETDB_HANA_SQL_URL=hdb://USER:PASSWORD@hana.example.com:39017?databaseName=HXE
       # FERRETDB_ORACLE_URL=oracle://USER:PASSWORD@oracle.example.com:1521/FREEPDB1
       # FERRETDB_SQLSERVER_URL=sqlserver://USER:PASSWORD@sql.example.com:1433?database=ferretdb&encrypt=true
       FERRETDB_SQLITE_URL: ${FERRETDB_SQLITE_URL:-file:/data/files/db/}
       FERRETDB_POSTGRESQL_URL: ${FERRETDB_POSTGRESQL_URL:-}
       FERRETDB_MYSQL_URL: ${FERRETDB_MYSQL_URL:-}
       FERRETDB_HANA_URL: ${FERRETDB_HANA_URL:-}
+      FERRETDB_HANA_SQL_URL: ${FERRETDB_HANA_SQL_URL:-}
       FERRETDB_ORACLE_URL: ${FERRETDB_ORACLE_URL:-}
       FERRETDB_SQLSERVER_URL: ${FERRETDB_SQLSERVER_URL:-}
       BUNDLED_POSTGRES_URL: "postgres://${POSTGRES_USER:-ferretdb}:${POSTGRES_PASSWORD:-ferretdb_secret}@postgres:5432/${POSTGRES_DB:-ferretdb}"
@@ -620,12 +622,17 @@ services:
           mariadb) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_MARIADB_URL}" ;;
           tidb) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_TIDB_URL}" ;;
           dolt) : "$${FERRETDB_MYSQL_URL:=$$BUNDLED_DOLT_URL}" ;;
-          sap-hana) : "$${FERRETDB_HANA_URL:=$$BUNDLED_HANA_URL}" ;;
+          sap-hana)
+            if [ "$$FERRETDB_HANDLER" = hana ]; then
+              : "$${FERRETDB_HANA_URL:=$$BUNDLED_HANA_URL}"
+            else
+              : "$${FERRETDB_HANA_SQL_URL:=$$BUNDLED_HANA_URL}"
+            fi ;;
           firebird) : "$${FERRETDB_FIREBIRD_URL:=$$BUNDLED_FIREBIRD_URL}" ;;
           oracle) : "$${FERRETDB_ORACLE_URL:=$$BUNDLED_ORACLE_URL}" ;;
           sqlserver) : "$${FERRETDB_SQLSERVER_URL:=$$BUNDLED_SQLSERVER_URL}" ;;
         esac
-        export FERRETDB_POSTGRESQL_URL FERRETDB_MYSQL_URL FERRETDB_HANA_URL FERRETDB_ORACLE_URL FERRETDB_SQLSERVER_URL FERRETDB_FIREBIRD_URL
+        export FERRETDB_POSTGRESQL_URL FERRETDB_MYSQL_URL FERRETDB_HANA_URL FERRETDB_HANA_SQL_URL FERRETDB_ORACLE_URL FERRETDB_SQLSERVER_URL FERRETDB_FIREBIRD_URL
         exec "$$BIN" \
           --handler="$$FERRETDB_HANDLER" \
           --listen-addr=0.0.0.0:27017 \

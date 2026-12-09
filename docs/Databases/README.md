@@ -4,9 +4,9 @@ WeKan stores its data in MongoDB or through FerretDB, which speaks the
 MongoDB wire protocol. FerretDB v1 with embedded SQLite is the default, so
 `docker compose up -d` needs no separate database server.
 
-See [Supported databases](Supported.md) for all 12 FerretDB v1 database
-families and their passing versions, direct MongoDB coverage, and the optional
-SAP HANA test.
+See [Supported databases](Supported.md) for all 13 FerretDB v1 database
+families and their passing versions, including SAP HANA Express, and direct
+MongoDB coverage.
 
 | Directory | What is in it |
 | --- | --- |

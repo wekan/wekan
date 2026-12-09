@@ -42,7 +42,7 @@ that by providing one-click installation on various platforms.
     - Firebird: 3.0, 4.0, 5.0.
     - Oracle Database: 21c XE (21.3), 26ai Free.
     - Microsoft SQL Server: 2017, 2019, 2022, 2025.
-  - SAP HANA Express has an experimental handler and an opt-in test target.
+    - SAP HANA Express: 2.0 SPS 08 (revision 88, image `2.00.088.00.20251110.1`).
   - Direct MongoDB 6, 7, 8 and 9 pass database checks. MongoDB refuses to start
     on some Linux kernels from 6.19 to 7.0.13. See the [database matrix](docs/Databases/Supported.md).
 - [Features](https://github.com/wekan/wekan/tree/main/docs/Features):

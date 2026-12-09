@@ -26,13 +26,15 @@ versions served by rolling Docker tags at the time.
 | Firebird | 3.0, 4.0, 5.0 | `firebird` |
 | Oracle Database | 21c XE (21.3), 26ai Free | `oracle` |
 | Microsoft SQL Server | 2017, 2019, 2022, 2025 | `sqlserver` |
+| SAP HANA Express | 2.0 SPS 08 (revision 88, image `2.00.088.00.20251110.1`) | `hana-sql` |
 
 Use a full FerretDB build from a revision that includes the required handler.
 The table describes the tested fork source. Published assets reflect their
-release revisions. SAP HANA Express
-(`2.00.088.00.20251110.1`) has an experimental handler and an opt-in test
-target, but was skipped in these runs. IBM Db2 and Informix have driver probes
-that failed write checks and have no storage handlers.
+release revisions. The HANA Express run uses the experimental `hana-sql`
+handler, which stores BSON in HANA SQL tables and creates ordinary SQL
+indexes. All 115 WeKan conformance cases matched the SQLite results on
+December 9, 2026. Its Docker test remains opt-in. IBM Db2 and Informix have driver
+probes that failed write checks and have no storage handlers.
 
 See the [FerretDB v1 test menu and build requirements](https://github.com/wekan/FerretDB/blob/main-v1/docs/understanding-ferretdb.md#database-version-test-matrix)
 and the [Compose database profiles](../../docker-compose.yml).

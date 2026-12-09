@@ -104,7 +104,7 @@ BACKENDS=(
   "mariadb|docker-compose.yml|mariadb|3306|mysql"
   "tidb|image:pingcap/tidb:latest|tidb|4000|mysql"
   "dolt|image:dolthub/dolt-sql-server:latest|dolt|3306|mysql"
-  "sap-hana|docker-compose.yml|hana|39017|hana"
+  "sap-hana|docker-compose.yml|hana|39017|hana-sql"
   "ferretdb2|docker-compose.yml|postgres-documentdb|5432|ferretdb2"
 )
 
@@ -458,6 +458,7 @@ cleanup() {
   remove_container "$CONTAINER"
   remove_ferretdb2
   remove_sqlite_data
+  [ -z "${hana_password_file:-}" ] || rm -f -- "$hana_password_file"
   rmdir "$CONTAINER_TMP" "$FERRET2_TMP" 2>/dev/null
 }
 
@@ -837,14 +838,15 @@ for entry in "${BACKENDS[@]}"; do
       url="sqlserver://sa:$enterprise_password@127.0.0.1:$hostport?database=master&encrypt=disable"
       ;;
     sap-hana)
-      mkdir -p "$WEKAN_DIR/hana-config"
-      [ -f "$WEKAN_DIR/hana-config/password.json" ] || \
-        printf '{"master_password":"HXEHana1"}' > "$WEKAN_DIR/hana-config/password.json"
-      chmod 600 "$WEKAN_DIR/hana-config/password.json"
+      # The image runs as hxeadm. Give it a disposable, readable fixture
+      # through this run's existing /tmp bind mount.
+      hana_password_file="$CONTAINER_TMP/ferretdb-hana-test.json"
+      printf '{"master_password":"HXEHana1"}' > "$hana_password_file" &&
+        chmod 644 "$hana_password_file" ||
+        { echo "ERROR $name  cannot write password fixture" >> "$SUMMARY"; stop_on_failure; continue; }
       start_db_container \
         --ulimit nofile=1048576:1048576 \
-        -v "$WEKAN_DIR/hana-config:/hana/password:ro" "$image" \
-        --passwords-url file:///hana/password/password.json --agree-to-sap-license \
+        "$image" --passwords-url file:///tmp/ferretdb-hana-test.json --agree-to-sap-license \
         || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
       url="hdb://SYSTEM:HXEHana1@127.0.0.1:$hostport?databaseName=HXE"
       ;;

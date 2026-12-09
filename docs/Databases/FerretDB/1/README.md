@@ -28,12 +28,13 @@ is not optional.
 | Firebird | 3.0, 4.0, 5.0 | `firebird` |
 | Oracle Database | 21c XE (21.3), 26ai Free | `oracle` |
 | Microsoft SQL Server | 2017, 2019, 2022, 2025 | `sqlserver` |
+| SAP HANA Express | 2.0 SPS 08 (revision 88, image `2.00.088.00.20251110.1`) | `hana-sql` |
 
 The [supported database matrix](../../Supported.md) describes the live checks
 and test scope. SQLite is the default. SQLite and vanilla PostgreSQL have also
 been exercised with a real Meteor 3 client. The other backends are experimental.
-SAP HANA Express has a Compose profile and an opt-in test target. It was skipped
-in the December 9, 2026 runs.
+SAP HANA Express uses the `hana-sql` handler and has an opt-in test target.
+Existing SAP HANA Document Store deployments use `hana` with their original data.
 
 ## Starting one
 
@@ -52,6 +53,17 @@ bash releases/docker-compose-backend.sh postgresql down
 ```
 
 `./build.sh` → *Docker* offers the same list, and so does `build.bat` on Windows.
+For a new SAP HANA Express deployment, select the SQL handler explicitly:
+
+```sh
+FERRETDB_HANDLER=hana-sql bash releases/docker-compose-backend.sh sap-hana up -d
+```
+
+Use a full binary with `hana-sql`. The bundled server reads the master
+password from `hana-config/password.json` in the Compose directory. Set
+`HANA_PASSWORD` to match that password, or set `FERRETDB_HANA_SQL_URL` for
+an external server. The preset's default handler is `hana` for existing
+Document Store deployments.
 
 The [unified Compose file](../../../../docker-compose.yml) uses the same WeKan
 service across database profiles. A small Debian container downloads and
@@ -65,7 +77,7 @@ own `.sha256sum`:
 | Asset | Handlers | Used by |
 | --- | --- | --- |
 | `ferretdb-sqlite-<arch>` | SQLite only | Installations that only need embedded SQLite |
-| `ferretdb-<arch>` | All handlers in the matrix above, plus SAP HANA | Default Compose binary and all external profiles |
+| `ferretdb-<arch>` | All handlers in the matrix above and the SAP HANA Document Store handler | Default Compose binary and all external profiles |
 
 WeKan release workflows download a checksum-verified asset using
 [`releases/ferretdb-asset.sh`](../../../../releases/ferretdb-asset.sh).
