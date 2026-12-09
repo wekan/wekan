@@ -934,6 +934,7 @@ test.beforeAll(async () => {
           if (issueType && writableJiraIssue.typeChangeStatus) writableJiraIssue.fields.status = writableJiraIssue.typeChangeStatus;
           const edit = jiraWrites.at(-1).body.update?.timetracking?.[0]?.edit;
           for (const [field, duration] of Object.entries(edit || {})) {
+            if (writableJiraIssue.ignoreEstimateEdit === field) continue;
             writableJiraIssue.fields.timetracking[field + 'Seconds'] = Number.parseInt(duration, 10) * 60;
           }
           res.writeHead(204).end();
@@ -2738,7 +2739,7 @@ test('Jira List Sync writes only the selected mapped time estimate', async ({ pa
   const fieldId = `${listId}-original-time`;
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'Jira original estimate',
     settings: { jiraTimeField: 'original' } });
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Estimated issue',
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { project: { key: 'JIRAWB' }, summary: 'Estimated issue',
     timetracking: { originalEstimateSeconds: 3600, remainingEstimateSeconds: 1800 } } };
   jiraWrites = [];
   changeJiraBeforeWrite = false;
@@ -2757,6 +2758,7 @@ test('Jira List Sync writes only the selected mapped time estimate', async ({ pa
       { update: { timetracking: [{ edit: { originalEstimate: '75m' } }] } },
     ]);
     expect(writableJiraIssue.fields.timetracking.remainingEstimateSeconds).toBe(2400);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.originalEstimate).toBe(1.25);
     await call(page, 'syncListNow', listId);
     expect(jiraWrites).toHaveLength(1);
@@ -2768,10 +2770,16 @@ test('Jira List Sync writes only the selected mapped time estimate', async ({ pa
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Enter a duration in whole minutes');
     expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fieldId, value: 1.251 });
     db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 2 }] } });
+    writableJiraIssue.ignoreEstimateEdit = 'originalEstimate';
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites.at(-1).body).toEqual({ update: { timetracking: [{ edit: { originalEstimate: '120m' } }] } });
+    expect(jiraWrites).toHaveLength(3);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Jira did not confirm 1 estimate edit');
+    expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fieldId, value: 2 });
     changeJiraEstimateBeforeWrite = ['originalEstimateSeconds', 10800];
     const conflict = await call(page, 'syncListNow', listId);
     expect(conflict.conflicts).toContainEqual(expect.objectContaining({ field: 'originalEstimate', local: 2, incoming: 3 }));
-    expect(jiraWrites).toHaveLength(2);
+    expect(jiraWrites).toHaveLength(3);
   } finally {
     changeJiraEstimateBeforeWrite = undefined;
     db.deleteOne('customFields', { _id: fieldId });

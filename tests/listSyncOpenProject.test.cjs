@@ -1122,6 +1122,32 @@ test('Jira confirms people changes by provider identity and requires an explicit
   }
 });
 
+test('Jira confirms each selected estimate independently in the same project', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const estimateField = 'customfield_10001';
+  const issue = { id: '10', key: 'DEMO-1', fields: {
+    [estimateField]: 3, timetracking: { originalEstimateSeconds: 3600, remainingEstimateSeconds: 1800 },
+  } };
+  const fields = { [estimateField]: 5 };
+  const edit = { originalEstimate: '75m', remainingEstimate: '0m' };
+  const timetracking = { originalEstimateSeconds: 4500, remainingEstimateSeconds: 0 };
+  for (const [project, estimate, savedTimes, skipped] of [
+    ['DEMO', 5, timetracking, 0],
+    ['DEMO', 3, { originalEstimateSeconds: 4500 }, 2],
+    ['DEMO', 5, { ...timetracking, originalEstimateSeconds: 3600 }, 1],
+    ['OTHER', 5, timetracking, 3],
+  ]) {
+    const saved = { ...issue, fields: { project: { key: project }, [estimateField]: estimate, timetracking: savedTimes } };
+    const { context, calls } = harness([{ body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      fields, async () => true, edit, undefined, estimateField);
+    assert.equal(result.updated, true);
+    assert.equal(result.skippedEstimates || 0, skipped);
+    assert.deepEqual(JSON.parse(calls[1].options.body), { fields, update: { timetracking: [{ edit }] } });
+    assert.equal(new URL(calls[2].url).searchParams.get('fields'), `${estimateField},timetracking,project`);
+  }
+});
+
 test('OpenProject phase write-back requires a unique allowed phase on the versioned form', async () => {
   const item = { id: 41, lockVersion: 7 };
   const credential = { token: 'fixture' };

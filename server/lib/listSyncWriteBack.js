@@ -1041,6 +1041,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedDescriptions = 0;
   let skippedIssueTypes = 0;
   let skippedPeopleEdits = 0;
+  let unconfirmedEstimateEdits = 0;
   let skippedResolutions = 0;
   let skippedStatuses = 0;
   let skippedReleaseEdits = 0;
@@ -1087,7 +1088,8 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       card.syncLastSource?.startDateMapping === raw.jiraStartDateFieldId ? raw.jiraStartDateFieldId : undefined;
     if (startDateField) remoteFields[startDateField] = body.startDate || null;
     if (body.dueDate !== undefined) remoteFields.duedate = body.dueDate || null;
-    if (body.estimate !== undefined) remoteFields[writableEstimate.estimateFieldId] = body.estimate;
+    const estimateField = body.estimate !== undefined ? writableEstimate.estimateFieldId : undefined;
+    if (estimateField) remoteFields[estimateField] = body.estimate;
     const edit = {};
     for (const field of Object.keys(writableTimes)) {
       if (body[field] === undefined || !issue.fields?.timetracking) continue;
@@ -1109,9 +1111,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
     const { updated, skippedStartDate, skippedDueDate, skippedDescription, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
-      confirmedIssueType, unconfirmedIssueType } =
+      confirmedIssueType, unconfirmedIssueType, skippedEstimates = 0 } =
       Object.keys(remoteFields).length || timetracking
-        ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField)
+        ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField, estimateField)
         : {};
     if (editsStatus) {
       const transition = unconfirmedIssueType ? { status: false, resolution: false }
@@ -1126,6 +1128,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (skippedDescription) skippedDescriptions += 1;
     if (skippedIssueType) skippedIssueTypes += 1;
     skippedPeopleEdits += skippedPeople;
+    unconfirmedEstimateEdits += skippedEstimates;
     if (skippedResolution) skippedResolutions += 1;
     if (skippedFixVersions) skippedReleaseEdits += 1;
     if (!updated) continue;
@@ -1211,6 +1214,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (invalidTimeEstimates) {
     warnings.push(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }
+  if (unconfirmedEstimateEdits) warnings.push(`Jira did not confirm ${unconfirmedEstimateEdits} estimate edit(s).`);
   if (skippedPeopleEdits) warnings.push('Jira did not allow ' + skippedPeopleEdits + ' assignee or reporter edit(s).');
   if (skippedReleaseEdits) warnings.push('Jira did not allow ' + skippedReleaseEdits + ' fix version edit(s).');
   if (skippedStatuses) warnings.push('Jira did not allow ' + skippedStatuses + ' status transition(s).');

@@ -498,7 +498,7 @@ export function isJiraCloud(url) {
   return new URL(url).hostname.endsWith('.atlassian.net');
 }
 
-export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking, startDateField) {
+export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking, startDateField, estimateField) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
   const base = String(source.url || '').replace(/\/+$/, '');
@@ -514,6 +514,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   let skippedResolution = false;
   let skippedFixVersions = false;
   let skippedPeople = 0;
+  let skippedEstimates = 0;
   const personKey = version === 3 ? 'accountId' : 'name';
   let confirmedIssueType;
   let unconfirmedIssueType = false;
@@ -595,7 +596,8 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(confirmedIssueType ? { confirmedIssueType } : {}), ...(unconfirmedIssueType ? { unconfirmedIssueType } : {}),
     ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}),
     ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}),
-    ...(skippedFixVersions ? { skippedFixVersions } : {}) });
+    ...(skippedFixVersions ? { skippedFixVersions } : {}),
+    ...(skippedEstimates ? { skippedEstimates } : {}) });
   if (!Object.keys(fields).length && !timetracking) return result(false);
   const selected = Object.keys(fields);
   const requested = timetracking ? [...selected, 'timetracking'] : selected;
@@ -616,8 +618,9 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
-  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', ...personFields]
+  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', estimateField, ...personFields]
     .filter(field => field && Object.hasOwn(fields, field));
+  if (timetracking) confirmFields.push('timetracking');
   if (confirmFields.length) {
     const saved = await fetchJson(`${url}?fields=${[...confirmFields, 'project'].join(',')}`, { ...auth, Accept: 'application/json' })
       .then(result => result.body).catch(() => undefined);
@@ -640,6 +643,12 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     }
     if (Object.hasOwn(fields, 'environment') && (!sameIssue || !isDeepStrictEqual(saved.fields?.environment, fields.environment))) {
       skippedEnvironment = true;
+    }
+    if (estimateField && Object.hasOwn(fields, estimateField) &&
+        (!sameIssue || saved.fields?.[estimateField] !== fields[estimateField])) skippedEstimates += 1;
+    for (const [field, duration] of Object.entries(timetracking || {})) {
+      const expectedSeconds = Number.parseInt(duration, 10) * 60;
+      if (!sameIssue || saved.fields?.timetracking?.[field + 'Seconds'] !== expectedSeconds) skippedEstimates += 1;
     }
     for (const field of personFields) {
       if (!Object.hasOwn(fields, field)) continue;
