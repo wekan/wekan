@@ -55,6 +55,19 @@ export async function list(credentials, request) {
   throw new Error('Jira project pagination did not finish');
 }
 
+export function jiraCreateMetadataTotal(result, rows, cloud, offset, previousTotal, kind) {
+  const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
+  const reportedTotal = result?.total;
+  const total = reportedTotal ?? previousTotal;
+  if (!Array.isArray(rows) || start !== offset ||
+      (reportedTotal == null ? cloud || typeof result.last !== 'boolean'
+        : !Number.isSafeInteger(reportedTotal) || (previousTotal !== undefined && reportedTotal !== previousTotal)) ||
+      (total !== undefined && (total < offset + rows.length || (result.last === true && total !== offset + rows.length)))) {
+    throw new Error(`Invalid Jira ${kind} metadata`);
+  }
+  return total;
+}
+
 export async function listCreateIssueTypes(credentials, projectKey, request, includeSubtasks = false) {
   if (!/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Invalid Jira project key');
   const { cloud, get } = jiraApiClient(credentials, request);
@@ -65,6 +78,7 @@ export async function listCreateIssueTypes(credentials, projectKey, request, inc
     .map(({ id, name, subtask }) => ({ id, name, ...(subtask ? { subtask } : {}) }));
   const types = [];
   const seen = new Set();
+  let total;
   for (let page = 0; page < MAX_PAGES; page += 1) {
     let result;
     try {
@@ -77,11 +91,8 @@ export async function listCreateIssueTypes(credentials, projectKey, request, inc
       return choices(project.issuetypes);
     }
     const rows = cloud ? result?.issueTypes : result?.values;
-    const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
-    if (!Array.isArray(rows) || start !== types.length ||
-        (!Number.isSafeInteger(result.total) && (cloud || typeof result.last !== 'boolean')) ||
-        (Number.isSafeInteger(result.total) && result.total < types.length + rows.length) ||
-        rows.some(row => typeof row?.id !== 'string')) {
+    total = jiraCreateMetadataTotal(result, rows, cloud, types.length, total, 'issue type');
+    if (rows.some(row => typeof row?.id !== 'string')) {
       throw new Error('Invalid Jira issue type metadata');
     }
     for (const row of rows) {
@@ -89,7 +100,7 @@ export async function listCreateIssueTypes(credentials, projectKey, request, inc
       seen.add(row.id);
       types.push(row);
     }
-    if (result.last === true || types.length === result.total) return choices(types);
+    if (result.last === true || types.length === total) return choices(types);
     if (!rows.length) throw new Error('Incomplete Jira issue type metadata');
   }
   throw new Error('Jira issue type pagination did not finish');
