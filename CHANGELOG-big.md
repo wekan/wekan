@@ -143,6 +143,14 @@ This release fixes the following build and test checks:
   The audit accepts the documented URL in the List Sync validation message.
   Thanks to xet7.
 
+The related Nekan project fixes a dependency advisory.
+
+- [Remove vulnerable Zod 3 dependencies from Nekan AI features](https://github.com/wekan/nekan/commit/da33fe0a41d5420cf7f4a1b1fcf90454a53e80c1).
+  Ranking and initial card generation use the Google Gen AI SDK with
+  Zod 4.6.7. The dependency audit no longer reports
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
+  Thanks to xet7.
+
 This release fixes the following List Sync issue:
 
 - [Find Jira and OpenProject projects with a saved import credential](https://github.com/wekan/wekan/commit/265e58dbd3c42c82c38cb625c8cec658926c5c8e).

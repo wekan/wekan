@@ -58,14 +58,6 @@ details; WeKan's are below.
 - wekango: confirm the review of the new mongo-tools license notices (only
   permissive attributions changed).
 
-## Dependency fixes awaiting upstream
-
-- Nekan's Genkit dependencies still use Zod 3
-  (GHSA-mrhx-c7xc-m3w5). Ranking requests have a size limit, and the
-  transitive copies still need a patched compatible release. Genkit 1.44's
-  schema converter drops object properties when fed the installed Zod 4
-  schemas, so a dependency override alone would break model validation.
-
 ## Repositories left out, and why
 
 - wekan-meteor3-html4: left out for now (decided 2026-11-22). Its failing
