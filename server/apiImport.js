@@ -19,6 +19,7 @@ import { cardReleaseIds } from '/models/lib/scrum';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
+import { openProjectActivity } from '/models/lib/externalExportFormatters';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
@@ -202,6 +203,7 @@ Meteor.methods({
     const includeDependencies = !fields?.length || fields.includes('dependencies');
     const includeWorkFields = fields?.includes('custom-fields');
     const includePeople = fields?.includes('people');
+    const includeComments = fields?.includes('comments');
     const includePrincipalFields = includeWorkFields && includePeople;
     const includeReleases = fields?.includes('scrum');
     const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox', 'date'] : ['text'];
@@ -257,7 +259,19 @@ Meteor.methods({
         } : {}),
       } } : {}),
     }));
-    const anonymized = await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    const { notDeleted } = require('/models/lib/softDelete');
+    const sourceComments = includeComments && cards.length ? await ReactiveCache.getCardComments(
+      notDeleted({ boardId, cardId: { $in: cards.map(card => card._id) } }),
+      { sort: { createdAt: 1, _id: 1 }, fields: { cardId: 1, text: 1, openProjectJournal: 1, openProjectActivityDetailLengths: 1 } },
+    ) : [];
+    const comments = sourceComments.map(comment => ({ cardId: comment.cardId, text: openProjectActivity(comment).comment.raw }))
+      .filter(comment => typeof comment.text === 'string' && comment.text.trim());
+    const anonymized = await anonymizeExportIdentities({ boardId, cards: records, comments, language: user.profile?.language });
+    const recordsByCard = new Map(records.map(record => [record.cardId, record]));
+    for (const comment of comments) {
+      const record = recordsByCard.get(comment.cardId);
+      (record.comments ||= []).push({ text: comment.text });
+    }
     if (includePeople && !anonymized) {
       // OpenProject supports one assignee. Preserve an unambiguous assignment
       // and leave multi-person cards unassigned.

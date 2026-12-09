@@ -11,6 +11,29 @@ const cards = [
 ];
 const packageResponse = id => ({ _type: 'WorkPackage', id, _links: { project: { href: '/api/v3/workspaces/5' } } });
 
+test('exports comments after work package creation and reports unconfirmed writes separately', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const sent = [];
+  const notes = ['Draft **ready**', 'Rejected', 'Connection lost', 'Wrong link'];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { ...cards[0], comments: notes.map(text => ({ text })) }, cards[1],
+  ], async (url, options) => {
+    if (!url.endsWith('/activities?notify=false')) return packageResponse(sent.length ? 2 : 1);
+    assert.equal(url, credentials.url + '/api/v3/work_packages/1/activities?notify=false');
+    assert.equal(options.method, 'POST');
+    const text = options.body.comment.raw;
+    sent.push(text);
+    if (text === 'Rejected') throw Object.assign(new Error(), { status: 403 });
+    if (text === 'Connection lost') throw new Error();
+    return { id: 17, comment: { raw: text }, _links: {
+      workPackage: { href: text === 'Wrong link' ? '/api/v3/work_packages/99' : '/api/v3/work_packages/1' },
+    } };
+  });
+  assert.deepEqual(sent, notes);
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }],
+    remaining: 0, skippedComments: 1, unknownComments: 2 });
+});
+
 test('creates work packages in the chosen project in card order', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];

@@ -200,6 +200,10 @@ template(name="directApiExport")
           p(role="status") {{_ 'people'}} — {{_ 'sync-report-skipped'}} {{skippedPeople}}
         if skippedWatchers
           p(role="status") {{_ 'watching'}} — {{_ 'sync-report-skipped'}} {{skippedWatchers}}
+        if skippedComments
+          p(role="status") {{_ 'comments'}} — {{_ 'sync-report-skipped'}} {{skippedComments}}
+        if unknownComments
+          p(role="status") {{_ 'comments'}} — {{_ 'flow-unknown'}} {{unknownComments}}
         if skippedTimeEstimates
           p(role="status") {{_ 'workload-estimated-hours'}} — {{_ 'sync-report-skipped'}} {{skippedTimeEstimates}}
         if skippedStartDates

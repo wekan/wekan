@@ -144,7 +144,7 @@ function jiraWorklogs(item) {
   return { startAt: 0, total: rows.length, maxResults: rows.length, worklogs: rows };
 }
 
-function openProjectActivity(comment) {
+export function openProjectActivity(comment) {
   const original = typeof comment.text === 'string' ? comment.text : '';
   const journal = comment.openProjectJournal;
   if (journal?.details?.length) {

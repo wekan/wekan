@@ -674,6 +674,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   const reviewUrl = 'https://example.test/review?a=1&b=2#notes';
   const remoteChoice = { href: '/api/v3/custom_options/29' };
   const closedStatus = { href: '/api/v3/statuses/6' };
+  const commentPath = '/api/v3/work_packages/21/activities?notify=false';
+  const note = '**Ready** for review';
   const watcherPath = '/api/v3/work_packages/21/watchers';
   const availableWatchersPath = '/api/v3/work_packages/21/available_watchers';
   const allowedPrincipals = '/api/v3/principals?filters=%5B%5D&pageSize=-1';
@@ -753,6 +755,12 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
+      if (request.url === commentPath) {
+        response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+          id: 33, comment: JSON.parse(body).comment, _links: { workPackage: { href: '/api/v3/work_packages/21' } },
+        }));
+        return;
+      }
       if (request.url === watcherPath) {
         response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(remoteWatcher));
         return;
@@ -811,6 +819,11 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    const otherCard = db.findOne('cards', { boardId: board.boardId, title: 'Beta Card' });
+    db.insertMany('card_comments', [
+      { _id: db.uid('comment'), boardId: board.boardId, cardId: card._id, userId: assignee._id, createdAt: new Date(), text: note },
+      { _id: db.uid('comment'), boardId: board.boardId, cardId: otherCard._id, userId: assignee._id, createdAt: new Date(), text: 'Outside card scope' },
+    ]);
     db.updateOne('boards', { _id: board.boardId }, { $set: { labels: [
       { _id: 'work-package-label', name: 'OpenProject label: Urgent', color: 'red' },
       { _id: 'version-label', name: 'version:Next', color: 'green' },
@@ -895,6 +908,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     if (await workFields.getAttribute('aria-checked') !== 'true') await workFields.click();
     const labels = page.locator('.js-export-field-toggle[data-field="labels"]');
     if (await labels.getAttribute('aria-checked') !== 'true') await labels.click();
+    const comments = page.locator('.js-export-field-toggle[data-field="comments"]');
+    if ((await comments.getAttribute('aria-checked') === 'true') !== (scope === 'card')) await comments.click();
     const people = page.locator('.js-export-field-toggle[data-field="people"]');
     if ((await people.getAttribute('aria-checked') === 'true') !== (scope === 'card')) await people.click();
     if (scope === 'card') {
@@ -944,6 +959,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         },
       })),
       ...(scope === 'card' ? [
+        { method: 'POST', path: commentPath, body: { comment: { raw: note } } },
         { method: 'GET', path: availableWatchersPath },
         { method: 'POST', path: watcherPath, body: { user: { href: '/api/v3/users/11' } } },
       ] : []),

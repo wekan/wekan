@@ -413,6 +413,28 @@ function requestFailure(error) {
   return { outcome: status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown', status };
 }
 
+async function exportWorkPackageComments(base, headers, id, comments, request) {
+  const path = `/api/v3/work_packages/${id}`;
+  let skipped = 0;
+  let unknown = 0;
+  for (const { text } of comments) {
+    if (typeof text !== 'string' || !text.trim()) continue;
+    try {
+      const result = await request(`${base}${path}/activities?notify=false`, {
+        method: 'POST', headers, body: { comment: { raw: text } },
+      });
+      const parent = result?._links?.workPackage?.href;
+      if (!Number.isSafeInteger(result?.id) || result.id < 1 || result.internal === true ||
+          result.comment?.raw !== text || typeof parent !== 'string' ||
+          !parent.replace(/\/$/, '').endsWith(path)) unknown += 1;
+    } catch (error) {
+      if (requestFailure(error).outcome === 'rejected') skipped += 1;
+      else unknown += 1;
+    }
+  }
+  return { skipped, unknown };
+}
+
 async function addWorkPackageWatchers(base, headers, workPackage, people, request) {
   if (!people?.length) return 0;
   const path = `/api/v3/work_packages/${workPackage.id}`;
@@ -689,6 +711,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   let skippedWorkFields = 0;
   let skippedDueComplete = 0;
   let skippedWatchers = 0;
+  let skippedComments = 0;
+  let unknownComments = 0;
   const omissions = () => ({
     ...versionResult,
     ...(pendingVersionStatuses.size ? { skippedVersionStatuses: pendingVersionStatuses.size } : {}),
@@ -696,6 +720,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedDueComplete ? { skippedDueComplete } : {}),
     ...(skippedWatchers ? { skippedWatchers } : {}),
+    ...(skippedComments ? { skippedComments } : {}),
+    ...(unknownComments ? { unknownComments } : {}),
   });
   const created = [];
   const createdIds = new Map();
@@ -1039,6 +1065,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
+    const comments = await exportWorkPackageComments(credentials.url, headers, result.id, cards[index].comments || [], request);
+    skippedComments += comments.skipped;
+    unknownComments += comments.unknown;
     skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
   }
   const relations = await createRelations(credentials, headers, cards, createdIds, request);
