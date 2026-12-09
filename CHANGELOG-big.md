@@ -705,7 +705,7 @@ This release adds the following OpenProject integration improvements:
   Selective board imports create Jira custom fields and time-tracking
   estimate fields only when Custom Fields is selected.
   [Scrum-only imports preserve mapped sprint estimates](https://github.com/wekan/wekan/commit/e06d81242e7c800ac4f38f3c9c21d6f55361297f).
-  All 16 Jira Scrum import tests passed on a fresh Chromium bundle.
+  All 16 Jira Scrum import tests passed in both Chromium and WebKit.
   Thanks to xet7.
 
 - [Respect Custom Fields selection for OpenProject budgets and phase definitions](https://github.com/wekan/wekan/commit/fe292e7e27b45ec35ec1cc75d1ccd7ef00cdb97a).
