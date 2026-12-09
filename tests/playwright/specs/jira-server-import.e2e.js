@@ -88,7 +88,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'tableCell', attrs: { rowspan: 2 }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Merged Jira rows' }] }] },
         { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Tuesday' }] }] },
       ] },
-      { type: 'tableRow', content: [
+      { type: 'tableRow', attrs: { localId: 'wednesday-row' }, content: [
         { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Wednesday' }] }] },
       ] },
     ] }],
@@ -186,6 +186,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(nested.locator('strong')).toHaveText('Review the gate');
     await expect(cp.root.locator('td', { hasText: 'Headerless row' })).toBeVisible();
     const merged = cp.root.locator('table', { hasText: 'Merged Jira heading' });
+    await expect(merged.locator('td span[data-jira-row-id="wednesday-row"]')).toHaveCount(1);
     await expect(merged.locator('tbody tr')).toHaveCount(2);
     await expect(merged.getByText('Merged Jira rows', { exact: true })).toBeVisible();
     await expect(merged.getByText('Wednesday', { exact: true })).toBeVisible();

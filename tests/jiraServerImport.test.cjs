@@ -818,6 +818,7 @@ require('node:test').test('Jira Cloud edits preserve rectangular table cell attr
 require('node:test').test('Jira Cloud restores merged table cells and rejects text in covered positions', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const cell = (type, text, attrs) => ({ type, ...(attrs ? { attrs } : {}),
     content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
@@ -826,17 +827,20 @@ require('node:test').test('Jira Cloud restores merged table cells and rejects te
   const table = { type: 'table', content: [
     { type: 'tableRow', content: [cell('tableHeader', 'Deployment', a)] },
     { type: 'tableRow', content: [cell('tableCell', 'Ready', b), cell('tableCell', 'Tuesday')] },
-    { type: 'tableRow', content: [cell('tableCell', 'Wednesday')] },
+    { type: 'tableRow', attrs: { localId: 'wednesday-α' }, content: [cell('tableCell', 'Wednesday')] },
   ] };
   const doc = { type: 'doc', version: 1, content: [table] };
   const imported = jiraTextToMarkdown(doc, adfPlainText);
-  const edited = imported.replace('Ready', 'Done');
+  const edited = sanitizeInput(imported.replace('Ready', 'Done'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
   const restored = jiraCloudDescription(edited, doc);
   const expected = structuredClone(doc);
   expected.content[0].content[1].content[0].content[0].content[0].text = 'Done';
   assert.deepEqual(restored, expected);
   assertEquivalentDescription(edited, jiraTextToMarkdown(restored, adfPlainText));
-  assert.throws(() => jiraCloudDescription(edited.replace('|  | Wednesday |', '| New cell | Wednesday |'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace('|  | <span data-jira-row-id=', '| New cell | <span data-jira-row-id='), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace('wednesday-%CE%B1', 'changed'), doc), /formatting/);
+  const marker = '<span data-jira-row-id="wednesday-%CE%B1"></span>';
+  assert.throws(() => jiraCloudDescription(edited.replace('|  | ' + marker, '| ' + marker + ' | '), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(edited.replace('%22rowspan%22%3A2', '%22rowspan%22%3A3'), null), /formatting/);
   assert.throws(() => jiraCloudDescription(edited.replace('%22colspan%22%3A2', '%22colspan%22%3A1001'), null), /formatting/);
 });

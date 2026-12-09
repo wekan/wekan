@@ -513,6 +513,10 @@ import, API export and Description List Sync, including text in table cells.
 [Jira ADF paragraph](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/paragraph/).
 [Jira ADF heading](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/heading/).
 
+Jira Cloud tables preserve optional row IDs through import, API export and
+Description List Sync, including rows that begin under a merged cell.
+[Jira ADF table row](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/tableRow/).
+
 Jira Cloud horizontal rules retain their optional local IDs through import,
 API export and Description List Sync. Rules inside table cells also survive
 export sanitization.

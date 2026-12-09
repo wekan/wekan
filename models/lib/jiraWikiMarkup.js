@@ -728,10 +728,17 @@ function adfTableToMarkdown(node, readText) {
   const width = grid[0].length;
   // ADF text rendering already escapes literal backslashes. At the table
   // boundary only pipes need one extra escape, including pipes after a slash.
-  const rendered = grid.map(row => row.map(cell => cell
-    ? jiraAdfCellMarker(cell.attrs) + adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
-      .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')
-    : ''));
+  const rendered = grid.map((row, index) => {
+    const localId = node.content[index].attrs?.localId;
+    const firstCell = row.findIndex(Boolean);
+    return row.map((cell, column) => {
+      if (!cell) return '';
+      const rowMarker = column === firstCell && validJiraAdfLocalId(localId)
+        ? `<span data-jira-row-id="${encodeURIComponent(localId)}"></span>` : '';
+      return rowMarker + jiraAdfCellMarker(cell.attrs) + adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
+        .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ');
+    });
+  });
   if (!jiraAdfTableHasHeader(node)) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');

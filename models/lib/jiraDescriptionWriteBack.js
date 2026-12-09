@@ -131,7 +131,8 @@ function assertEditableTable(table, inlineCards, mediaByCell) {
   if (!jiraAdfTableGrid(table.content)) unsupported();
   const header = jiraAdfTableHasHeader(table);
   table.content.forEach((row, index) => {
-    if (row?.type !== 'tableRow' || row.attrs || row.marks) unsupported();
+    if (row?.type !== 'tableRow' || row.marks ||
+        (row.attrs && (Object.keys(row.attrs).length !== 1 || !validJiraAdfLocalId(row.attrs.localId)))) unsupported();
     for (const cell of row.content) {
       if (cell?.type !== (header && index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
           (cell.attrs !== undefined && Object.keys(cell.attrs || {}).length && !jiraAdfCellMarker(cell.attrs)) ||
@@ -587,6 +588,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
   };
   function readTable() {
     const rows = [];
+    const rowMarkerColumns = [];
     for (const section of ['thead', 'tbody']) {
       if (tokens[index]?.type !== section + '_open') continue;
       index++;
@@ -595,11 +597,21 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       while (tokens[index]?.type === 'tr_open') {
         index++;
         const cells = [];
+        let rowId;
+        let rowMarkerColumn;
         while (tokens[index]?.type === tag + '_open') {
           if (tokens[index++].attrs?.length) unsupported();
           const inline = tokens[index++];
           if (inline?.type !== 'inline' || tokens[index++]?.type !== tag + '_close') unsupported();
           let children = inline.children;
+          const rowMarker = !wiki && children[0]?.type === 'html_inline' &&
+            /^<span data-jira-row-id="([^"<>\s]+)">$/.exec(children[0].content);
+          if (rowMarker) {
+            if (rowId || children[1]?.type !== 'html_inline' || children[1].content !== '</span>') unsupported();
+            rowId = rowMarker[1];
+            rowMarkerColumn = cells.length;
+            children = children.slice(2);
+          }
           const leading = children[0];
           const cell = { type };
           if (!wiki && leading?.type === 'html_inline') {
@@ -631,13 +643,14 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           cells.push(cell);
         }
         if (tokens[index++]?.type !== 'tr_close') unsupported();
-        rows.push({ type: 'tableRow', content: cells });
+        rowMarkerColumns.push(rowMarkerColumn);
+        rows.push({ type: 'tableRow', ...(rowId ? { attrs: readLocalIdAttribute(rowId) } : {}), content: cells });
       }
       if (tokens[index++]?.type !== section + '_close') unsupported();
     }
     if (tokens[index++]?.type !== 'table_close') unsupported();
     const grid = jiraAdfTableGrid(rows, true);
-    if (!grid) unsupported();
+    if (!grid || rowMarkerColumns.some((column, row) => column !== undefined && column !== grid[row].findIndex(Boolean))) unsupported();
     const table = { type: 'table', content: rows.map((row, index) => ({ ...row, content: grid[index].filter(Boolean) })) };
     assertEditableTable(table, inlineCards, []);
     return table;
@@ -812,7 +825,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const table = readTable();
         if (headerless) {
           const [placeholder, ...rows] = table.content;
-          if (!rows.length || placeholder.content.some(cell => cell.attrs || cell.content.some(block => block.content?.length))) unsupported();
+          if (!rows.length || placeholder.attrs || placeholder.content.some(cell => cell.attrs || cell.content.some(block => block.content?.length))) unsupported();
           table.content = rows;
         }
         if (attrs !== undefined) table.attrs = attrs;
@@ -921,7 +934,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
     const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji', 'paragraph', 'heading', 'bulletList', 'orderedList', 'listItem'].includes(child.type) && child.attrs?.localId !== undefined
+      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji', 'paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'tableRow'].includes(child.type) && child.attrs?.localId !== undefined
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();
