@@ -893,6 +893,35 @@ test('resolves budgets only from a complete collection for the selected project'
   }
 });
 
+test('exports mapped budget and category clears only for writable optional destination fields', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'budget', name: 'OpenProject budget name', type: 'text' },
+    { _id: 'category', name: 'OpenProject work package category', type: 'text' },
+  ]);
+  const card = { customFields: [], syncSourceType: 'openproject', syncLastSource: {
+    budget: null, budgetMapping: '["budget","budget","text"]',
+    category: null, categoryMapping: '["category","category","text"]',
+  } };
+  const workFields = { categories: ['Old label'], ...openProjectExportWorkValues(card, mappings) };
+  assert.deepEqual(workFields, { categories: ['Old label'], budget: null, category: null });
+  for (const [writable, required] of [[true, false], [true, true], [false, false]]) {
+    const allowed = writable && !required;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], workFields }],
+      async (url, { method, body }) => {
+        assert.equal(method, 'POST', 'clears need no lookup');
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          budget: { writable, required, _links: { allowedValues: { href: '/api/v3/projects/5/budgets' } } },
+          category: { writable, required },
+        } } };
+        assert.deepEqual(body._links, allowed ? { budget: { href: null }, category: { href: null } } : undefined);
+        return packageResponse(1);
+      });
+    assert.equal(result.skippedWorkFields, allowed ? undefined : 2);
+  }
+});
+
 test('exports completed cards only to a unique closed status confirmed by the create form', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const status = (id, isClosed) => ({

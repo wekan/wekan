@@ -10,7 +10,7 @@ import openProjectVersions from './openProjectVersions.js';
 export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
 export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FIELDS.author.name;
 
-const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD } = openProjectDurations;
+const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
 const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection } = openProjectVersions;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
@@ -49,7 +49,7 @@ export function openProjectExportWorkValues(card, mappings) {
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
     if (entries.length === 1) values[remote] = entries[0].value;
-    else if (remote === 'projectPhase' && openProjectDurations.openProjectHasClearedPhase(card, id)) values[remote] = null;
+    else if (OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) && openProjectHasClearedLink(card, remote, id)) values[remote] = null;
   }
   return values;
 }
@@ -246,7 +246,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       else if (OPENPROJECT_TEXT_FIELDS.category.valid(value)) payload.categories = [value];
       else skipped += 1;
     } else if (Object.hasOwn(linkedFields, remote)) {
-      if (OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
+      if ((remote === 'budget' && value === null) || OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
       else skipped += 1;
     } else if (sourceTimestamps.includes(remote)) {
       if (OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
@@ -308,7 +308,7 @@ function applyWorkField(body, field, value, schema) {
     const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
     const single = collection.single || target !== field;
     if (['categories', 'projectPhase'].includes(field) && !value.length && schema?.[target]?.writable === true &&
-        (field !== 'projectPhase' || schema[target].required !== true)) {
+        schema[target].required !== true) {
       (body._links ||= {})[target] = single ? { href: null } : [];
       return true;
     }
@@ -319,6 +319,11 @@ function applyWorkField(body, field, value, schema) {
     return true;
   }
   if (schema?.[field]?.writable !== true) return false;
+  if (field === 'budget' && value === null) {
+    if (schema.budget.required === true) return false;
+    (body._links ||= {}).budget = { href: null };
+    return true;
+  }
   const path = linkedFields[field];
   if (!path) {
     body[field] = value;
@@ -905,7 +910,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const allowedValues = await workspaceLabels;
         if (allowedValues) schema = { ...schema, labels: { ...schema.labels, _embedded: { allowedValues } } };
       }
-      if (workKeys.includes('budget') && schema?.budget?.writable === true &&
+      if (typeof otherWork.budget === 'string' && schema?.budget?.writable === true &&
           schema.budget._links?.allowedValues?.href === budgetPath) {
         budgetChoices ??= request(credentials.url + budgetPath, { method: 'GET', headers })
           .then(openProjectBudgetLinks).catch(() => undefined);

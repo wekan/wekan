@@ -886,10 +886,15 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       ...(scope === 'card' ? { scrum: { releaseId: nextRelease, releaseIds: [nextRelease, laterRelease, missingRelease] } } : {}),
       dueComplete: scope === 'card',
       watchers: [assignee._id, db.uid('missing-watcher')],
-      labelIds: ['work-package-label', 'category-label', 'phase-label', ...(scope === 'list' ? ['version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: budget, value: 'Operations' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+      labelIds: ['work-package-label', 'category-label', 'phase-label', ...(scope === 'list' ? ['version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'card' ? [{ _id: score, value: 1.25 }, { _id: choice, value: '1' }, { _id: reviewLink, value: reviewUrl },
           { _id: created, value: sourceTimes.createdAt }, { _id: updated, value: sourceTimes.updatedAt },
-          { _id: author, value: assigneeName }] : []), { _id: reviewer, value: '1' }, { _id: category, value: 'Review' }, ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
+          { _id: author, value: assigneeName }, { _id: budget, value: 'Operations' }, { _id: category, value: 'Review' }] : []), { _id: reviewer, value: '1' }, ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'),
+      ...(scope === 'list' ? { syncSourceType: 'openproject', syncLastSource: {
+        budget: null, budgetMapping: JSON.stringify([budget, 'budget', 'text']),
+        category: null, categoryMapping: JSON.stringify([category, 'category', 'text']),
+      } } : {}),
+    } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
         $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: 'outside-selection', parentIds: ['outside-selection', card._id], sort: -1,
@@ -941,8 +946,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         subject: 'Alpha Card', ...(isMilestone ? {} : dateRange), _links: { type: { href: '/api/v3/types/3' } } } },
       ...(scope === 'card' ? [{ path: '/api/v3/statuses', method: 'GET' }] : []),
       { path: '/api/v3/workspaces/7/labels?offset=1&pageSize=100', method: 'GET' },
-      { path: '/api/v3/projects/7/budgets', method: 'GET' },
       ...(scope === 'card' ? [
+        { path: '/api/v3/projects/7/budgets', method: 'GET' },
         { path: '/api/v3/workspaces/7/available_assignees?offset=1&pageSize=100', method: 'GET' },
         { path: allowedPrincipals, method: 'GET' },
       ] : []),
@@ -951,10 +956,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
           subject: 'Alpha Card', ...(isMilestone ? { date: '2026-12-09' } : dateRange),
           estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false,
           _links: { type: { href: '/api/v3/types/3' }, targetVersions: scope === 'card' ? versions : versions.slice(0, 1),
-            categories: [{ href: '/api/v3/categories/5' }], labels: [{ href: '/api/v3/labels/8' }],
+            categories: scope === 'card' ? [{ href: '/api/v3/categories/5' }] : [], labels: [{ href: '/api/v3/labels/8' }],
             ...(scope === 'card' ? { status: closedStatus, customField47: remoteChoice, author: { href: '/api/v3/users/11' }, assignee: { href: '/api/v3/users/11' }, responsible: { href: '/api/v3/users/15' },
               customField45: { href: '/api/v3/users/32' } } : {}),
-            projectPhase: { href: '/api/v3/project_phases/9' }, budget: { href: '/api/v3/budgets/12' }, priority: { href: '/api/v3/priorities/4' } },
+            projectPhase: { href: '/api/v3/project_phases/9' }, budget: { href: scope === 'card' ? '/api/v3/budgets/12' : null }, priority: { href: '/api/v3/priorities/4' } },
           ...(scope === 'card' ? { ...sourceTimes, percentageDone: 40, customField46: 1.25, customField48: reviewUrl } : {}),
         },
       })),
