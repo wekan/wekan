@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud mention and emoji local IDs](https://github.com/wekan/wekan/commit/4ecac1881798b047f3c1b402d1aee50e81327136).
+  Import, API export and Description List Sync retain local IDs and
+  preserve empty mention access levels. Thanks to xet7.
+
 - [Preserve Jira Cloud inline date IDs](https://github.com/wekan/wekan/commit/17495565d8845cdd93f5b64a94520840c9e1af43).
   Import, API export and Description List Sync retain the optional local
   ID alongside the exact timestamp. Thanks to xet7.
