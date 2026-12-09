@@ -44,7 +44,7 @@ for (const cloud of [true, false]) {
     const result = await client.fetch(credentials, 'DEMO', request);
     assert.deepEqual(result.jiraProjectVersions.map(row => row.name), ['Unassigned release']);
     assert.deepEqual(result.jiraProjectSprints.map(row => row.name), ['Future sprint']);
-    assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'] });
+    assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'], projectIdentity: { key: 'DEMO' } });
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1', 'DEMO-2']);
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
     assert.deepEqual(jiraIssueExtras(result.issues[0]).watchers, ['person1']);
@@ -533,6 +533,7 @@ test('Jira imports project descriptions and categories only when selected and fr
   const credentials = { url: 'https://example.test', token: 'fixture' };
   const path = '/rest/api/2/project/DEMO';
   const projectCategory = { id: '36', name: 'Research', description: 'Internal programs' };
+  const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software' };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async url => {
@@ -541,10 +542,10 @@ test('Jira imports project descriptions and categories only when selected and fr
       if (pathname.endsWith('/search')) return { total: 0, startAt: 0, issues: [] };
       assert.equal(pathname, path);
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-      return { key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
+      return { ...projectIdentity, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
         projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
     }, fields);
-    assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes', projectCategory } : undefined);
+    assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes', projectCategory, projectIdentity } : undefined);
     assert.equal(calls.includes(path), mode !== 'excluded');
     if (mode === 'match') assert.deepEqual(pruneImportDocument(result, ['dates'], 'jira').board, { name: 'Jira project' });
   }

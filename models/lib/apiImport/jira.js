@@ -2,6 +2,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
+import { jiraProjectIdentity } from '../jiraProjectIdentity.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 
 const MAX_PAGES = 200;
@@ -465,6 +466,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       const projectCategory = jiraProjectCategory(project.projectCategory);
       projectBoard = {
         ...(projectCategory ? { projectCategory } : {}),
+        projectIdentity: jiraProjectIdentity(project),
         ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
         ...(typeof project.description === 'string' ? { description: project.description } : {}),
       };

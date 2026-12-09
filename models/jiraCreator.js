@@ -14,6 +14,7 @@ const { validateJiraEstimateMapping, jiraEstimateValue } = require('./lib/jiraEs
 const { jiraProjectComponents, mapJiraComponentPeople } = require('./lib/jiraProjectComponents');
 const { jiraScrumPlanning } = require('./lib/jiraScrumPlanning');
 const { jiraProjectCategory } = require('./lib/jiraProjectCategory');
+const { jiraProjectIdentity } = require('./lib/jiraProjectIdentity');
 const { normalizeScrumTransfer } = require('./lib/scrumTransfer');
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
@@ -135,8 +136,10 @@ export class JiraCreator {
       `Imported Jira Board ${this._now()}`;
 
     const projectCategory = this.includeDescription && jiraProjectCategory(data.board?.projectCategory);
+    const projectIdentity = this.includeDescription && jiraProjectIdentity(data.board?.projectIdentity);
     const boardToCreate = {
       ...(projectCategory ? { jiraProjectCategory: projectCategory } : {}),
+      ...(projectIdentity ? { jiraProjectIdentity: projectIdentity } : {}),
       ...plannedBoardFields(this),
       ...(this.includeDescription && typeof data.board?.description === 'string' && data.board.description.trim()
         ? { description: data.board.description } : {}),

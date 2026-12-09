@@ -109,6 +109,7 @@ function pruneImportDocument(doc, fields, source) {
       doc.board && typeof doc.board === 'object') {
     delete doc.board.description;
     delete doc.board.projectCategory;
+    delete doc.board.projectIdentity;
   }
   if (!wanted.has('scrum') || !wanted.has('custom-fields')) delete doc.wekanScrumMapping;
   if (!wanted.has('scrum')) {

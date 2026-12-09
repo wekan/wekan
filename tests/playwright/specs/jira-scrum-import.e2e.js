@@ -173,9 +173,11 @@ test('Jira selective import separates checklists, parent cards and dependencies'
   }
 });
 
-test('Jira project category survives empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
+test('Jira project identity and category survive empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
-  const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' } }, issues: [] };
+  const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software' };
+  const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' },
+    projectIdentity: { ...projectIdentity, self: 'https://example.test/project' } }, issues: [] };
   const importBoard = data => page.evaluate(doc => Meteor.callAsync('importBoard', doc, { importFields: ['description'] }, 'jira'), data);
   const boardId = await importBoard(input);
   let restored;
@@ -189,6 +191,7 @@ test('Jira project category survives empty project import and whole-board export
       const BoardPage = require('../pages/BoardPage');
       await new BoardPage(page).openSidebar();
     }
+    await expect(sidebar.locator('.jira-project-identity')).toHaveText('Jira · DEMO');
     await expect(sidebar.locator('.jira-project-category')).toHaveText('Jira · Research');
     await expect(sidebar.locator('.jira-project-category')).toHaveAttribute('title', 'Internal programs');
     const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
@@ -196,6 +199,7 @@ test('Jira project category survives empty project import and whole-board export
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported.board.projectCategory).toEqual(category);
+    expect(exported.board.projectIdentity).toEqual(projectIdentity);
     restored = await importBoard(exported);
     expect(db.findOne('boards', { _id: restored }).jiraProjectCategory).toEqual(category);
     const nativeResponse = await request.get(`/api/boards/${boardId}/export?authToken=${encodeURIComponent(user.token)}`);
@@ -203,9 +207,12 @@ test('Jira project category survives empty project import and whole-board export
     const native = await nativeResponse.json();
     nativeRestored = await page.evaluate(doc => Meteor.callAsync('importBoard', doc, {}, 'wekan'), native);
     expect(db.findOne('boards', { _id: nativeRestored }).jiraProjectCategory).toEqual(category);
+    expect(db.findOne('boards', { _id: nativeRestored }).jiraProjectIdentity).toEqual(projectIdentity);
     const withoutDescription = await request.get(`${url}&fields=dates`);
     expect(withoutDescription.status()).toBe(200);
-    expect((await withoutDescription.json()).board).not.toHaveProperty('projectCategory');
+    const datesBoard = (await withoutDescription.json()).board;
+    expect(datesBoard).not.toHaveProperty('projectCategory');
+    expect(datesBoard).not.toHaveProperty('projectIdentity');
   } finally {
     db.cleanup({ boardIds: [boardId, restored, nativeRestored].filter(Boolean) });
   }

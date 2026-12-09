@@ -454,6 +454,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? new Set(items.flatMap(item => item.labelIds)) : null;
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping, jiraSprintSnapshots,
     ...(format === 'jira' && cardSelector ? { scoped: true } : {}),
+    ...(format === 'jira' && !cardSelector && want('description') && board.jiraProjectIdentity
+      ? { jiraProjectIdentity: board.jiraProjectIdentity } : {}),
     ...(format === 'jira' && !cardSelector && want('description') && board.jiraProjectCategory
       ? { jiraProjectCategory: board.jiraProjectCategory } : {}),
     ...(jiraArchivedSnapshotLists.length ? { jiraArchivedSnapshotLists } : {}),
