@@ -50,13 +50,16 @@ async function dragOnto(page, source, target) {
   await target.scrollIntoViewIfNeeded();
   await source.scrollIntoViewIfNeeded();
   const from = await source.boundingBox();
-  const to = await target.boundingBox();
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  const initialTarget = await target.boundingBox();
+  const fromX = from.x + from.width / 2;
+  const fromY = from.y + from.height / 2;
+  const direction = initialTarget.y < fromY ? -1 : 1;
+  await page.mouse.move(fromX, fromY);
   await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 8, { steps: 3 });
-  // Into the target's upper third - above its middle, so the dragged one goes
-  // before it - not on its very edge, which is the list's own edge for the
-  // first one and read as a drop outside the list in Firefox.
+  await page.mouse.move(fromX, fromY + direction * 8, { steps: 3 });
+  // The sortable placeholder can move the target when the drag starts.
+  // Aim above its midpoint, with enough clearance from the list's edge.
+  const to = await target.boundingBox();
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 3, { steps: 12 });
   await page.mouse.up();
 }
