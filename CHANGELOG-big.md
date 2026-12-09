@@ -226,6 +226,11 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Restore saved Jira sprint snapshots at matching boundaries](https://github.com/wekan/wekan/commit/84dc6c1a24e35a13a915af72106612c5a4b3f22d).
+  An exported commitment takes precedence over a reconstruction. Import
+  matches the start and close snapshots independently so a mismatch at
+  one boundary does not discard the other. Thanks to xet7.
+
 - [Preserve inline formatting around Jira attachment references](https://github.com/wekan/wekan/commit/9de432fd3f146c41ea7db460951d54709f47b8f1).
   Data Center descriptions retain emphasis and color around same-issue
   attachment references during write-back. Thanks to xet7.
