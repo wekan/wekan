@@ -423,6 +423,7 @@ This release adds the following OpenProject integration improvements:
   [Sync can add the first confirmed choices to an imported empty field](https://github.com/wekan/wekan/commit/1c792dc9b99685589ca25d1b4a36c091e6291568).
   [Single-choice clears also survive import, export, and Sync](https://github.com/wekan/wekan/commit/b39d776f679232544518f97ad91253c24ead5409).
   [API export carries confirmed clears for optional people fields when People is selected](https://github.com/wekan/wekan/commit/49aa8cfc9e3d72e464705db38b722cc32bc36046).
+  [The export reports incomplete assignments in custom people fields](https://github.com/wekan/wekan/commit/ba5087e88a7507974ae36ca5f2442a8fa893f486).
   Thanks to xet7.
 
 - [Preserve cleared OpenProject budget and category links in JSON](https://github.com/wekan/wekan/commit/9f77b1326f5afd3ed9274137a46ab8779bc805ce).
