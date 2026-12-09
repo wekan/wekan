@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve archived Jira sprint snapshot lists](https://github.com/wekan/wekan/commit/5b4f5679148a7fb6c5655899053252440e52150f).
+  Whole-board Jira JSON retains archived lists referenced by exported
+  sprint rows and reinstates them in the archive on import. Thanks to xet7.
+
 - [Preserve Jira sprint snapshot rows from empty historical lists](https://github.com/wekan/wekan/commit/fde511dec411adf8ec87989717fae1c4f74697cd).
   Whole-board Jira JSON restores the empty lists that exported snapshot
   rows still reference. Thanks to xet7.
