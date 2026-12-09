@@ -3,6 +3,33 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+test('Jira project category export maps destination names and confirms the update', async () => {
+  const { assignJiraProjectCategory } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test/jira', token: 'fixture' };
+  const path = '/jira/rest/api/2/project/PROJ';
+  for (const [mode, expected] of [['update', 'updated'], ['existing', 'unchanged'], ['duplicate', 'skipped'],
+    ['other-project', 'skipped'], ['denied', 'skipped'], ['unconfirmed', 'unknown']]) {
+    const puts = [];
+    let id = mode === 'existing' ? '51' : '52';
+    const result = await assignJiraProjectCategory(credentials, 'PROJ', 'Research', async (url, options) => {
+      const endpoint = new URL(url).pathname;
+      if (endpoint.endsWith('/projectCategory')) return [{ name: 'Research', id: '51' },
+        ...(mode === 'duplicate' ? [{ name: 'Research', id: '53' }] : [])];
+      assert.equal(endpoint, path);
+      if (options.method === 'PUT') {
+        puts.push(options.body);
+        if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+        id = '51';
+        return;
+      }
+      if (mode === 'unconfirmed' && puts.length) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { key: mode === 'other-project' ? 'OTHER' : 'PROJ', projectCategory: { id } };
+    });
+    assert.equal(result, expected, mode);
+    assert.deepEqual(puts, ['update', 'denied', 'unconfirmed'].includes(mode) ? [{ categoryId: 51 }] : [], mode);
+  }
+});
+
 test('exports to Cloud and Data Center with their respective authentication and description formats', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const cards = [{ cardId: 'one', title: ' First ', description: 'Details' }];

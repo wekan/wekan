@@ -364,7 +364,11 @@ through the Scrum transfer format.
 With **Description** selected, Jira API import preserves the project
 category name, ID, and description, including for projects with no issues.
 The category appears in the board sidebar. Whole-board Jira JSON and
-native WeKan JSON preserve the category for reimport.
+native WeKan JSON preserve the category for reimport. A WeKan board admin
+can select **Change Category** in whole-board Jira API export. WeKan uses
+the category with the same name on the destination Jira site and confirms
+the update after exporting the cards. The Jira credential needs permission
+to administer the destination project.
 [Jira project API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/)
 
 #### Sprints, fix versions, rank and epics

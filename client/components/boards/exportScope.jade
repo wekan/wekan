@@ -171,6 +171,10 @@ template(name="directApiExport")
               label
                 input(type="checkbox" name="preserveVersionSharing" disabled=exportBusy)
                 |  {{_ 'interrupted-import-keep'}} {{_ 'visibility'}}
+        if canUpdateProjectCategory
+          label
+            input(type="checkbox" name="updateProjectCategory" disabled=exportBusy)
+            |  {{_ 'change'}} {{_ 'event-category'}}
         if canSubmitExport
           button.primary(type="submit" value="export" disabled=exportBusy) {{_ 'export'}}
       if exportBusy
@@ -179,6 +183,8 @@ template(name="directApiExport")
         p(role="status") {{_ exportMessage}}
       with exportResult
         p(role="status") {{_ 'completed'}} {{created.length}}
+        if projectCategoryOutcome
+          p(role="status") {{projectCategoryResult projectCategoryOutcome}}
         if createdVersions
           p {{_ 'scrum-releases'}} — {{_ 'completed'}} {{createdVersions}}
         if skippedVersions

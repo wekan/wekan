@@ -352,6 +352,41 @@ async function exportIssueComments(client, base, key, comments, eligibleProject)
   return { skipped, unknown };
 }
 
+export async function assignJiraProjectCategory(credentials, projectKey, categoryName, request) {
+  if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
+  if (typeof categoryName !== 'string' || !categoryName.trim()) return 'skipped';
+  const { cloud, get, put } = jiraApiClient(credentials, request);
+  const base = `/rest/api/${cloud ? '3' : '2'}`;
+  const path = `${base}/project/${encodeURIComponent(projectKey)}`;
+  const matchesProject = project => typeof project?.key === 'string' &&
+    project.key.toUpperCase() === projectKey.toUpperCase();
+  let wanted;
+  try {
+    const categories = await get(`${base}/projectCategory`);
+    if (!Array.isArray(categories)) return 'skipped';
+    const matches = categories.filter(category => category?.name === categoryName);
+    if (matches.length !== 1 || !/^[1-9]\d{0,15}$/.test(String(matches[0].id))) return 'skipped';
+    wanted = Number(matches[0].id);
+    if (!Number.isSafeInteger(wanted)) return 'skipped';
+    const project = await get(path);
+    if (!matchesProject(project)) return 'skipped';
+    if (String(project.projectCategory?.id) === String(wanted)) return 'unchanged';
+  } catch {
+    return 'skipped';
+  }
+  try {
+    await put(path, { categoryId: wanted });
+  } catch (error) {
+    return [400, 401, 403, 404].includes(error.status) ? 'skipped' : 'unknown';
+  }
+  try {
+    const updated = await get(path);
+    return matchesProject(updated) && String(updated.projectCategory?.id) === String(wanted) ? 'updated' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId, { releaseCandidates = [] } = {}) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');

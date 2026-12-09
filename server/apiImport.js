@@ -20,7 +20,7 @@ import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
-import { createJiraIssues } from '/models/lib/jiraApiExport';
+import { assignJiraProjectCategory, createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
@@ -324,7 +324,7 @@ Meteor.methods({
     }
   },
 
-  async apiExportJira(boardId, scope, credentials, projectKey, issueTypeId, fields, subtaskTypeId, createVersions) {
+  async apiExportJira(boardId, scope, credentials, projectKey, issueTypeId, fields, subtaskTypeId, createVersions, updateProjectCategory) {
     check(boardId, String);
     check(scope, Object);
     check(credentials, Match.Any);
@@ -333,7 +333,11 @@ Meteor.methods({
     check(fields, Match.Optional([String]));
     check(subtaskTypeId, Match.Optional(String));
     check(createVersions, Match.Optional(Boolean));
+    check(updateProjectCategory, Match.Optional(Boolean));
     const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'jira', boardId, scope, credentials);
+    if (updateProjectCategory && (Object.keys(scope).length || !(await ReactiveCache.getBoard(boardId))?.hasAdmin(this.userId))) {
+      throw new Meteor.Error('error-notAuthorized');
+    }
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = fields?.includes('dates');
     const includeLabels = fields?.includes('labels');
@@ -417,8 +421,15 @@ Meteor.methods({
         ...(includeDates ? { plannedStart, releaseDate: releasedAt || plannedEnd } : {}),
       })) : [];
       const releaseCandidates = secureTransfer(candidates, { direction: 'export', source: 'export:jira-api' });
-      return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
+      const result = await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
         includeSubtasks ? subtaskTypeId : undefined, { releaseCandidates });
+      if (updateProjectCategory) {
+        const currentBoard = await ReactiveCache.getBoard(boardId);
+        result.projectCategoryOutcome = !result.outcome && currentBoard?.hasAdmin(this.userId)
+          ? await assignJiraProjectCategory(clean, projectKey, currentBoard.jiraProjectCategory?.name, apiImportRequest)
+          : 'skipped';
+      }
+      return result;
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }

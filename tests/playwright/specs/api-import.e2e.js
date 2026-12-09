@@ -994,6 +994,71 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   }
 });
 
+test('Whole-board Jira API export can explicitly assign a project category', async ({ boardPage: page, board }) => {
+  const writes = [];
+  let categoryId = '20';
+  let issue = 0;
+  const server = http.createServer((request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    const json = (status, data) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
+    if (request.method === 'GET') {
+      if (path === '/rest/api/2/project') return json(200, [{ key: 'PROJ', name: 'Target project' }]);
+      if (path.endsWith('/issuetypes')) return json(200, { startAt: 0, total: 1, values: [{ id: '10000', name: 'Bug', subtask: false }] });
+      if (path.endsWith('/issuetypes/10000')) return json(200, { startAt: 0, total: 0, values: [] });
+      if (path.endsWith('/projectCategory')) return json(200, [{ name: 'Research', id: '51' }]);
+      if (path.endsWith('/project/PROJ')) return json(200, { key: 'PROJ', projectCategory: { id: categoryId } });
+    }
+    if (request.method === 'POST' && path.endsWith('/issue')) {
+      request.resume();
+      return json(201, { key: `PROJ-${++issue}`, id: String(issue) });
+    }
+    if (request.method === 'PUT' && path.endsWith('/project/PROJ')) {
+      let body = '';
+      request.on('data', chunk => { body += chunk; });
+      request.on('end', () => {
+        writes.push(JSON.parse(body));
+        categoryId = String(writes.at(-1).categoryId);
+        json(200, { key: 'PROJ', projectCategory: { id: categoryId } });
+      });
+      return;
+    }
+    request.resume();
+    json(404, {});
+  });
+  const url = await listenReachable(server);
+  try {
+    db.updateOne('boards', { _id: board.boardId }, { $set: { jiraProjectCategory: { id: '20', name: 'Research' } } });
+    await page.reload();
+    await expect(page.locator('.minicard-title').first()).toBeVisible();
+    await page.evaluate(() => Popup.open('exportBoard')({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    }));
+    const heading = page.getByText('Jira API', { exact: true });
+    await heading.click();
+    const form = page.locator('details').filter({ has: heading }).locator('form');
+    await form.locator('[name="url"]').fill(url);
+    await form.locator('[name="token"]').fill('fixture');
+    await form.locator('[value="list"]').click();
+    await form.locator('[name="project"]').selectOption('PROJ');
+    await expect(form.locator('[name="issueType"]')).toHaveValue('10000');
+    const category = form.locator('[name="updateProjectCategory"]');
+    await expect(category).toBeVisible();
+    await expect(category).not.toBeChecked();
+    await category.check();
+    await form.locator('[value="export"]').click();
+    await expect(form.getByText('Category — Completed')).toBeVisible();
+    expect(writes).toEqual([{ categoryId: 51 }]);
+    const card = db.findOne('cards', { boardId: board.boardId });
+    const scoped = await page.evaluate(({ target, url }) => Meteor.callAsync('apiExportJira', target.boardId,
+      { cardId: target._id }, { url, token: 'fixture' }, 'PROJ', '10000', ['title'], '', false, true)
+      .then(() => null, error => error.error), { target: card, url });
+    expect(scoped).toBe('error-notAuthorized');
+    expect(writes).toHaveLength(1);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relationships']) test(`Jira API export creates issues for the selected scope with export mode ${exportMode}`, async ({ boardPage: page, board }) => {
   const listExport = exportMode === 'relationships';
   const includeDates = !listExport && exportMode !== 'deselected';

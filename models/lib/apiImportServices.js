@@ -110,6 +110,7 @@ const API_IMPORT_SERVICES = [
     directExport: {
       listMethod: 'apiExportListJira',
       writeMethod: 'apiExportJira',
+      updateProjectCategory: true,
       issueTypes: true,
       createVersions: true,
       fields: ['description', 'dates', 'labels', 'people', 'comments', 'custom-fields', 'subtasks', 'dependencies', 'scrum'],
