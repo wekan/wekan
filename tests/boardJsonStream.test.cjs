@@ -177,6 +177,25 @@ function response() {
     const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
     assert.equal(jiraCloudDescription(cloudQuote.description, null).content[0].type, 'blockquote');
     assert.equal(jiraDataCenterDescription(wikiQuote.description, null, jiraWikiToMarkdown), '{quote}\n+Safe+\n{quote}');
+    const url = 'https://example.test/guide_(new)?q=1&copy;=2';
+    const linkMarkdown = '[Guide](<https://example.test/guide_(new)?q=1&amp;copy;=2>) <u>Notes</u>';
+    for (const jiraCloud of [false, true]) {
+      const [result] = secureTransfer([{ description: linkMarkdown }], {
+        direction: 'export', source: 'export:jira-api', jiraCloud,
+      });
+      assert.equal(result.description, linkMarkdown);
+      if (jiraCloud) {
+        const [link] = jiraCloudDescription(result.description, null).content[0].content;
+        assert.equal(link.marks[0].attrs.href, url);
+      } else {
+        const wiki = jiraDataCenterDescription(result.description, null, jiraWikiToMarkdown);
+        assert.equal(wiki, `[Guide|${url}] +Notes+`);
+      }
+    }
+    const [unsafeUrl] = secureTransfer([{ description: '[Bad](<javascript:alert(1)>) <u>Notes</u>' }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    });
+    assert.doesNotMatch(unsafeUrl.description, /javascript:/i);
     const panel = '<!-- jira-panel:title%3DNotes -->\n\n<u>Safe</u>\n\n<!-- /jira-panel -->';
     for (const jiraCloud of [false, true]) {
       const [result] = secureTransfer([{ description: panel, title: panel }], {

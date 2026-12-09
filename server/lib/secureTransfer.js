@@ -4,6 +4,7 @@ import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { randomUUID } from 'node:crypto';
 
 const jiraPanelLine = /^<!-- (?:jira-panel:[a-z0-9%_.!~*'()-]{0,6144}|\/jira-panel) -->$/gmi;
+const jiraAngledUrl = /<(https?:\/\/[^<>"'\s\\]+|mailto:[^<>"'\s\\]+|ftp:\/\/[^<>"'\s\\]+)>/gi;
 const jiraQuotePrefixes = /^[ \t]*(?:>[ \t]*)+/gm;
 const jiraWikiQuoteMarkers = /^([ \t]*(?:>[ \t]*)+)<!-- jira-quote:[a-z0-9%:-]{1,256} -->[ \t]*$/gmi;
 const jiraCloudTableMarkers = /^<!-- jira-adf-table(?:-body)?:[A-Za-z0-9%_-]{1,512} -->$|<!-- jira-adf-cell:[A-Za-z0-9%_!~*'().-]{1,32768} -->/gm;
@@ -66,6 +67,7 @@ export function secureTransfer(value, context = {}) {
             ? input.replace(jiraCloudTableMarkers, protectMarker)
             : input.replace(jiraPanelLine, protectMarker).replace(jiraWikiQuoteMarkers, protectMarker))
             .replace(jiraQuotePrefixes, protectMarker)
+            .replace(jiraAngledUrl, (_match, url) => protectMarker('<') + url + protectMarker('>'))
           : input;
         const clean = sanitizeInput(text, {
           allowJiraTextColor: jiraDescription,
