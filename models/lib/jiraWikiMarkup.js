@@ -239,9 +239,9 @@ function inline(line, keep, baseUrl) {
   });
   // !image.png! and !image.png|thumbnail! - the issue's attachment of that
   // name, or an address.
-  out = out.replace(/!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!/g, (all, src, options) => {
+  out = out.replace(jiraWikiImagePattern, (all, src, options) => {
     const name = src.trim();
-    if (!/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(name) && !/^https?:\/\//i.test(name)) return all;
+    if (!jiraWikiImageSource(name)) return all;
     const attributes = jiraWikiImageOptions(options, name);
     const alt = attributes?.alt;
     const label = escapeAdfSpanText(alt ?? name.split('/').pop());
@@ -280,10 +280,17 @@ function escapeTableCell(text) {
   return text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 }
 
+const jiraWikiImagePattern = /!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!/g;
+
+function jiraWikiImageSource(source) {
+  return /\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(source) || /^https?:\/\//i.test(source);
+}
+
 function tableRow(line, renderInline) {
   const header = /^\s*\|\|/.test(line);
   const protectedCells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '')
-    .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#|[A-Z][A-Z0-9_]*-\d+#)[^\[\]|\n]+\]/gi, renderInline);
+    .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#|[A-Z][A-Z0-9_]*-\d+#)[^\[\]|\n]+\]/gi, renderInline)
+    .replace(jiraWikiImagePattern, (image, name) => jiraWikiImageSource(name.trim()) ? renderInline(image) : image);
   const cells = protectedCells.split(/\|\|?/)
     .map(cell => escapeTableCell(renderInline(cell.trim())));
   return { header, cells };

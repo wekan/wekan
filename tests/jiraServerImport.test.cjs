@@ -1154,6 +1154,18 @@ require('node:test').test('Jira Data Center preserves alternate dash list marker
   assert.throws(() => jiraDataCenterDescription('+ Build\n  - Verify', null, jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira Data Center preserves image options in wiki table cells', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription } = await import('../models/lib/jiraDescriptionWriteBack.js');
+  const wiki = '||Diagram||Notes||\n|!diagram.png|thumbnail, alt=Build diagram!|Before|';
+  const markdown = jiraWikiToMarkdown(wiki);
+  assert.match(markdown, /!\[Build diagram\]\(diagram\.png "jira-image-options:/);
+  assert.equal(jiraDataCenterDescription(markdown.replace('Before', 'After'), wiki, jiraWikiToMarkdown),
+    wiki.replace('Before', 'After'));
+  assert.throws(() => jiraDataCenterDescription(markdown.replace('thumbnail', 'border'), wiki, jiraWikiToMarkdown),
+    /formatting/);
+});
+
 require('node:test').test('Jira Data Center preserves supported image attributes through description edits', async () => {
   const { jiraWikiToMarkdown, linkImportedImages } = await import('../models/lib/jiraWikiMarkup.js');
   const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
