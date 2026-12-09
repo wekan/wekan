@@ -37,9 +37,11 @@ function deliveredOpenProjectTimeEntryPayload(entry, workPackageId) {
 }
 
 function matchesOpenProjectTimeEntry(saved, payload) {
+  // WeKan stores logged hours to four decimal places.
+  const savedHours = isoDurationHours(saved?.hours, 10000);
   return saved?._type === 'TimeEntry' && Number.isSafeInteger(saved.id) && saved.id > 0 &&
     saved.spentOn === payload.spentOn &&
-    Math.abs((isoDurationHours(saved.hours) ?? -1) - isoDurationHours(payload.hours)) <= 1e-8 &&
+    savedHours !== undefined && savedHours === isoDurationHours(payload.hours, 10000) &&
     saved._links?.entity?.href === payload._links.entity.href &&
     saved._links?.activity?.href === payload._links.activity.href &&
     (saved.comment?.raw ?? '') === (payload.comment?.raw ?? '');
