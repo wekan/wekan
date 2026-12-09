@@ -33,13 +33,12 @@ details; WeKan's are below.
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
 | [wekan-meteor3-html4](https://github.com/wekan/wekan-meteor3-html4/blob/main/TODO.md) | Left out for now | - |
 | wena | Hosted verification of AROS, Haiku, ARMv5 and MIPS64LE artifacts | Run Release All Missing |
-| wepica | Hosted browser and coverage verification after the startup retry | Rerun Dependency Review if the old update branch is still used |
+| wepica | - | Rerun Dependency Review if the old update branch is still used |
 
 ## For the maintainer: needs a person, not code
 
-- Publish the local hx and caddy-wekan-plugin fixes, then verify the
-  scanner results. The December 8 snapshot still shows one Fullmoon
-  CodeQL alert and two Caddy history selector alerts.
+- Verify the two caddy-wekan-plugin history selector CodeQL alerts.
+  Both remain open in the December 9 snapshot.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,

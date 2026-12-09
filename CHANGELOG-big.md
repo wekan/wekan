@@ -156,6 +156,14 @@ This release fixes the following build and test checks:
   The audit accepts the documented URL in the List Sync validation message.
   Thanks to xet7.
 
+Hosted checks for related projects passed.
+
+- [Fullmoon HTMX CodeQL finding](https://github.com/wekan/hx/security/code-scanning/6)
+  is marked fixed in the December 9 snapshot. Thanks to xet7.
+- [WePica Test suite](https://github.com/wekan/wepica/actions/runs/48063181907)
+  passed with the browser startup retry and required coverage upload.
+  Thanks to xet7.
+
 The related Nekan project fixes a dependency advisory.
 
 - [Remove vulnerable Zod 3 dependencies from Nekan AI features](https://github.com/wekan/nekan/commit/da33fe0a41d5420cf7f4a1b1fcf90454a53e80c1).
