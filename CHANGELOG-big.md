@@ -109,7 +109,7 @@ Card and swimlane Sync can use the source linked to a card, including on
 lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
 GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
-Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck and Todoist**.
+Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist and KanbanFlow**.
 
 This release adds the following OpenProject List Sync improvement:
 
@@ -248,6 +248,12 @@ An empty assignee list clears only memberships that Sync added.
 The Members option matches assignees through the selected project's
 collaborator list. Missing contact information preserves memberships.
 Unassignment clears only memberships that Sync added.
+
+[Sync KanbanFlow assignees to verified board members](https://github.com/wekan/wekan/commit/a376579457fdd0ae6f00a0966082fb8c54a76b85).
+The Members option matches the responsible user and collaborators by
+verified email through the board's member directory. Missing account
+information preserves memberships. Clearing assignments removes only
+memberships that Sync added.
 
 [Sync provider people and time entries within a card or swimlane](https://github.com/wekan/wekan/commit/b2d3eecd126525138761cba12753341d6eea5142).
 Manual scoped Sync can apply verified-member changes from Jira,
