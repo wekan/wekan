@@ -839,7 +839,8 @@ test.beforeAll(async () => {
       const fixture = jiraLabelWriteFixture;
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-          id: '902', key: 'LABELWRITE-1', fields: { project: { key: 'LABELWRITE' }, labels: fixture.remote, priority: fixture.priority, ...fixture.options },
+          id: '902', key: 'LABELWRITE-1', fields: { project: { key: 'LABELWRITE' }, summary: fixture.summary || 'Labels',
+            labels: fixture.remote, priority: fixture.priority, ...fixture.options },
         }));
         return;
       }
@@ -849,6 +850,10 @@ test.beforeAll(async () => {
         req.on('end', () => {
           const body = JSON.parse(raw);
           fixture.writes.push(body);
+          if (body.fields?.summary) {
+            fixture.summary = body.fields.summary;
+            return res.writeHead(204).end();
+          }
           if (fixture.reject) return res.writeHead(409).end();
           if (body.fields?.priority?.id === '2') fixture.priority = { id: '2', name: 'Low' };
           if (body.fields?.priority === null) fixture.priority = null;
@@ -1177,7 +1182,7 @@ test.beforeAll(async () => {
     if (project === 'LABELWRITE' && jiraLabelWriteFixture) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ id: '902', key: 'LABELWRITE-1',
-          fields: { summary: 'Labels', labels: jiraLabelWriteFixture.search, priority: jiraLabelWriteFixture.priority,
+          fields: { summary: jiraLabelWriteFixture.summary || 'Labels', labels: jiraLabelWriteFixture.search, priority: jiraLabelWriteFixture.priority,
             ...jiraLabelWriteFixture.options } }],
       }));
       return;
@@ -4084,27 +4089,30 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     fixture.remote.push('independent-remote');
 
     fixture.reject = true;
+    db.updateOne('cards', { _id: card()._id }, { $set: { title: 'Title independent of labels' } });
     await call(page, 'syncListNow', listId);
-    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('HTTP 409');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('label update for issue 902 with HTTP 409');
+    expect(fixture.writes).toContainEqual({ fields: { summary: 'Title independent of labels' } });
+    expect(card().syncLastSource.title).toBe('[LABELWRITE-1] Title independent of labels');
     expect(card().labelIds).toEqual(localIds);
     expect(card().jiraLabelBaseline).toEqual(baseline);
 
     fixture.reject = false;
     await call(page, 'syncListNow', listId);
     const expected = { update: { labels: [{ add: 'local-addition' }, { remove: 'remove-me' }] } };
-    expect(fixture.writes).toEqual([expected, expected]);
+    expect(fixture.writes).toEqual([expected, { fields: { summary: 'Title independent of labels' } }, expected]);
     expect(fixture.remote).toEqual(['independent-remote', 'local-addition']);
     expect(card().jiraLabelBaseline).toEqual(baseline);
     fixture.search = fixture.remote;
     await call(page, 'syncListNow', listId);
-    expect(fixture.writes).toHaveLength(2);
+    expect(fixture.writes).toHaveLength(3);
     expect(card().jiraLabelBaseline.remote.map(label => label.name)).toEqual(fixture.remote);
     const firstWindow = card().jiraLabelBaseline.since;
     await call(page, 'setListSyncSource', listId, { ...config, fields: ['title'] });
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
     await call(page, 'setListSyncSource', listId, config);
     await call(page, 'syncListNow', listId);
-    expect(fixture.writes).toHaveLength(2);
+    expect(fixture.writes).toHaveLength(3);
     expect(card().jiraLabelBaseline.since).not.toEqual(firstWindow);
     expect(card().jiraLabelBaseline.remote.map(label => label.name)).toEqual(fixture.remote);
     const low = { _id: db.uid('jira-low-priority'), name: 'priority:Low', color: 'blue' };

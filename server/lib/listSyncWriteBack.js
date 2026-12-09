@@ -1005,6 +1005,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byKey.keys()] } }, {
     transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, startAt: 1, syncLastSource: 1, customFields: 1, ...(sendPlanning ? { scrum: 1, scrumRevision: 1 } : {}), ...(sendLabels ? { labelIds: 1, jiraLabelBaseline: 1 } : {}) },
   }).fetchAsync();
+  const rejectedUpdates = [];
   if (sendLabels) {
     const { planJiraLabelWriteBack, planJiraPriorityWriteBack, planJiraOptionWriteBack } = require('/models/lib/jiraLabelWriteBack');
     const board = await Boards.findOneAsync(list.boardId);
@@ -1018,17 +1019,25 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
           ...exactFieldSelector(card, ['syncExternalId', 'labelIds', 'jiraLabelBaseline']),
         }, { fields: { _id: 1 } });
       };
-      if (operations.length) {
-        const updated = await updateJiraIssueLabels(source, credential, issue, operations, assertCard);
-        if (!updated) throw new Error('Jira labels changed during write-back. Sync will retry.');
+      try {
+        if (operations.length) {
+          const updated = await updateJiraIssueLabels(source, credential, issue, operations, assertCard);
+          if (!updated) {
+            rejectedUpdates.push('Jira labels changed during write-back. Sync will retry.');
+            continue;
+          }
+        }
+        const priority = planJiraPriorityWriteBack(card, board?.labels || [], issue.fields?.priority);
+        const priorityId = priority !== undefined ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
+        const optionChanges = planJiraOptionWriteBack(card, board?.labels || [], issue.fields);
+        if (sendReleases) delete optionChanges.fixVersions;
+        const optionIds = Object.keys(optionChanges).length
+          ? await updateJiraIssueOptions(source, credential, issue, optionChanges, assertCard) : {};
+        jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId, optionIds });
+      } catch (error) {
+        if (![400, 409, 422].includes(error.status)) throw error;
+        rejectedUpdates.push(`Jira refused the label update for issue ${issue.id} with HTTP ${error.status}.`);
       }
-      const priority = planJiraPriorityWriteBack(card, board?.labels || [], issue.fields?.priority);
-      const priorityId = priority !== undefined ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
-      const optionChanges = planJiraOptionWriteBack(card, board?.labels || [], issue.fields);
-      if (sendReleases) delete optionChanges.fixVersions;
-      const optionIds = Object.keys(optionChanges).length
-        ? await updateJiraIssueOptions(source, credential, issue, optionChanges, assertCard) : {};
-      jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId, optionIds });
     }
   }
   const datedCards = cards.map(card => ({ ...card, ...cardSyncTimes(card, writableCustomFields), estimate: cardSyncEstimate(card, writableEstimate),
@@ -1046,7 +1055,6 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedResolutions = 0;
   let skippedStatuses = 0;
   let skippedReleaseEdits = 0;
-  const rejectedUpdates = [];
   const edits = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })
     .map(row => [row.card._id, row]));
   if (sendReleases) await addReleaseAssignmentEdits({ cards, edits, list, source,
