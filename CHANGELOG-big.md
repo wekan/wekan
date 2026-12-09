@@ -724,6 +724,10 @@ This release adds the following OpenProject integration improvements:
   List Sync detects one-second changes to logged durations when confirming
   writes or checking an entry before editing or deleting it. Thanks to xet7.
 
+- [Preserve OpenProject work package revisions references](https://github.com/wekan/wekan/commit/59cf2d5d72d64507c23303c5829ff58d72fd35a1).
+  JSON import, JSON export and List Sync preserve the read-only source
+  revisions path as a board-visible text field. Thanks to xet7.
+
 - [Preserve cleared OpenProject effort fields in API export](https://github.com/wekan/wekan/commit/6afc2e5a2cf33e3f334bd92e16fcddfb5f32f390).
   WeKan sends explicit clears for estimated time, remaining time and progress
   when the destination's create form marks the field optional and writable.
