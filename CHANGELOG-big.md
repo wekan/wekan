@@ -443,6 +443,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Honor OpenProject scheduling date restrictions in Sync](https://github.com/wekan/wekan/commit/139a21b7ef67cb4ed91a3d834c8ce14f7aa671ce).
+  Sync preserves read-only and required start, due, and milestone dates
+  when sending other card edits. Thanks to xet7.
+
 - [Honor OpenProject effort field restrictions in Sync](https://github.com/wekan/wekan/commit/c41a0daecfd76363db3987f62022837906cfebc2).
   Sync reports read-only work, remaining work, and story points, and
   preserves required values when other card edits can be sent. Thanks to xet7.
