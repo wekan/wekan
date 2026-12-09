@@ -484,6 +484,12 @@ Inline Jira Cloud dates are displayed in UTC and retain their original
 timestamp when the description is synced back.
 [Jira ADF date node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/date/).
 
+A standalone Jira Cloud Smart Link with a URL imports as a clickable Markdown
+link. Export and Description List Sync restore the link as a `blockCard`
+and keep its local ID when present. Description List Sync refuses to overwrite
+existing cards that store embedded data or a datasource.
+[Jira ADF blockCard node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/blockCard/).
+
 Inline Jira Cloud statuses appear as labels. API export and List Sync
 write-back retain the label, original color and any local identifier.
 Custom hexadecimal colors use a neutral outline in WeKan.

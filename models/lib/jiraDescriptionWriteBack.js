@@ -3,7 +3,7 @@
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
-  jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
+  jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfBlockCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
@@ -84,6 +84,10 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
   for (const block of value.content) {
     if (jiraAdfMediaBlock(block)) {
       rootMedia.push(block);
+      continue;
+    }
+    if (block?.type === 'blockCard') {
+      if (!jiraAdfBlockCardAttributes(block.attrs) || block.marks || block.content) unsupported();
       continue;
     }
     if (block?.type !== 'expand') {
@@ -652,6 +656,19 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const type = token.type === 'heading_open' ? 'heading' : 'paragraph';
         const inline = tokens[index++];
         if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
+        if (!wiki && !endType && !inExpand && type === 'paragraph' && inline.children?.length === 3) {
+          const [open, label, close] = inline.children;
+          const title = open.type === 'link_open' && /^jira-block-card(?::(.+))?$/.exec(open.attrGet('title') || '');
+          if (title && label.type === 'text' && close.type === 'link_close') {
+            const attrs = jiraAdfBlockCardAttributes({
+              url: label.content,
+              ...readLocalIdAttribute(title[1]),
+            });
+            if (!attrs || parser.normalizeLink(attrs.url) !== open.attrGet('href')) unsupported();
+            content.push({ type: 'blockCard', attrs });
+            continue;
+          }
+        }
         const marker = !wiki && type === 'paragraph' && inline.children?.length === 1 &&
           inline.children[0].type === 'code_inline' && /^\[Jira media ([1-9]\d*)\]$/.exec(inline.children[0].content);
         if (marker && !mediaReferencesAsText) {
@@ -779,7 +796,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
     const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel', 'blockquote'].includes(child.type) && child.attrs?.localId !== undefined
+      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard'].includes(child.type) && child.attrs?.localId !== undefined
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();

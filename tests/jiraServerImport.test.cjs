@@ -1632,3 +1632,28 @@ require('node:test').test('Jira Data Center preserves line breaks between adjace
     }
   }
 });
+
+require('node:test').test('Jira Cloud round-trips standalone URL Smart Links', async () => {
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraTextToMarkdown } = require('../models/lib/jiraWikiMarkup');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const card = { type: 'blockCard', attrs: {
+    url: 'https://example.test/ångström_(work)?a=1&copy;=2',
+    localId: 'link "α"',
+  } };
+  const doc = { type: 'doc', version: 1, content: [paragraph('Before'), card, paragraph('After')] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  assert.deepEqual(jiraCloudDescription(markdown.replace('Before', 'Reviewed'), doc).content,
+    [paragraph('Reviewed'), card, paragraph('After')]);
+  const withoutId = { ...card, attrs: { url: card.attrs.url } };
+  const withoutIdDoc = { ...doc, content: [withoutId] };
+  assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(withoutIdDoc, adfPlainText), null), withoutIdDoc);
+  const ordinary = '[Project](https://example.test/project "Project details")';
+  assert.equal(jiraCloudDescription(ordinary, null).content[0].type, 'paragraph');
+  for (const attrs of [{ url: 'https://example.test', data: {} }, { url: 'javascript:alert(1)' }]) {
+    const unsupported = { ...doc, content: [{ type: 'blockCard', attrs }] };
+    assert.throws(() => jiraCloudDescription('Edited', unsupported), /formatting/);
+  }
+});
