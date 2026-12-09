@@ -14,6 +14,7 @@ import { fetchForSync as fetchWrike } from '/models/lib/apiImport/wrikeapi';
 import { fetchForSync as fetchMonday } from '/models/lib/apiImport/mondayapi';
 import { fetchForSync as fetchBasecamp } from '/models/lib/apiImport/basecamp';
 import { fetchForSync as fetchTodoist } from '/models/lib/apiImport/todoistapi';
+import { fetchForSync as fetchKanbanFlow } from '/models/lib/apiImport/kanbanflow';
 
 describe('List Sync provider assignees', function () {
   this.timeout(60000);
@@ -26,6 +27,7 @@ describe('List Sync provider assignees', function () {
     ['mondayapi', 'mondayPeople', 'mondaySyncedMemberIds', 'mondayPeopleUpdated'],
     ['basecamp', 'basecampPeople', 'basecampSyncedMemberIds', 'basecampPeopleUpdated'],
     ['todoistapi', 'todoistPeople', 'todoistSyncedMemberIds', 'todoistPeopleUpdated'],
+    ['kanbanflow', 'kanbanflowPeople', 'kanbanflowSyncedMemberIds', 'kanbanflowPeopleUpdated'],
   ]) {
     it(`previews and applies verified ${type} assignees while retaining manual members`, async function () {
       if (!Meteor.isAppTest) this.skip();
@@ -46,6 +48,7 @@ describe('List Sync provider assignees', function () {
         mondayapi: { id: '21', name: 'Pump', group: { id: 'todo' } },
         basecamp: { id: 21, title: 'Pump' },
         todoistapi: { id: '21', project_id: projectKey, content: 'Pump', checked: false },
+        kanbanflow: { _id: '21', columnId: 'Q', name: 'Pump' },
       }[type];
       let person;
       const setAssignee = assignee => {
@@ -57,6 +60,7 @@ describe('List Sync provider assignees', function () {
         }];
         else if (type === 'basecamp') task.assignees = assignee ? [{ id: 30, email_address: assignee.email || 'j•••@•••.•••' }] : [];
         else if (type === 'todoistapi') task.responsible_uid = assignee ? '30' : null;
+        else if (type === 'kanbanflow') task.collaborators = assignee ? [{ userId: '30' }] : [];
         else task.assignee = assignee;
       };
       setAssignee({ email });
@@ -74,6 +78,14 @@ describe('List Sync provider assignees', function () {
           return { kind: 'contacts', data: person?.email ? [{ id: '30', type: 'Person',
             profiles: [{ accountId: 'Account1', email: person.email }],
           }] : [] };
+        }, ['title', field]),
+        kanbanflow: () => fetchKanbanFlow(sign, projectKey, async address => {
+          const { pathname } = new URL(address);
+          if (pathname === '/api/v1/board') return { _id: projectKey, name: 'Pumps', columns: [{ uniqueId: 'Q', name: 'To-do' }] };
+          if (pathname === '/api/v1/tasks') return [{ columnId: 'Q', tasks: [task] }];
+          if (pathname === '/api/v1/tasks/21/comments') return [];
+          assert.equal(pathname, '/api/v1/members');
+          return [{ _id: '30', email: person?.email }];
         }, ['title', field]),
         todoistapi: () => fetchTodoist(sign, projectKey, async address => {
           const { pathname } = new URL(address);

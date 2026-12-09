@@ -97,6 +97,31 @@ async function main() {
     assert.equal(calls[0].options.headers.Authorization, AUTH);
   }
 
+  {
+    const { request } = fakeKanbanflow();
+    const memberRequest = (url, options) => {
+      if (url.endsWith('/members')) return [
+        ...USERS, { _id: 'duplicate', email: 'untrusted@example.test' },
+        { _id: 'duplicate', email: 'another@example.test' },
+      ];
+      if (url.endsWith('/tasks')) return [{ columnId: 'c1', tasks: [
+        FULL_TASK, task('t2'), task('t3', { collaborators: [{ userId: 'duplicate' }, { userId: 'missing' }] }),
+        task('t4', { responsibleUserId: 'u1', collaborators: {} }),
+      ] }];
+      return request(url, options);
+    };
+    assert.equal((await client.fetchForSync({ token: TOKEN }, 'b1', request, ['title'])).memberSnapshots, undefined);
+    const sync = await client.fetchForSync({ token: TOKEN }, 'b1', memberRequest, ['kanbanflowPeople']);
+    assert.deepEqual(sync.memberSnapshots, new Map([
+      ['t1', { emails: ['ann@example.com', 'bob@example.com'], complete: true }],
+      ['t2', { emails: [], complete: true }],
+      ['t3', { emails: [], complete: false }],
+      ['t4', { emails: ['ann@example.com'], complete: false }],
+    ]));
+    await assert.rejects(client.fetchForSync({ token: TOKEN }, 'b1', async () => ({ columns: [] }),
+      ['kanbanflowPeople']), /did not confirm the selected board/);
+  }
+
   // --- client: fetch, with paging and comments ---
   const { request, calls } = fakeKanbanflow();
   const data = await client.fetch({ token: TOKEN }, 'b1', request);

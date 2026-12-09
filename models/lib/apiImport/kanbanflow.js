@@ -11,6 +11,8 @@
 //   { kanbanflow: true, board, tasks: [task with columnId/swimlaneId],
 //     users: [{ _id, fullName, email }], comments: { [taskId]: [comment] } }
 
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+
 const API = 'https://kanbanflow.com/api/v1';
 // Bounds, so one board cannot keep the server fetching for ever.
 export const MAX_KANBANFLOW_FETCH_TASKS = 20000;
@@ -47,9 +49,13 @@ export async function list(credentials, request) {
 // tasksLimited, nextTaskId }, one per column (and swimlane).
 const cellsOf = answer => (Array.isArray(answer) ? answer : answer && typeof answer === 'object' ? [answer] : []);
 
-export async function fetch(credentials, id, request) {
+async function fetchBoard(credentials, id, request, people = false) {
   const board = await readBoard(credentials, request);
   if (id && board._id && String(id) !== String(board._id)) throw new Error('This token belongs to another KanbanFlow board');
+
+  if (people && (typeof board._id !== 'string' || board._id !== id)) {
+    throw new Error('KanbanFlow did not confirm the selected board.');
+  }
 
   const tasks = [];
   const seen = new Set();
@@ -74,7 +80,12 @@ export async function fetch(credentials, id, request) {
     }
   }
 
-  const users = await get(request, credentials, '/users');
+  let users;
+  try {
+    users = await get(request, credentials, people ? '/members' : '/users');
+  } catch (error) {
+    if (!people || (error?.status !== 403 && error?.status !== 404)) throw error;
+  }
 
   // Comments are one request per task: for the first MAX_KANBANFLOW_COMMENT_TASKS.
   const comments = {};
@@ -95,6 +106,36 @@ export async function fetch(credentials, id, request) {
     tasks,
     users: Array.isArray(users) ? users : [],
     comments,
+    ...(people ? { memberSnapshots: memberSnapshots(tasks, users) } : {}),
     ...(tasks.length > MAX_KANBANFLOW_COMMENT_TASKS ? { commentsLimited: MAX_KANBANFLOW_COMMENT_TASKS } : {}),
   };
+}
+
+function memberSnapshots(tasks, users) {
+  const members = new Map();
+  for (const member of Array.isArray(users) ? users : []) {
+    if (typeof member?._id !== 'string' || !member._id) continue;
+    // A repeated ID makes the contact ambiguous.
+    members.set(member._id, members.has(member._id) ? undefined : { email: member.email });
+  }
+  return assigneeEmailSnapshots(tasks, '_id', task => {
+    const { responsibleUserId, collaborators } = task;
+    // The v1 task response omits both fields on unassigned tasks.
+    const assigned = responsibleUserId == null || responsibleUserId === ''
+      ? [] : [members.get(responsibleUserId)];
+    if (Array.isArray(collaborators)) {
+      assigned.push(...collaborators.map(person => members.get(person?.userId)));
+    } else if (collaborators != null) {
+      assigned.push(undefined);
+    }
+    return assigned;
+  });
+}
+
+export function fetch(credentials, id, request) {
+  return fetchBoard(credentials, id, request);
+}
+
+export function fetchForSync(credentials, id, request, fields) {
+  return fetchBoard(credentials, id, request, fields?.includes('kanbanflowPeople'));
 }

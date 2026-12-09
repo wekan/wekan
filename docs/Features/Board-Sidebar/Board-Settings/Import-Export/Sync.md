@@ -126,6 +126,12 @@ board members by verified email. Sync checks collaborators in the selected
 project. An unavailable collaborator or email preserves existing
 memberships. An explicit unassignment removes only memberships Sync added.
 
+For KanbanFlow, select **Members** to match the responsible user and
+collaborators to active WeKan board members by verified email. Sync uses
+the selected board's member directory. If an assigned account or its
+email is unavailable, existing memberships stay in place. Clearing all
+assignments removes only memberships added by Sync.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

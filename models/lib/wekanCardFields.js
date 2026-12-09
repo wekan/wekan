@@ -57,6 +57,7 @@ export const NOT_COPIED = {
   wrikeSyncedMemberIds: 'Wrike Sync member ownership is rebuilt from the destination board and its Sync source',
   mondaySyncedMemberIds: 'monday.com Sync member ownership is rebuilt from the destination board and its Sync source',
   taigaSyncedMemberIds: 'Taiga Sync member ownership is rebuilt from the destination board and its Sync source',
+  kanbanflowSyncedMemberIds: 'KanbanFlow Sync member ownership is rebuilt from the destination board and its Sync source',
   todoistSyncedMemberIds: 'Todoist Sync member ownership is rebuilt from the destination board and its Sync source',
   deckSyncedMemberIds: 'Nextcloud Deck Sync member ownership is rebuilt from the destination board and its Sync source',
   basecampSyncedMemberIds: 'Basecamp Sync member ownership is rebuilt from the destination board and its Sync source',

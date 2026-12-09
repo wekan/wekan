@@ -177,6 +177,7 @@ function listSyncFields(type) {
     ...(type === 'redmineapi' ? ['redminePeople'] : []),
     ...(type === 'basecamp' ? ['basecampPeople'] : []),
     ...(type === 'todoistapi' ? ['todoistPeople'] : []),
+    ...(type === 'kanbanflow' ? ['kanbanflowPeople'] : []),
     ...(LABEL_SYNC_SOURCES.includes(type) ? ['labels'] : []),
     ...(type === 'trellolist' ? ['startDate', 'dueDate'] : [
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),

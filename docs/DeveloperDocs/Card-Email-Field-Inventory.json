@@ -235,6 +235,7 @@
       "basecampSyncedMemberIds",
       "deckSyncedMemberIds",
       "todoistSyncedMemberIds",
+      "kanbanflowSyncedMemberIds",
       "linearSyncedMemberIds",
       "mondaySyncedMemberIds",
       "msTodoLabelBaseline",
