@@ -181,6 +181,11 @@ This release fixes the following build and test checks:
   Remove a duplicate policy key and test the two allowed URL literals.
   Thanks to xet7.
 
+- [Retry a busy pause in the activity recovery browser test](https://github.com/wekan/wekan/commit/e3195a3199aa87b69237102264a5d9694e678d63).
+  The test retries when automatic recovery holds the lease and still
+  checks that the notification is delivered exactly once. It passed in
+  Chromium. Thanks to xet7.
+
 - [Wait for both uploaded PDFs before testing viewer navigation](https://github.com/wekan/wekan/commit/79a6ed9ac2797ab685382f5cee8df198a5fc9c64).
   The browser test waits for both preview tiles to appear before navigating
   between them. The test passed in Chromium and WebKit. Thanks to xet7.
