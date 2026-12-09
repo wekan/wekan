@@ -4,7 +4,7 @@ const { configuredSyncSourceKey, linkedSyncSource } = require('/models/lib/listS
 
 const { listSyncFields, SYNC_CAPABLE_SOURCES } = require('/models/lib/apiSyncSources');
 const { canApplyScopedSync, SCOPED_WRITE_BACK_SOURCES } = require('/models/lib/listSyncTextMerge');
-const { MAPPED_FIELDS } = require('/models/lib/listSyncTimeEstimates');
+const { MAPPED_FIELDS, syncTimeMappings } = require('/models/lib/listSyncTimeEstimates');
 
 const ScopedSyncSettings = new Mongo.Collection('scopedSyncSettings');
 ScopedSyncSettings.deny({ insert: () => true, update: () => true, remove: () => true });
@@ -22,14 +22,22 @@ export function linkedScopedSource(sourceKey, type) {
   if (source && SYNC_CAPABLE_SOURCES.includes(source.type)) return source;
 }
 
-export function scopedSourcePolicy(parent, independent) {
+export function scopedSourcePolicy(parent, independent, definitions = [], savedMappings = {}) {
   const type = independent?.type || parent?.type;
   if (!type) return { fields: [], canArchive: false, canWriteBack: false, usesListPolicy: false };
   const usesListPolicy = parent?.type === type;
   const fields = usesListPolicy ? parent.fields || DEFAULT_FIELDS : listSyncFields(type);
   return {
-    fields: independent ? fields.filter(field => field !== 'estimate' && !MAPPED_FIELDS.includes(field) &&
-      (usesListPolicy || canApplyScopedSync({ type, fields: [field] }))) : fields,
+    fields: independent ? fields.filter(field => {
+      if (field === 'estimate' || (!usesListPolicy && !canApplyScopedSync({ type, fields: [field] }))) return false;
+      if (!MAPPED_FIELDS.includes(field)) return true;
+      if (Object.hasOwn(savedMappings, field)) return true;
+      try {
+        return Boolean(syncTimeMappings({ ...independent, fields: [field] }, definitions)[field]);
+      } catch {
+        return false;
+      }
+    }) : fields,
     canArchive: !usesListPolicy || parent.archiveCards !== false,
     canWriteBack: SCOPED_WRITE_BACK_SOURCES.has(type) && (!usesListPolicy || parent.writeBack === true),
     usesListPolicy,
@@ -48,7 +56,7 @@ export function applyScopedSyncSettings(source, settings) {
   if (!settings) return source;
   const independent = linkedScopedSource(settings.sourceKey);
   if (!source?.type && !independent) return source;
-  const policy = scopedSourcePolicy(source, independent);
+  const policy = scopedSourcePolicy(source, independent, [], settings.timeMappingIdentities);
   const fields = policy.fields.filter(field => settings.fields.includes(field));
   // List filters, field mappings and write-back start times only describe its own project.
   const base = independent ? { ...independent, ...(policy.usesListPolicy ? {
@@ -57,14 +65,14 @@ export function applyScopedSyncSettings(source, settings) {
   return { ...base, fields,
     writeBack: policy.canWriteBack && (independent ? settings.writeBack === true : settings.writeBack !== false),
     archiveCards: policy.canArchive && settings.archiveCards,
-    timeMappingIdentities: Object.fromEntries(Object.entries(base.timeMappingIdentities || {})
+    timeMappingIdentities: Object.fromEntries(Object.entries((independent ? settings.timeMappingIdentities : source.timeMappingIdentities) || {})
       .filter(([field]) => fields.includes(field))) };
 }
 
-export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey, writeBackSince }) {
+export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey, writeBackSince, timeMappingIdentities }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

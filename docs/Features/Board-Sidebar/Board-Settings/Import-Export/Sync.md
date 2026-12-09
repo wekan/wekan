@@ -989,10 +989,12 @@ project. A board admin can select a source from the links on cards in
 that scope, including a different provider or a source for cards on a
 list with Sync unconfigured. Save a separate credential for that
 connection. Each run updates only cards linked to the selected source.
-An independent source uses its own write-back start time and skips the
-list’s saved search filters and custom-field mappings. When the scope
-uses a different provider or the list has no saved source, a board
-admin can enable supported write-back and archival in the scope itself.
+An independent source uses its own write-back start time and board-local
+field mappings. Mapped fields are offered when the board has a matching
+definition. Save the scope again after replacing a mapped field.
+When the scope uses a different provider or the list has no saved source,
+a board admin can enable supported write-back and archival in the scope
+itself.
 
 #### Recent Sync runs
 

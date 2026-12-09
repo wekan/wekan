@@ -4190,6 +4190,8 @@ test('saves independent card and swimlane Sync settings without editing the save
 test('card and swimlane Sync can select an independent linked Jira server and project', async ({ boardPage: page, board }) => {
   const [listId, otherListId] = board.listIds;
   let summary = 'Alternate issue';
+  let environment = 'Original environment';
+  const environmentField = db.uid('independent-environment');
   const calls = [];
   const alternate = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -4200,17 +4202,18 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-      startAt: 0, total: 1, issues: [{ key: 'SAME-1', fields: { summary, description: '' } }],
+      startAt: 0, total: 1, issues: [{ key: 'SAME-1', fields: { summary, description: '', environment } }],
     }));
   });
   const alternateUrl = await listenReachable(alternate);
   const remote = { type: 'jira', url: alternateUrl, projectKey: 'ALTERNATE' };
   const remoteKey = syncSourceKey(remote);
   try {
+    db.insertOne('customFields', { _id: environmentField, boardIds: [board.boardId], type: 'text', name: 'Jira environment' });
     await call(page, 'setListSyncSource', listId, {
-      type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'],
+      type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title', 'jiraEnvironment'],
     });
-    await call(page, 'setListSyncSource', otherListId, { ...remote, token: 'setup-alternate', fields: ['title'] });
+    await call(page, 'setListSyncSource', otherListId, { ...remote, token: 'setup-alternate', fields: ['title', 'jiraEnvironment'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     expect(await call(page, 'syncListNow', otherListId)).toMatchObject({ created: 1 });
     const main = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
@@ -4234,22 +4237,36 @@ test('card and swimlane Sync can select an independent linked Jira server and pr
     await page.locator('.js-card-sync-settings').click();
     const cardForm = page.locator('.js-scoped-sync-settings');
     await cardForm.locator('[name="sourceKey"]').selectOption(remoteKey);
+    await cardForm.locator('[name="fields"][value="jiraEnvironment"]').check();
     await cardForm.locator('[name="token"]').fill('card-alternate');
     await cardForm.getByRole('button', { name: 'Save' }).click();
     await expect(page.locator('.js-pop-over')).toContainText('Saved.');
     summary = 'Updated by independent Card Sync';
+    environment = 'Card environment';
     expect(await call(page, 'syncCardNow', linked._id)).toMatchObject({ updated: 1 });
     expect(calls.at(-1)).toEqual({ project: 'project=ALTERNATE', auth: 'Bearer card-alternate' });
+    const readLinked = () => db.findOne('cards', { _id: linked._id });
+    expect(readLinked().customFields).toContainEqual({ _id: environmentField, value: environment });
+    const substitute = db.uid('replacement-environment');
+    db.updateOne('customFields', { _id: environmentField }, { $set: { name: 'Previous environment' } });
+    db.insertOne('customFields', { _id: substitute, boardIds: [board.boardId], type: 'text', name: 'Jira environment' });
+    const beforeMappingCheck = calls.length;
+    expect((await call(page, 'previewCardListSync', linked._id)).error).toMatch(/mapping changed/i);
+    expect(calls).toHaveLength(beforeMappingCheck);
+    db.deleteMany('customFields', { _id: substitute });
+    db.updateOne('customFields', { _id: environmentField }, { $set: { name: 'Jira environment' } });
 
     const [lane] = await call(page, 'getScopedSyncSettings', 'swimlane', main.swimlaneId);
     await call(page, 'setScopedSyncSettings', 'swimlane', main.swimlaneId, listId, {
-      key: lane.key, version: lane.version, fields: ['title'], archiveCards: false,
+      key: lane.key, version: lane.version, fields: ['title', 'jiraEnvironment'], archiveCards: false,
       sourceKey: remoteKey, token: 'lane-alternate',
     });
     summary = 'Updated by independent Swimlane Sync';
+    environment = 'Swimlane environment';
     expect(await call(page, 'syncSwimlaneNow', main.swimlaneId)).toMatchObject([{ updated: 1 }]);
     expect(calls.at(-1)).toEqual({ project: 'project=ALTERNATE', auth: 'Bearer lane-alternate' });
-    expect(db.findOne('cards', { _id: linked._id }).title).toContain(summary);
+    expect(readLinked().title).toContain(summary);
+    expect(readLinked().customFields).toContainEqual({ _id: environmentField, value: environment });
     expect(db.findOne('cards', { _id: main._id }).title).toBe(main.title);
     expect(db.findOne('lists', { _id: listId }).syncSource.projectKey).toBe('CARDSCOPE');
 

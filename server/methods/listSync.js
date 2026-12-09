@@ -499,12 +499,14 @@ Meteor.methods({
       const board = await assertListWriteAccess(this.userId, list);
       const canSetCredential = board.hasAdmin(this.userId) && !Meteor.settings?.public?.sandstorm;
       const listKey = configuredSyncSourceKey(list.syncSource);
+      const definitions = sources.some(([key]) => key !== listKey)
+        ? await CustomFields.find({ boardIds: list.boardId }).fetchAsync() : [];
       const choices = [
         { key: '', label: listKey ? `${list.syncSource.url} · ${list.syncSource.projectKey}` : null,
           ...scopedSourcePolicy(list.syncSource) },
         ...sources.filter(([key]) => key !== listKey).map(([key, source]) => ({
           key, label: `${listSyncProvider(source.type)?.name || source.type} · ${source.url} · ${source.projectKey}`,
-          ...scopedSourcePolicy(list.syncSource, source),
+          ...scopedSourcePolicy(list.syncSource, source, definitions),
         })),
       ];
       const sourceKey = current?.sourceKey || '';
@@ -548,7 +550,8 @@ Meteor.methods({
       if (nextSourceKey && (!alternate || nextSourceKey === listKey)) {
         throw new Meteor.Error('invalid-sync-source', 'Choose the server and project of a linked card.');
       }
-      const policy = scopedSourcePolicy(list.syncSource, alternate || undefined);
+      const definitions = alternate ? await CustomFields.find({ boardIds: list.boardId }).fetchAsync() : [];
+      const policy = scopedSourcePolicy(list.syncSource, alternate || undefined, definitions);
       const { fields } = policy;
       if (settings.key !== key || settings.version !== (current?.version || null) ||
           settings.fields.length > fields.length || settings.fields.some(field => !fields.includes(field)) ||
@@ -586,9 +589,11 @@ Meteor.methods({
         ? settings.writeBack ?? (changingSource && alternate ? false : undefined) : undefined;
       const writeBackSince = alternate && (writeBack ?? current?.writeBack)
         ? (!changingSource && current?.writeBackSince) || new Date() : null;
+      const selectedFields = fields.filter(field => settings.fields.includes(field));
+      const mappings = alternate ? syncTimeMappings({ ...alternate, fields: selectedFields, writeBack }, definitions) : {};
       await assertCurrent();
       return writeScopedSyncSettings(key, {
-        fields: fields.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
+        fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings),
         writeBack, writeBackSince, credential,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
