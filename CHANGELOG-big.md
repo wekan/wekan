@@ -123,6 +123,10 @@ all task pages from an unfiltered project view, including completed
 tasks. List, card and swimlane Sync can follow task titles, descriptions,
 start dates, due dates and completion by task ID.
 
+[Sync Vikunja labels and task relations](https://github.com/wekan/wekan/commit/3e0fa5016978f226a53c45de0887e0521b695be1).
+Sync also mirrors labels, parent links and dependencies. Confirmed
+removals clear only labels and links created by Sync.
+
 </details>
 
 This release adds the following OpenProject List Sync improvement:
