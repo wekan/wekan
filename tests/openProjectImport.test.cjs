@@ -288,6 +288,10 @@ async function main() {
     assert.equal(row.wekanSourceSchema, schema.href);
     assert.equal(row.wekanSourceWorkPackage, self.href);
     assert.equal(row.parentDisplayId, parent.displayId);
+    const cleared = formatters.openproject({ items: [{ cardId: 'card', title: 'Child',
+      customFields: { 'OpenProject source parent identifier': null } }] });
+    assert.equal(cleared._embedded.elements[0].parentDisplayId, null);
+    assert.equal(cleared._embedded.elements[0]._links.parent, undefined);
     assert.equal(parseOpenProject([{ id: 16, subject: 'Child', _links: { parent } }])
       .tasks[0].custom_fields['OpenProject source parent identifier'], parent.displayId);
     const parentWithoutCustom = pruneImportDocument([{ id: 16, subject: 'Child', _links: { parent: { ...parent } } }],

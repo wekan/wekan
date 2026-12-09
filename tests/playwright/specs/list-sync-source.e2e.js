@@ -3858,7 +3858,7 @@ test('OpenProject Sync preserves work package origin metadata', async ({ boardPa
   }
 });
 
-test('OpenProject Sync mirrors hierarchy and allocation references with explicit empty arrays', async ({ boardPage: page, board }) => {
+test('OpenProject Sync mirrors hierarchy and allocation references with explicit empty arrays', async ({ boardPage: page, board, request, user }) => {
   const listId = board.listIds[0];
   const ancestorField = db.uid('op-ancestor');
   const childField = db.uid('op-child');
@@ -3909,6 +3909,17 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     ]));
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: '[]',
       allocatedPrincipals: '[]', self: self.href, schema: schema.href, markdown: markdown.href, customActions: '[]' });
+
+    openProjectHierarchyLinks = { parent: { href: null } };
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
+    expect(card().syncLastSource.parentDisplayId).toBeNull();
+    expect(card().customFields.some(field => field._id === parentDisplayField)).toBe(false);
+    const exportUrl = `/api/boards/${board.boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`;
+    const exported = await request.get(exportUrl);
+    expect(exported.ok()).toBe(true);
+    const item = (await exported.json())._embedded.elements.find(row => row.subject === 'Dates');
+    expect(item.parentDisplayId).toBeNull();
+    expect(item._links.parent).toBeUndefined();
   } finally {
     openProjectHierarchyLinks = undefined;
     db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, selfField, schemaField, markdownField, actionsField, parentDisplayField] } });
