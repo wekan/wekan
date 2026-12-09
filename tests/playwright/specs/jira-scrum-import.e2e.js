@@ -373,6 +373,8 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     const targetCard = db.findOne('cards', { boardId: board.boardId });
     const targetList = db.findOne('lists', { _id: targetCard.listId });
     expect(targetList.title).not.toBe('Todo');
+    const releasedListId = db.uniqueSuffix();
+    db.insertOne('lists', { ...targetList, _id: releasedListId, title: 'Released', archived: true });
     const full = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum,custom-fields&authToken=${encodeURIComponent(user.token)}`);
     expect(full.status()).toBe(200);
     const fullDocument = await full.json();
@@ -384,7 +386,8 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     const numericField = db.findOne('customFields', { boardIds: board.boardId, name: 'Jira estimate (points)' });
     expect(scopedSprint.closeSnapshot).toMatchObject({ estimateCustomFieldId: numericField._id, rowCount: 1, totalEstimate: 3.5 });
     const scopedClose = db.findOne('scrumSnapshotRows', { sprintId: scopedSprint._id, kind: 'close' });
-    expect(scopedClose.rows).toMatchObject([{ listId: targetList._id, estimate: 3.5 }]);
+    expect(scopedClose.rows).toMatchObject([{ listId: releasedListId, estimate: 3.5 }]);
+    expect(db.findOne('cards', { _id: scopedClose.rows[0].cardId })).toMatchObject({ listId: targetList._id });
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
 
     // The board used poker points at the start and a mapped field at close.
@@ -674,7 +677,7 @@ test('Jira imports sprint completion from a status-category change date', async 
   }
 });
 
-test('Jira imports historical sprint status IDs into archived lists when needed', async ({ loggedInPage: page }) => {
+test('Jira imports historical sprint status IDs into archived lists when needed', async ({ loggedInPage: page, request, user }) => {
   const sprint = { id: 95, name: 'Sprint with status catalog', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
   const source = { board: { name: 'Jira historical status lists' }, names: { customfield_1: 'Sprint' },
@@ -689,8 +692,10 @@ test('Jira imports historical sprint status IDs into archived lists when needed'
       { key: 'CAT-3', fields: { summary: 'Keeps Testing list', status: { name: 'Testing' } } },
     ],
   };
-  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
-    { importFields: ['scrum'] }, 'jira'), source);
+  const importBoard = document => page.evaluate(input => Meteor.callAsync('importBoard', input,
+    { importFields: ['scrum'] }, 'jira'), document);
+  const boardId = await importBoard(source);
+  let restoredBoardId;
   try {
     const imported = db.findOne('scrumSprints', { boardId, name: sprint.name });
     const released = db.findOne('lists', { boardId, title: 'Released' });
@@ -702,8 +707,25 @@ test('Jira imports historical sprint status IDs into archived lists when needed'
     const legacyCard = db.findOne('cards', { boardId, title: '[CAT-2] Old status name' });
     expect(rows).toMatchObject([{ cardId: card._id, listId: released._id, done: true },
       { cardId: legacyCard._id, listId: legacy._id, done: false }]);
+
+    const response = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported.wekanArchivedSprintSnapshotLists.slice().sort()).toEqual(['Legacy review', 'Released']);
+    restoredBoardId = await importBoard(exported);
+    const restoredSprint = db.findOne('scrumSprints', { boardId: restoredBoardId, name: sprint.name });
+    const restoredRows = db.find('scrumSnapshotRows', { boardId: restoredBoardId, sprintId: restoredSprint._id, kind: 'close' })
+      .flatMap(chunk => chunk.rows);
+    for (const [title, done] of [['Released', true], ['Legacy review', false]]) {
+      const restoredList = db.findOne('lists', { boardId: restoredBoardId, title });
+      expect(restoredList.archived).toBe(true);
+      expect(restoredRows).toContainEqual(expect.objectContaining({ listId: restoredList._id, done }));
+    }
   } finally {
-    db.cleanup({ boardIds: [boardId] });
+    const boardIds = [boardId, restoredBoardId].filter(Boolean);
+    db.deleteMany('scrumSnapshotRows', { boardId: { $in: boardIds } });
+    db.deleteMany('scrumSprints', { boardId: { $in: boardIds } });
+    db.cleanup({ boardIds });
   }
 });
 
