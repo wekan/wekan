@@ -109,7 +109,7 @@ Card and swimlane Sync can use the source linked to a card, including on
 lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
 GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
-Taiga, Kanboard, Redmine and Basecamp**.
+Taiga, Kanboard, Redmine, Basecamp and Nextcloud Deck**.
 
 This release adds the following OpenProject List Sync improvement:
 
@@ -237,6 +237,11 @@ and private issues clear only memberships added by Sync.
 [Sync Basecamp assignees to verified board members](https://github.com/wekan/wekan/commit/ca43a292701dbdeb56d03b02dd0b35151ab4f784).
 The Members option uses visible assignee emails from card tables and
 to-dos. Redacted and missing addresses preserve existing memberships.
+An empty assignee list clears only memberships that Sync added.
+
+[Sync Nextcloud Deck assignees to verified board members](https://github.com/wekan/wekan/commit/58e58c820e376b50a7e9ba7d449ba69f0a1bfb24).
+The Members option matches local user assignees through Nextcloud's
+user provisioning API. Unavailable profiles preserve memberships.
 An empty assignee list clears only memberships that Sync added.
 
 [Sync provider people and time entries within a card or swimlane](https://github.com/wekan/wekan/commit/b2d3eecd126525138761cba12753341d6eea5142).
