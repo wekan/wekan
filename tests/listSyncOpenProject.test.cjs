@@ -1122,6 +1122,32 @@ test('Jira confirms people changes by provider identity and requires an explicit
   }
 });
 
+test('Jira confirms the full fix version assignment and explicit clears', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const seven = { id: '7' };
+  const nine = { id: '9' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { fixVersions: [seven] } };
+  const metadata = { body: { fields: { fixVersions: {
+    operations: ['set'], required: false, allowedValues: [seven, nine],
+  } } } };
+  for (const [desired, actual, skipped] of [
+    [[seven, nine], [{ id: 9, name: 'Nine' }, seven], false],
+    [[seven, nine], [seven, seven], true],
+    [[], [], false],
+    [[], [seven], true],
+    [[], undefined, true],
+  ]) {
+    const saved = { ...issue, fields: { fixVersions: actual, project: { key: 'DEMO' } } };
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+      { fixVersions: desired }, async () => true);
+    assert.equal(result.updated, true);
+    assert.equal(result.skippedFixVersions || false, skipped);
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { fixVersions: desired } });
+    assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'fixVersions,project');
+  }
+});
+
 test('Jira confirms each selected estimate independently in the same project', async () => {
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const estimateField = 'customfield_10001';

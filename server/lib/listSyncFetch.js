@@ -618,7 +618,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
-  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', estimateField, ...personFields]
+  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment', 'fixVersions', estimateField, ...personFields]
     .filter(field => field && Object.hasOwn(fields, field));
   if (timetracking) confirmFields.push('timetracking');
   if (confirmFields.length) {
@@ -643,6 +643,12 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     }
     if (Object.hasOwn(fields, 'environment') && (!sameIssue || !isDeepStrictEqual(saved.fields?.environment, fields.environment))) {
       skippedEnvironment = true;
+    }
+    if (Object.hasOwn(fields, 'fixVersions')) {
+      const actual = saved?.fields?.fixVersions;
+      const expected = fields.fixVersions.map(version => version.id).sort();
+      skippedFixVersions = !sameIssue || !Array.isArray(actual) ||
+        !isDeepStrictEqual(actual.map(version => String(version?.id ?? '')).sort(), expected);
     }
     if (estimateField && Object.hasOwn(fields, estimateField) &&
         (!sameIssue || saved.fields?.[estimateField] !== fields[estimateField])) skippedEstimates += 1;

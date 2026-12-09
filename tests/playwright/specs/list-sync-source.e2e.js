@@ -921,8 +921,9 @@ test.beforeAll(async () => {
           jiraWrites.push({ body: JSON.parse(raw), authorization: req.headers.authorization });
           const fields = { ...jiraWrites.at(-1).body.fields };
           if (writableJiraIssue.ignoreReporterEdit) delete fields.reporter;
+          if (writableJiraIssue.ignoreFixVersionEdit) delete fields.fixVersions;
           Object.assign(writableJiraIssue.fields, fields);
-          const fixVersions = jiraWrites.at(-1).body.fields?.fixVersions;
+          const fixVersions = fields.fixVersions;
           if (fixVersions) writableJiraIssue.fields.fixVersions =
             fixVersions.map(({ id }) => writableJiraIssue.fixVersionOptions.find(option => option.id === id));
           const resolution = jiraWrites.at(-1).body.fields?.resolution;
@@ -2523,7 +2524,7 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
   const listId = board.listIds[0];
   const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine', description: 'Original notes', released: false, archived: false, startDate: '2028-02-01', releaseDate: '2028-03-01' }];
   writableJiraIssue = { id: '901', key: 'JIRAWB-1', fixVersionOptions: versions,
-    fields: { summary: 'Jira release issue', fixVersions: [versions[0]] } };
+    fields: { project: { key: 'JIRAWB' }, summary: 'Jira release issue', fixVersions: [versions[0]] } };
   jiraWrites = [];
   db.updateOne('boards', { _id: board.boardId }, { $set: { 'scrum.enabled': true } });
   try {
@@ -2562,6 +2563,16 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     expect(jiraWrites[3]).toEqual({ path: '/rest/api/2/version/9', body: { startDate: null, releaseDate: null } });
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(4);
+    db.updateOne('cards', { _id: card._id }, {
+      $unset: { 'scrum.releaseId': '' }, $set: { 'scrum.releaseIds': [] },
+    });
+    writableJiraIssue.ignoreFixVersionEdit = true;
+    expect((await call(page, 'syncCardNow', card._id)).error).toContain('Jira did not confirm 1 fix version edit');
+    expect(jiraWrites[4].body).toEqual({ fields: { fixVersions: [] } });
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.releases).toEqual([release._id]);
+    writableJiraIssue.ignoreFixVersionEdit = false;
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.releases).toEqual([]);
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;

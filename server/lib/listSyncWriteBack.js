@@ -1216,7 +1216,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   }
   if (unconfirmedEstimateEdits) warnings.push(`Jira did not confirm ${unconfirmedEstimateEdits} estimate edit(s).`);
   if (skippedPeopleEdits) warnings.push('Jira did not allow ' + skippedPeopleEdits + ' assignee or reporter edit(s).');
-  if (skippedReleaseEdits) warnings.push('Jira did not allow ' + skippedReleaseEdits + ' fix version edit(s).');
+  if (skippedReleaseEdits) warnings.push('Jira did not confirm ' + skippedReleaseEdits + ' fix version edit(s).');
   if (skippedStatuses) warnings.push('Jira did not allow ' + skippedStatuses + ' status transition(s).');
   if (skippedResolutions) warnings.push('Jira did not allow ' + skippedResolutions + ' resolution edit(s).');
   if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
