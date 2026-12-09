@@ -28,7 +28,7 @@ test('Plane API import selects a workspace project and reads all work item pages
     assert.equal(url.searchParams.get('paginate'), 'cursor');
     if (url.pathname.endsWith('/states/')) return page([{ id: state, name: 'Review', group: 'started' }]);
     assert.ok(url.pathname.endsWith('/work-items/'));
-    assert.equal(url.searchParams.get('expand'), 'state,labels');
+    assert.equal(url.searchParams.get('expand'), 'state,labels,assignees');
     assert.ok(url.searchParams.get('fields').split(',').includes('description_html'));
     if (!url.searchParams.has('cursor')) {
       return page([makeItem(parent, 'First', {
@@ -70,4 +70,27 @@ test('Plane work items keep omitted or incomplete Sync fields untouched', async 
     assert.equal(Object.hasOwn(task, field), false, field);
   }
   assert.throws(() => parsePlaneApi({ ...raw, tasks: [row, row] }), /repeated/);
+});
+
+test('Plane assignee Sync joins expanded people by ID and distinguishes redaction from unassignment', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/planeapi.js');
+  const email = 'member@example.test';
+  const base = { id: parent, name: 'Task', project_id: project, assignee_ids: [child] };
+  let task = { ...base, assignees: [{ id: label, email: 'unassigned@example.test' }, { id: child, email }] };
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/' + project + '/')) return { id: project, name: 'Project' };
+    if (url.pathname.endsWith('/states/')) return page([]);
+    assert.ok(url.pathname.endsWith('/work-items/'));
+    return url.searchParams.get('expand').includes('assignees') ? page([task]) : page([base]);
+  };
+  const read = async () => (await fetchForSync(credentials, project, request, ['planePeople'])).memberSnapshots.get(parent);
+  assert.deepEqual(await read(), { emails: [email], complete: true });
+  assert.equal((await fetchForSync(credentials, project, request, ['title'])).memberSnapshots, undefined);
+  for (const assignees of [[{ id: child }], [{ id: label, email }], [{ id: child, email }, { id: child, email }]]) {
+    task = { ...base, assignees };
+    assert.deepEqual(await read(), { emails: [], complete: false });
+  }
+  task = { ...base, assignee_ids: [], assignees: [] };
+  assert.deepEqual(await read(), { emails: [], complete: true });
 });

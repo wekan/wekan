@@ -141,6 +141,7 @@ const MEMBER_SYNC_DETAILS = {
   kanboard: ['Kanboard', 'kanboardPeopleUpdated', 'kanboardSyncedMemberIds'],
   redmineapi: ['Redmine', 'redminePeopleUpdated', 'redmineSyncedMemberIds'],
   basecamp: ['Basecamp', 'basecampPeopleUpdated', 'basecampSyncedMemberIds'],
+  planeapi: ['Plane', 'planePeopleUpdated', 'planeSyncedMemberIds'],
   deck: ['Nextcloud Deck', 'deckPeopleUpdated', 'deckSyncedMemberIds'],
   todoistapi: ['Todoist', 'todoistPeopleUpdated', 'todoistSyncedMemberIds'],
   kanbanflow: ['KanbanFlow', 'kanbanflowPeopleUpdated', 'kanbanflowSyncedMemberIds'],
@@ -380,6 +381,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         (source.type === 'kanboard' && source.fields?.includes('kanboardPeople')) ||
         (source.type === 'redmineapi' && source.fields?.includes('redminePeople')) ||
         (source.type === 'basecamp' && source.fields?.includes('basecampPeople')) ||
+        (source.type === 'planeapi' && source.fields?.includes('planePeople')) ||
         (source.type === 'deck' && source.fields?.includes('deckPeople')) ||
         (source.type === 'todoistapi' && source.fields?.includes('todoistPeople')) ||
         (source.type === 'kanbanflow' && source.fields?.includes('kanbanflowPeople')) ||

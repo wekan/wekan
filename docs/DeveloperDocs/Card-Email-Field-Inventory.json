@@ -234,6 +234,7 @@
       "redmineSyncedMemberIds",
       "basecampSyncedMemberIds",
       "deckSyncedMemberIds",
+      "planeSyncedMemberIds",
       "todoistSyncedMemberIds",
       "kanbanflowSyncedMemberIds",
       "trelloSyncedMemberIds",

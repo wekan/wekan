@@ -1,3 +1,4 @@
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 import { vikunjaHtmlToText } from '../vikunjaFormat.js';
 
 const MAX_PAGES = 1000;
@@ -57,7 +58,18 @@ export async function list(credentials, request) {
     .map(project => ({ id: project.id, name: project.name }));
 }
 
-export async function fetch(credentials, id, request) {
+export function planeAssignees(task) {
+  if (!Array.isArray(task.assignee_ids)) return undefined;
+  const members = new Map(), duplicates = new Set();
+  for (const person of Array.isArray(task.assignees) ? task.assignees : []) {
+    if (!isPlaneId(person?.id)) continue;
+    if (members.has(person.id)) duplicates.add(person.id);
+    members.set(person.id, person);
+  }
+  return task.assignee_ids.map(id => duplicates.has(id) ? undefined : members.get(id));
+}
+
+async function fetchProject(credentials, id, request, people) {
   if (!isPlaneId(id)) throw new Error('Choose a Plane project.');
   const get = client(credentials, request);
   const path = '/projects/' + id + '/';
@@ -68,8 +80,9 @@ export async function fetch(credentials, id, request) {
   const [states, tasks] = await Promise.all([
     collect(get, path + 'states/', MAX_PROJECTS, { fields: 'id,name,group,sequence' }),
     collect(get, path + 'work-items/', MAX_PLANE_API_TASKS, {
-      fields: 'id,name,description_html,project_id,state_id,label_ids,parent_id,priority,start_date,target_date,created_at,completed_at',
-      expand: 'state,labels',
+      fields: 'id,name,description_html,project_id,state_id,label_ids,parent_id,priority,start_date,target_date,created_at,completed_at' +
+        (people ? ',assignee_ids' : ''),
+      expand: people ? 'state,labels,assignees' : 'state,labels',
     }),
   ]);
   if (tasks.some(task => task.project_id !== id || typeof task.name !== 'string' || !task.name.trim())) {
@@ -84,4 +97,15 @@ export async function fetch(credentials, id, request) {
   const { description_html: html, ...board } = project;
   if (typeof html === 'string') board.description = vikunjaHtmlToText(html, { checklists: false }).text;
   return { project: board, states, tasks: converted };
+}
+
+export function fetch(credentials, id, request, fields) {
+  return fetchProject(credentials, id, request, !fields?.length || fields.includes('people'));
+}
+
+export async function fetchForSync(credentials, id, request, fields) {
+  const people = fields?.includes('planePeople');
+  const project = await fetchProject(credentials, id, request, people);
+  if (people) project.memberSnapshots = assigneeEmailSnapshots(project.tasks, 'id', planeAssignees);
+  return project;
 }

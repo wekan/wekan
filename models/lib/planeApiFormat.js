@@ -1,4 +1,4 @@
-import { isPlaneId, MAX_PLANE_API_TASKS } from './apiImport/planeapi.js';
+import { isPlaneId, MAX_PLANE_API_TASKS, planeAssignees } from './apiImport/planeapi.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
 const priorities = new Set(['urgent', 'high', 'medium', 'low']);
@@ -36,6 +36,10 @@ export function parsePlaneApi({ project, states, tasks } = {}) {
         item[synced] = task[source] + 'T00:00:00.000Z';
       } else if (task[source] === null) item[synced] = '';
     }
+    const people = [...new Set((planeAssignees(task) || []).filter(Boolean)
+      .map(person => text(person.email) || text(person.display_name) || person.id))];
+    if (people.length) item.owner_username = people[0];
+    if (people.length > 1) item.assignees = people.slice(1);
     const labels = taskLabels(task);
     if (labels) item.tags = labels;
     if (task.parent_id === null || (isPlaneId(task.parent_id) && task.parent_id !== task.id)) item.parent_ref = task.parent_id;

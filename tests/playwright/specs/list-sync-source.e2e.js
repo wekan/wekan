@@ -1507,15 +1507,18 @@ test('Vikunja write-back patches a linked card title, description, dates and com
   }
 });
 
-test('Plane API imports and syncs work items by UUID', async ({ boardPage: page, board }) => {
+test('Plane API imports and syncs work items by UUID', async ({ boardPage: page, board, user }) => {
   const listId = board.listIds[0];
   const sign = { url: base + '/plane/our-team', token: 'plane-fixture' };
+  const assigneeId = '00000000-0000-4000-8000-000000000005';
+  const email = 'plane-member@example.test';
   const labelId = '00000000-0000-4000-8000-000000000004';
   planeTask = { id: planeCardId, project_id: planeProjectId, state_id: planeStateId, name: 'Plan',
     description_html: '<p>Draft <strong>steps</strong></p>', start_date: '2028-01-03', target_date: '2028-01-04',
-    completed_at: null, parent_id: null, label_ids: [labelId], labels: [{ id: labelId, name: 'Frontend' }] };
+    completed_at: null, parent_id: null, assignee_ids: [assigneeId], assignees: [{ id: assigneeId, email }], label_ids: [labelId], labels: [{ id: labelId, name: 'Frontend' }] };
   let imported;
   try {
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
     expect(await call(page, 'apiImportList', 'planeapi', sign)).toEqual([{ id: planeProjectId, name: 'Plane fixture' }]);
     const document = await call(page, 'apiImportFetch', 'planeapi', sign, planeProjectId, []);
     imported = await call(page, 'importBoard', document, { membersMode: 'me' }, 'planeapi');
@@ -1523,17 +1526,22 @@ test('Plane API imports and syncs work items by UUID', async ({ boardPage: page,
     expect(db.findOne('lists', { boardId: imported, title: 'Review' })).toBeTruthy();
 
     await call(page, 'setListSyncSource', listId, { type: 'planeapi', projectKey: planeProjectId, ...sign,
-      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks'] });
-    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'planePeople'] });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1, planePeopleUpdated: 1 });
     const card = () => db.findOne('cards', { listId, syncExternalId: planeCardId });
     const first = card();
     expect(first).toMatchObject({ title: 'Plan', description: 'Draft **steps**',
       startAt: '2028-01-03T00:00:00.000Z', dueAt: '2028-01-04T00:00:00.000Z', dueComplete: false });
     expect(first.labelIds).toHaveLength(1);
-    Object.assign(planeTask, { name: 'Revised plan', completed_at: '2028-01-04T07:08:09Z', target_date: null, label_ids: [], labels: [] });
+    expect(first).toMatchObject({ members: [user.id], planeSyncedMemberIds: [user.id] });
+    Object.assign(planeTask, { name: 'Revised plan', completed_at: '2028-01-04T07:08:09Z', target_date: null, label_ids: [], labels: [], assignees: [{ id: assigneeId }] });
     expect(await call(page, 'syncCardNow', first._id)).not.toHaveProperty('error');
     expect(card()).toMatchObject({ _id: first._id, title: 'Revised plan', dueComplete: true, labelIds: [] });
     expect(card().dueAt ?? null).toBeNull();
+    expect(card().members).toEqual([user.id]);
+    Object.assign(planeTask, { assignee_ids: [], assignees: [] });
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ planePeopleUpdated: 1 });
+    expect(card()).toMatchObject({ members: [], planeSyncedMemberIds: [] });
   } finally {
     planeTask = undefined;
     if (imported) db.cleanup({ boardIds: [imported] });
