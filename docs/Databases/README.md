@@ -1,21 +1,16 @@
 # Databases
 
-WeKan has been tested with MongoDB 3–9 across WeKan releases and with
-SQLite, PostgreSQL, MySQL, MariaDB, SAP HANA, SQL Server, and Oracle through FerretDB v1.
+WeKan stores its data in MongoDB or through FerretDB, which speaks the
+MongoDB wire protocol. FerretDB v1 with embedded SQLite is the default, so
+`docker compose up -d` needs no separate database server.
 
-WeKan stores its data in a MongoDB-compatible database. That can be MongoDB
-itself, or FerretDB — which speaks the MongoDB wire protocol and stores the data
-in SQLite, PostgreSQL, MySQL, MariaDB or SAP HANA. The **default** is FerretDB v1
-with its embedded SQLite, so a fresh `docker compose up -d` needs no database
-server at all.
-
-**Which databases are supported, and how each is tested:
-[Supported.md](Supported.md)** - FerretDB v1 on SQLite (the default),
-PostgreSQL, MySQL, MariaDB and SAP HANA, and MongoDB 6, 7, 8 and 9.
+See [Supported databases](Supported.md) for all 13 FerretDB v1 database
+families and their passing versions, including SAP HANA Express, and direct
+MongoDB coverage.
 
 | Directory | What is in it |
 | --- | --- |
-| [FerretDB/1/](FerretDB/1/) | FerretDB v1 — the default. SQLite, PostgreSQL, MySQL, MariaDB, SAP HANA |
+| [FerretDB/1/](FerretDB/1/) | FerretDB v1 — the default, with SQLite and [tested external backends](Supported.md#ferretdb-v1-versions-tested-with-wekan) |
 | [FerretDB/2/](FerretDB/2/) | FerretDB 2 — PostgreSQL with the DocumentDB extension |
 | [MongoDB/](MongoDB/) | MongoDB itself: drivers, versions, the OpLog, and old CPUs |
 | [Migrations/](Migrations/) | WeKan's own schema migrations and how they are verified |
@@ -23,12 +18,7 @@ PostgreSQL, MySQL, MariaDB and SAP HANA, and MongoDB 6, 7, 8 and 9.
 
 ## FerretDB
 
-Replacing MongoDB with FerretDB. Both of the v1 backends WeKan ships by default
-are confirmed working with a real Meteor 3 client — the embedded SQLite and
-vanilla PostgreSQL ([#6509](https://github.com/wekan/wekan/issues/6509)); MySQL,
-MariaDB and SAP HANA are experimental.
-
-- [FerretDB v1 — the five backends](FerretDB/1), and how to start each
+- [FerretDB v1 backends](FerretDB/1/) and how to start them
 - [FerretDB 2 + PostgreSQL install](FerretDB/2/PostgreSQL.md)
 - <https://forums.meteor.com/t/ferretdb-1-18-now-has-oplog-support-trying-replace-mongodb-6-x-with-ferretdb-postgresql-or-ferretdb-sqlite/61092>
 

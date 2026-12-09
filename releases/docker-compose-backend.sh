@@ -27,7 +27,7 @@ case "$backend" in
   mysql|mariadb|percona|tidb|dolt)
     export FERRETDB_HANDLER=mysql FERRETDB_STORAGE_SERVICE="$backend" ;;
   sap-hana)
-    export FERRETDB_HANDLER=hana FERRETDB_STORAGE_SERVICE="$backend" ;;
+    export FERRETDB_HANDLER="${FERRETDB_HANDLER:-hana}" FERRETDB_STORAGE_SERVICE="$backend" ;;
   oracle|sqlserver|firebird)
     export FERRETDB_HANDLER="$backend" FERRETDB_STORAGE_SERVICE="$backend" ;;
   mongodb)

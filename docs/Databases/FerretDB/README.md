@@ -13,7 +13,7 @@ There are two versions, and they are different products:
 
 | Directory | Version | Stores into |
 | --- | --- | --- |
-| [1](1) | FerretDB v1, the [wekan/FerretDB](https://github.com/wekan/FerretDB) fork — **WeKan's default database** | SQLite (embedded), PostgreSQL, MySQL, MariaDB, SAP HANA |
+| [1](1) | FerretDB v1, the [wekan/FerretDB](https://github.com/wekan/FerretDB) fork — **WeKan's default database** | [SQLite and the tested external backends](../Supported.md#ferretdb-v1-versions-tested-with-wekan) |
 | [2](2) | FerretDB 2, upstream | PostgreSQL with the DocumentDB extension, only |
 
 Upstream dropped every backend except PostgreSQL in v2. The fork keeps v1 alive

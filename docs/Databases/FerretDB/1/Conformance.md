@@ -112,6 +112,6 @@ something to start because somebody picked a menu entry.
 
 ## See also
 
-- [README.md](.) — the five backends and their compose files
+- [README.md](.) — the current tested backends and Compose profiles
 - [Alternatives.md](Alternatives.md) — what other databases would need
 - `tests/dbConformance/` — the catalogue, the runner and the comparison
