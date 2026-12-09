@@ -180,6 +180,7 @@ This release adds the following Jira integration improvements:
   When the create form leaves out Resolution, export can set it on the workflow
   transition and verify the saved value.
   [Sync can send local status and resolution edits together](https://github.com/wekan/wekan/commit/0baaf75d6433dcc4ca0ff57244e62e648de94237).
+  [Sync verifies when a reopening workflow clears the resolution](https://github.com/wekan/wekan/commit/05b87a92ca08a5beb9534ee6fbd8345a53bec472).
   Thanks to xet7.
 
 - [Sync Jira source history at card and swimlane scope](https://github.com/wekan/wekan/commit/f4473ca89a2b5869411a5d378111586dd62c5555).
