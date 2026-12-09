@@ -240,6 +240,19 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   if (unavailableHistory) {
     lost('issues/changelog', `Jira changelogs unavailable for imported issues (count: ${unavailableHistory}). Snapshots omit boundaries that cannot be established from the available issue data.`);
   }
+  const localRelease = version => {
+    const local = data?.wekanTextFormat === 'markdown' && typeof version.id === 'string' &&
+      /^wekan-[A-Za-z0-9_-]{1,160}$/.test(version.id) && version.wekanRelease;
+    if (!local || typeof local.recordId !== 'string' || !local.recordId.trim() || local.recordId.length > 500 ||
+        local.recordId.includes('\0') || !['planned', 'released', 'cancelled'].includes(local.state)) return undefined;
+    const dates = Object.fromEntries(['plannedStart', 'plannedEnd', 'releasedAt'].flatMap(field => {
+      const raw = local[field];
+      const date = typeof raw === 'string' ? new Date(raw) : null;
+      return date && Number.isFinite(date.getTime()) && date.toISOString() === raw ? [[field, date]] : [];
+    }));
+    if (dates.plannedStart && dates.plannedEnd && dates.plannedStart > dates.plannedEnd) delete dates.plannedStart;
+    return { ...dates, state: local.state, provenance: { system: 'wekan', recordId: local.recordId } };
+  };
   const addRelease = version => {
     const id = String(version.id);
     if (releases.has(id)) return;
@@ -249,20 +262,23 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       ? new Date(releaseDate) : null;
     const start = typeof startDate === 'string' && Number.isFinite(new Date(startDate).getTime())
       ? new Date(startDate) : null;
-    releases.set(id, { _id: releaseId(id), name: version.name.trim().slice(0, 200),
-      notes: typeof version.description === 'string' ? version.description : '',
+    const local = localRelease(version);
+    const jira = {
       state: version.released === true ? 'released' : 'planned',
       ...(start && (!date || start <= date) ? { plannedStart: start } : {}),
       ...(date ? { plannedEnd: date } : {}), ...(date && version.released === true ? { releasedAt: date } : {}),
       provenance: { system: 'jira', recordId: id, ...(sourceUrl ? { projectId: sourceUrl } : {}),
-        ...(typeof version.archived === 'boolean' ? { jiraArchived: version.archived } : {}) } });
+        ...(typeof version.archived === 'boolean' ? { jiraArchived: version.archived } : {}) },
+    };
+    releases.set(id, { _id: releaseId(id), name: version.name.trim().slice(0, 200),
+      notes: typeof version.description === 'string' ? version.description : '', ...(local || jira) });
   };
   if (includeProjectPlanning && data?.jiraProjectVersionsUnavailable === true) {
     lost('jiraProjectVersions', 'Jira did not allow reading project versions. Versions attached to imported issues are still included.');
   }
   if (includeProjectPlanning && Array.isArray(data?.jiraProjectVersions)) {
     for (const version of data.jiraProjectVersions) {
-      if (version && /^[1-9]\d{0,15}$/.test(String(version.id)) &&
+      if (version && (/^[1-9]\d{0,15}$/.test(String(version.id)) || localRelease(version)) &&
           typeof version.name === 'string' && version.name.trim()) addRelease(version);
     }
   }

@@ -39,7 +39,17 @@ function jiraFixVersion(release) {
   const start = release.plannedStart && new Date(release.plannedStart);
   const end = release.plannedEnd || release.releasedAt;
   const date = end && Number.isFinite(new Date(end).getTime()) ? new Date(end).toISOString().slice(0, 10) : null;
-  return { id: String(jiraId || release._id), name: release.name, released: release.state === 'released',
+  const local = !jiraId && {
+    recordId: release.provenance?.system === 'wekan' && release.provenance.recordId
+      ? release.provenance.recordId : String(release._id),
+    state: release.state,
+    ...Object.fromEntries(['plannedStart', 'plannedEnd', 'releasedAt'].flatMap(field => {
+      const value = release[field] && new Date(release[field]);
+      return value && Number.isFinite(value.getTime()) ? [[field, value.toISOString()]] : [];
+    })),
+  };
+  return { id: jiraId ? String(jiraId) : `wekan-${release._id}`, name: release.name, released: release.state === 'released',
+    ...(local ? { wekanRelease: local } : {}),
     ...(jiraId && typeof release.provenance.jiraArchived === 'boolean' ? { archived: release.provenance.jiraArchived } : {}),
     ...(start && Number.isFinite(start.getTime()) ? { startDate: start.toISOString().slice(0, 10) } : {}),
     ...(date ? { releaseDate: date } : {}), ...(release.notes ? { description: release.notes } : {}) };

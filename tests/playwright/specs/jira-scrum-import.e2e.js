@@ -125,6 +125,30 @@ test('Jira project release without issue assignments survives board import and J
     const document = await exported.json();
     expect(document.jiraProjectVersions).toEqual([{ ...source.jiraProjectVersions[0], released: false }]);
     expect(document.issues[0].fields).not.toHaveProperty('fixVersions');
+    const releasedAt = new Date('2028-02-02T13:00:00Z');
+    const plannedEnd = new Date('2028-01-31T16:30:00Z');
+    const localId = db.uniqueSuffix();
+    db.insertOne('scrumReleases', { _id: localId, boardId, name: 'WeKan unassigned release',
+      state: 'released', plannedEnd, releasedAt, notes: 'Local planning' });
+    const mixedResponse = await request.get(url);
+    expect(mixedResponse.status()).toBe(200);
+    const mixed = await mixedResponse.json();
+    expect(mixed.jiraProjectVersions).toContainEqual(expect.objectContaining({
+      name: 'WeKan unassigned release', wekanRelease: { recordId: localId, state: 'released',
+        plannedEnd: plannedEnd.toISOString(), releasedAt: releasedAt.toISOString() },
+    }));
+    expect(mixed.issues[0].fields).not.toHaveProperty('fixVersions');
+    const restored = await page.evaluate(document => Meteor.callAsync('importBoard', document,
+      { importFields: ['scrum'] }, 'jira'), mixed);
+    try {
+      expect(db.findOne('scrumReleases', { boardId: restored, name: 'WeKan unassigned release' })).toMatchObject({
+        state: 'released', plannedEnd: plannedEnd.toISOString(), releasedAt: releasedAt.toISOString(),
+        provenance: { system: 'wekan', recordId: localId },
+      });
+    } finally {
+      db.deleteMany('scrumReleases', { boardId: restored });
+      db.cleanup({ boardIds: [restored] });
+    }
     const withoutScrum = await request.get(`${url}&fields=dates`);
     expect(withoutScrum.status()).toBe(200);
     expect(await withoutScrum.json()).not.toHaveProperty('jiraProjectVersions');

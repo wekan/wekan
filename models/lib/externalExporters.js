@@ -107,7 +107,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       state: 1, plannedStart: 1, plannedEnd: 1, releasedAt: 1, notes: 1, provenance: 1 } }).fetchAsync()).map(release => [release._id, release]))
     : null;
   const jiraProjectVersions = releases && !cardSelector ? [...releases.values()]
-    .filter(release => release.provenance?.system === 'jira' && /^[1-9]\d{0,15}$/.test(release.provenance.recordId))
+    .filter(release => typeof release.name === 'string' && release.name.trim())
     .map(jiraFixVersion) : [];
   const jiraSprints = format === 'jira' && want('scrum')
     ? await require('/models/scrumSprints').default.find({ boardId,

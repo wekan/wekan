@@ -400,7 +400,9 @@ Jira export writes each of a card's releases as one of its `fixVersions` when
 Scrum is selected: the original Jira version id when the release came from
 Jira (the WeKan release id otherwise), whether it is released, its planned end
 as `releaseDate` and its notes as `description`. Importing that file gives the
-card the same releases again.
+card the same releases again. Whole-board Jira JSON also includes releases
+with no assigned cards. A release created in WeKan retains its identity,
+state, and exact planned and actual timestamps when imported back.
 
 #### Duplicate issue links
 
