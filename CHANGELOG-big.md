@@ -145,6 +145,17 @@ to use the numeric work package ID.
 
 </details>
 
+This release fixes the following OpenProject custom field issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e70577952c0d159031eefac345268c621baa1833">Apply explicit dropdown clears when the choice catalog is unavailable</a>. Thanks to xet7.</summary>
+
+List, card and swimlane Sync can clear an existing imported dropdown
+when OpenProject confirms an empty selection and its schema identifies a
+single matching field. The local choice list stays available.
+
+</details>
+
 This release fixes the following OpenProject write-back issue:
 
 <details>
