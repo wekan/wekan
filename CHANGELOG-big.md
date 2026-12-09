@@ -355,6 +355,10 @@ An empty assignee list clears only memberships that Sync added.
 The Members option matches local user assignees through Nextcloud's
 user provisioning API. Unavailable profiles preserve memberships.
 An empty assignee list clears only memberships that Sync added.
+Verified on Nextcloud 35.0.3 with Deck 1.19.3. An administrator's app
+password let WeKan match an assignee by verified email. A regular board
+member's app password left an existing match in place when the profile
+was unavailable, and a confirmed unassignment cleared it.
 
 [Sync Todoist assignees to verified board members](https://github.com/wekan/wekan/commit/107fd32a7a974ed9f2d641be5e84ed0521f7d370).
 The Members option matches assignees through the selected project's
