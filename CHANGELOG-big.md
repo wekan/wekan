@@ -113,11 +113,15 @@ GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
 Trello**.
 
-This release adds the following Jira integration improvement:
+This release adds the following Jira integration improvements:
 
 - [Preserve Jira watcher counts in import, export and List Sync](https://github.com/wekan/wekan/commit/20e1f4fa8f2989c2db1b71c013f862bceb1d870e).
   Sync mirrors the count into a board-visible number field, including zero.
   An omitted count keeps the previous value. Thanks to xet7.
+
+- [Preserve Jira issue creation and update timestamps](https://github.com/wekan/wekan/commit/f7c6ec922aac89a4f87877395fca0661af8a1947).
+  Jira import, JSON export and List Sync preserve the source timestamps with
+  their original offsets. Thanks to xet7.
 
 This release adds the following Vikunja import and Sync feature:
 
