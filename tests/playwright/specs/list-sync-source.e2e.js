@@ -4640,7 +4640,7 @@ test('Jira List Sync writes allowed resolution corrections and mirrors timestamp
   const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
   const resolution = () => card().customFields?.find(field => field._id === fieldId)?.value;
   const resolvedAt = () => card().customFields?.find(field => field._id === timestampFieldId)?.value;
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Resolved issue', resolution: { name: 'Fixed' }, resolutiondate: timestamp },
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Resolved issue', project: { key: 'JIRAWB' }, resolution: { name: 'Fixed' }, resolutiondate: timestamp },
     resolutionOptions: [{ id: '18', name: 'Fixed' }, { id: '19', name: 'Duplicate' }] };
   jiraWrites = [];
   try {
@@ -4672,6 +4672,7 @@ test('Jira List Sync writes allowed resolution corrections and mirrors timestamp
     await call(page, 'syncListNow', listId);
     expect(jiraWrites.map(write => write.body)).toEqual([{ fields: { resolution: { id: '18' } } }]);
     expect(card().syncLastSource.jiraResolution).toBe('Fixed');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError || '').not.toContain('resolution edit');
     db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Fixed' }, { _id: timestampFieldId, value: later }] } });
     writableJiraIssue.fields.resolution = null;
     writableJiraIssue.fields.resolutiondate = null;

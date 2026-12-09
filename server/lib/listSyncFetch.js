@@ -611,16 +611,20 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
-  if (fields.issuetype) {
-    const saved = await fetchJson(`${url}?fields=issuetype,project`, { ...auth, Accept: 'application/json' })
+  const confirmFields = ['issuetype', 'resolution'].filter(field => Object.hasOwn(fields, field));
+  if (confirmFields.length) {
+    const saved = await fetchJson(`${url}?fields=${[...confirmFields, 'project'].join(',')}`, { ...auth, Accept: 'application/json' })
       .then(result => result.body).catch(() => undefined);
-    if (String(saved?.id) === String(issue.id) && saved.key === issue.key &&
-        saved.fields?.project?.key?.toUpperCase() === source.projectKey?.toUpperCase() &&
-        saved.fields?.issuetype?.id === fields.issuetype.id) confirmedIssueType = fields.issuetype.id;
-    else {
-      skippedIssueType = true;
-      unconfirmedIssueType = true;
+    const sameIssue = String(saved?.id) === String(issue.id) && saved.key === issue.key &&
+      saved.fields?.project?.key?.toUpperCase() === source.projectKey?.toUpperCase();
+    if (fields.issuetype) {
+      if (sameIssue && saved.fields?.issuetype?.id === fields.issuetype.id) confirmedIssueType = fields.issuetype.id;
+      else {
+        skippedIssueType = true;
+        unconfirmedIssueType = true;
+      }
     }
+    if (fields.resolution && (!sameIssue || saved.fields?.resolution?.id !== fields.resolution.id)) skippedResolution = true;
   }
   return result(true);
 }

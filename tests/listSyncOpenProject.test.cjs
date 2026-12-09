@@ -1160,9 +1160,19 @@ test('Jira resolution write-back corrects a resolved issue only with one editabl
     fields: { resolution: { operations, allowedValues: options } },
   } });
   const inject = { require: name => name === '/models/lib/jiraSyncTextFields' ? require('../models/lib/jiraSyncTextFields') : require(name) };
-  const accepted = harness([metadata(), { body: issue }, { status: 204 }], inject);
-  assert.equal((await accepted.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true)).updated, true);
+  const saved = (resolution, project = 'DEMO') => ({ body: { ...issue, fields: { ...issue.fields, project: { key: project }, resolution } } });
+  const accepted = harness([metadata(), { body: issue }, { status: 204 }, saved(fixed)], inject);
+  const result = await accepted.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true);
+  assert.equal(result.updated, true);
+  assert.equal(result.skippedResolution, undefined);
   assert.deepEqual(JSON.parse(accepted.calls[2].options.body), { fields: { resolution: { id: '1' } } });
+  assert.equal(new URL(accepted.calls[3].url).searchParams.get('fields'), 'resolution,project');
+  for (const response of [saved(issue.fields.resolution), saved(fixed, 'OTHER'), { status: 404 }]) {
+    const unconfirmed = harness([metadata(), { body: issue }, { status: 204 }, response], inject);
+    const result = await unconfirmed.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true);
+    assert.equal(result.skippedResolution, true);
+    assert.equal(unconfirmed.calls.filter(call => call.options.method === 'PUT').length, 1);
+  }
   for (const [original, resolution, meta] of [
     [issue, null, metadata()],
     [issue, 'Fixed', metadata([fixed, { ...fixed, id: '3' }])],

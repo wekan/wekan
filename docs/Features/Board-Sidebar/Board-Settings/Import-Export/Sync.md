@@ -239,6 +239,8 @@ resolution can use the same transition. Sync checks that both source values
 are current before writing and reports any unconfirmed resolution separately.
 If the local resolution was cleared, Sync lets Jira's workflow clear it and
 checks that the response explicitly reports an empty resolution.
+When Sync corrects the resolution of an already resolved issue without a
+status change, it reads the issue back to confirm the new resolution.
 
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It
