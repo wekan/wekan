@@ -424,7 +424,7 @@ Meteor.methods({
     if (!this.userId) throw new Meteor.Error('not-authorized');
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found');
-    await assertListWriteAccess(this.userId, list);
+    const board = await assertListWriteAccess(this.userId, list);
     let source;
     try { source = normalizeSyncSource({ type, url, projectKey: 'unused' }); }
     catch (_) { throw new Meteor.Error('invalid-sync-source'); }

@@ -2495,7 +2495,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
   await openSync(page, listId);
   await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → Jira');
   try {
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', customFields: [{ _id: fieldId, value: 0 }], description: '## Notes\n\nUse \\[~reviewer\\].\n\nH<sub>2</sub>O and x<sup>2</sup>.\n\nGrade **A**, ~~B~~, <u>C</u>. Path C:\\\\Build\\\\Logs. Use **`--help`**.\n\n1. Edited **description**\n   - Nested item\n2. Verify\n\n---\n\n> ## Review\n>\n> Bring **notes**.\n>\n> ---\n>\n> | Result |\n> | --- |\n> | Pass |\n>\n> - Check the build\n>\n> ```js\n> const ready = true;\n> ```\n\n| Item | State |\n| --- | --- |\n| Build | [**Guide**](<https://example.org/guide)>) |\n\n![Build diagram](https://example.org/build.png)' }, $unset: { dueAt: '' } });
     expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: expect.any(Number) });
@@ -2504,15 +2504,15 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       title: '[JIRAWB-1] Edited title', syncLastSource: { title: '[JIRAWB-1] Edited title', dueDate: '', estimate: 0 },
     });
     db.updateOne('cards', { _id: card._id }, { $set: { description: '', customFields: [] } });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ updated: expect.any(Number) });
     expect(jiraWrites[1].body).toEqual({ fields: { description: null, customfield_100: null } });
     const panel = '{panel:title=Review|borderStyle=solid}\nOriginal note\n\n{code:js|title=Example}\nconst ready = true;\n{code}\n{panel}';
     writableJiraIssue.fields.description = panel;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ updated: 1 });
     const panelCard = db.findOne('cards', { _id: card._id });
     expect(panelCard.description).toContain('<!-- jira-panel:');
     db.updateOne('cards', { _id: card._id }, { $set: { description: panelCard.description.replace('Original note', '**Edited** note') } });
-    await call(page, 'syncListNow', listId);
+    await syncWhenIdle(page, listId);
     expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
     const compactMacros = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n\n' +
       'bq. Original nested note\n\n' +
@@ -2533,7 +2533,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{quote}\n{panel:title=Paired}\nOriginal panel\n{panel}\n{noformat}Original adjacent literal{noformat}\n{quote}\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });
     expect(compactCard.description).toContain('<!-- jira-color-block:teal -->\n\n<!-- jira-panel:title%3DContext -->');
     expect(compactCard.description).toContain('<!-- jira-panel-inline:');
@@ -2549,27 +2549,27 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toContain('[Open the **Guide** for _details_](<' + base +
       '/browse/JIRAWB-2#r%C3%A9sum%C3%A9> "jira-issue-anchor")');
     db.updateOne('cards', { _id: card._id }, { $set: { description: compactCard.description.replaceAll('Original', 'Edited') } });
-    await call(page, 'syncListNow', listId);
+    await syncWhenIdle(page, listId);
     expect(jiraWrites[3]?.body, db.findOne('lists', { _id: listId })?.syncWriteBackError || 'compact description was written')
       .toEqual({ fields: { description: compactMacros.replaceAll('Original', 'Edited') } });
     writableJiraIssue.fields.description = '{include:original}';
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ updated: 1 });
     db.updateOne('cards', { _id: card._id }, { $set: { description: 'Replacement' } });
-    await call(page, 'syncListNow', listId);
+    await syncWhenIdle(page, listId);
     expect(jiraWrites).toHaveLength(4);
     expect(writableJiraIssue.fields.description).toBe('{include:original}');
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('does not support this formatting');
     db.updateOne('cards', { _id: card._id }, { $set: { description: '{include:original}' } });
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Second local edit' } });
     changeJiraBeforeWrite = true;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [expect.objectContaining({ field: 'title' })] });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ conflicts: [expect.objectContaining({ field: 'title' })] });
     expect(jiraWrites).toHaveLength(4);
     expect(writableJiraIssue.fields.summary).toBe('New Jira title');
     changeJiraBeforeWrite = false;
     writableJiraIssue.fields.customfield_100 = 8;
     db.updateOne('cards', { _id: card._id }, { $set: { title: '[JIRAWB-1] New Jira title',
       customFields: [{ _id: fieldId, value: 2 }] } });
-    const conflict = await call(page, 'syncListNow', listId);
+    const conflict = await syncWhenIdle(page, listId);
     expect(conflict.conflicts).toContainEqual(expect.objectContaining({ field: 'estimate', local: 2, incoming: 8 }));
     expect(jiraWrites).toHaveLength(4);
 
@@ -2578,13 +2578,13 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     writableJiraIssue.fields.summary = baseline.title.replace(/^\[JIRAWB-1\] /, '');
     writableJiraIssue.fields.customfield_100 = baseline.estimate;
     db.updateOne('cards', { _id: card._id }, { $set: { title: '[JIRAWB-1] Edit with read-only estimate' } });
-    await call(page, 'syncListNow', listId);
+    await syncWhenIdle(page, listId);
     expect(jiraWrites[4]?.body).toEqual({ fields: { summary: 'Edit with read-only estimate' } });
     expect(writableJiraIssue.fields.customfield_100).toBe(baseline.estimate);
     const originalEstimate = baseline.estimate === null ? [] : [{ _id: fieldId, value: baseline.estimate }];
     db.updateOne('cards', { _id: card._id }, { $set: { customFields: originalEstimate } });
     writableJiraIssue.fields.customfield_100 = 13;
-    await call(page, 'syncListNow', listId);
+    await syncWhenIdle(page, listId);
     expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fieldId, value: 13 });
     expect(jiraWrites).toHaveLength(5);
   } finally {
