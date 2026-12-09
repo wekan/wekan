@@ -132,6 +132,10 @@ This release fixes the following build and test checks:
   query results and index use, and saves live output with the ranked timings.
   Thanks to xet7.
 
+- [Update import and Compose regression assertions](https://github.com/wekan/wekan/commit/9c47883218fdb9fc70988214bda7d585b7fad88b).
+  Tests check import run stamps and sanitized parser input, as well as both
+  FerretDB services and the database URL default in Compose. Thanks to xet7.
+
 - [Align Helm reference and database suite assertions](https://github.com/wekan/wekan/commit/74d500d558551be90c11475a41da3204617fcd49).
   The reference test checks settings from the main Compose service, and
   the database tests cover targeted quick runs. The Helm chart's settings
