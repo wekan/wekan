@@ -123,6 +123,10 @@ This release adds the following Jira integration improvements:
   Jira import, JSON export and List Sync preserve the source timestamps with
   their original offsets. Thanks to xet7.
 
+- [Preserve Jira workflow status separately from WeKan lists](https://github.com/wekan/wekan/commit/fd3bf54374c12d1f9ca04d4e5a8d94fa3f9760c2).
+  Jira import, JSON export and List Sync preserve the source status name
+  independently of the card's WeKan list. Thanks to xet7.
+
 This release adds the following Vikunja import and Sync feature:
 
 <details>
