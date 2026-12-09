@@ -311,7 +311,15 @@ if [ ! -x "$FERRET_BIN" ]; then
   exit 1
 fi
 echo "Built: $FERRET_BIN"
-"$FERRET_BIN" --version 2>&1 | tee -a "$BUILD_LOG" || true
+if ! ferret_build_info="$("$FERRET_BIN" --version 2>&1)"; then
+  printf '%s\n' "$ferret_build_info" | tee -a "$BUILD_LOG"
+  echo "ERROR: could not read the FerretDB binary version - see $BUILD_LOG" >&2
+  exit 1
+fi
+printf '%s\n' "$ferret_build_info" | tee -a "$BUILD_LOG"
+ferret_version="$(sed -n 's/^version: //p' <<< "$ferret_build_info")"
+ferret_commit="$(sed -n 's/^commit: //p' <<< "$ferret_build_info")"
+FERRET_VERSION="FerretDB ${ferret_version:-unknown} (${ferret_commit:0:8})"
 echo
 
 SUMMARY="$LOGDIR/$PREFIX-summary.txt"
@@ -508,8 +516,6 @@ compare_suite() {
 }
 
 # The FerretDB that was built: its release (the newest in its CHANGELOG) and commit.
-FERRET_VERSION="$(grep -m1 -oE '^## \[v[0-9][^]]*\]' "$FERRET_DIR/CHANGELOG.md" 2>/dev/null | tr -d '#[] ')"
-FERRET_VERSION="FerretDB ${FERRET_VERSION:-v1} ($(git -C "$FERRET_DIR" rev-parse --short HEAD 2>/dev/null || echo '?'))"
 
 sqlserver_query() {
   docker_exec exec "$CONTAINER" sh -c '
@@ -546,7 +552,7 @@ engine_name() {
                 v="MySQL ${v#Ver }" ;;
     # `select version()` says 8.0.11-TiDB-v7.5.1. The image has no client, so the
     # mysql image's is used, over the host network.
-    dolt)       v="$(docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root -pferretdb_root_secret -N -e 'select dolt_version()' 2>/dev/null | head -1)"
+    dolt)       v="$(docker_exec exec "$CONTAINER" dolt version 2>/dev/null | sed -n 's/^dolt version //p' | head -1)"
                 v="Dolt ${v:-?}" ;;
     tidb)       v="$(docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root -N -e 'select version()' 2>/dev/null | grep -oE 'TiDB-v[0-9.]+' | head -1)"
                 v="TiDB ${v#TiDB-}" ;;
@@ -869,8 +875,11 @@ for entry in "${BACKENDS[@]}"; do
         yugabytedb*) yugabyte_query 'SELECT 1' 2>/dev/null | grep -qx 1 && up=1 ;;
         mysql*|percona*) docker_exec exec "$CONTAINER" mysqladmin ping -h 127.0.0.1 -u root -pferretdb_root_secret --silent >/dev/null 2>&1 && up=1 ;;
         mariadb*)   docker_exec exec "$CONTAINER" mariadb-admin -h 127.0.0.1 -u root                       -pferretdb_root_secret ping --silent >/dev/null 2>&1 && up=1 ;;
-        dolt)       docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root -pferretdb_root_secret \
-                      -D ferretdb -e 'SELECT 1' >/dev/null 2>&1 && up=1 ;;
+        # The MySQL CLI sends a dollar-quote syntax probe that Dolt rejects.
+        dolt)       docker_exec exec "$CONTAINER" dolt --host=127.0.0.1 --port=3306 \
+                      --no-tls --user=root --password=ferretdb_root_secret \
+                      sql -r csv -q "SHOW DATABASES LIKE 'ferretdb'" 2>/dev/null |
+                      grep -Fxq ferretdb && up=1 ;;
         tidb)       docker_exec run --rm --network host mysql:9 mysql -h 127.0.0.1 -P "$hostport" -u root \
                       -e 'CREATE DATABASE IF NOT EXISTS ferretdb' >/dev/null 2>&1 && up=1 ;;
         firebird*)  printf 'SELECT 1 FROM RDB$DATABASE;\n' |
