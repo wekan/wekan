@@ -67,7 +67,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
           { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'disclosure-photo', type: 'file', collection: 'jira' } }] },
         ] },
         { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
-          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Verify the gate' }] }] },
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Verify the gate' }] },
+            { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'gate-panel-photo', type: 'file', collection: 'jira' } }] },
+          ] },
         { type: 'rule', attrs: { localId: 'gate-rule' } },
         { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'table-photo', type: 'file', collection: 'jira' } }] },
         { type: 'orderedList', attrs: { order: 4, localId: 'gate-list' }, content: [
@@ -154,6 +157,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(runbook.locator('strong')).toHaveText('Open');
     const cellCode = cp.root.locator('td span[data-jira-cell-block="code~gate-code"]');
     await expect(cellCode).toHaveText('review();');
+    await expect(cp.root.locator('td [data-jira-panel] code')).toHaveText('[Jira table panel media 1]');
     await expect(cp.root.locator('td hr[data-jira-rule-id="gate-rule"]')).toBeVisible();
     await expect(cp.root.locator('td code').filter({ hasText: '[Jira table media 1]' })).toBeVisible();
     await expect(cp.root.locator('td details code').filter({ hasText: '[Jira disclosure media 1]' })).toHaveCount(1);
@@ -178,7 +182,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await details.locator('summary').press('Enter');
     await expect(details.locator('strong')).toBeHidden();
     const tablePanel = cp.root.locator('td [data-jira-panel="custom"]');
-    await expect(tablePanel).toHaveText('Verify the gate');
+    await expect(tablePanel).toContainText('Verify the gate');
     await expect(tablePanel).toHaveCSS('border-inline-start-color', 'rgb(222, 235, 255)');
     await expect(cp.root.locator('td hr')).toHaveCount(1);
     await expect(cp.root.locator('td blockquote')).toHaveText('Quote from the gate');

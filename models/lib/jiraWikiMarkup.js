@@ -604,9 +604,9 @@ function adfTableCellMarkdown(cell, readText) {
       item?.type === 'listItem' && Array.isArray(item.content) && item.content.every(isCellBlock)));
   const isPanel = block => block?.type === 'panel' && jiraAdfPanelTypes.includes(block.attrs?.panelType) &&
     Array.isArray(block.content) && block.content.length > 0 &&
-    block.content.every(child => jiraAdfPanelBlocks.includes(child?.type) && isCellBlock(child));
+    block.content.every(child => child?.[mediaMarker] || (jiraAdfPanelBlocks.includes(child?.type) && isCellBlock(child)));
   const isQuote = block => block?.type === 'blockquote' && Array.isArray(block.content) &&
-    block.content.length > 0 && block.content.every(child => jiraAdfQuoteBlocks.includes(child?.type) && isCellBlock(child));
+    block.content.length > 0 && block.content.every(child => child?.[mediaMarker] || (jiraAdfQuoteBlocks.includes(child?.type) && isCellBlock(child)));
   const isSupportedBlock = block => Boolean(block?.[mediaMarker]) || isCellBlock(block) || isPanel(block) || isQuote(block) ||
     block?.type === 'rule' || (block?.type === 'nestedExpand' &&
       Array.isArray(block.content) && block.content.every(child => child?.[mediaMarker] || isCellBlock(child) || isPanel(child) || isQuote(child)));
@@ -1047,16 +1047,18 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
   }));
-  const mediaNumbers = { quote: 0, panel: 0, table: 0, disclosure: 0 };
-  const containerMediaReferences = node => {
+  const mediaNumbers = { quote: 0, panel: 0, table: 0, disclosure: 0, 'table quote': 0, 'table panel': 0 };
+  const containerMediaReferences = (node, inCell = false) => {
     if (!['doc', 'expand', 'nestedExpand', 'blockquote', 'panel', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
         !Array.isArray(node.content)) return node;
-    const container = node.type === 'blockquote' ? 'quote' : node.type === 'panel' ? 'panel'
-      : node.type === 'nestedExpand' ? 'disclosure' : ['tableCell', 'tableHeader'].includes(node.type) ? 'table' : undefined;
+    const isCell = ['tableCell', 'tableHeader'].includes(node.type);
+    const container = node.type === 'blockquote' ? (inCell ? 'table quote' : 'quote')
+      : node.type === 'panel' ? (inCell ? 'table panel' : 'panel')
+      : node.type === 'nestedExpand' ? 'disclosure' : isCell ? 'table' : undefined;
     return { ...node, content: node.content.map(child =>
       container && jiraAdfMediaBlock(child)
         ? { [mediaMarker]: '\x60[Jira ' + container + ' media ' + (++mediaNumbers[container]) + ']\x60' }
-        : containerMediaReferences(child)) };
+        : containerMediaReferences(child, inCell || isCell)) };
   };
   return adfPlainText(adfWithMarkdown(containerMediaReferences(withReferences), adfPlainText)).replace(/^\n+/, '');
 }

@@ -978,6 +978,12 @@ require('node:test').test('Jira Cloud description edits retain media groups with
       { type: 'tableCell', content: [paragraph('Ready'), { type: 'nestedExpand', attrs: { title: 'Evidence' }, content: [
         { type: 'mediaSingle', content: [image('nested')] },
         { type: 'mediaGroup', content: [image('nested-one'), image('nested-two')] },
+        { type: 'panel', attrs: { panelType: 'note' }, content: [
+          paragraph('Details'), { type: 'mediaSingle', content: [image('panel')] },
+        ] },
+        { type: 'blockquote', content: [
+          { type: 'mediaGroup', content: [image('quote-one'), image('quote-two')] },
+        ] },
       ] }] },
     ] },
   ] }] };
@@ -985,6 +991,8 @@ require('node:test').test('Jira Cloud description edits retain media groups with
   assert.match(markdown, /\[Jira table media 1\]/);
   assert.match(markdown, /\[Jira table media 2\]/);
   assert.match(markdown, /\[Jira disclosure media 2\]/);
+  assert.match(markdown, /\[Jira table panel media 1\]/);
+  assert.match(markdown, /\[Jira table quote media 1\]/);
   const updated = sanitizeInput(markdown.replace('Ready', 'Done'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
   const expected = structuredClone(doc);
   expected.content[0].content[1].content[1].content[0] = paragraph('Done');
@@ -995,6 +1003,7 @@ require('node:test').test('Jira Cloud description edits retain media groups with
     '\n\n`[Jira table media 2]`';
   assert.throws(() => jiraCloudDescription(moved, doc), /formatting/);
   assert.throws(() => jiraCloudDescription(updated.replace('disclosure media 1', 'table media 1'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(updated.replace('table panel media 1', 'table quote media 1'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(updated.replace('`[Jira disclosure media 2]`', 'Removed'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
   const portable = jiraCloudDescription(markdown, null, { mediaReferencesAsText: true });
