@@ -65,7 +65,15 @@ function flattenItems(items, depth, out) {
   return out;
 }
 
-export function parseGoogleKeepApi(input) {
+function syncChecklistDescription(items) {
+  return items.map(({ title, done }) => {
+    const escaped = title.replace(/\s*\r?\n\s*/g, ' ').replace(/[&<>]/g, character =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character]);
+    return `- [${done ? 'x' : ' '}] ${escaped}`;
+  }).join('\n');
+}
+
+export function parseGoogleKeepApi(input, { forSync = false } = {}) {
   const data = readInput(input);
   if (!isObject(data)) throw new Error('Google Keep data must be a JSON object');
   if (!Array.isArray(data.notes)) throw new Error('Google Keep data needs a notes array');
@@ -73,12 +81,23 @@ export function parseGoogleKeepApi(input) {
 
   const unsupported = [];
   const tasks = [];
+  const names = new Set();
   let trashed = 0;
   data.notes.forEach((note, index) => {
     const at = `/notes/${index}`;
+    if (forSync && !isObject(note)) throw new Error(`Invalid Google Keep note at ${at}`);
     if (!isObject(note)) { unsupported.push({ path: at, reason: 'a Google Keep note that is not an object is not imported' }); return; }
     if (note.trashed === true || note.trashTime) { trashed += 1; return; }
+    if (forSync) {
+      if (!/^notes\/[^/\s]+$/.test(text(note.name)) || names.has(note.name)) {
+        throw new Error(`Missing or duplicate Google Keep note name at ${at}`);
+      }
+      names.add(note.name);
+    }
     const body = isObject(note.body) ? note.body : {};
+    if (forSync && note.body !== undefined && !isObject(body.list) && !isObject(body.text)) {
+      throw new Error(`Invalid Google Keep note body at ${at}`);
+    }
     const isList = isObject(body.list);
     const task = {
       title: '',
@@ -89,7 +108,8 @@ export function parseGoogleKeepApi(input) {
     };
     if (isList) {
       const items = flattenItems(body.list.listItems, 0, []);
-      if (items.length) task.checklists = [{ title: CHECKLIST, items }];
+      if (forSync) task.description = syncChecklistDescription(items);
+      else if (items.length) task.checklists = [{ title: CHECKLIST, items }];
       task.title = text(note.title).trim() || (items.length ? firstLine(items[0].title) : '');
     } else {
       task.description = contentText(body.text);
@@ -99,7 +119,10 @@ export function parseGoogleKeepApi(input) {
       }
     }
     if (!task.title) task.title = 'Untitled note';
-    if (text(note.name)) task.ref = text(note.name);
+    if (text(note.name)) {
+      task.ref = note.name;
+      task.externalId = note.name;
+    }
     const created = isoDate(note.createTime);
     if (created) task.date_creation = created;
     else if (created === undefined) unsupported.push({ path: `${at}/createTime`, reason: `Google Keep createTime "${text(note.createTime)}" is not a date` });

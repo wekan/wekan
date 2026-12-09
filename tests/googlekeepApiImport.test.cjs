@@ -56,6 +56,21 @@ async function main() {
 
   // fetch: pages through nextPageToken, with the token as a Bearer header only.
   const notes = keepNotes();
+  const synced = parseGoogleKeepApi({ notes }, { forSync: true }).tasks;
+  assert.deepEqual(synced.map(task => task.externalId), ['notes/1a2b3c', 'notes/4d5e6f', 'notes/plain']);
+  assert.equal(synced[0].description, '- [x] Milk\n- [ ] Fruit\n- [x] ↳ Apples\n- [ ] ↳ Pears');
+  assert.equal(synced[0].checklists, undefined);
+  const updated = parseGoogleKeepApi({ notes: [{
+    ...notes[0], title: 'Updated', body: { text: { text: 'New text' } },
+  }] }, { forSync: true }).tasks[0];
+  assert.equal(updated.externalId, synced[0].externalId);
+  assert.equal(updated.description, 'New text');
+  for (const invalid of [[notes[0], notes[0]], [{ title: 'No name' }], [{ name: 'notes/extra/slash' }]]) {
+    assert.throws(() => parseGoogleKeepApi({ notes: invalid }, { forSync: true }), /note name/);
+  }
+  assert.throws(() => parseGoogleKeepApi({ notes: [{ name: 'notes/N1', body: [] }] },
+    { forSync: true }), /note body/);
+
   const calls = [];
   const pages = {
     '': { notes: notes.slice(0, 2), nextPageToken: 'page 2/=' },

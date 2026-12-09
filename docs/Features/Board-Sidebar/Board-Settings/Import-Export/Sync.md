@@ -1556,7 +1556,7 @@ updates its card. In the list's Sync settings, choose the service, type its
 sign-in (an access token, or Planka's address, username and password) and
 press "List what can be imported" to pick what to sync; a hosted service has
 no address to type. Nothing is written back: WeKan's clients for these
-services only read. Google Keep is available for import.
+services only read.
 
 For **Microsoft OneNote**, use a Microsoft Graph access token with
 `Notes.Read` and select a notebook. List Sync uses each page's ID to
@@ -1572,6 +1572,14 @@ school account. Select a chat with `Chat.Read` or a channel with
 **Comments** to mirror messages and channel replies, including edits and
 deletions. Comments written in WeKan stay on the card. Changes flow from
 Teams to WeKan.
+
+For **Google Keep**, use a Google Workspace OAuth access token with the
+`keep.readonly` scope and select **Google Keep (all notes)**. Sync matches
+cards by note resource name. **Description** mirrors note text or list items
+with their checked state. If a note disappears from the accessible results,
+its card stays in WeKan. Use the Google Keep board import to create native
+WeKan checklists from list notes.
+[Google Keep API reference](https://developers.google.com/workspace/keep/api/reference/rest/v1/notes/list)
 
 ### API packages on npm (checked 2026-11-28)
 

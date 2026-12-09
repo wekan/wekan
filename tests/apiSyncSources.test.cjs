@@ -52,6 +52,8 @@ const documents = {
       { id: '902', name: 'Post a letter', group: { id: 'todo' } }] },
   teamworkapi: { project: { id: 70, name: 'Errands' }, tasklists: [{ id: 71, name: 'Milestones' }],
     tasks: [{ id: 72, tasklistId: 71, name: 'Buy milk' }, { id: 73, tasklistId: 71, name: 'Post a letter' }] },
+  googlekeep: { googlekeep: true, notes: [{ name: 'notes/N1', title: 'First note' },
+    { name: 'notes/N2', title: 'Second note' }] },
   teams: { teams: true, chats: [{ id: 'C1', topic: 'First chat', messages: [] },
     { id: 'C2', topic: 'Second chat', messages: [] }] },
   onenote: { onenote: true, notebooks: [{ id: 'N1', sections: [
@@ -95,7 +97,9 @@ test('each service is a Sync source, and its parser gives every task its id as e
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('onenote'));
   assert.deepEqual(apiSync.listSyncFields('teams'), ['title', 'description', 'comments']);
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('teams'));
-  assert.ok(!SYNC_CAPABLE_SOURCES.includes('googlekeep'));
+  assert.ok(SYNC_CAPABLE_SOURCES.includes('googlekeep'));
+  assert.deepEqual(apiSync.listSyncFields('googlekeep'), ['title', 'description']);
+  assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('googlekeep'));
 });
 
 test('Trello: a list\'s cards, the key and token only in the Authorization header', async () => {
@@ -295,7 +299,7 @@ test('Sync provider capabilities reuse API import lookup and keep directions con
   }
   assert.equal(apiSync.listSyncProvider('github').writeBack, undefined);
   assert.deepEqual(apiSync.listSyncProvider('gitlab').writeBack, []);
-  assert.equal(apiSync.listSyncProvider('googlekeep'), null);
+  assert.equal(apiSync.listSyncProvider('googlekeep').archiveMissing, false);
   assert.equal(apiSync.listSyncProvider('constructor'), null);
 });
 

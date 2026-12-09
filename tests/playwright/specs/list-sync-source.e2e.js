@@ -6833,6 +6833,24 @@ test('Teams channels can be configured as a read-only List Sync source', async (
   }
 });
 
+test('Google Keep can be configured as a read-only List Sync source', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  await call(page, 'setListSyncSource', listId, { type: 'googlekeep', projectKey: 'all',
+    token: 'fixture', fields: ['title', 'description'], writeBack: true, archiveCards: true, enabled: false });
+  try {
+    await openSync(page, listId);
+    await expect(page.locator('.js-list-sync-type')).toHaveValue('googlekeep');
+    await expect(page.locator('.js-list-sync-find')).toBeVisible();
+    await expect(page.locator('[data-field="description"] .materialCheckBox')).toHaveClass(/is-checked/);
+    await expect(page.locator('[data-operation="writeBack"], [data-operation="archiveCards"]')).toHaveCount(0);
+    expect(db.findOne('lists', { _id: listId }).syncSource).toMatchObject({
+      type: 'googlekeep', url: 'https://keep.googleapis.com', projectKey: 'all', archiveCards: false,
+    });
+  } finally {
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('List Sync provider capabilities control project lookup and write-back choices', async ({ boardPage: page, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   await openSync(page, listId);

@@ -324,7 +324,7 @@ Meteor.methods({
         ...(source.filterId ? { filterId: source.filterId } : {}),
         enabled: config.enabled !== false,
         createCards: config.createCards !== false,
-        archiveCards: config.archiveCards !== false,
+        archiveCards: config.archiveCards !== false && listSyncProvider(source.type)?.archiveMissing !== false,
         // Off unless chosen: it writes comments and files into the cards.
         ...(config.issueDetails === true && ISSUE_DETAIL_SOURCES.includes(source.type) ? { issueDetails: true } : {}),
         // Off unless chosen: it changes the issues. Only what members do after

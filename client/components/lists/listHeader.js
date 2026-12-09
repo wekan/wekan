@@ -1191,7 +1191,9 @@ Template.listSyncPopup.helpers({
     const provider = listSyncProvider(type);
     return [
       { operation: 'createCards', label: 'add-card', checked: selected.createCards },
-      { operation: 'archiveCards', label: 'archive-card', checked: selected.archiveCards },
+      ...(provider?.archiveMissing === false ? [] : [
+        { operation: 'archiveCards', label: 'archive-card', checked: selected.archiveCards },
+      ]),
       // GitHub, GitLab, Gitea and Forgejo issues: their comments, labels,
       // state and files too (models/lib/listSyncIssueDetails.js).
       ...(ISSUE_DETAIL_SOURCES.includes(type)

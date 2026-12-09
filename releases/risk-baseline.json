@@ -241,6 +241,7 @@
       "https://api\\.notion\\.com",
       "https://api\\.trello\\.com(/.*)?",
       "https://graph\\.microsoft\\.com(/.*)?",
+      "https://keep\\.googleapis\\.com",
       "https://tasks\\.googleapis\\.com(/.*)?",
       "https://kanbanflow\\.com(/.*)?"
     ],

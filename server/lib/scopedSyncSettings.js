@@ -2,7 +2,7 @@ import { Mongo } from 'meteor/mongo';
 import { createHash, randomUUID } from 'node:crypto';
 const { configuredSyncSourceKey, linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
 
-const { listSyncFields, SYNC_CAPABLE_SOURCES } = require('/models/lib/apiSyncSources');
+const { listSyncFields, listSyncProvider, SYNC_CAPABLE_SOURCES } = require('/models/lib/apiSyncSources');
 const { canApplyScopedSync, SCOPED_WRITE_BACK_SOURCES } = require('/models/lib/listSyncTextMerge');
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { MAPPED_FIELDS, syncTimeMappings } = require('/models/lib/listSyncTimeEstimates');
@@ -51,7 +51,7 @@ export function scopedSourcePolicy(parent, independent, definitions = [], savedM
         return false;
       }
     }) : fields,
-    canArchive: !usesListPolicy || parent.archiveCards !== false,
+    canArchive: listSyncProvider(type)?.archiveMissing !== false && (!usesListPolicy || parent.archiveCards !== false),
     canWriteBack: SCOPED_WRITE_BACK_SOURCES.has(type) && (!usesListPolicy || parent.writeBack === true),
     usesListPolicy,
   };
