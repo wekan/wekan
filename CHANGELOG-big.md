@@ -99,13 +99,11 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **OpenProject** import and Sync resolve workspace and author
-names from links. Import also recovers assignee and responsible-party names.
-Sync matches OpenProject assignees, responsible people and watchers to
-verified board members and can close or reopen work packages. It preserves
-work package origin metadata. **Jira** API export respects the create form’s
-field restrictions. Jira Sync preserves unassigned project components and
-matches assignees to verified members.
+**In short:** **OpenProject** import and Sync resolve names from links and
+preserve origin metadata and resource allocation references. Sync matches
+people to verified board members and can close or reopen work packages.
+**Jira** API export respects the create form’s field restrictions. Jira Sync
+preserves unassigned project components and matches verified assignees.
 Card and swimlane Sync can use the source linked to a card, including on
 lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
@@ -410,6 +408,11 @@ selection, and an unavailable field value preserves it.
 </details>
 
 This release adds the following OpenProject integration improvements:
+
+- [Preserve OpenProject resource allocation people](https://github.com/wekan/wekan/commit/619a0413e4b7b856d2a3c6786bf9bb73a7669142).
+  Import and Sync preserve visible allocation references, including placeholder
+  users. OpenProject JSON export includes them when People is selected and
+  anonymization is off. Thanks to xet7.
 
 - [Export selected card comments to the OpenProject API](https://github.com/wekan/wekan/commit/b57c5dcd57a12ccc7481a68af186a633466b7e63).
   Comments selected for export become notes on the new work packages.
