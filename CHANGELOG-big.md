@@ -125,6 +125,10 @@ into a supported MongoDB version before migrating.
 
 and fixes the following build and test checks:
 
+- [Verify Jira code fence metadata in List Sync](https://github.com/wekan/wekan/commit/1e2b98df8db0ec88034e3e65f370a2e1f4a63a89).
+  Chromium verified that regular and nested Jira code blocks preserve a
+  missing trailing newline. Thanks to xet7.
+
 - [Keep Jira time import tests focused on estimate fields](https://github.com/wekan/wekan/commit/1b13217b2916d3e200669cf69d6eadb137e654c5).
   Chromium verified that source status can coexist with both estimate
   fields and that the estimates survive export. Thanks to xet7.
