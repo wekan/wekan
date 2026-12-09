@@ -66,19 +66,22 @@ export async function matchingOpenProjectHierarchyFields(boardId, tasks, sourceK
     const binding = sourceKey && choice?.key
       ? createHash('sha256').update(JSON.stringify([sourceKey, choice.key])).digest('hex') : undefined;
     const sharesOption = candidate => candidate.settings.dropdownItems.some(option => refs.has(option.openProjectHref));
+    const canBindEmpty = candidate => binding && refs.size && !candidate.settings.dropdownItems.length &&
+      !candidate.settings.openProjectChoiceBinding;
     const matches = definitions.filter(candidate => {
       if (candidate.name !== name || candidate.type !== (choice?.type || source.type) ||
           openProjectChoiceResource(candidate) !== resource) return false;
       const existing = candidate.settings.openProjectChoiceBinding;
-      return sharesOption(candidate) || (binding && existing === binding) ||
+      return sharesOption(candidate) || (binding && existing === binding) || canBindEmpty(candidate) ||
         (!existing && (resource === 'principals' || !refs.size));
     });
     if (matches.length !== 1) return [];
     const destination = matches[0];
     const overlaps = sharesOption(destination);
     const requireBinding = !overlaps && binding && destination.settings.openProjectChoiceBinding === binding ? binding : undefined;
+    const bindEmpty = canBindEmpty(destination) ? binding : undefined;
     let matchedSource = source || destination;
-    if (requireBinding && source && resource === 'custom_field_items') {
+    if ((requireBinding || bindEmpty) && source && resource === 'custom_field_items') {
       // The parser can display an unresolved hierarchy reference as #ID.
       // Such a placeholder is insufficient evidence for adding a new option.
       const dropdownItems = source.settings.dropdownItems.filter(option =>
@@ -86,7 +89,7 @@ export async function matchingOpenProjectHierarchyFields(boardId, tasks, sourceK
       matchedSource = dropdownItems.length ? { ...source, settings: { ...source.settings, dropdownItems } } : destination;
     }
     return [{
-      source: matchedSource, destination, selected: selectedRefs.get(name) || new Set(), requireBinding,
+      source: matchedSource, destination, selected: selectedRefs.get(name) || new Set(), requireBinding, bindEmpty,
       ...(binding && overlaps && !destination.settings.openProjectChoiceBinding
         ? { bind: { value: binding, refs: [...refs] } } : {}),
     }];
@@ -110,7 +113,7 @@ function incomingChoices(source, selected) {
     .map(option => [option.openProjectHref, option]));
 }
 
-export async function mergeOpenProjectHierarchyChoices(boardId, source, destination, assertCurrent, { selected, bind, requireBinding } = {}) {
+export async function mergeOpenProjectHierarchyChoices(boardId, source, destination, assertCurrent, { selected, bind, requireBinding, bindEmpty } = {}) {
   const current = destination.settings?.dropdownItems;
   const resource = openProjectChoiceResource(destination);
   if (destination.boardIds?.length !== 1 || !resource ||
@@ -120,6 +123,16 @@ export async function mergeOpenProjectHierarchyChoices(boardId, source, destinat
     ...(requireBinding ? { 'settings.openProjectChoiceBinding': requireBinding } : {}),
   };
   const incoming = incomingChoices(source, selected);
+  if (bindEmpty && incoming.size) {
+    const options = [...incoming].map(([href, option]) => ({ ...option, _id: importedChoiceId(destination._id, href) }));
+    const editableField = { ...field, adminOnly: { $ne: true } };
+    await assertCurrent();
+    const changed = await CustomFields.direct.updateAsync({
+      ...editableField, 'settings.openProjectChoiceBinding': { $exists: false },
+      'settings.openProjectEmptyChoiceResource': resource, 'settings.dropdownItems': { $size: 0 },
+    }, { $set: { 'settings.openProjectChoiceBinding': bindEmpty, 'settings.dropdownItems': options } });
+    return { definition: await CustomFields.findOneAsync({ ...editableField, 'settings.openProjectChoiceBinding': bindEmpty }), changed: Boolean(changed) };
+  }
   if (bind) {
     await assertCurrent();
     await CustomFields.direct.updateAsync({

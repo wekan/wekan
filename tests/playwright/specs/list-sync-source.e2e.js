@@ -3538,7 +3538,7 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
 
     db.updateOne('customFields', { _id: versionsId }, { $set: {
       'settings.dropdownItems': [], 'settings.openProjectEmptyChoiceResource': 'versions',
-    } });
+    }, $unset: { 'settings.openProjectChoiceBinding': '' } });
     db.updateOne('cards', { _id: card()._id }, { $pull: { customFields: { _id: versionsId } } });
     openProjectVersionChoices = undefined;
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
@@ -3546,6 +3546,15 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     openProjectVersionChoices = [];
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 1 });
     expect(card().customFields).toContainEqual({ _id: versionsId, value: [] });
+    openProjectVersionChoices = [{ href: '/api/v3/versions/72', title: 'Second release' }];
+    expect((await call(page, 'previewCardListSync', card()._id)).preview).toMatchObject({ hierarchyCatalogsUpdated: 1, updated: 1 });
+    expect(db.findOne('customFields', { _id: versionsId }).settings.dropdownItems).toEqual([]);
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyFieldsRefreshed: 1, hierarchyCardsUpdated: 1 });
+    const settings = db.findOne('customFields', { _id: versionsId }).settings;
+    expect(settings.openProjectChoiceBinding).toMatch(/^[a-f0-9]{64}$/);
+    expect(settings.dropdownItems).toMatchObject([{ name: 'Second release', openProjectHref: '/api/v3/versions/72' }]);
+    expect(card().customFields).toContainEqual({ _id: versionsId, value: [settings.dropdownItems[0]._id] });
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyFieldsRefreshed: 0, hierarchyCardsUpdated: 0 });
   } finally {
     openProjectChoiceSchemasWithoutCatalogs = undefined;
     openProjectListChoice = undefined;
