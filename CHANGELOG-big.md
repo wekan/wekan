@@ -154,6 +154,12 @@ This release adds the following Todoist integration improvement:
   archived occurrence and restore the card when Todoist advances it.
   Thanks to xet7.
 
+This release adds the following scoped Sync improvement:
+
+- [Save board-local field mappings for independent Sync sources](https://github.com/wekan/wekan/commit/d0d9448efda4e26c6f300a810202b03f254d1c28).
+  Card and swimlane settings can bind supported fields to the board.
+  Replacing a mapped field requires saving the scope again. Thanks to xet7.
+
 This release adds the following repository integration improvement:
 
 - [Sync repository issue details at card and swimlane scope](https://github.com/wekan/wekan/commit/4de2b87c74b81aa4397119c19c13a471feba6ce1).
