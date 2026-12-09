@@ -292,6 +292,21 @@ test('negative: OpenProject pagination that is malformed, shrinking, changing or
   }
 });
 
+test('OpenProject pagination rejects repeated identities and unexpected offsets before returning tasks', async () => {
+  const page = (offset, ...elements) => ({ body: { offset, total: 2, _embedded: { elements } } });
+  for (const [responses, error] of [
+    [[page(1, wp(1, 'First')), page(2, wp('1', 'Repeated'))], /repeated work package ID/],
+    [[page(1, wp(1, 'First')), page(1, wp(2, 'Second'))], /Invalid OpenProject page/],
+    [[page(1, wp(1, 'First'), { subject: 'Unknown identity' })], /Invalid OpenProject work package ID/],
+  ]) {
+    const { context } = harness(responses);
+    await assert.rejects(context.fetchOpenProjectWorkPackages(config, { token: 'KEY' }), error);
+  }
+  const { context } = harness([page(1, wp('1', 'First')), page(2, wp(2, 'Second'))]);
+  const result = await context.fetchOpenProjectWorkPackages(config, { token: 'KEY' });
+  assert.deepEqual(Array.from(result._embedded.elements, row => row.id), ['1', 2]);
+});
+
 test('Jira Sync: a Data Center personal access token is Bearer, Cloud stays Basic', () => {
   const { context } = harness([]);
   assert.equal(context.jiraAuthorization('https://jira.example.org', { token: 'PAT' }), 'Bearer PAT');

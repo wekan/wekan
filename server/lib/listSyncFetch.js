@@ -1500,6 +1500,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
   let workPackagePath = `${projectPath}/work_packages`;
   const elements = [];
+  const workPackageIds = new Set();
   let total;
   for (let page = 1; page <= MAX_SYNC_PAGES; page += 1) {
     const paging = `pageSize=100&offset=${page}`;
@@ -1524,10 +1525,20 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     }
     const rows = body && body._embedded && body._embedded.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0 ||
-        (filterId && body.offset !== undefined && body.offset !== page)) throw new Error('Invalid OpenProject page');
+        (body.offset !== undefined && body.offset !== page)) throw new Error('Invalid OpenProject page');
     if (total !== undefined && total !== body.total) throw new Error('OpenProject results changed during pagination; retry sync');
     total = body.total;
     if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
+    for (const row of rows) {
+      const id = row?.id;
+      if ((typeof id !== 'number' && typeof id !== 'string') ||
+          !/^[1-9]\d*$/.test(String(id)) || !Number.isSafeInteger(Number(id))) {
+        throw new Error('Invalid OpenProject work package ID');
+      }
+      const key = String(id);
+      if (workPackageIds.has(key)) throw new Error('OpenProject returned a repeated work package ID');
+      workPackageIds.add(key);
+    }
     elements.push(...rows);
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
