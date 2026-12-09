@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira label edits skipped during Sync](https://github.com/wekan/wekan/commit/328a1918a37798abd0cac453544877ec09f1ce10).
+  Priority and assignment edits stay pending when Jira disallows them.
+  Sync preserves ordinary local labels and sends allowed edits. Thanks to xet7.
+
 - [Continue Jira Sync after a label update is rejected](https://github.com/wekan/wekan/commit/df956f02ea41ecdd5fb2ef6d394642866cdaa24a).
   Rejected label edits stay pending while independent card edits continue.
   Thanks to xet7.
