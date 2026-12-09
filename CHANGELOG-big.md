@@ -131,6 +131,11 @@ This release adds the following Jira integration improvements:
   Opt-in write-back uses a single available transition that needs no
   additional required fields. Thanks to xet7.
 
+- [Apply Jira workflow status during API export](https://github.com/wekan/wekan/commit/e8f29b59df63759c7feb7475d6cc9dac51e118a0).
+  Export with Custom Fields selected applies the card's Jira source status
+  after creating the issue. If Jira cannot confirm a transition, the issue
+  remains in the results and the status is reported as skipped. Thanks to xet7.
+
 This release adds the following Vikunja import and Sync feature:
 
 <details>
