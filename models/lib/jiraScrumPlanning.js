@@ -440,7 +440,17 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     else delete card.scrum.pastSprintIds;
   }
   const any = planned.length > 0 || done.length > 0 || releases.size > 0 || ranks.length > 0;
-  const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: [...planned.filter(sprint => !startedById.has(sprint._id)), ...started, ...done], releases: [...releases.values()],
+  const exportedLocal = new Map(includeProjectPlanning && data?.wekanTextFormat === 'markdown' &&
+    Array.isArray(data.wekanLocalSprintIds) ? data.wekanLocalSprintIds.flatMap(row =>
+      typeof row?.id === 'string' && /^\d+$/.test(row.id) && typeof row.recordId === 'string' &&
+      row.recordId.trim() && row.recordId.length <= 500 && !row.recordId.includes('\0')
+        ? [[row.id, row.recordId]] : []) : []);
+  const sprintRecords = [...planned.filter(sprint => !startedById.has(sprint._id)), ...started, ...done];
+  for (const sprint of sprintRecords) {
+    const recordId = exportedLocal.get(sprint.provenance.recordId);
+    if (recordId) sprint.provenance = { system: 'wekan', recordId };
+  }
+  const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: sprintRecords, releases: [...releases.values()],
     events: [], cards: cards.filter(card => Object.keys(card.scrum).length), lists: [], swimlanes: [] } : null;
   return { fields, transfer, losses, epicParents, historicalListNames: [...historicalListNames],
     // The importer leaves these out of its generic custom fields: they are

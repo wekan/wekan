@@ -99,6 +99,7 @@ function pruneImportDocument(doc, fields, source) {
     delete doc.jiraProjectVersionsUnavailable;
     delete doc.jiraProjectSprints;
     delete doc.jiraProjectSprintsUnavailable;
+    delete doc.wekanLocalSprintIds;
     delete doc.wekanSprintSnapshotLists;
     delete doc.wekanArchivedSprintSnapshotLists;
   }

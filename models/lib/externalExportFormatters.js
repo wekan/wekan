@@ -780,6 +780,7 @@ export const formatters = {
       if (item.jiraSprint) referenced.add(item.jiraSprint.id);
       for (const sprint of item.jiraPastSprints || []) referenced.add(sprint.id);
     }
+    const localSprints = (collected.jiraLocalSprintIds || []).filter(({ id }) => referenced.has(id));
     const snapshots = (jiraSprintSnapshots || []).filter(sprint => referenced.has(sprint.id)).map(sprint => ({
       id: sprint.id,
       ...(sprint.metadataOnly === true ? { metadataOnly: true } : {}),
@@ -825,6 +826,7 @@ export const formatters = {
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
       ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
       ...(snapshots.length ? { wekanSprintSnapshots: snapshots } : {}),
+      ...(localSprints.length ? { wekanLocalSprintIds: localSprints } : {}),
       ...(historicalListNames.size ? { wekanSprintSnapshotLists: [...historicalListNames] } : {}),
       ...(archivedHistoryNames.size ? { wekanArchivedSprintSnapshotLists: [...archivedHistoryNames] } : {}),
       ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),

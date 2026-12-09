@@ -110,28 +110,40 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     .filter(release => release.provenance?.system === 'jira' && /^[1-9]\d{0,15}$/.test(release.provenance.recordId))
     .map(jiraFixVersion) : [];
   const jiraSprints = format === 'jira' && want('scrum')
-    ? await require('/models/scrumSprints').default.find({ boardId, 'provenance.system': 'jira',
+    ? await require('/models/scrumSprints').default.find({ boardId,
       state: { $in: ['planned', 'active', 'closed'] } }, {
       fields: { _id: 1, name: 1, goal: 1, state: 1, plannedStart: 1, plannedEnd: 1, startedAt: 1, completedAt: 1, startSnapshot: 1, closeSnapshot: 1, provenance: 1 },
       sort: { name: 1, _id: 1 },
     }).fetchAsync() : [];
-  const jiraSprintsById = new Map(jiraSprints
-    .filter(sprint => /^\d+$/.test(sprint.provenance?.recordId))
-    .map(sprint => {
-      return [sprint._id, {
-        id: sprint.provenance.recordId, name: sprint.name, goal: sprint.goal || '',
-        state: sprint.state === 'planned' ? 'future' : sprint.state,
-        ...(sprint.plannedStart ? { startDate: iso(sprint.plannedStart) } : {}),
-        ...(sprint.startedAt && iso(sprint.startedAt) !== iso(sprint.plannedStart)
-          ? { activatedDate: iso(sprint.startedAt) } : {}),
-        ...(sprint.plannedEnd ? { endDate: iso(sprint.plannedEnd) } : {}),
-        ...(sprint.completedAt ? { completeDate: iso(sprint.completedAt) } : {}),
-      }];
-    }));
+  const jiraId = sprint => sprint.provenance?.system === 'jira' && /^\d+$/.test(sprint.provenance.recordId)
+    ? sprint.provenance.recordId : undefined;
+  const reservedSprintIds = new Set(jiraSprints.map(jiraId).filter(Boolean));
+  const jiraLocalSprintIds = [];
+  let nextSprintId = 1;
+  const jiraSprintsById = new Map(jiraSprints.map(sprint => {
+    let id = jiraId(sprint);
+    if (!id) {
+      while (reservedSprintIds.has(String(nextSprintId))) nextSprintId += 1;
+      id = String(nextSprintId++);
+      const recordId = sprint.provenance?.system === 'wekan' && sprint.provenance.recordId
+        ? sprint.provenance.recordId : sprint._id;
+      jiraLocalSprintIds.push({ id, recordId });
+    }
+    return [sprint._id, {
+      id, name: sprint.name, goal: sprint.goal || '',
+      state: sprint.state === 'planned' ? 'future' : sprint.state,
+      ...(sprint.plannedStart ? { startDate: iso(sprint.plannedStart) } : {}),
+      ...(sprint.startedAt && iso(sprint.startedAt) !== iso(sprint.plannedStart)
+        ? { activatedDate: iso(sprint.startedAt) } : {}),
+      ...(sprint.plannedEnd ? { endDate: iso(sprint.plannedEnd) } : {}),
+      ...(sprint.completedAt ? { completeDate: iso(sprint.completedAt) } : {}),
+    }];
+  }));
   const jiraSprintSnapshots = [];
   if (!pageCardIds) {
     for (const sprint of jiraSprints) {
-      if (!jiraSprintsById.has(sprint._id) || !['active', 'closed'].includes(sprint.state)) continue;
+      if (!['active', 'closed'].includes(sprint.state)) continue;
+      const { id } = jiraSprintsById.get(sprint._id);
       const compatible = snapshot => snapshot?.estimateSource !== 'customField' ||
         snapshot.estimateCustomFieldId === estimateMapping?.localFieldId;
       const boundaries = {
@@ -141,13 +153,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       };
       if (!boundaries.startSnapshot && !boundaries.closeSnapshot) {
         if (sprint.startedAt || sprint.completedAt) {
-          jiraSprintSnapshots.push({ id: sprint.provenance.recordId, metadataOnly: true });
+          jiraSprintSnapshots.push({ id, metadataOnly: true });
         }
         continue;
       }
       const { withSnapshotRows } = require('/server/lib/scrumSnapshotStore');
       const { startSnapshot, closeSnapshot } = await withSnapshotRows(boundaries);
-      jiraSprintSnapshots.push({ id: sprint.provenance.recordId, startSnapshot, closeSnapshot });
+      jiraSprintSnapshots.push({ id, startSnapshot, closeSnapshot });
     }
   }
   const includeJiraHistory = format === 'jira' && !cardSelector && want('scrum');
@@ -443,6 +455,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping, jiraSprintSnapshots,
     ...(format === 'jira' && cardSelector ? { scoped: true } : {}),
     ...(jiraArchivedSnapshotLists.length ? { jiraArchivedSnapshotLists } : {}),
+    ...(jiraLocalSprintIds.length ? { jiraLocalSprintIds } : {}),
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),

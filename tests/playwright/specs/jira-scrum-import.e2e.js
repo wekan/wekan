@@ -562,6 +562,7 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
     summary: key, security: null, customfield_1: [sprintReference], status: { name: 'Doing' },
   }, changelog: { histories: [{ created: joined, items: [{ field: 'sprint', from: '', to: '97' }] }] } });
   const source = { board: { name: 'Jira active sprint board' }, names: { customfield_1: 'Sprint' },
+    jiraProjectSprints: [{ id: '1', name: 'Jira planned sprint', state: 'future' }],
     issues: [makeIssue('ACT-1', '2028-04-04T12:00:00Z', { id: 97, name: sprint.name, state: 'active' }),
       makeIssue('ACT-2', '2028-04-06T00:00:00Z', sprint)] };
   const importBoard = input => page.evaluate(document => Meteor.callAsync('importBoard', document,
@@ -576,7 +577,32 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported.wekanSprintSnapshots).toMatchObject([{ id: '97', startSnapshot: { partial: true } }]);
-    restored = await importBoard(exported);
+    const card = db.findOne('cards', { boardId });
+    const nativeSprintId = db.uniqueSuffix();
+    const plannedStart = new Date('2028-03-01T10:00:00Z');
+    const startedAt = new Date('2028-03-02T10:00:00Z');
+    const completedAt = new Date('2028-03-10T10:00:00Z');
+    const boundary = at => ({
+      at, unit: 'points', estimateSource: 'poker', estimateCustomFieldId: null, completionPolicy: 'dueComplete',
+      cards: [{ cardId: card._id, listId: card.listId, estimate: 5, done: true, archived: false }],
+      missingEstimates: 0, totalEstimate: 5,
+    });
+    db.insertOne('scrumSprints', { _id: nativeSprintId, boardId, name: 'WeKan sprint', goal: 'Finish the release',
+      state: 'closed', plannedStart, startedAt, completedAt,
+      startSnapshot: boundary(startedAt), closeSnapshot: boundary(completedAt) });
+    const mixedResponse = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum&authToken=${encodeURIComponent(user.token)}`);
+    expect(mixedResponse.status()).toBe(200);
+    const mixed = await mixedResponse.json();
+    const native = mixed.jiraProjectSprints.find(row => row.name === 'WeKan sprint');
+    expect(native).toMatchObject({ id: '2', startDate: plannedStart.toISOString(), activatedDate: startedAt.toISOString() });
+    expect(mixed.wekanLocalSprintIds).toEqual([{ id: native.id, recordId: nativeSprintId }]);
+    expect(mixed.jiraProjectSprints).toContainEqual(expect.objectContaining({ id: '97', name: sprint.name }));
+    restored = await importBoard(mixed);
+    const restoredNative = db.findOne('scrumSprints', { boardId: restored, name: native.name });
+    expect(restoredNative).toMatchObject({ state: 'closed',
+      startedAt: startedAt.toISOString(), completedAt: completedAt.toISOString(),
+      startSnapshot: { totalEstimate: 5 }, closeSnapshot: { totalEstimate: 5 },
+      provenance: { system: 'wekan', recordId: nativeSprintId } });
     expect(db.findOne('scrumSprints', { boardId: restored, name: sprint.name })).toMatchObject({
       state: 'active', startSnapshot: { partial: true, rowCount: 1 },
     });

@@ -375,6 +375,10 @@ names; it never guesses a `customfield_*` number. Then:
 | Rank | Backlog order: backlog rank 1, 2, ... in Jira's rank order |
 | Epic Link | The card's parent when the epic is imported too; otherwise reported. Newer Jira's `parent` was already followed |
 
+Jira JSON export includes sprints created in WeKan as well as Jira sprints.
+WeKan assigns local sprints numeric IDs for the file and keeps their WeKan
+identity on import. Planned and actual activation dates are stored separately.
+
 A WeKan Jira JSON export can include separate sprint snapshots. Import
 prefers each saved boundary when its timestamp matches the sprint's
 activation or completion, and its cards, statuses and estimate field
