@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Continue Jira Sync after a label update is rejected](https://github.com/wekan/wekan/commit/df956f02ea41ecdd5fb2ef6d394642866cdaa24a).
+  Rejected label edits stay pending while independent card edits continue.
+  Thanks to xet7.
+
 - [Confirm Jira titles before normalizing local card names](https://github.com/wekan/wekan/commit/8f5333ad036b48589edc13a5c3c6e21379d9654c).
   Sync preserves the exact local title if Jira does not confirm the edit.
   Thanks to xet7.
