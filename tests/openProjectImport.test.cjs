@@ -266,8 +266,9 @@ async function main() {
     const self = { href: '/api/v3/work_packages/16' };
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
     const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
+    const revisions = { href: '/api/v3/work_packages/16/revisions' };
     const source = { id: 16, subject: 'Linked package',
-      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent, revisions } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
@@ -276,6 +277,7 @@ async function main() {
       'OpenProject source work package': self.href,
       'OpenProject source parent identifier': parent.displayId,
       'OpenProject source Markdown path': markdown.href,
+      'OpenProject source revisions path': revisions.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
@@ -286,6 +288,10 @@ async function main() {
     assert.deepEqual(row._links.allocatedPrincipals, allocatedPrincipals);
     assert.deepEqual(row._links.customActions, [actionResource, action]);
     assert.equal(row.wekanSourceSchema, schema.href);
+    assert.equal(row.wekanSourceRevisions, revisions.href);
+    assert.equal(parseOpenProject([{ id: 16, subject: 'Unsafe revisions reference',
+      _links: { revisions: { href: 'https://other.example/api/v3/work_packages/16/revisions' } },
+    }]).tasks[0].custom_fields?.['OpenProject source revisions path'], undefined);
     assert.equal(row.wekanSourceWorkPackage, self.href);
     assert.equal(row.parentDisplayId, parent.displayId);
     const cleared = formatters.openproject({ items: [{ cardId: 'card', title: 'Child',

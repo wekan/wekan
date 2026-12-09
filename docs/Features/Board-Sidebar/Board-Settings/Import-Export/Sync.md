@@ -269,6 +269,12 @@ fields. A missing link array leaves the field alone. An empty array records
 that the source returned no links. OpenProject JSON export restores these
 arrays while the card's WeKan parent relationship is managed separately.
 
+Select **OpenProject source revisions path** to mirror the work package's
+read-only revisions link in a board-visible text field of that name. JSON
+import and export preserve the source path. Sync keeps the existing value
+if the link is absent. This field stores the reference only.
+[OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/).
+
 Select **OpenProject custom action references** to copy the paths and
 titles of custom actions into a board-visible text field of the same name.
 JSON import and export preserve these references. Sync replaces them with
