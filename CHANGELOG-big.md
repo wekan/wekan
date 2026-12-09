@@ -154,7 +154,11 @@ This release adds the following Todoist integration improvement:
   archived occurrence and restore the card when Todoist advances it.
   Thanks to xet7.
 
-This release adds the following scoped Sync improvement:
+This release adds the following scoped Sync improvements:
+
+- [Choose estimate fields for independent card and swimlane Sync](https://github.com/wekan/wekan/commit/131613c634fdaf3c5731bceac6297149bc921d69).
+  Each independent source saves its own estimate mapping, including the
+  choice of weight or time estimate for GitLab. Thanks to xet7.
 
 - [Save board-local field mappings for independent Sync sources](https://github.com/wekan/wekan/commit/d0d9448efda4e26c6f300a810202b03f254d1c28).
   Card and swimlane settings can bind supported fields to the board.

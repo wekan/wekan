@@ -137,8 +137,7 @@ Completed import, export and sync changes are recorded in the
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
 - **Sync more than a list**: extend card and swimlane write-back to
-  remaining operations. Support more custom field types, including
-  choosing an estimate field for an independent source.
+  remaining operations and support more custom field types.
 - **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
