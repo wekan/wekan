@@ -516,6 +516,8 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
     const startsWithNestedList = ['bulletList', 'orderedList'].includes(children[firstContent]?.type);
     const start = firstContent < 0 ? children.length : firstContent;
     const visibleChildren = children.slice(startsWithNestedList ? Math.max(0, start - 1) : start);
+    const listId = index === 0 && validJiraAdfLocalId(node.attrs?.localId) ? node.attrs.localId : undefined;
+    const itemId = validJiraAdfLocalId(item?.attrs?.localId) ? item.attrs.localId : undefined;
     let previousNestedType;
     let alternateNestedMarker = false;
     const body = visibleChildren.map((child, childIndex) => {
@@ -523,7 +525,8 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
       if (nested && Array.isArray(child.content)) {
         const previous = visibleChildren[childIndex - 1];
         const needsBlankLine = child.type === 'orderedList' && child.attrs?.order !== undefined &&
-          child.attrs.order !== 1 && previous?.type === 'paragraph' && previous.content?.length;
+          child.attrs.order !== 1 && previous?.type === 'paragraph' &&
+          (!isEmptyAdfParagraph(previous) || (childIndex === 1 && (listId || itemId)));
         const separator = needsBlankLine ? '\n\n' : childIndex ? '\n' : '';
         // Markdown joins adjacent lists with the same marker.
         alternateNestedMarker = previousNestedType === child.type && !alternateNestedMarker;
@@ -536,6 +539,13 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
     }).join('');
     const [first = '', ...rest] = body.split('\n');
     const indent = ' '.repeat(marker.length);
+    if (listId || itemId) {
+      const codeFirst = visibleChildren[0]?.type === 'codeBlock' || undefined;
+      const metadata = encodeURIComponent(JSON.stringify({ listId, itemId, codeFirst }));
+      const ids = `<span data-jira-list-ids="${metadata}"></span>`;
+      return codeFirst ? [marker + ids, '', ...[first, ...rest].map(line => line ? indent + line : '')].join('\n')
+        : [marker + ids + first, ...rest.map(line => line ? indent + line : '')].join('\n');
+    }
     return [marker + first, ...rest.map(line => line ? indent + line : '')].join('\n');
   }).join('\n');
 }
@@ -546,8 +556,12 @@ function adfTableCellMarkdown(cell, readText) {
       const tag = block.type === 'orderedList' ? 'ol' : 'ul';
       const order = block.attrs?.order;
       const start = tag === 'ol' && Number.isSafeInteger(order) && order >= 0 ? ' start="' + order + '"' : '';
-      const items = block.content.map(item => '<li>' + item.content.map(blockMarkup).join('') + '</li>');
-      return '<' + tag + start + '>' + items.join('') + '</' + tag + '>';
+      const listId = validJiraAdfLocalId(block.attrs?.localId) ? ` data-jira-list-id="${encodeURIComponent(block.attrs.localId)}"` : '';
+      const items = block.content.map(item => {
+        const itemId = validJiraAdfLocalId(item.attrs?.localId) ? ` data-jira-list-item-id="${encodeURIComponent(item.attrs.localId)}"` : '';
+        return '<li' + itemId + '>' + item.content.map(blockMarkup).join('') + '</li>';
+      });
+      return '<' + tag + start + listId + '>' + items.join('') + '</' + tag + '>';
     }
     if (block.type === 'blockquote') return jiraAdfQuoteOpenTag(block.attrs) + block.content.map(blockMarkup).join('') + '</blockquote>';
     if (block.type === 'rule') return jiraAdfRuleTag(block.attrs);

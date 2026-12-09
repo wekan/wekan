@@ -954,6 +954,36 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud round-trips list and item IDs in nested lists and table cells', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const item = (localId, ...content) => ({ type: 'listItem', attrs: { localId }, content });
+  const nested = { type: 'orderedList', attrs: { order: 4, localId: 'stages-α' }, content: [
+    item('nested-item', paragraph('Verify')),
+  ] };
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'bulletList', attrs: { localId: 'pipeline' }, content: [
+      item('first-item', paragraph('Build'), nested),
+      item('empty-lead', { type: 'paragraph', content: [] }, { ...nested, attrs: { order: 4, localId: 'empty-nested' } }),
+      item('code-item', { type: 'codeBlock', content: [{ type: 'text', text: 'review();\n' }] }),
+    ] },
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [
+      { ...nested, attrs: { order: 4, localId: 'table-list' }, content: [item('table-item', paragraph('Release'))] },
+    ] }] }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  const sanitized = sanitizeInput(markdown.replace('Build', 'Compile'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  const expected = structuredClone(doc);
+  expected.content[0].content[0].content[0] = paragraph('Compile');
+  assert.deepEqual(jiraCloudDescription(sanitized, doc), expected);
+  assert.throws(() => jiraCloudDescription(markdown.replace('table-item', 'changed'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('first-item', '%00'), null), /formatting/);
+});
+
 require('node:test').test('Jira Cloud retains paragraph and heading IDs across Markdown and tables', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

@@ -167,10 +167,12 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
     }
   } else if (['bulletList', 'orderedList'].includes(block?.type)) {
     if (!Array.isArray(block.content) || !block.content.length || block.marks?.length ||
-        Object.keys(block.attrs || {}).some(attr => block.type !== 'orderedList' || attr !== 'order') ||
+        Object.keys(block.attrs || {}).some(attr =>
+          !(attr === 'localId' && validJiraAdfLocalId(block.attrs.localId)) && (block.type !== 'orderedList' || attr !== 'order')) ||
         (block.attrs?.order !== undefined && (!Number.isSafeInteger(block.attrs.order) || block.attrs.order < 0))) unsupported();
     for (const item of block.content) {
-      if (item?.type !== 'listItem' || item.attrs || item.marks?.length ||
+      if (item?.type !== 'listItem' || item.marks?.length ||
+          (item.attrs && (Object.keys(item.attrs).length !== 1 || !validJiraAdfLocalId(item.attrs.localId))) ||
           !supportedListItem(item.content)) unsupported();
       for (const child of item.content) {
         if (inTableCell) assertEditableCellBlock(child, inlineCards);
@@ -399,7 +401,9 @@ const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraRuleTag = /^<hr(?: data-jira-rule-id="([^"<>\s]+)")?\s*\/?>$/;
-const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?>$/;
+const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?(?: data-jira-list-id="([^"<>\s]+)")?>$/;
+const jiraCellListItemStart = /^<li(?: data-jira-list-item-id="([^"<>\s]+)")?>$/;
+const jiraListIdsTag = /^<span data-jira-list-ids="([^"<>\s]+)">$/;
 const nestedExpandStart = /^<details data-jira-expand="nested"(?: data-jira-expand-id="([^"<>\s]+)")?>$/;
 
 const jiraPanelStart = /^<div data-jira-panel="([a-z]+)"(?: data-jira-panel-id="([^"<>\s]+)")?(?: data-jira-panel-overrides="([^"<>\s]+)")?>$/;
@@ -435,20 +439,23 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
     if (rule) return { type: 'rule', ...(rule[1] ? { attrs: readLocalIdAttribute(rule[1]) } : {}) };
     const list = opener?.type === 'html_inline' && jiraCellListStart.exec(opener.content);
     if (list) {
-      const [, tag, start] = list;
+      const [, tag, start, listId] = list;
       const ordered = tag === 'ol';
       const order = start === undefined ? undefined : Number(start);
       if (order !== undefined && (!ordered || !Number.isSafeInteger(order))) unsupported();
       const content = [];
-      while (isHtml(tokens[index], '<li>')) {
+      let item;
+      while (tokens[index]?.type === 'html_inline' && (item = jiraCellListItemStart.exec(tokens[index].content))) {
         index++;
+        const attrs = readLocalIdAttribute(item[1]);
         const blocks = [];
         while (index < tokens.length && !isHtml(tokens[index], '</li>')) blocks.push(readCellBlock(false));
         if (!supportedListItem(blocks) || !isHtml(tokens[index++], '</li>')) unsupported();
-        content.push({ type: 'listItem', content: blocks });
+        content.push({ type: 'listItem', ...(item[1] ? { attrs } : {}), content: blocks });
       }
       if (!content.length || !isHtml(tokens[index++], '</' + tag + '>')) unsupported();
-      return { type: ordered ? 'orderedList' : 'bulletList', ...(order === undefined ? {} : { attrs: { order } }), content };
+      const attrs = { ...(order === undefined ? {} : { order }), ...readLocalIdAttribute(listId) };
+      return { type: ordered ? 'orderedList' : 'bulletList', ...(Object.keys(attrs).length ? { attrs } : {}), content };
     }
     const blockTag = opener?.type === 'html_inline' && jiraCellBlockStart.exec(opener.content);
     if (!blockTag) unsupported();
@@ -790,18 +797,47 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const order = Number(token.attrGet('start') ?? 1);
         if (!Number.isSafeInteger(order) || order < 0) unsupported();
         const items = [];
+        let listId;
         while (tokens[index]?.type === 'list_item_open') {
           index++;
+          const inline = tokens[index]?.type === 'paragraph_open' && tokens[index + 1];
+          const [open, end] = inline?.children || [];
+          const marker = !wiki && open?.type === 'html_inline' && jiraListIdsTag.exec(open.content);
+          let itemId;
+          let codeFirst;
+          if (marker) {
+            if (end?.type !== 'html_inline' || end.content !== '</span>') unsupported();
+            let ids;
+            try {
+              ids = JSON.parse(decodeURIComponent(marker[1]));
+            } catch {
+              unsupported();
+            }
+            if (!ids || typeof ids !== 'object' || Array.isArray(ids) ||
+                Object.keys(ids).some(key => !['listId', 'itemId', 'codeFirst'].includes(key)) ||
+                (Object.hasOwn(ids, 'listId') && (items.length || !validJiraAdfLocalId(ids.listId))) ||
+                (Object.hasOwn(ids, 'itemId') && !validJiraAdfLocalId(ids.itemId)) ||
+                (Object.hasOwn(ids, 'codeFirst') && ids.codeFirst !== true) || !(ids.listId || ids.itemId)) unsupported();
+            listId = ids.listId ?? listId;
+            itemId = ids.itemId;
+            codeFirst = ids.codeFirst;
+            inline.children = inline.children.slice(2);
+            if (codeFirst) {
+              if (inline.children.length || tokens[index + 2]?.type !== 'paragraph_close') unsupported();
+              index += 3;
+            }
+          }
           const children = readBlocks('list_item_close');
+          if (codeFirst && children[0]?.type !== 'codeBlock') unsupported();
           if (!wiki && (!children.length || ['bulletList', 'orderedList'].includes(children[0].type))) {
             children.unshift({ type: 'paragraph' });
           }
           if (!supportedListItem(children, wiki)) unsupported();
-          items.push({ type: 'listItem', content: children });
+          items.push({ type: 'listItem', ...(itemId ? { attrs: { localId: itemId } } : {}), content: children });
         }
         if (tokens[index++]?.type !== close) unsupported();
         content.push({ type: ordered ? 'orderedList' : 'bulletList',
-          ...(ordered ? { attrs: { order } } : {}), content: items });
+          ...(ordered || listId ? { attrs: { ...(ordered ? { order } : {}), ...(listId ? { localId: listId } : {}) } } : {}), content: items });
       } else unsupported();
     }
     if (inExpand) unsupported();
@@ -831,7 +867,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
     const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji', 'paragraph', 'heading'].includes(child.type) && child.attrs?.localId !== undefined
+      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji', 'paragraph', 'heading', 'bulletList', 'orderedList', 'listItem'].includes(child.type) && child.attrs?.localId !== undefined
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();

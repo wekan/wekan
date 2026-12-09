@@ -15,7 +15,7 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     allowedAttributes: {},
   }) : sanitizeHtml(input, {
     allowedTags: ['span', 'u', 'sub', 'sup', ...(allowJiraCloudNodes ? ['time', 'details', 'summary', 'div', 'br', 'hr', 'ul', 'ol', 'li'] : ['cite'])],
-    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-text-block-id', 'data-jira-adf-cell'] : [])], ...(allowJiraCloudNodes ? { hr: ['data-jira-rule-id'], ol: ['start'], time: ['datetime', 'data-jira-date-id'], blockquote: ['data-jira-quote-id'], details: ['data-jira-expand', 'data-jira-expand-id'], div: ['data-jira-panel', 'data-jira-panel-id', 'data-jira-panel-overrides', 'data-jira-adf-table', 'data-jira-adf-table-body'] } : {}) },
+    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-text-block-id', 'data-jira-list-ids', 'data-jira-adf-cell'] : [])], ...(allowJiraCloudNodes ? { hr: ['data-jira-rule-id'], ul: ['data-jira-list-id'], ol: ['start', 'data-jira-list-id'], li: ['data-jira-list-item-id'], time: ['datetime', 'data-jira-date-id'], blockquote: ['data-jira-quote-id'], details: ['data-jira-expand', 'data-jira-expand-id'], div: ['data-jira-panel', 'data-jira-panel-id', 'data-jira-panel-overrides', 'data-jira-adf-table', 'data-jira-adf-table-body'] } : {}) },
     allowedStyles: { span: {
       color: [/^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i],
       ...(allowJiraBackgroundColor ? { 'background-color': [/^#[a-f0-9]{6}$/i] } : {}),
@@ -23,7 +23,7 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     exclusiveFilter: frame => frame.tag === 'div' && !/^(?:info|note|tip|warning|success|error|custom)$/.test(frame.attribs['data-jira-panel']) &&
       !frame.attribs['data-jira-adf-table'] && !frame.attribs['data-jira-adf-table-body']
       ? 'excludeTag'
-      : frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] && !frame.attribs['data-jira-cell-block'] && !frame.attribs['data-jira-text-block-id'] && !frame.attribs['data-jira-adf-cell'] ? 'excludeTag' : false,
+      : frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] && !frame.attribs['data-jira-cell-block'] && !frame.attribs['data-jira-text-block-id'] && !frame.attribs['data-jira-list-ids'] && !frame.attribs['data-jira-adf-cell'] ? 'excludeTag' : false,
   });
 
   // Additional check for CSS injection patterns

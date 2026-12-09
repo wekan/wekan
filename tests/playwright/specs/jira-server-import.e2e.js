@@ -17,7 +17,7 @@ const person = name => ({ name, key: `JIRAUSER${name.length}0`, displayName: `${
 test('Jira Cloud imports additional list paragraphs and code inside one list item', async ({ loggedInPage: page }) => {
   const link = { type: 'link', attrs: { href: 'https://example.test/guide', title: 'Review "today" & deploy' } };
   const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
-    type: 'doc', version: 1, content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [
+    type: 'doc', version: 1, content: [{ type: 'bulletList', attrs: { localId: 'build-list' }, content: [{ type: 'listItem', attrs: { localId: 'build-item' }, content: [
       { type: 'paragraph', attrs: { localId: 'build-paragraph' }, content: [
         { type: 'hardBreak' }, { type: 'text', text: 'Build' }, { type: 'hardBreak' },
       ] },
@@ -62,6 +62,11 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Verify the gate' }] }] },
         { type: 'rule', attrs: { localId: 'gate-rule' } },
+        { type: 'orderedList', attrs: { order: 4, localId: 'gate-list' }, content: [
+          { type: 'listItem', attrs: { localId: 'gate-list-item' }, content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Gate checklist' }] },
+          ] },
+        ] },
         { type: 'codeBlock', attrs: { localId: 'gate-code' }, content: [{ type: 'text', text: 'review();' }] },
         { type: 'blockquote', attrs: { localId: 'gate-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote from the gate' }] }] },
       ] }] },
@@ -104,6 +109,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await cp.waitForOpen();
     const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
     await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
+    const ids = await item.locator('span[data-jira-list-ids]').getAttribute('data-jira-list-ids');
+    expect(JSON.parse(decodeURIComponent(ids))).toMatchObject({ listId: 'build-list', itemId: 'build-item' });
+    await expect(cp.root.locator('td ol[data-jira-list-id="gate-list"]')).toHaveAttribute('start', '4');
+    await expect(cp.root.locator('td li[data-jira-list-item-id="gate-list-item"]')).toHaveText('Gate checklist');
     await expect(item.locator('p span[data-jira-text-block-id="build-paragraph"]')).toHaveCount(1);
     await expect(cp.root.locator('th span[data-jira-cell-block="h4~checklist-heading"]')).toHaveText('Checklist');
     await expect(item).toContainText('Check the logs on 2023-07-26');
