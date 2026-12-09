@@ -561,6 +561,8 @@ in panels, blockquotes, and table cells in those locations appear as numbered
 references in WeKan. List Sync uses those references to
 keep the original media when it writes a description back to the same Jira
 issue. Keep each reference in its original section and relative order.
+Single-media blocks in list items, including nested lists and lists in
+table cells, keep their original media on write-back.
 Export to a new Jira issue keeps the references as text.
 [Jira ADF mediaSingle](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/mediaSingle/).
 [Jira ADF mediaGroup](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/mediaGroup/).

@@ -532,8 +532,8 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
       if (nested && Array.isArray(child.content)) {
         const previous = visibleChildren[childIndex - 1];
         const needsBlankLine = child.type === 'orderedList' && child.attrs?.order !== undefined &&
-          child.attrs.order !== 1 && previous?.type === 'paragraph' &&
-          (!isEmptyAdfParagraph(previous) || (childIndex === 1 && (listId || itemId)));
+          child.attrs.order !== 1 && (previous?.[mediaMarker] || (previous?.type === 'paragraph' &&
+          (!isEmptyAdfParagraph(previous) || (childIndex === 1 && (listId || itemId)))));
         const separator = needsBlankLine ? '\n\n' : childIndex ? '\n' : '';
         // Markdown joins adjacent lists with the same marker.
         alternateNestedMarker = previousNestedType === child.type && !alternateNestedMarker;
@@ -603,7 +603,7 @@ function adfTableCellMarkdown(cell, readText) {
   const isCellBlock = block => ['paragraph', 'codeBlock'].includes(block?.type) ||
     (block?.type === 'heading' && /^[1-6]$/.test(block.attrs?.level)) ||
     (isList(block) && Array.isArray(block.content) && block.content.every(item =>
-      item?.type === 'listItem' && Array.isArray(item.content) && item.content.every(isCellBlock)));
+      item?.type === 'listItem' && Array.isArray(item.content) && item.content.every(child => child?.[mediaMarker] || isCellBlock(child))));
   const isPanel = block => block?.type === 'panel' && jiraAdfPanelTypes.includes(block.attrs?.panelType) &&
     Array.isArray(block.content) && block.content.length > 0 &&
     block.content.every(child => child?.[mediaMarker] || (jiraAdfPanelBlocks.includes(child?.type) && isCellBlock(child)));
@@ -1054,16 +1054,17 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
   }));
-  const mediaNumbers = { quote: 0, panel: 0, table: 0, disclosure: 0, 'table quote': 0, 'table panel': 0 };
+  const mediaNumbers = { quote: 0, panel: 0, table: 0, disclosure: 0, list: 0, 'table quote': 0, 'table panel': 0, 'table list': 0 };
   const containerMediaReferences = (node, inCell = false) => {
-    if (!['doc', 'expand', 'nestedExpand', 'blockquote', 'panel', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
+    if (!['doc', 'expand', 'nestedExpand', 'blockquote', 'panel', 'bulletList', 'orderedList', 'listItem', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
         !Array.isArray(node.content)) return node;
     const isCell = ['tableCell', 'tableHeader'].includes(node.type);
     const container = node.type === 'blockquote' ? (inCell ? 'table quote' : 'quote')
       : node.type === 'panel' ? (inCell ? 'table panel' : 'panel')
-      : node.type === 'nestedExpand' ? 'disclosure' : isCell ? 'table' : undefined;
+      : node.type === 'nestedExpand' ? 'disclosure' : node.type === 'listItem' ? (inCell ? 'table list' : 'list')
+      : isCell ? 'table' : undefined;
     return { ...node, content: node.content.map(child =>
-      container && jiraAdfMediaBlock(child)
+      container && (node.type !== 'listItem' || child?.type === 'mediaSingle') && jiraAdfMediaBlock(child)
         ? { [mediaMarker]: '\x60[Jira ' + container + ' media ' + (++mediaNumbers[container]) + ']\x60' }
         : containerMediaReferences(child, inCell || isCell)) };
   };

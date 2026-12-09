@@ -44,6 +44,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       ] },
       { type: 'codeBlock', attrs: { language: 'js', localId: 'build-code' }, content: [{ type: 'text', text: 'const ready = true;' }] },
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const next = true;' }] },
+      { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'list-photo', type: 'file', collection: 'jira' } }] },
     ] }] }, { type: 'blockCard', attrs: { url: 'https://example.test/deploy?region=eu&stage=prod', localId: 'deploy-link' } },
     { type: 'blockquote', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Quoted deployment image' }] },
@@ -125,6 +126,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const nextCode = item.locator('pre code').filter({ hasText: 'const next = true;' });
     await expect(nextCode).toHaveText('const next = true;');
     await expect(nextCode).toHaveClass(/language-js/);
+    await expect(item.locator('p code').filter({ hasText: '[Jira list media 1]' })).toBeVisible();
     await expect(item.locator('p', { hasText: 'Build' }).locator('br[data-jira-hard-break-text="true"]')).toHaveCount(1);
     const ids = await item.locator('span[data-jira-list-ids]').getAttribute('data-jira-list-ids');
     expect(JSON.parse(decodeURIComponent(ids))).toMatchObject({ listId: 'build-list', itemId: 'build-item' });

@@ -26,10 +26,15 @@ function wikiAnchorLinkName(href) {
   return fragment && decodeJiraWikiAnchor(fragment[1]);
 }
 
-function supportedListItem(blocks, wiki = false) {
+function isListMedia(block) {
+  return block?.type === 'mediaSingle' && jiraAdfMediaBlock(block);
+}
+
+function supportedListItem(blocks, wiki = false, allowMedia = !wiki) {
   const first = blocks?.[0]?.type;
-  return Array.isArray(blocks) && (first === 'paragraph' || (!wiki && first === 'codeBlock')) &&
-    blocks.every(block => listItemBlocks.includes(block?.type));
+  return Array.isArray(blocks) && (first === 'paragraph' || (!wiki && first === 'codeBlock') ||
+      (allowMedia && isListMedia(blocks[0]))) &&
+    blocks.every(block => listItemBlocks.includes(block?.type) || (allowMedia && isListMedia(block)));
 }
 
 function unsupported() {
@@ -84,10 +89,10 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaBy
   const assertBlock = block => {
     if (block?.type === 'table') return assertEditableTable(block, inlineCards, mediaByCell);
     const kind = block?.type === 'blockquote' ? 'quote' : block?.type === 'panel' ? 'panel' : undefined;
-    if (!kind) return assertEditableBlock(block, inlineCards);
+    if (!kind) return assertEditableBlock(block, inlineCards, false, false, mediaByContainer.list);
     const media = Array.isArray(block.content) ? block.content.filter(jiraAdfMediaBlock) : [];
     if (media.length) mediaByContainer[kind].push(media);
-    assertEditableBlock(block, inlineCards, false, true);
+    assertEditableBlock(block, inlineCards, false, true, mediaByContainer.list);
   };
   if (value === null) return;
   if (value?.type !== 'doc' || value.version !== 1 || !Array.isArray(value.content)) unsupported();
@@ -124,7 +129,7 @@ function assertEditableCellBlock(block, inlineCards, mediaByCell) {
     const media = block.content.filter(jiraAdfMediaBlock);
     if (media.length) mediaByCell[kind].push(media);
   }
-  assertEditableBlock(block, inlineCards, true, Boolean(mediaByCell && kind));
+  assertEditableBlock(block, inlineCards, true, Boolean(mediaByCell && kind), mediaByCell?.['table list']);
   if (block.type !== 'codeBlock') return;
   if ((block.attrs?.language !== undefined &&
       (typeof block.attrs.language !== 'string' || !safeLanguage.test(block.attrs.language))) ||
@@ -161,7 +166,7 @@ function assertEditableTable(table, inlineCards, mediaByCell) {
   });
 }
 
-function assertEditableBlock(block, inlineCards, inTableCell = false, allowContainerMedia = false) {
+function assertEditableBlock(block, inlineCards, inTableCell = false, allowContainerMedia = false, listMedia) {
   if (block?.type === 'table') {
     assertEditableTable(block, inlineCards);
   } else if (block?.type === 'rule') {
@@ -178,8 +183,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
           !(allowContainerMedia && jiraAdfMediaBlock(child)))) unsupported();
     for (const child of block.content) {
       if (allowContainerMedia && jiraAdfMediaBlock(child)) continue;
-      if (inTableCell) assertEditableCellBlock(child, inlineCards);
-      else assertEditableBlock(child, inlineCards);
+      if (inTableCell && !['bulletList', 'orderedList'].includes(child.type)) assertEditableCellBlock(child, inlineCards);
+      else assertEditableBlock(child, inlineCards, inTableCell, false, listMedia);
     }
   } else if (block?.type === 'blockquote') {
     if (!Array.isArray(block.content) || !block.content.length ||
@@ -187,8 +192,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
         block.content.some(child => !quoteBlocks.includes(child?.type) && !(allowContainerMedia && jiraAdfMediaBlock(child)))) unsupported();
     for (const child of block.content) {
       if (allowContainerMedia && jiraAdfMediaBlock(child)) continue;
-      if (inTableCell) assertEditableCellBlock(child, inlineCards);
-      else assertEditableBlock(child, inlineCards);
+      if (inTableCell && !['bulletList', 'orderedList'].includes(child.type)) assertEditableCellBlock(child, inlineCards);
+      else assertEditableBlock(child, inlineCards, inTableCell, false, listMedia);
     }
   } else if (['bulletList', 'orderedList'].includes(block?.type)) {
     if (!Array.isArray(block.content) || !block.content.length || block.marks?.length ||
@@ -198,10 +203,20 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
     for (const item of block.content) {
       if (item?.type !== 'listItem' || item.marks?.length ||
           (item.attrs && (Object.keys(item.attrs).length !== 1 || !validJiraAdfLocalId(item.attrs.localId))) ||
-          !supportedListItem(item.content)) unsupported();
+          !supportedListItem(item.content, false, Boolean(listMedia))) unsupported();
+      let group;
       for (const child of item.content) {
-        if (inTableCell) assertEditableCellBlock(child, inlineCards);
-        else assertEditableBlock(child, inlineCards);
+        if (isListMedia(child)) {
+          if (!group) {
+            group = [];
+            listMedia.push(group);
+          }
+          group.push(child);
+        } else if (inTableCell && !['bulletList', 'orderedList'].includes(child.type)) {
+          assertEditableCellBlock(child, inlineCards);
+        } else {
+          assertEditableBlock(child, inlineCards, inTableCell, false, listMedia);
+        }
       }
     }
   } else {
@@ -481,7 +496,9 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
         index++;
         const attrs = readLocalIdAttribute(item[1]);
         const blocks = [];
-        while (index < tokens.length && !isHtml(tokens[index], '</li>')) blocks.push(readCellBlock(false));
+        const media = cellMediaReader('table list');
+        while (index < tokens.length && !isHtml(tokens[index], '</li>')) blocks.push(media.read() ?? readCellBlock(false));
+        media.verify();
         if (!supportedListItem(blocks) || !isHtml(tokens[index++], '</li>')) unsupported();
         content.push({ type: 'listItem', ...(item[1] ? { attrs } : {}), content: blocks });
       }
@@ -528,14 +545,14 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
       read() {
         const code = tokens[index + 1];
         const marker = nextMediaGroup && isHtml(tokens[index], '<span data-jira-cell-block="p">') &&
-          code?.type === 'code_inline' && /^\[Jira (table(?: quote| panel)?|disclosure) media ([1-9]\d*)\]$/.exec(code.content);
+          code?.type === 'code_inline' && /^\[Jira (table(?: quote| panel| list)?|disclosure) media ([1-9]\d*)\]$/.exec(code.content);
         if (!marker || !isHtml(tokens[index + 2], '</span>')) return undefined;
         if (marker[1] !== kind) unsupported();
         media ??= nextMediaGroup(kind);
         const entry = media[mediaIndex++];
-        if (!entry || entry.number !== Number(marker[2])) unsupported();
+        if (!entry) unsupported();
         index += 3;
-        return structuredClone(entry.node);
+        return entry(Number(marker[2]));
       },
       verify() {
         if (media && mediaIndex !== media.length) unsupported();
@@ -599,9 +616,9 @@ function wikiMacroFence(info) {
   return { language, wikiMacroOptions: options };
 }
 
-function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], mediaByExpand = [], mediaByContainer = { quote: [], panel: [] }, mediaByCell = { table: [], disclosure: [], 'table panel': [], 'table quote': [] },
+function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], mediaByExpand = [], mediaByContainer = { quote: [], panel: [], list: [] }, mediaByCell = { table: [], disclosure: [], 'table panel': [], 'table quote': [], 'table list': [] },
   inlineMedia = [], mediaReferencesAsText = false } = {}) {
-  const expectedMedia = [...mediaByExpand, ...mediaByContainer.quote, ...mediaByContainer.panel, ...Object.values(mediaByCell).flat()].reduce((count, media) => count + media.length, rootMedia.length);
+  const expectedMedia = [...mediaByExpand, ...Object.values(mediaByContainer).flat(), ...Object.values(mediaByCell).flat()].reduce((count, media) => count + media.length, rootMedia.length);
   if (!markdown.trim()) {
     if (expectedMedia || inlineMedia.length) unsupported();
     return null;
@@ -618,9 +635,11 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     if (!media) unsupported();
     tableMediaGroups.set(kind, index + 1);
     restoredMedia += media.length;
-    const start = tableMediaNumbers.get(kind) || 0;
-    tableMediaNumbers.set(kind, start + media.length);
-    return media.map((node, offset) => ({ node, number: start + offset + 1 }));
+    return media.map(node => number => {
+      if (number !== (tableMediaNumbers.get(kind) || 0) + 1) unsupported();
+      tableMediaNumbers.set(kind, number);
+      return structuredClone(node);
+    });
   };
   const restoreInlineMedia = wiki || mediaReferencesAsText ? undefined : number => {
     if (number !== restoredInlineMedia + 1 || !inlineMedia[restoredInlineMedia]) unsupported();
@@ -692,20 +711,21 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     const grid = jiraAdfTableGrid(rows, true);
     if (!grid || rowMarkerColumns.some((column, row) => column !== undefined && column !== grid[row].findIndex(Boolean))) unsupported();
     const table = { type: 'table', content: rows.map((row, index) => ({ ...row, content: grid[index].filter(Boolean) })) };
-    assertEditableTable(table, inlineCards, { table: [], disclosure: [], 'table panel': [], 'table quote': [] });
+    assertEditableTable(table, inlineCards, { table: [], disclosure: [], 'table panel': [], 'table quote': [], 'table list': [] });
     return table;
   }
 
   let expandIndex = 0;
-  const containerGroups = { quote: 0, panel: 0 };
-  const containerNumbers = { quote: 0, panel: 0 };
+  const containerGroups = { quote: 0, panel: 0, list: 0 };
+  const containerNumbers = { quote: 0, panel: 0, list: 0 };
   let colorDepth = 0;
   function readBlocks(endType, inExpand = false, media = []) {
     let nextMedia = 0;
     let containerMedia;
     let nextContainerMedia = 0;
     const container = !wiki && (endType === 'jira_cloud_panel_close' ? 'panel'
-      : ['blockquote_close', 'jira_cloud_quote_close'].includes(endType) ? 'quote' : undefined);
+      : ['blockquote_close', 'jira_cloud_quote_close'].includes(endType) ? 'quote'
+      : endType === 'list_item_close' ? 'list' : undefined);
     const content = [];
     while (index < tokens.length && tokens[index].type !== endType) {
       const token = tokens[index++];
@@ -799,7 +819,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           }
         }
         const marker = !wiki && type === 'paragraph' && inline.children?.length === 1 &&
-          inline.children[0].type === 'code_inline' && /^\[Jira (?:(quote|panel) )?media ([1-9]\d*)\]$/.exec(inline.children[0].content);
+          inline.children[0].type === 'code_inline' && /^\[Jira (?:(quote|panel|list) )?media ([1-9]\d*)\]$/.exec(inline.children[0].content);
         if (marker && !mediaReferencesAsText) {
           if (marker[1]) {
             if (marker[1] !== container || Number(marker[2]) !== containerNumbers[container] + 1) unsupported();
@@ -873,7 +893,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           table.content = rows;
         }
         if (attrs !== undefined) table.attrs = attrs;
-        assertEditableTable(table, inlineCards, { table: [], disclosure: [], 'table panel': [], 'table quote': [] });
+        assertEditableTable(table, inlineCards, { table: [], disclosure: [], 'table panel': [], 'table quote': [], 'table list': [] });
         content.push(table);
       } else if (token.type === 'table_open') {
         content.push(readTable());
@@ -962,8 +982,8 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
   const inlineCards = new Map();
   const rootMedia = [];
   const mediaByExpand = [];
-  const mediaByContainer = { quote: [], panel: [] };
-  const mediaByCell = { table: [], disclosure: [], 'table panel': [], 'table quote': [] };
+  const mediaByContainer = { quote: [], panel: [], list: [] };
+  const mediaByCell = { table: [], disclosure: [], 'table panel': [], 'table quote': [], 'table list': [] };
   assertEditableAdf(previous, inlineCards, rootMedia, mediaByExpand, mediaByContainer, mediaByCell);
   const inlineMedia = [];
   mapJiraAdfInlineMedia(previous, node => {

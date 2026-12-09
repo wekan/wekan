@@ -1010,6 +1010,36 @@ require('node:test').test('Jira Cloud description edits retain media groups with
   assert.equal(portable.content[0].content[1].content[0].content[0].content[0].text, '[Jira table media 2]');
 });
 
+require('node:test').test('Jira Cloud retains media in nested list items and table lists', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const image = id => ({ type: 'mediaSingle', content: [{ type: 'media', attrs: { id, type: 'file', collection: 'jira' } }] });
+  const list = prefix => ({ type: 'bulletList', content: [{ type: 'listItem', content: [
+    paragraph('Review'), image(prefix + 'first'),
+    { type: 'orderedList', attrs: { order: 4 }, content: [{ type: 'listItem', content: [
+      paragraph('Verify'), image(prefix + 'nested'),
+    ] }] },
+    image(prefix + 'last'),
+  ] }] });
+  const doc = { type: 'doc', version: 1, content: [list('root-'),
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [list('table-')] }] }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /\[Jira list media 3\]/);
+  assert.match(markdown, /\[Jira table list media 3\]/);
+  const updated = sanitizeInput(markdown.replace('Review', 'Edited'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  const expected = structuredClone(doc);
+  expected.content[0].content[0].content[0] = paragraph('Edited');
+  assert.deepEqual(jiraCloudDescription(updated, doc), expected);
+  assertEquivalentDescription(updated, jiraTextToMarkdown(expected, adfPlainText));
+  assert.throws(() => jiraCloudDescription(updated.replace('table list media 1', 'table list media 2'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(updated.replace('list media 2', 'quote media 2'), doc), /formatting/);
+  assert.doesNotThrow(() => jiraCloudDescription(updated, null, { mediaReferencesAsText: true }));
+});
+
 require('node:test').test('Jira Cloud description edits preserve media inside panels', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
