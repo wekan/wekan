@@ -156,6 +156,10 @@ This release fixes the following build and test checks:
   The audit accepts the documented URL in the List Sync validation message.
   Thanks to xet7.
 
+- [Verify the upstream Node.js checkout in Release All](https://github.com/wekan/node-patches/commit/c116f0dc5c9811e509b2e4faee9b5f3d645506f2).
+  The macOS ARM64 and Android ARMv7 jobs cloned Node.js v26.15.0 before
+  the upstream source audit stopped the builds. Thanks to xet7.
+
 Hosted checks for related projects passed.
 
 - [Fullmoon HTMX CodeQL finding](https://github.com/wekan/hx/security/code-scanning/6)
