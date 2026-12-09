@@ -808,7 +808,10 @@ This release adds the following OpenProject integration improvements:
   If Jira timestamps establish that an issue was unchanged at the boundary,
   its status takes precedence over conflicting catalog evidence. An explicit
   unresolved value also takes precedence over an old resolution date when
-  status evidence is absent. Thanks to xet7.
+  status evidence is absent.
+  [Use the same timestamp evidence when a Jira file omits changelogs](https://github.com/wekan/wekan/commit/b47ec1490c224a95946f942b94a6c3c4a3fa6337).
+  An issue updated after a boundary is excluded from that reconstructed
+  snapshot when the file lacks the history needed to place it. Thanks to xet7.
 
 - [Skip daily Scrum observations before an imported sprint starts](https://github.com/wekan/wekan/commit/502d5af8b543f7da9dcbce6963a68ed7ed583ec3).
   A future start is skipped until that time arrives. Invalid timestamps
