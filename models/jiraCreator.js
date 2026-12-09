@@ -237,7 +237,7 @@ export class JiraCreator {
   }
 
   async createTimeFields(data, boardId) {
-    if (!this.includeCustomFields) return;
+    // Mapped estimates belong to Scrum planning, including historical snapshots.
     if (this.estimateMapping) {
       const { estimateFieldId, estimateUnit } = this.estimateMapping;
       this.estimateFieldId = await CustomFields.direct.insertAsync({
@@ -248,6 +248,7 @@ export class JiraCreator {
       await Boards.direct.updateAsync(boardId, { $set: { scrum: { estimateSource: 'customField',
         estimateCustomFieldId: this.estimateFieldId, estimateUnit }, scrumRevision: 1 } });
     }
+    if (!this.includeCustomFields) return;
     const values = this._issues(data).map(issue => jiraTimeTracking(issue.fields));
     for (const field of JIRA_ESTIMATE_FIELDS) {
       if (!values.some(value => value[field.key] !== undefined)) continue;
@@ -496,7 +497,7 @@ export class JiraCreator {
   async create(board, currentBoardId) {
     if (Meteor.isServer && (await getImportExportSecuritySettings()).anonymizeImportUsers) this.includePeopleReferences = false;
     // Validate before archiving a Sandstorm board or creating any documents.
-    try { this.estimateMapping = this.includeCustomFields && this.includeProjectPlanning ? validateJiraEstimateMapping(board) : null; }
+    try { this.estimateMapping = this.includeProjectPlanning ? validateJiraEstimateMapping(board) : null; }
     catch (error) { throw new Meteor.Error('invalid-jira-estimate', error.message); }
     try { jiraScrumListCategories(this._issues(board)); }
     catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
