@@ -127,6 +127,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Round-trip forced Jira Data Center line breaks](https://github.com/wekan/wekan/commit/4f352400145338fee44b5001cbd51935e9497016).
+  Import and write-back preserve breaks at paragraph edges, repeated breaks,
+  and breaks inside lists and table cells. Thanks to xet7.
+
 - [Preserve Jira Data Center HTML line breaks during export](https://github.com/wekan/wekan/commit/75f16e5a2f9ecfcb8265ae6277a0e6eb852b3df8).
   API export retains explicit line breaks in descriptions and environment
   fields when converting them to Jira wiki markup. Thanks to xet7.
