@@ -135,16 +135,21 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   if (!pageCardIds) {
     for (const sprint of jiraSprints) {
       if (!jiraSprintsById.has(sprint._id) || !['active', 'closed'].includes(sprint.state)) continue;
-      if (!sprint.startSnapshot && !sprint.closeSnapshot) {
+      const compatible = snapshot => snapshot?.estimateSource !== 'customField' ||
+        snapshot.estimateCustomFieldId === estimateMapping?.localFieldId;
+      const boundaries = {
+        ...sprint,
+        startSnapshot: compatible(sprint.startSnapshot) ? sprint.startSnapshot : undefined,
+        closeSnapshot: compatible(sprint.closeSnapshot) ? sprint.closeSnapshot : undefined,
+      };
+      if (!boundaries.startSnapshot && !boundaries.closeSnapshot) {
         if (sprint.startedAt || sprint.completedAt) {
           jiraSprintSnapshots.push({ id: sprint.provenance.recordId, metadataOnly: true });
         }
         continue;
       }
-      if ([sprint.startSnapshot, sprint.closeSnapshot].some(snapshot =>
-        snapshot?.estimateSource === 'customField' && snapshot.estimateCustomFieldId !== estimateMapping?.localFieldId)) continue;
       const { withSnapshotRows } = require('/server/lib/scrumSnapshotStore');
-      const { startSnapshot, closeSnapshot } = await withSnapshotRows(sprint);
+      const { startSnapshot, closeSnapshot } = await withSnapshotRows(boundaries);
       jiraSprintSnapshots.push({ id: sprint.provenance.recordId, startSnapshot, closeSnapshot });
     }
   }

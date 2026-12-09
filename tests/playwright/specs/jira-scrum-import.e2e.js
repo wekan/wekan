@@ -243,6 +243,18 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     const scopedClose = db.findOne('scrumSnapshotRows', { sprintId: scopedSprint._id, kind: 'close' });
     expect(scopedClose.rows).toMatchObject([{ listId: targetList._id, estimate: 3.5 }]);
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
+
+    // The board used poker points at the start and a mapped field at close.
+    // A Scrum-only export can carry the first boundary without the field.
+    db.updateOne('scrumSprints', { _id: sprint._id }, { $set: {
+      'startSnapshot.estimateSource': 'poker',
+      'startSnapshot.estimateCustomFieldId': null,
+    } });
+    const scrumOnly = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum&authToken=${encodeURIComponent(user.token)}`);
+    expect(scrumOnly.status()).toBe(200);
+    expect((await scrumOnly.json()).wekanSprintSnapshots).toEqual([{
+      id: '45', startSnapshot: expect.objectContaining({ estimateSource: 'poker', cards: expect.any(Array) }),
+    }]);
   } finally {
     const boardIds = [boardId, restoredBoardId, board.boardId].filter(Boolean);
     db.deleteMany('scrumSnapshotRows', { boardId: { $in: boardIds } });

@@ -379,7 +379,9 @@ A WeKan Jira JSON export can include separate sprint snapshots. Import
 prefers each saved boundary when its timestamp matches the sprint's
 activation or completion, and its cards, statuses and estimate field
 are present in the import. Each remaining usable boundary is rebuilt
-from available Jira history and marked partial.
+from available Jira history and marked partial. Jira JSON export checks
+the estimate mapping for each boundary separately. A snapshot that uses
+a custom estimate field is included when that field is in the export.
 
 Both of Jira's sprint forms are read: sprint objects, and the older
 `com.atlassian.greenhopper.service.sprint.Sprint@...[id=...,state=...]`
