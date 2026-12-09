@@ -550,3 +550,23 @@ test('Jira imports project descriptions and categories only when selected and fr
     if (mode === 'match') assert.deepEqual(pruneImportDocument(result, ['dates'], 'jira').board, { name: 'Jira project' });
   }
 });
+
+
+test('Jira project identity falls back to matching search data when project details are unavailable', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const project = { key: 'DEMO', id: '10010', projectTypeKey: 'software', name: 'Jira project' };
+  for (const [source, expected] of [
+    [project, { name: project.name, projectIdentity: { key: project.key, id: project.id, projectTypeKey: project.projectTypeKey } }],
+    [{ ...project, key: 'OTHER' }, undefined],
+  ]) {
+    const result = await fetch(credentials, 'DEMO', async url => {
+      const path = new URL(url).pathname;
+      if (path.endsWith('/search')) return { total: 1, startAt: 0,
+        issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project: source } }] };
+      assert.equal(path, '/rest/api/2/project/DEMO');
+      throw Object.assign(new Error('Forbidden'), { status: 403 });
+    }, ['description']);
+    assert.deepEqual(result.board, expected);
+  }
+});

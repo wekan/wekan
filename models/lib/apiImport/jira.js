@@ -457,9 +457,9 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   if (includeLinks) {
     const matchesProject = project => typeof project?.key === 'string' &&
       project.key.toUpperCase() === projectKey.toUpperCase();
-    const embeddedProject = issues.map(issue => issue.fields?.project).find(project =>
-      matchesProject(project) && typeof project.description === 'string');
-    const projectDetails = embeddedProject && Object.hasOwn(embeddedProject, 'projectCategory')
+    const embeddedProjects = issues.map(issue => issue.fields?.project).filter(matchesProject);
+    const embeddedProject = embeddedProjects.find(project => typeof project.description === 'string') || embeddedProjects[0];
+    const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory')
       ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
     const project = matchesProject(projectDetails) ? projectDetails : embeddedProject;
     if (matchesProject(project)) {
