@@ -1078,9 +1078,12 @@ test.beforeAll(async () => {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
       req.on('end', () => {
-        jiraWrites.push({ path: url.pathname, body: JSON.parse(raw) });
+        const body = JSON.parse(raw);
+        jiraWrites.push({ path: url.pathname, body });
+        if (jiraWrites.length === writableJiraIssue.ignoreSprintMoveAt) return res.writeHead(204).end();
+        const issue = [writableJiraIssue, secondaryJiraIssue].find(item => item?.id === body.issues[0]);
         const [future, closed] = writableJiraIssue.sprintOptions;
-        writableJiraIssue.fields.customfield_44 = url.pathname.includes('/backlog/') ? [closed] : [closed, future];
+        issue.fields.customfield_44 = url.pathname.includes('/backlog/') ? [closed] : [closed, future];
         res.writeHead(204).end();
       });
       return;
@@ -2514,13 +2517,15 @@ test('Jira Sync moves a card to a linked sprint and back to the backlog', async 
   const options = [{ id: 31, state: 'future', name: 'Sprint Thirty-One', originBoardId: 8 },
     { id: 30, state: 'closed', name: 'Finished sprint', originBoardId: 8 }];
   writableJiraIssue = { id: '901', key: 'JIRAWB-1', sprintOptions: options,
-    fields: { summary: 'Jira sprint issue', customfield_44: [] } };
+    fields: { project: { key: 'JIRAWB' }, summary: 'Jira sprint issue', customfield_44: [] } };
+  secondaryJiraIssue = { id: '903', key: 'JIRAWB-2',
+    fields: { project: { key: 'JIRAWB' }, summary: 'Second Jira sprint issue', customfield_44: [] } };
   jiraWrites = [];
   db.updateOne('boards', { _id: board.boardId }, { $set: { 'scrum.enabled': true } });
   try {
     await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
       token: 'fixture', fields: ['title', 'sprint'], writeBack: true });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
     expect(card.syncLastSource.sprint).toBe('');
     const sprint = db.findOne('scrumSprints', { boardId: board.boardId, 'provenance.recordId': '31' });
@@ -2536,8 +2541,26 @@ test('Jira Sync moves a card to a linked sprint and back to the backlog', async 
     ]);
     expect(writableJiraIssue.fields.customfield_44).toEqual([options[1]]);
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.sprint).toBe('');
+    const issues = [writableJiraIssue, secondaryJiraIssue];
+    const linkedCard = key => db.findOne('cards', { listId, syncExternalId: key });
+    for (const issue of issues) {
+      db.updateOne('cards', { _id: linkedCard(issue.key)._id }, { $set: { 'scrum.sprintId': sprint._id } });
+    }
+    writableJiraIssue.ignoreSprintMoveAt = 3;
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(4);
+    const pending = issues.find(issue => issue.id === jiraWrites[2].body.issues[0]);
+    const moved = issues.find(issue => issue !== pending);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain(`did not confirm the sprint edit for issue ${pending.id}`);
+    expect(linkedCard(pending.key).scrum.sprintId).toBe(sprint._id);
+    expect(linkedCard(pending.key).syncLastSource.sprint).toBe('');
+    expect(linkedCard(moved.key).syncLastSource.sprint).toBe(sprint._id);
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(5);
+    expect(linkedCard(pending.key).syncLastSource.sprint).toBe(sprint._id);
   } finally {
     writableJiraIssue = undefined;
+    secondaryJiraIssue = undefined;
     jiraWrites = undefined;
     db.deleteMany('scrumSprints', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });

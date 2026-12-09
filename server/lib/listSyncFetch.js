@@ -685,18 +685,26 @@ export async function moveJiraIssueSprint(source, credential, issue, fieldId, { 
   const { jiraOpenSprintId } = require('/models/lib/listSyncWriteBack');
   const base = source.url.replace(/\/+$/, '');
   const version = isJiraCloud(base) ? 3 : 2;
-  const readUrl = base + '/rest/api/' + version + '/issue/' + issue.id + '?fields=' + fieldId;
+  const readUrl = base + '/rest/api/' + version + '/issue/' + issue.id + '?fields=project,' + fieldId;
   const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
   const matches = async sprintId => {
     const { body } = await fetchJson(readUrl, auth);
     return String(body?.id) === String(issue.id) && body.key === issue.key &&
+      body.fields?.project?.key?.toUpperCase() === source.projectKey?.toUpperCase() &&
       jiraOpenSprintId(body.fields, fieldId, catalog) === sprintId;
   };
-  if (!await matches(expected) || !await stillCurrent()) return false;
+  if (!await matches(expected) || !await stillCurrent()) return { attempted: false };
   const path = desired ? '/rest/agile/1.0/sprint/' + desired + '/issue' : '/rest/agile/1.0/backlog/issue';
-  await writeSyncJson(base + path, 'POST', auth, { issues: [String(issue.id)] }, true);
-  if (!await matches(desired)) throw new Error('Jira did not confirm the requested sprint assignment.');
-  return true;
+  try {
+    await writeSyncJson(base + path, 'POST', auth, { issues: [String(issue.id)] }, true);
+  } catch (error) {
+    if (![400, 409, 422].includes(error.status)) throw error;
+    return { attempted: true, warning: `Jira refused the sprint edit for issue ${issue.id} with HTTP ${error.status}.` };
+  }
+  if (!await matches(desired)) {
+    return { attempted: true, warning: `Jira did not confirm the sprint edit for issue ${issue.id}.` };
+  }
+  return { attempted: true, confirmed: true };
 }
 
 export async function updateSyncCatalogVersion(source, credential, row, { before, fields }, projectId, stillCurrent) {

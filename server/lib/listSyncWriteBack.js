@@ -1185,12 +1185,13 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
           await assertCurrent();
           return Boolean(await Cards.findOneAsync(selector, { fields: { _id: 1 } }));
         };
-        if (await moveJiraIssueSprint(source, credential, issue, fieldId, move, catalog, stillCurrent)) {
-          sent += 1;
-          if (await stillCurrent()) {
-            await Cards.updateAsync(selector, { $set: { 'syncLastSource.sprint': move.local } },
-              { removeEmptyStrings: false });
-          }
+        const { attempted, confirmed, warning } =
+          await moveJiraIssueSprint(source, credential, issue, fieldId, move, catalog, stillCurrent);
+        if (attempted) sent += 1;
+        if (warning) rejectedUpdates.push(warning);
+        if (confirmed && await stillCurrent()) {
+          await Cards.updateAsync(selector, { $set: { 'syncLastSource.sprint': move.local } },
+            { removeEmptyStrings: false });
         }
       }
     }

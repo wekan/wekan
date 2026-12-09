@@ -669,21 +669,27 @@ test('Jira sprint write-back fences issue identity and verifies the confirmed as
   const fieldId = 'customfield_44';
   const open = { id: 7, name: 'Sprint', state: 'future' };
   const closed = { id: 6, name: 'Finished', state: 'closed' };
-  const issue = { id: '41', key: 'DEMO-1', fields: { [fieldId]: [open, closed] } };
-  const assigned = { ...issue, fields: { [fieldId]: [closed] } };
+  const source = { ...config, projectKey: 'DEMO' };
+  const project = { key: 'DEMO' };
+  const issue = { id: '41', key: 'DEMO-1', fields: { project, [fieldId]: [open, closed] } };
+  const assigned = { ...issue, fields: { project, [fieldId]: [closed] } };
   const credential = { token: 'fixture' };
   const catalog = new Map();
   const extra = { require: () => ({ jiraOpenSprintId }) };
-  const stale = harness([{ body: assigned }], extra);
-  assert.equal(await stale.context.moveJiraIssueSprint(config, credential, issue, fieldId,
-    { expected: '7', desired: '' }, catalog, async () => true), false);
-  assert.equal(stale.calls.length, 1);
+  const call = context => context.moveJiraIssueSprint(source, credential, issue, fieldId,
+    { expected: '7', desired: '' }, catalog, async () => true);
+  for (const body of [assigned, { ...issue, fields: { ...issue.fields, project: { key: 'OTHER' } } }]) {
+    const stale = harness([{ body }], extra);
+    assert.equal((await call(stale.context)).attempted, false);
+    assert.equal(stale.calls.length, 1);
+  }
   const mismatch = harness([{ body: issue }, { status: 204 }, { body: issue }], extra);
-  await assert.rejects(mismatch.context.moveJiraIssueSprint(config, credential, issue, fieldId,
-    { expected: '7', desired: '' }, catalog, async () => true), /did not confirm/);
+  assert.match((await call(mismatch.context)).warning, /did not confirm the sprint edit/);
+  const rejected = harness([{ body: issue }, { status: 400 }], extra);
+  assert.match((await call(rejected.context)).warning, /issue 41 with HTTP 400/);
+  assert.equal(rejected.calls.length, 2);
   const clear = harness([{ body: issue }, { status: 204 }, { body: assigned }], extra);
-  assert.equal(await clear.context.moveJiraIssueSprint(config, credential, issue, fieldId,
-    { expected: '7', desired: '' }, catalog, async () => true), true);
+  assert.equal((await call(clear.context)).confirmed, true);
   assert.equal(new URL(clear.calls[1].url).pathname, '/rest/agile/1.0/backlog/issue');
   assert.deepEqual(JSON.parse(clear.calls[1].options.body), { issues: ['41'] });
   assert.equal(jiraOpenSprintId({ [fieldId]: [open, { ...open, id: 8 }] }, fieldId, catalog), undefined);
