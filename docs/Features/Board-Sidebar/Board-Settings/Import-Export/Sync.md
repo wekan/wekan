@@ -218,6 +218,10 @@ status name. With write-back enabled, entering a status name uses a single
 available transition to that status. Jira must allow the transition without
 additional required fields. Write-back skips ambiguous destinations and
 scoped sources that use a status or saved filter.
+When **Custom Fields** is selected in Jira API export, a card's source
+status is applied after issue creation with the same transition checks.
+An unconfirmed transition is reported as a skipped custom field while
+the created issue stays in the export results.
 
 For OpenProject, **Comments** also mirrors public journal changes. On the
 card, each journal groups its field changes under **OpenProject · Activity**.

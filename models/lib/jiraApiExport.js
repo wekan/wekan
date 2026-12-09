@@ -1,3 +1,4 @@
+import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
 import { jiraApiClient, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectVersions } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescriptionWriteBack.js';
@@ -314,6 +315,16 @@ async function archiveCreatedJiraVersions(client, base, pending, unconfirmed) {
   return false;
 }
 
+async function exportIssueStatus(client, base, projectKey, { id, key }, name) {
+  if (!/^[1-9]\d{0,19}$/.test(String(id))) return false;
+  const issuePath = `${base}/issue/${id}`;
+  const issue = await client.get(issuePath + '?fields=status,project');
+  if (String(issue?.id) !== String(id) || issue.key !== key ||
+      issue.fields?.project?.key?.toUpperCase() !== projectKey.toUpperCase()) return false;
+  if (issue.fields?.status?.name === name) return true;
+  return applyJiraStatusTransition({ ...client, issuePath, projectKey, issue, name, stillCurrent: async () => true });
+}
+
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId, { releaseCandidates = [] } = {}) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
@@ -346,7 +357,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { parentOf, order, skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, assignee, reporter, fixVersions, storyPoints }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, workflowStatus, assignee, reporter, fixVersions, storyPoints }, index) => {
     const typeId = hierarchy.types?.get(index) || (parentOf.has(index) ? subtaskTypeId : issueTypeId);
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -393,7 +404,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
     if (names.some(validLabel)) requested.add('labels');
-    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions, points };
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, points };
   });
 
   const { pendingArchives = new Map(), ...versionResult } =
@@ -432,7 +443,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions, points } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, points } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -500,6 +511,11 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
+    if (validJiraResolution(workflowStatus)) {
+      // The issue already exists, so never retry its creation if the transition fails.
+      const confirmed = await exportIssueStatus(client, base, projectKey, result, workflowStatus).catch(() => false);
+      if (!confirmed) skippedWorkFields += 1;
+    }
     const archivesToConfirm = (fixVersions || []).filter(name => pendingArchives.has(name));
     if (archivesToConfirm.length) {
       const issue = await client.get(`${base}/issue/${key}?fields=fixVersions`).catch(() => undefined);

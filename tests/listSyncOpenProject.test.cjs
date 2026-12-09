@@ -43,7 +43,7 @@ function harness(responses, extras = {}) {
 }
 
 test('Jira workflow transitions require one available destination and a current issue and card', async () => {
-  const { validJiraResolution } = require('../models/lib/jiraSyncTextFields');
+  const { applyJiraStatusTransition } = await import('../models/lib/jiraStatusTransition.js');
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
   const credential = { token: 'test-token' };
   const issue = { id: '63', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, status: { id: '1', name: 'Open' } } };
@@ -51,7 +51,7 @@ test('Jira workflow transitions require one available destination and a current 
   const choices = { body: { transitions: [transition] } };
   const saved = { ...issue, fields: { ...issue.fields, status: transition.to } };
   const current = async () => true;
-  const make = responses => harness(responses, { validJiraResolution });
+  const make = responses => harness(responses, { applyJiraStatusTransition });
   for (const [url, version] of [[source.url, 2], ['https://jira-fixture.atlassian.net', 3]]) {
     const { context, calls } = make([choices, { body: issue }, { status: 204 }, { body: saved }]);
     assert.equal(await context.transitionJiraIssue({ ...source, url }, credential, issue, 'Review', current), true);

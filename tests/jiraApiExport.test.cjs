@@ -718,3 +718,39 @@ test('Jira export sends story points only to one writable destination story poin
     assert.equal(result.skippedWorkFields, expected === undefined ? 1 : undefined);
   }
 });
+
+test('Jira API export confirms a created issue status without retrying issue creation', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'First', workflowStatus: 'Review' }];
+  const target = { id: '2', name: 'Review' };
+  for (const outcome of ['confirmed', 'already set', 'unavailable', 'unconfirmed']) {
+    let status = outcome === 'already set' ? target : { id: '1', name: 'Open' };
+    const writes = [];
+    const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, options) => {
+      const { pathname, searchParams } = new URL(url);
+      if (options.method === 'POST') writes.push(pathname);
+      if (pathname === '/rest/api/2/issue') {
+        assert.equal(Object.hasOwn(options.body.fields, 'status'), false);
+        return { id: '30', key: 'PROJ-9' };
+      }
+      if (pathname === '/rest/api/2/issue/30') {
+        assert.equal(searchParams.get('fields'), 'status,project');
+        return { id: '30', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, status } };
+      }
+      assert.equal(pathname, '/rest/api/2/issue/30/transitions');
+      if (options.method === 'GET') return {
+        transitions: outcome === 'unavailable' ? [] : [{ id: '6', to: target, fields: {} }],
+      };
+      assert.deepEqual(options.body, { transition: { id: '6' } });
+      assert.equal(options.emptyStatus, 204);
+      if (outcome === 'confirmed') status = target;
+      return null;
+    });
+    const applied = ['confirmed', 'already set'].includes(outcome);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      ...(applied ? {} : { skippedWorkFields: 1 }) });
+    assert.deepEqual(writes, ['/rest/api/2/issue', ...(['confirmed', 'unconfirmed'].includes(outcome)
+      ? ['/rest/api/2/issue/30/transitions'] : [])]);
+  }
+});

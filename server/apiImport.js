@@ -21,7 +21,7 @@ import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText }
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
-import { JIRA_RESOLUTION_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
+import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as kanboard from '/models/lib/apiImport/kanboard';
 import * as deck from '/models/lib/apiImport/deck';
@@ -318,7 +318,7 @@ Meteor.methods({
     const { jiraTimeTrackingExport } = require('/models/lib/jiraTimeTracking');
     const timeFields = includeCustomFields ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number', adminOnly: { $ne: true } }) : [];
     const textNames = [
-      ...(includeCustomFields ? [JIRA_ENVIRONMENT_FIELD, JIRA_RESOLUTION_FIELD] : []),
+      ...(includeCustomFields ? [JIRA_ENVIRONMENT_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD] : []),
       ...peopleFields.map(field => field.name),
     ];
     const textFields = textNames.length ? await ReactiveCache.getCustomFields({
@@ -331,6 +331,7 @@ Meteor.methods({
     };
     const environmentId = fieldId(JIRA_ENVIRONMENT_FIELD);
     const resolutionId = fieldId(JIRA_RESOLUTION_FIELD);
+    const workflowStatusId = fieldId(JIRA_STATUS_FIELD);
     const estimateSelection = new Set(['custom-fields']);
     const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('/models/lib/jiraEstimateMapping');
     const estimateMapping = jiraEstimateExportMapping(timeFields, new Set(fields || []));
@@ -365,6 +366,7 @@ Meteor.methods({
         ? { storyPoints: jiraEstimateExportValue({ customFields }, estimateMapping)[estimateMapping.estimateFieldId] } : {}),
       ...(environmentId ? { environment: customFields?.find(field => field._id === environmentId)?.value } : {}),
       ...(resolutionId ? { resolution: customFields?.find(field => field._id === resolutionId)?.value } : {}),
+      ...(workflowStatusId ? { workflowStatus: customFields?.find(field => field._id === workflowStatusId)?.value } : {}),
       ...(includeReleases && cardReleaseIds(scrum).length
         ? { fixVersions: cardReleaseIds(scrum).map(id => jiraVersions.get(id) ?? null) } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),

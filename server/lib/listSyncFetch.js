@@ -28,7 +28,8 @@ import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssign
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
-import { jiraPersonUpdate, validJiraResolution } from '/models/lib/jiraSyncTextFields';
+import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
+import { applyJiraStatusTransition } from '/models/lib/jiraStatusTransition';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
@@ -684,43 +685,16 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
 export async function transitionJiraIssue(source, credential, issue, name, stillCurrent) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const id = String(issue?.id);
-  const old = issue?.fields?.status;
-  const validId = value => /^[1-9]\d{0,19}$/.test(String(value));
-  if (source.statusId || source.filterId || !validId(id) || !validId(old?.id) ||
-      !validJiraResolution(name) || name === old.name) return false;
+  if (source.statusId || source.filterId || !/^[1-9]\d{0,19}$/.test(id)) return false;
 
   const base = source.url.replace(/\/+$/, '');
-  const url = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
+  const issuePath = `/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
   const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
-  const path = url + '/transitions';
-  const read = async () => (await fetchJson(url + '?fields=status,project', auth)).body;
-  const sameIssue = current => String(current?.id) === id && current.key === issue.key &&
-    current.fields?.project?.key?.toUpperCase() === source.projectKey.toUpperCase();
-  let submitted = false;
-  try {
-    const { body } = await fetchJson(path + '?expand=transitions.fields', auth);
-    const matches = Array.isArray(body?.transitions) && body.transitions.filter(transition =>
-      transition?.to?.name === name && validId(transition.to.id) && validId(transition.id) &&
-      transition.isAvailable !== false && transition.isConditional !== true);
-    if (!matches || matches.length !== 1) return false;
-    const [target] = matches;
-    if (!target.fields || typeof target.fields !== 'object' || Array.isArray(target.fields) ||
-        Object.values(target.fields).some(field => field?.required !== false)) return false;
-
-    const current = await read();
-    if (!sameIssue(current) || String(current.fields?.status?.id) !== String(old.id) ||
-        current.fields?.status?.name !== old.name || !await stillCurrent()) return false;
-    await writeSyncJson(path, 'POST', auth, { transition: { id: String(target.id) } }, true);
-    submitted = true;
-
-    const saved = await read();
-    if (!sameIssue(saved) || String(saved.fields?.status?.id) !== String(target.to.id) ||
-        saved.fields?.status?.name !== name) throw new Error('Jira did not confirm the workflow transition.');
-    return true;
-  } catch (error) {
-    if (!submitted && [400, 403, 404, 409, 422].includes(error.status)) return false;
-    throw error;
-  }
+  return applyJiraStatusTransition({
+    get: async path => (await fetchJson(base + path, auth)).body,
+    post: (path, body) => writeSyncJson(base + path, 'POST', auth, body, true),
+    issuePath, projectKey: source.projectKey, issue, name, stillCurrent,
+  });
 }
 
 export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {
