@@ -811,7 +811,9 @@ This release adds the following OpenProject integration improvements:
   status evidence is absent.
   [Use the same timestamp evidence when a Jira file omits changelogs](https://github.com/wekan/wekan/commit/b47ec1490c224a95946f942b94a6c3c4a3fa6337).
   An issue updated after a boundary is excluded from that reconstructed
-  snapshot when the file lacks the history needed to place it. Thanks to xet7.
+  snapshot when the file lacks the history needed to place it.
+  [Apply the same rule to incomplete changelog pages in Jira files](https://github.com/wekan/wekan/commit/2b5ee8f1fc0c1a3b6e143412971b22bcdb7acaa6).
+  Thanks to xet7.
 
 - [Skip daily Scrum observations before an imported sprint starts](https://github.com/wekan/wekan/commit/502d5af8b543f7da9dcbce6963a68ed7ed583ec3).
   A future start is skipped until that time arrives. Invalid timestamps
