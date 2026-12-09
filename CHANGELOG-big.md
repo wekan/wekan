@@ -222,6 +222,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Data Center attachment references](https://github.com/wekan/wekan/commit/232e0e23aedd891d74d0b56d57ad3ca54aa793c2).
+  Same-issue attachment references retain their wiki notation when
+  description text is edited and written back. Thanks to xet7.
+
 - [Preserve Jira Data Center alternate dash lists](https://github.com/wekan/wekan/commit/0b102ef0e639d8beedaa2221ddd12b36f033e8d5).
   Import and write-back retain dash list markers, including when those
   lists border standard bullets or numbered lists. Thanks to xet7.
