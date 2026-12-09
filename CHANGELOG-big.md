@@ -222,6 +222,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve inline formatting around Jira attachment references](https://github.com/wekan/wekan/commit/9de432fd3f146c41ea7db460951d54709f47b8f1).
+  Data Center descriptions retain emphasis and color around same-issue
+  attachment references during write-back. Thanks to xet7.
+
 - [Preserve Jira Data Center attachment references](https://github.com/wekan/wekan/commit/232e0e23aedd891d74d0b56d57ad3ca54aa793c2).
   Same-issue attachment references retain their wiki notation when
   description text is edited and written back. Thanks to xet7.
