@@ -3,7 +3,7 @@ import { MAX_NOTION_IMPORT_MARKDOWN_BYTES } from '/models/lib/notionApiFormat';
 import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { randomUUID } from 'node:crypto';
 
-const jiraPanelLine = /^<!-- (?:jira-panel:[a-z0-9%_.!~*'()-]{0,6144}|\/jira-panel) -->$/gmi;
+const jiraWikiBlockMarkers = /^[ \t]*(?:>[ \t]*)*(?:<!-- (?:jira-panel(?:-inline)?:[a-z0-9%_.!~*'():-]{0,6144}|\/jira-panel|jira-color-block:[a-z0-9#:-]{1,64}|\/jira-color-block) -->|<div data-jira-quote-paragraph="[01]:[01]"><\/div>)[ \t]*$/gmi;
 const jiraAngledUrl = /<(https?:\/\/[^<>"'\s\\]+|mailto:[^<>"'\s\\]+|ftp:\/\/[^<>"'\s\\]+)>/gi;
 const jiraQuotePrefixes = /^[ \t]*(?:>[ \t]*)+/gm;
 const jiraWikiQuoteMarkers = /^([ \t]*(?:>[ \t]*)+)<!-- jira-quote:[a-z0-9%:-]{1,256} -->[ \t]*$/gmi;
@@ -65,7 +65,7 @@ export function secureTransfer(value, context = {}) {
         const text = jiraDescription
           ? (context.jiraCloud === true
             ? input.replace(jiraCloudTableMarkers, protectMarker)
-            : input.replace(jiraPanelLine, protectMarker).replace(jiraWikiQuoteMarkers, protectMarker))
+            : input.replace(jiraWikiBlockMarkers, protectMarker).replace(jiraWikiQuoteMarkers, protectMarker))
             .replace(jiraQuotePrefixes, protectMarker)
             .replace(jiraAngledUrl, (_match, url) => protectMarker('<') + url + protectMarker('>'))
           : input;

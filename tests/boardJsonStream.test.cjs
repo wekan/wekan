@@ -177,6 +177,17 @@ function response() {
     const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
     assert.equal(jiraCloudDescription(cloudQuote.description, null).content[0].type, 'blockquote');
     assert.equal(jiraDataCenterDescription(wikiQuote.description, null, jiraWikiToMarkdown), '{quote}\n+Safe+\n{quote}');
+    for (const wiki of [
+      'Before.\nbq. +Review+ the changes.\nAfter.',
+      '{color:teal}\n+Review+ the changes.\n\n* First\n* Second\n{color}',
+      '{panel:title=Plan}  +Review+ {panel}',
+    ]) {
+      const description = jiraWikiToMarkdown(wiki);
+      const [result] = secureTransfer([{ description }], {
+        direction: 'export', source: 'export:jira-api', jiraCloud: false,
+      });
+      assert.equal(jiraDataCenterDescription(result.description, null, jiraWikiToMarkdown), wiki);
+    }
     const url = 'https://example.test/guide_(new)?q=1&copy;=2';
     const linkMarkdown = '[Guide](<https://example.test/guide_(new)?q=1&amp;copy;=2>) <u>Notes</u>';
     for (const jiraCloud of [false, true]) {
