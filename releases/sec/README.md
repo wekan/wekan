@@ -64,10 +64,9 @@ the dependency ones by severity. A Hall of Fame update reads the CVEs from
 here (see CLAUDE.md / AGENTS.md, Security issues).
 
 **Builds.** SUMMARY.md ends with a table of every workflow's newest finished
-run - failed ones first, with the failed jobs, their failed steps and the path
-of each log - so all broken builds of an organization can be fixed from one
-download. A run still in progress is skipped, older runs of a workflow are not
-downloaded, and a successful job's log is not either. Reading Actions needs no
+run. Failed and cancelled jobs include the affected steps and a path to the
+log when GitHub provides one. The report skips in-progress runs, older runs
+of the same workflow and successful job logs. Reading Actions needs no
 scope beyond `repo` (`actions:read` for a fine-grained token).
 
 A kind GitHub does not answer for a repository - not enabled, or not visible to

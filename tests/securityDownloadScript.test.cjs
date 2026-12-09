@@ -76,13 +76,16 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
 } else if (p.startsWith('/repos/acme/app/security-advisories')) {
   out(JSON.stringify([{ ghsa_id: 'GHSA-aaaa-bbbb-cccc', state: 'triage', severity: 'medium', summary: 'A report' }]));
 } else if (p.startsWith('/repos/acme/app/actions/runs/501/jobs')) {
-  out(JSON.stringify({ total_count: 2, jobs: [
+  out(JSON.stringify({ total_count: 3, jobs: [
     { id: 9001, name: 'Build arm64', conclusion: 'failure', steps: [{ name: 'Checkout', conclusion: 'success' }, { name: 'npm test', conclusion: 'failure' }] },
-    { id: 9002, name: 'Lint', conclusion: 'success', steps: [] }] }));
+    { id: 9002, name: 'Lint', conclusion: 'success', steps: [] },
+    { id: 9003, name: 'macOS', conclusion: 'cancelled', steps: [{ name: 'Go tests', conclusion: 'cancelled' }] }] }));
 } else if (p.startsWith('/repos/acme/app/actions/jobs/9001/logs') && process.env.FAKE_GH_LOGS === 'redirect') {
   process.stderr.write('gh: Found (HTTP 302)\\n'); process.exit(1);
 } else if (p.startsWith('/repos/acme/app/actions/jobs/9001/logs')) {
   out(Array.from({ length: 300 }, (_, i) => 'line ' + i).join('\\n') + '\\nError: 3 tests failed\\n');
+} else if (p.startsWith('/repos/acme/app/actions/jobs/9003/logs')) {
+  out('The operation was canceled.');
 } else if (p.startsWith('/repos/acme/app/actions/jobs/')) {
   process.stderr.write('a job that did not fail was asked for: ' + p + '\\n'); process.exit(4);
 } else if (p.startsWith('/repos/acme/app/actions/runs')) {
@@ -168,9 +171,10 @@ test('builds: the newest finished run of each workflow, and the failed jobs\' lo
     // older run of the same workflow and a successful workflow get none.
     assert.ok(!fs.existsSync(path.join(app, 'builds', 'Release-All', 'run-400')));
     assert.ok(!fs.existsSync(path.join(app, 'builds', 'Docker')));
+    assert.ok(!fs.existsSync(path.join(runPath, 'job-9002-Lint.log')));
     const summary = fs.readFileSync(path.join(app, 'SUMMARY.md'), 'utf8');
     assert.match(summary, /## Builds/);
-    assert.match(summary, /\| Release \.\.\/All \| main \| failure \| Build arm64 \(npm test\) \| builds\/Release-All\/run-501\/job-9001-Build-arm64\.log \| https:\/\/github\.com\/acme\/app\/actions\/runs\/501 \|/);
+    assert.match(summary, /\| Release \.\.\/All \| main \| failure \| Build arm64 \(npm test\); macOS \[cancelled\] \(Go tests\) \| builds\/Release-All\/run-501\/job-9001-Build-arm64\.log builds\/Release-All\/run-501\/job-9003-macOS\.log \| https:\/\/github\.com\/acme\/app\/actions\/runs\/501 \|/);
     assert.match(summary, /\| Docker \| main \| success \|/, 'the newest FINISHED run: the one in progress is skipped');
     // A repository whose Actions GitHub does not answer: its reason.
     assert.match(fs.readFileSync(path.join(runDir(t.out, 'tools'), 'builds', 'status.txt'), 'utf8'), /HTTP 404/);
