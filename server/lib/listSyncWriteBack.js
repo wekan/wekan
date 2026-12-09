@@ -21,7 +21,7 @@ import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminde
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTeamworkProject, updateTask as updateTeamworkTask, teamworkWriteEstimateMinutes } from '/models/lib/apiImport/teamworkapi';
 import { parseTeamworkApi } from '/models/lib/teamworkApiFormat';
-import { fetchForSync as fetchVikunjaProject, updateTask as updateVikunjaTask } from '/models/lib/apiImport/vikunjaapi';
+import { fetchForSync as fetchVikunjaProject, updateTask as updateVikunjaTask, vikunjaCanWriteCompletion } from '/models/lib/apiImport/vikunjaapi';
 import { parseVikunjaApi } from '/models/lib/vikunjaFormat';
 import { fetch as fetchKanboardProject, updateTask as updateKanboardTask } from '/models/lib/apiImport/kanboard';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
@@ -548,7 +548,7 @@ export async function writeBackToTeamwork({ list, source, sourceKey, credential,
 export async function writeBackToVikunja({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'vikunjaapi' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Vikunja List Sync is not available in Sandstorm.');
-  const fields = (source.fields || ['title']).filter(field => ['title', 'startDate', 'dueDate'].includes(field));
+  const fields = (source.fields || ['title']).filter(field => ['title', 'startDate', 'dueDate', 'dueComplete'].includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const raw = await fetchVikunjaProject(sign, source.projectKey, request, fields);
@@ -556,16 +556,23 @@ export async function writeBackToVikunja({ list, source, sourceKey, credential, 
   const tasks = parseVikunjaApi(raw).tasks;
   const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
     deletedAt: null, ...cardScope };
-  const tracked = ['syncExternalId', 'title', 'startAt', 'dueAt', 'archived', 'syncLastSource'];
+  const tracked = ['syncExternalId', 'title', 'startAt', 'dueAt', 'dueComplete', 'archived', 'syncLastSource'];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } },
     { transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])) }).fetchAsync();
   const datedCards = cards.map(card => ({ ...card, startDate: card.startAt?.toISOString() || '', dueDate: card.dueAt?.toISOString() || '' }));
+  let skipped = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
+    const task = remote.get(card.syncExternalId);
+    if (body.dueComplete !== undefined && !vikunjaCanWriteCompletion(task)) {
+      delete body.dueComplete;
+      skipped += 1;
+    }
+    if (!Object.keys(body).length) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, tracked) };
     await assertCurrent();
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     if (body.title) body.title = body.title.trim();
-    await updateVikunjaTask(sign, source.projectKey, remote.get(card.syncExternalId), request, body, async () => {
+    await updateVikunjaTask(sign, source.projectKey, task, request, body, async () => {
       await assertCurrent();
       if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) {
         throw new Error('Sync card changed while writing back to Vikunja.');
@@ -577,6 +584,7 @@ export async function writeBackToVikunja({ list, source, sourceKey, credential, 
       await Cards.updateAsync(selector, { $set: { title: body.title } });
     }
   }
+  if (skipped) throw new Error('Vikunja skipped completion changes for tasks with recurrence or unknown repeat settings.');
 }
 
 export async function writeBackToKanboard({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {

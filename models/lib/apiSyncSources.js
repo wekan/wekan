@@ -36,7 +36,7 @@ const SYNC_PROVIDERS = {
   redmineapi: { url: null, sign: 'urltoken' },
   notionapi: { url: 'https://api.notion.com', sign: 'token' },
   taiga: { url: null, sign: 'urltoken' },
-  vikunjaapi: { url: null, sign: 'urltoken', writeBack: ['title', 'card-start', 'due-date'] },
+  vikunjaapi: { url: null, sign: 'urltoken', writeBack: ['title', 'card-start', 'due-date', 'due-complete'] },
   kanboard: { url: null, sign: 'usertoken', writeBack: ['title', 'description'] },
   deck: { url: null, sign: 'usertoken' },
   planka: { url: null, sign: 'password', writeBack: ['title', 'description', 'due-date', 'due-complete', 'spent-time-hours', 'labels', 'comments', 'checklists'] },

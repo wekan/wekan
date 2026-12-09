@@ -157,3 +157,25 @@ test('Vikunja v2 write-back patches only selected fields and checks the task ide
   await assert.rejects(updateTask(credentials, '12', old, async () => old, { title: 'New' }, async () => {}),
     /did not confirm/);
 });
+
+test('Vikunja completion patches test recurrence and verify the resulting boolean', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/vikunjaapi.js');
+  const credentials = { url: 'https://vikunja.example.test', token: 'test-token' };
+  const existing = { id: 21, project_id: 12, done: true, repeat_after: 0, repeat_mode: 0 };
+  const ready = async () => {};
+  await updateTask(credentials, '12', existing, async (_address, { body }) => {
+    assert.deepEqual(body.slice(2), [
+      { op: 'test', path: '/done', value: true },
+      { op: 'test', path: '/repeat_after', value: 0 },
+      { op: 'test', path: '/repeat_mode', value: 0 },
+      { op: 'replace', path: '/done', value: false },
+    ]);
+    return { ...existing, done: false };
+  }, { dueComplete: false }, ready);
+  for (const repeat of [{ repeat_after: 86400 }, { repeat_mode: 1 }, { repeat_mode: undefined }]) {
+    await assert.rejects(updateTask(credentials, '12', { ...existing, ...repeat }, assert.fail,
+      { dueComplete: false }, ready), /Invalid Vikunja task changes/);
+  }
+  await assert.rejects(updateTask(credentials, '12', existing, async () => existing, { dueComplete: false }, ready),
+    /did not confirm/);
+});

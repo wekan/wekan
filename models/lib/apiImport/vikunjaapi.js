@@ -119,8 +119,12 @@ export async function fetchForSync(credentials, id, request, fields = []) {
 }
 
 const dateFields = { startDate: 'start_date', dueDate: 'due_date' };
-const taskFields = { title: 'title', ...dateFields };
+const taskFields = { title: 'title', ...dateFields, dueComplete: 'done' };
 const zeroDate = '0001-01-01T00:00:00Z';
+
+export function vikunjaCanWriteCompletion(task) {
+  return typeof task?.done === 'boolean' && task.repeat_after === 0 && [0, 2].includes(task.repeat_mode);
+}
 
 export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
   const id = idOf(previous?.id);
@@ -131,7 +135,8 @@ export async function updateTask(credentials, projectId, previous, request, chan
   if (!fields.length || fields.some(field => !Object.hasOwn(taskFields, field) ||
       !Object.hasOwn(previous, taskFields[field]) ||
       (field === 'title' ? typeof changes[field] !== 'string' || !changes[field].trim()
-        : changes[field] !== '' && vikunjaDate(changes[field]) !== changes[field]))) {
+        : field === 'dueComplete' ? typeof changes[field] !== 'boolean' || !vikunjaCanWriteCompletion(previous)
+          : changes[field] !== '' && vikunjaDate(changes[field]) !== changes[field]))) {
     throw new Error('Invalid Vikunja task changes.');
   }
   const get = client(credentials, request, 'v2');
@@ -139,16 +144,18 @@ export async function updateTask(credentials, projectId, previous, request, chan
     { op: 'test', path: '/id', value: previous.id },
     { op: 'test', path: '/project_id', value: previous.project_id },
     ...fields.map(field => ({ op: 'test', path: '/' + taskFields[field], value: previous[taskFields[field]] })),
+    ...(fields.includes('dueComplete') ? ['repeat_after', 'repeat_mode']
+      .map(field => ({ op: 'test', path: '/' + field, value: previous[field] })) : []),
   ];
   const replacements = fields.map(field => ({
-    op: 'replace', path: '/' + taskFields[field], value: changes[field] || zeroDate,
+    op: 'replace', path: '/' + taskFields[field], value: changes[field] === '' ? zeroDate : changes[field],
   }));
   await assertCurrent();
   const task = await get(`/tasks/${id}`, { method: 'PATCH', jsonPatch: true, body: [...tests, ...replacements] });
   if (idOf(task?.id) !== id || idOf(task.project_id) !== idOf(projectId) ||
       fields.some(field => {
         const value = task[taskFields[field]];
-        return field === 'title' ? value !== changes.title
+        return field === 'title' || field === 'dueComplete' ? value !== changes[field]
           : changes[field] === '' ? value !== null && value !== zeroDate : vikunjaDate(value) !== changes[field];
       })) {
     throw new Error('Vikunja did not confirm the task update.');

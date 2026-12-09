@@ -1360,6 +1360,9 @@ Enable write-back to send selected title, start date and due date changes.
 The token must have task update access on a server with Vikunja's v2 API.
 Sync tests the source project and previous field values before applying
 the patch. Clearing either date sends Vikunja's empty date value.
+Write-back can also complete or reopen a non-repeating task. Sync checks
+its repeat settings before sending the change. It reports skipped
+completion edits for repeating tasks and sends other eligible edits.
 
 For **Taiga**, enter the server address and access token, then select a
 project using **List what can be imported**. List Sync brings in its user
