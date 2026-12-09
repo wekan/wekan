@@ -5,7 +5,7 @@ const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_COUNT_FIELDS, validJiraCount } = require('./jiraVotes');
 const { validJiraEnvironment } = require('./jiraEnvironment');
 const { validJiraIssueType } = require('./jiraIssueType');
-const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS } = require('./jiraSyncTextFields');
+const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('./jiraSyncTextFields');
 const TIME_FIELDS = {
   originalEstimate: { key: 'original', nested: 'originalEstimateSeconds', flat: 'timeoriginalestimate' },
   remainingEstimate: { key: 'remaining', nested: 'remainingEstimateSeconds', flat: 'timeestimate' },
@@ -122,10 +122,9 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         result[field] = markdown.trim() ? markdown : null;
         continue;
       }
-      if (field === 'jiraResolutionTimestamp') {
-        if (source.resolutiondate === null || JIRA_SYNC_TEXT_FIELDS[field].valid(source.resolutiondate)) {
-          result[field] = source.resolutiondate;
-        }
+      if (Object.hasOwn(JIRA_SYNC_TIMESTAMPS, field)) {
+        const value = source[JIRA_SYNC_TIMESTAMPS[field].sourceField];
+        if (value === null || JIRA_SYNC_TEXT_FIELDS[field].valid(value)) result[field] = value;
         continue;
       }
       if (field === 'jiraResolution') {

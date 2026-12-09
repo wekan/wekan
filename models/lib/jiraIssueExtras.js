@@ -47,7 +47,7 @@ import { JIRA_VOTES_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_COUNT_FIELDS, validJiraC
 export { JIRA_VOTES_FIELD };
 import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
 export { JIRA_ENVIRONMENT_FIELD };
-import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
@@ -133,7 +133,9 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   const skip = new Set(skipFields);
   const environment = text(fields.environment);
   const resolution = fields.resolution?.name;
-  const resolutionTimestamp = validJiraResolutionTimestamp(fields.resolutiondate) ? fields.resolutiondate : undefined;
+  const timestamps = Object.fromEntries(Object.values(JIRA_SYNC_TIMESTAMPS)
+    .filter(({ sourceField }) => validJiraResolutionTimestamp(fields[sourceField]))
+    .map(({ name, sourceField }) => [name, fields[sourceField]]));
   Object.keys(fields).filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)).forEach(key => {
     const value = jiraName(fields[key]);
     if (value === undefined || value === '') return;
@@ -142,12 +144,12 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     custom[(environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
       (validJiraCount(watchCount) && name === JIRA_WATCH_COUNT_FIELD) ||
       (validJiraResolution(resolution) && name === JIRA_RESOLUTION_FIELD) ||
-      (resolutionTimestamp && name === JIRA_RESOLUTION_TIMESTAMP_FIELD) ? key : name] = value;
+      Object.hasOwn(timestamps, name) ? key : name] = value;
   });
 
   if (environment.trim()) custom[JIRA_ENVIRONMENT_FIELD] = environment;
   if (validJiraResolution(resolution)) custom[JIRA_RESOLUTION_FIELD] = resolution;
-  if (resolutionTimestamp) custom[JIRA_RESOLUTION_TIMESTAMP_FIELD] = resolutionTimestamp;
+  Object.assign(custom, timestamps);
   if (includePeopleReferences) {
     for (const { remote, name, valid } of Object.values(JIRA_SYNC_PEOPLE_FIELDS)) {
       const person = fields[remote];

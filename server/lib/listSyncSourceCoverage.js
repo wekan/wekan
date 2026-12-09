@@ -4,7 +4,7 @@
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/jiraLabelWriteBack');
-const { JIRA_SYNC_TEXT_FIELDS } = require('../../models/lib/jiraSyncTextFields');
+const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 
@@ -117,7 +117,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,
       ...(timeMappings.jiraEnvironment ? { environment: { ...mapped('jiraEnvironment', true), includeEmpty: true } } : {}),
-      ...(timeMappings.jiraResolutionTimestamp ? { resolutiondate: resolutionRule('jiraResolutionTimestamp', fields.resolutiondate) } : {}),
+      ...Object.fromEntries(Object.entries(JIRA_SYNC_TIMESTAMPS).filter(([field]) => timeMappings[field])
+        .map(([field, { sourceField }]) => [sourceField, resolutionRule(field, fields[sourceField])])),
       ...(timeMappings.jiraResolution ? { resolution: resolutionRule('jiraResolution', fields.resolution === null ? null : fields.resolution?.name) } : {}),
       ...(timeMappings.jiraIssueType ? { issuetype: mapped('jiraIssueType', true) } : {}),
       ...(timeMappings.jiraWatchCount ? { watches: { watchCount: mapped('jiraWatchCount') }, watcher: { watchCount: mapped('jiraWatchCount') } } : {}),

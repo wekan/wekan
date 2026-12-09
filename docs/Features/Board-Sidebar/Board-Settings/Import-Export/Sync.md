@@ -205,6 +205,12 @@ When Jira omits the count, Sync keeps the previous value. The field is
 read-only in the integration and independent of WeKan card watchers.
 Jira import and JSON export also carry the count.
 
+Select **Jira source creation time** or **Jira source update time** to mirror
+Jira's original issue timestamps into board-visible text fields with those
+names. Sync preserves the time zone offset and keeps the previous value
+when Jira omits a timestamp. Jira import and JSON export preserve these
+source timestamps separately from edits made in WeKan.
+
 For OpenProject, **Comments** also mirrors public journal changes. On the
 card, each journal groups its field changes under **OpenProject · Activity**.
 An OpenProject JSON export keeps those changes and the accompanying note

@@ -191,6 +191,19 @@ test('Jira watcher count distinguishes zero, missing data and the legacy watcher
   assert.deepEqual(time.syncValueChanges({ jiraWatchCount: 0 }, { watchers: ['user'] }, null, mappings),
     { customFields: [{ _id: 'watch-count', value: 0 }] });
 });
+test('Jira source timestamps keep their offset and skip omissions and impossible dates', () => {
+  const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraCreatedTimestamp', 'jiraUpdatedTimestamp'] }, [
+    { _id: 'created', name: 'Jira source creation time', type: 'text' },
+    { _id: 'updated', name: 'Jira source update time', type: 'text' },
+  ]);
+  assert.equal(mappings.jiraCreatedTimestamp.jiraReadOnly, true);
+  assert.equal(mappings.jiraUpdatedTimestamp.jiraReadOnly, true);
+  const read = fields => time.addSyncTimeEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields }] }, mappings)[0];
+  const created = '2028-02-29T03:04:05.001+0200';
+  assert.deepEqual(read({ created, updated: '2027-02-29T03:04:05Z' }), { externalId: 'A', jiraCreatedTimestamp: created });
+  assert.deepEqual(read({ updated: null }), { externalId: 'A', jiraUpdatedTimestamp: null });
+});
 test('time mappings require one unambiguous numeric Jira field and reject shared estimate targets', () => {
   assert.deepEqual(time.syncTimeMappings({ fields: [] }, definitions), {});
   for (const defs of [[], [definitions[0]], [...definitions, definitions[0]], definitions.map(d => ({ ...d, type: 'text' }))]) {
