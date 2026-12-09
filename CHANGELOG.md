@@ -7,18 +7,16 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**OpenProject** import and Sync resolve names from links and
-preserve origin metadata and resource allocation references. Sync matches
-people to verified board members and can close or reopen work packages.
-**Jira** API export respects the create form’s field restrictions. Jira Sync
-preserves unassigned project components and matches verified assignees.
-Card and swimlane Sync can use the source linked to a card, including on
-lists with no Sync source. Jira and OpenProject release dates and status
-sync in both directions. Verified-email member Sync now covers **GitHub,
-GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
-Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
-Trello**. **OneNote** pages, **Teams** conversations and **Google Keep**
-notes can sync into WeKan lists.
+The standalone **MongoDB migration tools** use a driver with
+patched DNS SRV validation. **Security reports** show cancelled jobs and
+their available logs. **OpenProject** import and Sync preserve origin
+metadata and resource allocations, resolve names from links, and match
+verified board members. **Jira** export respects the create form's field
+restrictions, and Sync preserves unassigned components. Jira and
+OpenProject sync release dates and status in both directions. Card and
+swimlane Sync can use the linked card's source. Verified-email member
+matching covers more integrations. **OneNote**, **Teams** and
+**Google Keep** can sync into WeKan lists.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

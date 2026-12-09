@@ -99,20 +99,34 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **OpenProject** import and Sync resolve names from links and
-preserve origin metadata and resource allocation references. Sync matches
-people to verified board members and can close or reopen work packages.
-**Jira** API export respects the create form’s field restrictions. Jira Sync
-preserves unassigned project components and matches verified assignees.
-Card and swimlane Sync can use the source linked to a card, including on
-lists with no Sync source. Jira and OpenProject release dates and status
-sync in both directions. Verified-email member Sync now covers **GitHub,
-GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
-Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
-Trello**. **OneNote** pages, **Teams** conversations and **Google Keep**
-notes can sync into WeKan lists.
+**In short:** The standalone **MongoDB migration tools** use a driver with
+patched DNS SRV validation. **Security reports** show cancelled jobs and
+their available logs. **OpenProject** import and Sync preserve origin
+metadata and resource allocations, resolve names from links, and match
+verified board members. **Jira** export respects the create form's field
+restrictions, and Sync preserves unassigned components. Jira and
+OpenProject sync release dates and status in both directions. Card and
+swimlane Sync can use the linked card's source. Verified-email member
+matching covers more integrations. **OneNote**, **Teams** and
+**Google Keep** can sync into WeKan lists.
 
-This release fixes the following build and test checks:
+This release fixes the following CRITICAL SECURITY ISSUE in a dependency:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5cf27e23ea7f6dd8a9f1615f9686f2744b1c830c">Update the standalone migration MongoDB driver</a>. Thanks to dependabot and xet7.</summary>
+
+[GHSA-qmhq-mh7j-xr7c](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c)
+affects the driver's DNS SRV target validation. The standalone tools now
+require MongoDB driver 7.9.1 or later in the 7.x series. This driver line
+requires MongoDB Server 4.4 or newer. For an older source, restore its dump
+into a supported MongoDB version before migrating.
+
+</details>
+
+and fixes the following build and test checks:
+
+- [Show cancelled jobs in security build reports](https://github.com/wekan/wekan/commit/1b5fcbe37f9f2cc693fc8c4697f9ddd8fe775ef2).
+  Include the steps and log paths GitHub provides. Thanks to xet7.
 
 - [Keep active database test containers across PID namespaces](https://github.com/wekan/wekan/commit/acc62a99d83da7fdffd72a327ce0d3cc54f7b90b).
   Use a shared lock to keep one test run from removing another run's
