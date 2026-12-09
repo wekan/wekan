@@ -673,6 +673,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Respect Custom Fields selection in Jira board imports](https://github.com/wekan/wekan/commit/8633b3108d794717f1f659d909a4fb0d8cdeed5c).
+  Selective board imports create Jira custom fields and estimate fields
+  only when Custom Fields is selected. Thanks to xet7.
+
 - [Respect Custom Fields selection for OpenProject budgets and phase definitions](https://github.com/wekan/wekan/commit/fe292e7e27b45ec35ec1cc75d1ccd7ef00cdb97a).
   Selective imports include budget and phase definition names only when
   Custom Fields is selected. Thanks to xet7.
