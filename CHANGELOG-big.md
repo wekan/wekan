@@ -114,6 +114,11 @@ notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Add versioned database checks and a short speed ranking](https://github.com/wekan/wekan/commit/5faa565e79c6c4122cd4d546193d59ed6732d386).
+  The FerretDB Tests submenu runs selected container versions, checks exact
+  query results and index use, and saves live output with the ranked timings.
+  Thanks to xet7.
+
 - [Verify rich Jira wiki write-back through List Sync](https://github.com/wekan/wekan/commit/fb4503fc0cae70ab89fa67c15cdd47f94f4f37e0).
   The browser fixture checks the exact wiki sent back for formatted
   attachment references, image options, and dash lists. Thanks to xet7.
