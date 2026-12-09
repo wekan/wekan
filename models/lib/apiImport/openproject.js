@@ -197,6 +197,21 @@ async function readCustomVersionCatalogs(get, projectId, schemas) {
   return { catalogs, unavailable };
 }
 
+const customOptionPath = /^\/api\/v3\/custom_options\/[1-9]\d{0,15}$/;
+
+export async function readOpenProjectCustomOption(get, path) {
+  if (typeof path !== 'string' || !customOptionPath.test(path)) return undefined;
+  try {
+    const item = await get(path);
+    if (item?._type === 'CustomOption' && item._links?.self?.href === path &&
+        '/api/v3/custom_options/' + item.id === path &&
+        typeof item.value === 'string' && item.value.trim()) return item.value;
+  } catch (error) {
+    if (![403, 404, 410].includes(error.status)) throw error;
+  }
+  return undefined;
+}
+
 async function readSelectedCustomOptions(get, workPackages, schemas) {
   const availableByField = new WeakMap();
   const catalogChoices = field => {
@@ -224,7 +239,7 @@ async function readSelectedCustomOptions(get, workPackages, schemas) {
       const available = catalogChoices(field);
       for (const choice of Array.isArray(link) ? link : [link]) {
         const href = choice?.href;
-        if (typeof href === 'string' && /^\/api\/v3\/custom_options\/[1-9]\d{0,15}$/.test(href) &&
+        if (typeof href === 'string' && customOptionPath.test(href) &&
             !(typeof choice.title === 'string' && choice.title.trim()) && !available.has(href)) paths.add(href);
       }
     }
@@ -234,16 +249,8 @@ async function readSelectedCustomOptions(get, workPackages, schemas) {
   let unavailable = 0;
   for (let offset = 0; offset < selected.length; offset += 4) {
     const rows = await Promise.all(selected.slice(offset, offset + 4).map(async path => {
-      try {
-        const item = await get(path);
-        if (item?._type === 'CustomOption' && item._links?.self?.href === path &&
-            '/api/v3/custom_options/' + item.id === path &&
-            typeof item.value === 'string' && item.value.trim()) {
-          return { value: item.value, _links: { self: { href: path } } };
-        }
-      } catch (error) {
-        if (![403, 404, 410].includes(error.status)) throw error;
-      }
+      const value = await readOpenProjectCustomOption(get, path);
+      return value ? { value, _links: { self: { href: path } } } : undefined;
     }));
     unavailable += rows.filter(row => !row).length;
     options.push(...rows.filter(Boolean));

@@ -252,6 +252,9 @@ When exporting cards to the OpenProject API, select custom fields to send the
 card's edited **OpenProject work package category** value. When a card has a
 value in that field, it takes precedence over its category labels. Otherwise,
 select labels to export the categories recorded in those labels.
+For custom list fields, export resolves unlabeled options from the
+destination's allowed choices. It sends a selection only when the label
+matches one allowed option and the create form confirms that option.
 
 For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** and enable write-back to send changes to the

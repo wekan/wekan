@@ -1,4 +1,4 @@
-import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -749,6 +749,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     return allowedValues ? { ...property, _embedded: { ...property._embedded, allowedValues } } : property;
   };
   const customChoiceCollections = new Map();
+  const customOptionNames = new Map();
   const loadChoices = async (key, type, property, path) => {
     const allowed = property._links?.allowedValues;
     let embedded = property._embedded?.allowedValues;
@@ -782,7 +783,26 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         href: item?._links?.self?.href, titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
       })) : []),
     ];
-    return candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
+    const eligible = candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
+    if (type !== 'CustomOption') return eligible;
+    const named = new Set(eligible.filter(candidate => candidate.titles.some(title =>
+      typeof title === 'string' && title.trim())).map(candidate => candidate.href));
+    const unresolved = [...new Set(eligible.map(candidate => candidate.href).filter(href => !named.has(href)))];
+    const resolved = [];
+    const read = path => request(credentials.url + path, { method: 'GET', headers });
+    for (let offset = 0; offset < unresolved.length; offset += 4) {
+      const rows = await Promise.all(unresolved.slice(offset, offset + 4).map(async href => {
+        if (!customOptionNames.has(href)) {
+          customOptionNames.set(href, readOpenProjectCustomOption(read, href).catch(() => undefined));
+        }
+        const title = await customOptionNames.get(href);
+        return title ? { href, titles: [title] } : undefined;
+      }));
+      // A missing label may hide a second choice with the same name.
+      if (rows.some(row => !row)) return undefined;
+      resolved.push(...rows);
+    }
+    return [...eligible, ...resolved];
   };
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
