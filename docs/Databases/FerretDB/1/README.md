@@ -29,6 +29,14 @@ is not optional.
 | Oracle Database | 21c XE (21.3), 26ai Free | `oracle` |
 | Microsoft SQL Server | 2017, 2019, 2022, 2025 | `sqlserver` |
 | SAP HANA Express | 2.0 SPS 08 (revision 88, image `2.00.088.00.20251110.1`) | `hana-sql` |
+| Turso Database | Go bindings `v0.8.4`, local database file | `turso` |
+| DuckDB | Go driver `v2.20001.0`, local database file | `duckdb` |
+| libSQL Server | `sqld 0.24.33`, official Docker image | `libsql` |
+
+Turso Database, DuckDB and libSQL Server matched SQLite in all 115
+functional cases. The Turso Cloud handler passed a local HTTPS and bearer
+token test against libSQL Server. Running against the hosted service
+requires a disposable cloud database and a valid token.
 
 The [supported database matrix](../../Supported.md) describes the live checks
 and test scope. SQLite is the default. SQLite and vanilla PostgreSQL have also
@@ -77,7 +85,8 @@ own `.sha256sum`:
 | Asset | Handlers | Used by |
 | --- | --- | --- |
 | `ferretdb-sqlite-<arch>` | SQLite only | Installations that only need embedded SQLite |
-| `ferretdb-<arch>` | All handlers in the matrix above and the SAP HANA Document Store handler | Default Compose binary and all external profiles |
+| `ferretdb-<arch>` | Portable handlers, including both remote libSQL handlers | Default Compose binary and external profiles |
+| `ferretdb-turso`, `ferretdb-duckdb` | Portable handlers plus the selected embedded engine | Optional local builds |
 
 WeKan release workflows download a checksum-verified asset using
 [`releases/ferretdb-asset.sh`](../../../../releases/ferretdb-asset.sh).

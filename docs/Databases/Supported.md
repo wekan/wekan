@@ -27,6 +27,14 @@ versions served by rolling Docker tags at the time.
 | Oracle Database | 21c XE (21.3), 26ai Free | `oracle` |
 | Microsoft SQL Server | 2017, 2019, 2022, 2025 | `sqlserver` |
 | SAP HANA Express | 2.0 SPS 08 (revision 88, image `2.00.088.00.20251110.1`) | `hana-sql` |
+| Turso Database | Go bindings `v0.8.4`, local database file | `turso` |
+| DuckDB | Go driver `v2.20001.0`, local database file | `duckdb` |
+| libSQL Server | `sqld 0.24.33`, official Docker image | `libsql` |
+
+Turso Database, DuckDB and libSQL Server matched SQLite in all 115
+functional cases. The Turso Cloud handler passed a local HTTPS and bearer
+token test against libSQL Server. Running against the hosted service
+requires a disposable cloud database and a valid token.
 
 Use a full FerretDB build from a revision that includes the required handler.
 The table describes the tested fork source. Published assets reflect their
