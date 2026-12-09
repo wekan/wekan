@@ -30,7 +30,7 @@ let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectChoiceSchemasWithoutCatalogs;
-let hierarchyExtraOptions;
+let hierarchyExtraOptions, hierarchyFieldKey;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -647,15 +647,18 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/projects/12/work_packages') {
+      const field = hierarchyFieldKey || 'customField7';
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Hierarchy',
-        ...(hierarchySelection === undefined ? {} : { _links: { customField7: { href: hierarchySelection } } }),
+        ...(hierarchySelection === undefined ? {} : { _links: { [field]: { href: hierarchySelection } } }),
         _embedded: { schema: {
-        customField7: { name: 'Impact', type: 'CustomField::Hierarchy::Item' },
+        [field]: { name: 'Impact', type: 'CustomField::Hierarchy::Item' },
       } } }] } }));
       return;
     }
     if (url.pathname.startsWith('/api/v3/custom_field_items/')) {
-      res.writeHead(403).end();
+      const option = hierarchyExtraOptions?.find(item => item._links.self.href === url.pathname);
+      if (option) res.end(JSON.stringify(option));
+      else res.writeHead(403).end();
       return;
     }
     if (url.pathname === '/api/v3/custom_fields/7/items') {
@@ -3093,10 +3096,15 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     expect(card().customFields).toContainEqual({ _id: fieldId, value: existing._id });
     expect(field()).toEqual(choicesBeforeFallback);
 
-    hierarchyCatalogUnavailable = false;
+    expect(db.findOne('customFields', { _id: fieldId }).settings.openProjectChoiceBinding).toMatch(/^[a-f0-9]{64}$/);
     hierarchyExtraOptions = [32, 33, 34].map(id => ({
-      label: `Option ${id}`, _links: { self: { href: `/api/v3/custom_field_items/${id}` } },
+      label: `Option ${id}`, weight: '1', _links: { self: { href: `/api/v3/custom_field_items/${id}` } },
     }));
+    hierarchySelection = '/api/v3/custom_field_items/34';
+    hierarchyFieldKey = 'customField8';
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 0, hierarchyFieldsRefreshed: 0 });
+    expect(field()).toEqual(choicesBeforeFallback);
+    hierarchyFieldKey = undefined;
     hierarchySelection = '/api/v3/custom_field_items/32';
     const appendPreview = await call(page, 'previewCardListSync', card()._id);
     expect(appendPreview.preview).toMatchObject({ hierarchyCatalogsUpdated: 1, updated: 1 });
@@ -3120,7 +3128,7 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
       updated: 0, hierarchyCardsUpdated: 0, hierarchyFieldsRefreshed: 0,
     });
   } finally {
-    hierarchyExtraOptions = undefined;
+    hierarchyExtraOptions = hierarchyFieldKey = undefined;
     hierarchyCatalogUnavailable = false;
     hierarchyWeight = undefined;
     hierarchySelection = undefined;

@@ -788,7 +788,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const hierarchyAllowed = !hierarchySelected || (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor());
     const hierarchy = plan && hierarchySelected && hierarchyAllowed
       ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan,
-        { scoped: Boolean(scoped) }) : undefined;
+        { scoped: Boolean(scoped), sourceKey }) : undefined;
     const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
     const mirroredComments = plan && source.fields?.includes('comments') &&
@@ -903,12 +903,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (hierarchySelected) {
       steps.push(['hierarchyFieldsRefreshed', async () => {
         await assertHierarchyAccess();
-        const matches = await matchingOpenProjectHierarchyFields(list.boardId, parsed.tasks);
+        const matches = await matchingOpenProjectHierarchyFields(list.boardId, parsed.tasks, sourceKey);
         const definitions = new Map();
         let catalogsUpdated = 0;
-        for (const { source: field, destination, selected } of matches) {
+        for (const { source: field, destination, selected, bind, requireBinding } of matches) {
           const { definition, changed } = await mergeOpenProjectHierarchyChoices(
-            list.boardId, field, destination, assertHierarchyAccess, scopedRun ? selected : undefined);
+            list.boardId, field, destination, assertHierarchyAccess, { selected: scopedRun ? selected : undefined, bind, requireBinding });
           if (openProjectChoiceResource(definition) === openProjectChoiceResource(field)) definitions.set(field.name, definition);
           if (changed) catalogsUpdated++;
         }

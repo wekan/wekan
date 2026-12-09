@@ -785,7 +785,7 @@ export function parseOpenProject(data) {
         const name = resolvedFieldName(key);
         hierarchySelections[name] = hasSelection ? paths : [];
         if (resource || principal) {
-          choiceFieldTypes[name] = { type: fieldTypes.get(schemaType), resource: principal ? 'principals' : resource };
+          choiceFieldTypes[name] = { key, type: fieldTypes.get(schemaType), resource: principal ? 'principals' : resource };
         }
         const keys = openProjectHierarchyLinkKeys.get(index) || new Set();
         keys.add(key);

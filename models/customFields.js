@@ -53,6 +53,7 @@ CustomFields.attachSchema(
     },
     'settings.jiraEstimateFieldId': { type: String, optional: true, regEx: /^customfield_\d{1,20}$/ },
     'settings.jiraEstimateUnit': { type: String, optional: true, max: 80 },
+    'settings.openProjectChoiceBinding': { type: String, optional: true, regEx: /^[a-f0-9]{64}$/ },
     'settings.openProjectCommentKey': { type: String, optional: true, regEx: /^custom(?:Field|Comment)[1-9]\d{0,15}$/ },
     'settings.openProjectDateOnly': { type: Boolean, optional: true },
     'settings.openProjectScalarType': { type: String, optional: true, allowedValues: ['Integer', 'Float', 'Boolean', 'String'] },

@@ -22,7 +22,7 @@ function importedChoiceId(fieldId, href) {
   return createHash('sha256').update(JSON.stringify([fieldId, href])).digest('hex');
 }
 
-export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
+export async function matchingOpenProjectHierarchyFields(boardId, tasks, sourceKey) {
   const choiceFields = new Map();
   const selectedRefs = new Map();
   for (const task of tasks) {
@@ -31,9 +31,9 @@ export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
       for (const ref of refs) selected.add(ref);
       selectedRefs.set(name, selected);
     }
-    for (const [name, { type, resource }] of Object.entries(task.openProjectChoiceFieldTypes || {})) {
-      const field = choiceFields.get(name) || { type, resource, refs: new Set() };
-      if (field.type !== type || field.resource !== resource) field.ambiguous = true;
+    for (const [name, { key, type, resource }] of Object.entries(task.openProjectChoiceFieldTypes || {})) {
+      const field = choiceFields.get(name) || { key, type, resource, refs: new Set() };
+      if (field.key !== key || field.type !== type || field.resource !== resource) field.ambiguous = true;
       for (const ref of task.openProjectHierarchySelections[name]) field.refs.add(ref);
       choiceFields.set(name, field);
     }
@@ -58,11 +58,33 @@ export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
     if (source && openProjectChoiceResource(source) !== resource) return [];
     const refs = source
       ? new Set(source.settings.dropdownItems.map(option => option.openProjectHref)) : choice.refs;
-    const matches = definitions.filter(candidate => candidate.name === name &&
-      candidate.type === (choice?.type || source.type) && openProjectChoiceResource(candidate) === resource &&
-      (resource === 'principals' || !refs.size ||
-        candidate.settings.dropdownItems.some(option => refs.has(option.openProjectHref))));
-    return matches.length === 1 ? [{ source: source || matches[0], destination: matches[0], selected: selectedRefs.get(name) || new Set() }] : [];
+    const binding = sourceKey && choice?.key
+      ? createHash('sha256').update(JSON.stringify([sourceKey, choice.key])).digest('hex') : undefined;
+    const sharesOption = candidate => candidate.settings.dropdownItems.some(option => refs.has(option.openProjectHref));
+    const matches = definitions.filter(candidate => {
+      if (candidate.name !== name || candidate.type !== (choice?.type || source.type) ||
+          openProjectChoiceResource(candidate) !== resource) return false;
+      const existing = candidate.settings.openProjectChoiceBinding;
+      return sharesOption(candidate) || (binding && existing === binding) ||
+        (!existing && (resource === 'principals' || !refs.size));
+    });
+    if (matches.length !== 1) return [];
+    const destination = matches[0];
+    const overlaps = sharesOption(destination);
+    const requireBinding = !overlaps && binding && destination.settings.openProjectChoiceBinding === binding ? binding : undefined;
+    let matchedSource = source || destination;
+    if (requireBinding && source && resource === 'custom_field_items') {
+      // The parser can display an unresolved hierarchy reference as #ID.
+      // Such a placeholder is insufficient evidence for adding a new option.
+      const dropdownItems = source.settings.dropdownItems.filter(option =>
+        option.openProjectLabel || option.name !== '#' + option.openProjectHref.split('/').pop());
+      matchedSource = dropdownItems.length ? { ...source, settings: { ...source.settings, dropdownItems } } : destination;
+    }
+    return [{
+      source: matchedSource, destination, selected: selectedRefs.get(name) || new Set(), requireBinding,
+      ...(binding && overlaps && !destination.settings.openProjectChoiceBinding
+        ? { bind: { value: binding, refs: [...refs] } } : {}),
+    }];
   });
 }
 
@@ -83,14 +105,24 @@ function incomingChoices(source, selected) {
     .map(option => [option.openProjectHref, option]));
 }
 
-export async function mergeOpenProjectHierarchyChoices(boardId, source, destination, assertCurrent, selected) {
+export async function mergeOpenProjectHierarchyChoices(boardId, source, destination, assertCurrent, { selected, bind, requireBinding } = {}) {
   const current = destination.settings?.dropdownItems;
   const resource = openProjectChoiceResource(destination);
   if (destination.boardIds?.length !== 1 || !resource ||
       resource !== openProjectChoiceResource(source)) return { definition: destination, changed: false };
 
-  const field = { _id: destination._id, boardIds: [boardId], type: destination.type, name: destination.name };
+  const field = { _id: destination._id, boardIds: [boardId], type: destination.type, name: destination.name,
+    ...(requireBinding ? { 'settings.openProjectChoiceBinding': requireBinding } : {}),
+  };
   const incoming = incomingChoices(source, selected);
+  if (bind) {
+    await assertCurrent();
+    await CustomFields.direct.updateAsync({
+      ...field,
+      'settings.openProjectChoiceBinding': { $exists: false },
+      'settings.dropdownItems.openProjectHref': { $in: bind.refs },
+    }, { $set: { 'settings.openProjectChoiceBinding': bind.value } });
+  }
   let changed = false;
   for (const [index, option] of selected ? [] : current.entries()) {
     const remote = incoming.get(option.openProjectHref);
@@ -172,8 +204,8 @@ function customCardFields(current, task, definitions, scalarDefinitions) {
   return [...next.values()];
 }
 
-export async function previewOpenProjectHierarchySelections(boardId, tasks, cards, plan, { scoped = false } = {}) {
-  const matches = await matchingOpenProjectHierarchyFields(boardId, tasks);
+export async function previewOpenProjectHierarchySelections(boardId, tasks, cards, plan, { scoped = false, sourceKey } = {}) {
+  const matches = await matchingOpenProjectHierarchyFields(boardId, tasks, sourceKey);
   let catalogsUpdated = 0;
   const definitions = new Map(matches.map(({ source, destination, selected }) => {
     if (destination.boardIds?.length !== 1) return [source.name, destination];

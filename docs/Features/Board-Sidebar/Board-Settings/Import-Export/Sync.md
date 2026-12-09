@@ -206,9 +206,10 @@ in separate fields.
 
 For OpenProject, a board administrator can select **Custom Fields** to refresh
 the list, version, or hierarchy choices of an existing board-local dropdown.
-Sync matches fields by name and type and requires at least one shared OpenProject choice
-reference. It appends available choices and refreshes source metadata while
-keeping WeKan option IDs and display labels. When a list selection contains
+Sync matches fields by name and type. Once a shared OpenProject choice
+confirms the match, WeKan remembers the source connection and field ID.
+That lets later runs add a newly selected option even if OpenProject
+omits the catalog. Sync keeps existing WeKan option IDs and display labels. When a list selection contains
 only an option ID, import and Sync can recover its label from OpenProject.
 For matching fields, an explicit
 OpenProject selection replaces the card's selection. An explicit clear
