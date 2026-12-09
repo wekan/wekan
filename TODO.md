@@ -163,6 +163,8 @@ not have:
   to-do lists, including both visible and redacted assignee email addresses.
 - Verify Nextcloud Deck member Sync against a live instance, including
   app passwords with and without access to other users' profile emails.
+- Verify Todoist member Sync against a live shared project, including
+  collaborator visibility and task unassignment.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify that live Jira Cloud and Data Center projects accept release date
