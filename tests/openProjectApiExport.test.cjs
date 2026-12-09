@@ -1071,6 +1071,36 @@ test('exports compatible scalar custom fields using the destination schema and f
   assert.equal(result.skippedWorkFields, 2);
 });
 
+test('exports explicit numeric custom field clears only when the create form confirms them', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = ['Count', 'Required', 'Read only', 'Adjusted'].map((name, index) =>
+    ({ _id: String(index), name, type: 'number' }));
+  const scalarFields = openProjectExportScalarFields({ customFields: definitions.map(({ _id }) =>
+    ({ _id, value: null })) }, definitions);
+  const schema = {
+    customField7: { name: 'Count', type: 'Integer', writable: true, required: false },
+    customField8: { name: 'Required', type: 'Float', writable: true, required: true },
+    customField9: { name: 'Read only', type: 'Float', writable: false, required: false },
+    customField10: { name: 'Adjusted', type: 'Float', writable: true, required: false },
+  };
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'item', title: 'Review', scalarFields },
+  ], async (url, { body }) => {
+    sent.push(structuredClone(body));
+    if (url.endsWith('/form')) return body.customField7 === undefined
+      ? { _type: 'Form', _embedded: { schema } }
+      : { _type: 'Form', _embedded: { payload: { ...body, customField10: 0 } } };
+    return { ...packageResponse(9), ...body };
+  });
+  assert.deepEqual(sent, [
+    { subject: 'Review' },
+    { subject: 'Review', customField7: null, customField10: null },
+    { subject: 'Review', customField7: null },
+  ]);
+  assert.equal(result.skippedWorkFields, 3);
+});
+
 test('exports uniquely matched OpenProject custom choices and skips incomplete selections', async () => {
   const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
   const definition = (_id, name, type, dropdownItems) => ({ _id, name, type, settings: { dropdownItems } });

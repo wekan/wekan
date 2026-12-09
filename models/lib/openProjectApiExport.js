@@ -108,7 +108,9 @@ function applyScalarFields(body, fields, schema) {
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
-    const converted = scalarWorkValue(type, value, property.type);
+    const clearsOptionalNumber = value === null && type === 'number' &&
+      ['Integer', 'Float'].includes(property.type) && property.required === false;
+    const converted = clearsOptionalNumber ? null : scalarWorkValue(type, value, property.type);
     if (converted === undefined) continue;
     body[key] = converted;
     applied.push([key, property.type]);
