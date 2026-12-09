@@ -17,6 +17,7 @@ for (const cloud of [true, false]) {
       if (pathname.endsWith('/project')) return [project];
       if (pathname.endsWith('/project/DEMO')) return { ...project, description: 'Project overview' };
       if (pathname.endsWith('/versions')) return [{ id: '32', name: 'Unassigned release' }];
+      if (pathname.endsWith('/statuses')) return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
       if (pathname.endsWith('/components')) return [{ id: '41', name: 'Unassigned component' }];
       if (pathname.endsWith('/agile/1.0/board')) {
         return { startAt: 0, isLast: true, values: [{ id: 8 }] };
@@ -44,6 +45,7 @@ for (const cloud of [true, false]) {
     const result = await client.fetch(credentials, 'DEMO', request);
     assert.deepEqual(result.jiraProjectVersions.map(row => row.name), ['Unassigned release']);
     assert.deepEqual(result.jiraProjectSprints.map(row => row.name), ['Future sprint']);
+    assert.deepEqual(result.jiraProjectStatuses, [{ id: '18', name: 'Released', category: 'done' }]);
     assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'], projectIdentity: { key: 'DEMO', name: 'Demo' } });
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1', 'DEMO-2']);
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
@@ -75,7 +77,7 @@ test('Jira follows truncated comments and worklogs, honoring the comment selecti
       comment: { total: 2, comments: [{ id: '1' }] }, worklog: { total: 2, worklogs: [{ id: '1' }] },
       watches: { watchCount: 1 },
     } }] };
-    if (pathname.endsWith('/project/DEMO') || pathname.endsWith('/versions') || pathname.endsWith('/components') || pathname.endsWith('/agile/1.0/board')) {
+    if (pathname.endsWith('/project/DEMO') || pathname.endsWith('/versions') || pathname.endsWith('/statuses') || pathname.endsWith('/components') || pathname.endsWith('/agile/1.0/board')) {
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     }
     if (pathname.endsWith('/watchers') || pathname.endsWith('/remotelink')) {
@@ -598,4 +600,20 @@ test('Jira status catalog retains distinct evidence and strips malformed records
     { id: '18', category: 'done', name: 'Released' },
     { id: '18', category: 'new', name: 'Reopened' },
   ]);
+});
+
+
+test('Jira Scrum import reads workflow statuses in an empty project', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const result = await fetch(credentials, 'DEMO', async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/search')) return { total: 0, startAt: 0, issues: [] };
+    if (path.endsWith('/versions')) return [];
+    if (path.endsWith('/board')) return { isLast: true, startAt: 0, values: [] };
+    assert.equal(path, '/rest/api/2/project/DEMO/statuses');
+    return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
+  }, ['scrum']);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.jiraProjectStatuses, [{ id: '18', category: 'done', name: 'Released' }]);
 });

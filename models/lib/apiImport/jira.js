@@ -420,15 +420,12 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     if (versions === undefined) projectPlanning = { jiraProjectVersionsUnavailable: true };
     else projectPlanning = { jiraProjectVersions: versions };
     Object.assign(projectPlanning, await readJiraProjectSprints(get, projectKey));
-    if (historyIssues.some(issue => Array.isArray(issue.changelog?.histories) && issue.changelog.histories.some(event =>
-      Array.isArray(event?.items) && event.items.some(item => jiraHistoryFieldMatches(item, 'status', 'status'))))) {
-      const types = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/statuses`);
-      if (Array.isArray(types)) {
-        const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses : []);
-        if (statuses.length <= MAX_ISSUES) {
-          projectPlanning.jiraProjectStatuses = jiraProjectStatuses(statuses.map(status =>
-            ({ id: status?.id, category: status?.statusCategory?.key, name: status?.name })));
-        }
+    const types = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/statuses`);
+    if (Array.isArray(types)) {
+      const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses : []);
+      if (statuses.length <= MAX_ISSUES) {
+        projectPlanning.jiraProjectStatuses = jiraProjectStatuses(statuses.map(status =>
+          ({ id: status?.id, category: status?.statusCategory?.key, name: status?.name })));
       }
     }
   }
