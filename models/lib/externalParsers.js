@@ -624,12 +624,12 @@ export function parseOpenProject(data) {
     return { title, href, ...(label ? { label } : {}), ...(short ? { short } : {}),
       ...(weight !== undefined || item?.weight === null ? { weight: weight ?? null } : {}), ...(parent ? { parent } : {}) };
   };
-  const hierarchyCatalog = new Map(Object.entries(catalogs).flatMap(([key, items]) => {
+  const exportedChoiceCatalogs = new Map(Object.entries(catalogs).flatMap(([key, items]) => {
     if (!Array.isArray(items) || !/^customField\d+$/.test(key)) return [];
     return [[key, items.flatMap(item => {
       const href = openProjectChoicePath(item?._links?.self?.href);
       const choice = choiceReference({ href, title: halTitle(item?._links?.self) });
-      return choice.label && choice.title ? [choice] : [];
+      return choice.href && choice.title && (!href.startsWith('/api/v3/custom_field_items/') || choice.label) ? [choice] : [];
     })]];
   }));
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
@@ -709,12 +709,12 @@ export function parseOpenProject(data) {
     const versionChoices = resource === 'versions' && versionCatalogs && typeof allowed?.href === 'string' &&
       Object.hasOwn(versionCatalogs, allowed.href) ? versionCatalogs[allowed.href] : undefined;
     const embedded = versionChoices || property?._embedded?.allowedValues;
-    const choices = hierarchyCatalog.get(key) || (resource ? [
+    const choices = resource ? (exportedChoiceCatalogs.get(key) || [
       ...(Array.isArray(allowed) ? allowed.map(choiceReference) : []),
       ...(Array.isArray(embedded) ? embedded.map(item => choiceReference({
         href: item?._links?.self?.href, title: item?._links?.self?.title || item?.name || item?.value,
       })) : []),
-    ].filter(choice => choice.href?.startsWith('/api/v3/' + resource + '/') && choice.title) : []);
+    ]).filter(choice => choice.href?.startsWith('/api/v3/' + resource + '/') && choice.title) : [];
     return choices.length && ['dropdown', 'dropdownMultiSelect'].includes(type)
       ? [[resolvedOpenProjectFieldName(schema, key), { type, choices }]] : [];
   }));

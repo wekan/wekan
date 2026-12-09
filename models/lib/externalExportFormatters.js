@@ -558,11 +558,12 @@ export const formatters = {
       }
     }
     const customFieldCatalogs = Object.fromEntries(choiceCatalogs.map(({ name, choices }) => {
-      noteLinkType(name, 'CustomField::Hierarchy::Item');
-      return [fieldKeys.get(name), choices.map(({ href, title, label, short, weight, parent }) => ({
-        _type: 'HierarchyItem', label: label || title, short: short ?? null, ...(weight !== undefined ? { weight } : {}),
-        _links: { self: { href, title }, ...(parent ? { parent: { href: parent } } : {}) },
-      }))];
+      const type = OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[choices[0]?.href.split('/')[3]];
+      noteLinkType(name, type);
+      return [fieldKeys.get(name), choices.map(({ href, title, label, short, weight, parent }) => type === 'CustomField::Hierarchy::Item'
+        ? { _type: 'HierarchyItem', label: label || title, short: short ?? null, ...(weight !== undefined ? { weight } : {}),
+          _links: { self: { href, title }, ...(parent ? { parent: { href: parent } } : {}) } }
+        : { _links: { self: { href, title } } })];
     }));
     const choiceLink = ({ title, href }) => ({ title, ...(href ? { href } : {}) });
     const schemas = Object.fromEntries(fieldNames.map(name => {

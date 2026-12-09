@@ -188,10 +188,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const options = field.settings?.dropdownItems || [];
       const choices = options.flatMap(option => {
         const href = openProjectChoicePath(option?.openProjectHref);
-        if (!href?.startsWith('/api/v3/custom_field_items/')) return [];
+        if (!href || isOpenProjectPrincipalPath(href)) return [];
         return { href, title: option.name, ...hierarchyChoiceDetails(href, option) };
       });
-      return choices.length === options.length && choices.length
+      return choices.length === options.length && choices.length &&
+        choices.every(choice => choice.href.split('/')[3] === choices[0].href.split('/')[3])
         ? [{ name: field.name, type: field.type, choices }] : [];
     }) : [];
   const timeEntriesByCard = new Map();

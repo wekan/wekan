@@ -287,6 +287,10 @@ metadata and adds choices beyond the selected cards.
 A null value removes the synced field value. Missing or invalid values leave
 it as it is.
 
+OpenProject board JSON export includes known list, version, and hierarchy
+choices even when no card selects them. Import restores the catalogs without
+assigning choices to cards.
+
 For OpenProject, select **OpenProject budget name**, **OpenProject phase
 definition name**, **OpenProject workspace name**, **OpenProject work package
 type**, **OpenProject work package status**, **OpenProject work package

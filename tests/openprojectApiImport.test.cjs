@@ -857,6 +857,22 @@ test('OpenProject board JSON round-trips hierarchy options even when the field i
   assert.deepEqual(scoped.customFields, fields.map(field => ({ ...field, _id: 'field-1' })));
 });
 
+test('OpenProject board JSON preserves list and version catalogs without selecting options', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task' }], openProjectChoiceCatalogs: [
+    { name: 'Material', type: 'dropdown', choices: [{ href: '/api/v3/custom_options/23', title: 'Steel' }] },
+    { name: 'Versions', type: 'dropdownMultiSelect', choices: [{ href: '/api/v3/versions/71', title: 'Next release' }] },
+  ] });
+  assert.deepEqual(Object.values(output._embedded.schemas[0]).map(field => field.type), ['CustomOption', '[]Version']);
+  output._embedded.customFieldCatalogs.customField2.push({ _links: { self: { href: '/api/v3/users/1', title: 'Wrong resource' } } });
+  const { tasks } = parseOpenProject(output);
+  const { fields } = planImportedCustomFields(tasks);
+  assert.deepEqual(fields.map(field => field.settings.dropdownItems.map(item => item.name)), [['Steel'], ['Next release']]);
+  assert.deepEqual(importedCustomFieldValues(tasks[0], fields), []);
+});
+
 test('OpenProject resolves mixed titled and untitled hierarchy selections without shifting references', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const self = id => ({ href: `/api/v3/custom_field_items/${id}` });
