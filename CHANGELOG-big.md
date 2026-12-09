@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve literal entities in Jira link destinations](https://github.com/wekan/wekan/commit/b8ee8b66ed37f4362989deaead930a06343ba3c4).
+  Keep entity-like URL text intact when converting Jira Cloud links and
+  Jira Data Center links and images to Markdown. Thanks to xet7.
+
 - [Preserve Jira Cloud hard break text attributes](https://github.com/wekan/wekan/commit/7f0c910951cbac81997094d5c8a6f0c2861f2da1).
   Import, API export and Description List Sync retain the optional
   newline value, including in table cells. Thanks to xet7.
