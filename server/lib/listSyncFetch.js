@@ -32,6 +32,7 @@ import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
 import { applyJiraStatusTransition } from '/models/lib/jiraStatusTransition';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
+import * as onenoteClient from '/models/lib/apiImport/onenote';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
 import * as clickupapiClient from '/models/lib/apiImport/clickupapi';
@@ -1607,6 +1608,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 
 export const LIST_SYNC_FETCHERS = {
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
+  onenote: apiSyncFetcher('onenote', () => onenoteClient),
   googletasks: apiSyncFetcher('googletasks', () => googletasksClient),
   linearapi: apiSyncFetcher('linearapi', () => linearapiClient),
   clickupapi: apiSyncFetcher('clickupapi', () => clickupapiClient),

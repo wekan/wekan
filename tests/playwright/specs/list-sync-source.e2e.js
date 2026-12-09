@@ -6797,6 +6797,24 @@ test('OpenProject List Sync writes only allowed work package status, priority, t
   }
 });
 
+test('OneNote notebooks can be configured as a read-only List Sync source', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  await call(page, 'setListSyncSource', listId, { type: 'onenote', projectKey: 'fixture-notebook',
+    token: 'fixture', fields: ['title', 'description', 'subtasks'], writeBack: false, enabled: false });
+  try {
+    await openSync(page, listId);
+    await expect(page.locator('.js-list-sync-type')).toHaveValue('onenote');
+    await expect(page.locator('.js-list-sync-find')).toBeVisible();
+    await expect(page.locator('[data-field="subtasks"] .materialCheckBox')).toHaveClass(/is-checked/);
+    await expect(page.locator('[data-operation="writeBack"]')).toHaveCount(0);
+    expect(db.findOne('lists', { _id: listId }).syncSource).toMatchObject({
+      type: 'onenote', url: 'https://graph.microsoft.com', projectKey: 'fixture-notebook',
+    });
+  } finally {
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('List Sync provider capabilities control project lookup and write-back choices', async ({ boardPage: page, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   await openSync(page, listId);

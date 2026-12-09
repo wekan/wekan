@@ -1556,10 +1556,14 @@ updates its card. In the list's Sync settings, choose the service, type its
 sign-in (an access token, or Planka's address, username and password) and
 press "List what can be imported" to pick what to sync; a hosted service has
 no address to type. Nothing is written back: WeKan's clients for these
-services only read. Microsoft Teams, OneNote, Google Keep and Basecamp are
-imported but not synced: their items are messages, pages and notes rather
-than tasks of one list, or (Basecamp) they need an account id beside the
-project.
+services only read. Microsoft Teams and Google Keep are available for import.
+
+For **Microsoft OneNote**, use a Microsoft Graph access token with
+`Notes.Read` and select a notebook. List Sync uses each page's ID to
+update its card, including pages in nested section groups. Select
+**Description** to fetch page text and **Subtasks** to mirror subpage
+relationships. Edits flow from OneNote to WeKan. Use the OneNote board
+import for to-do checklists.
 
 ### API packages on npm (checked 2026-11-28)
 

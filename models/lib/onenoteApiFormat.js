@@ -87,7 +87,7 @@ export function onenotePage(html) {
   return { text, todos, images, files, created };
 }
 
-export function parseOnenoteApi(input) {
+export function parseOnenoteApi(input, { forSync = false } = {}) {
   let data = input;
   if (typeof data === 'string') {
     try { data = JSON.parse(data); } catch (error) { throw new Error('OneNote data is not valid JSON'); }
@@ -129,14 +129,15 @@ export function parseOnenoteApi(input) {
             swimlane_name: swimlane,
             tags: [],
             ref,
-            ...(parent ? { parent_ref: parent } : {}),
+            ...(str(page.id) ? { externalId: page.id } : {}),
+            ...(parent || forSync ? { parent_ref: parent || null } : {}),
             ...(created && !Number.isNaN(Date.parse(created)) ? { date_creation: new Date(created).toISOString() } : {}),
             ...(parsed.todos.length ? { checklists: [{ title: TODO_CHECKLIST, items: parsed.todos }] } : {}),
           });
         });
     });
   });
-  if (!columns.length) throw new Error('OneNote data has no sections');
+  if (!columns.length && !forSync) throw new Error('OneNote data has no sections');
   if (images) unsupported.push({ path: '/pages/images', reason: `${images} image(s) on OneNote pages are not imported` });
   if (files) unsupported.push({ path: '/pages/files', reason: `${files} file(s) on OneNote pages are not imported` });
   return {

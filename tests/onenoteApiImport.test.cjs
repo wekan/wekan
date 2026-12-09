@@ -147,3 +147,44 @@ test('a page\'s comments cannot splice a script or another comment back together
   // negative: an ordinary page still keeps all of its text.
   assert.strictEqual(one.onenotePage('<p>a &lt;!-- b</p><!-- c --><p>d</p>').text.replace(/\s+/g, ' '), 'a <!-- b d');
 });
+
+test('Sync follows section groups, keeps page IDs, and requests content only when selected', async () => {
+  const calls = [];
+  let duplicate = false;
+  const graph = 'https://graph.microsoft.com';
+  const request = async (address, options) => {
+    const url = new URL(address);
+    assert.strictEqual(url.origin, graph);
+    assert.strictEqual(options.headers.Authorization, 'Bearer fixture');
+    const route = url.pathname.replace('/v1.0/me/onenote/', '');
+    calls.push(route);
+    const collection = value => ({ value });
+    if (route === 'notebooks') return collection([{ id: 'nb', displayName: 'Notebook' }]);
+    if (route === 'notebooks/nb/sections') return collection([]);
+    if (route === 'notebooks/nb/sectionGroups') return collection([{ id: 'g1' }]);
+    if (route === 'sectionGroups/g1/sections') return collection([{ id: 's1' }]);
+    if (route === 'sectionGroups/g1/sectionGroups') return collection([{ id: 'g2' }]);
+    if (route === 'sectionGroups/g2/sections') return collection([{ id: 's2' }]);
+    if (route === 'sectionGroups/g2/sectionGroups') return collection([]);
+    if (route === 'sections/s1/pages') {
+      assert.strictEqual(url.searchParams.get('pagelevel'), 'true');
+      return collection([{ id: 'p2', title: 'Child', level: 1, order: 2 }, { id: 'p1', title: 'Parent', order: 1 }]);
+    }
+    if (route === 'sections/s2/pages') return collection([{ id: duplicate ? 'p1' : 'p3', title: 'Independent' }]);
+    if (/^pages\/p[123]\/content$/.test(route)) {
+      assert.strictEqual(options.headers.Accept, 'text/html');
+      return '<p>Page content</p>';
+    }
+    assert.fail(route);
+  };
+  const withoutContent = await client.fetchForSync({ token: 'fixture' }, 'nb', request, ['title', 'subtasks']);
+  assert.ok(!calls.some(route => route.startsWith('pages/')));
+  const tasks = one.parseOnenoteApi(withoutContent, { forSync: true }).tasks;
+  assert.deepStrictEqual(tasks.map(task => [task.externalId, task.parent_ref]), [['p1', null], ['p2', 'p1'], ['p3', null]]);
+  const withContent = await client.fetchForSync({ token: 'fixture' }, 'nb', request, ['description']);
+  assert.ok(one.parseOnenoteApi(withContent, { forSync: true }).tasks.every(task => task.description === 'Page content'));
+  const empty = { onenote: true, notebooks: [{ id: 'nb', sections: [] }] };
+  assert.deepStrictEqual(one.parseOnenoteApi(empty, { forSync: true }).tasks, []);
+  duplicate = true;
+  await assert.rejects(client.fetchForSync({ token: 'fixture' }, 'nb', request, ['title']), /repeated identity/);
+});

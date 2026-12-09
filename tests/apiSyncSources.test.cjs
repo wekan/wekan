@@ -52,6 +52,9 @@ const documents = {
       { id: '902', name: 'Post a letter', group: { id: 'todo' } }] },
   teamworkapi: { project: { id: 70, name: 'Errands' }, tasklists: [{ id: 71, name: 'Milestones' }],
     tasks: [{ id: 72, tasklistId: 71, name: 'Buy milk' }, { id: 73, tasklistId: 71, name: 'Post a letter' }] },
+  onenote: { onenote: true, notebooks: [{ id: 'N1', sections: [
+    { id: 'S1', pages: [{ id: 'P1', title: 'First note' }, { id: 'P2', title: 'Second note' }] },
+  ] }] },
   wrikeapi: { folder: { id: 'Folder1', name: 'Errands' }, tasks: [{ id: 'Task1', title: 'Buy milk', status: 'Active' }, { id: 'Task2', title: 'Post a letter', status: 'Active' }] },
   redmineapi: { project: { id: 1, name: 'Errands' }, issues: [{ id: 1, subject: 'Buy milk' }, { id: 2, subject: 'Post a letter' }] },
   todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [],
@@ -86,8 +89,10 @@ test('each service is a Sync source, and its parser gives every task its id as e
   assert.deepEqual(apiSync.listSyncFields('taiga'), ['title', 'description', 'subtasks', 'comments', 'attachments', 'taigaPeople']);
   assert.deepEqual(apiSync.apiSyncCredentials('taiga', { url: 'https://taiga.example' }, { token: 'fixture' }),
     { url: 'https://taiga.example', token: 'fixture' });
-  // Negative: Teams, OneNote and Keep are imported only.
-  for (const type of ['teams', 'onenote', 'googlekeep']) assert.ok(!SYNC_CAPABLE_SOURCES.includes(type), type);
+  assert.deepEqual(apiSync.listSyncFields('onenote'), ['title', 'description', 'subtasks']);
+  assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('onenote'));
+  // Negative: Teams and Keep are imported only.
+  for (const type of ['teams', 'googlekeep']) assert.ok(!SYNC_CAPABLE_SOURCES.includes(type), type);
 });
 
 test('Trello: a list\'s cards, the key and token only in the Authorization header', async () => {
@@ -265,7 +270,7 @@ test('Trello Sync timestamps retain the time and distinguish missing and cleared
 
 test('list Sync uses the same supported fields in its picker, save method and schema', async () => {
   const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, LIST_SYNC_FIELDS, listSyncFields } = await load('models/lib/apiSyncSources.js');
-  assert.deepEqual(listSyncFields('onenote'), []);
+  assert.deepEqual(listSyncFields('onenote'), ['title', 'description', 'subtasks']);
   assert.ok(listSyncFields('jira').includes('labels'));
   assert.ok(listSyncFields('openproject').includes('labels'));
   assert.ok(listSyncFields('openproject').includes('budget'));
