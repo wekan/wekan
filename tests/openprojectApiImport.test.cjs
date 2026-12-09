@@ -1476,3 +1476,38 @@ test('OpenProject resolves untitled custom list options through their exact API 
   assert.deepEqual(tasks[0].custom_field_choice_links.Material, [{ href: ref(11).href, title: 'Copper' }]);
   assert.equal(tasks[0].openProjectHierarchySelections.Tags, undefined, 'an invalid reference does not produce a partial selection');
 });
+
+test('OpenProject revisions fetch only matching source paths and round-trip as plain records', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const href = '/api/v3/work_packages/16/revisions';
+  const record = {
+    _type: 'Revision', id: 8, identifier: 'abc123', formattedIdentifier: 'abc',
+    createdAt: '2026-12-09T12:01:00Z', authorName: 'Source author',
+    message: { format: 'plain', raw: 'Commit summary\nDetails' },
+  };
+  const wireRecord = { ...record, message: { ...record.message, html: '<p>Commit summary</p>' } };
+  const source = { id: 16, subject: 'Changes', _links: { revisions: { href } } };
+  const requests = [];
+  const get = async url => {
+    requests.push(url.split('?')[0]);
+    return { total: 1, count: 1, _embedded: { elements: [wireRecord] } };
+  };
+  const [detail] = await readOpenProjectWorkPackageDetails(get, [source], ['custom-fields']);
+  const field = 'OpenProject source revisions';
+  const customFields = parseOpenProject([detail]).tasks[0].custom_fields;
+  assert.deepEqual(JSON.parse(customFields[field]), [record]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+  assert.deepEqual(output._embedded.elements[0]._embedded.revisions, [record]);
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], customFields[field]);
+  const [empty] = await readOpenProjectWorkPackageDetails(async () => ({
+    total: 0, count: 0, _embedded: { elements: [] },
+  }), [source], ['revisionRecords'], { requireComplete: true });
+  assert.equal(parseOpenProject([empty]).tasks[0].custom_fields[field], '[]');
+  const [external] = await readOpenProjectWorkPackageDetails(get, [{
+    ...source, _links: { revisions: { href: 'https://other.example' + href } },
+  }], ['custom-fields']);
+  assert.equal(parseOpenProject([external]).tasks[0].custom_fields?.[field], undefined);
+  assert.deepEqual(requests, [href]);
+});
