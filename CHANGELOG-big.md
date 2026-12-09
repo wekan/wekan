@@ -114,6 +114,10 @@ notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Isolate temporary directories for concurrent database tests](https://github.com/wekan/wekan/commit/2ee54f9dbbe58609729d73c6c9fd71659988358e).
+  Each run owns its container's temporary directory, so another run can
+  finish and clean up without interrupting database startup. Thanks to xet7.
+
 - [Add versioned database checks and a short speed ranking](https://github.com/wekan/wekan/commit/5faa565e79c6c4122cd4d546193d59ed6732d386).
   The FerretDB Tests submenu runs selected container versions, checks exact
   query results and index use, and saves live output with the ranked timings.
