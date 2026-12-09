@@ -109,7 +109,8 @@ lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
 GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
-Trello**. **Microsoft OneNote** notebooks can sync pages into a WeKan list.
+Trello**. **Microsoft OneNote** pages and **Microsoft Teams** conversations
+can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
@@ -179,6 +180,12 @@ This release adds the following scoped Sync improvements:
 - [Save board-local field mappings for independent Sync sources](https://github.com/wekan/wekan/commit/d0d9448efda4e26c6f300a810202b03f254d1c28).
   Card and swimlane settings can bind supported fields to the board.
   Replacing a mapped field requires saving the scope again. Thanks to xet7.
+
+**Microsoft Teams**
+
+- [Sync Microsoft Teams chats and channels into WeKan lists](https://github.com/wekan/wekan/commit/4b0f839be73486834aca35d020e4fbb11907292c).
+  A conversation becomes one card. Sync can mirror message and reply
+  changes as comments while preserving local comments. Thanks to xet7.
 
 **Microsoft OneNote**
 
