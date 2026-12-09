@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Continue Jira and OpenProject release catalog Sync when an update fails](https://github.com/wekan/wekan/commit/208e0c06458a9dd436654545d17adc4ba38f129f).
+  Sync reports the rejected or unconfirmed release edit and continues
+  applying changes to other releases. Thanks to xet7.
+
 - [Continue Jira Sync after an unconfirmed sprint move](https://github.com/wekan/wekan/commit/c21fe7c86552c1582975c656d55c1be39cfd1ed1).
   Sync verifies the project's assignment and keeps rejected or unconfirmed
   moves pending while other cards continue syncing. Thanks to xet7.
