@@ -170,6 +170,7 @@ not have:
   the token owner with the account scope and assignments to other members.
 - Verify Vikunja API import and List Sync against a live project with a
   filtered default List view and an unfiltered Table view.
+  Verify title and date write-back against the v2 API, including clears.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify that live Jira Cloud and Data Center projects accept release date

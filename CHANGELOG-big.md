@@ -132,6 +132,11 @@ Import reads the task's comment pages, and Sync follows edits and
 deletions by comment ID. Existing copies stay in place when the API
 denies access.
 
+[Write Vikunja titles and schedule dates back through API v2](https://github.com/wekan/wekan/commit/48da5287f6b3803e700ae4622bef7d5ff1091bfd).
+Opt-in write-back sends title, start date and due date changes, including
+date clears. The patch checks the source project and previous field
+values before replacing them.
+
 </details>
 
 This release adds the following OpenProject List Sync improvement:
