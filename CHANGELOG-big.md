@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira blockquotes through API export sanitization](https://github.com/wekan/wekan/commit/af37cada0f0b375fe6266af5727127bf1e7f9e6f).
+  Rich descriptions keep their quote structure when exported to Jira Cloud
+  or Data Center. Thanks to xet7.
+
 - [Preserve Jira Cloud code block unique IDs](https://github.com/wekan/wekan/commit/27923cf36650913e08cd94d4dc4d12838682a7d5).
   Code blocks retain their optional unique ID alongside the local ID
   through import, API export and Description List Sync. Thanks to xet7.
