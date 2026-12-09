@@ -184,6 +184,12 @@ Both Caddy plugins now have their Dependabot ignore rule on the main branch.
   exclude the repeatedly failing OpenTelemetry SDK log update.
   Thanks to xet7.
 
+The related Caddy WeKan plugin matches WeKan's settings.
+
+- [Verified Caddy WeKan settings parity](https://github.com/wekan/caddy-wekan-plugin/commit/653b3368e6542a76e629b212d1e7f73f2a3ef90a).
+  The global scalar fields, card settings table, and board view settings
+  passed their checks against the current WeKan checkout. Thanks to xet7.
+
 The related Caddy WeKan plugin hardens history queries.
 
 - [Use explicit equality in history selectors](https://github.com/wekan/caddy-wekan-plugin/commit/7475bd6644192fd1ab65ae6eda5a72504ce86673).
