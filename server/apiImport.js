@@ -68,6 +68,23 @@ async function prepare(userId, service, credentials) {
 // Only the message - origin and status - reaches the page.
 const failure = error => new Meteor.Error('api-import-failed', String((error && error.message) || error).slice(0, 300));
 
+async function prepareExportComments(boardId, records, user, enabled, readText = comment => comment.text) {
+  const { notDeleted } = require('/models/lib/softDelete');
+  const recordsByCard = new Map(records.map(record => [record.cardId, record]));
+  const sourceComments = enabled && recordsByCard.size ? await ReactiveCache.getCardComments(
+    notDeleted({ boardId, cardId: { $in: [...recordsByCard.keys()] } }),
+    { sort: { createdAt: 1, _id: 1 }, fields: { cardId: 1, text: 1, openProjectJournal: 1, openProjectActivityDetailLengths: 1 } },
+  ) : [];
+  const comments = sourceComments.map(comment => ({ cardId: comment.cardId, text: readText(comment) }))
+    .filter(comment => typeof comment.text === 'string' && comment.text.trim());
+  const anonymized = await anonymizeExportIdentities({ boardId, cards: records, comments, language: user.profile?.language });
+  for (const comment of comments) {
+    const record = recordsByCard.get(comment.cardId);
+    (record.comments ||= []).push({ text: comment.text });
+  }
+  return anonymized;
+}
+
 async function prepareScopedApiExport(userId, service, boardId, scope, credentials) {
   if (!userId) throw new Meteor.Error('error-notAuthorized');
   if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
@@ -259,19 +276,8 @@ Meteor.methods({
         } : {}),
       } } : {}),
     }));
-    const { notDeleted } = require('/models/lib/softDelete');
-    const sourceComments = includeComments && cards.length ? await ReactiveCache.getCardComments(
-      notDeleted({ boardId, cardId: { $in: cards.map(card => card._id) } }),
-      { sort: { createdAt: 1, _id: 1 }, fields: { cardId: 1, text: 1, openProjectJournal: 1, openProjectActivityDetailLengths: 1 } },
-    ) : [];
-    const comments = sourceComments.map(comment => ({ cardId: comment.cardId, text: openProjectActivity(comment).comment.raw }))
-      .filter(comment => typeof comment.text === 'string' && comment.text.trim());
-    const anonymized = await anonymizeExportIdentities({ boardId, cards: records, comments, language: user.profile?.language });
-    const recordsByCard = new Map(records.map(record => [record.cardId, record]));
-    for (const comment of comments) {
-      const record = recordsByCard.get(comment.cardId);
-      (record.comments ||= []).push({ text: comment.text });
-    }
+    const anonymized = await prepareExportComments(boardId, records, user, includeComments,
+      comment => openProjectActivity(comment).comment.raw);
     if (includePeople && !anonymized) {
       // OpenProject supports one assignee. Preserve an unambiguous assignment
       // and leave multi-person cards unassigned.
@@ -386,7 +392,7 @@ Meteor.methods({
         ? { fixVersions: cardReleaseIds(scrum).map(id => jiraVersions.get(id) ?? null) } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
-    const anonymized = await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    const anonymized = await prepareExportComments(boardId, records, user, fields?.includes('comments'));
     if (includePeople && !anonymized) {
       const peopleMappings = peopleFields.map(({ name, remote }) => [remote, fieldId(name)]).filter(([, id]) => id);
       cards.forEach((card, index) => {

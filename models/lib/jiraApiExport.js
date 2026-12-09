@@ -325,6 +325,32 @@ async function exportIssueStatus(client, base, projectKey, { id, key }, name) {
   return applyJiraStatusTransition({ ...client, issuePath, projectKey, issue, name, stillCurrent: async () => true });
 }
 
+async function exportIssueComments(client, base, key, comments, eligibleProject) {
+  let skipped = 0;
+  let unknown = 0;
+  for (const { text } of comments) {
+    let body;
+    try {
+      if (eligibleProject && typeof text === 'string' && text.trim()) body = client.cloud ? jiraCloudDescription(text, null, { mediaReferencesAsText: true })
+        : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
+    } catch {
+      // Unsupported formatting affects this comment only.
+    }
+    if (!body) {
+      skipped += 1;
+      continue;
+    }
+    try {
+      const result = await client.post(`${base}/issue/${key}/comment`, { body });
+      if (typeof result?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(result.id)) unknown += 1;
+    } catch (error) {
+      if (error?.status >= 400 && error.status < 500 && error.status !== 408) skipped += 1;
+      else unknown += 1;
+    }
+  }
+  return { skipped, unknown };
+}
+
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId, { releaseCandidates = [] } = {}) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
@@ -428,12 +454,21 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedTimeEstimates = 0;
   let skippedWorkFields = 0;
   let skippedPeople = 0;
+  let skippedComments = 0;
+  let unknownComments = 0;
+  // Service Management comments need an explicit customer/internal visibility policy.
+  const commentProject = cards.some(card => card.comments?.length)
+    ? await client.get(`${base}/project/${encodeURIComponent(projectKey)}`).catch(() => undefined) : undefined;
+  const eligibleCommentProject = typeof commentProject?.key === 'string' && commentProject.key.toUpperCase() === projectKey.toUpperCase() &&
+    ['software', 'business'].includes(commentProject.projectTypeKey);
   const peopleLookups = new Map();
   const omissions = () => ({
     ...versionResult,
     ...(pendingArchives.size ? { skippedVersionStatuses: pendingArchives.size } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedPeople ? { skippedPeople } : {}),
+    ...(skippedComments ? { skippedComments } : {}),
+    ...(unknownComments ? { unknownComments } : {}),
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedDueDates ? { skippedDueDates } : {}),
     ...(skippedStartDates ? { skippedStartDates } : {}),
@@ -511,6 +546,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
+    const comments = await exportIssueComments(client, base, key, cards[index].comments || [], eligibleCommentProject);
+    skippedComments += comments.skipped;
+    unknownComments += comments.unknown;
     if (validJiraResolution(workflowStatus)) {
       // The issue already exists, so never retry its creation if the transition fails.
       const confirmed = await exportIssueStatus(client, base, projectKey, result, workflowStatus).catch(() => false);

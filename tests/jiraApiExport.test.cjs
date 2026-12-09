@@ -25,6 +25,39 @@ test('exports to Cloud and Data Center with their respective authentication and 
   }
 });
 
+test('exports formatted Jira comments only after creating issues in verified projects', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '**Ready**' }, { text: 'Unconfirmed' }] }];
+  for (const [url, version, projectTypeKey] of [
+    ['https://example.atlassian.net', '3', 'software'],
+    ['https://jira.example.test/jira', '2', 'business'],
+    ['https://jira.example.test/jira', '2', 'service_desk'],
+  ]) {
+    const calls = [];
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000', cards,
+      async (target, options) => {
+        const path = target.slice(url.length);
+        calls.push(path);
+        if (path.endsWith('/project/PROJ')) return { key: 'PROJ', projectTypeKey };
+        if (path.endsWith('/issue')) return { key: 'PROJ-9', id: '10003' };
+        assert.equal(path, `/rest/api/${version}/issue/PROJ-9/comment`);
+        assert.equal(options.method, 'POST');
+        if (calls.length === 4) return {};
+        assert.deepEqual(options.body.body, version === '2' ? '*Ready*' : {
+          version: 1, type: 'doc', content: [{ type: 'paragraph',
+            content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }] }],
+        });
+        return { id: '4' };
+      });
+    const base = `/rest/api/${version}`;
+    const skipped = projectTypeKey === 'service_desk';
+    assert.deepEqual(calls, [base + '/project/PROJ', base + '/issue',
+      ...(skipped ? [] : Array(2).fill(base + '/issue/PROJ-9/comment'))]);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      ...(skipped ? { skippedComments: 2 } : { unknownComments: 1 }) });
+  }
+});
+
 test('round-trips Jira Environment and reports when the destination does not allow it', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const { jiraIssueExtras, JIRA_ENVIRONMENT_FIELD } = await import('../models/lib/jiraIssueExtras.js');

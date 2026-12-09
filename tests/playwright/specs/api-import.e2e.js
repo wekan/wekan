@@ -994,7 +994,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         return json(200, [{ key: 'FIRST', name: 'First project' }, { key: 'PROJ', name: 'Target project' }]);
       }
       if (url.pathname === '/rest/api/2/project/PROJ/versions') return json(200, versions);
-      if (url.pathname === '/rest/api/2/project/PROJ') return json(200, { key: 'PROJ', id: '7' });
+      if (url.pathname === '/rest/api/2/project/PROJ') return json(200, { key: 'PROJ', id: '7', projectTypeKey: 'software' });
       if (url.pathname === '/rest/api/2/issue/101' && url.searchParams.get('fields') === 'status,project') {
         return json(200, { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, status } });
       }
@@ -1045,6 +1045,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, auth: request.headers.authorization, body: JSON.parse(body) });
+      if (url.pathname === '/rest/api/2/issue/PROJ-9/comment') return json(201, { id: '36' });
       if (url.pathname === '/rest/api/2/issue/101/transitions') {
         status = { id: '2', name: 'Review' };
         response.writeHead(204).end();
@@ -1071,6 +1072,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    db.insertOne('card_comments', { _id: db.uid('jira-export-note'), boardId: board.boardId, cardId: card._id,
+      userId: card.userId, createdAt: new Date(), text: 'Ready to <u>review</u>' });
     db.updateOne('boards', { _id: board.boardId }, { $set: {
       labels: [{ _id: 'labelone', name: 'priority:High', color: 'green' }, { _id: 'release', name: 'version:Next', color: 'blue' }, { _id: 'component', name: 'component:Backend', color: 'red' }],
     } });
@@ -1127,6 +1130,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     if ((await labels.getAttribute('aria-checked') === 'true') !== includeDates) await labels.click();
     const estimates = page.locator('.js-export-field-toggle[data-field="custom-fields"]');
     if ((await estimates.getAttribute('aria-checked') === 'true') !== includeDates) await estimates.click();
+    const comments = page.locator('.js-export-field-toggle[data-field="comments"]');
+    if ((await comments.getAttribute('aria-checked') === 'true') !== includeDescription) await comments.click();
     const people = page.locator('.js-export-field-toggle[data-field="people"]');
     if ((await people.getAttribute('aria-checked') === 'true') !== includeDates) await people.click();
     const summary = page.getByText('Jira API', { exact: true });
@@ -1179,13 +1184,14 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       ] : []),
       ...[...(includeDates ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100'] : []),
         ...(listExport ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100'] : []),
-        ...(includeDescription ? ['/rest/api/2/user/assignable/search?username=jira-assignee&project=PROJ'] : [])]
+        ...(includeDescription ? ['/rest/api/2/project/PROJ', '/rest/api/2/user/assignable/search?username=jira-assignee&project=PROJ'] : [])]
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(includeDescription ? { assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], customfield_10600: 0, timetracking: { originalEstimate: '90m' }, resolution: { id: '18' } } : {}) } } },
       ...(includeDescription ? [
+        { path: '/rest/api/2/issue/PROJ-9/comment', method: 'POST', auth: 'Bearer test-token', body: { body: 'Ready to +review+' } },
         { path: '/rest/api/2/issue/101?fields=status,project', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/101/transitions?expand=transitions.fields', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/101?fields=status,project', method: 'GET', auth: 'Bearer test-token' },
