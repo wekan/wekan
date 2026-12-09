@@ -156,6 +156,12 @@ This release adds the following Plane integration:
   A confirmed unassignment removes only the assignments added by Sync.
   Thanks to xet7.
 
+- [Support Plane Community Edition API v1](https://github.com/wekan/wekan/commit/24e0ed6bdb03654c75c32c1c5da53917968999ab).
+  WeKan falls back to v1 when the v2 project API is missing and keeps the
+  same work item UUIDs. Verified import and List Sync against Plane
+  Community Edition 1.5.1, including parent links, labels, and verified
+  assignees. Thanks to xet7.
+
 This release adds the following Vikunja import and Sync feature:
 
 <details>
