@@ -109,8 +109,8 @@ lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
 GitLab, Gitea, Forgejo, ClickUp, Asana, Linear, Planka, Wrike, monday.com,
 Taiga, Kanboard, Redmine, Basecamp, Nextcloud Deck, Todoist, KanbanFlow and
-Trello**. **Microsoft OneNote** pages and **Microsoft Teams** conversations
-can sync into WeKan lists.
+Trello**. **OneNote** pages, **Teams** conversations and **Google Keep**
+notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
@@ -155,6 +155,13 @@ The related Nekan project fixes a dependency advisory.
   Zod 4.6.7. The dependency audit no longer reports
   [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
   Thanks to xet7.
+
+**Google Keep**
+
+- [Sync Google Keep notes into WeKan lists](https://github.com/wekan/wekan/commit/2005b599e49ded0cf4c2f84ce6a14258752b5b4d).
+  Sync updates cards by note ID and shows note text or checked list items
+  in card descriptions. Existing cards stay when notes disappear from
+  the accessible results. Thanks to xet7.
 
 **Card Settings**
 
