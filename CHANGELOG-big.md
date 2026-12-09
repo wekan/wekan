@@ -409,6 +409,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Preserve explicitly empty OpenProject multi-choice fields in API export](https://github.com/wekan/wekan/commit/7078596bcf13a6bedb2b8fbd47c5a24f22513192).
+  An empty selection carries across when the destination confirms the same
+  optional list, version, or hierarchy field type. Thanks to xet7.
+
 - [Preserve cleared OpenProject budget and category links in JSON](https://github.com/wekan/wekan/commit/9f77b1326f5afd3ed9274137a46ab8779bc805ce).
   JSON export keeps explicit clears from synced cards. Older category labels
   no longer override a mapped single category.
