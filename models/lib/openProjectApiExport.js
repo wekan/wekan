@@ -153,8 +153,14 @@ export function openProjectExportChoiceFields(card, definitions) {
         !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
     const multi = field.type === 'dropdownMultiSelect';
     const selected = multi ? value : [value];
-    if (!Array.isArray(selected) || !selected.length) return [];
+    if (!Array.isArray(selected)) return [];
     const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
+    if (multi && !selected.length) {
+      const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
+      const clearType = Object.entries(customChoicePaths).find(([, pattern]) =>
+        sourcePaths.length && sourcePaths.every(path => pattern.test(path)))?.[0];
+      return clearType ? [{ name: field.name, multi, choices: [], clearType }] : [];
+    }
     const items = selected.map(id => options.get(id));
     if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
     return [{ name: field.name, multi, choices: items.map(item => ({
@@ -165,7 +171,7 @@ export function openProjectExportChoiceFields(card, definitions) {
 
 async function applyChoiceFields(body, fields, schema, loadChoices) {
   const applied = [];
-  for (const { name, multi, choices } of fields) {
+  for (const { name, multi, choices, clearType } of fields) {
     if (fields.filter(field => field.name === name).length !== 1) continue;
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
@@ -175,8 +181,13 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
     const type = multi ? property.type.replace(/^\[\]/, '') : property.type;
     const path = Object.hasOwn(customChoicePaths, type) ? customChoicePaths[type] : undefined;
     if (!path || property.type !== (multi ? '[]' + type : type) || property.writable !== true ||
-        (property.location != null && property.location !== '_links') ||
-        !choices.length || (!multi && choices.length !== 1) ||
+        (property.location != null && property.location !== '_links')) continue;
+    if (multi && !choices.length && clearType === type && property.required !== true) {
+      (body._links ||= {})[key] = [];
+      applied.push(key);
+      continue;
+    }
+    if (!choices.length || (!multi && choices.length !== 1) ||
         choices.some(choice => typeof choice.title !== 'string' || !choice.title.trim() ||
           (choice.path !== undefined && !path.test(choice.path)))) continue;
     const allowed = await loadChoices(key, type, property, path);

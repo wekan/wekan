@@ -774,7 +774,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       }
       if (request.url.endsWith('/form') && JSON.parse(body)._links?.targetVersions?.length > 1) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
-          _type: 'Form', _embedded: { validationErrors: {}, payload: { ...sourceTimes, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, _links: { targetVersions: versions, status: closedStatus, customField47: JSON.parse(body)._links.customField47, author: JSON.parse(body)._links.author } } },
+          _type: 'Form', _embedded: { validationErrors: {}, payload: { ...sourceTimes, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, _links: { targetVersions: versions, status: closedStatus, customField47: JSON.parse(body)._links.customField47, customField49: JSON.parse(body)._links.customField49, author: JSON.parse(body)._links.author } } },
         }));
         return;
       }
@@ -787,6 +787,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
             responsible: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/7/available_assignees' } } },
             customField47: { name: 'External review choice', type: 'CustomOption', writable: true, location: '_links',
               _links: { allowedValues: [{ ...remoteChoice, title: 'Reviewed' }] } },
+            customField49: { name: 'External review flags', type: '[]CustomOption', writable: true, required: false },
             author: { type: 'User', writable: false, location: '_links' },
             createdAt: { type: 'DateTime', writable: true }, updatedAt: { type: 'DateTime', writable: true },
             customField48: { name: 'External review URL', type: 'Link', writable: true },
@@ -811,6 +812,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         _type: 'WorkPackage', ...sourceTimes, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
           project: { href: '/api/v3/projects/7' }, author: JSON.parse(body)._links?.author, status: JSON.parse(body)._links?.status, customField47: JSON.parse(body)._links?.customField47,
           budget: JSON.parse(body)._links?.budget, categories: JSON.parse(body)._links?.categories, projectPhase: JSON.parse(body)._links?.projectPhase,
+          customField49: JSON.parse(body)._links?.customField49,
           addWatcher: { href: watcherPath }, availableWatchers: { href: availableWatchersPath },
         },
       };
@@ -856,6 +858,9 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: reviewer, boardIds: [board.boardId], name: 'Reviewer', type: 'dropdown',
       settings: { dropdownItems: [{ _id: '1', name: 'Review Lead', openProjectHref: '/api/v3/users/15' }] } });
     const budget = db.uid('budget');
+    const flags = db.uid('review-flags');
+    db.insertOne('customFields', { _id: flags, boardIds: [board.boardId], name: 'External review flags', type: 'dropdownMultiSelect',
+      settings: { dropdownItems: [{ _id: '1', name: 'Review', openProjectHref: '/api/v3/custom_options/29' }] } });
     db.insertOne('customFields', { _id: budget, boardIds: [board.boardId], name: 'OpenProject budget name', type: 'text' });
     const category = db.uid('category');
     db.insertOne('customFields', { _id: category, boardIds: [board.boardId], name: 'OpenProject work package category', type: 'text' });
@@ -890,7 +895,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       labelIds: ['work-package-label', 'category-label', 'phase-label', ...(scope === 'list' ? ['version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'card' ? [{ _id: score, value: 1.25 }, { _id: choice, value: '1' }, { _id: reviewLink, value: reviewUrl },
           { _id: created, value: sourceTimes.createdAt }, { _id: updated, value: sourceTimes.updatedAt },
-          { _id: author, value: assigneeName }, { _id: budget, value: 'Operations' }, { _id: category, value: 'Review' }] : []), { _id: reviewer, value: '1' }, ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'),
+          { _id: author, value: assigneeName }, { _id: budget, value: 'Operations' }, { _id: category, value: 'Review' }, { _id: flags, value: [] }] : []), { _id: reviewer, value: '1' }, ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'),
       ...(scope === 'list' ? { syncSourceType: 'openproject', syncLastSource: {
         budget: null, budgetMapping: JSON.stringify([budget, 'budget', 'text']),
         category: null, categoryMapping: JSON.stringify([category, 'category', 'text']),
@@ -959,7 +964,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
           _links: { type: { href: '/api/v3/types/3' }, targetVersions: scope === 'card' ? versions : versions.slice(0, 1),
             categories: scope === 'card' ? [{ href: '/api/v3/categories/5' }] : [], labels: [{ href: '/api/v3/labels/8' }],
             ...(scope === 'card' ? { status: closedStatus, customField47: remoteChoice, author: { href: '/api/v3/users/11' }, assignee: { href: '/api/v3/users/11' }, responsible: { href: '/api/v3/users/15' },
-              customField45: { href: '/api/v3/users/32' } } : {}),
+              customField45: { href: '/api/v3/users/32' }, customField49: [] } : {}),
             projectPhase: { href: '/api/v3/project_phases/9' }, budget: { href: scope === 'card' ? '/api/v3/budgets/12' : null }, priority: { href: '/api/v3/priorities/4' } },
           ...(scope === 'card' ? { ...sourceTimes, percentageDone: 40, customField46: 1.25, customField48: reviewUrl } : {}),
         },

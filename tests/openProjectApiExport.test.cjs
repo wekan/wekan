@@ -1066,6 +1066,34 @@ test('exports uniquely matched OpenProject custom choices and skips incomplete s
   assert.equal(result.skippedWorkFields, 2);
 });
 
+test('exports an explicitly emptied OpenProject multi-choice field without reading choices', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = ['flags', 'people'].map(name => ({ _id: name, name, type: 'dropdownMultiSelect',
+    settings: { dropdownItems: [{ _id: '1', openProjectHref: name === 'flags' ? '/api/v3/custom_options/1' : '/api/v3/users/1' }] } }));
+  const choiceFields = openProjectExportChoiceFields({ customFields: definitions.map(({ _id }) => ({ _id, value: [] })) }, definitions);
+  assert.deepEqual(choiceFields, [{ name: 'flags', multi: true, choices: [], clearType: 'CustomOption' }]);
+  for (const [type, required, confirmed] of [['[]CustomOption', false, true], ['[]CustomOption', false, false],
+    ['[]CustomOption', true, true], ['[]Version', false, true]]) {
+    const sent = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], choiceFields }],
+      async (url, { method, body }) => {
+        assert.equal(method, 'POST');
+        if (url.endsWith('/form')) {
+          if (!body._links) return { _type: 'Form', _embedded: { schema: {
+            customField7: { type, required, writable: true, name: 'flags' },
+          } } };
+          assert.deepEqual(body._links, { customField7: [] });
+          return { _type: 'Form', _embedded: { payload: { _links: confirmed ? body._links : {} } } };
+        }
+        sent.push(body._links);
+        return { ...packageResponse(1), _links: body._links };
+      });
+    const applied = type === '[]CustomOption' && !required && confirmed;
+    assert.deepEqual(sent, [applied ? { customField7: [] } : undefined]);
+    assert.equal(result.skippedWorkFields, applied ? undefined : 1);
+  }
+});
+
 test('exports an OpenProject URL field as a scalar Link, preserving its query and fragment', async () => {
   const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
   const url = 'https://example.test/review?a=1&b=2#notes';
