@@ -1284,8 +1284,10 @@ test('Vikunja API imports a project and syncs dates and completion with stable I
   const date = '2027-01-03T03:04:05.000Z';
   vikunjaTasks = [
     { id: 21, project_id: 7, title: 'Plan', description: '<p>Draft</p>', due_date: date,
-      start_date: '0001-01-01T00:00:00Z', done: true },
-    { id: 22, project_id: 7, title: 'Review', done: false },
+      start_date: '0001-01-01T00:00:00Z', done: true, labels: [{ id: 1, title: 'Vikunja label' }],
+      related_tasks: { blocking: [{ id: 22 }], subtask: [{ id: 22 }] } },
+    { id: 22, project_id: 7, title: 'Review', done: false, labels: null,
+      related_tasks: { blocked: [{ id: 21 }], parenttask: [{ id: 21 }] } },
   ];
   const card = () => db.findOne('cards', { listId, syncExternalId: '21' });
   let importedBoardId;
@@ -1298,16 +1300,41 @@ test('Vikunja API imports a project and syncs dates and completion with stable I
     await openSync(page, listId);
     await page.locator('.js-list-sync-type').selectOption({ label: 'Vikunja' });
     await call(page, 'setListSyncSource', listId, { type: 'vikunjaapi', projectKey: '7', ...sign,
-      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'] });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'dependencies'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({
+      created: 2, subtasksUpdated: 1, dependenciesUpdated: 1,
+    });
     const first = card();
     expect(first).toMatchObject({ title: 'Plan', description: 'Draft', dueAt: date, dueComplete: true });
+    const child = () => db.findOne('cards', { listId, syncExternalId: '22' });
+    expect(child().parentId).toBe(first._id);
+    expect(first.cardDependencies).toMatchObject([{ cardId: child()._id, type: 'blocks' }]);
+    const label = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'Vikunja label');
+    expect(first.labelIds).toContain(label._id);
+    const manual = { _id: db.uid('vikunja-manual-label'), name: 'Local label', color: 'red' };
+    db.updateOne('boards', { _id: board.boardId }, { $push: { labels: manual } });
+    db.updateOne('cards', { _id: first._id }, { $push: { labelIds: manual._id } });
     Object.assign(vikunjaTasks[0], { title: 'Plan again', done: false, due_date: '0001-01-01T00:00:00Z',
       start_date: '2027-01-02T03:04:05+02:00' });
     expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 1 });
     expect(card()).toMatchObject({ _id: first._id, title: 'Plan again', dueComplete: false, startAt: '2027-01-02T01:04:05.000Z' });
     expect(card().dueAt ?? null).toBeNull();
-    expect(db.findOne('cards', { listId, syncExternalId: '22' }).title).toBe('Review');
+    expect(child().title).toBe('Review');
+
+    delete vikunjaTasks[0].related_tasks;
+    const incomplete = await call(page, 'syncListNow', listId);
+    expect(incomplete.error).toContain('incomplete task relations');
+    expect(card().cardDependencies).toMatchObject([{ cardId: child()._id, type: 'blocks' }]);
+    expect(child().parentId).toBe(first._id);
+    vikunjaTasks[0].related_tasks = {};
+    vikunjaTasks[1].related_tasks = {};
+    vikunjaTasks[0].labels = [];
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 1, dependenciesUpdated: 1 });
+    expect(card().cardDependencies).toEqual([]);
+    expect(card().labelIds).toEqual([manual._id]);
+    expect(child().parentId).toBe(first._id);
+    expect(await call(page, 'syncCardNow', child()._id)).toMatchObject({ updated: 1, subtasksUpdated: 1 });
+    expect(child().parentId).toBe('');
   } finally {
     vikunjaTasks = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });

@@ -56,3 +56,33 @@ test('Vikunja API import and Sync read every page from an unfiltered project vie
   }
   await assert.rejects(fetch(credentials, '../12', request), /Choose a Vikunja project/);
 });
+
+test('Vikunja Sync checks selected label and relation snapshots before clearing relationships', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/vikunjaapi.js');
+  const { parseVikunjaApi } = await import('../models/lib/vikunjaFormat.js');
+  const credentials = { url: 'https://vikunja.example.test', token: 'test-token' };
+  const views = [{ id: 5, project_id: 12, view_kind: 'table' }];
+  const first = { id: 21, project_id: 12, title: 'First', position: 99, labels: null,
+    related_tasks: { blocking: [{ id: 22 }], subtask: [{ id: 22 }] } };
+  const second = { id: 22, project_id: 12, title: 'Second', position: 1, labels: [{ title: 'Needed' }],
+    related_tasks: { blocked: [{ id: 21 }], parenttask: [{ id: 21 }] } };
+  const request = async address => address.endsWith('/projects/12')
+    ? { id: 12, title: 'Project', views } : { data: [second, first], totalPages: 1, resultCount: 2 };
+  const fields = ['labels', 'subtasks', 'dependencies'];
+  const read = () => fetchForSync(credentials, '12', request, fields);
+  const { tasks } = parseVikunjaApi(await read());
+  assert.deepEqual(tasks.map(task => [task.externalId, task.parent_ref, task.dependencies, task.tags]), [
+    ['21', null, [{ ref: '22', type: 'blocks' }], []],
+    ['22', '21', [], ['Needed']],
+  ]);
+  delete first.labels;
+  await assert.rejects(read(), /incomplete task labels/);
+  first.labels = [];
+  delete first.related_tasks;
+  await assert.rejects(read(), /incomplete task relations/);
+  first.related_tasks = { subtask: [{ id: '../22' }] };
+  await assert.rejects(read(), /incomplete task relations/);
+  first.related_tasks = second.related_tasks = {};
+  assert.ok(parseVikunjaApi(await read()).tasks.every(task =>
+    task.parent_ref === null && task.dependencies.length === 0));
+});

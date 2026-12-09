@@ -472,7 +472,7 @@ function parseTask(task, { at, swimlane, column, archived }, unsupported, state)
       if (ids.length > 1) unsupported.push({ path: `${at}/related_tasks/parenttask`, reason: `a card has one parent; ${ids.length - 1} further parent task(s) are not linked` });
     } else if (kind === 'subtask') {
       ids.forEach(child => { if (!state.parentOf.has(child)) state.parentOf.set(child, ref); });
-    } else if (RELATION_TYPES[kind]) {
+    } else if (Object.hasOwn(RELATION_TYPES, kind)) {
       const type = RELATION_TYPES[kind];
       ids.forEach(other => {
         if (!ref || state.relations.has(relationKey(ref, other, type)) || state.relations.has(relationKey(other, ref, INVERSE_TYPES[type]))) return;
@@ -615,6 +615,10 @@ export function parseVikunjaApi(data) {
     if (!/^[1-9]\d{0,14}$/.test(task.ref || '')) continue;
     task.externalId = task.ref;
     const raw = source.get(task.ref);
+    if (isObject(raw.related_tasks)) {
+      task.parent_ref ??= null;
+      task.dependencies ??= [];
+    }
     for (const [field, remote] of [['startDate', 'start_date'], ['dueDate', 'due_date']]) {
       const value = raw[remote];
       const date = vikunjaDate(value);

@@ -1349,6 +1349,10 @@ to read projects and their tasks, then select a project. WeKan reads an
 unfiltered List, Table or Gantt view, including completed tasks. API import
 uses the existing Vikunja task importer. List Sync follows task IDs and can
 mirror titles, descriptions, start dates, due dates and completion.
+Select **Labels**, **Subtasks** or **Dependencies** to mirror the
+corresponding task data. A confirmed removal clears links or labels
+added by Sync. Missing label or relation data stops the selected run
+before it changes cards.
 
 For **Taiga**, enter the server address and access token, then select a
 project using **List what can be imported**. List Sync brings in its user

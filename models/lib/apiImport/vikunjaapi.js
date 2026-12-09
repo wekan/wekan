@@ -66,3 +66,22 @@ export async function fetch(credentials, id, request) {
     task => idOf(task?.project_id) === projectId && typeof task.title === 'string' && task.title.trim() ? idOf(task.id) : undefined);
   return { vikunjaApi: true, project: { id: project.id, title: project.title }, tasks };
 }
+
+export async function fetchForSync(credentials, id, request, fields = []) {
+  const data = await fetch(credentials, id, request);
+  if (fields.includes('labels') && data.tasks.some(task => task.labels !== null &&
+      (!Array.isArray(task.labels) || task.labels.some(label => typeof label?.title !== 'string' || !label.title.trim())))) {
+    throw new Error('Vikunja returned incomplete task labels.');
+  }
+  if (fields.includes('subtasks') || fields.includes('dependencies')) {
+    if (data.tasks.some(task => {
+      const relations = task.related_tasks;
+      return !relations || typeof relations !== 'object' || Array.isArray(relations) ||
+        Object.values(relations).some(rows => !Array.isArray(rows) || rows.some(item => !idOf(item?.id)));
+    })) throw new Error('Vikunja returned incomplete task relations.');
+    // Choose a stable owner for reciprocal relations regardless of view order.
+    data.tasks = data.tasks.slice().sort((left, right) => Number(left.id) - Number(right.id))
+      .map(({ position, kanban_position, ...task }) => task);
+  }
+  return data;
+}
