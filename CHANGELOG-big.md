@@ -698,6 +698,8 @@ This release adds the following OpenProject integration improvements:
   All ten OpenProject round-trip tests passed in Chromium.
   [Retain explicit numeric clears in List Sync](https://github.com/wekan/wekan/commit/eaebe70bfc0df19dae2075e9bd280f06785d5ff6).
   If a later fetch omits the field, its stored empty value is preserved.
+  [Honor the recorded Integer or Float type in List Sync](https://github.com/wekan/wekan/commit/2b9ca5f4acb29e55b2fc21db964b3ce36d691e04).
+  A type mismatch leaves the stored value intact.
   Thanks to xet7.
 
 - [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
