@@ -715,6 +715,9 @@ This release adds the following OpenProject integration improvements:
   when the destination confirms the empty value.
   [Preserve those clears and their types in JSON round trips](https://github.com/wekan/wekan/commit/96ae467d732f1269178eb670daf0b7220eac840d).
   The board API regression passed in Chromium and WebKit.
+  [Retain those clears in List Sync](https://github.com/wekan/wekan/commit/64b15d7910e4210cad8153689a67cb071a2c9912).
+  An omitted field preserves its stored value. The Sync regression also passed
+  in Chromium and WebKit.
   Thanks to xet7.
 
 - [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
