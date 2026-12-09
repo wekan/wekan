@@ -8,6 +8,10 @@ measured on a smaller database (61,507 cards, 92,000 boards or the 615,070 cards
 of this test, as stated), so they show the size of a change, not a place in the
 table.
 
+See the [current database matrix](../../../Supported.md#ferretdb-v1-versions-tested-with-wekan)
+for compatibility results. The benchmark notes below describe their original
+test runs, including limitations fixed since then.
+
 # WeKan database speed test
 
 How fast does WeKan's database answer the queries WeKan actually makes - on

@@ -21,5 +21,5 @@ separate SQL server is used.
 
 ## See also
 
-- [../1](../1) — FerretDB v1, WeKan's default, and its five backends
+- [../1](../1) — FerretDB v1, WeKan's default, and its tested backends
 - <https://blog.ferretdb.io/building-project-management-stack-wekan-ferretdb/>

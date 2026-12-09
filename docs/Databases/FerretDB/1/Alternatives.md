@@ -1,5 +1,10 @@
 # Other databases: which ones run on many CPUs, and what FerretDB v1 would need
 
+See the [current tested versions](../../Supported.md#ferretdb-v1-versions-tested-with-wekan)
+for the live results. The investigation below records older limitations and
+candidate backends. YugabyteDB YSQL, Percona Server, TiDB and Dolt now pass
+the December 2026 WeKan query and index checks.
+
 ## In one page
 
 WeKan runs on every CPU Node.js runs on — amd64, arm64, ppc64le, s390x, riscv64 —
@@ -309,7 +314,7 @@ suite — no Go to write until something breaks.
 
 ## See also
 
-- [README.md](.) — the five backends WeKan ships compose files for
+- [README.md](.) — the current tested backends and Compose profiles
 - [../2](../2) — FerretDB 2, PostgreSQL-only
 - [../../MongoDB](../../MongoDB) — MongoDB itself, and its own CPU limits
 - [wekan/FerretDB](https://github.com/wekan/FerretDB) — the fork: `ROADMAP.md` tracks backend parity

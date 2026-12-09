@@ -1,22 +1,47 @@
 # Supported databases
 
-WeKan has been tested with MongoDB 3–9 across WeKan releases and with
-SQLite, PostgreSQL, MySQL, MariaDB, SAP HANA, SQL Server, and Oracle through FerretDB v1.
-SQL Server and Oracle require an [experimental FerretDB build](https://github.com/wekan/FerretDB#oracle-and-sql-server-development-builds).
+WeKan stores its data through FerretDB v1 or connects directly to MongoDB.
+The default on every platform is FerretDB v1 with embedded SQLite.
 
-WeKan stores its data in a MongoDB-compatible database. Which ones work, and how
-each was checked:
+## FerretDB v1 versions tested with WeKan
+
+The December 9, 2026 live runs checked exact documents and counts for four
+representative card queries and verified that the card lookup used an index.
+SQLite and vanilla PostgreSQL also work with a real Meteor 3 client
+([#6509](https://github.com/wekan/wekan/issues/6509)). The other backends are
+experimental. The table records the versions from those runs, including the
+versions served by rolling Docker tags at the time.
+
+| Database | Versions that passed | FerretDB handler |
+| --- | --- | --- |
+| SQLite | 3.54.1 (embedded) | `sqlite` |
+| PostgreSQL | 14, 15, 16, 17, 18, 19.0 | `postgresql` |
+| pgrust | 0.4 beta | `postgresql` |
+| YugabyteDB YSQL | 2025.2.6.0-b111, 2026.1.3.2-b1 | `postgresql` |
+| MySQL | 8.0, 8.4, 9.7.4, 26.10.0 | `mysql` |
+| MariaDB | 10.11, 11.4, 11.8, 12.3.4, 13.1.2 | `mysql` |
+| Percona Server for MySQL | 8.0, 8.4 | `mysql` |
+| TiDB | 7.5.1 | `mysql` |
+| Dolt SQL Server | 2.8.0 | `mysql` |
+| Firebird | 3.0, 4.0, 5.0 | `firebird` |
+| Oracle Database | 21c XE (21.3), 26ai Free | `oracle` |
+| Microsoft SQL Server | 2017, 2019, 2022, 2025 | `sqlserver` |
+
+Use a full FerretDB build from a revision that includes the required handler.
+The table describes the tested fork source. Published assets reflect their
+release revisions. SAP HANA Express
+(`2.00.088.00.20251110.1`) has an experimental handler and an opt-in test
+target, but was skipped in these runs. IBM Db2 and Informix have driver probes
+that failed write checks and have no storage handlers.
+
+See the [FerretDB v1 test menu and build requirements](https://github.com/wekan/FerretDB/blob/main-v1/docs/understanding-ferretdb.md#database-version-test-matrix)
+and the [Compose database profiles](../../docker-compose.yml).
+
+## Other database configurations
 
 | Database | Status | How it is checked |
 | --- | --- | --- |
-| **FerretDB v1 + SQLite** | **Default** on every platform: bundle, Docker, Snap, Kubernetes | Conformance catalogue; WeKan with a real Meteor 3 client ([#6509](https://github.com/wekan/wekan/issues/6509)) |
-| FerretDB v1 + PostgreSQL | Works | Conformance catalogue; WeKan with a real Meteor 3 client ([#6509](https://github.com/wekan/wekan/issues/6509)) |
-| FerretDB v1 + MySQL | Experimental | Conformance catalogue |
-| FerretDB v1 + MariaDB | Experimental | Conformance catalogue |
-| FerretDB v1 + SAP HANA | Experimental, amd64 only | Conformance catalogue only when asked (`WEKAN_CONFORMANCE_HANA=1`) |
-| FerretDB v1 + SQL Server | Experimental development build | See the FerretDB build and integration test instructions above |
-| FerretDB v1 + Oracle | Experimental development build | See the FerretDB build and integration test instructions above |
-| FerretDB 2 + PostgreSQL/DocumentDB | Not tested | — |
+| FerretDB 2 + PostgreSQL 17/DocumentDB | Quick check passed | Separate FerretDB 2 comparison |
 | **MongoDB 9** | Works for the queries WeKan makes | Conformance catalogue (9.0.2) |
 | **MongoDB 8** | Works | Conformance catalogue (8.0.32); WeKan's Mocha tests and dev server run on Meteor's bundled MongoDB 8.0.29 |
 | **MongoDB 7** | Works | Conformance catalogue (7.0.43); [docker-compose.yml mongodb profile](../../docker-compose.yml) runs WeKan on it |
@@ -31,8 +56,7 @@ WeKan ships. A Snap that still has MongoDB data reads it with MongoDB and
 
 [releases/db-conformance.sh](../../releases/db-conformance.sh) runs one catalogue
 of 110 queries - operators, projection, sorting, paging, counting, aggregation,
-updates, indexes, capped collections - against every database above that has an
-image for the machine's CPU, and fails when any of them answers differently.
+updates, indexes, capped collections - against the selected databases with images for the machine's CPU, and fails when any of them answers differently.
 EVERYTHING in `build.sh` and `build.bat` runs it. MongoDB 6, 7, 8 and 9 are
 queried directly, with no FerretDB in between, so a fault that every FerretDB
 backend shares still shows up as a difference: the first run with MongoDB found

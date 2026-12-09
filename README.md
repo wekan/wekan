@@ -29,12 +29,22 @@ that by providing one-click installation on various platforms.
 - [Databases](https://github.com/wekan/wekan/blob/main/docs/Databases/Supported.md):
   - FerretDB v1 with SQLite, the default on every platform - bundle, Docker,
     Snap and Kubernetes - so no database server is needed.
-  - FerretDB v1 with PostgreSQL works; with MySQL, MariaDB or SAP HANA it is
-    experimental.
-  - MongoDB 6, 7, 8 and 9. MongoDB refuses to start on Linux kernels 6.19 to
-    7.0.13, which FerretDB is not affected by.
-  - WeKan has been tested with MongoDB 3–9 across WeKan releases and with
-    SQLite, PostgreSQL, MySQL, MariaDB, SAP HANA, SQL Server, and Oracle through FerretDB v1. See the database matrix for current test coverage.
+  - FerretDB v1 versions that passed the WeKan database checks on December 9, 2026:
+    - SQLite: 3.54.1 (embedded).
+    - PostgreSQL: 14, 15, 16, 17, 18, 19.0.
+    - pgrust: 0.4 beta.
+    - YugabyteDB YSQL: 2025.2.6.0-b111, 2026.1.3.2-b1.
+    - MySQL: 8.0, 8.4, 9.7.4, 26.10.0.
+    - MariaDB: 10.11, 11.4, 11.8, 12.3.4, 13.1.2.
+    - Percona Server for MySQL: 8.0, 8.4.
+    - TiDB: 7.5.1.
+    - Dolt SQL Server: 2.8.0.
+    - Firebird: 3.0, 4.0, 5.0.
+    - Oracle Database: 21c XE (21.3), 26ai Free.
+    - Microsoft SQL Server: 2017, 2019, 2022, 2025.
+  - SAP HANA Express has an experimental handler and an opt-in test target.
+  - Direct MongoDB 6, 7, 8 and 9 pass database checks. MongoDB refuses to start
+    on some Linux kernels from 6.19 to 7.0.13. See the [database matrix](docs/Databases/Supported.md).
 - [Features](https://github.com/wekan/wekan/tree/main/docs/Features):
   - Real-time user interface
   - [Help button](docs/Features/Help-Button.md): a ? at every feature place - board views, sidebar, Board and Member Settings,
