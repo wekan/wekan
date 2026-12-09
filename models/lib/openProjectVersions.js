@@ -1,5 +1,9 @@
 const OPENPROJECT_LABEL_PREFIX = 'OpenProject label: ';
 const OPENPROJECT_OBSERVED_VERSION_PREFIX = 'observed-in:';
+const OPENPROJECT_CHOICE_TYPES_BY_RESOURCE = {
+  users: 'User', groups: 'User', placeholder_users: 'User', principals: 'User',
+  versions: 'Version', custom_field_items: 'CustomField::Hierarchy::Item', custom_options: 'CustomOption',
+};
 
 const OPENPROJECT_LABEL_COLLECTIONS = [
   { remote: 'targetVersions', field: 'openProjectTargetVersionLabels', prefix: 'version:' },
@@ -104,4 +108,4 @@ function openProjectVersionMetadata(version) {
   };
 }
 
-module.exports = { validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+module.exports = { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

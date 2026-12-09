@@ -326,7 +326,9 @@ export function planImportedCustomFields(tasks) {
       const hasCatalog = Array.isArray(catalog?.choices) && catalog.choices.length > 0;
       const name = String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME);
       const value = customFieldValue(rawValue);
-      if (!name || (value === undefined && !hasCatalog)) continue;
+      const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
+      const emptyMulti = hint === 'dropdownMultiSelect' && Array.isArray(rawValue) && rawValue.length === 0;
+      if (!name || (value === undefined && !hasCatalog && !emptyMulti)) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
           if (!unsupported.some(u => u.path === '/custom_fields')) {
@@ -337,9 +339,9 @@ export function planImportedCustomFields(tasks) {
         values.set(name, []);
       }
       if (value !== undefined) values.get(name).push(value);
-      const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       if (!fieldHints.has(name)) fieldHints.set(name, []);
-      fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName], catalog: hasCatalog ? catalog.choices : undefined, commentKey: task.openProjectCommentKeys?.[rawName] });
+      fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName], catalog: hasCatalog ? catalog.choices : undefined, commentKey: task.openProjectCommentKeys?.[rawName],
+        emptyChoiceResource: emptyMulti ? task.openProjectChoiceFieldTypes?.[rawName]?.resource : undefined });
     }
   });
   const fields = [...values.entries()].map(([name, list]) => {
@@ -385,7 +387,11 @@ export function planImportedCustomFields(tasks) {
           }
         }
       }
-      return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href, weight, parent, label, short }, index) => ({
+      const emptyChoiceResource = hints[0].emptyChoiceResource;
+      const preserveResource = !choices.size && ['principals', 'versions', 'custom_field_items', 'custom_options'].includes(emptyChoiceResource) &&
+        hints.every(hint => hint.emptyChoiceResource === emptyChoiceResource);
+      return { name, type, settings: { ...(preserveResource ? { openProjectEmptyChoiceResource: emptyChoiceResource } : {}),
+        dropdownItems: [...choices.values()].map(({ title, href, weight, parent, label, short }, index) => ({
         _id: String(index + 1), name: title, ...(href ? { openProjectHref: href } : {}),
         ...(weight === null ? { openProjectUnweighted: true } : weight !== undefined ? { openProjectWeight: weight } : {}),
         ...(parent ? { openProjectParentHref: parent } : {}),
@@ -429,7 +435,9 @@ export function importedCustomFieldValues(task, fields) {
   for (const [rawName, rawValue] of Object.entries(source)) {
     const field = byName.get(String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME));
     let value = customFieldValue(rawValue);
-    if (!field || value === undefined) continue;
+    const emptyMulti = field?.type === 'dropdownMultiSelect' && task.custom_field_types?.[rawName] === 'dropdownMultiSelect' &&
+      Array.isArray(rawValue) && rawValue.length === 0;
+    if (!field || (value === undefined && !emptyMulti)) continue;
     if (field.type === 'text') value = String(value);
     if (field.type === 'date') value = importedDate(rawValue);
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {

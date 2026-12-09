@@ -143,6 +143,7 @@ const FIDELITY = {
       }));
       expect(values).toEqual({
         'Audit text field': 'Audit value', 'Audit list field': 'Option B',
+        'Empty release choices': [],
         'Estimated time (hours)': 3, 'Progress (%)': 40, 'Story points': 0,
         'OpenProject assignee reference': '/api/v3/users/5',
         'OpenProject author name': 'op-author',
@@ -305,8 +306,10 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       const input = read(source);
       if (source === 'asana') input.data[0].actual_time_minutes = 75;
       if (source === 'openproject') {
-        input._embedded.elements[0].storyPoints = 0;
-        Object.assign(input._embedded.elements[0]._links, { ancestors: openProjectAncestors, children: [], allocatedPrincipals });
+        const [workPackage] = input._embedded.elements;
+        workPackage.storyPoints = 0;
+        workPackage._embedded.schema.customField5 = { name: 'Empty release choices', type: '[]Version' };
+        Object.assign(workPackage._links, { ancestors: openProjectAncestors, children: [], allocatedPrincipals, customField5: [] });
       }
       await page.locator('#import-textarea').fill(JSON.stringify(input));
       await page.locator('.js-import-without-mapping').click();
@@ -337,9 +340,12 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       if (source === 'openproject') {
         const response = await exportFields(page, `/api/boards/${boardId}/export/openproject`, 'custom-fields', user);
         expect(response.status()).toBe(200);
-        const { _embedded: { elements: [workPackage] } } = await response.json();
+        const { _embedded: { elements: [workPackage], schemas: [schema] } } = await response.json();
         expect(workPackage.storyPoints).toBe(0);
         expect(workPackage._links).toMatchObject({ ancestors: openProjectAncestors, children: [] });
+        const releaseField = Object.keys(schema).find(key => schema[key].name === 'Empty release choices');
+        expect(schema[releaseField].type).toBe('[]Version');
+        expect(workPackage._links[releaseField]).toEqual([]);
         for (const field of ['allocatedPrincipals', 'assignee', 'responsible', 'author']) {
           expect(workPackage._links).not.toHaveProperty(field);
         }

@@ -14,7 +14,7 @@ import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
-import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
@@ -527,22 +527,21 @@ export const formatters = {
     for (const { name, type } of choiceCatalogs) if (!fieldTypes.has(name)) fieldTypes.set(name, type);
     const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
       ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
-    const linkedTypes = new Map([
-      ['users', 'User'], ['groups', 'User'], ['placeholder_users', 'User'],
-      ['versions', 'Version'], ['custom_field_items', 'CustomField::Hierarchy::Item'],
-      ['custom_options', 'CustomOption'],
-    ]);
     const linkedTypesByField = new Map();
     const hierarchyItems = new Map();
     const noteLinkType = (name, type) => {
+      if (!type) return;
       if (!linkedTypesByField.has(name)) linkedTypesByField.set(name, new Set());
       linkedTypesByField.get(name).add(type);
     };
     for (const item of all) {
       for (const name of item.openProjectHiddenPrincipalFields || []) noteLinkType(name, 'User');
+      for (const [name, resources] of Object.entries(item.openProjectEmptyChoiceResources || {})) {
+        for (const resource of resources) noteLinkType(name, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[resource]);
+      }
       for (const [name, links] of Object.entries(item.openProjectChoiceLinks || {})) {
         for (const { href, title, weight, parent, label, short } of links) {
-          if (href) noteLinkType(name, linkedTypes.get(href.split('/')[3]));
+          if (href) noteLinkType(name, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[href.split('/')[3]]);
           const decimal = openProjectChoiceWeight(href, weight);
           const parentHref = openProjectChoiceParent(href, parent);
           const itemLabel = openProjectChoiceText(href, label);

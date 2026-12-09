@@ -211,6 +211,19 @@ async function main() {
     assert.equal(Object.hasOwn(row._links, 'categories'), false);
     assert.ok(!parseOpenProject(document).tasks[0].tags.includes('OpenProject category: Old category'));
   }
+  {
+    const empty = { id: 1, subject: 'Empty flags', _links: { customField7: [], customField8: [] },
+      _embedded: { schema: { customField7: { type: '[]Version', name: 'Release flags' } } } };
+    const [task] = parseOpenProject([empty]).tasks;
+    const { fields } = planImportedCustomFields([task]);
+    assert.deepEqual(fields, [{ name: 'Release flags', type: 'dropdownMultiSelect', settings: {
+      openProjectEmptyChoiceResource: 'versions', dropdownItems: [],
+    } }]);
+    assert.deepEqual(importedCustomFieldValues(task, fields), [{ name: 'Release flags', value: [] }]);
+    const { openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
+    assert.deepEqual(openProjectExportChoiceFields({ customFields: [{ _id: 'flags', value: [] }] },
+      [{ ...fields[0], _id: 'flags' }]), [{ name: 'Release flags', multi: true, choices: [], clearType: 'Version' }]);
+  }
   // Remaining time in; spent time out and back.
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');

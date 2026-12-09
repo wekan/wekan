@@ -794,7 +794,7 @@ export function parseOpenProject(data) {
       }
       if (Array.isArray(link)) {
         const selected = references.filter(choice => choice.title);
-        if (selected.length) addField(key, selected.map(choice => choice.title), 'dropdownMultiSelect', selected);
+        if (selected.length || clearsSelection) addField(key, selected.map(choice => choice.title), 'dropdownMultiSelect', selected);
       } else {
         const [reference] = references;
         addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);

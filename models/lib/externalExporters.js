@@ -268,14 +268,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     const openProjectCommentKeys = Object.create(null);
     const openProjectHiddenPrincipalFields = [];
     const openProjectChoiceLinks = Object.create(null);
+    const openProjectEmptyChoiceResources = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
       if ((anonymized || !want('people')) && isImportedPersonField(field.definition)) continue;
       const value = field.trueValue;
-      if (value === undefined || value === null || value === '') {
+      const { name, type, settings } = field.definition;
+      const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
+      const emptyMulti = format === 'openproject' && multi && field.value.length === 0;
+      if (!emptyMulti && (value === undefined || value === null || value === '')) {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[field.definition.name] = null;
         continue;
       }
-      const { name, type, settings } = field.definition;
       if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {
         customFieldTypes[name] = type === 'date' && settings?.openProjectDateOnly ? 'openProjectDate' : type;
       }
@@ -289,10 +292,14 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (format === 'openproject' && settings?.openProjectCommentKey) {
         openProjectCommentKeys[name] = settings.openProjectCommentKey;
       }
-      const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       if (format === 'openproject' && (type === 'dropdown' || multi)) {
         // Keep each choice intact, including names containing commas.
         const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item]));
+        if (emptyMulti) {
+          const resources = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)?.split('/')[3]).filter(Boolean);
+          if (!resources.length && settings?.openProjectEmptyChoiceResource) resources.push(settings.openProjectEmptyChoiceResource);
+          if (resources.length) openProjectEmptyChoiceResources[name] = [...new Set(resources)];
+        }
         let hiddenPrincipal = false;
         const links = (multi ? field.value : [field.value]).map(id => {
           const option = options.get(id);
@@ -385,6 +392,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(Object.keys(customFieldTypes).length ? { customFieldTypes } : {}),
       ...(openProjectHiddenPrincipalFields.length ? { openProjectHiddenPrincipalFields } : {}),
       ...(Object.keys(openProjectChoiceLinks).length ? { openProjectChoiceLinks } : {}),
+      ...(Object.keys(openProjectEmptyChoiceResources).length ? { openProjectEmptyChoiceResources } : {}),
     };
   });
   const scopedLabelIds = format === 'jira' && want('labels') && cardSelector

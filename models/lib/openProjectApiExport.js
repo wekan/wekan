@@ -11,7 +11,7 @@ export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
 export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FIELDS.author.name;
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
-const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection } = openProjectVersions;
+const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE } = openProjectVersions;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
 const linkedFields = {
@@ -157,9 +157,10 @@ export function openProjectExportChoiceFields(card, definitions) {
     const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
     if (multi && !selected.length) {
       const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
-      const clearType = Object.entries(customChoicePaths).find(([, pattern]) =>
-        sourcePaths.length && sourcePaths.every(path => pattern.test(path)))?.[0];
-      return clearType ? [{ name: field.name, multi, choices: [], clearType }] : [];
+      const clearType = sourcePaths.length
+        ? Object.entries(customChoicePaths).find(([, pattern]) => sourcePaths.every(path => pattern.test(path)))?.[0]
+        : OPENPROJECT_CHOICE_TYPES_BY_RESOURCE[field.settings?.openProjectEmptyChoiceResource];
+      return Object.hasOwn(customChoicePaths, clearType) ? [{ name: field.name, multi, choices: [], clearType }] : [];
     }
     const items = selected.map(id => options.get(id));
     if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
