@@ -549,7 +549,6 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   }
   const valueAt = (issue, field, at, current, numericFields, fieldId) =>
     jiraHistoryValueAt(historyByIssue.get(issue), field, at, current, numericFields, fieldId);
-  const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneById = new Map();
   const doneByTypeAndId = new Map();
   const doneByName = new Map();
@@ -658,7 +657,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const typedStatus = historicalType?.id == null ? undefined : `${historicalType.id}/${historicalId}`;
       const typedList = statusListByTypeAndId.get(typedStatus);
       const knownList = typedList !== undefined ? typedList : statusListById.get(historicalId);
-      const status = knownList || (statusLists.has(then?.name) ? then.name : current);
+      const status = knownList || (validHistoricalList(then?.name) ? then.name : current);
       const doneForType = doneByTypeAndId.get(typedStatus);
       const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name) ??
         (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);

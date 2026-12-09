@@ -573,6 +573,20 @@ test('Jira sprint history resolves status evidence for the issue type at the bou
   assert.deepEqual(result.reconstructedHistoricalListNames, ['Released']);
 });
 
+test('Jira sprint snapshots keep a changelog status name when the status ID is unavailable in the catalog', () => {
+  const sprint = { id: 95, name: 'Sprint 95', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, fromString) => ({ key, fields: {
+    customfield_1: [sprint], status: { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', from: '4', fromString }] }] } });
+  const result = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' },
+    issues: [makeIssue('NAME-1', 'Original status'), makeIssue('NAME-2', 'x'.repeat(201))],
+  });
+  const cards = result.transfer.sprints[0].closeSnapshot.cards;
+  assert.deepEqual(cards.map(({ listId, done }) => [listId, done]), [['Original status', false], ['Doing', false]]);
+  assert.deepEqual(result.reconstructedHistoricalListNames, ['Original status']);
+});
+
 test('Jira recovers omitted fields from the latest destination before a sprint boundary', () => {
   const issue = { changelog: { histories: [
     { created: '2028-04-04T00:00:00Z', items: [{ field: 'resolution', from: 'Fixed', to: null }] },

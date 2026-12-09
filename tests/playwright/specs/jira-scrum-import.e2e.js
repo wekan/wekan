@@ -683,6 +683,9 @@ test('Jira imports historical sprint status IDs into archived lists when needed'
       { key: 'CAT-1', fields: { summary: 'Reopened', customfield_1: [sprint], issuetype: { id: '5', name: 'Task' },
         status: { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } } },
         changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', from: '4' }, { fieldId: 'issuetype', from: '4', to: '5' }] }] } },
+      { key: 'CAT-2', fields: { summary: 'Old status name', customfield_1: [sprint],
+        status: { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } } },
+        changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', from: '32', fromString: 'Legacy review' }] }] } },
       { key: 'CAT-3', fields: { summary: 'Keeps Testing list', status: { name: 'Testing' } } },
     ],
   };
@@ -694,7 +697,11 @@ test('Jira imports historical sprint status IDs into archived lists when needed'
     expect(released.archived).toBe(true);
     const card = db.findOne('cards', { boardId, title: '[CAT-1] Reopened' });
     const rows = db.find('scrumSnapshotRows', { boardId, sprintId: imported._id, kind: 'close' }).flatMap(chunk => chunk.rows);
-    expect(rows).toMatchObject([{ cardId: card._id, listId: released._id, done: true }]);
+    const legacy = db.findOne('lists', { boardId, title: 'Legacy review' });
+    expect(legacy.archived).toBe(true);
+    const legacyCard = db.findOne('cards', { boardId, title: '[CAT-2] Old status name' });
+    expect(rows).toMatchObject([{ cardId: card._id, listId: released._id, done: true },
+      { cardId: legacyCard._id, listId: legacy._id, done: false }]);
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }
