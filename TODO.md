@@ -95,6 +95,9 @@ details; WeKan's are below.
   reruns on fresh bundles. These covered nine List Sync cases, two Jira
   import cases, and the collapsed-swimlane drag case. WebKit also passed
   all three collapsed-selection drag cases on a fresh December 9 bundle.
+  All 16 Jira Scrum import cases also passed against the source server in
+  Chromium, WebKit and Docker Firefox. The native Firefox renderer still
+  crashes before opening a page on this macOS runner.
 
 ## Feature requests: Import, Export and Sync with other programs
 
