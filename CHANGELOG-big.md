@@ -121,6 +121,11 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud list and list item IDs](https://github.com/wekan/wekan/commit/5581ae2ed8592590fdff9432de8e536ed4bcc065).
+  Import, API export and Description List Sync keep optional local IDs
+  in bulleted and numbered lists, including nested lists and lists in
+  tables. Thanks to xet7.
+
 - [Preserve Jira Cloud paragraph and heading IDs](https://github.com/wekan/wekan/commit/e6775a7b5db9aaf6dbcf45e314c49d2042f9d380).
   Import, API export and Description List Sync retain local IDs in
   paragraphs and headings, including those inside tables. Thanks to xet7.
