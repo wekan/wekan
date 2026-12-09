@@ -125,6 +125,10 @@ into a supported MongoDB version before migrating.
 
 and fixes the following build and test checks:
 
+- [Keep Jira time import tests focused on estimate fields](https://github.com/wekan/wekan/commit/1b13217b2916d3e200669cf69d6eadb137e654c5).
+  Chromium verified that source status can coexist with both estimate
+  fields and that the estimates survive export. Thanks to xet7.
+
 - [Show cancelled jobs in security build reports](https://github.com/wekan/wekan/commit/1b5fcbe37f9f2cc693fc8c4697f9ddd8fe775ef2).
   Include the steps and log paths GitHub provides. Thanks to xet7.
 
