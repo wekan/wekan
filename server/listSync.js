@@ -590,6 +590,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
+  const histories = source.type === 'jira' && source.fields?.includes('jiraHistory')
+    ? new Map(parsed.tasks.filter(task => Array.isArray(task.jiraHistory))
+      .map(task => [task.externalId, task.jiraHistory])) : new Map();
+  const { isDeepStrictEqual } = require('node:util');
+  const historyChanged = card => histories.has(card.syncExternalId) &&
+    !isDeepStrictEqual(histories.get(card.syncExternalId), card.jiraIssueHistory || []);
   const discussionId = source.type === 'todoistapi' ? todoistDiscussionId(source.projectKey) : null;
   const discussionMissing = discussionId && !parsed.tasks.some(task => String(task.externalId) === discussionId);
   let existingCards = (
@@ -601,6 +607,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     _id: c._id,
     ...(scoped ? { swimlaneId: c.swimlaneId } : {}),
     syncExternalId: c.syncExternalId,
+    ...(dryRun && histories.size ? { jiraIssueHistory: c.jiraIssueHistory } : {}),
     syncSourceType: c.syncSourceType,
     syncSourceKey: c.syncSourceKey,
     syncLastSource: c.syncLastSource,
@@ -815,6 +822,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const mirroredMembers = await previewSyncPeople(list, plan, existingCards, peopleSnapshots, memberOwnershipField, 'members');
     const mirroredWatchers = await previewSyncPeople(list, plan, existingCards, watcherSnapshots, 'openProjectSyncedWatcherIds', 'watchers');
+    const historyUpdates = plan && histories.size
+      ? existingCards.filter(card => !card.archived && !card.deletedAt &&
+        !plan.toArchive.includes(card._id) && historyChanged(card)).map(card => card._id) : [];
     const voterUpdates = [];
     if (scoped && plan && jiraVoterSnapshots?.size) {
       const { idsFor } = await readJiraVoterMappings(list.boardId, source);
@@ -835,7 +845,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, historyUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -942,26 +952,24 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return updated;
       }, 'OpenProject time entries did not finish; the next Sync tries again.']);
     }
-    if (!scopedRun && source.type === 'jira' && source.fields?.includes('jiraHistory')) {
+    if (source.type === 'jira' && source.fields?.includes('jiraHistory')) {
       steps.push(['jiraHistoryUpdated', async () => {
-        const histories = new Map(parsed.tasks.filter(task => Array.isArray(task.jiraHistory))
-          .map(task => [task.externalId, task.jiraHistory]));
         if (!histories.size) return 0;
         const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
-          syncSourceType: 'jira', archived: false, deletedAt: null };
+          syncSourceType: 'jira', archived: false, deletedAt: null, ...scopedCards };
         const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...histories.keys()] } }, {
           fields: { syncExternalId: 1, jiraIssueHistory: 1 },
         }).fetchAsync();
-        const { isDeepStrictEqual } = require('node:util');
         let updated = 0;
         for (const card of cards) {
+          if (!historyChanged(card)) continue;
           const history = histories.get(card.syncExternalId);
-          if (isDeepStrictEqual(history, card.jiraIssueHistory || [])) continue;
           await assertCurrent();
           const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId },
             history.length ? { $set: { jiraIssueHistory: history } } : { $unset: { jiraIssueHistory: '' } },
             SYNC_TEXT_WRITE_OPTIONS);
           if (!modified) throw new Error('The synced card moved.');
+          scopedUpdates?.add(card._id);
           updated += 1;
         }
         return updated;

@@ -1122,8 +1122,10 @@ test.beforeAll(async () => {
     if (project === 'HISTORY' && jiraHistoryFixture) {
       const expand = url.searchParams.get('expand');
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        startAt: 0, total: 1, issues: [{ key: 'HISTORY-1', fields: { summary: 'History issue', security: null },
-          ...(expand === 'changelog' ? { changelog: jiraHistoryFixture } : {}) }],
+        startAt: 0, total: 2, issues: [1, 2].map(id => ({
+          key: `HISTORY-${id}`, fields: { summary: `History issue ${id}`, security: null },
+          ...(expand === 'changelog' ? { changelog: jiraHistoryFixture } : {}),
+        })),
       }));
       return;
     }
@@ -4360,7 +4362,7 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
   }
 });
 
-test('Jira List Sync displays history and retains the last complete snapshot', async ({ page, user, board }) => {
+test('Jira Sync displays complete history at list, card and swimlane scope', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const event = { id: '32', created: '2026-12-01T10:00:00+0200', author: { displayName: 'Alex' },
     items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] };
@@ -4372,7 +4374,7 @@ test('Jira List Sync displays history and retains the last complete snapshot', a
       token: 'fixture', fields: ['title', 'jiraHistory'] });
     await openSync(page, listId);
     await expect(page.locator('[data-field="jiraHistory"] .materialCheckBox')).toHaveClass(/is-checked/);
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, jiraHistoryUpdated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, jiraHistoryUpdated: 2 });
     const card = () => db.findOne('cards', { listId, syncExternalId: 'HISTORY-1' });
     expect(card().jiraIssueHistory).toEqual([{ id: '32', created: '2026-12-01T08:00:00.000Z',
       author: 'Alex', changes: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] }]);
@@ -4387,7 +4389,7 @@ test('Jira List Sync displays history and retains the last complete snapshot', a
     ] };
     const { preview } = await call(page, 'previewListSync', listId);
     expect(preview.coverage.source.rows).toContainEqual({
-      path: '/issues/*/changelog', target: 'jiraHistory', reason: 'unmapped', count: 1,
+      path: '/issues/*/changelog', target: 'jiraHistory', reason: 'unmapped', count: 2,
     });
     await call(page, 'syncListNow', listId);
     expect(card().jiraIssueHistory).toEqual(lastComplete);
@@ -4398,8 +4400,17 @@ test('Jira List Sync displays history and retains the last complete snapshot', a
     await expect(history).toContainText('Alex');
     await expect(history).toContainText('To Do → Done');
     jiraHistoryFixture = { startAt: 0, total: 0, histories: [] };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraHistoryUpdated: 1 });
+    const neighbor = () => db.findOne('cards', { listId, syncExternalId: 'HISTORY-2' });
+    expect(await call(page, 'previewCardListSync', card()._id)).toMatchObject({
+      canApply: true, preview: { items: [{ externalId: 'HISTORY-1', fields: ['jiraHistory'] }] },
+    });
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1, jiraHistoryUpdated: 1 });
     await expect(history).toHaveCount(0);
+    expect(neighbor().jiraIssueHistory).toEqual(lastComplete);
+    expect(await call(page, 'syncSwimlaneNow', neighbor().swimlaneId)).toMatchObject([
+      { updated: 1, jiraHistoryUpdated: 1 },
+    ]);
+    expect(neighbor().jiraIssueHistory).toBeUndefined();
   } finally {
     jiraHistoryFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });

@@ -103,7 +103,7 @@ function canApplyScopedSync(source) {
       (source.type === 'googletasks' && field === 'taskOrder') ||
       (source.type === 'openproject' && field === 'openProjectHierarchy') ||
       (field === 'dependencies' && DEPENDENCY_SYNC_SOURCES.includes(source.type)) ||
-      (source.type === 'jira' && field === 'jiraVoterIdentities')));
+      (source.type === 'jira' && ['jiraHistory', 'jiraVoterIdentities'].includes(field))));
 }
 
 function selectSyncTextFields(tasks, fields) {

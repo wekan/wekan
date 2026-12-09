@@ -52,8 +52,9 @@ For Jira, select **Jira · History** to mirror the history of unrestricted
 issues. The card displays source events under **Jira · History**. WeKan's
 undo history continues to record changes made in WeKan. Jira Cloud history
 is paginated. Data Center Sync uses complete expanded changelogs, and an
-incomplete response leaves the last stored history in place. Jira import and
-JSON export include source history with **Comments** selected.
+incomplete response leaves the last stored history in place. Card, swimlane,
+and list Sync can preview and apply history changes in their own scope.
+Jira import and JSON export include source history with **Comments** selected.
 When a changelog is unavailable, closed-sprint import can use the current
 fields of an unrestricted issue whose last update was at or before the
 sprint boundary. A status-category change date can establish completion
