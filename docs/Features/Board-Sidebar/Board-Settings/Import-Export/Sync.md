@@ -132,6 +132,19 @@ the selected board's member directory. If an assigned account or its
 email is unavailable, existing memberships stay in place. Clearing all
 assignments removes only memberships added by Sync.
 
+For Trello, select **Members** and use a token with the `read` and
+`account` scopes. Trello exposes the token owner's email only, so Sync can
+match that assigned account to an active WeKan board member by verified
+email. Other assigned accounts keep the membership update incomplete.
+When a card has no Trello members, Sync removes only memberships it added.
+See [Trello token authorization](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/#accessing-user-emails).
+
+Google Tasks exposes assignment context for the current user's tasks.
+Microsoft To Do's task resource has no assignee field. The documented APIs
+provide no assignee IDs for verified-email matching.
+See [Google Tasks fields](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks)
+and [Microsoft To Do fields](https://learn.microsoft.com/en-us/graph/api/resources/todotask?view=graph-rest-1.0).
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

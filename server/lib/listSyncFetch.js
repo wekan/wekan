@@ -1429,7 +1429,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
     const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
     try {
       const api = client();
-      const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi', 'planka', 'kanboard', 'basecamp', 'deck', 'kanbanflow'].includes(type)
+      const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi', 'planka', 'kanboard', 'basecamp', 'deck', 'kanbanflow', 'trellolist'].includes(type)
         ? [syncSource.fields] : [];
       if (type === 'notionapi') fields.push(syncSource.notionBodyAfter, notionBodyResume, notionRollupResume);
       return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...fields);

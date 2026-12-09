@@ -179,7 +179,7 @@ function listSyncFields(type) {
     ...(type === 'todoistapi' ? ['todoistPeople'] : []),
     ...(type === 'kanbanflow' ? ['kanbanflowPeople'] : []),
     ...(LABEL_SYNC_SOURCES.includes(type) ? ['labels'] : []),
-    ...(type === 'trellolist' ? ['startDate', 'dueDate'] : [
+    ...(type === 'trellolist' ? ['startDate', 'dueDate', 'trelloPeople'] : [
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),
       ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : []),
     ]),

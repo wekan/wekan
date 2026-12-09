@@ -15,6 +15,7 @@ import { fetchForSync as fetchMonday } from '/models/lib/apiImport/mondayapi';
 import { fetchForSync as fetchBasecamp } from '/models/lib/apiImport/basecamp';
 import { fetchForSync as fetchTodoist } from '/models/lib/apiImport/todoistapi';
 import { fetchForSync as fetchKanbanFlow } from '/models/lib/apiImport/kanbanflow';
+import { fetchForSync as fetchTrello } from '/models/lib/apiImport/trellolist';
 
 describe('List Sync provider assignees', function () {
   this.timeout(60000);
@@ -28,6 +29,7 @@ describe('List Sync provider assignees', function () {
     ['basecamp', 'basecampPeople', 'basecampSyncedMemberIds', 'basecampPeopleUpdated'],
     ['todoistapi', 'todoistPeople', 'todoistSyncedMemberIds', 'todoistPeopleUpdated'],
     ['kanbanflow', 'kanbanflowPeople', 'kanbanflowSyncedMemberIds', 'kanbanflowPeopleUpdated'],
+    ['trellolist', 'trelloPeople', 'trelloSyncedMemberIds', 'trelloPeopleUpdated'],
   ]) {
     it(`previews and applies verified ${type} assignees while retaining manual members`, async function () {
       if (!Meteor.isAppTest) this.skip();
@@ -35,10 +37,14 @@ describe('List Sync provider assignees', function () {
       const email = `${actor.toLowerCase()}@example.test`;
       const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
       const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
-      const projectKey = type === 'linearapi' ? '12ab0000-1234-1234-1234-123456789abc' : '20';
+      const projectKey = {
+        linearapi: '12ab0000-1234-1234-1234-123456789abc', trellolist: 'a'.repeat(24),
+      }[type] || '20';
+      const cardId = type === 'trellolist' ? 'b'.repeat(24) : '21';
       const sign = { token: 'fixture',
         ...(type === 'wrikeapi' ? { url: 'https://app-eu.wrike.com' } : {}),
         ...(type === 'basecamp' ? { url: 'https://3.basecampapi.com/123' } : {}),
+        ...(type === 'trellolist' ? { username: 'test-key' } : {}),
       };
       const task = {
         asana: { gid: '21', name: 'Pump' },
@@ -49,6 +55,7 @@ describe('List Sync provider assignees', function () {
         basecamp: { id: 21, title: 'Pump' },
         todoistapi: { id: '21', project_id: projectKey, content: 'Pump', checked: false },
         kanbanflow: { _id: '21', columnId: 'Q', name: 'Pump' },
+        trellolist: { id: cardId, idList: projectKey, name: 'Pump', closed: false },
       }[type];
       let person;
       const setAssignee = assignee => {
@@ -61,6 +68,7 @@ describe('List Sync provider assignees', function () {
         else if (type === 'basecamp') task.assignees = assignee ? [{ id: 30, email_address: assignee.email || 'j•••@•••.•••' }] : [];
         else if (type === 'todoistapi') task.responsible_uid = assignee ? '30' : null;
         else if (type === 'kanbanflow') task.collaborators = assignee ? [{ userId: '30' }] : [];
+        else if (type === 'trellolist') task.idMembers = assignee ? ['c'.repeat(24)] : [];
         else task.assignee = assignee;
       };
       setAssignee({ email });
@@ -78,6 +86,13 @@ describe('List Sync provider assignees', function () {
           return { kind: 'contacts', data: person?.email ? [{ id: '30', type: 'Person',
             profiles: [{ accountId: 'Account1', email: person.email }],
           }] : [] };
+        }, ['title', field]),
+        trellolist: () => fetchTrello({ key: sign.username, token: sign.token }, projectKey, async address => {
+          const { pathname } = new URL(address);
+          if (pathname === `/1/lists/${projectKey}`) return { name: 'Pumps' };
+          if (pathname === `/1/lists/${projectKey}/cards`) return [task];
+          assert.equal(pathname, '/1/members/me');
+          return { id: 'c'.repeat(24), email: person?.email };
         }, ['title', field]),
         kanbanflow: () => fetchKanbanFlow(sign, projectKey, async address => {
           const { pathname } = new URL(address);
@@ -113,7 +128,7 @@ describe('List Sync provider assignees', function () {
       };
       const fetchers = { [type]: reads[type] || (async () => response) };
       const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, ...options }));
-      const readCard = () => Cards.rawCollection().findOne({ listId, syncExternalId: '21' });
+      const readCard = () => Cards.rawCollection().findOne({ listId, syncExternalId: cardId });
       try {
         await Meteor.users.rawCollection().insertMany([
           { _id: actor, username: actor, emails: [{ address: email, verified: true }] },
@@ -140,7 +155,7 @@ describe('List Sync provider assignees', function () {
         assert.deepEqual(read.members, [actor, manual]);
 
         setAssignee(null);
-        const options = { targetCard: { cardId: card._id, externalId: '21', sourceKey: card.syncSourceKey },
+        const options = { targetCard: { cardId: card._id, externalId: cardId, sourceKey: card.syncSourceKey },
           assertConflictAccess: async () => null };
         const preview = await run({ ...options, dryRun: true });
         assert.equal(preview.canApply, true);

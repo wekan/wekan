@@ -448,6 +448,8 @@ Cards.attachSchema(
     'todoistSyncedMemberIds.$': { type: String },
     kanbanflowSyncedMemberIds: { type: Array, optional: true },
     'kanbanflowSyncedMemberIds.$': { type: String },
+    trelloSyncedMemberIds: { type: Array, optional: true },
+    'trelloSyncedMemberIds.$': { type: String },
     jiraSyncedMemberIds: { type: Array, optional: true },
     'jiraSyncedMemberIds.$': { type: String },
     openProjectSyncedMemberIds: { type: Array, optional: true },
@@ -1501,6 +1503,7 @@ Cards.helpers({
     delete cardData.deckSyncedMemberIds;
     delete cardData.todoistSyncedMemberIds;
     delete cardData.kanbanflowSyncedMemberIds;
+    delete cardData.trelloSyncedMemberIds;
     delete cardData.jiraSyncedMemberIds;
     delete cardData.openProjectSyncedMemberIds;
     delete cardData.openProjectSyncedWatcherIds;
@@ -4594,7 +4597,7 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'asanaSyncedMemberIds',
-    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'taigaSyncedMemberIds', 'kanboardSyncedMemberIds', 'redmineSyncedMemberIds', 'basecampSyncedMemberIds', 'deckSyncedMemberIds', 'todoistSyncedMemberIds', 'kanbanflowSyncedMemberIds', 'jiraSyncedMemberIds',
+    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'taigaSyncedMemberIds', 'kanboardSyncedMemberIds', 'redmineSyncedMemberIds', 'basecampSyncedMemberIds', 'deckSyncedMemberIds', 'todoistSyncedMemberIds', 'kanbanflowSyncedMemberIds', 'trelloSyncedMemberIds', 'jiraSyncedMemberIds',
     'openProjectSyncedMemberIds', 'openProjectSyncedWatcherIds'];
   Cards.deny({
     insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || memberOwnershipFields.some(field => doc[field] !== undefined) || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },

@@ -7,6 +7,8 @@
 //
 // The key and token go only into the Authorization header (Trello's
 // documented OAuth form), never into a URL, and only to api.trello.com.
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+
 const API = 'https://api.trello.com/1';
 export const MAX_TRELLO_LIST_CARDS = 5000;
 
@@ -34,16 +36,45 @@ export async function list(credentials, request) {
   return out;
 }
 
-export async function fetch(credentials, id, request) {
+async function fetchList(credentials, id, request, people = false) {
   const headers = headersFor(credentials);
   if (!isId(id)) throw new Error('Choose a Trello list');
   const info = await request(`${API}/lists/${id}?fields=name,idBoard`, { method: 'GET', headers });
   // Every card of the list, archived ones too: an archived card is archived in WeKan.
-  const cards = await request(`${API}/lists/${id}/cards?filter=all&fields=id,name,desc,start,due,dueComplete,closed,labels,pos`,
+  const fields = 'id,name,desc,start,due,dueComplete,closed,labels,pos' + (people ? ',idMembers,idList' : '');
+  const cards = await request(`${API}/lists/${id}/cards?filter=all&fields=${fields}`,
     { method: 'GET', headers });
   if (!info || typeof info !== 'object' || !Array.isArray(cards)) throw new Error('Trello did not answer with the list\'s cards');
   if (cards.length > MAX_TRELLO_LIST_CARDS) throw new Error(`The Trello list has more than ${MAX_TRELLO_LIST_CARDS} cards`);
-  return { trello: true, list: { id, name: String(info.name || 'Trello') }, cards };
+  const data = { trello: true, list: { id, name: String(info.name || 'Trello') }, cards };
+  if (people) {
+    const scopedCards = cards.filter(card => isId(card?.id) && card.idList === id.toLowerCase() && Array.isArray(card.idMembers));
+    data.memberSnapshots = await readMemberSnapshots(request, headers, scopedCards);
+  }
+  return data;
+}
+
+async function readMemberSnapshots(request, headers, cards) {
+  let profile;
+  if (cards.some(card => card.idMembers.some(isId))) {
+    // The account scope can expose only the email of the user who issued the token.
+    try {
+      profile = await request(`${API}/members/me?fields=id,email`, { method: 'GET', headers });
+    } catch (error) {
+      if (![401, 403, 404].includes(error?.status)) throw error;
+    }
+  }
+  return assigneeEmailSnapshots(cards, 'id', card => card.idMembers.map(id =>
+    isId(id) && id === profile?.id ? { email: profile.email } : undefined,
+  ));
+}
+
+export function fetch(credentials, id, request) {
+  return fetchList(credentials, id, request);
+}
+
+export function fetchForSync(credentials, id, request, fields) {
+  return fetchList(credentials, id, request, fields?.includes('trelloPeople'));
 }
 
 export async function updateCard(credentials, listId, previous, request, body, beforeWrite) {

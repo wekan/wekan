@@ -144,6 +144,7 @@ const MEMBER_SYNC_DETAILS = {
   deck: ['Nextcloud Deck', 'deckPeopleUpdated', 'deckSyncedMemberIds'],
   todoistapi: ['Todoist', 'todoistPeopleUpdated', 'todoistSyncedMemberIds'],
   kanbanflow: ['KanbanFlow', 'kanbanflowPeopleUpdated', 'kanbanflowSyncedMemberIds'],
+  trellolist: ['Trello', 'trelloPeopleUpdated', 'trelloSyncedMemberIds'],
   github: REPOSITORY_MEMBER_SYNC,
   gitlab: REPOSITORY_MEMBER_SYNC,
   gitea: REPOSITORY_MEMBER_SYNC,
@@ -381,6 +382,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         (source.type === 'deck' && source.fields?.includes('deckPeople')) ||
         (source.type === 'todoistapi' && source.fields?.includes('todoistPeople')) ||
         (source.type === 'kanbanflow' && source.fields?.includes('kanbanflowPeople')) ||
+        (source.type === 'trellolist' && source.fields?.includes('trelloPeople')) ||
         (source.type === 'wrikeapi' && source.fields?.includes('wrikePeople')) ||
         (source.type === 'mondayapi' && source.fields?.includes('mondayPeople')) ||
         (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople'))) {
