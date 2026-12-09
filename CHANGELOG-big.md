@@ -409,6 +409,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Preserve OpenProject list and version catalogs in board JSON](https://github.com/wekan/wekan/commit/978ca1cbdb498a2268d40ff70d80dc7ca54d974e).
+  Known choices are available after import even when no card selected them.
+  Thanks to xet7.
+
 - [Preserve explicitly empty OpenProject multi-choice fields in API export](https://github.com/wekan/wekan/commit/7078596bcf13a6bedb2b8fbd47c5a24f22513192).
   An empty selection carries across when the destination confirms the same
   optional list, version, or hierarchy field type.
