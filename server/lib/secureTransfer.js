@@ -4,6 +4,8 @@ import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { randomUUID } from 'node:crypto';
 
 const jiraPanelLine = /^<!-- (?:jira-panel:[a-z0-9%_.!~*'()-]{0,6144}|\/jira-panel) -->$/gmi;
+const jiraQuotePrefixes = /^[ \t]*(?:>[ \t]*)+/gm;
+const jiraWikiQuoteMarkers = /^([ \t]*(?:>[ \t]*)+)<!-- jira-quote:[a-z0-9%:-]{1,256} -->[ \t]*$/gmi;
 const jiraCloudTableMarkers = /^<!-- jira-adf-table(?:-body)?:[A-Za-z0-9%_-]{1,512} -->$|<!-- jira-adf-cell:[A-Za-z0-9%_!~*'().-]{1,32768} -->/gm;
 
 const jiraCellCodeTextPath = /^\/issues\/\d+\/fields\/description((?:\/content\/\d+){5,})\/text$/;
@@ -54,12 +56,16 @@ export function secureTransfer(value, context = {}) {
         // sanitize-html removes comments. Keep the standalone markers the
         // Jira converters need while sanitizing the surrounding markup.
         const jiraMarkers = new Map();
+        const protectMarker = marker => {
+          const placeholder = `JIRAMARKUP${randomUUID()}`;
+          jiraMarkers.set(placeholder, marker);
+          return placeholder;
+        };
         const text = jiraDescription
-          ? input.replace(context.jiraCloud === true ? jiraCloudTableMarkers : jiraPanelLine, marker => {
-            const placeholder = `JIRAMARKUP${randomUUID()}`;
-            jiraMarkers.set(placeholder, marker);
-            return placeholder;
-          })
+          ? (context.jiraCloud === true
+            ? input.replace(jiraCloudTableMarkers, protectMarker)
+            : input.replace(jiraPanelLine, protectMarker).replace(jiraWikiQuoteMarkers, protectMarker))
+            .replace(jiraQuotePrefixes, protectMarker)
           : input;
         const clean = sanitizeInput(text, {
           allowJiraTextColor: jiraDescription,

@@ -156,6 +156,27 @@ function response() {
         title: 'Underlined H2O x2 Handbook',
       }]);
     }
+    const quote = '> **Review** <script>discard()</script>\n>\n> More';
+    for (const jiraCloud of [false, true]) {
+      const [result] = secureTransfer([{ description: quote, title: quote }], {
+        direction: 'export', source: 'export:jira-api', jiraCloud,
+      });
+      assert.equal(result.description, '> **Review** \n>\n> More');
+      assert.match(result.title, /^&gt;/);
+    }
+    const quotedMacro = '> <!-- jira-quote:block -->\n>\n> <u>Safe</u>';
+    const [wikiQuote] = secureTransfer([{ description: quotedMacro }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: false,
+    });
+    assert.equal(wikiQuote.description, quotedMacro);
+    const [cloudQuote] = secureTransfer([{ description: quotedMacro }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    });
+    assert.doesNotMatch(cloudQuote.description, /jira-quote/);
+    const { jiraCloudDescription, jiraDataCenterDescription } = require('../models/lib/jiraDescriptionWriteBack');
+    const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+    assert.equal(jiraCloudDescription(cloudQuote.description, null).content[0].type, 'blockquote');
+    assert.equal(jiraDataCenterDescription(wikiQuote.description, null, jiraWikiToMarkdown), '{quote}\n+Safe+\n{quote}');
     const panel = '<!-- jira-panel:title%3DNotes -->\n\n<u>Safe</u>\n\n<!-- /jira-panel -->';
     for (const jiraCloud of [false, true]) {
       const [result] = secureTransfer([{ description: panel, title: panel }], {
@@ -214,7 +235,6 @@ function response() {
     });
     assert.equal(exportedStatus.description, status);
     assert.equal(exportedStatus.title, 'Needs \\*review\\* &amp; testing');
-    const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
     assert.deepEqual(jiraCloudDescription(exportedStatus.description, null).content[0].content[0], {
       type: 'status', attrs: { color: 'yellow', text: 'Needs *review* & testing' },
     });
