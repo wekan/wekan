@@ -716,6 +716,7 @@ This release adds the following OpenProject integration improvements:
   When the status catalog identifies a list used only by sprint history,
   the importer creates it as an archived list.
   [Use the recorded changelog name when the status ID cannot be resolved](https://github.com/wekan/wekan/commit/3b743ccf42760be2833e19ad97830fc458bd535a).
+  [Verify archived lists and their snapshot links survive Jira JSON export and reimport](https://github.com/wekan/wekan/commit/7be021a7efb490242ea2771a4039e1b92e7314fc).
   Thanks to xet7.
 
 - [Use historical Jira issue types to interpret sprint statuses](https://github.com/wekan/wekan/commit/423ea3bec457da2df2610c5dc052f9bb34f9e9a6).
