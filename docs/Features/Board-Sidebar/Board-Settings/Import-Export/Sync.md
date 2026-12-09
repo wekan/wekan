@@ -272,7 +272,12 @@ arrays while the card's WeKan parent relationship is managed separately.
 Select **OpenProject source revisions path** to mirror the work package's
 read-only revisions link in a board-visible text field of that name. JSON
 import and export preserve the source path. Sync keeps the existing value
-if the link is absent. This field stores the reference only.
+if the link is absent. To copy the revision records, select
+**OpenProject source revisions**. The credential needs permission to view
+changesets. WeKan stores the revision IDs, identifiers, times, author names,
+and plain commit messages in the text field. JSON export carries the rows.
+An empty collection is stored as empty, and incomplete or oversized data
+does not replace the field. Anonymized exports exclude revision records.
 [OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/).
 
 Select **OpenProject custom action references** to copy the paths and

@@ -1586,14 +1586,15 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
         readLookup(),
       ]);
-      const withComments = fields.includes('comments')
-        ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments'], { requireComplete: true }) : workPackages;
+      const detailFields = fields.filter(field => field === 'comments' || field === 'revisionRecords');
+      const withDetails = detailFields.length
+        ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, { requireComplete: true }) : workPackages;
       const linkFields = fields.includes('labels')
         ? ['labels', 'categories', 'category', 'priority', 'projectPhase', 'observedInVersions'] : [];
       for (const field of ['status', 'type', 'priority', 'category', 'budget', 'projectPhase', 'projectPhaseDefinition', 'project', 'author', 'reporter']) {
         if (fields.includes(field) && !linkFields.includes(field)) linkFields.push(field);
       }
-      const withLinkTitles = linkFields.length ? await readOpenProjectLinkTitles(get, withComments, linkFields) : withComments;
+      const withLinkTitles = linkFields.length ? await readOpenProjectLinkTitles(get, withDetails, linkFields) : withDetails;
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
         ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};

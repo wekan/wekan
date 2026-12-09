@@ -75,7 +75,10 @@ function pruneOpenProject(doc, wanted) {
       if (details) delete details.timeEntries;
     }
     if (!wanted.has('custom-fields')) {
-      if (details) delete details.schema;
+      if (details) {
+        delete details.schema;
+        delete details.revisions;
+      }
       for (const values of [row, row._links]) {
         for (const key of Object.keys(values || {})) if (/^custom(?:Field|Comment)\d+$/.test(key)) delete values[key];
       }

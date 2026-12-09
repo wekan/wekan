@@ -384,10 +384,12 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
   for (const [field, key] of [
     ['comments', 'activities'], ['attachments', 'attachments'],
     ['people', 'watchers'],
+    [requireComplete ? 'revisionRecords' : 'custom-fields', 'revisions'],
   ]) {
     if (fields?.length && !fields.includes(field)) continue;
     const initial = embedded[key];
     if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
+    if (key === 'revisions' && workPackage._links?.revisions?.href !== `${path}/revisions`) continue;
     if (!requireComplete && (Array.isArray(initial) ||
         (Array.isArray(initial?.elements) && initial.total === initial.elements.length))) continue;
     const rows = await (requireComplete ? collection : optionalCollection)(get, `${path}/${key}`);

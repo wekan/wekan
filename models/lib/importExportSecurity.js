@@ -13,7 +13,8 @@
 import { isJiraPersonField } from './jiraSyncTextFields.js';
 import { OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_TEXT_FIELDS } from './openProjectDurations.js';
 
-const openProjectPersonFieldNames = new Set(OPENPROJECT_PERSON_FIELD_KEYS.map(key => OPENPROJECT_TEXT_FIELDS[key].name));
+const openProjectIdentityFields = [...OPENPROJECT_PERSON_FIELD_KEYS, 'revisionRecords'];
+const openProjectPersonFieldNames = new Set(openProjectIdentityFields.map(key => OPENPROJECT_TEXT_FIELDS[key].name));
 
 // Read the import/export security settings once. Server-side only.
 export async function getImportExportSecuritySettings() {
@@ -170,7 +171,7 @@ export function redactImportedPersonFields(card, fieldIds) {
   if (Array.isArray(card.customFields)) card.customFields = card.customFields.filter(field => !fieldIds.has(field._id));
   if (card.syncLastSource) {
     card.syncLastSource = { ...card.syncLastSource };
-    for (const key of ['jiraAssignee', 'jiraReporter', ...OPENPROJECT_PERSON_FIELD_KEYS]) {
+    for (const key of ['jiraAssignee', 'jiraReporter', ...openProjectIdentityFields]) {
       delete card.syncLastSource[key];
       delete card.syncLastSource[key + 'Mapping'];
     }

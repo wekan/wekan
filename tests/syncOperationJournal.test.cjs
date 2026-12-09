@@ -177,6 +177,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     self: '/api/v3/work_packages/41',
     markdown: '/work_packages/41.md',
     revisions: '/api/v3/work_packages/41/revisions',
+    revisionRecords: '[]',
     parentDisplayId: 'DEMO-9',
     schema: '/api/v3/work_packages/schemas/11-2',
   };
