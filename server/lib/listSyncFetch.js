@@ -1398,8 +1398,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (!confirmed) warnings.push('OpenProject did not confirm the requested target versions.');
     }
   }
-  const warning = warnings.join(' ') || undefined;
-  if (Object.keys(payload).length === 1) return warning;
+  if (Object.keys(payload).length === 1) return warnings.join(' ') || undefined;
   let updated;
   try {
     updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH', auth, payload);
@@ -1420,9 +1419,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       }) ||
       estimates.some(([remote, expected]) => Object.hasOwn(payload, remote) && (expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600)))) {
-    throw new Error('OpenProject did not confirm the work package update.');
+    warnings.push(`OpenProject did not confirm the update for work package ${id}.`);
   }
-  return warning;
+  return warnings.join(' ') || undefined;
 }
 
 // OpenProject: GET /api/v3/projects/<id or identifier>/work_packages, every

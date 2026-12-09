@@ -709,8 +709,9 @@ test('OpenProject estimate write-back confirms equivalent durations and explicit
     { originalEstimate: 1.5, remainingEstimate: null });
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, estimatedTime: 'PT5400S', remainingTime: null });
   const rejected = harness([{ body: { id: 41, estimatedTime: 'PT1H' } }], durations);
-  await assert.rejects(rejected.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
-    { originalEstimate: 1.5 }), /did not confirm/);
+  assert.match(await rejected.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { originalEstimate: 1.5 }), /did not confirm the update for work package 41/);
+  assert.equal(rejected.calls.length, 1);
 });
 
 test('OpenProject sends and confirms whole-number story points including zero', async () => {
@@ -1451,6 +1452,20 @@ test('OpenProject writes valid fields alongside unsupported numeric edits', asyn
   assert.deepEqual(JSON.parse(calls[0].options.body), {
     lockVersion: 7, subject: 'Updated title', remainingTime: 'PT1800S',
   });
+});
+
+test('OpenProject reports an unconfirmed update alongside skipped field warnings', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  for (const response of [{ id: 42, subject: 'Local edit' }, { id: 41, subject: 'Original' }]) {
+    const { context, calls } = harness([{ body: response }]);
+    const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage, {
+      title: 'Local edit', estimate: 1.5,
+    });
+    assert.match(warning, /story points must be nonnegative whole numbers/);
+    assert.match(warning, /did not confirm the update for work package 41/);
+    assert.deepEqual(calls.map(call => call.options.method), ['PATCH']);
+  }
 });
 
 test('OpenProject reports work package PATCH conflicts and validation errors without retrying', async () => {

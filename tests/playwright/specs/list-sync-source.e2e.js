@@ -36,7 +36,7 @@ let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
-let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage, rejectFirstOpenProjectPatch;
+let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage, rejectFirstOpenProjectPatch, ignoreOpenProjectPatchAt;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let openProjectHierarchyLinks;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
@@ -645,6 +645,9 @@ test.beforeAll(async () => {
         const body = JSON.parse(raw);
         openProjectWrites.push({ body, authorization: req.headers.authorization });
         if (rejectFirstOpenProjectPatch && openProjectWrites.length === 1) return res.writeHead(422).end();
+        if (openProjectWrites.length === ignoreOpenProjectPatchAt) {
+          return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(secondaryOpenProjectPackage));
+        }
         if (body.lockVersion !== secondaryOpenProjectPackage.lockVersion) return res.writeHead(409).end();
         secondaryOpenProjectPackage.subject = body.subject;
         secondaryOpenProjectPackage.lockVersion += 1;
@@ -659,6 +662,9 @@ test.beforeAll(async () => {
         const body = JSON.parse(raw);
         openProjectWrites.push({ body, authorization: req.headers.authorization });
         if (rejectFirstOpenProjectPatch && openProjectWrites.length === 1) return res.writeHead(422).end();
+        if (openProjectWrites.length === ignoreOpenProjectPatchAt) {
+          return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writablePackage));
+        }
         if (raceOpenProject) {
           writablePackage.subject = 'Concurrent remote title';
           writablePackage.lockVersion++;
@@ -3279,8 +3285,21 @@ test('OpenProject List Sync continues after one work package rejects its update'
     expect(rejected.subject).toBe(`Edit ${rejected.id}`);
     expect(card(rejected.id).syncLastSource.title).toBe(rejected.subject);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+    ignoreOpenProjectPatchAt = 4;
+    for (const item of packages) {
+      db.updateOne('cards', { _id: card(item.id)._id }, { $set: { title: `Next edit ${item.id}` } });
+    }
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(5);
+    const unconfirmed = packages.find(item => `Next edit ${item.id}` === openProjectWrites[3].body.subject);
+    const confirmed = packages.find(item => item !== unconfirmed);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain(`did not confirm the update for work package ${unconfirmed.id}`);
+    expect(card(unconfirmed.id).title).toBe(`Next edit ${unconfirmed.id}`);
+    expect(card(unconfirmed.id).syncLastSource.title).toBe(`Edit ${unconfirmed.id}`);
+    expect(card(confirmed.id).syncLastSource.title).toBe(`Next edit ${confirmed.id}`);
   } finally {
     rejectFirstOpenProjectPatch = undefined;
+    ignoreOpenProjectPatchAt = undefined;
     writablePackage = undefined;
     secondaryOpenProjectPackage = undefined;
     openProjectWrites = undefined;
