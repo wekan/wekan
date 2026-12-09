@@ -712,6 +712,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve Jira project identity on imported boards](https://github.com/wekan/wekan/commit/d6c9f61a95a8fe47ca6e2d70f9f3b8575615486a).
+  The source project ID, key, and type survive Jira and native WeKan JSON
+  round trips. The board sidebar shows the Jira key. Thanks to xet7.
+
 - [Respect Jira relationship and attachment import selections](https://github.com/wekan/wekan/commit/4134509a9665548ba5434698bbf385d4f527c139).
   Board imports honor the choices for attachments, checklists,
   subtask parents, and dependencies. Thanks to xet7.
