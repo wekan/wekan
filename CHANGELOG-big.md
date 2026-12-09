@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Confirm Jira issue type changes before workflow transitions](https://github.com/wekan/wekan/commit/136077395303a6ba65ca97514db9aca153b3c3b6).
+  Sync verifies the new type on the same issue and project before sending a
+  status edit from the same run. Thanks to xet7.
+
 - [Set Jira resolution through supported export transitions](https://github.com/wekan/wekan/commit/4d13d12a8c27257023bb3f963e20e2444c8c7ec1).
   When the create form leaves out Resolution, export can set it on the workflow
   transition and verify the saved value.
