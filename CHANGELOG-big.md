@@ -712,6 +712,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve Jira project statuses used in sprint history](https://github.com/wekan/wekan/commit/9b0f012ada52b12f2a8c649c924dd7cf0b7d4621).
+  Whole-board Scrum exports retain the source status IDs, names, and
+  categories used to reconstruct sprint history. Thanks to xet7.
+
 - [Preserve Jira project homepage and default assignment mode](https://github.com/wekan/wekan/commit/3127a3b4e5cdc0ebfe7544f9c482b8a2ab6f5446).
   Both settings survive Jira and native WeKan JSON round trips as
   source metadata. Thanks to xet7.
