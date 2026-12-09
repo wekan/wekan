@@ -1973,8 +1973,8 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     jiraParent = { key: 'SAME-1' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1, subtasksUpdated: 1 });
     expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
-    expect(findCard('SAME-1').description).toContain('## **A formatted description**\n\n\n```js\nconst answer = 42;\n```');
-    expect(findCard('SAME-1').description).toContain('- ```js\n  const ready = true;\n  ```');
+    expect(findCard('SAME-1').description).toContain('## **A formatted description**\n\n\n```js jira-code-no-eol\nconst answer = 42;\n```');
+    expect(findCard('SAME-1').description).toContain('- ```js jira-code-no-eol\n  const ready = true;\n  ```');
     expect(findCard('SAME-1').description).toContain('\n- Parent step\n\n  0. Nested step\n\n\n  4) Separate nested step');
     const original = findCard('SAME-1').cardDependencies;
     expect(original).toMatchObject([{ cardId: findCard('SAME-2')._id, type: 'blocks' }]);
