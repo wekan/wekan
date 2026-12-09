@@ -706,6 +706,8 @@ This release adds the following OpenProject integration improvements:
   when the destination's create form confirms the empty value.
   [Preserve cleared Boolean and String values in JSON round trips](https://github.com/wekan/wekan/commit/5bd481ec0ed41e9e317ec12a2dde53a55cf34aaf).
   False and empty strings retain their original values.
+  [Retain those clears in List Sync](https://github.com/wekan/wekan/commit/bd46eaec00be1c5380558f0192aa1a8ab0777380)
+  when OpenProject sends an explicit empty value.
   Thanks to xet7.
 
 - [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
