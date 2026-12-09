@@ -39,6 +39,7 @@ import * as googlekeep from '/models/lib/apiImport/googlekeep';
 import * as trellolist from '/models/lib/apiImport/trellolist';
 import * as jira from '/models/lib/apiImport/jira';
 import * as openproject from '/models/lib/apiImport/openproject';
+import { OPENPROJECT_CLEARABLE_METADATA_LINKS } from '/models/lib/openProjectDurations';
 import * as todoistapi from '/models/lib/apiImport/todoistapi';
 
 import * as linearapi from '/models/lib/apiImport/linearapi';
@@ -229,6 +230,10 @@ Meteor.methods({
       ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
       : [];
     const workMappings = includeWorkFields ? openProjectExportWorkFields(definitions) : new Map();
+    const clearableLinks = OPENPROJECT_CLEARABLE_METADATA_LINKS.filter(field => workMappings.has(field));
+    const clearableSourceFields = Object.fromEntries(clearableLinks.flatMap(field => [
+      [`syncLastSource.${field}`, 1], [`syncLastSource.${field}Mapping`, 1],
+    ]));
     const peopleMappings = new Map();
     if (includePeople) {
       for (const [remote, name] of [['responsibleName', OPENPROJECT_RESPONSIBLE_FIELD], ['authorName', OPENPROJECT_AUTHOR_FIELD]]) {
@@ -245,8 +250,7 @@ Meteor.methods({
         ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeWorkFields || peopleMappings.size ? { customFields: 1 } : {}),
-        ...(workMappings.has('projectPhase') ? { syncSourceType: 1, 'syncLastSource.projectPhase': 1,
-          'syncLastSource.projectPhaseMapping': 1 } : {}),
+        ...(clearableLinks.length ? { syncSourceType: 1, ...clearableSourceFields } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}),
         ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
