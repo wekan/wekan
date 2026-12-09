@@ -712,6 +712,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve Jira project homepage and default assignment mode](https://github.com/wekan/wekan/commit/3127a3b4e5cdc0ebfe7544f9c482b8a2ab6f5446).
+  Both settings survive Jira and native WeKan JSON round trips as
+  source metadata. Thanks to xet7.
+
 - [Preserve Jira project name and management settings](https://github.com/wekan/wekan/commit/adaf5f0633b1911c05f80168870644b8252c95e1).
   The source name, project style, and simplified flag survive Jira and
   native WeKan JSON round trips. Thanks to xet7.
