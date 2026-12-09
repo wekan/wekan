@@ -254,7 +254,7 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(elements[0]._links.status).toEqual({ title: 'In progress' });
     expect(elements[0]._links.type).toEqual({ title: 'Feature' });
     expect(elements[0]._links.category).toEqual({ title: 'Operations' });
-    expect(elements[0]._links.categories).toEqual([{ title: 'Operations' }]);
+    expect(elements[0]._links.categories).toBeUndefined();
     const reimported = await request.post('/api/boards/import/openproject', {
       headers: headers(user.token), data: { board: document, membersMode: 'me' },
     });
@@ -266,6 +266,8 @@ test('OpenProject work package values survive import and export', async ({ reque
     const status = db.findOne('customFields', { boardIds: reimportedBoardId, name: 'OpenProject work package status' });
     expect(db.findOne('lists', { _id: restored.listId }).title).toBe('This week');
     expect(restored.customFields).toContainEqual({ _id: status._id, value: 'In progress' });
+    const category = db.findOne('customFields', { boardIds: reimportedBoardId, name: 'OpenProject work package category' });
+    expect(restored.customFields).toContainEqual({ _id: category._id, value: 'Operations' });
     const restoredBoard = db.findOne('boards', { _id: reimportedBoardId });
     expect(restoredBoard.description).toBe(overview);
     const categoryLabels = restoredBoard.labels.filter(label => restored.labelIds.includes(label._id) &&
