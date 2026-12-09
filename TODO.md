@@ -106,7 +106,9 @@ details; WeKan's are below.
   passed with both JSON and ZIP inputs.
   MongoDB then ran out of disk space during Chromium case 2,486 of 4,356.
   The run was stopped after later cases began reporting connection
-  refusals. Firefox and WebKit had not started.
+  refusals. The final Chromium report recorded 2,461 passes, 11 failures,
+  17 skips, and 1,867 cases that did not run. Four of the failures were
+  map-view tests after MongoDB aborted. Firefox and WebKit had not started.
 
 ## Feature requests: Import, Export and Sync with other programs
 
