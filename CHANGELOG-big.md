@@ -127,6 +127,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Data Center HTML line breaks during export](https://github.com/wekan/wekan/commit/75f16e5a2f9ecfcb8265ae6277a0e6eb852b3df8).
+  API export retains explicit line breaks in descriptions and environment
+  fields when converting them to Jira wiki markup. Thanks to xet7.
+
 - [Preserve Jira Cloud media inside list items](https://github.com/wekan/wekan/commit/b8439eaae3e4d3b0433bf20d59ab79ca363b40ac).
   Numbered media references stay in their list items, including nested
   lists and lists in tables, during Description List Sync. Thanks to xet7.
