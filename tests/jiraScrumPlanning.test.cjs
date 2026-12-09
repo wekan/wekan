@@ -93,7 +93,7 @@ test('wiring: the Jira importer writes the plan as a native Scrum import', () =>
   assert.match(src, /if \(this\.planning\.transfer\) normalizeScrumTransfer\(this\.planning\.transfer\);/);
   assert.match(src, /await this\.createDependencies\(board\);\n    await this\.createScrumPlanning\(boardId\);/);
   assert.match(src, /\.\.\.this\.planning\.losses,/);
-  assert.match(src, /extras\[index\]\.parentKey \|\| \(this\.planning && this\.planning\.epicParents\[issues\[index\]\.key\]\)/);
+  assert.match(src, /this\.includeProjectPlanning \? this\.planning\?\.epicParents\[issues\[index\]\.key\] : undefined/);
 });
 
 // Closed sprints (2026-10-15): Jira's sprint report has no documented API, so

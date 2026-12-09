@@ -145,6 +145,34 @@ test('Jira selective import respects issue field selections', async ({ loggedInP
   }
 });
 
+test('Jira selective import separates checklists, parent cards and dependencies', async ({ loggedInPage: page }) => {
+  const input = {
+    board: { name: 'Jira selective relationships' },
+    issues: [
+      { key: 'LINK-1', fields: { summary: 'Parent card' } },
+      { key: 'LINK-2', fields: { summary: 'Child card', parent: { key: 'LINK-1' },
+        subtasks: [{ key: 'LINK-3', fields: { summary: 'Unimported child' } }],
+        issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'LINK-1' } }] } },
+    ],
+  };
+  const boardIds = [];
+  try {
+    for (const field of ['checklists', 'subtasks', 'dependencies']) {
+      const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
+        { importFields: [field], membersMode: 'me' }, 'jira'), { doc: input, field });
+      boardIds.push(boardId);
+      const child = db.findOne('cards', { boardId, title: '[LINK-2] Child card' });
+      const parent = db.findOne('cards', { boardId, title: '[LINK-1] Parent card' });
+      expect(child.parentId || null).toBe(field === 'subtasks' ? parent._id : null);
+      const dependencies = (child.cardDependencies || []).map(({ cardId, type }) => ({ cardId, type }));
+      expect(dependencies).toEqual(field === 'dependencies' ? [{ cardId: parent._id, type: 'blocks' }] : []);
+      expect(db.find('checklists', { cardId: child._id })).toHaveLength(field === 'checklists' ? 1 : 0);
+    }
+  } finally {
+    db.cleanup({ boardIds });
+  }
+});
+
 test('Jira project category survives empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
   const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' } }, issues: [] };

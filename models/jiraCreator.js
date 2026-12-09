@@ -73,6 +73,10 @@ export class JiraCreator {
     this.includeDescription = !data?.importFields?.length || data.importFields.includes('description');
     this.includeLabels = !data?.importFields?.length || data.importFields.includes('labels');
     this.includeDates = !data?.importFields?.length || data.importFields.includes('dates');
+    this.includeAttachments = !data?.importFields?.length || data.importFields.includes('attachments');
+    this.includeChecklists = !data?.importFields?.length || data.importFields.includes('checklists');
+    this.includeSubtasks = !data?.importFields?.length || data.importFields.includes('subtasks');
+    this.includeDependencies = !data?.importFields?.length || data.importFields.includes('dependencies');
     this.includeCustomFields = !data?.importFields?.length || data.importFields.includes('custom-fields');
     this.includeProjectPlanning = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeComments = !data?.importFields?.length || data.importFields.includes('comments');
@@ -354,12 +358,13 @@ export class JiraCreator {
       }
       const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
       if (issue.key) this.cardsByKey[issue.key] = cardId;
-      await insertImportedChecklists(importedChecklists(extra.checklists), { boardId, cardId, now: this._now() });
+      if (this.includeChecklists) await insertImportedChecklists(importedChecklists(extra.checklists), { boardId, cardId, now: this._now() });
       if (this.includeComments) {
         const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
         await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
       }
       if (this.includeDates) await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
+      if (!this.includeAttachments) continue;
       const files = await this.createAttachments(extra.attachments, { boardId, cardId, key: issue.key || String(index) });
       // !name.png! of the markup: the imported file of that name.
       const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
@@ -372,7 +377,8 @@ export class JiraCreator {
     // Sub-tasks and child issues imported together keep their parent; a
     // legacy Epic Link names the card's epic the same way.
     for (let index = 0; index < issues.length; index += 1) {
-      const parentKey = extras[index].parentKey || (this.planning && this.planning.epicParents[issues[index].key]);
+      const parentKey = (this.includeSubtasks ? extras[index].parentKey : undefined)
+        || (this.includeProjectPlanning ? this.planning?.epicParents[issues[index].key] : undefined);
       const parentId = parentKey && this.cardsByKey[parentKey];
       const cardId = this.cardsByKey[issues[index].key];
       if (parentId && cardId && parentId !== cardId) {
@@ -526,7 +532,7 @@ export class JiraCreator {
     await this.createLists(board, boardId);
     await this.createTimeFields(board, boardId);
     await this.createCards(board, boardId);
-    await this.createDependencies(board);
+    if (this.includeDependencies) await this.createDependencies(board);
     await this.createScrumPlanning(boardId);
     await this.createRules(board, boardId);
     const issues = this._issues(board);
