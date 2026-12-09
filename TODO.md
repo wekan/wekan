@@ -134,8 +134,9 @@ Completed import, export and sync changes are recorded in the
 - **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
-  Each remaining record is imported, shown on the card or board, exported
-  back, and kept by Sync.
+  Preserve each remaining record in import, card or board display, JSON
+  export, and Sync. Add API export and write-back for fields the source
+  permits clients to set.
 
 ## Need accounts on the tools, or a running copy of one
 

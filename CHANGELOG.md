@@ -10,9 +10,10 @@ make changes there.
 **OpenProject** import and Sync resolve workspace and author
 names from links. Import also recovers assignee and responsible-party names.
 Sync matches OpenProject assignees, responsible people and watchers to
-verified board members and can close or reopen work packages. **Jira** API
-export respects the create form’s field restrictions. Jira Sync preserves
-unassigned project components and matches assignees to verified members.
+verified board members and can close or reopen work packages. It preserves
+work package origin metadata. **Jira** API export respects the create form’s
+field restrictions. Jira Sync preserves unassigned project components and
+matches assignees to verified members.
 Card and swimlane Sync can use the source linked to a card, including on
 lists with no Sync source. Jira and OpenProject release dates and status
 sync in both directions. Verified-email member Sync now covers **GitHub,
