@@ -650,6 +650,8 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
       const currentStatus = issue.fields.status;
+      const unchangedAtBoundary = updatedWithoutHistory.get(issue) <= at;
+      const observedCategory = unchangedAtBoundary ? currentStatus?.statusCategory?.key : undefined;
       const then = valueAt(issue, 'status', at,
         currentStatus ? { id: currentStatus.id, name: currentStatus.name } : undefined, undefined, 'status');
       const historicalId = String(then?.id ?? '');
@@ -670,13 +672,17 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const typedStatus = typeId == null ? undefined : `${typeId}/${historicalId}`;
       const typedList = statusListByTypeAndId.get(typedStatus);
       const knownList = typedList !== undefined ? typedList : statusListById.get(historicalId);
-      const status = knownList || (validHistoricalList(then?.name) ? then.name : current);
+      const status = unchangedAtBoundary && validHistoricalList(currentStatus?.name)
+        ? currentStatus.name : knownList || (validHistoricalList(then?.name) ? then.name : current);
       const doneForType = doneByTypeAndId.get(typedStatus);
       const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name) ??
         (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);
-      if (typeof historicalDone === 'boolean') isDone = historicalDone;
+      if (['new', 'indeterminate', 'done'].includes(observedCategory)) isDone = observedCategory === 'done';
+      else if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else {
-        const resolution = valueAt(issue, 'resolution', at, undefined, undefined, 'resolution');
+        const currentResolution = unchangedAtBoundary ? issue.fields.resolution : undefined;
+        const resolution = currentResolution === null ? { id: null } : currentResolution ??
+          valueAt(issue, 'resolution', at, undefined, undefined, 'resolution');
         if (resolution?.id !== undefined) isDone = Boolean(String(resolution.id ?? '').trim());
         else if (typeof resolution?.name === 'string') {
           const name = resolution.name.trim();

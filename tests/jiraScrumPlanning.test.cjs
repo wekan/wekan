@@ -515,6 +515,31 @@ test('closed sprint snapshots recover unchanged issues when Jira history is unav
   assert.equal(record.closeSnapshot.partial, true);
 });
 
+test('Jira snapshots prefer directly observed status for issues unchanged at the boundary', () => {
+  const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, status, extra = {}) => ({ key, jiraHistoryUnavailable: true, fields: {
+    created: '2028-04-01T00:00:00Z', updated: '2028-04-02T00:00:00Z', security: null,
+    customfield_1: [sprint], status, issuetype: { id: '5' }, ...extra,
+  } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    jiraProjectStatuses: [{ id: '4', issueTypeId: '5', name: 'Released', category: 'done' }],
+    issues: [
+      makeIssue('REC-1', { id: '4', name: 'In review', statusCategory: { key: 'indeterminate' } }),
+      makeIssue('REC-2', { id: '7', name: 'Reopened' }, { resolution: null, resolutiondate: '2028-04-01T12:00:00Z' }),
+      makeIssue('REC-3', { id: '8', name: 'Resolved' }, { resolution: { id: '1', name: 'Fixed' } }),
+    ],
+  });
+  const record = result.transfer.sprints[0];
+  for (const snapshot of [record.startSnapshot, record.closeSnapshot]) {
+    assert.deepEqual(snapshot.cards.map(({ listId, done }) => [listId, done]), [
+      ['In review', false], ['Reopened', false], ['Resolved', true],
+    ]);
+    assert.equal(snapshot.partial, true);
+  }
+});
+
 test('Jira category change dates establish sprint completion when status history is absent', () => {
   const sprint = { id: 94, name: 'Sprint 94', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };

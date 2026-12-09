@@ -642,7 +642,8 @@ test('Jira imports sprint snapshots for issues unchanged at the boundary when ch
     fields: { summary: key, created: '2028-04-01T00:00:00Z', updated, security, customfield_1: [sprint],
       status: { id: '5', name: 'Done', statusCategory: { key: 'done' } } },
   });
-  const source = { board: { name: 'Jira historical timestamps' }, names: { customfield_1: 'Sprint' }, issues: [
+  const source = { board: { name: 'Jira historical timestamps' }, names: { customfield_1: 'Sprint' },
+    jiraProjectStatuses: [{ id: '5', name: 'Stale catalog status', category: 'indeterminate' }], issues: [
     makeIssue('REC-1', '2028-04-02T00:00:00Z'),
     makeIssue('REC-2', '2028-04-08T00:00:00Z'),
     makeIssue('REC-3', '2028-04-13T00:00:00Z'),
@@ -651,10 +652,16 @@ test('Jira imports sprint snapshots for issues unchanged at the boundary when ch
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
     { importFields: ['scrum'] }, 'jira'), source);
   try {
-    expect(db.findOne('scrumSprints', { boardId, name: sprint.name })).toMatchObject({
+    const imported = db.findOne('scrumSprints', { boardId, name: sprint.name });
+    expect(imported).toMatchObject({
       startSnapshot: { partial: true, rowCount: 1 }, closeSnapshot: { partial: true, rowCount: 2 },
     });
+    const list = db.findOne('lists', { boardId, title: 'Done' });
+    expect(db.findOne('scrumSnapshotRows', { boardId, sprintId: imported._id, kind: 'close' }).rows)
+      .toMatchObject([{ listId: list._id, done: true }, { listId: list._id, done: true }]);
   } finally {
+    db.deleteMany('scrumSnapshotRows', { boardId });
+    db.deleteMany('scrumSprints', { boardId });
     db.cleanup({ boardIds: [boardId] });
   }
 });
