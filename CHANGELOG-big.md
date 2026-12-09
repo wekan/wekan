@@ -712,6 +712,8 @@ This release adds the following OpenProject integration improvements:
   All ten OpenProject round-trip tests also passed in the Firefox container.
   [Retain explicit numeric clears in List Sync](https://github.com/wekan/wekan/commit/eaebe70bfc0df19dae2075e9bd280f06785d5ff6).
   If a later fetch omits the field, its stored empty value is preserved.
+  Docker Firefox verified dropdown and scalar updates and explicit clears
+  against the source server.
   [Honor the recorded Integer or Float type in List Sync](https://github.com/wekan/wekan/commit/2b9ca5f4acb29e55b2fc21db964b3ce36d691e04).
   A type mismatch leaves the stored value intact.
   [Match API export fields by name and recorded numeric type](https://github.com/wekan/wekan/commit/90a54e1c74853af9ec14ea6a244c1aa7b7695996).

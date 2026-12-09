@@ -98,9 +98,6 @@ details; WeKan's are below.
   All 16 Jira Scrum import cases also passed against the source server in
   Chromium, WebKit and Docker Firefox. The native Firefox renderer still
   crashes before opening a page on this macOS runner.
-  Docker Firefox passed all ten OpenProject JSON round-trip cases. Docker
-  stopped responding during the separate OpenProject scalar List Sync case,
-  so that Firefox result is still pending.
 
 ## Feature requests: Import, Export and Sync with other programs
 
