@@ -813,6 +813,8 @@ This release adds the following OpenProject integration improvements:
   An issue updated after a boundary is excluded from that reconstructed
   snapshot when the file lacks the history needed to place it.
   [Apply the same rule to incomplete changelog pages in Jira files](https://github.com/wekan/wekan/commit/2b5ee8f1fc0c1a3b6e143412971b22bcdb7acaa6).
+  [Report incomplete changelogs, including repeated history IDs](https://github.com/wekan/wekan/commit/4b1bc6d0a3fba6e7fa586141692b08b90f793e4e),
+  so the import report explains why a reconstructed snapshot omits issues.
   Thanks to xet7.
 
 - [Skip daily Scrum observations before an imported sprint starts](https://github.com/wekan/wekan/commit/502d5af8b543f7da9dcbce6963a68ed7ed583ec3).
