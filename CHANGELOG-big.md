@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud media inside panels](https://github.com/wekan/wekan/commit/d93c2809bf16ce533a38d44e349a886c13c35e54).
+  Import shows numbered references in panels. Description List Sync keeps
+  the original media when writing back to the same issue. Thanks to xet7.
+
 - [Protect Jira Cloud status badge IDs during write-back](https://github.com/wekan/wekan/commit/d21f1bb8b4f9bc72156ce3e8b5fe4024e96b6945).
   Description List Sync keeps the original badge ID when its label is
   edited and refuses an edit that drops or replaces the ID. Thanks to xet7.
