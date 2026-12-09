@@ -42,9 +42,7 @@ details; WeKan's are below.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
-  wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello. Of those,
-  we and wekan-sandstorm-meteor3 have a medium Babel advisory
-  (GHSA-968p-4wvh-cqc8, @babel/helpers and @babel/runtime below 7.26.10).
+  wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello.
 - caddy-ferretdb-plugin and caddy-wekan-plugin: push the `.github/dependabot.yml`
   that ignores go.opentelemetry.io/otel/sdk/log, whose update fails on every run
   (`42c839f`, `cdab5e43`).

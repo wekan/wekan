@@ -170,6 +170,15 @@ The related Caddy WeKan plugin hardens history queries.
   History reads and updates pass scalar values as operands of fixed
   query operators. Thanks to xet7.
 
+The December 9 dependency snapshots confirm the Babel runtime fixes.
+
+- [we](https://github.com/wekan/we/commit/85c81a791b2f9f15a5e59f80a877c15a3d3d5ab5)
+  and [wekan-sandstorm-meteor3](https://github.com/wekan/wekan-sandstorm-meteor3/commit/b5ba0c13275d42e547a98ea695ecc3e47880830c)
+  both list Babel runtime 7.29.16 in their lockfiles and hosted dependency
+  graphs. No affected version remains in those graphs for
+  [GHSA-968p-4wvh-cqc8](https://github.com/advisories/GHSA-968p-4wvh-cqc8).
+  Thanks to xet7.
+
 The related Nekan project fixes a dependency advisory.
 
 - [Remove vulnerable Zod 3 dependencies from Nekan AI features](https://github.com/wekan/nekan/commit/da33fe0a41d5420cf7f4a1b1fcf90454a53e80c1).
