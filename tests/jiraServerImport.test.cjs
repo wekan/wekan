@@ -1124,6 +1124,16 @@ require('node:test').test('Jira Data Center preserves same-issue attachment refe
   const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
   assert.equal(written, edited);
   assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  for (const wiki of [
+    'Review *one [^results.pdf] and [^notes.txt]*.',
+    'Review _[^results.pdf] for the outcome_.',
+    'Review -[^results.pdf]- and {color:red}[^notes.txt]{color}.',
+  ]) {
+    const markdown = sanitizeInput(jiraWikiToMarkdown(wiki), { allowJiraTextColor: true });
+    const updated = jiraDataCenterDescription(markdown.replace('Review', 'Inspect'), wiki, jiraWikiToMarkdown);
+    assert.equal(updated, wiki.replace('Review', 'Inspect'));
+    assertEquivalentDescription(markdown.replace('Review', 'Inspect'), jiraWikiToMarkdown(updated));
+  }
   const table = '||Document||\n|[^results.pdf]|';
   assert.equal(jiraDataCenterDescription(jiraWikiToMarkdown(table), table, jiraWikiToMarkdown), table);
   assert.equal(jiraDataCenterDescription('Use `[^paper.pdf]`.', null, jiraWikiToMarkdown), 'Use {{[^paper.pdf]}}.');

@@ -561,7 +561,8 @@ panels keep their formatting during write-back. Prose immediately before or
 after a panel, color block, or literal code block keeps its original line
 breaks, including inside a multiline quote.
 Data Center same-issue attachment references such as `[^results.pdf]`
-keep their wiki notation during description edits and write-back. WeKan
+keep their wiki notation during description edits and write-back, including
+when the reference shares emphasis or color with nearby text. WeKan
 displays the reference as text. It resolves to an attachment in Jira if
 the named file exists on the destination issue.
 [Jira attachment notation](https://ipland.atlassian.net/secure/WikiRendererHelpAction.jspa?section=all#Links)

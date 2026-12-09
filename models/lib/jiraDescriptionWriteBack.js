@@ -429,8 +429,8 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
     } else if (type && token.nesting === -1) {
       if (active.pop()?.type !== type) unsupported();
     } else if (wiki && token.type === 'jira_wiki_attachment') {
-      if (active.length) unsupported();
-      content.push({ type: 'wikiAttachment', name: token.content });
+      if (active.some(mark => !['strong', 'em', 'strike', 'underline', 'citation', 'textColor'].includes(mark.type))) unsupported();
+      content.push({ type: 'wikiAttachment', name: token.content, ...(active.length ? { marks: [...active] } : {}) });
     } else if (wiki && token.type === 'image' && !active.length) {
       const src = token.attrGet('src');
       const children = token.children || [];
@@ -1061,9 +1061,8 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
 }
 
 function wikiInline(nodes, { table = false } = {}) {
-  function render(node) {
+  function render(node, run) {
     if (node.type === 'wikiAutolink') return '[' + node.target + ']';
-    if (node.type === 'wikiAttachment') return `[^${node.name}]`;
     if (node.type === 'wikiAnchor') return `{anchor:${node.name}}`;
     if (node.type === 'wikiImage') {
       if (table) unsupported();
@@ -1072,16 +1071,17 @@ function wikiInline(nodes, { table = false } = {}) {
     }
     if (node.type === 'hardBreak') return '\n';
     if (node.type === 'wikiHardBreak') return '\\\\';
-    let text = node.text;
-    if (table && text.includes('|')) unsupported();
-    if (node.marks?.some(mark => mark.type === 'code')) {
-      if (text.includes('}}') || text.includes('\n')) unsupported();
-      text = `{{${text}}}`;
-    } else {
-      if (/[{}]/.test(text)) unsupported();
+    let text = run.map(part => {
+      if (part.type === 'wikiAttachment') return `[^${part.name}]`;
+      if (table && part.text.includes('|')) unsupported();
+      if (part.marks?.some(mark => mark.type === 'code')) {
+        if (part.text.includes('}}') || part.text.includes('\n')) unsupported();
+        return `{{${part.text}}}`;
+      }
+      if (/[{}]/.test(part.text)) unsupported();
       // Jira's wiki renderer treats two backslashes as a forced line break.
-      text = text.replace(/[\\\[\]]/g, character => character === '\\' ? '&#92;' : '\\' + character);
-    }
+      return part.text.replace(/[\\\[\]]/g, character => character === '\\' ? '&#92;' : '\\' + character);
+    }).join('');
     for (const mark of node.marks || []) {
       if (['link', 'textColor', 'code'].includes(mark.type)) continue;
       else if (mark.type === 'subsup') {
@@ -1125,7 +1125,20 @@ function wikiInline(nodes, { table = false } = {}) {
     if (activeLink) out += renderLink(activeLink.attrs, caption.join(''));
     caption = [];
   };
-  for (const node of nodes) {
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index];
+    const run = [node];
+    if (['text', 'wikiAttachment'].includes(node.type) && !node.marks?.some(mark => mark.type === 'code')) {
+      const marks = node.marks || [];
+      while (index + 1 < nodes.length) {
+        const next = nodes[index + 1];
+        const nextMarks = next.marks || [];
+        if (!['text', 'wikiAttachment'].includes(next.type) || marks.length !== nextMarks.length ||
+            !marks.every((mark, position) => mark === nextMarks[position])) break;
+        run.push(next);
+        index += 1;
+      }
+    }
     // All tokens inside one link share the original Markdown opening mark.
     const link = node.marks?.find(mark => mark.type === 'link');
     if (link !== activeLink) {
@@ -1139,7 +1152,7 @@ function wikiInline(nodes, { table = false } = {}) {
     out += '{color}'.repeat(activeColors.length - shared);
     for (const color of colors.slice(shared)) out += `{color:${color.attrs.color}}`;
     activeColors = colors;
-    const text = render(node);
+    const text = render(node, run);
     if (activeLink) caption.push(text);
     else out += text;
   }
