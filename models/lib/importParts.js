@@ -73,9 +73,11 @@ function pruneOpenProject(doc, wanted) {
       for (const key of OPENPROJECT_CUSTOM_PROPERTIES) delete row[key];
       delete row.wekanSourceSchema;
       delete row.wekanSourceWorkPackage;
+      delete row.wekanSourceMarkdown;
       if (row._links && typeof row._links === 'object') {
         delete row._links.schema;
         delete row._links.self;
+        delete row._links.markdown;
         delete row._links.ancestors;
         delete row._links.children;
         delete row._links.customActions;

@@ -409,6 +409,21 @@ test('OpenProject Sync stores the source work package path without changing card
   assert.deepEqual(read({}), { externalId: '16' });
 });
 
+test('OpenProject Sync stores the Markdown reference without replacing it when absent', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['markdown'] }, [
+    { _id: 'source-md', name: 'OpenProject source Markdown path', type: 'text' },
+  ]);
+  const read = links => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, _links: links }] } }, mappings)[0];
+  const href = '/work_packages/16.md';
+  const { externalId, ...changes } = read({ markdown: { href } });
+  assert.equal(externalId, '16');
+  assert.deepEqual(changes, { markdown: href });
+  assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(changes, null, null, mappings), mappings), changes);
+  assert.deepEqual(read({ markdown: { href: 'https://other.invalid' + href } }), { externalId: '16' });
+  assert.deepEqual(read({}), { externalId: '16' });
+});
+
 test('OpenProject custom action references preserve empty lists and ignore invalid links', () => {
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['customActions'] }, [
     { _id: 'actions', name: 'OpenProject custom action references', type: 'text' },

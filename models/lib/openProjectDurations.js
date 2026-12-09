@@ -141,6 +141,10 @@ const OPENPROJECT_TEXT_FIELDS = {
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
+  markdown: { name: 'OpenProject source Markdown path', linked: true, sourceHrefProperty: 'wekanSourceMarkdown',
+    valid: value => typeof value === 'string' && value.length <= 512 &&
+      /^\/(?:[A-Za-z0-9_-]+\/)*work_packages\/(?:[A-Za-z][A-Za-z0-9_-]*-)?[1-9]\d{0,15}\.md$/.test(value) &&
+      value.trim() === value },
   ...OPENPROJECT_ORIGIN_FIELDS,
   ...OPENPROJECT_PEOPLE_FIELDS,
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
