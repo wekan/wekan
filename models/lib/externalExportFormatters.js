@@ -16,7 +16,7 @@ import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_WORK_PACKAGE_LINK_FIELDS, readOpenProjectWorkPackageLinks, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -590,7 +590,9 @@ export const formatters = {
             if (isMilestoneMarker(name, value) || isSourcePosition(name, value)) continue;
             const textField = workPackageTextField(i, name, value);
             if (textField) {
-              if (OPENPROJECT_TEXT_FIELDS[textField].linked) {
+              if (OPENPROJECT_WORK_PACKAGE_LINK_FIELDS.includes(textField)) {
+                customLinks[textField] = readOpenProjectWorkPackageLinks(value);
+              } else if (OPENPROJECT_TEXT_FIELDS[textField].linked) {
                 customLinks[textField] = value === null || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, textField)
                   ? { href: value } : { title: value };
               }

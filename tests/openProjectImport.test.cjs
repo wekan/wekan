@@ -217,6 +217,29 @@ async function main() {
   }
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const { pruneImportDocument } = await import('../models/lib/importParts.js');
+    const { openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+    const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Root' }, { href: '/api/v3/work_packages/11' }];
+    const source = { id: 16, subject: 'Linked package', _links: { ancestors, children: [] } };
+    const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
+    assert.deepEqual(customFields, {
+      'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': '[]',
+    });
+    const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+    const [row] = output._embedded.elements;
+    assert.deepEqual(row._links.ancestors, ancestors);
+    assert.deepEqual(row._links.children, []);
+    assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, customFields);
+    const withoutCustom = pruneImportDocument(structuredClone(output), ['description'], 'openproject');
+    assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source ancestors'], undefined);
+    const definitions = Object.keys(customFields).map(name => ({ _id: name, name, type: 'text' }));
+    const card = { customFields: definitions.map(({ _id }) => ({ _id, value: customFields[_id] })) };
+    assert.deepEqual(openProjectExportScalarFields(card, definitions), []);
+    const invalidLinks = [{ href: '/api/v3/users/9', title: 'Wrong resource' }];
+    assert.deepEqual(parseOpenProject([{ ...source, _links: { ancestors: invalidLinks } }]).tasks[0].custom_fields, {});
+  }
+  {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const source = { id: 1, subject: 'Rollup', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
       derivedEstimatedTime: 'PT2H1S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100, allocatedTime: 'PT15M', lockVersion: 0,
       derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02', scheduleManually: false, ignoreNonWorkingDays: true, readonly: false };

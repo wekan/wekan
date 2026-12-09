@@ -38,7 +38,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       const value = openProjectTextValue(issue, field);
       if (value !== null && !OPENPROJECT_TEXT_FIELDS[field].valid(value)) return [field, { reason: 'unmapped' }];
       if (!timeMappings[field]) return [field, link(field === 'status' ? 'column_name' : 'custom_fields')];
-      return [field, { ...link(field), includeEmpty: value === null }];
+      return [field, { ...link(field), includeEmpty: value === null || Array.isArray(issue._links?.[field]) }];
     }));
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       wekanListName: mapped('column_name'), openProjectStatusClosed: mapped('dueComplete', true),

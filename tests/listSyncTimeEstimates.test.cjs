@@ -377,6 +377,21 @@ test('OpenProject source revision Sync preserves zero and leaves omitted values 
   assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
 });
 
+test('OpenProject hierarchy link Sync distinguishes an empty array from an omitted link', () => {
+  const source = { type: 'openproject', fields: ['ancestors', 'children'] };
+  const mappings = time.syncTimeMappings(source, [
+    { _id: 'ancestors', name: 'OpenProject source ancestors', type: 'text' },
+    { _id: 'children', name: 'OpenProject source children', type: 'text' },
+  ]);
+  const read = links => time.addSyncTimeEstimates([{ externalId: '1' }],
+    { _embedded: { elements: [{ id: 1, _links: links }] } }, mappings)[0];
+  const { externalId, ...changes } = read({ ancestors: [{ href: '/api/v3/work_packages/2' }], children: [] });
+  assert.equal(externalId, '1');
+  assert.deepEqual(changes, { ancestors: '[{"href":"/api/v3/work_packages/2"}]', children: '[]' });
+  assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(changes, null, null, mappings), mappings), changes);
+  assert.deepEqual(read({ ancestors: [{ href: '//tracker.invalid/api/v3/work_packages/2' }] }), { externalId: '1' });
+});
+
 test('OpenProject derived dates map to date fields and reject invalid calendar days', () => {
   const source = { type: 'openproject', fields: ['derivedStartDate'] };
   const definitions = [{ _id: 'start', name: 'Derived start date', type: 'date' }];
