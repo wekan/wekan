@@ -713,8 +713,12 @@ test('exports a resolution only if Jira create metadata offers one matching opti
     ]) {
       const result = await createJiraIssues({ url, username: 'name@example.com', token: 'test-token' },
         'PROJ', '10000', [{ cardId: 'one', title: 'Resolved issue', resolution: 'Fixed' }], async (endpoint, options) => {
-          assert.match(endpoint, new RegExp('/rest/api/' + version + '/issue'));
-          if (options.method === 'GET') return { startAt: 0, total: metadata.length, [rows]: metadata };
+          const issueUrl = `${url}/rest/api/${version}/issue`;
+          if (options.method === 'GET') {
+            assert.equal(endpoint, `${issueUrl}/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100`);
+            return { startAt: 0, total: metadata.length, [rows]: metadata };
+          }
+          assert.equal(endpoint, issueUrl);
           assert.deepEqual(options.body.fields.resolution, expected);
           return { key: 'PROJ-9', id: '9' };
         });

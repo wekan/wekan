@@ -875,8 +875,8 @@ require('node:test').test('Jira Cloud mentions preserve the account id and optio
   const updated = jiraCloudDescription(markdown.replace('board\\_members', 'Alex'), doc);
   assert.deepEqual(updated.content[0].content[0], { ...mentions[0], attrs: { ...mentions[0].attrs, text: '@Alex <&>' } });
   assert.throws(() => jiraCloudDescription(markdown.replace('DEFAULT', 'UNKNOWN'), doc), /formatting/);
-  assert.throws(() => jiraCloudDescription(markdown.replace('mention-%CE%B1', 'changed'), doc), /formatting/);
-  assert.throws(() => jiraCloudDescription(markdown.replace('mention-%CE%B1', '%00'), null), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replaceAll('mention-%CE%B1', 'changed'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replaceAll('mention-%CE%B1', '%00'), null), /formatting/);
 });
 
 require('node:test').test('Jira Cloud emoji preserve Unicode and custom IDs on write-back', async () => {
@@ -1189,7 +1189,7 @@ require('node:test').test('Jira Cloud round-trips list and item IDs in nested li
   expected.content[0].content[0].content[0] = paragraph('Compile');
   assert.deepEqual(jiraCloudDescription(sanitized, doc), expected);
   assert.throws(() => jiraCloudDescription(markdown.replace('table-item', 'changed'), doc), /formatting/);
-  assert.throws(() => jiraCloudDescription(markdown.replace('first-item', '%00'), null), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replaceAll('first-item', '%00'), null), /formatting/);
 });
 
 require('node:test').test('Jira Cloud retains paragraph and heading IDs across Markdown and tables', async () => {
