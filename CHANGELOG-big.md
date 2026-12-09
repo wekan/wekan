@@ -680,7 +680,9 @@ This release adds the following OpenProject integration improvements:
 - [Preserve OpenProject direct parent display IDs](https://github.com/wekan/wekan/commit/ed42aeedff3b91567a92c9bb801848e6c9ead990).
   Import and List Sync keep the original parent identifier in a card custom
   field. JSON export preserves it when local cards are renumbered.
-  Thanks to xet7.
+  The December 9 List Sync browser regression passed in Chromium and WebKit.
+  It also checks ancestor and child display IDs, Markdown paths, and custom
+  action references on the same board. Thanks to xet7.
 
 - [Preserve OpenProject hierarchy display IDs](https://github.com/wekan/wekan/commit/de3238219f92ca3ef4f64297d9fa37065b68fc7e).
   Ancestor and child references keep their source display IDs through import,
