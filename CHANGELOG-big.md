@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve inline Jira Cloud Smart Links through export and Sync](https://github.com/wekan/wekan/commit/5d106018351245860178c6a6947c9746164989b2).
+  Inline cards retain their local IDs and remain distinct from ordinary links
+  to the same URL. Thanks to xet7.
+
 - [Preserve standalone Jira Cloud Smart Links](https://github.com/wekan/wekan/commit/31b98e662542546b7771831f48259900466122f5).
   Import renders URL-based cards as clickable links. API export and
   Description List Sync restore the card and its local ID. Thanks to xet7.
