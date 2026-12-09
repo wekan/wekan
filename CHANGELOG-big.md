@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Confirm Jira titles before normalizing local card names](https://github.com/wekan/wekan/commit/8f5333ad036b48589edc13a5c3c6e21379d9654c).
+  Sync preserves the exact local title if Jira does not confirm the edit.
+  Thanks to xet7.
+
 - [Continue Jira Sync after an unconfirmed workflow transition](https://github.com/wekan/wekan/commit/fc6a8599d0afe9a742cb9d93e652f7640d73dbc2).
   An unconfirmed status change stays pending in WeKan while Sync sends
   independent updates to other issues. Thanks to xet7.
