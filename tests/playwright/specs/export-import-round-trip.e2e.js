@@ -185,12 +185,14 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
 });
 
-test('OpenProject cleared numeric fields survive board JSON round trip', async ({ request, user }) => {
+test('OpenProject cleared scalar fields survive board JSON round trip', async ({ request, user }) => {
   const title = 'Cleared effort';
   const effort = { estimatedTime: null, remainingTime: null, percentageDone: null };
-  const numericSchema = {
+  const scalarSchema = {
     customField1: { name: 'Count', type: 'Integer' },
     customField2: { name: 'Rate', type: 'Float' },
+    customField3: { name: 'Approved', type: 'Boolean' },
+    customField4: { name: 'Summary', type: 'String' },
   };
   const boardIds = [];
   const importBoard = async board => {
@@ -206,11 +208,11 @@ test('OpenProject cleared numeric fields survive board JSON round trip', async (
     const card = db.findOne('cards', { boardId, title });
     const definitions = [
       { name: 'Estimated time (hours)' }, { name: 'Remaining time (hours)' },
-      { name: 'Progress (%)' }, ...Object.values(numericSchema),
+      { name: 'Progress (%)' }, ...Object.values(scalarSchema),
     ];
     for (const { name, type } of definitions) {
       const field = db.findOne('customFields', { boardIds: boardId, name });
-      expect(field).toMatchObject({ type: 'number' });
+      expect(field).toMatchObject({ type: { Boolean: 'checkbox', String: 'text' }[type] || 'number' });
       if (type) expect(field.settings.openProjectScalarType).toBe(type);
       expect(card.customFields).toContainEqual({ _id: field._id, value: null });
     }
@@ -218,8 +220,9 @@ test('OpenProject cleared numeric fields survive board JSON round trip', async (
 
   try {
     const boardId = await importBoard({ _embedded: {
-      schemas: [numericSchema],
-      elements: [{ id: 1, subject: title, ...effort, customField1: null, customField2: null }],
+      schemas: [scalarSchema],
+      elements: [{ id: 1, subject: title, ...effort,
+        ...Object.fromEntries(Object.keys(scalarSchema).map(key => [key, null])) }],
     } });
     checkCard(boardId);
     const response = await request.get(`/api/boards/${boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
@@ -227,7 +230,7 @@ test('OpenProject cleared numeric fields survive board JSON round trip', async (
     const exported = await response.json();
     expect(exported._embedded.elements).toMatchObject([effort]);
     const [schema] = exported._embedded.schemas;
-    for (const definition of Object.values(numericSchema)) {
+    for (const definition of Object.values(scalarSchema)) {
       const field = Object.keys(schema).find(key => schema[key].name === definition.name);
       expect(schema[field]).toMatchObject(definition);
       expect(exported._embedded.elements[0][field]).toBeNull();
