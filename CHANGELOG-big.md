@@ -158,6 +158,11 @@ single matching field. The local choice list stays available.
 Import and Sync recover missing labels for selected list options from
 OpenProject while preserving their IDs.
 
+[Add selected OpenProject dropdown options in scoped Sync](https://github.com/wekan/wekan/commit/95f0987b454e7b27278b7a21720385cd1dd4c837).
+Card and swimlane Sync add missing options selected on the cards in
+scope. Preview reports the affected dropdowns, and rerunning Sync
+keeps the existing option IDs.
+
 </details>
 
 This release fixes the following OpenProject write-back issue:
