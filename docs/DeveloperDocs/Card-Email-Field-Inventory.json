@@ -234,6 +234,7 @@
       "redmineSyncedMemberIds",
       "basecampSyncedMemberIds",
       "deckSyncedMemberIds",
+      "todoistSyncedMemberIds",
       "linearSyncedMemberIds",
       "mondaySyncedMemberIds",
       "msTodoLabelBaseline",

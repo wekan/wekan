@@ -176,6 +176,7 @@ function listSyncFields(type) {
     ...(type === 'taiga' ? ['attachments', 'taigaPeople'] : []),
     ...(type === 'redmineapi' ? ['redminePeople'] : []),
     ...(type === 'basecamp' ? ['basecampPeople'] : []),
+    ...(type === 'todoistapi' ? ['todoistPeople'] : []),
     ...(LABEL_SYNC_SOURCES.includes(type) ? ['labels'] : []),
     ...(type === 'trellolist' ? ['startDate', 'dueDate'] : [
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),

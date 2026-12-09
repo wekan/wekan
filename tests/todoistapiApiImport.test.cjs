@@ -278,3 +278,45 @@ test('Todoist List Sync completes the recorded occurrence then restores the card
   assert.equal(card.archivedAt, undefined);
   assert.equal(card.syncTodoistOccurrence.date, '2026-12-02');
 });
+
+test('Todoist member Sync resolves assignees through the selected project collaborator pages', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/todoistapi.js');
+  const credentials = { token: 'fixture' };
+  const makeTask = (id, responsible_uid) => ({ id, project_id: 'P1', content: 'Task', responsible_uid });
+  const tasks = [
+    makeTask('T1', 'U2'), makeTask('T2', 'U1'), makeTask('T3', 'missing'),
+    makeTask('T4', null), makeTask('T5', ''), makeTask('T6', undefined),
+    { ...makeTask('T7', 'U2'), is_deleted: true },
+  ];
+  const cursors = [];
+  let forbidden = false;
+  const request = async (address, options) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://api.todoist.com');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    if (url.pathname === '/api/v1/projects/P1') return { id: 'P1', name: 'Project' };
+    if (url.pathname === '/api/v1/sections') return { results: [], next_cursor: null };
+    if (url.pathname === '/api/v1/tasks') return { results: tasks, next_cursor: null };
+    assert.equal(url.pathname, '/api/v1/projects/P1/collaborators');
+    if (forbidden) throw Object.assign(new Error('Forbidden'), { status: 403 });
+    const cursor = url.searchParams.get('cursor');
+    cursors.push(cursor);
+    return cursor
+      ? { results: [{ id: 'U2', email: ' Pat@Example.Test ' }], next_cursor: null }
+      : { results: [{ id: 'U1' }], next_cursor: 'page2' };
+  };
+  assert.equal((await fetchForSync(credentials, 'P1', request, ['title'])).memberSnapshots, undefined);
+  assert.deepEqual(cursors, []);
+  const synced = await fetchForSync(credentials, 'P1', request, ['todoistPeople']);
+  assert.deepEqual(cursors, [null, 'page2']);
+  assert.deepEqual(synced.memberSnapshots, new Map([
+    ['T1', { emails: ['pat@example.test'], complete: true }],
+    ['T2', { emails: [], complete: false }],
+    ['T3', { emails: [], complete: false }],
+    ['T4', { emails: [], complete: true }],
+    ['T5', { emails: [], complete: true }],
+  ]));
+  forbidden = true;
+  const hidden = await fetchForSync(credentials, 'P1', request, ['todoistPeople']);
+  assert.deepEqual(hidden.memberSnapshots.get('T1'), { emails: [], complete: false });
+});

@@ -13,6 +13,7 @@ import { syncOneList } from '/server/listSync';
 import { fetchForSync as fetchWrike } from '/models/lib/apiImport/wrikeapi';
 import { fetchForSync as fetchMonday } from '/models/lib/apiImport/mondayapi';
 import { fetchForSync as fetchBasecamp } from '/models/lib/apiImport/basecamp';
+import { fetchForSync as fetchTodoist } from '/models/lib/apiImport/todoistapi';
 
 describe('List Sync provider assignees', function () {
   this.timeout(60000);
@@ -24,6 +25,7 @@ describe('List Sync provider assignees', function () {
     ['wrikeapi', 'wrikePeople', 'wrikeSyncedMemberIds', 'wrikePeopleUpdated'],
     ['mondayapi', 'mondayPeople', 'mondaySyncedMemberIds', 'mondayPeopleUpdated'],
     ['basecamp', 'basecampPeople', 'basecampSyncedMemberIds', 'basecampPeopleUpdated'],
+    ['todoistapi', 'todoistPeople', 'todoistSyncedMemberIds', 'todoistPeopleUpdated'],
   ]) {
     it(`previews and applies verified ${type} assignees while retaining manual members`, async function () {
       if (!Meteor.isAppTest) this.skip();
@@ -43,6 +45,7 @@ describe('List Sync provider assignees', function () {
         wrikeapi: { id: '21', title: 'Pump', status: 'Active', accountId: 'Account1' },
         mondayapi: { id: '21', name: 'Pump', group: { id: 'todo' } },
         basecamp: { id: 21, title: 'Pump' },
+        todoistapi: { id: '21', project_id: projectKey, content: 'Pump', checked: false },
       }[type];
       let person;
       const setAssignee = assignee => {
@@ -53,6 +56,7 @@ describe('List Sync provider assignees', function () {
           persons_and_teams: assignee ? [{ id: '30', kind: 'person' }] : [],
         }];
         else if (type === 'basecamp') task.assignees = assignee ? [{ id: 30, email_address: assignee.email || 'j•••@•••.•••' }] : [];
+        else if (type === 'todoistapi') task.responsible_uid = assignee ? '30' : null;
         else task.assignee = assignee;
       };
       setAssignee({ email });
@@ -70,6 +74,14 @@ describe('List Sync provider assignees', function () {
           return { kind: 'contacts', data: person?.email ? [{ id: '30', type: 'Person',
             profiles: [{ accountId: 'Account1', email: person.email }],
           }] : [] };
+        }, ['title', field]),
+        todoistapi: () => fetchTodoist(sign, projectKey, async address => {
+          const { pathname } = new URL(address);
+          if (pathname === '/api/v1/projects/20') return { id: projectKey, name: 'Pumps' };
+          if (pathname === '/api/v1/sections') return { results: [], next_cursor: null };
+          if (pathname === '/api/v1/tasks') return { results: [task], next_cursor: null };
+          assert.equal(pathname, '/api/v1/projects/20/collaborators');
+          return { results: [{ id: '30', email: person?.email }], next_cursor: null };
         }, ['title', field]),
         basecamp: () => fetchBasecamp({ ...sign, account: '123' }, projectKey, async address => {
           const { pathname, searchParams } = new URL(address);

@@ -121,6 +121,11 @@ user provisioning API on the same instance and keeps existing memberships
 when an assignment or its email cannot be resolved. An empty assignee
 list removes only memberships added by Sync.
 
+For Todoist, select **Members** to match task assignees to active WeKan
+board members by verified email. Sync checks collaborators in the selected
+project. An unavailable collaborator or email preserves existing
+memberships. An explicit unassignment removes only memberships Sync added.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

@@ -1,4 +1,6 @@
 // Todoist API v1: https://developer.todoist.com/api/v1/
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+
 const API = 'https://api.todoist.com/api/v1';
 export const MAX_TODOIST_ITEMS = 20000;
 const PAGE_SIZE = 200;
@@ -126,8 +128,30 @@ export function fetch(credentials, id, request, fields) {
   return fetchProject(credentials, id, request, fields, true);
 }
 
-export function fetchForSync(credentials, id, request, fields) {
-  return fetchProject(credentials, id, request, fields, false);
+export async function fetchForSync(credentials, id, request, fields) {
+  const data = await fetchProject(credentials, id, request, fields, false);
+  if (!fields?.includes('todoistPeople')) return data;
+  const tasks = data.tasks.filter(task => !task.is_deleted);
+  const assigneeIds = new Set(tasks.map(task => task.responsible_uid)
+    .filter(uid => typeof uid === 'string' && uid.length > 0));
+  const profiles = new Map();
+  if (assigneeIds.size) {
+    try {
+      const collaborators = await readPages(credentials, request, `projects/${id}/collaborators`);
+      for (const collaborator of collaborators) {
+        if (assigneeIds.has(collaborator.id)) profiles.set(collaborator.id, { email: collaborator.email });
+      }
+    } catch (error) {
+      if (error?.status !== 403 && error?.status !== 404) throw error;
+    }
+  }
+  data.memberSnapshots = assigneeEmailSnapshots(tasks, 'id', task => {
+    const uid = task.responsible_uid;
+    if (uid === null || uid === '') return [];
+    if (typeof uid === 'string') return [profiles.get(uid)];
+    return undefined;
+  });
+  return data;
 }
 
 export async function updateTask(credentials, id, projectId, request, body) {
