@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Verify estimates written by Jira Sync](https://github.com/wekan/wekan/commit/ed511ad81f0b27e0fefa6e5ab668f10f2719d693).
+  Sync reads back mapped numeric, original time and remaining time estimates
+  and reports changes Jira did not confirm. Thanks to xet7.
+
 - [Verify assignee and reporter write-back in Jira Sync](https://github.com/wekan/wekan/commit/b17d7c9fe6fe6bc8ed0f83c96e338a43a75d287a).
   Sync checks the saved Jira identities and reports each unconfirmed change
   or clear. Thanks to xet7.
