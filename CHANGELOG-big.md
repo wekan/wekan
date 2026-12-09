@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Data Center inline colors during export](https://github.com/wekan/wekan/commit/6e7f602428e6e371454e7f3da96c38cd7cee3c90).
+  API export retains supported named colors and short hexadecimal colors
+  when rebuilding Jira wiki markup. Thanks to xet7.
+
 - [Preserve Jira Data Center anchors during API export](https://github.com/wekan/wekan/commit/2376e19296011f8fe1d665059c22920f6c68033d).
   Named anchor targets, including Unicode names, survive description
   sanitization so links within the issue still work. Thanks to xet7.
