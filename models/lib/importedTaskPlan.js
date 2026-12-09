@@ -294,6 +294,12 @@ const openProjectScalarTypes = new Map([
   ['String', { fieldType: 'text', valueType: 'string' }],
 ]);
 
+function explicitOpenProjectScalarType(hint, value) {
+  if (value === null) return openProjectScalarTypes.get(hint)?.fieldType || (hint === 'number' ? 'number' : undefined);
+  if (value === '' && hint === 'String') return 'text';
+  return undefined;
+}
+
 function customFieldValue(value) {
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
@@ -333,8 +339,7 @@ export function planImportedCustomFields(tasks) {
       const value = customFieldValue(rawValue);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       const emptyChoice = isEmptyDropdownValue(hint, rawValue);
-      const clearedNumber = rawValue === null && (hint === 'number' || openProjectScalarTypes.get(hint)?.fieldType === 'number');
-      if (!name || (value === undefined && !hasCatalog && !emptyChoice && !clearedNumber)) continue;
+      if (!name || (value === undefined && !hasCatalog && !emptyChoice && !explicitOpenProjectScalarType(hint, rawValue))) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
           if (!unsupported.some(u => u.path === '/custom_fields')) {
@@ -367,7 +372,7 @@ export function planImportedCustomFields(tasks) {
     const type = hints[0].hint;
     const scalar = openProjectScalarTypes.get(type);
     if (scalar && hints.every(({ hint, rawValue }) =>
-      hint === type && (typeof rawValue === scalar.valueType || (rawValue === null && scalar.fieldType === 'number')))) {
+      hint === type && (typeof rawValue === scalar.valueType || rawValue === null))) {
       return { name, type: scalar.fieldType, settings: { openProjectScalarType: type } };
     }
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
@@ -443,9 +448,7 @@ export function importedCustomFieldValues(task, fields) {
     let value = customFieldValue(rawValue);
     if (!field) continue;
     const hint = task.custom_field_types?.[rawName];
-    const clearedNumber = rawValue === null && field.type === 'number' &&
-      (hint === 'number' || openProjectScalarTypes.get(hint)?.fieldType === 'number');
-    if (clearedNumber || (hint === field.type && isEmptyDropdownValue(field.type, rawValue))) {
+    if (explicitOpenProjectScalarType(hint, rawValue) === field.type || (hint === field.type && isEmptyDropdownValue(field.type, rawValue))) {
       out.push({ name: field.name, value: rawValue });
       continue;
     }

@@ -331,12 +331,15 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const emptyChoice = format === 'openproject' && (multi ? field.value.length === 0 : type === 'dropdown' && field.value === '');
       if (!emptyChoice && (value === undefined || value === null || value === '')) {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;
-        if (format === 'openproject' && value === null && type === 'number') {
+        if (format === 'openproject') {
           const scalarType = settings?.openProjectScalarType;
-          if (scalarType === 'Integer' || scalarType === 'Float') {
-            customFields[name] = null;
+          if ((value === null && ['Integer', 'Float', 'Boolean', 'String'].includes(scalarType)) ||
+              (value === '' && scalarType === 'String')) {
+            customFields[name] = value;
             customFieldTypes[name] = scalarType;
-          } else if (!scalarType && nullableOpenProjectWorkNames.has(name)) customFields[name] = null;
+          } else if (value === null && type === 'number' && !scalarType && nullableOpenProjectWorkNames.has(name)) {
+            customFields[name] = null;
+          }
         }
         continue;
       }
