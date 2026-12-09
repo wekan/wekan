@@ -149,6 +149,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Sync Jira source history at card and swimlane scope](https://github.com/wekan/wekan/commit/f4473ca89a2b5869411a5d378111586dd62c5555).
+  Card and swimlane Sync preview and apply complete changelogs for the
+  selected cards. Thanks to xet7.
+
 - [Export selected card comments to Jira Cloud and Data Center](https://github.com/wekan/wekan/commit/61c693f30fe53d099cb1996f7b679ef26fbd8aa6).
   API export posts selected comments on new issues in software and business
   projects and reports skipped or unconfirmed posts. Thanks to xet7.
