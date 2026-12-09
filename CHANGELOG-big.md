@@ -113,6 +113,10 @@ Trello**.
 
 This release fixes the following build and test checks:
 
+- [Install PDFKit with isolated Playwright test dependencies](https://github.com/wekan/wekan/commit/f9d443b20b22b6f7ad304e79d5239dff9cf978cb).
+  The single-file release browser job can generate PDF attachments from
+  its own clean test install. Thanks to xet7.
+
 - [Fix the remaining failures from the December Node sweep](https://github.com/wekan/wekan/commit/2a9ec4e50756502f2c37bb0e1f1fd9cda11b0903).
   Refresh the checklist, comment, history, and hostname checks. Classify
   scoped Sync settings in the data inventory and group the Plane and
