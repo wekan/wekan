@@ -455,6 +455,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Continue OpenProject Sync after an unconfirmed update](https://github.com/wekan/wekan/commit/c537bcd590878dedeab9fc04d7ed7149111ea161).
+  Sync reports which work package failed to confirm the saved values and
+  continues sending independent updates. Thanks to xet7.
+
 - [Continue OpenProject Sync after an individual update is rejected](https://github.com/wekan/wekan/commit/0a5493aab396516007f73138b1e77717dceef144).
   A work package conflict or validation error is reported while independent
   card updates continue. The rejected edit stays in WeKan. Thanks to xet7.
