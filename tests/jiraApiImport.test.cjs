@@ -584,3 +584,18 @@ test('Jira project identity keeps valid management settings and ignores invalid 
     assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', url, assigneeType: 'INVALID' }), { key: 'DEMO' });
   }
 });
+
+
+test('Jira status catalog retains distinct evidence and strips malformed records', () => {
+  const { jiraProjectStatuses } = require('../models/lib/jiraProjectStatuses');
+  assert.deepEqual(jiraProjectStatuses([
+    { id: 18, category: 'done', name: 'Released', self: 'ignored' },
+    { id: '18', category: 'done', name: 'Released' },
+    { id: '18', category: 'new', name: 'Reopened' },
+    { id: 'x', category: 'done' },
+    { id: '3', category: 'bad' },
+  ]), [
+    { id: '18', category: 'done', name: 'Released' },
+    { id: '18', category: 'new', name: 'Reopened' },
+  ]);
+});

@@ -1,3 +1,4 @@
+import { JIRA_PROJECT_STATUS_CATEGORIES } from './lib/jiraProjectStatuses';
 import { JIRA_COMPONENT_ASSIGNEE_TYPES, JIRA_COMPONENT_ROLES, jiraComponentMetadata } from './lib/jiraProjectComponents';
 import { normalizeBoardCopyOptions } from '/models/lib/boardCopyOptions';
 import { Meteor } from 'meteor/meteor';
@@ -705,6 +706,11 @@ Boards.attachSchema(
       type: String,
       optional: true,
     },
+    jiraProjectStatuses: { type: Array, optional: true, maxCount: 20000 },
+    'jiraProjectStatuses.$': { type: Object },
+    'jiraProjectStatuses.$.id': { type: String, max: 16 },
+    'jiraProjectStatuses.$.category': { type: String, allowedValues: JIRA_PROJECT_STATUS_CATEGORIES },
+    'jiraProjectStatuses.$.name': { type: String, optional: true, max: 256 },
     jiraProjectIdentity: { type: Object, optional: true },
     'jiraProjectIdentity.key': { type: String, max: 100 },
     'jiraProjectIdentity.id': { type: String, max: 16, optional: true },

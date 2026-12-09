@@ -3,6 +3,7 @@ import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlannin
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
 import { jiraProjectIdentity } from '../jiraProjectIdentity.js';
+import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 
 const MAX_PAGES = 200;
@@ -425,13 +426,8 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (Array.isArray(types)) {
         const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses : []);
         if (statuses.length <= MAX_ISSUES) {
-          projectPlanning.jiraProjectStatuses = statuses.flatMap(status => {
-            const id = String(status?.id ?? '');
-            const category = status?.statusCategory?.key;
-            const name = status?.name;
-            return /^\d{1,16}$/.test(id) && ['new', 'indeterminate', 'done', 'undefined'].includes(category)
-              ? [{ id, category, ...(typeof name === 'string' && name.trim() && name.length <= 256 ? { name } : {}) }] : [];
-          });
+          projectPlanning.jiraProjectStatuses = jiraProjectStatuses(statuses.map(status =>
+            ({ id: status?.id, category: status?.statusCategory?.key, name: status?.name })));
         }
       }
     }
