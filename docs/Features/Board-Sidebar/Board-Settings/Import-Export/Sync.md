@@ -229,10 +229,29 @@ status is applied after issue creation with the same transition checks.
 An unconfirmed transition is reported as a skipped custom field while
 the created issue stays in the export results.
 
+When **Comments** is selected in Jira API export, WeKan posts comments
+after creating the issue in a verified software or business project. It
+converts supported formatting to Atlassian Document Format on Cloud and
+wiki markup on Data Center. Jira Service Management comments require
+a separate customer or internal visibility choice and are skipped.
+The export lists skipped comments and posts whose result is unknown.
+
 For OpenProject, **Comments** also mirrors public journal changes. On the
 card, each journal groups its field changes under **OpenProject · Activity**.
 An OpenProject JSON export keeps those changes and the accompanying note
 in separate fields.
+
+With **Comments** selected in OpenProject API export, comment text becomes
+a note on the new work package, posted by the account used for export.
+Imported journal changes remain available through JSON export. The API
+export reports rejected or unconfirmed notes and submits them with
+notifications disabled.
+
+Select **OpenProject source ancestors** and **OpenProject source children**
+to refresh visible work package references in the corresponding text
+fields. A missing link array leaves the field alone. An empty array records
+that the source returned no links. OpenProject JSON export restores these
+arrays while the card's WeKan parent relationship is managed separately.
 
 For OpenProject, a board administrator can select **Custom Fields** to refresh
 the list, version, or hierarchy choices of an existing board-local dropdown.
