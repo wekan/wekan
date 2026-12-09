@@ -150,6 +150,12 @@ This release adds the following Plane integration:
   titles, descriptions, dates, completion, labels and parent links.
   Thanks to xet7.
 
+- [Sync Plane assignees to verified board members](https://github.com/wekan/wekan/commit/3c54d080e24323f7a19652054cf5c974c0fa9594).
+  The Members option matches visible assignee emails to verified WeKan
+  board-member emails. Missing emails preserve existing assignments.
+  A confirmed unassignment removes only the assignments added by Sync.
+  Thanks to xet7.
+
 This release adds the following Vikunja import and Sync feature:
 
 <details>
