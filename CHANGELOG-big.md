@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Verify assignee and reporter write-back in Jira Sync](https://github.com/wekan/wekan/commit/b17d7c9fe6fe6bc8ed0f83c96e338a43a75d287a).
+  Sync checks the saved Jira identities and reports each unconfirmed change
+  or clear. Thanks to xet7.
+
 - [Confirm Jira description and Environment writes independently](https://github.com/wekan/wekan/commit/92c623d799847ebc46e3a1e3dc6ff40a20dee34d).
   Sync checks the saved rich text and reports edits Jira did not confirm.
   Thanks to xet7.
