@@ -16,7 +16,7 @@
 // creators read `board.cards`, `board.checklists` and so on directly, and an
 // undefined array is a crash where an empty one is "there were none".
 
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_ORIGIN_FIELDS } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } from './openProjectDurations.js';
 const OPENPROJECT_CUSTOM_PROPERTIES = [
   ...OPENPROJECT_WORK_FIELDS.map(({ remote }) => remote),
   ...Object.keys(OPENPROJECT_DERIVED_DATES),
@@ -53,6 +53,14 @@ function pruneOpenProject(doc, wanted) {
   for (const row of rows) {
     if (!row || typeof row !== 'object') continue;
     const details = row._embedded;
+    if (!wanted.has('description')) delete row.description;
+    if (!wanted.has('subtasks') && row._links && typeof row._links === 'object') {
+      if (wanted.has('custom-fields')) {
+        const parentDisplayId = openProjectTextValue(row, 'parentDisplayId');
+        if (parentDisplayId !== undefined) row.parentDisplayId = parentDisplayId;
+      }
+      delete row._links.parent;
+    }
     if (!wanted.has('comments') && details) delete details.activities;
     if (!wanted.has('attachments') && details) delete details.attachments;
     if (!wanted.has('dependencies') && details) delete details.relations;

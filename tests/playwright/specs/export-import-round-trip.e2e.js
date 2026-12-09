@@ -290,25 +290,33 @@ test('OpenProject work package values survive import and export', async ({ reque
   }
 });
 
-test('OpenProject selective import respects the Dates, Custom Fields and People selections', async ({ loggedInPage: page }) => {
+test('OpenProject selective import respects description, dates, custom fields, people and subtasks', async ({ loggedInPage: page }) => {
   const boardIds = [];
   const doc = { _embedded: { elements: [{
-    id: 1, subject: 'Scheduling choice', dueDate: '2028-03-04', derivedStartDate: '2028-02-29',
-    _links: { budget: { href: '/api/v3/budgets/1', title: 'Operating budget' },
+    id: 1, subject: 'Scheduling choice', description: { raw: 'Work package text' }, dueDate: '2028-03-04', derivedStartDate: '2028-02-29',
+    _links: { parent: { href: '/api/v3/work_packages/2', displayId: 'SCHED-2' },
+      budget: { href: '/api/v3/budgets/1', title: 'Operating budget' },
       projectPhaseDefinition: { href: '/api/v3/project_phase_definitions/2', title: 'Delivery phase' },
       assignee: { href: '/api/v3/users/11', title: 'Source assignee' },
       responsible: { href: '/api/v3/users/12', title: 'Source responsible' },
       author: { href: '/api/v3/users/13', title: 'Source author' } },
     position: 137, displayId: 'SCHED-1', originSource: 'Jira', originId: 'OLD-1',
     duration: 'P2D', derivedEstimatedTime: 'PT2H', readonly: false,
-  }] } };
+  }, { id: 2, subject: 'Parent package' }] } };
   try {
-    for (const field of ['dates', 'custom-fields', 'people']) {
+    for (const field of ['description', 'dates', 'custom-fields', 'people', 'subtasks']) {
       const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
         { importFields: [field], membersMode: 'me' }, 'openproject'), { doc, field });
       boardIds.push(boardId);
       const card = db.findOne('cards', { boardId, title: 'Scheduling choice' });
       const names = db.find('customFields', { boardIds: boardId }).map(definition => definition.name);
+      const parent = db.findOne('cards', { boardId, title: 'Parent package' });
+      expect(card.parentId || null).toBe(field === 'subtasks' ? parent._id : null);
+      expect(card.description).toBe(field === 'description' ? 'Work package text' : '');
+      if (field === 'description' || field === 'subtasks') {
+        expect(names).toEqual([]);
+        continue;
+      }
       if (field === 'people') {
         expect(card.assignees).toEqual([card.userId]);
         expect(card.requestedBy).toBe('Source author');
@@ -326,7 +334,7 @@ test('OpenProject selective import respects the Dates, Custom Fields and People 
         expect(card.dueAt ?? null).toBeNull();
         expect(names.sort()).toEqual(['Derived start date', 'OpenProject backlog position', 'OpenProject budget name', 'OpenProject origin identifier', 'OpenProject origin source',
           'OpenProject phase definition name',
-          'OpenProject read-only status', 'OpenProject scheduled duration',
+          'OpenProject read-only status', 'OpenProject scheduled duration', 'OpenProject source parent identifier',
           'OpenProject work package identifier', 'Total estimated time (hours)']);
       }
     }

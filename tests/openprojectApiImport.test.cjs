@@ -322,17 +322,26 @@ test('OpenProject field selection filters embedded data from an export before pa
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const doc = { _embedded: { schemas: [{ customField7: { name: 'Effort' } }], elements: [{
     id: 1, subject: 'Task', customField7: 3, customComment7: 'Review reason', duration: 'P2D', spentTime: 'PT1H', dueDate: '2026-11-30',
+    description: { raw: 'Issue text' },
     updatedAt: '2026-11-29T12:00:00Z', derivedStartDate: '2026-11-28',
     derivedEstimatedTime: 'PT2H', derivedPercentageDone: 50, scheduleManually: false, readonly: true,
     _links: {
       customField8: { title: 'Option' }, assignee: { title: 'Source assignee' },
       responsible: { title: 'Source responsible' }, author: { title: 'Source author' },
+      parent: { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' },
     },
     _embedded: { activities: [{ comment: { raw: 'Note' } }],
       attachments: [{ _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }] },
   }] } };
   const [task] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['labels'], 'openproject')).tasks;
   assert.equal(task.title, 'Task');
+  assert.equal(task.description, '');
+  assert.equal(task.parent_ref, undefined);
+  const [descriptionOnly] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['description'], 'openproject')).tasks;
+  assert.equal(descriptionOnly.description, 'Issue text');
+  const [subtasks] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['subtasks'], 'openproject')).tasks;
+  assert.equal(subtasks.parent_ref, '22');
+  assert.equal(subtasks.custom_fields['OpenProject source parent identifier'], undefined);
   assert.deepEqual(task.comments, []);
   assert.equal(task.attachments, undefined);
   assert.deepEqual(task.custom_fields, {});
@@ -352,6 +361,8 @@ test('OpenProject field selection filters embedded data from an export before pa
   const [custom] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['custom-fields'], 'openproject')).tasks;
   assert.equal(custom.date_modified, undefined);
   assert.equal(custom.custom_fields.customComment7, 'Review reason');
+  assert.equal(custom.parent_ref, undefined);
+  assert.equal(custom.custom_fields['OpenProject source parent identifier'], 'ROOT-22');
   assert.equal(custom.custom_fields['Derived start date'], '2026-11-28');
   assert.equal(custom.custom_fields['Total estimated time (hours)'], 2);
   assert.equal(custom.custom_fields['Total progress (%)'], 50);
