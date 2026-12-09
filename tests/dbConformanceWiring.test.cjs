@@ -169,7 +169,7 @@ test('the runner builds the newest FerretDB from source before testing anything'
   assert.ok(/git clone/.test(sh));
   // Build it, through FerretDB's own build.sh, which installs Go and the module
   // dependencies when they are missing.
-  assert.ok(/\.\/build\.sh build/.test(sh),
+  assert.ok(/build_action=build\b/.test(sh) && /\.\/build\.sh "\$build_action"/.test(sh),
     'builds and lets Go fetch only the dependencies it needs');
   assert.ok(/FerretDB\/bin\/ferretdb/.test(sh), 'and uses the binary it just built');
   // Not the released binary: the whole point is testing the newest code.
@@ -237,7 +237,7 @@ test('Ctrl-C ends the run, and an unanswerable registry is not called "no image"
 
 test('a FerretDB that will not start says why, in the output', () => {
   const sh = read('releases/db-conformance.sh');
-  assert.ok(/tail -n 15 "\$log"/.test(sh),
+  assert.ok(/tail -n 15 "\$server_log"/.test(sh),
     'the reason is usually one line - print it instead of only naming the file');
 });
 
@@ -375,8 +375,8 @@ test('every Tests option writes its log to .tools/log/<datetime>/', () => {
   if (fs.existsSync(fdb)) {
     const src = fs.readFileSync(fdb, 'utf8');
     assert.ok(/test-all\)\s*act_test_all/.test(src), 'FerretDB: the test-all command');
-    assert.ok(/Run all FerretDB tests/.test(src), 'FerretDB: the menu entry');
-    assert.ok(/WEKAN_LOGDIR/.test(src) && /\.tools\/log\/\$stamp/.test(src),
+    assert.ok(/All FerretDB tests/.test(src), 'FerretDB: the menu entry');
+    assert.ok(/WEKAN_LOGDIR/.test(src) && /\.tools\/log\/FerretDB/.test(src),
       'FerretDB: logs to .tools/log/<datetime>/, shared when WeKan drives the run');
     assert.ok(/act_unit/.test(src) && /act_lint/.test(src) && /act_test seq/.test(src),
       'FerretDB: unit, vet and the integration suite');
@@ -412,14 +412,15 @@ test('backend and build failures cannot be hidden by successful comparisons or s
     fs.unlinkSync(summary);
     assert.equal(spawnSync('bash', ['-c', `${resultHelper}\nconformance_result 0`],
       { env: { ...process.env, SUMMARY: summary } }).status, 1);
-    const buildCheck = sh.slice(sh.indexOf('( cd "$FERRET_DIR" && ./build.sh build )'),
+    const buildCheck = sh.slice(sh.indexOf('( cd "$FERRET_DIR" && ./build.sh "$build_action" )'),
       sh.indexOf('echo "Built:'));
     const staleBinary = path.join(fixture, 'ferretdb');
     fs.writeFileSync(staleBinary, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     for (const status of [0, 7]) {
       fs.writeFileSync(path.join(fixture, 'build.sh'), `#!/bin/sh\nexit ${status}\n`, { mode: 0o755 });
-      const result = spawnSync('bash', ['-c', buildCheck], { encoding: 'utf8', env: {
+      const result = spawnSync('bash', ['-o', 'pipefail', '-c', buildCheck], { encoding: 'utf8', env: {
         ...process.env, FERRET_DIR: fixture, FERRET_BIN: staleBinary, LOGDIR: fixture, TMPDIR: parent,
+        BUILD_LOG: path.join(fixture, "build.log"), build_action: "build",
       } });
       assert.equal(result.status, status === 0 ? 0 : 1, result.stderr);
     }
@@ -495,6 +496,62 @@ test('the $text case is valid on MongoDB: a text index first, and the score by t
   assert.deepEqual(text.textIndex, { name: 'text' });
   assert.deepEqual(text.redact, ['score']);
   assert.match(read('tests/dbConformance/run.cjs'), /if \(c\.textIndex\) await col\.createIndex\(c\.textIndex\);/);
+});
+
+test('quick menu checks list versioned backends and reject invalid image tags before starting', () => {
+  const { spawnSync } = require('node:child_process');
+  const runner = path.join(ROOT, 'releases/db-conformance.sh');
+  const env = { ...process.env, WEKAN_DB_SUITE: 'quick-check' };
+  const matrix = spawnSync('bash', [runner, '--list-backends'], { env, encoding: 'utf8' });
+  assert.equal(matrix.status, 0, matrix.stderr);
+  for (const name of ['sqlite', 'mongodb9', 'postgresql14', 'mysql84', 'mariadb1011',
+    'oracle21', 'oracle', 'sqlserver2017', 'sqlserver2019', 'sqlserver2022', 'sqlserver']) {
+    assert.ok(matrix.stdout.split('\n').includes(name), name);
+  }
+  for (const [backend, tag] of [['sqlserver', 'unsafe/tag'], ['sqlite', 'latest'], ['missing', 'latest']]) {
+    const run = spawnSync('bash', [runner], {
+      env: { ...env, WEKAN_DB_BACKENDS: backend, WEKAN_DB_IMAGE_TAG: tag }, encoding: 'utf8',
+    });
+    assert.equal(run.status, 2, run.stderr);
+    assert.match(run.stderr, /ERROR:/);
+  }
+});
+
+test('quick index checks distinguish chosen indexes from full scans and rejected plans', () => {
+  const { usesIndex } = require('./dbConformance/quick.cjs');
+  for (const plan of [
+    { stage: 'EXPRESS_IXSCAN' },
+    { stage: 'FETCH', inputStage: { stage: 'IXSCAN' } },
+    { Plan: ['detail=SEARCH cards USING INDEX cards_id (<expr>=?)'] },
+    { Plan: [{ 'Node Type': 'Bitmap Index Scan' }] },
+    { query_block: { table: { access_type: 'ref', key: 'id' } } },
+  ]) assert.equal(usesIndex(plan), true, JSON.stringify(plan));
+  for (const plan of [
+    { stage: 'COLLSCAN', rejectedPlans: [{ stage: 'IXSCAN' }] },
+    { Plan: ['detail=SCAN cards'] },
+    { query_block: { table: { access_type: 'ALL', possible_keys: ['id'] } } },
+  ]) assert.equal(usesIndex(plan), false, JSON.stringify(plan));
+});
+
+test('the quick timing report is ordered by elapsed time', () => {
+  const { spawnSync } = require('node:child_process');
+  const parent = path.join(ROOT, '.tools/tmp');
+  const dir = fs.mkdtempSync(path.join(parent, 'quick-rank-'));
+  try {
+    for (const [label, ms] of [['a-slow', 40], ['z-fast', 5]]) {
+      fs.writeFileSync(path.join(dir, `quick-speed-${label}.json`), JSON.stringify({ label, engine: label, ms }));
+    }
+    const result = spawnSync(process.execPath, [path.join(__dirname, 'dbConformance/quick.cjs'), 'rank', dir],
+      { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1), [
+      '1. 5.00 ms  z-fast [z-fast]',
+      '2. 40.00 ms  a-slow [a-slow]',
+    ]);
+    assert.equal(fs.readFileSync(path.join(dir, 'ranking.txt'), 'utf8'), result.stdout);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 console.log(`\n${passed} tests passed`);

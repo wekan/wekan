@@ -39,27 +39,11 @@ const script = fs.readFileSync(
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
-// Every line that starts the FerretDB being tested.
-const launches = script.split('\n').filter(l => /"\$FERRET_BIN" --handler=/.test(l));
-
-test('every backend launch is found', () => {
-  assert.strictEqual(launches.length, 4,
-    'sqlite, postgresql, mysql and hana - if a backend is added it needs the ' +
-    `same treatment; found ${launches.length}`);
-});
-
-test('no launch opens the debug handler', () => {
-  // Checked on the whole command, which spans continuation lines.
-  const commands = script.split('"$FERRET_BIN" --handler=').slice(1)
-    .map(chunk => chunk.split(';;')[0]);
-  assert.strictEqual(commands.length, 4);
-  for (const command of commands) {
-    const handler = (command.match(/^(\w+)/) || [])[1];
-    assert.ok(/--debug-addr=-/.test(command),
-      `the ${handler} launch must pass --debug-addr=- : nothing in the run asks ` +
-      `the debug handler anything, and leaving it on the default 8088 makes the ` +
-      `whole stage fail when anything else on the machine is using it`);
-  }
+test('all FerretDB backends launch with the debug handler disabled', () => {
+  const commands = script.split('\n').filter(line => /^\s*"\$FERRET_BIN".*--handler=|^\s*"\$FERRET_BIN" "\$\{ferret_args/.test(line));
+  assert.equal(commands.length, 2, 'logged and legacy launch paths share the argument array');
+  for (const command of commands) assert.match(command, /"\$\{ferret_args\[@\]\}"/);
+  assert.match(script, /ferret_args=\(--handler="\$handler"[\s\S]*?--debug-addr=-[^\n]*\)/);
 });
 
 test('the wire port is still chosen to be free, as it was', () => {
