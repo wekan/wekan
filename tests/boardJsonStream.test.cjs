@@ -188,6 +188,16 @@ function response() {
       });
       assert.equal(jiraDataCenterDescription(result.description, null, jiraWikiToMarkdown), wiki);
     }
+    const [exportedBreaks] = secureTransfer([{
+      description: '<u>First</u><br data-jira-hard-break-text="true"><br>Second',
+      environment: '<br onclick="discard()">',
+    }], { direction: 'export', source: 'export:jira-api', jiraCloud: false });
+    assert.equal(exportedBreaks.description, '<u>First</u><br /><br />Second');
+    assert.equal(exportedBreaks.environment, '<br />');
+    const forcedBreak = '\\\\';
+    assert.equal(jiraDataCenterDescription(exportedBreaks.description, null, jiraWikiToMarkdown),
+      '+First+' + forcedBreak + forcedBreak + 'Second');
+    assert.equal(jiraDataCenterDescription(exportedBreaks.environment, null, jiraWikiToMarkdown), forcedBreak);
     for (const color of ['teal', '#b0d', 'navy', 'fuchsia']) {
       const wiki = `{color:${color}}+Review+{color}`;
       const description = jiraWikiToMarkdown(wiki);

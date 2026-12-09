@@ -380,7 +380,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       index += 2;
       continue;
     }
-    const hardBreak = !wiki && token.type === 'html_inline' && jiraBreakTag.exec(token.content);
+    const hardBreak = token.type === 'html_inline' && jiraBreakTag.exec(token.content);
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
     const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite)>$/i.exec(token.content);
     const colorOpen = token.type === 'html_inline' && /^<span style="(color|background-color):([^"<>]+)">$/i.exec(token.content);
@@ -430,7 +430,8 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
     } else if (hardBreak) {
       if (active.length) unsupported();
-      content.push({ type: 'hardBreak', ...(hardBreak[1] ? { attrs: { text: '\n' } } : {}) });
+      content.push(wiki ? { type: 'wikiHardBreak' }
+        : { type: 'hardBreak', ...(hardBreak[1] ? { attrs: { text: '\n' } } : {}) });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
       if (active.some(mark => ['subsup', 'underline', 'citation', 'textColor', 'backgroundColor'].includes(mark.type))) unsupported();
       content.push({ type: wiki && token.type === 'hardbreak' ? 'wikiHardBreak' : 'hardBreak' });
@@ -738,7 +739,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
         jiraPanelStart.exec(token.content.trim());
       const cloudQuote = !wiki && !endType && token.type === 'html_block' && jiraQuoteStart.exec(token.content.trim());
-      const cloudBreak = !wiki && token.type === 'html_block' && jiraBreakTag.exec(token.content.trim());
+      const htmlBreak = token.type === 'html_block' && jiraBreakTag.exec(token.content.trim());
       const cloudRule = !wiki && token.type === 'html_block' && jiraRuleTag.exec(token.content.trim());
       if (cloudQuote) {
         const body = readBlocks('jira_cloud_quote_close');
@@ -848,8 +849,10 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           ...(Object.keys(attrs).length ? { attrs } : {}),
           content: inlineContent(children, wiki, inlineCards, restoreInlineMedia),
         });
-      } else if (cloudBreak) {
-        content.push({ type: 'paragraph', content: [{ type: 'hardBreak', ...(cloudBreak[1] ? { attrs: { text: '\n' } } : {}) }] });
+      } else if (htmlBreak) {
+        const node = wiki ? { type: 'wikiHardBreak' }
+          : { type: 'hardBreak', ...(htmlBreak[1] ? { attrs: { text: '\n' } } : {}) };
+        content.push({ type: 'paragraph', content: [node] });
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const info = token.info?.trim();
         const adjacency = wiki && wikiFenceAdjacency.exec(info || '');
