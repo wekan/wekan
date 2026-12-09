@@ -3755,6 +3755,12 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
       { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
       { _id: linkId, value: reviewUrl },
     ]));
+    db.updateOne('customFields', { _id: countId }, { $set: { 'settings.openProjectScalarType': 'Float' } });
+    openProjectScalarValues = { customField9: null };
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(card().customFields).toContainEqual({ _id: countId, value: 0 });
+    db.updateOne('customFields', { _id: countId }, { $set: { 'settings.openProjectScalarType': 'Integer' } });
+
     openProjectScalarValues = { customField9: 1.5, customField11: '2028-02-30', customField12: 'file:///local/review' };
     openProjectPrincipalChoices = undefined;
     for (const value of [undefined, '/api/v3/custom_options/999']) {
