@@ -68,10 +68,11 @@ export class JiraCreator {
     // Who the file's people become - chosen users, placeholders, or the
     // person importing - the same for every source (models/lib/importMembersMode.js).
     this.membersMode = membersMode(data);
-    this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
-    this.includePeopleReferences = this.includeVoters;
+    this.includePeople = !data?.importFields?.length || data.importFields.includes('people');
+    this.includePeopleReferences = this.includePeople;
     this.includeDescription = !data?.importFields?.length || data.importFields.includes('description');
-    this.includeBoardLabels = !data?.importFields?.length || data.importFields.includes('labels');
+    this.includeLabels = !data?.importFields?.length || data.importFields.includes('labels');
+    this.includeDates = !data?.importFields?.length || data.importFields.includes('dates');
     this.includeCustomFields = !data?.importFields?.length || data.importFields.includes('custom-fields');
     this.includeProjectPlanning = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeComments = !data?.importFields?.length || data.importFields.includes('comments');
@@ -162,15 +163,15 @@ export class JiraCreator {
     }
 
     // Jira labels, priorities, components and fix versions => board labels.
-    const labelNames = new Set(this.includeBoardLabels && Array.isArray(data.board?.labels)
+    const labelNames = new Set(this.includeLabels && Array.isArray(data.board?.labels)
       ? data.board.labels.filter(name => typeof name === 'string' && name.trim()).map(name => name.trim()) : []);
-    for (const issue of this._issues(data)) {
+    for (const issue of this.includeLabels ? this._issues(data) : []) {
       const labels = (issue.fields && issue.fields.labels) || [];
       labels.forEach(l => labelNames.add(l));
       this._extras(data, issue).tags.forEach(t => labelNames.add(t));
     }
-    const components = jiraProjectComponents(this.includeBoardLabels ? data.jiraProjectComponents : []);
-    if (this.includeVoters && this.membersMode === 'map' && Array.isArray(data.jiraProjectComponents)) {
+    const components = jiraProjectComponents(this.includeLabels ? data.jiraProjectComponents : []);
+    if (this.includePeople && this.membersMode === 'map' && Array.isArray(data.jiraProjectComponents)) {
       const handled = new Set();
       for (const record of data.jiraProjectComponents) {
         const name = typeof record?.name === 'string' ? record.name.trim() : '';
@@ -295,8 +296,8 @@ export class JiraCreator {
       if (this.includeDescription) cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);
       // Watchers who are mapped to WeKan users.
       const watchers = [...new Set(extra.watchers.map(key => this.members[key]).filter(Boolean))];
-      if (watchers.length) cardToCreate.watchers = watchers;
-      if (this.includeVoters && this.membersMode !== 'me') {
+      if (this.includePeople && watchers.length) cardToCreate.watchers = watchers;
+      if (this.includePeople && this.membersMode !== 'me') {
         const voters = [...new Set(extra.voters.filter(key => Object.hasOwn(this.members, key))
           .map(key => this.members[key]))];
         if (voters.length) cardToCreate.vote = { question: JIRA_VOTES_FIELD, positive: voters, public: true, end: this._now() };
@@ -304,7 +305,7 @@ export class JiraCreator {
       if (this.includeComments) {
         const history = jiraIssueHistory(issue);
         if (history?.length) {
-          cardToCreate.jiraIssueHistory = this.includeVoters ? history : history.map(({ author, ...event }) => event);
+          cardToCreate.jiraIssueHistory = this.includePeople ? history : history.map(({ author, ...event }) => event);
         }
       }
       const time = jiraTimeTracking(fields);
@@ -313,8 +314,13 @@ export class JiraCreator {
         cardToCreate.scrum = scrum;
         cardToCreate.scrumRevision = 1;
       }
-      if (time.spent !== undefined) cardToCreate.spentTime = time.spent;
-      else if (extra.worklogs.length) cardToCreate.spentTime = extra.worklogs.reduce((sum, w) => sum + w.seconds, 0) / 3600;
+      if (this.includeDates) {
+        if (time.spent !== undefined) cardToCreate.spentTime = time.spent;
+        else if (extra.worklogs.length) cardToCreate.spentTime = extra.worklogs.reduce((sum, w) => sum + w.seconds, 0) / 3600;
+        if (fields.created) cardToCreate.createdAt = this._now(fields.created);
+        if (fields.duedate) cardToCreate.dueAt = this._now(fields.duedate);
+        if (fields.updated) cardToCreate.modifiedAt = this._now(fields.updated);
+      }
       cardToCreate.customFields = JIRA_ESTIMATE_FIELDS
         .filter(field => time[field.key] !== undefined && this.timeFields[field.key])
         .map(field => ({ _id: this.timeFields[field.key], value: time[field.key] }));
@@ -328,22 +334,19 @@ export class JiraCreator {
       // which is what makes it survive an import from a Jira nobody on this
       // board has an account on.
       const reporter = fields.reporter;
-      if (reporter) {
+      if (this.includePeople && reporter) {
         cardToCreate.requestedBy = reporter.displayName || reporter.name
           || reporter.emailAddress || reporter.accountId || '';
       }
-      if (fields.created) cardToCreate.createdAt = this._now(fields.created);
-      if (fields.duedate) cardToCreate.dueAt = this._now(fields.duedate);
-      if (fields.updated) cardToCreate.modifiedAt = this._now(fields.updated);
 
       // Labels.
-      for (const labelName of [...(fields.labels || []), ...extra.tags]) {
+      for (const labelName of this.includeLabels ? [...(fields.labels || []), ...extra.tags] : []) {
         const label = board.getLabel(labelName, 'black');
         if (label) cardToCreate.labelIds.push(label._id);
       }
       // Assignee => member (when mapped).
       const assignee = fields.assignee;
-      if (assignee) {
+      if (this.includePeople && assignee) {
         const key = assignee.accountId || assignee.name || assignee.emailAddress;
         if (key && this.members[key]) {
           cardToCreate.members = [this.members[key]];
@@ -356,7 +359,7 @@ export class JiraCreator {
         const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
         await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
       }
-      await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
+      if (this.includeDates) await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
       const files = await this.createAttachments(extra.attachments, { boardId, cardId, key: issue.key || String(index) });
       // !name.png! of the markup: the imported file of that name.
       const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
@@ -503,7 +506,7 @@ export class JiraCreator {
       includeProjectPlanning: this.includeProjectPlanning, sourceUrl: this.importSyncSource?.url });
       if (this.planning.transfer) normalizeScrumTransfer(this.planning.transfer);
     } catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
-    if (Meteor.isServer && this.includeVoters && this.membersMode !== 'me') {
+    if (Meteor.isServer && this.includePeople && this.membersMode !== 'me') {
       const keys = new Set(this._issues(board).flatMap(issue => this._extras(board, issue).voters));
       if (keys.size) {
         const people = jiraGetMembersToMap(board).filter(person => keys.has(person.id))
@@ -529,7 +532,7 @@ export class JiraCreator {
     const issues = this._issues(board);
     await recordImportLosses({
       source: 'jira',
-      warnings: [...jiraPageWarnings(board), ...(this.includeBoardLabels && board.jiraProjectComponentsUnavailable === true
+      warnings: [...jiraPageWarnings(board), ...(this.includeLabels && board.jiraProjectComponentsUnavailable === true
         ? [{ path: 'board/labels', reason: 'Jira did not allow reading project components.' }] : [])],
       unsupported: [
         ...issues.flatMap(issue => this._extras(board, issue).unsupported),

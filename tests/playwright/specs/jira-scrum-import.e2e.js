@@ -106,23 +106,29 @@ test('invalid Jira issue types and conflicting categories fail before board crea
   }
 });
 
-test('Jira selective import respects custom fields, descriptions and comments', async ({ loggedInPage: page }) => {
+test('Jira selective import respects issue field selections', async ({ loggedInPage: page }) => {
   const input = {
     board: { name: 'Jira selective fields' },
     names: { customfield_10001: 'Jira review outcome' },
     issues: [{ key: 'SEL-1', fields: { summary: 'Selective task', description: 'Issue text',
+      duedate: '2028-03-04', timespent: 3600, labels: ['jira-selection'],
+      reporter: { accountId: 'reporter', displayName: 'Source reporter' },
       environment: 'Staging', customfield_10001: 'Accepted',
       comment: { comments: [{ id: '18', body: 'Review comment' }] }, timetracking: { originalEstimateSeconds: 3600 } } }],
   };
   const boardIds = [];
   try {
-    for (const field of ['description', 'custom-fields', 'comments']) {
+    for (const field of ['description', 'custom-fields', 'comments', 'dates', 'people', 'labels']) {
       const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
         { importFields: [field], membersMode: 'me' }, 'jira'), { doc: input, field });
       boardIds.push(boardId);
       const definitions = db.find('customFields', { boardIds: boardId });
       const card = db.findOne('cards', { boardId, title: '[SEL-1] Selective task' });
       expect(card.description).toBe(field === 'description' ? 'Issue text' : '');
+      expect(card.dueAt ?? null).toBe(field === 'dates' ? '2028-03-04T00:00:00.000Z' : null);
+      expect(card.spentTime || 0).toBe(field === 'dates' ? 1 : 0);
+      expect(card.requestedBy || '').toBe(field === 'people' ? 'Source reporter' : '');
+      expect(card.labelIds).toHaveLength(field === 'labels' ? 1 : 0);
       expect(db.find('card_comments', { cardId: card._id })).toHaveLength(field === 'comments' ? 1 : 0);
       if (field !== 'custom-fields') {
         expect(definitions).toEqual([]);
