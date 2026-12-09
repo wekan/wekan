@@ -20,7 +20,7 @@ import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
-import { assignJiraProjectCategory, createJiraIssues } from '/models/lib/jiraApiExport';
+import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
@@ -421,15 +421,12 @@ Meteor.methods({
         ...(includeDates ? { plannedStart, releaseDate: releasedAt || plannedEnd } : {}),
       })) : [];
       const releaseCandidates = secureTransfer(candidates, { direction: 'export', source: 'export:jira-api' });
-      const result = await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
-        includeSubtasks ? subtaskTypeId : undefined, { releaseCandidates });
-      if (updateProjectCategory) {
+      const getProjectCategory = updateProjectCategory ? async () => {
         const currentBoard = await ReactiveCache.getBoard(boardId);
-        result.projectCategoryOutcome = !result.outcome && currentBoard?.hasAdmin(this.userId)
-          ? await assignJiraProjectCategory(clean, projectKey, currentBoard.jiraProjectCategory?.name, apiImportRequest)
-          : 'skipped';
-      }
-      return result;
+        return currentBoard?.hasAdmin(this.userId) ? currentBoard.jiraProjectCategory?.name : undefined;
+      } : undefined;
+      return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
+        includeSubtasks ? subtaskTypeId : undefined, { releaseCandidates, getProjectCategory });
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }

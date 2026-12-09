@@ -387,7 +387,8 @@ export async function assignJiraProjectCategory(credentials, projectKey, categor
   }
 }
 
-export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId, { releaseCandidates = [] } = {}) {
+export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId,
+  { releaseCandidates = [], getProjectCategory } = {}) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
   if (subtaskTypeId && (subtaskTypeId === issueTypeId || !/^[1-9]\d{0,15}$/.test(subtaskTypeId))) {
@@ -499,6 +500,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     ['software', 'business'].includes(commentProject.projectTypeKey);
   const peopleLookups = new Map();
   const omissions = () => ({
+    ...(getProjectCategory ? { projectCategoryOutcome: 'skipped' } : {}),
     ...versionResult,
     ...(pendingArchives.size ? { skippedVersionStatuses: pendingArchives.size } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
@@ -618,5 +620,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   if (await archiveCreatedJiraVersions(client, base, pendingArchives, versionsWithUnconfirmedIssues)) {
     versionResult.versionOutcomeUnknown = true;
   }
-  return { created, remaining: 0, ...omissions(), ...dependencies };
+  const result = { created, remaining: 0, ...omissions(), ...dependencies };
+  if (getProjectCategory) {
+    // The exported issues already exist. Keep their receipts even if the
+    // board cannot be re-read to check category access or the update fails.
+    try {
+      const name = await getProjectCategory();
+      if (name) result.projectCategoryOutcome = await assignJiraProjectCategory(credentials, projectKey, name, request);
+    } catch {
+      // A failure before assigning the category leaves the issue receipts intact.
+    }
+  }
+  return result;
 }

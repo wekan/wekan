@@ -30,6 +30,59 @@ test('Jira project category export maps destination names and confirms the updat
   }
 });
 
+test('Jira category preflight failures preserve issue receipts', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'fixture' };
+  const cards = [{ cardId: 'one', title: 'Card' }];
+  const sent = [];
+  const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
+    sent.push([new URL(url).pathname, options.method]);
+    return { key: 'PROJ-9', id: '10003' };
+  }, undefined, {
+    async getProjectCategory() {
+      throw new Error('Board is unavailable');
+    },
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, projectCategoryOutcome: 'skipped' });
+  assert.deepEqual(sent, [['/rest/api/3/issue', 'POST']]);
+  let lookedUpCategory = false;
+  const rejected = await createJiraIssues(credentials, 'PROJ', '10000', cards, async () => {
+    throw Object.assign(new Error('Forbidden'), { status: 403 });
+  }, undefined, {
+    async getProjectCategory() {
+      lookedUpCategory = true;
+      return 'Research';
+    },
+  });
+  assert.equal(lookedUpCategory, false);
+  assert.deepEqual(rejected, { created: [], remaining: 0, outcome: 'rejected', status: 403,
+    stoppedAt: 'one', projectCategoryOutcome: 'skipped' });
+});
+
+test('Jira Cloud category confirmation uses the v3 project resource', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'fixture' };
+  const sent = [];
+  let applied = false;
+  const result = await createJiraIssues(credentials, 'PROJ', '10000', [{ cardId: 'one', title: 'Card' }],
+    async (url, options) => {
+      const path = new URL(url).pathname;
+      sent.push([path, options.method]);
+      if (path === '/rest/api/3/issue') return { key: 'PROJ-9', id: '10003' };
+      if (path === '/rest/api/3/projectCategory') return [{ name: 'Research', id: '51' }];
+      assert.equal(path, '/rest/api/3/project/PROJ');
+      if (options.method === 'PUT') {
+        assert.deepEqual(options.body, { categoryId: 51 });
+        applied = true;
+        return;
+      }
+      return { key: 'PROJ', projectCategory: { id: applied ? '51' : '20' } };
+    }, undefined, { getProjectCategory: async () => 'Research' });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, projectCategoryOutcome: 'updated' });
+  assert.deepEqual(sent, [['/rest/api/3/issue', 'POST'], ['/rest/api/3/projectCategory', 'GET'],
+    ['/rest/api/3/project/PROJ', 'GET'], ['/rest/api/3/project/PROJ', 'PUT'], ['/rest/api/3/project/PROJ', 'GET']]);
+});
+
 test('exports to Cloud and Data Center with their respective authentication and description formats', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const cards = [{ cardId: 'one', title: ' First ', description: 'Details' }];
