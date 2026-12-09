@@ -681,6 +681,10 @@ This release adds the following OpenProject integration improvements:
   Import, List Sync, and JSON export carry the action references returned
   by current OpenProject APIs. Thanks to xet7.
 
+- [Preserve cleared OpenProject parent identifiers in JSON export](https://github.com/wekan/wekan/commit/798a9bd2958222a5137f081f8ad6811e59c113c4).
+  When List Sync clears a source parent identifier, JSON export records the
+  clear. Verified on a fresh Chromium bundle. Thanks to xet7.
+
 - [Preserve OpenProject direct parent display IDs](https://github.com/wekan/wekan/commit/ed42aeedff3b91567a92c9bb801848e6c9ead990).
   Import and List Sync keep the original parent identifier in a card custom
   field. JSON export preserves it when local cards are renumbered.
