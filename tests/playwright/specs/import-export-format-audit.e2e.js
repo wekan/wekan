@@ -144,6 +144,7 @@ const FIDELITY = {
       expect(values).toEqual({
         'Audit text field': 'Audit value', 'Audit list field': 'Option B',
         'Empty release choices': [],
+        'Empty material choice': '',
         'Estimated time (hours)': 3, 'Progress (%)': 40, 'Story points': 0,
         'OpenProject assignee reference': '/api/v3/users/5',
         'OpenProject author name': 'op-author',
@@ -311,8 +312,9 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         workPackage._embedded.schema.customField5 = { name: 'Empty release choices', type: '[]Version' };
         workPackage._embedded.schema.customField6 = { name: 'Unselected versions', type: '[]Version',
           _links: { allowedValues: [{ href: '/api/v3/versions/71', title: 'Next release' }] } };
+        workPackage._embedded.schema.customField7 = { name: 'Empty material choice', type: 'CustomOption' };
         workPackage._embedded.schema.customField4._links = { allowedValues: [{ href: '/api/v3/custom_options/77', title: 'Unselected option' }] };
-        Object.assign(workPackage._links, { ancestors: openProjectAncestors, children: [], allocatedPrincipals, customField5: [] });
+        Object.assign(workPackage._links, { ancestors: openProjectAncestors, children: [], allocatedPrincipals, customField5: [], customField7: { href: null } });
       }
       await page.locator('#import-textarea').fill(JSON.stringify(input));
       await page.locator('.js-import-without-mapping').click();
@@ -349,6 +351,9 @@ for (const [source, want] of Object.entries(FIDELITY)) {
         const releaseField = Object.keys(schema).find(key => schema[key].name === 'Empty release choices');
         expect(schema[releaseField].type).toBe('[]Version');
         expect(workPackage._links[releaseField]).toEqual([]);
+        const emptyMaterial = Object.keys(schema).find(key => schema[key].name === 'Empty material choice');
+        expect(schema[emptyMaterial].type).toBe('CustomOption');
+        expect(workPackage._links[emptyMaterial]).toEqual({ href: null });
         const versionCatalog = Object.keys(schema).find(key => schema[key].name === 'Unselected versions');
         expect(customFieldCatalogs[versionCatalog]).toEqual([{ _links: { self: { href: '/api/v3/versions/71', title: 'Next release' } } }]);
         expect(workPackage._links).not.toHaveProperty(versionCatalog);

@@ -724,6 +724,7 @@ class ScopedImporter {
 
   _mappedCustomFieldValue(source, destination, value) {
     if (destination.type !== 'dropdown' && destination.type !== 'dropdownMultiSelect') return value;
+    if (this._externalSource === 'openproject' && destination.type === 'dropdown' && value === '') return value;
     const options = Array.isArray(destination.settings?.dropdownItems) ? destination.settings.dropdownItems : [];
     const sourceOptions = Array.isArray(source.settings?.dropdownItems) ? source.settings.dropdownItems : [];
     const optionId = id => {

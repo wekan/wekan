@@ -1094,6 +1094,25 @@ test('exports an explicitly emptied OpenProject multi-choice field without readi
   }
 });
 
+test('exports an explicitly cleared OpenProject single-choice field as a null link', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
+  const definition = { _id: 'material', name: 'Material', type: 'dropdown', settings: { openProjectEmptyChoiceResource: 'custom_options' } };
+  const choiceFields = openProjectExportChoiceFields({ customFields: [{ _id: 'material', value: '' }] }, [definition]);
+  assert.deepEqual(choiceFields, [{ name: 'Material', multi: false, choices: [], clearType: 'CustomOption' }]);
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], choiceFields }],
+    async (url, { method, body }) => {
+      assert.equal(method, 'POST');
+      if (url.endsWith('/form') && !body._links) return { _type: 'Form', _embedded: { schema: {
+        customField7: { type: 'CustomOption', name: 'Material', writable: true, required: false },
+      } } };
+      assert.deepEqual(body._links, { customField7: { href: null } });
+      const _links = { customField7: null };
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { payload: { _links } } };
+      return { ...packageResponse(1), _links };
+    });
+  assert.equal(result.skippedWorkFields, undefined);
+});
+
 test('exports an OpenProject URL field as a scalar Link, preserving its query and fragment', async () => {
   const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
   const url = 'https://example.test/review?a=1&b=2#notes';

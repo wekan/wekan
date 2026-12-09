@@ -155,7 +155,7 @@ export function openProjectExportChoiceFields(card, definitions) {
     const selected = multi ? value : [value];
     if (!Array.isArray(selected)) return [];
     const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
-    if (multi && !selected.length) {
+    if (multi ? !selected.length : value === '') {
       const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
       const clearType = sourcePaths.length
         ? Object.entries(customChoicePaths).find(([, pattern]) => sourcePaths.every(path => pattern.test(path)))?.[0]
@@ -183,8 +183,8 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
     const path = Object.hasOwn(customChoicePaths, type) ? customChoicePaths[type] : undefined;
     if (!path || property.type !== (multi ? '[]' + type : type) || property.writable !== true ||
         (property.location != null && property.location !== '_links')) continue;
-    if (multi && !choices.length && clearType === type && property.required !== true) {
-      (body._links ||= {})[key] = [];
+    if (!choices.length && clearType === type && property.required !== true) {
+      (body._links ||= {})[key] = multi ? [] : { href: null };
       applied.push(key);
       continue;
     }
@@ -205,7 +205,7 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
 }
 
 function sameCustomChoice(actual, expected) {
-  if (!Array.isArray(expected)) return actual?.href === expected.href;
+  if (!Array.isArray(expected)) return (actual === null && expected.href === null) || actual?.href === expected.href;
   if (!Array.isArray(actual) || actual.length !== expected.length) return false;
   const hrefs = new Set(actual.map(link => link?.href));
   return expected.every(link => hrefs.has(link.href));

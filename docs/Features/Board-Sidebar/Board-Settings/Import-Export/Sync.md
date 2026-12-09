@@ -267,15 +267,15 @@ For OpenProject, a board administrator can select **Custom Fields** to refresh
 the list, version, or hierarchy choices of an existing board-local dropdown.
 Sync matches fields by name and type. Once a shared OpenProject choice
 confirms the match, WeKan remembers the source connection and field ID.
-An imported multi-choice field with a known OpenProject type and an empty
+An imported choice field with a known OpenProject type and an empty
 catalog can also be matched by name and type. Sync records the connection and
 field ID when it adds the first confirmed choices.
 That lets later runs add a newly selected option even if OpenProject
 omits the catalog. Sync keeps existing WeKan option IDs and display labels. When a list selection contains
 only an option ID, import and Sync can recover its label from OpenProject.
 For matching fields, an explicit
-OpenProject selection replaces the card's selection. An explicit clear removes
-a single choice or records an empty multi-choice selection even when the
+OpenProject selection replaces the card's selection. An explicit clear is
+recorded as an empty single or multi-choice selection even when the
 response omits the choice catalog, provided the
 schema identifies a single matching imported dropdown by name, type, and
 resource. If the source omits the field or a choice cannot be matched, Sync

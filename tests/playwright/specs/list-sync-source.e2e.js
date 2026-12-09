@@ -3404,7 +3404,7 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     expect(await call(page, 'syncSwimlaneNow', card().swimlaneId)).toMatchObject([
       { updated: 1, hierarchyCardsUpdated: 1, hierarchyFieldsRefreshed: 0 },
     ]);
-    expect(card().customFields || []).not.toContainEqual(expect.objectContaining({ _id: fieldId }));
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: '' });
     expect(field()[0].openProjectWeight).toBeUndefined();
     hierarchyCatalogUnavailable = true;
     hierarchySelection = '/api/v3/custom_field_items/30';
@@ -3528,9 +3528,9 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
       fields: expect.arrayContaining(['openProjectHierarchy']),
     }));
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 1 });
-    expect(card().customFields).toHaveLength(3);
+    expect(card().customFields).toHaveLength(4);
     expect(card().customFields).toEqual(expect.arrayContaining([
-      { _id: versionsId, value: [] }, { _id: principalsId, value: [] }, { _id: approvalId, value: true },
+      { _id: fieldId, value: '' }, { _id: versionsId, value: [] }, { _id: principalsId, value: [] }, { _id: approvalId, value: true },
     ]));
     expect(db.findOne('customFields', { _id: fieldId }).settings.dropdownItems).toEqual(options);
     expect(db.findOne('customFields', { _id: versionsId }).settings.dropdownItems).toEqual(versionOptions);

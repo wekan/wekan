@@ -735,7 +735,7 @@ export function parseOpenProject(data) {
     const resolvedFieldName = key => resolvedOpenProjectFieldName(schema, key);
     const catalogChoices = catalogChoicesFor(schema);
     const addField = (key, value, type = fieldType(key), references) => {
-      if (value === undefined || value === null || value === '') return;
+      if (value === undefined || value === null || (value === '' && type !== 'dropdown')) return;
       const name = resolvedFieldName(key);
       custom[name] = value;
       if (type) customTypes[name] = type;
@@ -781,7 +781,7 @@ export function parseOpenProject(data) {
       const hasSelection = validShape && paths.length && (validPrincipals ||
         (kind && paths.every(path => path?.startsWith('/api/v3/' + kind + '/'))));
       const clearsSelection = (resource || principal) && validShape &&
-        (multi ? link.length === 0 : link?.href === null);
+        (multi ? link.length === 0 : link === null || link?.href === null);
       if (hasSelection || clearsSelection) {
         const name = resolvedFieldName(key);
         hierarchySelections[name] = hasSelection ? paths : [];
@@ -797,7 +797,8 @@ export function parseOpenProject(data) {
         if (selected.length || clearsSelection) addField(key, selected.map(choice => choice.title), 'dropdownMultiSelect', selected);
       } else {
         const [reference] = references;
-        addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
+        if (clearsSelection) addField(key, '', 'dropdown');
+        else addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
       }
     });
     for (const { remote, name, duration, unit } of OPENPROJECT_WORK_FIELDS) {

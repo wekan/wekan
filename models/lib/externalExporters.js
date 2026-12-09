@@ -278,8 +278,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const value = field.trueValue;
       const { name, type, settings } = field.definition;
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
-      const emptyMulti = format === 'openproject' && multi && field.value.length === 0;
-      if (!emptyMulti && (value === undefined || value === null || value === '')) {
+      const emptyChoice = format === 'openproject' && (multi ? field.value.length === 0 : type === 'dropdown' && field.value === '');
+      if (!emptyChoice && (value === undefined || value === null || value === '')) {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[field.definition.name] = null;
         continue;
       }
@@ -299,10 +299,12 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (format === 'openproject' && (type === 'dropdown' || multi)) {
         // Keep each choice intact, including names containing commas.
         const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item]));
-        if (emptyMulti) {
+        if (emptyChoice) {
           const resources = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)?.split('/')[3]).filter(Boolean);
           if (!resources.length && settings?.openProjectEmptyChoiceResource) resources.push(settings.openProjectEmptyChoiceResource);
           if (resources.length) openProjectEmptyChoiceResources[name] = [...new Set(resources)];
+          customFields[name] = multi ? [] : '';
+          continue;
         }
         let hiddenPrincipal = false;
         const links = (multi ? field.value : [field.value]).map(id => {

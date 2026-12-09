@@ -309,6 +309,11 @@ function customFieldValue(value) {
   return String(value).slice(0, MAX_CUSTOM_FIELD_TEXT);
 }
 
+function isEmptyDropdownValue(type, value) {
+  return type === 'dropdown' ? value === ''
+    : type === 'dropdownMultiSelect' && Array.isArray(value) && value.length === 0;
+}
+
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
 export function planImportedCustomFields(tasks) {
@@ -327,8 +332,8 @@ export function planImportedCustomFields(tasks) {
       const name = String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME);
       const value = customFieldValue(rawValue);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
-      const emptyMulti = hint === 'dropdownMultiSelect' && Array.isArray(rawValue) && rawValue.length === 0;
-      if (!name || (value === undefined && !hasCatalog && !emptyMulti)) continue;
+      const emptyChoice = isEmptyDropdownValue(hint, rawValue);
+      if (!name || (value === undefined && !hasCatalog && !emptyChoice)) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
           if (!unsupported.some(u => u.path === '/custom_fields')) {
@@ -341,7 +346,7 @@ export function planImportedCustomFields(tasks) {
       if (value !== undefined) values.get(name).push(value);
       if (!fieldHints.has(name)) fieldHints.set(name, []);
       fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName], catalog: hasCatalog ? catalog.choices : undefined, commentKey: task.openProjectCommentKeys?.[rawName],
-        emptyChoiceResource: emptyMulti ? task.openProjectChoiceFieldTypes?.[rawName]?.resource : undefined });
+        emptyChoiceResource: emptyChoice ? task.openProjectChoiceFieldTypes?.[rawName]?.resource : undefined });
     }
   });
   const fields = [...values.entries()].map(([name, list]) => {
@@ -435,9 +440,12 @@ export function importedCustomFieldValues(task, fields) {
   for (const [rawName, rawValue] of Object.entries(source)) {
     const field = byName.get(String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME));
     let value = customFieldValue(rawValue);
-    const emptyMulti = field?.type === 'dropdownMultiSelect' && task.custom_field_types?.[rawName] === 'dropdownMultiSelect' &&
-      Array.isArray(rawValue) && rawValue.length === 0;
-    if (!field || (value === undefined && !emptyMulti)) continue;
+    if (!field) continue;
+    if (task.custom_field_types?.[rawName] === field.type && isEmptyDropdownValue(field.type, rawValue)) {
+      out.push({ name: field.name, value: rawValue });
+      continue;
+    }
+    if (value === undefined) continue;
     if (field.type === 'text') value = String(value);
     if (field.type === 'date') value = importedDate(rawValue);
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {

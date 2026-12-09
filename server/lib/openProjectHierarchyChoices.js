@@ -11,7 +11,7 @@ export function openProjectChoiceResource(field) {
   if (!Array.isArray(options)) return undefined;
   if (!options.length) {
     const resource = field.settings.openProjectEmptyChoiceResource;
-    return field.type === 'dropdownMultiSelect' && ['principals', 'versions', 'custom_field_items', 'custom_options'].includes(resource)
+    return ['dropdown', 'dropdownMultiSelect'].includes(field.type) && ['principals', 'versions', 'custom_field_items', 'custom_options'].includes(resource)
       ? resource : undefined;
   }
   const resourceOf = option => {
@@ -201,8 +201,7 @@ function customCardFields(current, task, definitions, scalarDefinitions) {
     const field = definitions.get(name);
     if (!field) continue;
     if (!refs.length) {
-      if (field.type === 'dropdownMultiSelect') next.set(field._id, { _id: field._id, value: [] });
-      else next.delete(field._id);
+      next.set(field._id, { _id: field._id, value: field.type === 'dropdownMultiSelect' ? [] : '' });
       continue;
     }
     const options = field.settings.dropdownItems;

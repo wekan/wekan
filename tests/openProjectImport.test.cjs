@@ -224,6 +224,14 @@ async function main() {
     assert.deepEqual(openProjectExportChoiceFields({ customFields: [{ _id: 'flags', value: [] }] },
       [{ ...fields[0], _id: 'flags' }]), [{ name: 'Release flags', multi: true, choices: [], clearType: 'Version' }]);
   }
+  {
+    const empty = { id: 1, subject: 'Empty material', _links: { customField7: { href: null } },
+      _embedded: { schema: { customField7: { type: 'CustomOption', name: 'Material' } } } };
+    const [task] = parseOpenProject([empty]).tasks;
+    const { fields } = planImportedCustomFields([task]);
+    assert.deepEqual(importedCustomFieldValues(task, fields), [{ name: 'Material', value: '' }]);
+    assert.equal(fields[0].settings.openProjectEmptyChoiceResource, 'custom_options');
+  }
   // Remaining time in; spent time out and back.
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
