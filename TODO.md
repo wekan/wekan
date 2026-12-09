@@ -130,9 +130,7 @@ Completed import, export and sync changes are recorded in the
   against a live project with levels above Epic.
 - **Sync more than a list**: extend swimlane and single-card execution
   to the remaining provider details.
-  Support more custom field types. For task providers still missing
-  **Members** in Sync, verify whether assignee IDs can be resolved to account
-  emails, then add verified member mapping where the API exposes both.
+  Support more custom field types.
 - **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
@@ -167,6 +165,8 @@ not have:
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible
   users and collaborators, including changes to both assignment types.
+- Verify Trello member Sync against a live list, including assignments to
+  the token owner with the account scope and assignments to other members.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify that live Jira Cloud and Data Center projects accept release date
