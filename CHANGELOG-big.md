@@ -704,6 +704,8 @@ This release adds the following OpenProject integration improvements:
   This distinguishes same-named Integer and Float fields on the destination.
   [Export explicit clears of optional Boolean and String fields](https://github.com/wekan/wekan/commit/5c9bcb9403aa4d16f6ca7072c8be164cf0f38174)
   when the destination's create form confirms the empty value.
+  [Preserve cleared Boolean and String values in JSON round trips](https://github.com/wekan/wekan/commit/5bd481ec0ed41e9e317ec12a2dde53a55cf34aaf).
+  False and empty strings retain their original values.
   Thanks to xet7.
 
 - [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
