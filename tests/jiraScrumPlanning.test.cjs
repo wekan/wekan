@@ -535,6 +535,27 @@ test('Jira file imports use timestamp evidence when a changelog is omitted', () 
   assert.ok(closeSnapshot.partial);
 });
 
+test('Jira file imports exclude incomplete changelogs from sprint reconstruction', () => {
+  const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, metadata, updated) => ({ key, fields: {
+    created: '2028-04-01T00:00:00Z', updated, security: null, customfield_1: [sprint],
+    status: { id: '5', name: 'Done', statusCategory: { key: 'done' } },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', fromString: 'To do' }] }],
+    ...metadata } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    issues: [makeIssue('FILE-1', { startAt: 0, total: 1 }),
+      makeIssue('FILE-2', { startAt: 1, total: 1 }), makeIssue('FILE-3', { total: 2 }),
+      makeIssue('FILE-4', { total: 2, histories: [] }, '2028-04-08T00:00:00Z')],
+  });
+  const { startSnapshot, closeSnapshot } = result.transfer.sprints[0];
+  const rows = snapshot => snapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]);
+  assert.deepEqual(rows(startSnapshot), [['FILE-1', 'To do', false]]);
+  assert.deepEqual(rows(closeSnapshot), [['FILE-1', 'To do', false], ['FILE-4', 'Done', true]]);
+  assert.ok(closeSnapshot.partial);
+});
+
 test('Jira snapshots prefer directly observed status for issues unchanged at the boundary', () => {
   const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };

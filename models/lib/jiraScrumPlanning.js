@@ -122,8 +122,10 @@ function jiraHistoryFieldMatches(item, name, fieldId) {
 // undo every change made after that moment, newest first. `undefined` when
 // the issue carries no change history.
 function jiraHistoryNewestFirst(issue) {
-  const histories = issue && issue.changelog && Array.isArray(issue.changelog.histories) ? issue.changelog.histories : null;
-  if (!histories) return undefined;
+  const changelog = issue?.changelog;
+  if (!Array.isArray(changelog?.histories)) return undefined;
+  const { histories, startAt, total } = changelog;
+  if ((startAt !== undefined && startAt !== 0) || (total !== undefined && total !== histories.length)) return undefined;
   // The Cloud changelog endpoint delivers oldest-first history. Undo ties
   // in reverse source order instead of relying on the timestamp alone.
   const oldestFirst = issue.changelog.oldestFirst === true;
@@ -527,7 +529,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const updatedAt = typeof updated === 'string' ? Date.parse(updated) : NaN;
       if (security === null && Number.isFinite(createdAt) && Number.isFinite(updatedAt) && updatedAt >= createdAt) {
         updatedWithoutHistory.set(issue, updatedAt);
-      } else if (historyUnavailable) continue;
+      } else if (historyUnavailable || issue.changelog != null) continue;
     }
     const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
     const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint)) ||
