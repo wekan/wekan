@@ -422,11 +422,11 @@ CONTAINER="wekan-conformance-db-$RUN_TS"
 # own user can write it. The container empties it before it is removed: on
 # Linux the files belong to that user, whom the host cannot remove them as.
 container_tmp() {
-  local dir="$WEKAN_DIR/.tools/tmp/$PREFIX-$1-tmp"
-  mkdir -p "$dir" && chmod 1777 "$dir"
+  local dir="$WEKAN_DIR/.tools/tmp/$CONTAINER-$1-tmp"
+  mkdir -m 1777 "$dir" || return
   printf '%s\n' "$dir"
 }
-CONTAINER_TMP="$(container_tmp db)"
+CONTAINER_TMP="$(container_tmp db)" || exit 1
 follow_container() {
   [[ "$SUITE" == quick-* ]] || return 0
   docker_exec logs -f "$1" > >(tee -a "$LOGDIR/servers/$name-$2.log") 2>&1 &
@@ -456,7 +456,7 @@ cleanup() {
 # of this run's own: wekan-conformance-db-<run>-ferretdb, -net.
 FERRET2_CONTAINER="$CONTAINER-ferretdb"
 FERRET2_NETWORK="$CONTAINER-net"
-FERRET2_TMP="$(container_tmp ferretdb2)"
+FERRET2_TMP="$(container_tmp ferretdb2)" || { rmdir "$CONTAINER_TMP"; exit 1; }
 remove_ferretdb2() {
   remove_container "$FERRET2_CONTAINER"
   docker_exec network rm "$FERRET2_NETWORK" >/dev/null 2>&1
