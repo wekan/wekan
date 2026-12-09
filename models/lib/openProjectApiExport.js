@@ -127,8 +127,14 @@ export function openProjectExportPrincipalFields(card, definitions) {
     if (!field || field.adminOnly || !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
     const multi = field.type === 'dropdownMultiSelect';
     const selected = multi ? value : [value];
-    if (!Array.isArray(selected) || !selected.length) return [];
+    if (!Array.isArray(selected)) return [];
     const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
+    if (multi ? !selected.length : value === '') {
+      const sourcePaths = [...options.values()].map(item => openProjectChoicePath(item.openProjectHref)).filter(Boolean);
+      const principal = sourcePaths.length ? sourcePaths.every(isOpenProjectPrincipalPath)
+        : field.settings?.openProjectEmptyChoiceResource === 'principals';
+      return principal ? [{ name: field.name, multi, choices: [], complete: true, clear: true }] : [];
+    }
     const choices = selected.map(id => {
       const option = options.get(id);
       const path = openProjectChoicePath(option?.openProjectHref);
@@ -379,7 +385,8 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
 
 async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   let skipped = 0;
-  for (const { name, multi, choices, complete } of fields) {
+  const clears = [];
+  for (const { name, multi, choices, complete, clear } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
     if (!complete || matches.length !== 1 || fields.filter(field => field.name === name).length !== 1) {
@@ -388,7 +395,16 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
     }
     const [[key, property]] = matches;
     if (property.writable !== true || property.type !== (multi ? '[]User' : 'User') ||
-        (!multi && choices.length !== 1)) {
+        (property.location != null && property.location !== '_links')) {
+      skipped += 1;
+      continue;
+    }
+    if (clear && choices.length === 0 && property.required !== true) {
+      (body._links ||= {})[key] = multi ? [] : { href: null };
+      clears.push(key);
+      continue;
+    }
+    if (!choices.length || (!multi && choices.length !== 1)) {
       skipped += 1;
       continue;
     }
@@ -407,7 +423,7 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
     }
     (body._links ||= {})[key] = multi ? links : links[0];
   }
-  return skipped;
+  return { skipped, clears };
 }
 
 async function confirmedTargetVersions(request, formUrl, headers, body) {
@@ -978,7 +994,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }
-      if (principalFields.length) skipped += await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
+      const principals = await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
+      skipped += principals.skipped;
       if (wantsAuthor && OPENPROJECT_TEXT_FIELDS.author.valid(authorName) &&
           schema?.author?.type === 'User' && (schema.author.location == null || schema.author.location === '_links')) {
         const userPath = /^\/api\/v3\/users\/[1-9]\d{0,15}$/;
@@ -999,7 +1016,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       const customScalars = applyScalarFields(body, scalarFields, schema);
       appliedScalars.push(...customScalars);
       skipped += scalarFields.length - customScalars.length;
-      appliedChoices = await applyChoiceFields(body, choiceFields, schema, loadChoices);
+      appliedChoices = [...principals.clears, ...await applyChoiceFields(body, choiceFields, schema, loadChoices)];
       if (appliedScalars.length || appliedChoices.length || authorLink) {
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
@@ -1023,7 +1040,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         }
         if (body._links && !Object.keys(body._links).length) delete body._links;
       }
-      skipped += choiceFields.length - appliedChoices.length;
+      skipped += choiceFields.length + principals.clears.length - appliedChoices.length;
       if ((statusCollection || completionStatus) && body._links?.status) {
         // The global collection names the statuses, but the create form
         // determines which one the selected type and workflow can use.

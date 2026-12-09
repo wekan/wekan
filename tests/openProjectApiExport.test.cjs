@@ -228,6 +228,37 @@ test('leaves unsafe, read-only, mismatched and ambiguous principal fields unset'
   assert.equal(sent[1].body._links, undefined);
 });
 
+test('exports clear links for optional OpenProject people fields after form confirmation', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportPrincipalFields } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = [
+    { _id: 'reviewer', name: 'Reviewer', type: 'dropdown', settings: { openProjectEmptyChoiceResource: 'principals' } },
+    { _id: 'team', name: 'Review team', type: 'dropdownMultiSelect', settings: { dropdownItems: [{ openProjectHref: '/api/v3/groups/3' }] } },
+  ];
+  const principalFields = openProjectExportPrincipalFields({ customFields: [
+    { _id: 'reviewer', value: '' }, { _id: 'team', value: [] },
+  ] }, definitions);
+  assert.equal(principalFields.length, 2);
+  const schema = {
+    customField40: { name: 'Reviewer', type: 'User', writable: true },
+    customField41: { name: 'Review team', type: '[]User', writable: true, required: true },
+  };
+  const expected = { customField40: { href: null } };
+  for (const [confirmed, returned] of [[true, true], [true, false], [false, false]]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], principalFields }],
+      async (url, { method, body }) => {
+        assert.equal(method, 'POST', 'clears need no principal lookup');
+        if (url.endsWith('/form')) {
+          if (!body._links) return { _type: 'Form', _embedded: { schema } };
+          assert.deepEqual(body._links, expected);
+          return { _type: 'Form', _embedded: { payload: { _links: confirmed ? { customField40: null } : {} } } };
+        }
+        assert.deepEqual(body._links, confirmed ? expected : undefined);
+        return { ...packageResponse(1), _links: returned ? expected : {} };
+      });
+    assert.equal(result.skippedWorkFields, returned ? 1 : 2);
+  }
+});
+
 test('rejects invalid input before the first write', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const request = () => assert.fail('must not send a request');
