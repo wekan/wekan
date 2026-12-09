@@ -1073,8 +1073,9 @@ test('exports compatible scalar custom fields using the destination schema and f
 
 test('exports explicit numeric custom field clears only when the create form confirms them', async () => {
   const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
-  const definitions = ['Count', 'Required', 'Read only', 'Adjusted'].map((name, index) =>
-    ({ _id: String(index), name, type: 'number' }));
+  const definitions = ['Count', 'Required', 'Read only', 'Adjusted', 'Wrong type'].map((name, index) =>
+    ({ _id: String(index), name, type: 'number',
+      ...([0, 4].includes(index) ? { settings: { openProjectScalarType: 'Integer' } } : {}) }));
   const scalarFields = openProjectExportScalarFields({ customFields: definitions.map(({ _id }) =>
     ({ _id, value: null })) }, definitions);
   const schema = {
@@ -1082,6 +1083,8 @@ test('exports explicit numeric custom field clears only when the create form con
     customField8: { name: 'Required', type: 'Float', writable: true, required: true },
     customField9: { name: 'Read only', type: 'Float', writable: false, required: false },
     customField10: { name: 'Adjusted', type: 'Float', writable: true, required: false },
+    customField11: { name: 'Wrong type', type: 'Float', writable: true, required: false },
+    customField12: { name: 'Count', type: 'Float', writable: true, required: false },
   };
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -1098,7 +1101,7 @@ test('exports explicit numeric custom field clears only when the create form con
     { subject: 'Review', customField7: null, customField10: null },
     { subject: 'Review', customField7: null },
   ]);
-  assert.equal(result.skippedWorkFields, 3);
+  assert.equal(result.skippedWorkFields, 4);
 });
 
 test('exports uniquely matched OpenProject custom choices and skips incomplete selections', async () => {

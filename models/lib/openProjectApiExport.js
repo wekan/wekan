@@ -81,7 +81,9 @@ export function openProjectExportScalarFields(card, definitions) {
       value = type === 'dateOnly' ? exportDay(value) : value.toISOString();
     }
     if (!['text', 'formattable', 'link', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
-    return [{ name: field.name, type, value }];
+    const sourceType = field.settings?.openProjectScalarType;
+    const numericType = type === 'number' && ['Integer', 'Float'].includes(sourceType) ? sourceType : undefined;
+    return [{ name: field.name, type, value, ...(numericType ? { numericType } : {}) }];
   });
 }
 
@@ -101,10 +103,10 @@ function applyScalarFields(body, fields, schema) {
   const applied = [];
   const counts = new Map();
   for (const { name } of fields) counts.set(name, (counts.get(name) || 0) + 1);
-  for (const { name, type, value } of fields) {
+  for (const { name, type, value, numericType } of fields) {
     if (counts.get(name) !== 1) continue;
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
-      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
+      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name && (!numericType || field.type === numericType));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
