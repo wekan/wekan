@@ -80,6 +80,27 @@ test('exports Jira Cloud highlights and inline dates as ADF', async () => {
   });
 });
 
+test('exports Jira Cloud mentions and emoji with their local IDs', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+    { type: 'mention', attrs: { id: 'jira:1', localId: 'ref', accessLevel: '', text: '@Alex' } },
+    { type: 'text', text: ' ' },
+    { type: 'emoji', attrs: { id: '1f44d', shortName: ':thumbsup:', localId: 'approval', text: '👍' } },
+  ] }] };
+  const description = jiraTextToMarkdown(doc, adfPlainText);
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
+      assert.deepEqual(body.fields.description, doc);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports imported Jira Smart Links and ordinary links as distinct ADF nodes', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

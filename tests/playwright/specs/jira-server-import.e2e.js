@@ -27,10 +27,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'text', text: ' ' },
         { type: 'status', attrs: { text: 'Needs *review* & check', color: 'yellow', localId: 'status-one' } },
         { type: 'text', text: ' assigned to ' },
-        { type: 'mention', attrs: { id: 'jira:1', text: '@board_members', userType: 'APP' } },
+        { type: 'mention', attrs: { id: 'jira:1', text: '@board_members', userType: 'APP', accessLevel: '', localId: 'build-mention' } },
         { type: 'text', text: ' cc @board_members' },
         { type: 'text', text: ' ' },
-        { type: 'emoji', attrs: { shortName: ':thumbsup::skin-tone-2:', id: '1f44d', text: '👍🏽' } },
+        { type: 'emoji', attrs: { shortName: ':thumbsup::skin-tone-2:', id: '1f44d', text: '👍🏽', localId: 'build-emoji' } },
         { type: 'emoji', attrs: { shortName: ':jira-custom-test:', id: 'jira-emoji-1' } },
       ] },
       { type: 'paragraph', content: [
@@ -112,9 +112,14 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(status).toHaveCSS('border-top-color', 'rgb(234, 179, 8)');
     const mention = item.locator('[data-jira-mention]');
     await expect(mention).toHaveText('@board_members');
+    expect(JSON.parse(decodeURIComponent(await mention.getAttribute('data-jira-mention'))))
+      .toMatchObject({ localId: 'build-mention', accessLevel: '' });
     await expect(mention.locator('a, u')).toHaveCount(0);
     await expect(item.locator('u')).toHaveCount(1);
-    await expect(item.locator('[data-jira-emoji]')).toHaveText(['👍🏽', ':jira-custom-test:']);
+    const emoji = item.locator('[data-jira-emoji]');
+    await expect(emoji).toHaveText(['👍🏽', ':jira-custom-test:']);
+    expect(JSON.parse(decodeURIComponent(await emoji.first().getAttribute('data-jira-emoji'))))
+      .toMatchObject({ localId: 'build-emoji' });
     const inlineUrl = 'https://example.test/build?view=1';
     const inlineCard = item.getByRole('link', { name: inlineUrl });
     await expect(inlineCard).toHaveAttribute('href', inlineUrl);

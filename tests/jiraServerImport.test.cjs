@@ -846,8 +846,8 @@ require('node:test').test('Jira Cloud mentions preserve the account id and optio
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
   const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const mentions = [
-    { id: 'jira:account', text: '@board_members <&>', userType: 'APP', accessLevel: 'SITE' },
-    { id: 'all', userType: 'SPECIAL' },
+    { id: 'jira:account', text: '@board_members <&>', userType: 'APP', accessLevel: '', localId: 'mention-α' },
+    { id: 'all', userType: 'SPECIAL', accessLevel: 'DEFAULT' },
     { id: 'abc', text: '' },
     { id: 'def', text: '@unknown' },
   ].map(attrs => ({ type: 'mention', attrs }));
@@ -857,7 +857,9 @@ require('node:test').test('Jira Cloud mentions preserve the account id and optio
   assert.deepEqual(jiraCloudDescription(markdown, null), doc);
   const updated = jiraCloudDescription(markdown.replace('board\\_members', 'Alex'), doc);
   assert.deepEqual(updated.content[0].content[0], { ...mentions[0], attrs: { ...mentions[0].attrs, text: '@Alex <&>' } });
-  assert.throws(() => jiraCloudDescription(markdown.replace('SITE', 'UNKNOWN'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('DEFAULT', 'UNKNOWN'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('mention-%CE%B1', 'changed'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('mention-%CE%B1', '%00'), null), /formatting/);
 });
 
 require('node:test').test('Jira Cloud emoji preserve Unicode and custom IDs on write-back', async () => {
@@ -865,7 +867,7 @@ require('node:test').test('Jira Cloud emoji preserve Unicode and custom IDs on w
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
   const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const emoji = [
-    { shortName: ':thumbsup::skin-tone-2:', id: '1f44d', text: '👍🏽' },
+    { shortName: ':thumbsup::skin-tone-2:', id: '1f44d', text: '👍🏽', localId: 'emoji-α' },
     { shortName: ':jira-custom:', id: 'jira-custom-id' },
     { shortName: ':empty:', text: '' },
     { shortName: ':atlassian:', id: 'atlassian-example', text: ':atlassian:' },
@@ -875,6 +877,8 @@ require('node:test').test('Jira Cloud emoji preserve Unicode and custom IDs on w
   assert.match(markdown, />👍🏽<\/span>/);
   assert.match(markdown, />:jira-custom:<\/span>/);
   assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  assert.throws(() => jiraCloudDescription(markdown.replace('emoji-%CE%B1', 'changed'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('shortName', 'unknown'), doc), /formatting/);
 });
 

@@ -783,9 +783,10 @@ export function jiraAdfStatusAttributes(attrs) {
 
 export function jiraAdfMentionAttributes(attrs) {
   if (!attrs || typeof attrs.id !== 'string' || !attrs.id.trim() ||
-      Object.keys(attrs).some(key => !['id', 'text', 'accessLevel', 'userType'].includes(key)) ||
+      Object.keys(attrs).some(key => !['id', 'text', 'accessLevel', 'userType', 'localId'].includes(key)) ||
       (Object.hasOwn(attrs, 'text') && (typeof attrs.text !== 'string' || /[\x00-\x1f\x7f]/.test(attrs.text))) ||
-      (Object.hasOwn(attrs, 'accessLevel') && !['NONE', 'SITE', 'APPLICATION', 'CONTAINER'].includes(attrs.accessLevel)) ||
+      (Object.hasOwn(attrs, 'accessLevel') && !['', 'NONE', 'DEFAULT', 'SITE', 'APPLICATION', 'CONTAINER'].includes(attrs.accessLevel)) ||
+      (Object.hasOwn(attrs, 'localId') && !validJiraAdfLocalId(attrs.localId)) ||
       (Object.hasOwn(attrs, 'userType') && !['DEFAULT', 'SPECIAL', 'APP'].includes(attrs.userType))) return null;
   return { ...attrs };
 }
@@ -796,7 +797,8 @@ export function jiraAdfMentionFallback(id) {
 
 export function jiraAdfEmojiAttributes(attrs) {
   if (!attrs || typeof attrs.shortName !== 'string' || !attrs.shortName.trim() ||
-      Object.keys(attrs).some(key => !['id', 'text', 'shortName'].includes(key)) ||
+      Object.keys(attrs).some(key => !['id', 'text', 'shortName', 'localId'].includes(key)) ||
+      (Object.hasOwn(attrs, 'localId') && !validJiraAdfLocalId(attrs.localId)) ||
       Object.values(attrs).some(value => typeof value !== 'string' || /[\x00-\x1f\x7f]/.test(value))) return null;
   return { ...attrs };
 }

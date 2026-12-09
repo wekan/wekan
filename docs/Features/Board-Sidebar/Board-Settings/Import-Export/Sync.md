@@ -525,6 +525,9 @@ export and List Sync write-back use the original account ID or collection.
 Imported Jira Cloud emoji show the supplied text or the emoji's short name.
 Jira Cloud API export and List Sync write-back preserve the short name,
 text and any emoji service ID.
+Mentions and emoji preserve optional local IDs through import, API export
+and Description List Sync. Mentions also retain the source access level,
+including an empty value.
 [Jira ADF emoji node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/emoji/).
 
 Top-level Jira Cloud expandable sections open and close on the card.
