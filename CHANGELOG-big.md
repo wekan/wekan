@@ -413,6 +413,7 @@ This release adds the following OpenProject integration improvements:
   JSON export keeps explicit clears from synced cards. Older category labels
   no longer override a mapped single category.
   [API export carries those clears to writable, optional fields](https://github.com/wekan/wekan/commit/693ec59b1ed4c4377ce51d7d6380bf81a880cde3).
+  The export [reports clears the destination does not confirm](https://github.com/wekan/wekan/commit/9adf82085b7f3ae4f65fdc757d44a32a1616e6f5).
   Thanks to xet7.
 
 - [Apply People export settings to OpenProject source identities](https://github.com/wekan/wekan/commit/27ba695da0c516b66cba87f81fff5b741e9305f8).
