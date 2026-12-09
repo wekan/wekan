@@ -519,17 +519,20 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   const updatedWithoutHistory = new Map();
   for (const issue of issues) {
     if (!issue.fields) continue;
-    if (issue.jiraHistoryUnavailable === true) {
+    const historyUnavailable = issue.jiraHistoryUnavailable === true;
+    const history = historyUnavailable ? undefined : jiraHistoryNewestFirst(issue);
+    if (!history) {
       const { created, updated, security } = issue.fields;
       const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
       const updatedAt = typeof updated === 'string' ? Date.parse(updated) : NaN;
-      if (security !== null || !Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt) continue;
-      updatedWithoutHistory.set(issue, updatedAt);
+      if (security === null && Number.isFinite(createdAt) && Number.isFinite(updatedAt) && updatedAt >= createdAt) {
+        updatedWithoutHistory.set(issue, updatedAt);
+      } else if (historyUnavailable) continue;
     }
     const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
     const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint)) ||
       Array.isArray(issue.fields.closedSprints);
-    const histories = updatedWithoutHistory.has(issue) ? [] : jiraHistoryNewestFirst(issue);
+    const histories = updatedWithoutHistory.has(issue) ? [] : history;
     const changes = [];
     for (const history of histories || []) {
       for (const item of history.items) {

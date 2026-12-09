@@ -515,6 +515,26 @@ test('closed sprint snapshots recover unchanged issues when Jira history is unav
   assert.equal(record.closeSnapshot.partial, true);
 });
 
+test('Jira file imports use timestamp evidence when a changelog is omitted', () => {
+  const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, updated) => ({ key, fields: {
+    created: '2028-04-01T00:00:00Z', updated, security: null, customfield_1: [sprint],
+    status: { id: '5', name: 'Done', statusCategory: { key: 'done' } },
+  } });
+  const result = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    jiraProjectStatuses: [{ id: '5', name: 'Stale catalog status', category: 'indeterminate' }],
+    issues: [makeIssue('FILE-1', '2028-04-02T00:00:00Z'),
+      makeIssue('FILE-2', '2028-04-08T00:00:00Z'), makeIssue('FILE-3', '2028-04-13T00:00:00Z')],
+  });
+  const { startSnapshot, closeSnapshot } = result.transfer.sprints[0];
+  const rows = snapshot => snapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]);
+  assert.deepEqual(rows(startSnapshot), [['FILE-1', 'Done', true]]);
+  assert.deepEqual(rows(closeSnapshot), [['FILE-1', 'Done', true], ['FILE-2', 'Done', true]]);
+  assert.ok(closeSnapshot.partial);
+});
+
 test('Jira snapshots prefer directly observed status for issues unchanged at the boundary', () => {
   const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
