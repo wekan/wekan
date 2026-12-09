@@ -121,6 +121,11 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud media inside table cells](https://github.com/wekan/wekan/commit/a95f8e2b33d4daf41a19ebbd4a2fb07d2005f4ac).
+  Import shows numbered references in table cells. Description List Sync
+  preserves the original media when writing back to the same Jira issue.
+  Thanks to xet7.
+
 - [Preserve Jira Cloud media inside blockquotes](https://github.com/wekan/wekan/commit/cad8ae7a964de7558996ad0ba68f75051b2be11b).
   Import shows numbered references in quotes. Description List Sync
   preserves the original media when writing back to the same Jira issue.
