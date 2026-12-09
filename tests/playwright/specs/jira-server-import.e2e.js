@@ -18,7 +18,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   const link = { type: 'link', attrs: { href: 'https://example.test/guide', title: 'Review "today" & deploy' } };
   const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
     type: 'doc', version: 1, content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [
-      { type: 'paragraph', content: [
+      { type: 'paragraph', attrs: { localId: 'build-paragraph' }, content: [
         { type: 'hardBreak' }, { type: 'text', text: 'Build' }, { type: 'hardBreak' },
       ] },
       { type: 'paragraph', content: [
@@ -53,7 +53,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'blockquote', attrs: { localId: 'expand-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pause at each gate' }] }] },
     ] }, { type: 'table', attrs: { layout: 'align-start', width: 900, displayMode: 'fixed', isNumberColumnEnabled: true }, content: [
       { type: 'tableRow', content: [{ type: 'tableHeader', attrs: { colwidth: [240], background: '#E6FCFF', localId: 'check-heading' }, content: [
-        { type: 'paragraph', content: [{ type: 'text', text: 'Checklist' }] },
+        { type: 'heading', attrs: { level: 4, localId: 'checklist-heading' }, content: [{ type: 'text', text: 'Checklist' }] },
       ] }] },
       { type: 'tableRow', content: [{ type: 'tableCell', content: [
         { type: 'nestedExpand', attrs: { title: 'Checks inside the table', localId: 'table-details' }, content: [
@@ -104,6 +104,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await cp.waitForOpen();
     const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
     await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
+    await expect(item.locator('p span[data-jira-text-block-id="build-paragraph"]')).toHaveCount(1);
+    await expect(cp.root.locator('th span[data-jira-cell-block="h4~checklist-heading"]')).toHaveText('Checklist');
     await expect(item).toContainText('Check the logs on 2023-07-26');
     await expect(item.locator('time')).toHaveAttribute('datetime', '2023-07-26T04:14:39.000Z');
     await expect(item.locator('time')).toHaveAttribute('data-jira-date-id', 'build-date');

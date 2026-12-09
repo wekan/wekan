@@ -495,7 +495,7 @@ function adfMarkedText(text, marks, wrapLink = true) {
 }
 
 function isEmptyAdfParagraph(node) {
-  return node?.type === 'paragraph' && !node.content?.length;
+  return node?.type === 'paragraph' && !node.content?.length && !validJiraAdfLocalId(node.attrs?.localId);
 }
 
 function adfListToMarkdown(node, readText, alternateMarker = false) {
@@ -572,7 +572,8 @@ function adfTableCellMarkdown(cell, readText) {
     }
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
-    return `<span data-jira-cell-block="${kind}">${body}</span>`;
+    const localId = validJiraAdfLocalId(block.attrs?.localId) ? '~' + encodeURIComponent(block.attrs.localId) : '';
+    return `<span data-jira-cell-block="${kind}${localId}">${body}</span>`;
   }
   const isList = block => ['bulletList', 'orderedList'].includes(block?.type);
   const isCellBlock = block => ['paragraph', 'codeBlock'].includes(block?.type) ||
@@ -588,7 +589,7 @@ function adfTableCellMarkdown(cell, readText) {
     block?.type === 'rule' || (block?.type === 'nestedExpand' &&
       Array.isArray(block.content) && block.content.every(child => isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
-      (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph') &&
+      (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph' || validJiraAdfLocalId(cell.content[0].attrs?.localId)) &&
       cell.content.every(isSupportedBlock)) {
     return cell.content.map(blockMarkup).join('');
   }
@@ -950,7 +951,9 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (node.type === 'text' && typeof node.text === 'string') {
     return { ...node, text: adfMarkedText(node.text, Array.isArray(node.marks) ? node.marks : []) };
   }
-  if (!Array.isArray(node.content)) return node;
+  const textBlockId = ['heading', 'paragraph'].includes(node.type) && validJiraAdfLocalId(node.attrs?.localId)
+    ? encodeURIComponent(node.attrs.localId) : undefined;
+  if (!Array.isArray(node.content) && !textBlockId) return node;
   if (node.type === 'table') {
     const table = adfTableToMarkdown(node, readText);
     if (table !== null) {
@@ -967,8 +970,9 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     if (!jiraAdfMediaBlock(child)) return child;
     const marker = '\x60[Jira media ' + (++mediaIndex) + ']\x60';
     return { [mediaMarker]: node.type === 'doc' ? `\n${marker}\n\n` : marker };
-  }) : node.content;
+  }) : node.content || [];
   const content = adfMarkdownContent(children, readText);
+  if (textBlockId) content.unshift({ type: 'text', text: `<span data-jira-text-block-id="${textBlockId}"></span>` });
   if (node.type === 'panel' && jiraAdfPanelTypes.includes(node.attrs?.panelType)) {
     const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');
     return { type: 'text', text: `\n${jiraAdfPanelOpenTag(node.attrs)}\n\n${body}\n\n</div>\n\n` };

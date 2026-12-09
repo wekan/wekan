@@ -497,6 +497,11 @@ link. Export and Description List Sync restore the `inlineCard`, including
 its local ID when present. Ordinary links to the same URL keep their type.
 [Jira ADF inlineCard node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/inlineCard/).
 
+Jira Cloud paragraphs and headings preserve optional local IDs through
+import, API export and Description List Sync, including text in table cells.
+[Jira ADF paragraph](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/paragraph/).
+[Jira ADF heading](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/heading/).
+
 Jira Cloud horizontal rules retain their optional local IDs through import,
 API export and Description List Sync. Rules inside table cells also survive
 export sanitization.

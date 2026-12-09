@@ -181,7 +181,9 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
     if (!['paragraph', 'heading', 'codeBlock'].includes(block?.type) ||
         (block.content !== undefined && !Array.isArray(block.content))) unsupported();
     if (block.marks?.length || Object.keys(block.attrs || {}).some(attr =>
-      !((block.type === 'heading' && attr === 'level') || (block.type === 'codeBlock' && (attr === 'language' || (attr === 'localId' && validJiraAdfLocalId(block.attrs.localId))))))) unsupported();
+      !((attr === 'localId' && validJiraAdfLocalId(block.attrs.localId)) ||
+        (block.type === 'heading' && attr === 'level') ||
+        (block.type === 'codeBlock' && attr === 'language')))) unsupported();
     if (block.type === 'heading' && (!Number.isInteger(block.attrs?.level) || block.attrs.level < 1 || block.attrs.level > 6)) unsupported();
     if (block.type === 'codeBlock' && block.attrs?.language && !safeLanguage.test(block.attrs.language)) unsupported();
     for (const node of block.content || []) {
@@ -393,7 +395,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
   return content;
 }
 
-const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?(?:~([^"<>]+))?)">$/;
+const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?">$/;
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraRuleTag = /^<hr(?: data-jira-rule-id="([^"<>\s]+)")?\s*\/?>$/;
@@ -460,7 +462,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
       if (token.content === '</span>' && --depth === 0) {
         const children = tokens.slice(start, index - 1);
         if (kind.startsWith('code')) {
-          const language = kind.split('~')[0].slice('code-'.length);
+          const language = kind.slice('code-'.length);
           const code = children.map(child => {
             if (child.type === 'text') return child.content;
             if (isHtml(child, '<br>') || isHtml(child, '<br />')) return '\n';
@@ -471,8 +473,9 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
             ...(code ? { content: [{ type: 'text', text: code }] } : {}) };
         }
         const content = inlineContent(children, false, inlineCards, restoreInlineMedia);
-        return kind === 'p' ? { type: 'paragraph', ...(content.length ? { content } : {}) }
-          : { type: 'heading', attrs: { level: Number(kind[1]) }, content };
+        const attrs = readLocalIdAttribute(encodedId);
+        return kind === 'p' ? { type: 'paragraph', ...(encodedId ? { attrs } : {}), ...(content.length ? { content } : {}) }
+          : { type: 'heading', attrs: { level: Number(kind[1]), ...attrs }, content };
       }
     }
     unsupported();
@@ -697,10 +700,19 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           restoredMedia += 1;
           continue;
         }
+        const [open, close] = inline.children || [];
+        const textBlockId = !wiki && open?.type === 'html_inline' &&
+          /^<span data-jira-text-block-id="([^"<>\s]+)">$/.exec(open.content);
+        if (textBlockId && (close?.type !== 'html_inline' || close.content !== '</span>')) unsupported();
+        const attrs = {
+          ...(type === 'heading' ? { level: Number(token.tag.slice(1)) } : {}),
+          ...readLocalIdAttribute(textBlockId?.[1]),
+        };
+        const children = textBlockId ? inline.children.slice(2) : inline.children;
         content.push({
           type,
-          ...(type === 'heading' ? { attrs: { level: Number(token.tag.slice(1)) } } : {}),
-          content: inlineContent(inline.children, wiki, inlineCards, restoreInlineMedia),
+          ...(Object.keys(attrs).length ? { attrs } : {}),
+          content: inlineContent(children, wiki, inlineCards, restoreInlineMedia),
         });
       } else if (!wiki && token.type === 'html_block' && ['<br>', '<br />'].includes(token.content.trim())) {
         content.push({ type: 'paragraph', content: [{ type: 'hardBreak' }] });
@@ -819,7 +831,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
     const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji'].includes(child.type) && child.attrs?.localId !== undefined
+      ['expand', 'nestedExpand', 'panel', 'blockquote', 'blockCard', 'inlineCard', 'codeBlock', 'rule', 'date', 'mention', 'emoji', 'paragraph', 'heading'].includes(child.type) && child.attrs?.localId !== undefined
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();

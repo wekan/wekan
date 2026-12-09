@@ -954,6 +954,32 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud retains paragraph and heading IDs across Markdown and tables', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const text = text => ({ type: 'text', text });
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'heading', attrs: { level: 2, localId: 'title-α' }, content: [text('Overview')] },
+    { type: 'paragraph', attrs: { localId: 'empty' }, content: [] },
+    { type: 'bulletList', content: [{ type: 'listItem', content: [
+      { type: 'paragraph', attrs: { localId: 'list item' }, content: [text('Review')] },
+    ] }] },
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [
+      { type: 'paragraph', attrs: { localId: 'table row' }, content: [text('Release')] },
+    ] }] }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  const edited = sanitizeInput(markdown.replace('Overview', 'Plan'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  const updated = jiraCloudDescription(edited, doc);
+  assert.equal(updated.content[0].content[0].text, 'Plan');
+  assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+  assert.throws(() => jiraCloudDescription(markdown.replace('table%20row', 'changed'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('title-%CE%B1', '%GG'), null), /formatting/);
+});
+
 require('node:test').test('Jira Cloud preserves horizontal rules and their local IDs through export sanitization', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

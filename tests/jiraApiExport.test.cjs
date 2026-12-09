@@ -126,6 +126,24 @@ test('exports imported Jira Smart Links and ordinary links as distinct ADF nodes
   assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
 });
 
+test('exports Jira Cloud paragraphs and headings with their local IDs', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const description = '## <span data-jira-text-block-id="heading"></span>Plan\n\n' +
+    '<span data-jira-text-block-id="paragraph"></span>Checklist';
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
+      assert.deepEqual(body.fields.description.content, [
+        { type: 'heading', attrs: { level: 2, localId: 'heading' }, content: [{ type: 'text', text: 'Plan' }] },
+        { type: 'paragraph', attrs: { localId: 'paragraph' }, content: [{ type: 'text', text: 'Checklist' }] },
+      ]);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports a Jira Cloud horizontal rule with its local ID', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
