@@ -41,6 +41,12 @@ template(name='homeSidebar')
   if jiraProjectIdentity
     with jiraProjectIdentity
       p.jira-project-identity Jira · {{key}}
+      if issueTypes.length
+        details.jira-project-issue-types
+          summary {{_ 'scrum-issue-type'}}
+          ul
+            each issueTypes
+              li(title="{{description}}") {{name}}
   if jiraProjectCategory
     with jiraProjectCategory
       p.jira-project-category(title="{{description}}") Jira · {{name}}

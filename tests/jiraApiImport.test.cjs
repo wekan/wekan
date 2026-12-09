@@ -550,7 +550,9 @@ test('Jira imports project descriptions and categories only when selected and fr
   const projectCategory = { id: '36', name: 'Research', description: 'Internal programs' };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Jira project', style: 'CLASSIC', simplified: false,
-    assigneeType: 'UNASSIGNED', url: 'https://projects.example.test/demo' };
+    assigneeType: 'UNASSIGNED', url: 'https://projects.example.test/demo',
+    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
+      { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async url => {
@@ -560,6 +562,7 @@ test('Jira imports project descriptions and categories only when selected and fr
       assert.equal(pathname, path);
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
       return { ...projectIdentity, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
+        issueTypes: [...projectIdentity.issueTypes, { id: '7', name: 'Duplicate' }, { id: 'unsafe', name: 'Invalid' }],
         projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
     }, fields);
     assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes', projectCategory, projectIdentity } : undefined);
