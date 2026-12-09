@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira sprint snapshot rows from empty historical lists](https://github.com/wekan/wekan/commit/fde511dec411adf8ec87989717fae1c4f74697cd).
+  Whole-board Jira JSON restores the empty lists that exported snapshot
+  rows still reference. Thanks to xet7.
+
 - [Export each compatible Jira sprint snapshot independently](https://github.com/wekan/wekan/commit/e16d7a27a4b2904b11adaf4c1d15f9a5a786448f).
   A sprint boundary stays in Jira JSON when its estimate mapping is included,
   even if the other boundary uses an excluded field. Thanks to xet7.
