@@ -114,6 +114,11 @@ notes can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Check Turso, DuckDB and libSQL from the FerretDB test menu](https://github.com/wekan/wekan/commit/24221d31d30cc0ba0446b7b0ed777dc5dcd5fdc5).
+  Turso Database, DuckDB and the libSQL container match SQLite in all 115
+  WeKan query cases. Turso Cloud can be selected with a disposable hosted
+  database and a token. Thanks to xet7.
+
 - [Fix Dolt readiness checks and speed report version labels](https://github.com/wekan/wekan/commit/a5c5753a131c1b628db5f9d7e4477aa7d240dd0d).
   Use Dolt's client to wait for the test database and read the version from
   the FerretDB binary used in the run. Thanks to xet7.
