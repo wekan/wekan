@@ -702,6 +702,8 @@ This release adds the following OpenProject integration improvements:
   A type mismatch leaves the stored value intact.
   [Match API export fields by name and recorded numeric type](https://github.com/wekan/wekan/commit/90a54e1c74853af9ec14ea6a244c1aa7b7695996).
   This distinguishes same-named Integer and Float fields on the destination.
+  [Export explicit clears of optional Boolean and String fields](https://github.com/wekan/wekan/commit/5c9bcb9403aa4d16f6ca7072c8be164cf0f38174)
+  when the destination's create form confirms the empty value.
   Thanks to xet7.
 
 - [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
