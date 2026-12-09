@@ -114,6 +114,10 @@ can sync into WeKan lists.
 
 This release fixes the following build and test checks:
 
+- [Verify Basecamp URL allowances in the release audit](https://github.com/wekan/wekan/commit/6809519d3dc60fa90dbc314e7fae17580628eaf7).
+  Remove a duplicate policy key and test the two allowed URL literals.
+  Thanks to xet7.
+
 - [Install PDFKit with isolated Playwright test dependencies](https://github.com/wekan/wekan/commit/f9d443b20b22b6f7ad304e79d5239dff9cf978cb).
   The single-file release browser job can generate PDF attachments from
   its own clean test install. Thanks to xet7.
