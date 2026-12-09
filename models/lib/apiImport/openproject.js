@@ -389,11 +389,16 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
     if (fields?.length && !fields.includes(field)) continue;
     const initial = embedded[key];
     if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
-    if (key === 'revisions' && workPackage._links?.revisions?.href !== `${path}/revisions`) continue;
+    if (key === 'revisions' && workPackage._links?.revisions?.href !== `${path}/revisions`) {
+      if (requireComplete) delete embedded.revisions;
+      continue;
+    }
     if (!requireComplete && (Array.isArray(initial) ||
         (Array.isArray(initial?.elements) && initial.total === initial.elements.length))) continue;
-    const rows = await (requireComplete ? collection : optionalCollection)(get, `${path}/${key}`);
+    const read = requireComplete && key !== 'revisions' ? collection : optionalCollection;
+    const rows = await read(get, `${path}/${key}`);
     if (rows) embedded[key] = rows;
+    else if (key === 'revisions') delete embedded.revisions;
   }
   return { ...workPackage, _embedded: embedded };
 }

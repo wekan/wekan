@@ -1510,4 +1510,21 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
   }], ['custom-fields']);
   assert.equal(parseOpenProject([external]).tasks[0].custom_fields?.[field], undefined);
   assert.deepEqual(requests, [href]);
+
+  const withEmbedded = { ...source, _embedded: { revisions: [wireRecord] } };
+  for (const status of [403, 404]) {
+    const [unavailable] = await readOpenProjectWorkPackageDetails(async url => {
+      if (url.startsWith(href + '?')) throw Object.assign(new Error('Unavailable'), { status });
+      assert.match(url, /^\/api\/v3\/work_packages\/16\/activities\?/);
+      return { total: 0, count: 0, _embedded: { elements: [] } };
+    }, [withEmbedded], ['comments', 'revisionRecords'], { requireComplete: true });
+    assert.deepEqual(unavailable._embedded, { activities: [] });
+    assert.equal(parseOpenProject([unavailable]).tasks[0].custom_fields?.[field], undefined);
+  }
+
+  const [unlinked] = await readOpenProjectWorkPackageDetails(
+    () => assert.fail('Sync must only fetch a matching revision link'),
+    [{ ...withEmbedded, _links: {} }], ['revisionRecords'], { requireComplete: true },
+  );
+  assert.equal(parseOpenProject([unlinked]).tasks[0].custom_fields?.[field], undefined);
 });
