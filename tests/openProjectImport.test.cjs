@@ -405,6 +405,25 @@ async function main() {
     assert.equal(clearedRow.remainingTime, null);
     assert.equal(clearedRow.percentageDone, null);
     assert.deepEqual(parseOpenProject(clearedDocument).tasks[0].custom_fields, cleared.custom_fields);
+
+    const numericDocument = { _embedded: {
+      schemas: [{ customField1: { name: 'Count', type: 'Integer' }, customField2: { name: 'Rate', type: 'Float' } }],
+      elements: [{ id: 3, subject: 'Cleared custom values', customField1: null, customField2: null }],
+    } };
+    const [numeric] = parseOpenProject(numericDocument).tasks;
+    const { fields: numericFields } = planImportedCustomFields([numeric]);
+    assert.deepEqual(numericFields, [
+      { name: 'Count', type: 'number', settings: { openProjectScalarType: 'Integer' } },
+      { name: 'Rate', type: 'number', settings: { openProjectScalarType: 'Float' } },
+    ]);
+    const numericValues = importedCustomFieldValues(numeric, numericFields);
+    assert.deepEqual(numericValues, [{ name: 'Count', value: null }, { name: 'Rate', value: null }]);
+    const numericExport = formatters.openproject({ items: [{ cardId: 'numeric', title: 'Cleared custom values',
+      customFields: Object.fromEntries(numericValues.map(({ name, value }) => [name, value])),
+      customFieldTypes: numeric.custom_field_types }] });
+    const [restored] = parseOpenProject(numericExport).tasks;
+    assert.deepEqual(restored.custom_fields, numeric.custom_fields);
+    assert.deepEqual(restored.custom_field_types, numeric.custom_field_types);
   }
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');

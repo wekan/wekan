@@ -333,7 +333,7 @@ export function planImportedCustomFields(tasks) {
       const value = customFieldValue(rawValue);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       const emptyChoice = isEmptyDropdownValue(hint, rawValue);
-      const clearedNumber = hint === 'number' && rawValue === null;
+      const clearedNumber = rawValue === null && (hint === 'number' || openProjectScalarTypes.get(hint)?.fieldType === 'number');
       if (!name || (value === undefined && !hasCatalog && !emptyChoice && !clearedNumber)) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
@@ -367,7 +367,7 @@ export function planImportedCustomFields(tasks) {
     const type = hints[0].hint;
     const scalar = openProjectScalarTypes.get(type);
     if (scalar && hints.every(({ hint, rawValue }) =>
-      hint === type && typeof rawValue === scalar.valueType)) {
+      hint === type && (typeof rawValue === scalar.valueType || (rawValue === null && scalar.fieldType === 'number')))) {
       return { name, type: scalar.fieldType, settings: { openProjectScalarType: type } };
     }
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
@@ -442,8 +442,10 @@ export function importedCustomFieldValues(task, fields) {
     const field = byName.get(String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME));
     let value = customFieldValue(rawValue);
     if (!field) continue;
-    if (task.custom_field_types?.[rawName] === field.type &&
-        (isEmptyDropdownValue(field.type, rawValue) || (field.type === 'number' && rawValue === null))) {
+    const hint = task.custom_field_types?.[rawName];
+    const clearedNumber = rawValue === null && field.type === 'number' &&
+      (hint === 'number' || openProjectScalarTypes.get(hint)?.fieldType === 'number');
+    if (clearedNumber || (hint === field.type && isEmptyDropdownValue(field.type, rawValue))) {
       out.push({ name: field.name, value: rawValue });
       continue;
     }
