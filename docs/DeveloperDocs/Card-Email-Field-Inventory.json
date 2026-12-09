@@ -232,6 +232,7 @@
       "jiraSyncedVoterIds",
       "kanboardSyncedMemberIds",
       "redmineSyncedMemberIds",
+      "basecampSyncedMemberIds",
       "linearSyncedMemberIds",
       "mondaySyncedMemberIds",
       "msTodoLabelBaseline",

@@ -15,6 +15,8 @@
 // answers ?page=N, so pages are read N = 1, 2, ... until an empty one, at most
 // MAX_PAGES of them.
 
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+
 const HOST = 'https://3.basecampapi.com';
 const USER_AGENT = 'WeKan (https://wekan.fi)';
 export const MAX_PAGES = 200;
@@ -165,6 +167,22 @@ export function fetch(credentials, id, request) {
   return fetchProject(credentials, id, request, false);
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetchProject(credentials, id, request, true);
+export async function fetchForSync(credentials, id, request, fields) {
+  const data = await fetchProject(credentials, id, request, true);
+  if (fields?.includes('basecampPeople')) {
+    const items = [
+      ...data.cardTables.flatMap(table => table.lists.flatMap(list => list.cards)),
+      ...data.todolists.flatMap(list => list.todos),
+    ];
+    const assignments = items.map(item => ({ id: String(item.id), assignees: item.assignees }));
+    data.memberSnapshots = assigneeEmailSnapshots(assignments, 'id', item => {
+      if (!Array.isArray(item.assignees)) return undefined;
+      // Basecamp redacts addresses for credentials without permission to see them.
+      return item.assignees.map(person => ({
+        email: idOf(person?.id) && typeof person.email_address === 'string' &&
+          !person.email_address.includes('•') ? person.email_address : undefined,
+      }));
+    });
+  }
+  return data;
 }

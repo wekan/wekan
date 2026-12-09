@@ -139,6 +139,19 @@ async function main() {
   assert.deepEqual(data.todolists.map(l => [l.title, l.todos.map(t => t.title)]), [['Launch', ['Write press release', 'Book venue']]]);
   assert.ok(calls.every(c => c.url.startsWith(`${ROOT}/`)));
 
+  assert.equal((await client.fetchForSync(credentials, 77, fakeRequest().request)).memberSnapshots, undefined);
+  const memberRoutes = routes();
+  memberRoutes[`${ROOT}/card_tables/lists/31/cards.json?page=1`] = [{
+    ...cardsOfTriage[0], assignees: [ana, { id: 2, email_address: 'b••@•••.•••' }],
+  }];
+  delete memberRoutes[`${ROOT}/todolists/41/todos.json?completed=true&page=1`][0].assignees;
+  const memberSync = await client.fetchForSync(credentials, 77, fakeRequest(memberRoutes).request, ['basecampPeople']);
+  assert.deepEqual(memberSync.memberSnapshots, new Map([
+    ['501', { emails: ['ana@example.com'], complete: false }],
+    ['502', { emails: [], complete: true }],
+    ['601', { emails: ['ben@example.com'], complete: true }],
+  ]));
+
   // Negative: an error status propagates.
   {
     const table = routes();

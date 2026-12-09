@@ -12,6 +12,7 @@ import ListSyncTargets from '/server/lib/listSyncTargets';
 import { syncOneList } from '/server/listSync';
 import { fetchForSync as fetchWrike } from '/models/lib/apiImport/wrikeapi';
 import { fetchForSync as fetchMonday } from '/models/lib/apiImport/mondayapi';
+import { fetchForSync as fetchBasecamp } from '/models/lib/apiImport/basecamp';
 
 describe('List Sync provider assignees', function () {
   this.timeout(60000);
@@ -22,6 +23,7 @@ describe('List Sync provider assignees', function () {
     ['linearapi', 'linearPeople', 'linearSyncedMemberIds', 'linearPeopleUpdated'],
     ['wrikeapi', 'wrikePeople', 'wrikeSyncedMemberIds', 'wrikePeopleUpdated'],
     ['mondayapi', 'mondayPeople', 'mondaySyncedMemberIds', 'mondayPeopleUpdated'],
+    ['basecamp', 'basecampPeople', 'basecampSyncedMemberIds', 'basecampPeopleUpdated'],
   ]) {
     it(`previews and applies verified ${type} assignees while retaining manual members`, async function () {
       if (!Meteor.isAppTest) this.skip();
@@ -30,13 +32,17 @@ describe('List Sync provider assignees', function () {
       const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
       const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
       const projectKey = type === 'linearapi' ? '12ab0000-1234-1234-1234-123456789abc' : '20';
-      const sign = { token: 'fixture', ...(type === 'wrikeapi' ? { url: 'https://app-eu.wrike.com' } : {}) };
+      const sign = { token: 'fixture',
+        ...(type === 'wrikeapi' ? { url: 'https://app-eu.wrike.com' } : {}),
+        ...(type === 'basecamp' ? { url: 'https://3.basecampapi.com/123' } : {}),
+      };
       const task = {
         asana: { gid: '21', name: 'Pump' },
         clickupapi: { id: '21', name: 'Pump' },
         linearapi: { id: '21', title: 'Pump' },
         wrikeapi: { id: '21', title: 'Pump', status: 'Active', accountId: 'Account1' },
         mondayapi: { id: '21', name: 'Pump', group: { id: 'todo' } },
+        basecamp: { id: 21, title: 'Pump' },
       }[type];
       let person;
       const setAssignee = assignee => {
@@ -46,6 +52,7 @@ describe('List Sync provider assignees', function () {
         else if (type === 'mondayapi') task.column_values = [{ id: 'owner',
           persons_and_teams: assignee ? [{ id: '30', kind: 'person' }] : [],
         }];
+        else if (type === 'basecamp') task.assignees = assignee ? [{ id: 30, email_address: assignee.email || 'j•••@•••.•••' }] : [];
         else task.assignee = assignee;
       };
       setAssignee({ email });
@@ -63,6 +70,13 @@ describe('List Sync provider assignees', function () {
           return { kind: 'contacts', data: person?.email ? [{ id: '30', type: 'Person',
             profiles: [{ accountId: 'Account1', email: person.email }],
           }] : [] };
+        }, ['title', field]),
+        basecamp: () => fetchBasecamp({ ...sign, account: '123' }, projectKey, async address => {
+          const { pathname, searchParams } = new URL(address);
+          if (pathname === '/123/projects/20.json') return { id: 20, name: 'Pumps', dock: [{ id: 33, name: 'kanban_board' }] };
+          if (pathname === '/123/card_tables/33.json') return { id: 33, lists: [{ id: 34, title: 'Todo' }] };
+          assert.equal(pathname, '/123/card_tables/lists/34/cards.json');
+          return searchParams.get('page') === '1' ? [task] : [];
         }, ['title', field]),
         mondayapi: () => fetchMonday(sign, projectKey, async (_address, { body }) => {
           if (body.query.includes('WeKanAssignees')) {

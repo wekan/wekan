@@ -109,6 +109,12 @@ is unavailable, Sync keeps existing memberships. When the issue is
 unassigned or becomes private, Sync removes only memberships it added.
 Sync skips profile lookups for private issues.
 
+For Basecamp, select **Members** to match card table and to-do assignees to
+active WeKan board members by verified email. Basecamp returns full addresses
+only to account owners, administrators, and the person whose address it is.
+When an address is redacted or missing, Sync keeps existing memberships.
+An empty assignee list removes only memberships added by Sync.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current
