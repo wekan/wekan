@@ -804,6 +804,12 @@ This release adds the following OpenProject integration improvements:
   [Reject repeated issue IDs even when the keys differ](https://github.com/wekan/wekan/commit/1b7f9bb52b8a0c97a5e3bf1c0eff8a8502e3c79e)
   in both API import and List Sync. Thanks to xet7.
 
+- [Prefer observed Jira status for unchanged issues in sprint snapshots](https://github.com/wekan/wekan/commit/ca5b88a5191c9ccc0671ae14a720ea90e7f7db56).
+  If Jira timestamps establish that an issue was unchanged at the boundary,
+  its status takes precedence over conflicting catalog evidence. An explicit
+  unresolved value also takes precedence over an old resolution date when
+  status evidence is absent. Thanks to xet7.
+
 - [Skip daily Scrum observations before an imported sprint starts](https://github.com/wekan/wekan/commit/502d5af8b543f7da9dcbce6963a68ed7ed583ec3).
   A future start is skipped until that time arrives. Invalid timestamps
   still produce an error.
