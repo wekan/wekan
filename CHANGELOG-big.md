@@ -720,6 +720,10 @@ This release adds the following OpenProject integration improvements:
   All 16 Jira Scrum import tests passed in both Chromium and WebKit.
   Thanks to xet7.
 
+- [Separate OpenProject label and custom field import selections](https://github.com/wekan/wekan/commit/8b64dd4e8ca5778ea60cf3054aae44be654bcea1).
+  Labels include the source tags and work-package type. Custom Fields
+  controls the separate source metadata stored on the card. Thanks to xet7.
+
 - [Respect OpenProject description and subtask imports](https://github.com/wekan/wekan/commit/786c89d4f67e5882cd7ada70e0a262a26180bb88).
   Selective imports honor Description for work-package text and Subtasks
   for parent-card links. Custom Fields can retain the original parent ID
