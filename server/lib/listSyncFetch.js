@@ -509,6 +509,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   let skippedStartDate = false;
   let skippedDueDate = false;
   let skippedEnvironment = false;
+  let skippedDescription = false;
   let skippedIssueType = false;
   let skippedResolution = false;
   let skippedFixVersions = false;
@@ -589,6 +590,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   }
   const result = updated => ({ updated, skippedStartDate,
     ...(skippedDueDate ? { skippedDueDate } : {}),
+    ...(skippedDescription ? { skippedDescription } : {}),
     ...(confirmedIssueType ? { confirmedIssueType } : {}), ...(unconfirmedIssueType ? { unconfirmedIssueType } : {}),
     ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}),
     ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}),
@@ -613,7 +615,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
-  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField]
+  const confirmFields = ['issuetype', 'resolution', 'duedate', startDateField, 'description', 'environment']
     .filter(field => field && Object.hasOwn(fields, field));
   if (confirmFields.length) {
     const saved = await fetchJson(`${url}?fields=${[...confirmFields, 'project'].join(',')}`, { ...auth, Accept: 'application/json' })
@@ -631,6 +633,12 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (Object.hasOwn(fields, 'duedate') && (!sameIssue || saved.fields?.duedate !== fields.duedate)) skippedDueDate = true;
     if (startDateField && Object.hasOwn(fields, startDateField) && (!sameIssue || saved.fields?.[startDateField] !== fields[startDateField])) {
       skippedStartDate = true;
+    }
+    if (Object.hasOwn(fields, 'description') && (!sameIssue || !isDeepStrictEqual(saved.fields?.description, fields.description))) {
+      skippedDescription = true;
+    }
+    if (Object.hasOwn(fields, 'environment') && (!sameIssue || !isDeepStrictEqual(saved.fields?.environment, fields.environment))) {
+      skippedEnvironment = true;
     }
   }
   return result(true);

@@ -1062,9 +1062,12 @@ test('Jira Environment writes require edit permission, an unchanged issue and a 
     const source = { url, projectKey: 'DEMO' };
     const issue = { id: '10', key: 'DEMO-1', fields: { environment: original } };
     const metadata = (operations, required = false) => ({ body: { fields: { environment: { operations, required } } } });
+    const saved = fields => ({ body: { ...issue, fields: { ...fields, project: { key: 'DEMO' } } } });
     for (const [responses, value, currentCard, updated, skipped] of [
-      [[metadata(['set']), { body: issue }, { status: 204 }], edit, true, true, false],
-      [[metadata(['set']), { body: issue }, { status: 204 }], null, true, true, false],
+      [[metadata(['set']), { body: issue }, { status: 204 }, saved({ environment: edit })], edit, true, true, false],
+      [[metadata(['set']), { body: issue }, { status: 204 }, saved({ environment: null })], null, true, true, false],
+      [[metadata(['set']), { body: issue }, { status: 204 }, saved({})], null, true, true, true],
+      [[metadata(['set']), { body: issue }, { status: 204 }, saved({ environment: original })], edit, true, true, true],
       [[metadata(['set']), { body: issue }], edit, false, false, false],
       [[metadata(['set']), { body: { ...issue, fields: { environment: null } } }], edit, true, false, false],
       [[metadata(['set']), { body: { ...issue, fields: {} } }], edit, true, false, false],
@@ -1080,6 +1083,19 @@ test('Jira Environment writes require edit permission, an unchanged issue and a 
       if (put) assert.deepEqual(JSON.parse(put.options.body), { fields: { environment: value } });
     }
   }
+});
+
+test('Jira confirms description edits independently from Environment', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { description: 'Old', environment: 'Staging' } };
+  const metadata = { body: { fields: { environment: { operations: ['set'], required: false } } } };
+  const saved = { ...issue, fields: { ...issue.fields, project: { key: 'DEMO' }, environment: 'Production' } };
+  const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], { require });
+  const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue,
+    { description: 'New', environment: 'Production' }, async () => true);
+  assert.equal(result.skippedDescription, true);
+  assert.equal(result.skippedEnvironment, undefined);
+  assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'description,environment,project');
 });
 
 test('OpenProject phase write-back requires a unique allowed phase on the versioned form', async () => {

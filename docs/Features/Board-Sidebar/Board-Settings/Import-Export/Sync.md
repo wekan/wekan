@@ -241,6 +241,8 @@ If the local resolution was cleared, Sync lets Jira's workflow clear it and
 checks that the response explicitly reports an empty resolution.
 When Sync corrects the resolution of an already resolved issue without a
 status change, it reads the issue back to confirm the new resolution.
+Sync also reads Jira description and Environment edits back in their source
+format. It reports either field as unconfirmed if the saved value differs.
 
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It

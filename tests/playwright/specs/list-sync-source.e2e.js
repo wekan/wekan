@@ -23,7 +23,7 @@ let jiraVoteCount;
 let jiraWatchCount;
 let jiraSourceUpdated;
 let jiraSourceStatus;
-let jiraEnvironment;
+let jiraEnvironment, ignoreJiraEnvironmentEdit;
 let cardScopeTitles, includeSecondCommentIssue, cardScopeAuthorizations;
 let jiraVoters;
 let jiraHistoryFixture;
@@ -797,7 +797,7 @@ test.beforeAll(async () => {
     if (url.pathname === '/rest/api/2/issue/904') {
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-          id: '904', key: 'ENVIRONMENT-1', fields: { environment: jiraEnvironment },
+          id: '904', key: 'ENVIRONMENT-1', fields: { environment: jiraEnvironment, project: { key: 'ENVIRONMENT' } },
         }));
         return;
       }
@@ -805,7 +805,7 @@ test.beforeAll(async () => {
         let body = '';
         req.on('data', chunk => { body += chunk; });
         req.on('end', () => {
-          jiraEnvironment = JSON.parse(body).fields.environment;
+          if (!ignoreJiraEnvironmentEdit) jiraEnvironment = JSON.parse(body).fields.environment;
           res.writeHead(204).end();
         });
         return;
@@ -2572,7 +2572,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
   const fieldId = `${listId}-jira-estimate`;
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'Jira points',
     settings: { jiraEstimateFieldId: 'customfield_100', jiraEstimateUnit: 'points' } });
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', self: base + '/rest/api/2/issue/901', fields: { customfield_100: 3, summary: 'Original title', description: 'Original *description*', duedate: '2028-02-29' } };
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', self: base + '/rest/api/2/issue/901', fields: { customfield_100: 3, summary: 'Original title', description: 'Original *description*', duedate: '2028-02-29', project: { key: 'JIRAWB' } } };
   jiraWrites = [];
   changeJiraBeforeWrite = false;
   await loginWithToken(page, user.id, user.token);
@@ -4621,11 +4621,18 @@ test('Jira List Sync writes and clears Environment from the mapped text field', 
     await call(page, 'syncListNow', listId);
     expect(jiraEnvironment).toBe('*Production*');
     expect(card().syncLastSource.jiraEnvironment).toBe('**Production**');
+    ignoreJiraEnvironmentEdit = true;
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: '**QA**' }] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraEnvironment).toBe('*Production*');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('1 Environment edit');
+    ignoreJiraEnvironmentEdit = false;
     db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [] } });
     await call(page, 'syncListNow', listId);
     expect(jiraEnvironment).toBeNull();
     expect(card().customFields).toEqual([]);
   } finally {
+    ignoreJiraEnvironmentEdit = undefined;
     jiraEnvironment = undefined;
     db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });

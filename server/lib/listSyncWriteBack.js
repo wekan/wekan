@@ -1038,6 +1038,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedStartDates = 0;
   let skippedDueDates = 0;
   let skippedEnvironments = 0;
+  let skippedDescriptions = 0;
   let skippedIssueTypes = 0;
   let skippedPeopleEdits = 0;
   let skippedResolutions = 0;
@@ -1107,7 +1108,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
-    const { updated, skippedStartDate, skippedDueDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
+    const { updated, skippedStartDate, skippedDueDate, skippedDescription, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
       confirmedIssueType, unconfirmedIssueType } =
       Object.keys(remoteFields).length || timetracking
         ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField)
@@ -1122,6 +1123,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (skippedStartDate) skippedStartDates += 1;
     if (skippedDueDate) skippedDueDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;
+    if (skippedDescription) skippedDescriptions += 1;
     if (skippedIssueType) skippedIssueTypes += 1;
     skippedPeopleEdits += skippedPeople;
     if (skippedResolution) skippedResolutions += 1;
@@ -1129,7 +1131,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (!updated) continue;
     const changes = {};
     if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;
-    if (canonicalDescription !== undefined && card.description !== canonicalDescription) changes.description = canonicalDescription;
+    if (!skippedDescription && canonicalDescription !== undefined && card.description !== canonicalDescription) changes.description = canonicalDescription;
     if (!skippedEnvironment && canonicalEnvironment !== undefined && card.jiraEnvironment !== canonicalEnvironment) {
       Object.assign(changes, syncValueChanges({ jiraEnvironment: canonicalEnvironment }, card, null, writableCustomFields));
     }
@@ -1215,6 +1217,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (skippedResolutions) warnings.push('Jira did not allow ' + skippedResolutions + ' resolution edit(s).');
   if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
   if (skippedEnvironments) warnings.push(`Jira did not allow ${skippedEnvironments} Environment edit(s).`);
+  if (skippedDescriptions) warnings.push(`Jira did not confirm ${skippedDescriptions} description edit(s).`);
   if (skippedStartDates) {
     warnings.push(`Jira did not allow ${skippedStartDates} Start date edit(s).`);
   }
