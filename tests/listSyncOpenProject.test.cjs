@@ -74,7 +74,10 @@ test('Jira workflow transitions require one available destination and a current 
     assert.ok(calls.every(call => !call.options.method || call.options.method === 'GET'));
   }
   const { context } = make([choices, { body: issue }, { status: 204 }, { body: issue }]);
-  await assert.rejects(context.transitionJiraIssue(source, credential, issue, 'Review', current), /did not confirm/);
+  assert.deepEqual({ ...await context.transitionJiraIssue(source, credential, issue, 'Review', current) },
+    { status: false, resolution: false });
+  const unavailable = make([choices, { body: issue }, { status: 204 }, { status: 503 }]);
+  await assert.rejects(unavailable.context.transitionJiraIssue(source, credential, issue, 'Review', current), /HTTP 503/);
   const resolving = { ...issue, fields: { ...issue.fields, resolution: null } };
   const fixed = { id: '18', name: 'Fixed' };
   const required = { body: { transitions: [{ ...transition, fields: {

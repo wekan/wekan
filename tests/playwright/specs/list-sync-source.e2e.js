@@ -17,7 +17,7 @@ let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
-let secondaryJiraIssue, rejectFirstJiraPut;
+let secondaryJiraIssue, rejectFirstJiraPut, ignoreFirstJiraTransition;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraComponentCatalogForbidden = false;
 let jiraVoteCount;
@@ -863,9 +863,11 @@ test.beforeAll(async () => {
         return;
       }
     }
-    if (url.pathname === '/rest/api/2/issue/901/transitions' && writableJiraIssue?.transitions) {
+    const transitionIssue = url.pathname === '/rest/api/2/issue/901/transitions' ? writableJiraIssue
+      : url.pathname === '/rest/api/2/issue/903/transitions' ? secondaryJiraIssue : undefined;
+    if (transitionIssue?.transitions) {
       if (req.method === 'GET') {
-        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ transitions: writableJiraIssue.transitions }));
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ transitions: transitionIssue.transitions }));
         return;
       }
       if (req.method === 'POST') {
@@ -873,13 +875,14 @@ test.beforeAll(async () => {
         req.on('data', chunk => { body += chunk; });
         req.on('end', () => {
           const { transition, fields } = JSON.parse(body);
-          const destination = writableJiraIssue.transitions.find(row => row.id === transition.id);
+          const destination = transitionIssue.transitions.find(row => row.id === transition.id);
           if (!destination) return res.writeHead(400).end();
           jiraWrites.push({ transition, ...(fields ? { fields } : {}) });
-          writableJiraIssue.fields.status = destination.to;
-          if (fields?.resolution) writableJiraIssue.fields.resolution = destination.fields.resolution.allowedValues
+          if (ignoreFirstJiraTransition && jiraWrites.length === 1) return res.writeHead(204).end();
+          transitionIssue.fields.status = destination.to;
+          if (fields?.resolution) transitionIssue.fields.resolution = destination.fields.resolution.allowedValues
             .find(option => option.id === fields.resolution.id);
-          if (destination.clearsResolution) writableJiraIssue.fields.resolution = null;
+          if (destination.clearsResolution) transitionIssue.fields.resolution = null;
           res.writeHead(204).end();
         });
         return;
@@ -2625,6 +2628,48 @@ test('Jira List Sync continues after one issue rejects its update', async ({ boa
     secondaryJiraIssue = undefined;
     writableJiraIssue = undefined;
     jiraWrites = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync continues after an unconfirmed workflow transition', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('jira-unconfirmed-status');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira source status' });
+  const issue = (id, number) => ({ id, key: `JIRAWB-${number}`, fields: {
+    summary: `Issue ${number}`, project: { key: 'JIRAWB' }, status: { id: '1', name: 'Open' },
+  }, transitions: [{ id, to: { id: '2', name: 'Review' }, fields: {} }] });
+  writableJiraIssue = issue('901', 1);
+  secondaryJiraIssue = issue('903', 2);
+  jiraWrites = [];
+  ignoreFirstJiraTransition = true;
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraStatus'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const issues = [writableJiraIssue, secondaryJiraIssue];
+    const card = key => db.findOne('cards', { listId, syncExternalId: key });
+    for (const item of issues) {
+      db.updateOne('cards', { _id: card(item.key)._id }, { $set: { customFields: [{ _id: fieldId, value: 'Review' }] } });
+    }
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(2);
+    const unconfirmed = issues.find(item => item.id === jiraWrites[0].transition.id);
+    const saved = issues.find(item => item !== unconfirmed);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('1 status transition');
+    expect(card(unconfirmed.key).syncLastSource.jiraStatus).toBe('Open');
+    expect(card(unconfirmed.key).customFields).toContainEqual({ _id: fieldId, value: 'Review' });
+    expect(card(saved.key).syncLastSource.jiraStatus).toBe('Review');
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(3);
+    expect(card(unconfirmed.key).syncLastSource.jiraStatus).toBe('Review');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+  } finally {
+    ignoreFirstJiraTransition = undefined;
+    secondaryJiraIssue = undefined;
+    writableJiraIssue = undefined;
+    jiraWrites = undefined;
+    db.deleteOne('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

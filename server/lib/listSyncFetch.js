@@ -773,6 +773,9 @@ export async function transitionJiraIssue(source, credential, issue, name, still
     get,
     post: (path, body) => writeSyncJson(base + path, 'POST', auth, body, true),
     issuePath, projectKey: source.projectKey, issue, name, stillCurrent, resolution, requireCurrentResolution: true, issueTypeId,
+  }).catch(error => {
+    if (error.code !== 'jira-transition-unconfirmed') throw error;
+    return { status: false, resolution: false };
   });
 }
 

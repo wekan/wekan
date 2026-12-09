@@ -48,7 +48,9 @@ export async function applyJiraStatusTransition({ get, post, issuePath, projectK
     const saved = await read(checkResolution);
     if (!sameIssue(saved) || String(saved.fields?.status?.id) !== String(target.to.id) ||
         saved.fields?.status?.name !== name || (issueTypeId && saved.fields?.issuetype?.id !== issueTypeId)) {
-      throw new Error('Jira did not confirm the workflow transition.');
+      const error = new Error('Jira did not confirm the workflow transition.');
+      error.code = 'jira-transition-unconfirmed';
+      throw error;
     }
     return { status: true, resolution: resolution === null ? saved.fields?.resolution === null
       : Boolean(resolutionOption && String(saved.fields?.resolution?.id) === resolutionOption.id) };
