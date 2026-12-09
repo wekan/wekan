@@ -29,6 +29,7 @@ let openProjectCatalogRequests = 0;
 let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
+let openProjectChoiceSchemasWithoutCatalogs;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -617,17 +618,20 @@ test.beforeAll(async () => {
           ...(openProjectPrincipalChoices === undefined ? {} : { customField14: openProjectPrincipalChoices }),
         },
         _embedded: { schema: {
-          customField8: { name: 'Material', type: 'CustomOption', _links: { allowedValues: [
-            { href: '/api/v3/custom_options/30', title: 'Steel' },
-            { href: '/api/v3/custom_options/31', title: 'Copper' },
-          ] } },
+          customField8: { name: 'Material', type: 'CustomOption',
+            ...(!openProjectChoiceSchemasWithoutCatalogs ? { _links: { allowedValues: [
+              { href: '/api/v3/custom_options/30', title: 'Steel' },
+              { href: '/api/v3/custom_options/31', title: 'Copper' },
+            ] } } : {}),
+          },
           customField9: { name: 'External count', type: 'Integer' },
           customField10: { name: 'Externally approved', type: 'Boolean' },
           customField11: { name: 'Review day', type: 'Date' },
           customField12: { name: 'Review URL', type: 'Link' },
           customField14: { name: 'Reviewers', type: '[]User' },
           customField13: { name: 'Release targets', type: '[]Version',
-            _links: { allowedValues: { href: '/api/v3/workspaces/13/versions' } } },
+            ...(!openProjectChoiceSchemasWithoutCatalogs ? { _links: { allowedValues: { href: '/api/v3/workspaces/13/versions' } } } : {}),
+          },
         } },
       }] } }));
       return;
@@ -3144,13 +3148,20 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
       { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
       { _id: linkId, value: reviewUrl },
     ]));
+    openProjectChoiceSchemasWithoutCatalogs = true;
     openProjectListChoice = null;
     openProjectVersionChoices = [];
     openProjectPrincipalChoices = [];
     openProjectScalarValues = { customField9: null, customField10: true, customField11: null, customField12: null };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 1 });
+    expect((await call(page, 'previewCardListSync', card()._id)).preview.items).toContainEqual(expect.objectContaining({
+      fields: expect.arrayContaining(['openProjectHierarchy']),
+    }));
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 1 });
     expect(card().customFields).toEqual([{ _id: approvalId, value: true }]);
+    expect(db.findOne('customFields', { _id: fieldId }).settings.dropdownItems).toEqual(options);
+    expect(db.findOne('customFields', { _id: versionsId }).settings.dropdownItems).toEqual(versionOptions);
   } finally {
+    openProjectChoiceSchemasWithoutCatalogs = undefined;
     openProjectListChoice = undefined;
     openProjectVersionChoices = undefined;
     openProjectPrincipalChoices = undefined;

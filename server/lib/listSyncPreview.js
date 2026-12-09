@@ -59,7 +59,7 @@ function syncCoverage(parsed, source) {
         (OPENPROJECT_LABEL_COLLECTIONS.some(collection => collection.field === field) && source.type === 'openproject') ||
         (field === 'microsoftTodoLabels' && source.type === 'mstodo') ||
         (field === 'plankaLabels' && source.type === 'planka');
-      const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs', 'openProjectScalarSelections', 'openProjectPrincipalFieldTypes'].includes(field);
+      const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs', 'openProjectScalarSelections', 'openProjectChoiceFieldTypes'].includes(field);
       const reminder = source.type === 'mstodo' && field === 'date_reminder';
       const completion = ['notionapi', 'openproject'].includes(source.type) && field === 'due_complete';
       const part = completion ? 'dueComplete' : reminder ? 'reminderDate' : hierarchy ? 'openProjectHierarchy' : sourceLabels ? 'labels' : parent ? 'subtasks' : DUE_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_due' ? 'dueDate'

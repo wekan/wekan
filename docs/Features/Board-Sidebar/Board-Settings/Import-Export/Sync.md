@@ -209,8 +209,10 @@ the list, version, or hierarchy choices of an existing board-local dropdown.
 Sync matches fields by name and type and requires at least one shared OpenProject choice
 reference. It appends available choices and refreshes source metadata while
 keeping WeKan option IDs and display labels. For matching fields, an explicit
-OpenProject selection replaces the card's selection, and an explicit clear
-removes it. If the source omits the field or a choice cannot be matched, Sync
+OpenProject selection replaces the card's selection. An explicit clear
+removes it even when the response omits the choice catalog, provided the
+schema identifies a single matching imported dropdown by name, type, and
+resource. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value. Custom Fields also mirrors text, long text,
 numbers, checkboxes, dates and HTTP or HTTPS links into existing compatible
 fields by name.

@@ -721,7 +721,7 @@ export function parseOpenProject(data) {
     const customTypes = Object.create(null);
     const choiceLinks = Object.create(null);
     const hierarchySelections = Object.create(null);
-    const principalFieldTypes = Object.create(null);
+    const choiceFieldTypes = Object.create(null);
     const scalarSelections = Object.create(null);
     const commentKeysByName = Object.create(null);
     const schema = schemaFor(wp);
@@ -766,13 +766,18 @@ export function parseOpenProject(data) {
       const principal = schemaType === 'User' || schemaType === '[]User';
       const validPrincipals = principal && (Array.isArray(link) === (schemaType === '[]User')) &&
         paths.every((path, position) => isOpenProjectPrincipalPath(path) && selectedLinks[position]?.href === path);
-      const hasSelection = paths.length && (validPrincipals ||
+      const multi = typeof schemaType === 'string' && schemaType.startsWith('[]');
+      const validShape = !schemaType || Array.isArray(link) === multi;
+      const hasSelection = validShape && paths.length && (validPrincipals ||
         (kind && paths.every(path => path?.startsWith('/api/v3/' + kind + '/'))));
-      const clearsSelection = (resource || principal) && ((Array.isArray(link) && link.length === 0) || link?.href === null);
+      const clearsSelection = (resource || principal) && validShape &&
+        (multi ? link.length === 0 : link?.href === null);
       if (hasSelection || clearsSelection) {
         const name = resolvedFieldName(key);
         hierarchySelections[name] = hasSelection ? paths : [];
-        if (principal) principalFieldTypes[name] = fieldTypes.get(schemaType);
+        if (resource || principal) {
+          choiceFieldTypes[name] = { type: fieldTypes.get(schemaType), resource: principal ? 'principals' : resource };
+        }
         const keys = openProjectHierarchyLinkKeys.get(index) || new Set();
         keys.add(key);
         openProjectHierarchyLinkKeys.set(index, keys);
@@ -915,7 +920,7 @@ export function parseOpenProject(data) {
       ...labelCollections,
       custom_fields: { ...custom },
       ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
-      ...(Object.keys(principalFieldTypes).length ? { openProjectPrincipalFieldTypes: principalFieldTypes } : {}),
+      ...(Object.keys(choiceFieldTypes).length ? { openProjectChoiceFieldTypes: choiceFieldTypes } : {}),
       ...(Object.keys(scalarSelections).length ? { openProjectScalarSelections: scalarSelections } : {}),
       ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),

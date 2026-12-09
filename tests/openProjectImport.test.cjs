@@ -286,8 +286,8 @@ async function main() {
       Owner: ['/api/v3/users/23'],
       Reviewers: ['/api/v3/groups/23', '/api/v3/placeholder_users/4'],
     });
-    assert.deepEqual({ ...selected.openProjectPrincipalFieldTypes }, {
-      Owner: 'dropdown', Reviewers: 'dropdownMultiSelect',
+    assert.deepEqual({ ...selected.openProjectChoiceFieldTypes }, {
+      Owner: { type: 'dropdown', resource: 'principals' }, Reviewers: { type: 'dropdownMultiSelect', resource: 'principals' },
     });
     assert.deepEqual({ ...task({ href: null }, []).openProjectHierarchySelections }, { Owner: [], Reviewers: [] });
     assert.equal(task({ href: '/api/v3/versions/23' }, { href: '/api/v3/users/23' }).openProjectHierarchySelections, undefined);

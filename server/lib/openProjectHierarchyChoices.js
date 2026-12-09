@@ -23,39 +23,40 @@ function importedChoiceId(fieldId, href) {
 }
 
 export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
-  const principalFields = new Map();
+  const choiceFields = new Map();
   for (const task of tasks) {
-    for (const [name, type] of Object.entries(task.openProjectPrincipalFieldTypes || {})) {
-      const field = principalFields.get(name) || { type, refs: new Set() };
+    for (const [name, { type, resource }] of Object.entries(task.openProjectChoiceFieldTypes || {})) {
+      const field = choiceFields.get(name) || { type, resource, refs: new Set() };
+      if (field.type !== type || field.resource !== resource) field.ambiguous = true;
       for (const ref of task.openProjectHierarchySelections[name]) field.refs.add(ref);
-      principalFields.set(name, field);
+      choiceFields.set(name, field);
     }
   }
   const incoming = new Map(planImportedCustomFields(tasks).fields.flatMap(field => {
     const resource = openProjectChoiceResource(field);
     if (!resource) return [];
     if (resource !== 'principals') return [[field.name, field]];
-    const selected = principalFields.get(field.name)?.refs;
+    const selected = choiceFields.get(field.name)?.refs;
     const dropdownItems = field.settings.dropdownItems.filter(option => selected?.has(option.openProjectHref));
     return dropdownItems.length ? [[field.name, { ...field, settings: { ...field.settings, dropdownItems } }]] : [];
   }));
-  const names = [...new Set([...incoming.keys(), ...principalFields.keys()])];
+  const names = [...new Set([...incoming.keys(), ...choiceFields.keys()])];
   if (!names.length) return [];
   const definitions = await CustomFields.find({ boardIds: [boardId], adminOnly: { $ne: true },
     name: { $in: names } }).fetchAsync();
   return names.flatMap(name => {
     const source = incoming.get(name);
-    const principalType = principalFields.get(name)?.type;
-    if (principalType) {
-      const matches = definitions.filter(candidate => candidate.name === name && candidate.type === principalType &&
-        openProjectChoiceResource(candidate) === 'principals');
-      if (matches.length !== 1 || (source && openProjectChoiceResource(source) !== 'principals')) return [];
-      return [{ source: source || matches[0], destination: matches[0] }];
-    }
-    const refs = new Set(source.settings.dropdownItems.map(option => option.openProjectHref));
-    const matches = definitions.filter(candidate => candidate.name === source.name && candidate.type === source.type &&
-      candidate.settings?.dropdownItems?.some(option => refs.has(option?.openProjectHref)));
-    return matches.length === 1 && openProjectChoiceResource(matches[0]) === openProjectChoiceResource(source) ? [{ source, destination: matches[0] }] : [];
+    const choice = choiceFields.get(name);
+    if (choice?.ambiguous) return [];
+    const resource = choice?.resource || openProjectChoiceResource(source);
+    if (source && openProjectChoiceResource(source) !== resource) return [];
+    const refs = source
+      ? new Set(source.settings.dropdownItems.map(option => option.openProjectHref)) : choice.refs;
+    const matches = definitions.filter(candidate => candidate.name === name &&
+      candidate.type === (choice?.type || source.type) && openProjectChoiceResource(candidate) === resource &&
+      (resource === 'principals' || !refs.size ||
+        candidate.settings.dropdownItems.some(option => refs.has(option.openProjectHref))));
+    return matches.length === 1 ? [{ source: source || matches[0], destination: matches[0] }] : [];
   });
 }
 
