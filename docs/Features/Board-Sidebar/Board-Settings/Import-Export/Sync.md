@@ -524,7 +524,8 @@ export sanitization.
 
 Jira Cloud code blocks retain their language and optional local ID in
 Markdown, including code blocks inside tables. API export and Description
-List Sync restore the ID when rebuilding the ADF.
+List Sync restore the ID when rebuilding the ADF and retain whether the
+code ended with a newline.
 [Jira ADF codeBlock node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/codeBlock/).
 
 A standalone Jira Cloud Smart Link with a URL imports as a clickable Markdown

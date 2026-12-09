@@ -1203,6 +1203,22 @@ require('node:test').test('Jira Cloud preserves horizontal rules and their local
   assert.throws(() => jiraCloudDescription(markdown.replace('draft%20%CE%B1', '%GG'), null), /formatting/);
 });
 
+require('node:test').test('Jira Cloud code fences preserve the final newline without a local ID', async () => {
+  const { jiraTextToMarkdown, jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const blocks = ['const x = 1;', 'const y = 2;\n', 'ordinary text'].map((text, index) => ({
+    type: 'codeBlock', ...(index < 2 ? { attrs: { language: 'js' } } : {}), content: [{ type: 'text', text }],
+  }));
+  const doc = { type: 'doc', version: 1, content: blocks };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  assert.throws(() => assertEquivalentDescription(markdown, markdown.replace('js jira-code-no-eol', 'js')), /formatting/);
+  const wiki = jiraDataCenterDescription(markdown, null, jiraWikiToMarkdown);
+  assert.match(wiki, /\{code:js\}\nconst x = 1;\{code\}/);
+});
+
 require('node:test').test('Jira Cloud code fences preserve local IDs and literal code endings', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

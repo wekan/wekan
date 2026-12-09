@@ -975,8 +975,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     const code = (Array.isArray(node.content) ? node.content : []).map(child =>
       child?.type === 'text' && typeof child.text === 'string' ? child.text : child?.type === 'hardBreak' ? '\n' : '').join('');
     const localId = node.attrs?.localId;
+    const noFinalNewline = code && !code.endsWith('\n');
     const metadata = validJiraAdfLocalId(localId)
-      ? 'jira-code-id:' + encodeURIComponent(localId) + (code && !code.endsWith('\n') ? ':no-eol' : '') : '';
+      ? 'jira-code-id:' + encodeURIComponent(localId) + (noFinalNewline ? ':no-eol' : '')
+      : noFinalNewline ? 'jira-code-no-eol' : '';
     const info = [safeLanguage, metadata].filter(Boolean).join(' ');
     return { type: 'text', text: '\n' + fence(code, info, { preserveBlankLines: true }) + '\n\n' };
   }

@@ -17,7 +17,7 @@ const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 const jiraBreakTag = /^<br(?: data-jira-hard-break-text="(true)")?\s*\/?>$/;
-const jiraCloudCodeFence = /^(?:([a-zA-Z0-9_+.#-]{1,32}) )?jira-code-id:([^:\s]+)(:no-eol)?$/;
+const jiraCloudCodeFence = /^(?:([a-zA-Z0-9_+.#-]{1,32}) )?(?:jira-code-id:([^:\s]+)(:no-eol)?|(jira-code-no-eol))$/;
 const wikiAnchorTag = /^<span data-jira-anchor="([A-Za-z0-9%_.-]+)">$/;
 const wikiAnchorHref = /^#jira-anchor-([A-Za-z0-9%_.-]+)$/;
 
@@ -831,16 +831,17 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const info = token.info?.trim();
         const adjacency = wiki && wikiFenceAdjacency.exec(info || '');
-        const codeMarker = !wiki && jiraCloudCodeFence.exec(info || '');
+        const fenceMarker = jiraCloudCodeFence.exec(info || '');
+        const codeMarker = !wiki || fenceMarker?.[4] ? fenceMarker : null;
         const language = codeMarker ? codeMarker[1] : adjacency ? info.slice(0, adjacency.index) : info;
-        const code = codeMarker?.[3] ? token.content.replace(/\n$/, '') : token.content;
+        const code = codeMarker?.[3] || codeMarker?.[4] ? token.content.replace(/\n$/, '') : token.content;
         const attrs = wiki && wikiMacroFence(language);
         if (!attrs && language && !safeLanguage.test(language)) unsupported();
         const joinBefore = adjacency && /:join(?=:|$)/.test(adjacency[0]);
         const joinAfter = adjacency && adjacency[0].endsWith(':join-after');
         content.push({
           type: 'codeBlock',
-          ...(language || adjacency || codeMarker ? { attrs: {
+          ...(language || adjacency || codeMarker?.[2] ? { attrs: {
             ...(attrs || (language ? { language } : {})),
             ...readLocalIdAttribute(codeMarker?.[2]),
             ...(joinBefore ? { joinBefore: true } : {}), ...(joinAfter ? { joinAfter: true } : {}),
