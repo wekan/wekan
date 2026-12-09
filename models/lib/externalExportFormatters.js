@@ -738,19 +738,26 @@ export const formatters = {
     const { items, all } = pagingOf(collected);
     const keys = new Map(all.map((item, idx) => [item.cardId, `WEKAN-${idx + 1}`]));
     const listNames = new Map((collected.lists || []).map(list => [list._id, list.title]));
+    const archivedLists = collected.scoped ? new Map() : new Map(
+      (collected.jiraArchivedSnapshotLists || []).map(list => [list._id, list.title]));
+    const activeListNames = new Set(listNames.values());
     const statusNameOf = item => {
       const status = item.customFields?.[JIRA_STATUS_FIELD];
       return validJiraResolution(status) ? status : item.listTitle;
     };
     const exportedListNames = new Set(all.map(statusNameOf));
     const historicalListNames = new Set();
+    const archivedHistoryNames = new Set();
     const exportSnapshot = snapshot => {
       const cards = snapshot.cards.flatMap(row => {
-        const cardId = keys.get(row.cardId), listId = listNames.get(row.listId);
+        const cardId = keys.get(row.cardId);
+        const archivedName = archivedLists.get(row.listId);
+        const listId = listNames.get(row.listId) ?? archivedName;
         if (!cardId || typeof listId !== 'string' || !listId.trim() || listId.length > 200 || listId.includes('\0')) return [];
         if (!exportedListNames.has(listId)) {
           if (collected.scoped) return [];
           historicalListNames.add(listId);
+          if (archivedName && !activeListNames.has(listId)) archivedHistoryNames.add(listId);
         }
         return [{ ...row, cardId, listId }];
       });
@@ -812,6 +819,7 @@ export const formatters = {
       ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
       ...(snapshots.length ? { wekanSprintSnapshots: snapshots } : {}),
       ...(historicalListNames.size ? { wekanSprintSnapshotLists: [...historicalListNames] } : {}),
+      ...(archivedHistoryNames.size ? { wekanArchivedSprintSnapshotLists: [...archivedHistoryNames] } : {}),
       ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },

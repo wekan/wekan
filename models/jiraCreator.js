@@ -208,10 +208,12 @@ export class JiraCreator {
     const categories = jiraScrumListCategories(this._issues(data));
     let sort = 0;
     const statusNames = new Set(this._issues(data).map(issue => issue.fields?.status?.name || 'Imported'));
+    const archived = new Set(Array.isArray(data?.wekanArchivedSprintSnapshotLists)
+      ? data.wekanArchivedSprintSnapshotLists.filter(name => !statusNames.has(name)) : []);
     for (const name of this.planning?.historicalListNames || []) statusNames.add(name);
     for (const statusName of statusNames) {
       const listId = await Lists.direct.insertAsync({
-        archived: false,
+        archived: archived.has(statusName),
         boardId,
         createdAt: this._now(),
         title: statusName,

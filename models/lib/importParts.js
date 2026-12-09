@@ -100,6 +100,7 @@ function pruneImportDocument(doc, fields, source) {
     delete doc.jiraProjectSprints;
     delete doc.jiraProjectSprintsUnavailable;
     delete doc.wekanSprintSnapshotLists;
+    delete doc.wekanArchivedSprintSnapshotLists;
   }
   // Jira time tracking is nested in issues rather than top-level customFields.
   // Prune both supported representations so fallback fields cannot restore a

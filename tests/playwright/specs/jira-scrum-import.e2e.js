@@ -297,6 +297,25 @@ test('Jira board JSON retains sprint rows from an empty historical list', async 
     expect(db.findOne('scrumSnapshotRows', { sprintId: sprint._id, kind: 'start' }).rows)
       .toMatchObject([{ listId: historyList._id, estimate: 3 }]);
 
+    db.updateOne('lists', { _id: previous._id }, { $set: { archived: true } });
+    const archiveResponse = await request.get(`/api/boards/${boardId}/export/jira?${suffix}`);
+    expect(archiveResponse.status()).toBe(200);
+    const archived = await archiveResponse.json();
+    expect(archived.wekanArchivedSprintSnapshotLists).toEqual(['Previous list']);
+    expect(archived.wekanSprintSnapshots[0].startSnapshot.cards).toMatchObject([{ listId: 'Previous list', estimate: 3 }]);
+    const archivedBoard = await importBoard(archived);
+    try {
+      const archivedList = db.findOne('lists', { boardId: archivedBoard, title: 'Previous list' });
+      expect(archivedList).toMatchObject({ archived: true });
+      const archivedSprint = db.findOne('scrumSprints', { boardId: archivedBoard });
+      expect(db.findOne('scrumSnapshotRows', { sprintId: archivedSprint._id, kind: 'start' }).rows)
+        .toMatchObject([{ listId: archivedList._id, estimate: 3 }]);
+    } finally {
+      db.deleteMany('scrumSnapshotRows', { boardId: archivedBoard });
+      db.deleteMany('scrumSprints', { boardId: archivedBoard });
+      db.cleanup({ boardIds: [archivedBoard] });
+    }
+
     const scoped = await request.get(`/api/boards/${boardId}/export/jira?cardId=${card._id}&${suffix}`);
     expect(scoped.status()).toBe(200);
     const scopedExport = await scoped.json();

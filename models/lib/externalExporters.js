@@ -153,6 +153,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       jiraSprintSnapshots.push({ id: sprint.provenance.recordId, startSnapshot, closeSnapshot });
     }
   }
+  let jiraArchivedSnapshotLists = [];
+  if (!cardSelector && jiraSprintSnapshots.length) {
+    const historicalIds = new Set(jiraSprintSnapshots.flatMap(({ startSnapshot, closeSnapshot }) =>
+      [startSnapshot, closeSnapshot].flatMap(snapshot => (snapshot?.cards || []).map(row => row.listId))));
+    for (const list of lists) historicalIds.delete(list._id);
+    if (historicalIds.size) {
+      jiraArchivedSnapshotLists = await ReactiveCache.getLists(notDeleted({
+        boardId, archived: true, _id: { $in: [...historicalIds] },
+      }), { fields: { _id: 1, title: 1 } });
+    }
+  }
   const planning = SCRUM_FORMATS.has(format) && want('scrum') ? await scrumPlanning(boardId) : null;
   // A Wrike status group comes from the board's move-and-complete rules
   // (models/lib/wrikeWorkflow.js), so both Wrike exports read them.
@@ -410,6 +421,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? new Set(items.flatMap(item => item.labelIds)) : null;
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping, jiraSprintSnapshots,
     ...(format === 'jira' && cardSelector ? { scoped: true } : {}),
+    ...(jiraArchivedSnapshotLists.length ? { jiraArchivedSnapshotLists } : {}),
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
@@ -440,6 +452,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   const context = { direction: 'export', source: `export:${format}` };
   let all = null;
   let jiraSprintSnapshots;
+  let jiraArchivedSnapshotLists;
   let openProjectChoiceCatalogs;
   let ids;
   let scopedOutlineLists;
@@ -458,6 +471,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
       if (options.cardSelector.listId) scopedOutlineLists.add(options.cardSelector.listId);
     }
     jiraSprintSnapshots = light.jiraSprintSnapshots;
+    jiraArchivedSnapshotLists = light.jiraArchivedSnapshotLists?.map(safeTitle);
     openProjectChoiceCatalogs = light.openProjectChoiceCatalogs;
     const paging = require('./exportPaging');
     // `order`: a format's own order of the cards (Teamwork's task tree).
@@ -486,7 +500,8 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     // A page is in the order of its ids (the board's order, or list by list).
     const rank = new Map(pageIds.map((id, i) => [id, i]));
     const items = secureTransfer(collected.items, context).sort((a, b) => rank.get(a.cardId) - rank.get(b.cardId));
-    yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined, scoped: Boolean(options.cardSelector),
+    yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined,
+      jiraArchivedSnapshotLists: n === 0 ? jiraArchivedSnapshotLists : undefined, scoped: Boolean(options.cardSelector),
       ...(format === 'openproject' && all ? { openProjectChoiceCatalogs } : {}),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }

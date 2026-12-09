@@ -384,7 +384,8 @@ the estimate mapping for each boundary separately. A snapshot that uses
 a custom estimate field is included when that field is in the export.
 Whole-board Jira JSON also carries the names of empty lists referenced
 by exported sprint snapshots. Import restores those lists so the snapshot
-rows still point to the list the card occupied at the time.
+rows still point to the list the card occupied at the time. A referenced
+archived list is restored in the archive.
 
 Both of Jira's sprint forms are read: sprint objects, and the older
 `com.atlassian.greenhopper.service.sprint.Sprint@...[id=...,state=...]`
@@ -480,8 +481,9 @@ stop the import before the board is created.
 Assignees who are not mapped do not become card members. Only the first
 assignee is read.
 
-The export leaves out archived cards and lists, swimlanes, issue links,
-attachments and checklists other than as sub-task entries. Several checklists
+Jira export leaves out archived cards, swimlanes, issue links, attachments
+and checklists other than as sub-task entries. It includes archived lists
+when an exported whole-board sprint snapshot references them. Several checklists
 are flattened into one sub-task list.
 
 ### Attachment files
