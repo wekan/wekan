@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud horizontal rule IDs](https://github.com/wekan/wekan/commit/db68b5c7c98a6f12435685103df9b94e3fd8367e).
+  Import, API export and Description List Sync retain rule IDs and
+  preserve rules inside table cells. Thanks to xet7.
+
 - [Preserve Jira source workflow status categories](https://github.com/wekan/wekan/commit/2cda07bfd73642cd617013bef8a99ffe270d62a9).
   Import, JSON export and List Sync preserve the read-only Jira category
   independently of the workflow status name and WeKan list. Thanks to xet7.
