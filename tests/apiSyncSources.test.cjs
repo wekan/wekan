@@ -16,7 +16,12 @@ const root = path.join(__dirname, '..');
 const load = rel => import(pathToFileURL(path.join(root, rel)).href);
 const apiSync = require('../models/lib/apiSyncSources.js');
 
+const planeProject = '00000000-0000-4000-8000-000000000001';
 const documents = {
+  planeapi: { project: { id: planeProject, name: 'Plane' }, states: [], tasks: [
+    { id: '00000000-0000-4000-8000-000000000002', project_id: planeProject, name: 'First' },
+    { id: '00000000-0000-4000-8000-000000000003', project_id: planeProject, name: 'Second' },
+  ] },
   vikunjaapi: { vikunjaApi: true, project: { id: 7, title: 'Vikunja' }, tasks: [
     { id: 1, project_id: 7, title: 'First' }, { id: 2, project_id: 7, title: 'Second', done: true },
   ] },

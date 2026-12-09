@@ -577,6 +577,7 @@ Meteor.methods({
         break;
       case 'planka':
       case 'vikunjaapi':
+      case 'planeapi':
       case 'mstodo':
       case 'kanbanflow':
       case 'teamworkapi':

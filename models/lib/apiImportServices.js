@@ -22,6 +22,10 @@
 // self-hosted one; a hosted service's address is fixed in its client.
 
 const API_IMPORT_SERVICES = [
+  { key: 'planeapi', name: 'Plane', fields: [
+    { name: 'url', label: 'api-import-url', required: true },
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'vikunjaapi', name: 'Vikunja', fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },

@@ -8,6 +8,11 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let progressWritable, progressRequired;
+const planeProjectId = '00000000-0000-4000-8000-000000000001';
+const planeStateId = '00000000-0000-4000-8000-000000000002';
+const planeCardId = '00000000-0000-4000-8000-000000000003';
+let planeTask;
+
 let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
@@ -205,6 +210,19 @@ test.beforeAll(async () => {
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         ocs: { meta: { statuscode: 100 }, data: deckProfile },
       }));
+    }
+    const planeRoot = '/plane/api/v2/workspaces/our-team/projects/';
+    if (url.pathname.startsWith(planeRoot) && planeTask) {
+      if (req.headers['x-api-key'] !== 'plane-fixture') return res.writeHead(401).end();
+      const project = { id: planeProjectId, name: 'Plane fixture' };
+      const path = url.pathname.slice(planeRoot.length);
+      const envelope = data => ({ data, has_more: false, next_cursor: null });
+      const body = path === '' ? envelope([project]) : path === planeProjectId + '/' ? project
+        : path === planeProjectId + '/states/' ? envelope([{ id: planeStateId, name: 'Review', group: 'started' }])
+          : path === planeProjectId + '/work-items/' ? envelope([planeTask]) : undefined;
+      if (!body) return res.writeHead(404).end();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+      return;
     }
     const deckRoot = '/nextcloud/index.php/apps/deck/api/v1.0/boards';
     if (url.pathname === deckRoot || url.pathname.startsWith(deckRoot + '/')) {
@@ -1485,6 +1503,40 @@ test('Vikunja write-back patches a linked card title, description, dates and com
     expect(vikunjaWrites).toHaveLength(5);
   } finally {
     vikunjaTasks = vikunjaWrites = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Plane API imports and syncs work items by UUID', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const sign = { url: base + '/plane/our-team', token: 'plane-fixture' };
+  const labelId = '00000000-0000-4000-8000-000000000004';
+  planeTask = { id: planeCardId, project_id: planeProjectId, state_id: planeStateId, name: 'Plan',
+    description_html: '<p>Draft <strong>steps</strong></p>', start_date: '2028-01-03', target_date: '2028-01-04',
+    completed_at: null, parent_id: null, label_ids: [labelId], labels: [{ id: labelId, name: 'Frontend' }] };
+  let imported;
+  try {
+    expect(await call(page, 'apiImportList', 'planeapi', sign)).toEqual([{ id: planeProjectId, name: 'Plane fixture' }]);
+    const document = await call(page, 'apiImportFetch', 'planeapi', sign, planeProjectId, []);
+    imported = await call(page, 'importBoard', document, { membersMode: 'me' }, 'planeapi');
+    expect(db.findOne('cards', { boardId: imported, title: 'Plan' })).toMatchObject({ description: 'Draft **steps**' });
+    expect(db.findOne('lists', { boardId: imported, title: 'Review' })).toBeTruthy();
+
+    await call(page, 'setListSyncSource', listId, { type: 'planeapi', projectKey: planeProjectId, ...sign,
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks'] });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
+    const card = () => db.findOne('cards', { listId, syncExternalId: planeCardId });
+    const first = card();
+    expect(first).toMatchObject({ title: 'Plan', description: 'Draft **steps**',
+      startAt: '2028-01-03T00:00:00.000Z', dueAt: '2028-01-04T00:00:00.000Z', dueComplete: false });
+    expect(first.labelIds).toHaveLength(1);
+    Object.assign(planeTask, { name: 'Revised plan', completed_at: '2028-01-04T07:08:09Z', target_date: null, label_ids: [], labels: [] });
+    expect(await call(page, 'syncCardNow', first._id)).not.toHaveProperty('error');
+    expect(card()).toMatchObject({ _id: first._id, title: 'Revised plan', dueComplete: true, labelIds: [] });
+    expect(card().dueAt ?? null).toBeNull();
+  } finally {
+    planeTask = undefined;
+    if (imported) db.cleanup({ boardIds: [imported] });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

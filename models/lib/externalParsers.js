@@ -43,6 +43,7 @@ import { parseWrikeRows } from './wrikeFormat.js';
 import { parseTeamworkSheet } from './teamworkFormat.js';
 import { parseQuireCsv } from './quireCsvFormat.js';
 import { parseNotionExport } from './notionFormat.js';
+import { parsePlaneApi } from './planeApiFormat.js';
 import { parsePlaneExport } from './planeFormat.js';
 import { parseOrgMode } from './orgModeFormat.js';
 import { parsePlankaApi } from './plankaApiFormat.js';
@@ -1773,6 +1774,7 @@ export const EXTERNAL_PARSERS = {
   notionapi: parseNotionApi,
   // Vikunja's data export: data.json, as server/lib/vikunjaArchive.js reads it from the zip.
   vikunja: parseVikunjaExport,
+  planeapi: parsePlaneApi,
   vikunjaapi: parseVikunjaApi,
   fizzy: parseFizzyExport,
   // Wrike's Excel import template, as rows of its Tasks sheet (server/lib/wrikeWorkbook.js).

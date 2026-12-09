@@ -15,6 +15,7 @@ export function validateImportSourceShape(source, value) {
     case 'jira': valid = arrayAt(value, 'issues'); break;
     case 'github': case 'gitlab': case 'gitea': case 'forgejo':
       valid = Array.isArray(value) || arrayAt(value, 'issues'); break;
+    case 'planeapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'states') && arrayAt(value, 'tasks'); break;
     case 'vikunjaapi': valid = value?.vikunjaApi === true && typeof value.project?.title === 'string' && arrayAt(value, 'tasks'); break;
     case 'deck': valid = arrayAt(value, 'stacks') || arrayAt(value?.board, 'stacks'); break;
     case 'openproject': valid = Array.isArray(value) || arrayAt(value, 'elements') || arrayAt(value?._embedded, 'elements'); break;
