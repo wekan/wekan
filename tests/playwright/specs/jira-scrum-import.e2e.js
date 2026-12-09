@@ -263,6 +263,53 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
   }
 });
 
+test('Jira board JSON retains sprint rows from an empty historical list', async ({ loggedInPage: page, request, user }) => {
+  const started = '2026-09-01T10:00:00.000Z';
+  const closed = '2026-09-10T11:00:00.000Z';
+  const input = {
+    board: { name: 'Jira historical list' },
+    issues: [{ key: 'HIST-1', fields: { summary: 'Moved card', status: { name: 'Active list' } } }],
+    jiraProjectSprints: [{ id: '45', name: 'Past sprint', state: 'closed', startDate: started, completeDate: closed }],
+    wekanSprintSnapshotLists: ['Previous list', 'Unused list'],
+    wekanSprintSnapshots: [{ id: '45', startSnapshot: {
+      at: started, unit: 'points', estimateSource: 'poker', estimateCustomFieldId: null, completionPolicy: 'dueComplete',
+      cards: [{ cardId: 'HIST-1', listId: 'Previous list', estimate: 3, done: false, archived: false }],
+      missingEstimates: 0, totalEstimate: 3,
+    } }],
+  };
+  const importBoard = data => page.evaluate(doc => Meteor.callAsync('importBoard', doc, { importFields: ['scrum'] }, 'jira'), data);
+  const boardId = await importBoard(input);
+  let restored;
+  try {
+    const previous = db.findOne('lists', { boardId, title: 'Previous list' });
+    expect(previous).toBeTruthy();
+    expect(db.findOne('lists', { boardId, title: 'Unused list' })).toBeFalsy();
+    const card = db.findOne('cards', { boardId });
+    const suffix = `fields=scrum&authToken=${encodeURIComponent(user.token)}`;
+    const whole = await request.get(`/api/boards/${boardId}/export/jira?${suffix}`);
+    expect(whole.status()).toBe(200);
+    const exported = await whole.json();
+    expect(exported.wekanSprintSnapshotLists).toEqual(['Previous list']);
+    expect(exported.wekanSprintSnapshots[0].startSnapshot.cards).toMatchObject([{ listId: 'Previous list', estimate: 3 }]);
+    restored = await importBoard(exported);
+    const sprint = db.findOne('scrumSprints', { boardId: restored });
+    const historyList = db.findOne('lists', { boardId: restored, title: 'Previous list' });
+    expect(db.findOne('scrumSnapshotRows', { sprintId: sprint._id, kind: 'start' }).rows)
+      .toMatchObject([{ listId: historyList._id, estimate: 3 }]);
+
+    const scoped = await request.get(`/api/boards/${boardId}/export/jira?cardId=${card._id}&${suffix}`);
+    expect(scoped.status()).toBe(200);
+    const scopedExport = await scoped.json();
+    expect(scopedExport).not.toHaveProperty('wekanSprintSnapshotLists');
+    expect(JSON.stringify(scopedExport)).not.toContain('Previous list');
+  } finally {
+    const boardIds = [boardId, restored].filter(Boolean);
+    db.deleteMany('scrumSnapshotRows', { boardId: { $in: boardIds } });
+    db.deleteMany('scrumSprints', { boardId: { $in: boardIds } });
+    db.cleanup({ boardIds });
+  }
+});
+
 test('Jira unassigned future and closed sprints survive board JSON round trip', async ({ loggedInPage: page, request, user }) => {
   const source = { board: { name: 'Jira board sprints' },
     jiraProjectSprints: [

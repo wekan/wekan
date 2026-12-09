@@ -409,6 +409,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const scopedLabelIds = format === 'jira' && want('labels') && cardSelector
     ? new Set(items.flatMap(item => item.labelIds)) : null;
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping, jiraSprintSnapshots,
+    ...(format === 'jira' && cardSelector ? { scoped: true } : {}),
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),

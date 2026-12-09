@@ -738,11 +738,21 @@ export const formatters = {
     const { items, all } = pagingOf(collected);
     const keys = new Map(all.map((item, idx) => [item.cardId, `WEKAN-${idx + 1}`]));
     const listNames = new Map((collected.lists || []).map(list => [list._id, list.title]));
-    const exportedListNames = new Set(all.map(item => item.listTitle));
+    const statusNameOf = item => {
+      const status = item.customFields?.[JIRA_STATUS_FIELD];
+      return validJiraResolution(status) ? status : item.listTitle;
+    };
+    const exportedListNames = new Set(all.map(statusNameOf));
+    const historicalListNames = new Set();
     const exportSnapshot = snapshot => {
       const cards = snapshot.cards.flatMap(row => {
         const cardId = keys.get(row.cardId), listId = listNames.get(row.listId);
-        return cardId && exportedListNames.has(listId) ? [{ ...row, cardId, listId }] : [];
+        if (!cardId || typeof listId !== 'string' || !listId.trim() || listId.length > 200 || listId.includes('\0')) return [];
+        if (!exportedListNames.has(listId)) {
+          if (collected.scoped) return [];
+          historicalListNames.add(listId);
+        }
+        return [{ ...row, cardId, listId }];
       });
       return { ...snapshot, cards,
         estimateCustomFieldId: snapshot.estimateSource === 'customField' ? 'jira-estimate' : null,
@@ -768,7 +778,6 @@ export const formatters = {
       return typeof value === 'string' && value.trim() ? value : undefined;
     };
     const resolutionOf = item => item.customFields?.[JIRA_RESOLUTION_FIELD];
-    const statusOf = item => item.customFields?.[JIRA_STATUS_FIELD];
     const statusCategoryOf = item => {
       const key = item.customFields?.[JIRA_STATUS_CATEGORY_FIELD];
       return validJiraStatusCategory(key) ? { key } : item.jiraScrum?.statusCategory;
@@ -802,6 +811,7 @@ export const formatters = {
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
       ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
       ...(snapshots.length ? { wekanSprintSnapshots: snapshots } : {}),
+      ...(historicalListNames.size ? { wekanSprintSnapshotLists: [...historicalListNames] } : {}),
       ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },
@@ -822,7 +832,7 @@ export const formatters = {
           description: i.description,
           ...(environmentOf(i) ? { environment: environmentOf(i) } : {}),
           ...(validJiraResolution(resolutionOf(i)) ? { resolution: { name: resolutionOf(i) } } : {}),
-          status: { name: validJiraResolution(statusOf(i)) ? statusOf(i) : i.listTitle, ...(statusCategoryOf(i) ? { statusCategory: statusCategoryOf(i) } : {}) },
+          status: { name: statusNameOf(i), ...(statusCategoryOf(i) ? { statusCategory: statusCategoryOf(i) } : {}) },
           ...(i.jiraScrum?.issuetype ? { issuetype: i.jiraScrum.issuetype } : {}),
           ...(i.jiraScrum?.fixVersions ? { fixVersions: i.jiraScrum.fixVersions } : {}),
           ...(i.jiraSprint ? { [sprintKey]: [i.jiraSprint] } : {}),

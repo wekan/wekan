@@ -382,6 +382,9 @@ are present in the import. Each remaining usable boundary is rebuilt
 from available Jira history and marked partial. Jira JSON export checks
 the estimate mapping for each boundary separately. A snapshot that uses
 a custom estimate field is included when that field is in the export.
+Whole-board Jira JSON also carries the names of empty lists referenced
+by exported sprint snapshots. Import restores those lists so the snapshot
+rows still point to the list the card occupied at the time.
 
 Both of Jira's sprint forms are read: sprint objects, and the older
 `com.atlassian.greenhopper.service.sprint.Sprint@...[id=...,state=...]`
