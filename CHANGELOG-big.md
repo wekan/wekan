@@ -443,6 +443,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Continue OpenProject Sync after an individual update is rejected](https://github.com/wekan/wekan/commit/0a5493aab396516007f73138b1e77717dceef144).
+  A work package conflict or validation error is reported while independent
+  card updates continue. The rejected edit stays in WeKan. Thanks to xet7.
+
 - [Sync status separately for read-only OpenProject work packages](https://github.com/wekan/wekan/commit/7a8bf7e19cebc8c8810c236fa5ae142b36ac670a).
   Sync sends permitted status transitions and preserves other edits in
   WeKan when the work package is read-only. Thanks to xet7.
