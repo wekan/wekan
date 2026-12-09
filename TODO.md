@@ -101,6 +101,9 @@ details; WeKan's are below.
   All 16 Jira Scrum import cases also passed against the source server in
   Chromium, WebKit and Docker Firefox. The native Firefox renderer still
   crashes before opening a page on this macOS runner.
+  In the December 9 Everything run, the Chromium Trello ZIP import
+  received HTTP 507 (`import-disk-full`). The focused Chromium rerun
+  passed with both JSON and ZIP inputs.
 
 ## Feature requests: Import, Export and Sync with other programs
 
