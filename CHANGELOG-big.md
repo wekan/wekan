@@ -513,6 +513,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Preserve the original OpenProject work package path](https://github.com/wekan/wekan/commit/85a1a89f8a5e7642c317e3f276c2b5fe7a3f68a7).
+  JSON import, export and Sync preserve the source path, even when export
+  assigns a new ID to the work package. Thanks to xet7.
+
 - [Preserve OpenProject custom action references](https://github.com/wekan/wekan/commit/5af404524df54e68cfc4b982a3512e9c61c5a71c).
   JSON import and export preserve action paths and titles. Sync can display
   the references in a card text field. Thanks to xet7.
