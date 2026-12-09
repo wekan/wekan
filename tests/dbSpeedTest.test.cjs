@@ -211,10 +211,10 @@ test('pgrust and TiDB are speed test rows, and opt-in in the conformance run (ne
   assert.match(sh, /"pgrust\|image:malisper\/pgrust:v0\.4-beta\|pgrust\|5432\|postgresql"/);
   assert.match(sh, /"tidb\|image:pingcap\/tidb:latest\|tidb\|4000\|mysql"/);
   assert.match(sh, /"dolt\|image:dolthub\/dolt-sql-server:latest\|dolt\|3306\|mysql"/);
-  assert.match(sh, /\[ "\$name" = "dolt" \] && \[ "\$SUITE" != speedtest \] && \[ "\${WEKAN_CONFORMANCE_DOLT:-0}" != "1" \]/);
-  // Not in a plain conformance run: only the speed test, or the variable.
-  assert.match(sh, /\[ "\$name" = "pgrust" \] && \[ "\$SUITE" != speedtest \] && \[ "\$\{WEKAN_CONFORMANCE_PGRUST:-0\}" != "1" \]/);
-  assert.match(sh, /\[ "\$name" = "tidb" \] && \[ "\$SUITE" != speedtest \] && \[ "\$\{WEKAN_CONFORMANCE_TIDB:-0\}" != "1" \]/);
+  assert.match(sh, /\[ "\$name" = "dolt" \] && \[\[ "\$SUITE" != quick-\* \]\] && \[ "\$SUITE" != speedtest \] && \[ "\${WEKAN_CONFORMANCE_DOLT:-0}" != "1" \]/);
+  // Outside targeted quick runs and speed tests, require explicit opt-in.
+  assert.match(sh, /\[ "\$name" = "pgrust" \] && \[\[ "\$SUITE" != quick-\* \]\] && \[ "\$SUITE" != speedtest \] && \[ "\$\{WEKAN_CONFORMANCE_PGRUST:-0\}" != "1" \]/);
+  assert.match(sh, /\[ "\$name" = "tidb" \] && \[\[ "\$SUITE" != quick-\* \]\] && \[ "\$SUITE" != speedtest \] && \[ "\$\{WEKAN_CONFORMANCE_TIDB:-0\}" != "1" \]/);
   // TiDB has no MYSQL_DATABASE variable: the database is created once it answers.
   assert.match(sh, /CREATE DATABASE IF NOT EXISTS ferretdb/);
   // The two FerretDB changes they needed are in the FerretDB source when present.
