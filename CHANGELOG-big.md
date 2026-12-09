@@ -177,6 +177,13 @@ The related Caddy plugins passed their hosted Windows checks.
   passed Go vet and tests with the Windows Cloud Panel file check.
   Thanks to xet7.
 
+Both Caddy plugins now have their Dependabot ignore rule on the main branch.
+
+- [Caddy FerretDB configuration](https://github.com/wekan/caddy-ferretdb-plugin/blob/main/.github/dependabot.yml)
+  and [Caddy WeKan configuration](https://github.com/wekan/caddy-wekan-plugin/blob/main/.github/dependabot.yml)
+  exclude the repeatedly failing OpenTelemetry SDK log update.
+  Thanks to xet7.
+
 The related Caddy WeKan plugin hardens history queries.
 
 - [Use explicit equality in history selectors](https://github.com/wekan/caddy-wekan-plugin/commit/7475bd6644192fd1ab65ae6eda5a72504ce86673).

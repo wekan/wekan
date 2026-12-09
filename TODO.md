@@ -25,8 +25,8 @@ details; WeKan's are below.
 | [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
 | [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
 | [weddy](https://github.com/wekan/weddy/blob/main/TODO.md) | 20 of WeKan's 174 templates in Go; attachments' Office preview and WebP thumbnails; more of WeKan's specs; Firefox and WebKit; netbsd/arm64 | Its "For the maintainer (on GitHub)" items |
-| [caddy-ferretdb-plugin](https://github.com/wekan/caddy-ferretdb-plugin/blob/main/TODO.md) | - | Push the otel ignore rule |
-| [caddy-wekan-plugin](https://github.com/wekan/caddy-wekan-plugin/blob/main/TODO.md) | Weddy behind WeKan's newest settings | Push the otel ignore rule |
+| [caddy-ferretdb-plugin](https://github.com/wekan/caddy-ferretdb-plugin/blob/main/TODO.md) | - | - |
+| [caddy-wekan-plugin](https://github.com/wekan/caddy-wekan-plugin/blob/main/TODO.md) | Weddy behind WeKan's newest settings | Verify the history selector CodeQL alerts |
 | [wekango](https://github.com/wekan/wekango/blob/main/TODO.md) | The Windows and macOS fixes, checked on Linux only | Confirm the mongo-tools notice review |
 | [weror](https://github.com/wekan/weror/blob/main/TODO.md) | - | Decide on the demo account that takes any password |
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
@@ -42,9 +42,6 @@ details; WeKan's are below.
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
   wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello.
-- caddy-ferretdb-plugin and caddy-wekan-plugin: push the `.github/dependabot.yml`
-  that ignores go.opentelemetry.io/otel/sdk/log, whose update fails on every run
-  (`42c839f`, `cdab5e43`).
 - wena: run Release All Missing to verify aros-i386, haiku-amd64,
   linux-armel and linux-mips64le on the hosted runners. Local release
   configuration checks passed, but this machine has no Docker daemon.
