@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve standalone Jira Cloud Smart Links](https://github.com/wekan/wekan/commit/31b98e662542546b7771831f48259900466122f5).
+  Import renders URL-based cards as clickable links. API export and
+  Description List Sync restore the card and its local ID. Thanks to xet7.
+
 - [Preserve Jira watcher counts in import, export and List Sync](https://github.com/wekan/wekan/commit/20e1f4fa8f2989c2db1b71c013f862bceb1d870e).
   Sync mirrors the count into a board-visible number field, including zero.
   An omitted count keeps the previous value. Thanks to xet7.
