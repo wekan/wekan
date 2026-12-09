@@ -106,21 +106,25 @@ test('invalid Jira issue types and conflicting categories fail before board crea
   }
 });
 
-test('Jira selective import creates custom fields only when requested', async ({ loggedInPage: page }) => {
+test('Jira selective import respects custom fields, descriptions and comments', async ({ loggedInPage: page }) => {
   const input = {
     board: { name: 'Jira selective fields' },
     names: { customfield_10001: 'Jira review outcome' },
     issues: [{ key: 'SEL-1', fields: { summary: 'Selective task', description: 'Issue text',
-      environment: 'Staging', customfield_10001: 'Accepted', timetracking: { originalEstimateSeconds: 3600 } } }],
+      environment: 'Staging', customfield_10001: 'Accepted',
+      comment: { comments: [{ id: '18', body: 'Review comment' }] }, timetracking: { originalEstimateSeconds: 3600 } } }],
   };
   const boardIds = [];
   try {
-    for (const field of ['description', 'custom-fields']) {
+    for (const field of ['description', 'custom-fields', 'comments']) {
       const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
         { importFields: [field], membersMode: 'me' }, 'jira'), { doc: input, field });
       boardIds.push(boardId);
       const definitions = db.find('customFields', { boardIds: boardId });
-      if (field === 'description') {
+      const card = db.findOne('cards', { boardId, title: '[SEL-1] Selective task' });
+      expect(card.description).toBe(field === 'description' ? 'Issue text' : '');
+      expect(db.find('card_comments', { cardId: card._id })).toHaveLength(field === 'comments' ? 1 : 0);
+      if (field !== 'custom-fields') {
         expect(definitions).toEqual([]);
       } else {
         expect(definitions).toEqual(expect.arrayContaining([

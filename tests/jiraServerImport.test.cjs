@@ -505,7 +505,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     assert.doesNotMatch(src, /adfPlainText\((?:fields\.description|c\.body|comment\.body)\)/, `${rel}: a body through adfPlainText alone`);
   }
-  assert.match(fs.readFileSync(path.join(root, 'models/jiraCreator.js'), 'utf8'), /description: jiraTextToMarkdown\(fields\.description, adfPlainText, \{ markdown: jiraTextIsMarkdown\(data\), baseUrl: jiraWikiBaseUrl\(issue\) \}\)/);
+  assert.match(fs.readFileSync(path.join(root, 'models/jiraCreator.js'), 'utf8'), /description: this.includeDescription \? jiraTextToMarkdown\(fields\.description, adfPlainText,\s*\{ markdown: jiraTextIsMarkdown\(data\), baseUrl: jiraWikiBaseUrl\(issue\) \}\)/);
 
   console.log('jiraServerImport: ok');
 })().catch(error => {

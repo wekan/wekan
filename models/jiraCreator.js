@@ -70,11 +70,11 @@ export class JiraCreator {
     this.membersMode = membersMode(data);
     this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
     this.includePeopleReferences = this.includeVoters;
-    this.includeBoardDescription = !data?.importFields?.length || data.importFields.includes('description');
+    this.includeDescription = !data?.importFields?.length || data.importFields.includes('description');
     this.includeBoardLabels = !data?.importFields?.length || data.importFields.includes('labels');
     this.includeCustomFields = !data?.importFields?.length || data.importFields.includes('custom-fields');
     this.includeProjectPlanning = !data?.importFields?.length || data.importFields.includes('scrum');
-    this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
+    this.includeComments = !data?.importFields?.length || data.importFields.includes('comments');
     this.members = membersMappingFor(data, () => Meteor.userId());
     // Imported names are data, including names such as "constructor".
     this.lists = Object.create(null);
@@ -129,11 +129,11 @@ export class JiraCreator {
         this._issues(data)[0].fields.project.name) ||
       `Imported Jira Board ${this._now()}`;
 
-    const projectCategory = this.includeBoardDescription && jiraProjectCategory(data.board?.projectCategory);
+    const projectCategory = this.includeDescription && jiraProjectCategory(data.board?.projectCategory);
     const boardToCreate = {
       ...(projectCategory ? { jiraProjectCategory: projectCategory } : {}),
       ...plannedBoardFields(this),
-      ...(this.includeBoardDescription && typeof data.board?.description === 'string' && data.board.description.trim()
+      ...(this.includeDescription && typeof data.board?.description === 'string' && data.board.description.trim()
         ? { description: data.board.description } : {}),
       archived: false,
       color: 'belize',
@@ -281,7 +281,8 @@ export class JiraCreator {
         boardId,
         dateLastActivity: this._now(),
         // ADF from Cloud's API v3; wiki markup from Server, Data Center and v2.
-        description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown: jiraTextIsMarkdown(data), baseUrl: jiraWikiBaseUrl(issue) }),
+        description: this.includeDescription ? jiraTextToMarkdown(fields.description, adfPlainText,
+          { markdown: jiraTextIsMarkdown(data), baseUrl: jiraWikiBaseUrl(issue) }) : '',
         listId: this.lists[statusName],
         swimlaneId: this.swimlane,
         // Search order, which is the JQL's ORDER BY.
@@ -291,7 +292,7 @@ export class JiraCreator {
         labelIds: [],
       };
       // The issue's web links (GET /issue/<key>/remotelink), under its text.
-      cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);
+      if (this.includeDescription) cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);
       // Watchers who are mapped to WeKan users.
       const watchers = [...new Set(extra.watchers.map(key => this.members[key]).filter(Boolean))];
       if (watchers.length) cardToCreate.watchers = watchers;
@@ -300,7 +301,7 @@ export class JiraCreator {
           .map(key => this.members[key]))];
         if (voters.length) cardToCreate.vote = { question: JIRA_VOTES_FIELD, positive: voters, public: true, end: this._now() };
       }
-      if (this.includeIssueHistory) {
+      if (this.includeComments) {
         const history = jiraIssueHistory(issue);
         if (history?.length) {
           cardToCreate.jiraIssueHistory = this.includeVoters ? history : history.map(({ author, ...event }) => event);
@@ -351,8 +352,10 @@ export class JiraCreator {
       const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
       if (issue.key) this.cardsByKey[issue.key] = cardId;
       await insertImportedChecklists(importedChecklists(extra.checklists), { boardId, cardId, now: this._now() });
-      const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
-      await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
+      if (this.includeComments) {
+        const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
+        await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
+      }
       await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
       const files = await this.createAttachments(extra.attachments, { boardId, cardId, key: issue.key || String(index) });
       // !name.png! of the markup: the imported file of that name.
