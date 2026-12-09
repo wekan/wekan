@@ -409,6 +409,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Preserve OpenProject source schema references](https://github.com/wekan/wekan/commit/a6cbcf20aa199ee76438176481ded9ef6eecceb5).
+  Import and Sync store the work package's schema reference. JSON export
+  preserves it alongside the generated custom-field definitions. Thanks to xet7.
+
 - [Export OpenProject story points as native estimates](https://github.com/wekan/wekan/commit/d37f3f23389d2f7538bad126cbaa96ca51d8ff7f).
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
