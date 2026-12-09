@@ -126,6 +126,9 @@ const OPENPROJECT_TEXT_FIELDS = {
   children: { name: 'OpenProject source children', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'children')) },
   allocatedPrincipals: { name: 'OpenProject allocated people', linked: true,
     valid: value => Boolean(readOpenProjectLinkCollection(value, 'allocatedPrincipals')) },
+  schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
+    valid: value => typeof value === 'string' && value === value.trim() &&
+      /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
   ...OPENPROJECT_ORIGIN_FIELDS,
   ...OPENPROJECT_PEOPLE_FIELDS,
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
@@ -167,6 +170,11 @@ function openProjectTextValue(workPackage, field) {
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
   if (link === null || link?.href === null) return null;
+  const { sourceHrefProperty, valid } = OPENPROJECT_TEXT_FIELDS[field];
+  if (sourceHrefProperty) {
+    const href = link?.href ?? workPackage?.[sourceHrefProperty];
+    return valid(href) ? href : undefined;
+  }
   if (Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) {
     return validPrincipalLink(link?.href) ? link.href : undefined;
   }

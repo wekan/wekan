@@ -3591,22 +3591,25 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
   const ancestorField = db.uid('op-ancestor');
   const childField = db.uid('op-child');
   const allocationField = db.uid('op-allocation');
+  const schemaField = db.uid('op-schema');
   db.insertMany('customFields', [
     { _id: ancestorField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source ancestors' },
     { _id: childField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source children' },
     { _id: allocationField, boardIds: [board.boardId], type: 'text', name: 'OpenProject allocated people' },
+    { _id: schemaField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source schema' },
   ]);
   const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Source parent' }];
   const allocatedPrincipals = [{ href: '/api/v3/users/9', title: 'Visible allocation' }];
   const children = [{ href: '/api/v3/work_packages/12', title: 'Source child' }];
   const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
   try {
-    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals };
+    const schema = { href: '/api/v3/work_packages/schemas/11-2' };
+    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, schema };
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals'] });
+      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'schema'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children),
-      allocatedPrincipals: JSON.stringify(allocatedPrincipals) });
+      allocatedPrincipals: JSON.stringify(allocatedPrincipals), schema: schema.href });
 
     openProjectHierarchyLinks = { children: [], allocatedPrincipals: [] };
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
@@ -3614,11 +3617,12 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       { _id: ancestorField, value: JSON.stringify(ancestors) },
       { _id: childField, value: '[]' },
       { _id: allocationField, value: '[]' },
+      { _id: schemaField, value: schema.href },
     ]));
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: '[]', allocatedPrincipals: '[]' });
   } finally {
     openProjectHierarchyLinks = undefined;
-    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField] } });
+    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, schemaField] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

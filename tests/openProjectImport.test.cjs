@@ -225,17 +225,26 @@ async function main() {
       { href: '/api/v3/placeholder_users/14' },
       { href: 'urn:openproject-org:api:v3:undisclosed' },
     ];
-    const source = { id: 16, subject: 'Linked package', _links: { ancestors, children: [], allocatedPrincipals } };
+    const schema = { href: '/api/v3/work_packages/schemas/11-2' };
+    const source = { id: 16, subject: 'Linked package', _links: { ancestors, children: [], allocatedPrincipals, schema } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': '[]',
       'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
+      'OpenProject source schema': schema.href,
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
     const [row] = output._embedded.elements;
     assert.deepEqual(row._links.ancestors, ancestors);
     assert.deepEqual(row._links.children, []);
     assert.deepEqual(row._links.allocatedPrincipals, allocatedPrincipals);
+    assert.equal(row.wekanSourceSchema, schema.href);
+    assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source schema'], schema.href);
+    const withCustomDate = formatters.openproject({ items: [{ cardId: 'card', title: source.subject,
+      customFields: { ...customFields, Review: '2026-12-09' }, customFieldTypes: { Review: 'openProjectDate' } }] });
+    assert.equal(parseOpenProject(withCustomDate).tasks[0].custom_field_types.Review, 'openProjectDate');
+    assert.equal(parseOpenProject([{ ...source, _links: { schema: { href: '//other.example' + schema.href } } }])
+      .tasks[0].custom_fields['OpenProject source schema'], undefined);
     const withoutPeople = pruneImportDocument(structuredClone(output), ['custom-fields'], 'openproject');
     assert.equal(parseOpenProject(withoutPeople).tasks[0].custom_fields['OpenProject allocated people'], undefined);
     const { isImportedPersonField, redactImportedPersonFields } = await import('../models/lib/importExportSecurity.js');
@@ -247,6 +256,7 @@ async function main() {
     assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, customFields);
     const withoutCustom = pruneImportDocument(structuredClone(output), ['description'], 'openproject');
     assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source ancestors'], undefined);
+    assert.equal(parseOpenProject(withoutCustom).tasks[0].custom_fields['OpenProject source schema'], undefined);
     const definitions = Object.keys(customFields).map(name => ({ _id: name, name, type: 'text' }));
     const card = { customFields: definitions.map(({ _id }) => ({ _id, value: customFields[_id] })) };
     assert.deepEqual(openProjectExportScalarFields(card, definitions), []);

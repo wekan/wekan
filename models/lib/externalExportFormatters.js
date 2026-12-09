@@ -592,9 +592,13 @@ export const formatters = {
             if (isMilestoneMarker(name, value) || isSourcePosition(name, value)) continue;
             const textField = workPackageTextField(i, name, value);
             if (textField) {
-              if (OPENPROJECT_LINK_COLLECTION_FIELDS.includes(textField)) {
+              const { sourceHrefProperty, linked } = OPENPROJECT_TEXT_FIELDS[textField];
+              if (sourceHrefProperty) {
+                // The exported custom fields use the generated schema, independent of the source reference.
+                workPackageFields[sourceHrefProperty] = value;
+              } else if (OPENPROJECT_LINK_COLLECTION_FIELDS.includes(textField)) {
                 customLinks[textField] = readOpenProjectLinkCollection(value, textField);
-              } else if (OPENPROJECT_TEXT_FIELDS[textField].linked) {
+              } else if (linked) {
                 customLinks[textField] = value === null || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, textField)
                   ? { href: value } : { title: value };
               }

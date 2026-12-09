@@ -596,6 +596,8 @@ Cards.attachSchema(
     'syncLastSource.childrenMapping': { type: String, optional: true },
     'syncLastSource.allocatedPrincipals': { type: String, optional: true, max: 10000 },
     'syncLastSource.allocatedPrincipalsMapping': { type: String, optional: true },
+    'syncLastSource.schema': { type: String, optional: true, max: 64 },
+    'syncLastSource.schemaMapping': { type: String, optional: true },
     'syncLastSource.originSource': { type: String, optional: true, max: 256 },
     'syncLastSource.originSourceMapping': { type: String, optional: true },
     'syncLastSource.originId': { type: String, optional: true, max: 256 },

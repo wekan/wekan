@@ -259,6 +259,10 @@ allocation references, including placeholder users. A missing array leaves
 the field alone, and an empty array clears it. OpenProject JSON export
 restores the references when **People** is selected and anonymization is off.
 
+Select **OpenProject source schema** to refresh the source work package's
+schema reference. OpenProject JSON export records this reference as
+`wekanSourceSchema`, alongside the generated field definitions for the export.
+
 For OpenProject, a board administrator can select **Custom Fields** to refresh
 the list, version, or hierarchy choices of an existing board-local dropdown.
 Sync matches fields by name and type. Once a shared OpenProject choice

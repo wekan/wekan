@@ -173,6 +173,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     displayId: 'DEMO-41', duration: 'PT48H', assignee: '/api/v3/users/1', responsible: '/api/v3/users/2',
     ancestors: '[{"href":"/api/v3/work_packages/9","title":"Parent"}]', children: '[]',
     allocatedPrincipals: '[{"href":"/api/v3/users/9"}]',
+    schema: '/api/v3/work_packages/schemas/11-2',
   };
   for (const [field, { name }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {
     const fieldId = 'local-text';
