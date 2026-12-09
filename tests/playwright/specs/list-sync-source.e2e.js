@@ -39,6 +39,7 @@ let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
 let deckCard;
+let redmineIssue, redmineProfile, redmineProfileReads;
 let kanboardTask;
 let kanboardTaskWrites, kanboardMemberProfile;
 let taigaMemberRows, taigaStoryAssignment;
@@ -52,6 +53,21 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname.startsWith('/redmine/')) {
+      if (req.headers['x-redmine-api-key'] !== 'redmine-fixture') return res.writeHead(401).end();
+      const project = { id: 7, name: 'Redmine fixture' };
+      const payload = {
+        '/redmine/projects/7.json': { project },
+        '/redmine/issues.json': {
+          issues: redmineIssue ? [{ ...redmineIssue, project }] : [],
+          offset: 0, total_count: redmineIssue ? 1 : 0,
+        },
+        '/redmine/users/20.json': redmineProfile ? { user: redmineProfile } : undefined,
+      }[url.pathname];
+      if (url.pathname.startsWith('/redmine/users/')) redmineProfileReads += 1;
+      if (!payload) return res.writeHead(404).end();
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
+    }
     if (url.pathname === '/kanboard/jsonrpc.php' && req.method === 'POST') {
       if (req.headers.authorization !== 'Basic ' + Buffer.from('jsonrpc:kanboard-fixture').toString('base64')) {
         return res.writeHead(401).end();
@@ -1084,6 +1100,43 @@ test.beforeAll(async () => {
   base = await listenReachable(server);
 });
 test.afterAll(async () => { await new Promise(resolve => server.close(resolve)); });
+
+test('List Sync matches Redmine assignees to verified board members', async ({ boardPage: page, user, board }) => {
+  const listId = board.listIds[0];
+  const email = 'redmine-owner@example.test';
+  const read = () => db.findOne('cards', { listId, syncExternalId: '42' });
+  redmineIssue = { id: 42, subject: 'Redmine issue', is_private: false, assigned_to: { id: 20 } };
+  redmineProfile = { id: 20, mail: email };
+  redmineProfileReads = 0;
+  try {
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
+    await call(page, 'setListSyncSource', listId, {
+      type: 'redmineapi', url: base + '/redmine', projectKey: '7',
+      token: 'redmine-fixture', fields: ['title', 'redminePeople'],
+    });
+    await openSync(page, listId);
+    await expect(page.locator('.js-toggle-sync-field[data-field="redminePeople"]')).toContainText('Members');
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ redminePeopleUpdated: 1 });
+    const card = read();
+    expect(card).toMatchObject({ members: [user.id], redmineSyncedMemberIds: [user.id] });
+
+    redmineProfile = undefined;
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: 0 });
+    expect(read().members).toEqual([user.id]);
+
+    redmineIssue.is_private = true;
+    const profileReads = redmineProfileReads;
+    const { preview } = await call(page, 'previewCardListSync', card._id);
+    expect(preview.items).toMatchObject([{ fields: ['members'] }]);
+    expect(read().members).toEqual([user.id]);
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ redminePeopleUpdated: 1 });
+    expect(read()).toMatchObject({ members: [], redmineSyncedMemberIds: [] });
+    expect(redmineProfileReads).toBe(profileReads);
+  } finally {
+    redmineIssue = redmineProfile = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
 
 for (const provider of ['taiga', 'kanboard']) {
   test(`List Sync matches ${provider} assignees to verified board members`, async ({ boardPage: page, user, board }) => {

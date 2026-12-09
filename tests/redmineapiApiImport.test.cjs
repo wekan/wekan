@@ -86,3 +86,53 @@ test('Redmine imports directed relations once and reports omitted relation detai
   assert.equal(result.unsupported.length, 2);
   assert.ok(parseRedmineApi(document, ['description']).tasks.every(task => !task.dependencies));
 });
+
+test('Redmine Sync uses only visible profiles for recognized public issue assignments', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/redmineapi.js');
+  const credentials = { url: 'https://redmine.example/tracker', token: 'private-token' };
+  const publicIssue = { project: { id: 5 }, subject: 'Valve', is_private: false };
+  const issues = [
+    { ...publicIssue, id: 10, assigned_to: { id: 20 } },
+    { ...publicIssue, id: 11, assigned_to: { id: 20 } },
+    { ...publicIssue, id: 12, assigned_to: { id: 21 } },
+    { ...publicIssue, id: 13, assigned_to: { id: 22 } },
+    { ...publicIssue, id: 14, assigned_to: { id: 23 } },
+    { ...publicIssue, id: 15, assigned_to: { id: 24 } },
+    { ...publicIssue, id: 16 },
+    { ...publicIssue, id: 17, is_private: true, assigned_to: { id: 25 } },
+    { ...publicIssue, id: 18, is_private: undefined, assigned_to: { id: 26 } },
+    { ...publicIssue, id: 19, assigned_to: { id: '../27' } },
+  ];
+  const profiles = new Map([
+    [20, { id: 20, mail: ' Pat@Example.Test ', status: 1, api_key: 'private-profile-key' }],
+    [21, { id: 21 }],
+    [22, { id: 30, mail: 'other@example.test' }],
+    [23, { id: 23, mail: 'locked@example.test', status: 3 }],
+  ]);
+  const lookups = [];
+  const request = async (url, { headers }) => {
+    const { origin, pathname } = new URL(url);
+    assert.equal(origin, 'https://redmine.example');
+    assert.equal(headers['X-Redmine-API-Key'], credentials.token);
+    if (pathname === '/tracker/projects/5.json') return { project: { id: 5, name: 'Pumps' } };
+    if (pathname === '/tracker/issues.json') return { issues, offset: 0, total_count: issues.length };
+    const id = Number(pathname.match(/^\/tracker\/users\/(\d+)\.json$/)?.[1]);
+    lookups.push(id);
+    if (!profiles.has(id)) throw Object.assign(new Error('Unavailable'), { status: 404 });
+    return { user: profiles.get(id) };
+  };
+  assert.equal((await fetchForSync(credentials, '5', request, ['title'])).memberSnapshots, undefined);
+  assert.deepEqual(lookups, []);
+
+  const result = await fetchForSync(credentials, '5', request, ['redminePeople']);
+  assert.deepEqual(lookups, [20, 21, 22, 23, 24]);
+  assert.deepEqual(result.memberSnapshots, new Map([
+    ['10', { emails: ['pat@example.test'], complete: true }],
+    ['11', { emails: ['pat@example.test'], complete: true }],
+    ...['12', '13', '14', '15'].map(id => [id, { emails: [], complete: false }]),
+    ['16', { emails: [], complete: true }],
+    ['17', { emails: [], complete: true }],
+    ['19', { emails: [], complete: false }],
+  ]));
+  assert.deepEqual(result.issues, issues);
+});

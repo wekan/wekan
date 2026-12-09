@@ -103,6 +103,12 @@ project’s membership list. Kanboard reads the assigned user’s profile.
 Sync keeps existing memberships if the credential cannot see the account
 email. A cleared assignment removes only memberships that Sync added.
 
+For Redmine, select **Members** to match a public issue's assignee to an
+active WeKan board member by verified email. If the profile or its email
+is unavailable, Sync keeps existing memberships. When the issue is
+unassigned or becomes private, Sync removes only memberships it added.
+Sync skips profile lookups for private issues.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

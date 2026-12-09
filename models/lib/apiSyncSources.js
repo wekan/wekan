@@ -174,6 +174,7 @@ function listSyncFields(type) {
     ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : []),
     ...(COMMENT_SYNC_SOURCES.includes(type) ? ['comments'] : []),
     ...(type === 'taiga' ? ['attachments', 'taigaPeople'] : []),
+    ...(type === 'redmineapi' ? ['redminePeople'] : []),
     ...(LABEL_SYNC_SOURCES.includes(type) ? ['labels'] : []),
     ...(type === 'trellolist' ? ['startDate', 'dueDate'] : [
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),

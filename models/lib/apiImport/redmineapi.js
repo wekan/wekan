@@ -1,3 +1,5 @@
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+
 const PAGE_SIZE = 100;
 const MAX_RECORDS = 20000;
 const validId = id => /^[1-9]\d{0,14}$/.test(String(id ?? ''));
@@ -100,6 +102,40 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
   return { project, issues };
 }
 
+async function readMemberSnapshots(credentials, request, issues) {
+  const assignments = issues.map(issue => ({
+    id: String(issue.id),
+    isPrivate: issue.is_private,
+    assignee: issue.assigned_to,
+  }));
+  const ids = [...new Set(assignments
+    .filter(issue => issue.isPrivate === false && validId(issue.assignee?.id))
+    .map(issue => String(issue.assignee.id)))];
+  const profiles = new Map();
+  const concurrency = 6;
+  for (let offset = 0; offset < ids.length; offset += concurrency) {
+    await Promise.all(ids.slice(offset, offset + concurrency).map(async id => {
+      let user;
+      try {
+        user = (await get(credentials, request, `users/${id}`))?.user;
+      } catch (error) {
+        if (error?.status === 403 || error?.status === 404) return;
+        throw error;
+      }
+      if (String(user?.id) === id && (user.status === undefined || String(user.status) === '1')) {
+        profiles.set(id, { email: user.mail });
+      }
+    }));
+  }
+  return assigneeEmailSnapshots(assignments, 'id', issue => {
+    if (issue.isPrivate === true) return [];
+    if (issue.isPrivate !== false) return undefined;
+    // Redmine omits assigned_to for unassigned issues in its issues list.
+    if (issue.assignee == null) return [];
+    return [profiles.get(String(issue.assignee?.id))];
+  });
+}
+
 export async function fetchForSync(credentials, id, request, fields) {
   const dependencies = fields?.includes('dependencies');
   const data = await fetch(credentials, id, request,
@@ -111,6 +147,9 @@ export async function fetchForSync(credentials, id, request, fields) {
       ![relation.issue_id, relation.issue_to_id].some(id => String(id) === String(issue.id)) ||
       typeof relation.relation_type !== 'string' || !relation.relation_type))) {
     throw new Error('Redmine returned incomplete issue relations');
+  }
+  if (fields?.includes('redminePeople')) {
+    data.memberSnapshots = await readMemberSnapshots(credentials, request, data.issues);
   }
   return data;
 }
