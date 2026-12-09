@@ -251,7 +251,9 @@ async function main() {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const { pruneImportDocument } = await import('../models/lib/importParts.js');
     const { openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
-    const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Root' }, { href: '/api/v3/work_packages/11' }];
+    const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Root', displayId: 'ROOT-9' },
+      { href: '/api/v3/work_packages/11' }];
+    const children = [{ href: '/api/v3/work_packages/12', displayId: 'CHILD-12' }];
     const allocatedPrincipals = [
       { href: '/api/v3/users/9', title: 'Visible allocation' },
       { href: '/api/v3/placeholder_users/14' },
@@ -263,10 +265,10 @@ async function main() {
     const self = { href: '/api/v3/work_packages/16' };
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
     const source = { id: 16, subject: 'Linked package',
-      _links: { ancestors, children: [], allocatedPrincipals, schema, self, markdown, customActions } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
-      'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': '[]',
+      'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
       'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
       'OpenProject source schema': schema.href,
       'OpenProject source work package': self.href,
@@ -276,7 +278,8 @@ async function main() {
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
     const [row] = output._embedded.elements;
     assert.deepEqual(row._links.ancestors, ancestors);
-    assert.deepEqual(row._links.children, []);
+    assert.deepEqual(row._links.children, children);
+    assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, customFields);
     assert.deepEqual(row._links.allocatedPrincipals, allocatedPrincipals);
     assert.deepEqual(row._links.customActions, [action]);
     assert.equal(row.wekanSourceSchema, schema.href);

@@ -385,9 +385,11 @@ test('OpenProject hierarchy link Sync distinguishes an empty array from an omitt
   ]);
   const read = links => time.addSyncTimeEstimates([{ externalId: '1' }],
     { _embedded: { elements: [{ id: 1, _links: links }] } }, mappings)[0];
-  const { externalId, ...changes } = read({ ancestors: [{ href: '/api/v3/work_packages/2' }], children: [] });
+  const href = '/api/v3/work_packages/2';
+  const { externalId, ...changes } = read({ ancestors: [{ href, displayId: 'PARENT-2' }], children: [] });
+  assert.equal(read({ ancestors: [{ href, displayId: 'invalid\nidentifier' }] }).ancestors, JSON.stringify([{ href }]));
   assert.equal(externalId, '1');
-  assert.deepEqual(changes, { ancestors: '[{"href":"/api/v3/work_packages/2"}]', children: '[]' });
+  assert.deepEqual(changes, { ancestors: JSON.stringify([{ href, displayId: 'PARENT-2' }]), children: '[]' });
   assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(changes, null, null, mappings), mappings), changes);
   assert.deepEqual(read({ ancestors: [{ href: '//tracker.invalid/api/v3/work_packages/2' }] }), { externalId: '1' });
 });

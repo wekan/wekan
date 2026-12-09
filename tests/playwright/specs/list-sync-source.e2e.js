@@ -3872,9 +3872,9 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     { _id: schemaField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source schema' },
     { _id: markdownField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source Markdown path' },
   ]);
-  const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Source parent' }];
+  const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Source parent', displayId: 'SOURCE-9' }];
   const allocatedPrincipals = [{ href: '/api/v3/users/9', title: 'Visible allocation' }];
-  const children = [{ href: '/api/v3/work_packages/12', title: 'Source child' }];
+  const children = [{ href: '/api/v3/work_packages/12', title: 'Source child', displayId: 'SOURCE-12' }];
   const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
   try {
     const schema = { href: '/api/v3/work_packages/schemas/11-2' };

@@ -91,6 +91,9 @@ const OPENPROJECT_ORIGIN_FIELDS = {
   },
 };
 
+const validOpenProjectDisplayId = value => typeof value === 'string' && value.length <= 128 &&
+  value.length > 0 && value.trim() === value && !/[\x00-\x1f\x7f]/.test(value);
+
 const OPENPROJECT_PACKAGE_PATH = /^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/;
 const OPENPROJECT_LINK_COLLECTION_PATHS = {
   ancestors: OPENPROJECT_PACKAGE_PATH,
@@ -106,6 +109,7 @@ const OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT = 10000;
 function openProjectLinks(links, field) {
   if (!Array.isArray(links) || !Object.hasOwn(OPENPROJECT_LINK_COLLECTION_PATHS, field)) return undefined;
   const path = OPENPROJECT_LINK_COLLECTION_PATHS[field];
+  const hasWorkPackageDisplayId = field === 'ancestors' || field === 'children';
   const result = [];
   for (const link of links) {
     const href = link?.href;
@@ -115,7 +119,11 @@ function openProjectLinks(links, field) {
     }
     if (typeof href !== 'string' || !path.test(href) ||
         (link.title !== undefined && link.title !== null && !validLinkTitle(link.title))) return undefined;
-    result.push({ href, ...(link.title == null ? {} : { title: link.title }) });
+    result.push({
+      href,
+      ...(link.title == null ? {} : { title: link.title }),
+      ...(hasWorkPackageDisplayId && validOpenProjectDisplayId(link.displayId) ? { displayId: link.displayId } : {}),
+    });
   }
   return result;
 }
@@ -161,9 +169,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   status: { name: 'OpenProject work package status', linked: true, valid: validLinkTitle },
   priority: { name: 'OpenProject work package priority', linked: true, valid: validLinkTitle },
   category: { name: 'OpenProject work package category', linked: true, valid: validLinkTitle },
-  displayId: { name: 'OpenProject work package identifier',
-    valid: value => typeof value === 'string' && value.length <= 128 && value.trim() === value &&
-      value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },
+  displayId: { name: 'OpenProject work package identifier', valid: validOpenProjectDisplayId },
 };
 
 function openProjectHasClearedLink(card, field, fieldId) {
