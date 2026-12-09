@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Continue Jira Sync after an individual issue update is rejected](https://github.com/wekan/wekan/commit/dd7fff8a95786bde32b292af27fc5c173e6b1101).
+  A validation error or conflict leaves the edit in WeKan while Sync sends
+  independent updates to other issues. Thanks to xet7.
+
 - [Confirm Jira fix version assignments after Sync writes](https://github.com/wekan/wekan/commit/9dc6314dc22d2e4c721c70248d55d2958fcfcb59).
   Sync reads back the full assignment and reports an unconfirmed change or
   clear. Thanks to xet7.
