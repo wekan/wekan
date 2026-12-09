@@ -609,7 +609,7 @@ function adfTableCellMarkdown(cell, readText) {
     block.content.length > 0 && block.content.every(child => jiraAdfQuoteBlocks.includes(child?.type) && isCellBlock(child));
   const isSupportedBlock = block => Boolean(block?.[mediaMarker]) || isCellBlock(block) || isPanel(block) || isQuote(block) ||
     block?.type === 'rule' || (block?.type === 'nestedExpand' &&
-      Array.isArray(block.content) && block.content.every(child => isCellBlock(child) || isPanel(child) || isQuote(child)));
+      Array.isArray(block.content) && block.content.every(child => child?.[mediaMarker] || isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
       (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph' || validJiraAdfLocalId(cell.content[0].attrs?.localId)) &&
       cell.content.every(isSupportedBlock)) {
@@ -1047,12 +1047,12 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
   }));
-  const mediaNumbers = { quote: 0, panel: 0, table: 0 };
+  const mediaNumbers = { quote: 0, panel: 0, table: 0, disclosure: 0 };
   const containerMediaReferences = node => {
-    if (!['doc', 'expand', 'blockquote', 'panel', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
+    if (!['doc', 'expand', 'nestedExpand', 'blockquote', 'panel', 'table', 'tableRow', 'tableCell', 'tableHeader'].includes(node?.type) ||
         !Array.isArray(node.content)) return node;
     const container = node.type === 'blockquote' ? 'quote' : node.type === 'panel' ? 'panel'
-      : ['tableCell', 'tableHeader'].includes(node.type) ? 'table' : undefined;
+      : node.type === 'nestedExpand' ? 'disclosure' : ['tableCell', 'tableHeader'].includes(node.type) ? 'table' : undefined;
     return { ...node, content: node.content.map(child =>
       container && jiraAdfMediaBlock(child)
         ? { [mediaMarker]: '\x60[Jira ' + container + ' media ' + (++mediaNumbers[container]) + ']\x60' }

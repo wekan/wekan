@@ -566,7 +566,8 @@ Export to a new Jira issue keeps the references as text.
 
 Expandable sections in table cells also open and close on the card.
 Export and write-back preserve their title, headings, paragraphs, and
-neighboring paragraphs in the same cell.
+neighboring paragraphs in the same cell. Write-back to the original issue
+also keeps media inside those sections.
 [Jira ADF nestedExpand node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/nestedExpand/).
 It also supports empty list items and items that start with a fenced code
 block or contain only a nested list. Sync reports a write-back error when

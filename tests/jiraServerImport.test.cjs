@@ -975,12 +975,16 @@ require('node:test').test('Jira Cloud description edits retain media groups with
     ] },
     { type: 'tableRow', content: [
       { type: 'tableCell', content: [{ type: 'mediaGroup', content: [image('second'), image('third')] }] },
-      { type: 'tableCell', content: [paragraph('Ready')] },
+      { type: 'tableCell', content: [paragraph('Ready'), { type: 'nestedExpand', attrs: { title: 'Evidence' }, content: [
+        { type: 'mediaSingle', content: [image('nested')] },
+        { type: 'mediaGroup', content: [image('nested-one'), image('nested-two')] },
+      ] }] },
     ] },
   ] }] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
   assert.match(markdown, /\[Jira table media 1\]/);
   assert.match(markdown, /\[Jira table media 2\]/);
+  assert.match(markdown, /\[Jira disclosure media 2\]/);
   const updated = sanitizeInput(markdown.replace('Ready', 'Done'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
   const expected = structuredClone(doc);
   expected.content[0].content[1].content[1].content[0] = paragraph('Done');
@@ -990,6 +994,8 @@ require('node:test').test('Jira Cloud description edits retain media groups with
   const moved = updated.replace('<span data-jira-cell-block="p">`[Jira table media 2]`</span>', '') +
     '\n\n`[Jira table media 2]`';
   assert.throws(() => jiraCloudDescription(moved, doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(updated.replace('disclosure media 1', 'table media 1'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(updated.replace('`[Jira disclosure media 2]`', 'Removed'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
   const portable = jiraCloudDescription(markdown, null, { mediaReferencesAsText: true });
   assert.equal(portable.content[0].content[1].content[0].content[0].content[0].text, '[Jira table media 2]');
