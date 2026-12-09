@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const fixtures = path.resolve(__dirname, '../../fixtures/import-formats');
 const expected = require('../../fixtures/import-formats/expectations.json');
+const openProjectAncestors = [{ href: '/api/v3/work_packages/9', title: 'Source parent' }];
 const { waitForImportedBoard } = require('../helpers/import');
 const sources = ['jira', 'kanboard', 'deck', 'openproject', 'github', 'gitlab', 'gitea', 'forgejo', 'asana', 'zenkit'];
 const read = source => JSON.parse(fs.readFileSync(path.join(fixtures, `${source === 'zenkit' ? 'zenkit-adapter' : source}.json`)));
@@ -142,6 +143,8 @@ const FIDELITY = {
         'OpenProject assignee reference': '/api/v3/users/5',
         'OpenProject author name': 'op-author',
         'OpenProject responsible reference': '/api/v3/users/6',
+        'OpenProject source ancestors': JSON.stringify(openProjectAncestors),
+        'OpenProject source children': '[]',
         'OpenProject source creation time': '2026-08-01T10:00:00Z',
         'OpenProject work package priority': 'High',
         'OpenProject work package status': 'Audit list',
@@ -296,6 +299,9 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       await navigateInApp(page, `/import/${source}`);
       const input = read(source);
       if (source === 'asana') input.data[0].actual_time_minutes = 75;
+      if (source === 'openproject') {
+        Object.assign(input._embedded.elements[0]._links, { ancestors: openProjectAncestors, children: [] });
+      }
       await page.locator('#import-textarea').fill(JSON.stringify(input));
       await page.locator('.js-import-without-mapping').click();
       await waitForImportedBoard(page);
@@ -322,6 +328,12 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       const board = db.findOne('boards', { _id: boardId });
       const names = board.labels.filter(l => card.labelIds.includes(l._id)).map(l => l.name);
       for (const label of want.labels) expect(names).toContain(label);
+      if (source === 'openproject') {
+        const response = await exportFields(page, `/api/boards/${boardId}/export/openproject`, 'custom-fields', user);
+        expect(response.status()).toBe(200);
+        const { _embedded: { elements: [workPackage] } } = await response.json();
+        expect(workPackage._links).toMatchObject({ ancestors: openProjectAncestors, children: [] });
+      }
       if (source === 'asana') {
         expect(card.spentTime).toBe(1.25);
         const href = `/api/boards/${boardId}/export/asana`;

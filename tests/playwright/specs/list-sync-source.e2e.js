@@ -36,6 +36,7 @@ let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
 let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
+let openProjectHierarchyLinks;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectChoiceSchemasWithoutCatalogs;
 let hierarchyExtraOptions, hierarchyFieldKey;
@@ -769,7 +770,8 @@ test.beforeAll(async () => {
         ...(openProjectWorkspace === undefined ? {} : { project: openProjectWorkspace }),
         ...(openProjectWorkPackageType === undefined ? {} : { type: openProjectWorkPackageType }),
         ...(openProjectWorkPackageStatus === undefined ? {} : { status: openProjectWorkPackageStatus }),
-        ...(openProjectPhase === undefined ? {} : { projectPhase: openProjectPhase }) } };
+        ...(openProjectPhase === undefined ? {} : { projectPhase: openProjectPhase }),
+        ...openProjectHierarchyLinks } };
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
@@ -3565,6 +3567,38 @@ test('OpenProject Sync preserves work package origin metadata', async ({ boardPa
   } finally {
     openProjectScheduleFlags = undefined;
     db.deleteMany('customFields', { _id: { $in: Object.values(ids) } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject Sync mirrors visible hierarchy references and explicit empty arrays', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const ancestorField = db.uid('op-ancestor');
+  const childField = db.uid('op-child');
+  db.insertMany('customFields', [
+    { _id: ancestorField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source ancestors' },
+    { _id: childField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source children' },
+  ]);
+  const ancestors = [{ href: '/api/v3/work_packages/9', title: 'Source parent' }];
+  const children = [{ href: '/api/v3/work_packages/12', title: 'Source child' }];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
+  try {
+    openProjectHierarchyLinks = { ancestors, children };
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
+      fields: ['title', 'ancestors', 'children'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children) });
+
+    openProjectHierarchyLinks = { children: [] };
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
+    expect(card().customFields).toEqual(expect.arrayContaining([
+      { _id: ancestorField, value: JSON.stringify(ancestors) },
+      { _id: childField, value: '[]' },
+    ]));
+    expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: '[]' });
+  } finally {
+    openProjectHierarchyLinks = undefined;
+    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
