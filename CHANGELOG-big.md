@@ -780,6 +780,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve Jira project metadata when detail responses are sparse](https://github.com/wekan/wekan/commit/2d7c01b5b73087cd92c8d19a0591474229d1c6fc).
+  API import fills missing details from matching issue records and honors an
+  explicit category clear. Thanks to xet7.
+
 - [Reject duplicate or missing Jira issue keys during List Sync](https://github.com/wekan/wekan/commit/458b2d41baa8c2a180cd316521339441cd13044a).
   Jira Cloud and Data Center Sync stop when a page repeats an issue key
   or omits it, before applying the search result.
