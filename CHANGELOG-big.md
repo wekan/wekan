@@ -115,6 +115,10 @@ Trello**.
 
 This release fixes the following build and test checks:
 
+- [Verify mixed drag placement for a collapsed swimlane](https://github.com/wekan/wekan/commit/8802ca75184161971158e09d447aa47e732f30cf).
+  The browser test drops below the target midpoint and waits for the
+  saved swimlane order. Thanks to xet7.
+
 - [Check MongoDB before each bundle test suite](https://github.com/wekan/wekan/commit/5578701035ab7116be565e2e19c0a4a3e2cf5b44).
   Server-dependent suites report the unavailable database before launching,
   and the summary omits results from earlier runs. Thanks to xet7.
