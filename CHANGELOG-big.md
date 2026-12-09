@@ -817,7 +817,10 @@ This release adds the following OpenProject integration improvements:
   [Retain status associations with issue types](https://github.com/wekan/wekan/commit/b00163dba2187d6e781e6873c699c10c2a58012a)
   when several issue types share a status.
   [Resolve issue types recorded only by name](https://github.com/wekan/wekan/commit/cb3db15bc51ce02812d7148cd97d183c9d296350)
-  when the project catalogs identify a unique type. Thanks to xet7.
+  when the project catalogs identify a unique type.
+  [Verify the archived-list round trip with a name-only changelog entry](https://github.com/wekan/wekan/commit/36d62ce18a976deceae8b935960dbe173dd3375c).
+  All 16 Jira Scrum import tests passed in Chromium, and the round-trip
+  regression also passed in WebKit. Thanks to xet7.
 
 - [Preserve Jira project homepage and default assignment mode](https://github.com/wekan/wekan/commit/3127a3b4e5cdc0ebfe7544f9c482b8a2ab6f5446).
   Both settings survive Jira and native WeKan JSON round trips as
