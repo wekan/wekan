@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Data Center rich macros during export](https://github.com/wekan/wekan/commit/fb7d4b49730d24bd26bd8dbc4a2786ba40994eb5).
+  API export retains adjacent paragraph quotes, compact panels and
+  multiline color sections through sanitization. Thanks to xet7.
+
 - [Preserve Jira Markdown links during API export sanitization](https://github.com/wekan/wekan/commit/da8ec25d5cb99e7bd4ddec4b25c4201ae06ea485).
   Jira Cloud and Data Center exports keep links with angle-bracketed
   destinations alongside rich formatting. Thanks to xet7.
