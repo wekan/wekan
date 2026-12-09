@@ -176,6 +176,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Continue Jira Sync after an unconfirmed sprint move](https://github.com/wekan/wekan/commit/c21fe7c86552c1582975c656d55c1be39cfd1ed1).
+  Sync verifies the project's assignment and keeps rejected or unconfirmed
+  moves pending while other cards continue syncing. Thanks to xet7.
+
 - [Preserve Jira label edits skipped during Sync](https://github.com/wekan/wekan/commit/328a1918a37798abd0cac453544877ec09f1ce10).
   Priority and assignment edits stay pending when Jira disallows them.
   Sync preserves ordinary local labels and sends allowed edits. Thanks to xet7.
