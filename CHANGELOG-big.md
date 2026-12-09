@@ -222,6 +222,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Data Center image formatting during write-back](https://github.com/wekan/wekan/commit/a66f2b45fab27f209112807f67c2f44942fd1023).
+  Editing the text around an imported image preserves its thumbnail,
+  alignment, dimensions, and spacing. Thanks to xet7.
+
 - [Continue Jira and OpenProject release catalog Sync when an update fails](https://github.com/wekan/wekan/commit/208e0c06458a9dd436654545d17adc4ba38f129f).
   Sync reports the rejected or unconfirmed release edit and continues
   applying changes to other releases. Thanks to xet7.
