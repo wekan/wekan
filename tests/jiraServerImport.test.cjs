@@ -1131,9 +1131,9 @@ require('node:test').test('Jira URL destinations retain literal entity-like quer
   const converted = jiraWikiToMarkdown(wiki);
   const renamed = converted.replace('Guide', 'Runbook');
   const written = jiraDataCenterDescription(renamed, wiki, jiraWikiToMarkdown);
-  assert.match(written, /\[Runbook\|https:\/\/example.test\/guide\?q=1&copy;=2&view=3\]/);
+  assert.match(written, /\[Runbook\|https:\/\/example\.test\/guide\?q=1&copy;=2&view=3\]/);
   assertEquivalentDescription(renamed, jiraWikiToMarkdown(written));
-  assert.match(markdownIt.render(converted), /src="https:\/\/example.test\/logo.png\?q=1&amp;copy;=2"/);
+  assert.match(markdownIt.render(converted), /src="https:\/\/example\.test\/logo\.png\?q=1&amp;copy;=2"/);
 });
 
 require('node:test').test('Jira Cloud retains explicit hard break text through sanitization', async () => {

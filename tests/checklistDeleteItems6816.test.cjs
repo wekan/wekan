@@ -45,7 +45,7 @@ test('negative: every delete path goes through the collection, so the hook sees 
         assert.equal(m[1], 'parent');
         assert.match(src, /const children = \{ checklistId: checklist\._id \};/);
         assert.match(src, /ChecklistItems\.direct\.removeAsync\(\{\s*\.\.\.owned, \.\.\.children, _id: item\._id/);
-        assert.match(src, /if \(!await ChecklistItems\.findOneAsync\(children, \{ fields: \{ _id: 1 \} \}\)\) \{\s*await Checklists\.direct\.removeAsync\(parent\)/);
+        assert.match(src, /if \(!await ChecklistItems\.findOneAsync\(children, \{ fields: \{ _id: 1 \} \}\)\) \{\s*changed = Boolean\(await Checklists\.direct\.removeAsync\(parent\)\) \|\| changed/);
         continue;
       }
       assert.strictEqual(file, path.join('models', 'cards.js'), `${file}: a checklist removed past the hook`);

@@ -99,6 +99,16 @@ test('the history table is defined exactly once, in one file', () => {
         assert.doesNotMatch(text, /\+historyTable|\beach\b|\btable[.(]/);
         continue;
       }
+      if (relative === 'client/components/lists/listHeader.jade' && m[1] === 'scopedSyncHistoryPopup') {
+        const body = text.slice(m.index).split('\ntemplate(')[0];
+        assert.match(body, /each reports/);
+        assert.doesNotMatch(body, /\+historyTable|js-history-|\btable(?:[.(]|\s|$)/m);
+        const popup = read('client/components/lists/listHeader.js')
+          .split('Template.scopedSyncHistoryPopup.onCreated')[1].split('Template.scopedSyncHistoryPopup.helpers')[0];
+        assert.match(popup, /Meteor\.callAsync\('scopedSyncRunReports'/);
+        assert.doesNotMatch(popup, /changeHistory\./);
+        continue;
+      }
       defining.push([relative, m[1]]);
     }
   }

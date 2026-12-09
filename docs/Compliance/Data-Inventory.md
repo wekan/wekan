@@ -11,7 +11,7 @@ the operator of an instance completes: the legal basis column is a hint, the
 operator decides it, and the recipients depend on what the instance has
 enabled (mail server, file storage, webhooks, integrations).
 
-- **197 collections**, 134 of them with personal data.
+- **198 collections**, 135 of them with personal data.
 - **Health data** ([GDPR] Art. 9 special category): `workloadAbsences`.
 - **Financial data**: `billingBudgets`, `billingExpenses`, `billingFees`, `billingInvoices`, `billingProfiles`, `billingQuotes`, `billingRates`, `cloudDomains`, `cloudInvoices`, `shopOrders`, `timeEntries`.
 - **Not erased yet** (erasure should delete or anonymise, nothing does it today;
@@ -183,6 +183,7 @@ keep-pseudonymous (kept, linked only by an id) or n/a.
 | `rules` | content | - | Board automation rules linking a trigger to an action. | contract | board lifetime | n/a | defined: `models/rules.js`; erasure: nothing yet | Configuration; no user field. |
 | `sandstorm_api_grants` | auth | `userId` | Sandstorm Powerbox capabilities granted for webhooks, list sync and a user's external services. | contract | until revoked | delete | defined: `server/sandstormEgress.js`; retention: `server/sandstormEgress.js`; erasure: `models/lib/userErasure.js` | Per-user grants (userId, service) are kept after user deletion; webhook/sync grants have no user. |
 | `savedCardFilters` | usage | `ownerId` | Card filter presets a member saved on a board. | contract | until deleted by the member, or with the board | delete | defined: `server/filterPresets.js`; retention: `server/filterPresets.js`; erasure: `server/filterPresets.js` | Meteor.users.after.remove deletes by ownerId; Boards.after.remove deletes by boardId. |
+| `scopedSyncSettings` | auth | `credential.username` | Server-only field selections and optional remote credentials for card or swimlane Sync. | contract | until cleared or replaced at the same scope key; no automatic deletion | n/a | defined: `server/lib/scopedSyncSettings.js`; erasure: nothing yet | The credential associates a remote account with the scope. There is no WeKan user identifier for automatic user erasure. |
 | `scrumBatchJobs` | usage | `userId` | Background undo/redo job of a large Scrum History batch, one per board. | contract | until the job finishes | keep-pseudonymous | defined: `server/lib/scrumBatchJobs.js`; retention: `server/lib/scrumBatchJobs.js`; erasure: nothing yet | Short-lived; user id only. |
 | `scrumDailySnapshots` | content | - | Daily sprint report observations (burndown). | contract | board lifetime | n/a | defined: `models/scrumDailySnapshots.js`; retention: `server/scrumDailySnapshots.js`; erasure: nothing yet | Removed with the board. |
 | `scrumEvents` | content | `createdBy, updatedBy` | Scrum events (meetings) of a board. | contract | board lifetime | keep-pseudonymous | defined: `models/scrumEvents.js`; erasure: nothing yet | - |

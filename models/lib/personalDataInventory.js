@@ -1960,6 +1960,18 @@ const INVENTORY = Object.freeze([
     notes: 'Meteor.users.after.remove deletes by ownerId; Boards.after.remove deletes by boardId.',
   },
   {
+    collection: 'scopedSyncSettings',
+    definedIn: 'server/lib/scopedSyncSettings.js',
+    categories: ['auth'],
+    subjectField: 'credential.username',
+    purpose: 'Server-only field selections and optional remote credentials for card or swimlane Sync.',
+    legalBasisHint: 'contract',
+    retention: { env: null, default: 'until cleared or replaced at the same scope key; no automatic deletion', where: null },
+    erasure: 'n/a',
+    erasureWhere: null,
+    notes: 'The credential associates a remote account with the scope. There is no WeKan user identifier for automatic user erasure.',
+  },
+  {
     collection: 'scrumBatchJobs',
     definedIn: 'server/lib/scrumBatchJobs.js',
     categories: ['usage'],

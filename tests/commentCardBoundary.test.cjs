@@ -82,7 +82,8 @@ test('negative: every externally supplied REST comment insert is preceded by the
   // own board and list, and are written with that board's id - the tracker
   // never names a card.
   const issueDetails = read('server/lib/listSyncIssueDetails.js');
-  assert.match(issueDetails, /Cards\.find\(\{\s*boardId: list\.boardId, listId: list\._id, syncSourceKey: sourceKey,/);
+  assert.match(issueDetails, /const scope = \{ boardId: list\.boardId, listId: list\._id, syncSourceKey: sourceKey, \.\.\.cardScope \};/);
+  assert.match(issueDetails, /Cards\.find\(\{ \.\.\.scope, syncExternalId: \{ \$in: \[\.\.\.byExternalId\.keys\(\)\] \}/);
   assert.match(issueDetails, /CardComments\.insertAsync\(\{\s*boardId: list\.boardId, cardId: card\._id,/);
   // #794: an emailed reply is a comment on a card found ON the board of the
   // address it was sent to, by a member with write access there - the card is
