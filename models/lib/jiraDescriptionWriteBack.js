@@ -4,11 +4,23 @@ const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfUrlCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
-  jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
+  JIRA_WIKI_ATTACHMENT, jiraWikiAttachmentName, jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
+const wikiAttachmentAt = new RegExp(JIRA_WIKI_ATTACHMENT.source, 'uy');
+parser.inline.ruler.before('link', 'jira_wiki_attachment', (state, silent) => {
+  if (!state.env.jiraWiki || !state.src.startsWith('[^', state.pos)) return false;
+  wikiAttachmentAt.lastIndex = state.pos;
+  const match = wikiAttachmentAt.exec(state.src);
+  if (!match || !jiraWikiAttachmentName(match[1])) return false;
+  const end = state.pos + match[0].length;
+  if (end > state.posMax || ['(', '['].includes(state.src[end])) return false;
+  if (!silent) state.push('jira_wiki_attachment', '', 0).content = match[1];
+  state.pos = end;
+  return true;
+});
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = jiraAdfQuoteBlocks;
 const expandBlocks = [...quoteBlocks, 'blockquote', 'heading', 'panel', 'rule', 'table'];
@@ -416,6 +428,9 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
       if (active.pop()?.type !== type) unsupported();
+    } else if (wiki && token.type === 'jira_wiki_attachment') {
+      if (active.length) unsupported();
+      content.push({ type: 'wikiAttachment', name: token.content });
     } else if (wiki && token.type === 'image' && !active.length) {
       const src = token.attrGet('src');
       const children = token.children || [];
@@ -637,7 +652,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     if (expectedMedia || inlineMedia.length) unsupported();
     return null;
   }
-  const tokens = parser.parse(markdown, {});
+  const tokens = parser.parse(markdown, { jiraWiki: wiki });
   const wikiLines = wiki ? markdown.split(/\r?\n|\r/) : undefined;
   let index = 0;
   let restoredInlineMedia = 0;
@@ -1048,6 +1063,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
 function wikiInline(nodes, { table = false } = {}) {
   function render(node) {
     if (node.type === 'wikiAutolink') return '[' + node.target + ']';
+    if (node.type === 'wikiAttachment') return `[^${node.name}]`;
     if (node.type === 'wikiAnchor') return `{anchor:${node.name}}`;
     if (node.type === 'wikiImage') {
       if (table) unsupported();

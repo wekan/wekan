@@ -22,6 +22,12 @@ export const JIRA_WIKI_INLINE_LITERAL = /\{\{([^\n]*?)\}\}/g;
 const PLACEHOLDER = '\u0000';
 const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
 const anchorLink = /\[#([\p{L}\p{M}\p{N}_.-]+)\]/gu;
+export const JIRA_WIKI_ATTACHMENT = /\[\^([\p{L}\p{M}\p{N} ._()@+'-]{1,255})\]/gu;
+
+export function jiraWikiAttachmentName(name) {
+  return typeof name === 'string' && name.trim() === name && /[\p{L}\p{N}]/u.test(name);
+}
+
 const anchorMacro = /\{anchor:([\p{L}\p{M}\p{N}_.-]+)\}/gu;
 const wikiColorMarker = /\{color(?::([^\n{}]*))?\}/gi;
 // Match MarkdownIt's default nesting limit for the generated block markers.
@@ -223,6 +229,8 @@ function inline(line, keep, baseUrl) {
     const crossIssue = issueAnchorLink(target, '', baseUrl);
     return crossIssue ? keep(crossIssue) : all;
   });
+  out = out.replace(JIRA_WIKI_ATTACHMENT, (reference, name) =>
+    jiraWikiAttachmentName(name) ? keep(reference) : reference);
   out = out.replace(anchorLink, (_all, name) => keep(`[#${name}](#jira-anchor-${encodeURIComponent(name)})`));
   out = out.replace(/\[~([^\[\]\n]+)\]/g, (all, user) => `@${user.trim()}`);
   out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => {

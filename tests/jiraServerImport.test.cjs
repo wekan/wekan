@@ -1113,6 +1113,24 @@ require('node:test').test('Jira Cloud description edits preserve media inside bl
   assert.doesNotThrow(() => jiraCloudDescription(sanitized, null, { mediaReferencesAsText: true }));
 });
 
+require('node:test').test('Jira Data Center preserves same-issue attachment references through text edits', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const wiki = 'Review [^Test results (2026).pdf] and [^tilinpäätös_v2.xlsx].';
+  const imported = sanitizeInput(jiraWikiToMarkdown(wiki), { allowJiraTextColor: true });
+  assert.equal(imported, wiki);
+  const edited = imported.replace('Review', 'Inspect');
+  const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
+  assert.equal(written, edited);
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  const table = '||Document||\n|[^results.pdf]|';
+  assert.equal(jiraDataCenterDescription(jiraWikiToMarkdown(table), table, jiraWikiToMarkdown), table);
+  assert.equal(jiraDataCenterDescription('Use `[^paper.pdf]`.', null, jiraWikiToMarkdown), 'Use {{[^paper.pdf]}}.');
+  assert.equal(jiraDataCenterDescription('Use \\[^paper.pdf\\].', null, jiraWikiToMarkdown), 'Use \\[^paper.pdf\\].');
+  assert.equal(jiraDataCenterDescription('Use [^../paper.pdf].', null, jiraWikiToMarkdown), 'Use \\[^../paper.pdf\\].');
+});
+
 require('node:test').test('Jira Data Center preserves alternate dash list markers during edits', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

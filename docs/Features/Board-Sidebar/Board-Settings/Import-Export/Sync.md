@@ -560,6 +560,12 @@ spacing when the text is edited. Panels inside quotes and quotes inside
 panels keep their formatting during write-back. Prose immediately before or
 after a panel, color block, or literal code block keeps its original line
 breaks, including inside a multiline quote.
+Data Center same-issue attachment references such as `[^results.pdf]`
+keep their wiki notation during description edits and write-back. WeKan
+displays the reference as text. It resolves to an attachment in Jira if
+the named file exists on the destination issue.
+[Jira attachment notation](https://ipland.atlassian.net/secure/WikiRendererHelpAction.jspa?section=all#Links)
+
 Jira Data Center alternate dash lists import as Markdown plus lists and
 write back with their original dash markers. Descriptions imported before
 this mapping need a fresh import of the list to retain the marker.
