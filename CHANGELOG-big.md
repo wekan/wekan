@@ -690,6 +690,10 @@ This release adds the following OpenProject integration improvements:
   when the destination's create form marks the field optional and writable.
   Thanks to xet7.
 
+- [Export cleared OpenProject numeric custom fields](https://github.com/wekan/wekan/commit/0d1a51f55ce5d81cf55ca367ff456ccd577079b2).
+  Optional Integer and Float fields keep explicit clears when the destination's
+  create form confirms the empty value. Thanks to xet7.
+
 - [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
   JSON import and export preserve explicit clears of estimated time, remaining
   time and progress as numeric fields with no value.
