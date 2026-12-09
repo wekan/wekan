@@ -53,6 +53,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
   }
   const base = `/rest/api/${cloud ? '3' : '2'}/issue/createmeta`;
   let offset = 0, total;
+  const seenFields = new Set();
   for (let page = 0; page < 200; page += 1) {
     let result;
     try {
@@ -70,10 +71,14 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
     total = jiraCreateMetadataTotal(result, rows, cloud, offset, total, 'create field');
     for (const row of rows) {
       const field = row?.fieldId ?? row?.key ?? row?.schema?.system;
+      if (typeof field !== 'string' || !field.trim() || seenFields.has(field)) {
+        throw new Error('Invalid or repeated Jira create field metadata');
+      }
+      seenFields.add(field);
       registerField(field, row);
     }
     offset += rows.length;
-    if ((!wantsStart && !wantsPoints && available.size === requested.size) || result.last === true || offset === total) return finish();
+    if (result.last === true || offset === total) return finish();
     if (!rows.length) throw new Error('Incomplete Jira create field metadata');
   }
   throw new Error('Jira create field pagination did not finish');
