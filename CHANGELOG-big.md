@@ -690,6 +690,10 @@ This release adds the following OpenProject integration improvements:
   when the destination's create form marks the field optional and writable.
   Thanks to xet7.
 
+- [Keep cleared OpenProject effort fields in JSON round trips](https://github.com/wekan/wekan/commit/c49f74d8efda60755fe5c666b01e39896e37b6fe).
+  JSON import and export preserve explicit clears of estimated time, remaining
+  time and progress as numeric fields with no value. Thanks to xet7.
+
 - [Check the exact duration OpenProject returns after an effort update](https://github.com/wekan/wekan/commit/4bd7ee2fd93d7861c65676bbcb6565a570af9576).
   List Sync reports a changed estimate even when rounding the response to
   whole seconds would hide the difference. Thanks to xet7.
