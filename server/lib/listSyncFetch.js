@@ -512,6 +512,8 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   let skippedResolution = false;
   let skippedFixVersions = false;
   let skippedPeople = 0;
+  let confirmedIssueType;
+  let unconfirmedIssueType = false;
   const personFields = ['assignee', 'reporter'].filter(field => Object.hasOwn(fields, field));
   const wantsResolution = Object.hasOwn(fields, 'resolution');
   const wantsFixVersions = Object.hasOwn(fields, 'fixVersions');
@@ -585,6 +587,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     }
   }
   const result = updated => ({ updated, skippedStartDate,
+    ...(confirmedIssueType ? { confirmedIssueType } : {}), ...(unconfirmedIssueType ? { unconfirmedIssueType } : {}),
     ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}),
     ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}),
     ...(skippedFixVersions ? { skippedFixVersions } : {}) });
@@ -608,6 +611,17 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
+  if (fields.issuetype) {
+    const saved = await fetchJson(`${url}?fields=issuetype,project`, { ...auth, Accept: 'application/json' })
+      .then(result => result.body).catch(() => undefined);
+    if (String(saved?.id) === String(issue.id) && saved.key === issue.key &&
+        saved.fields?.project?.key?.toUpperCase() === source.projectKey?.toUpperCase() &&
+        saved.fields?.issuetype?.id === fields.issuetype.id) confirmedIssueType = fields.issuetype.id;
+    else {
+      skippedIssueType = true;
+      unconfirmedIssueType = true;
+    }
+  }
   return result(true);
 }
 
@@ -683,7 +697,7 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
   return true;
 }
 
-export async function transitionJiraIssue(source, credential, issue, name, stillCurrent, resolution) {
+export async function transitionJiraIssue(source, credential, issue, name, stillCurrent, resolution, issueTypeId) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const id = String(issue?.id);
   if (source.statusId || source.filterId || !/^[1-9]\d{0,19}$/.test(id)) return { status: false, resolution: false };
@@ -694,7 +708,7 @@ export async function transitionJiraIssue(source, credential, issue, name, still
   return applyJiraStatusTransition({
     get: async path => (await fetchJson(base + path, auth)).body,
     post: (path, body) => writeSyncJson(base + path, 'POST', auth, body, true),
-    issuePath, projectKey: source.projectKey, issue, name, stillCurrent, resolution, requireCurrentResolution: true,
+    issuePath, projectKey: source.projectKey, issue, name, stillCurrent, resolution, requireCurrentResolution: true, issueTypeId,
   });
 }
 

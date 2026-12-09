@@ -4759,40 +4759,43 @@ test('Jira List Sync writes a workflow status and resolution through the allowed
 test('Jira List Sync writes only permitted edits to the mapped issue type', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const fieldId = db.uid('jira-write-issue-type');
+  const statusId = db.uid('jira-type-status');
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira issue type' });
+  db.insertOne('customFields', { _id: statusId, boardIds: [board.boardId], type: 'text', name: 'Jira source status' });
   const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
   const task = { id: '10', name: 'Task', subtask: false };
   const bug = { id: '11', name: 'Bug', subtask: false };
   const subtask = { id: '12', name: 'Subtask', subtask: true };
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Typed issue', issuetype: task },
-    issueTypeOptions: [task, bug, subtask] };
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: {
+    summary: 'Typed issue', issuetype: task, project: { key: 'JIRAWB' }, status: { id: '1', name: 'Open' },
+  }, issueTypeOptions: [task, bug, subtask], transitions: [{ id: '22', to: { id: '2', name: 'Review' }, fields: {} }] };
   jiraWrites = [];
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
-      token: 'fixture', fields: ['title', 'jiraIssueType'], writeBack: true });
+      token: 'fixture', fields: ['title', 'jiraIssueType', 'jiraStatus'], writeBack: true });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().customFields).toContainEqual({ _id: fieldId, value: 'Task' });
     expect(card().syncLastSource.jiraIssueType).toBe('Task');
     const setType = value => db.updateOne('cards', { _id: card()._id },
-      { $set: { customFields: value ? [{ _id: fieldId, value }] : [] } });
+      { $set: { customFields: [...(value ? [{ _id: fieldId, value }] : []), { _id: statusId, value: 'Review' }] } });
     setType('Bug');
     await call(page, 'syncListNow', listId);
-    expect(jiraWrites.map(write => write.body), db.findOne('lists', { _id: listId })?.syncWriteBackError)
-      .toEqual([{ fields: { issuetype: { id: '11' } } }]);
-    expect(card().syncLastSource.jiraIssueType).toBe('Bug');
+    expect(jiraWrites.map(write => write.body || { transition: write.transition }), db.findOne('lists', { _id: listId })?.syncWriteBackError)
+      .toEqual([{ fields: { issuetype: { id: '11' } } }, { transition: { id: '22' } }]);
+    expect(card().syncLastSource).toMatchObject({ jiraIssueType: 'Bug', jiraStatus: 'Review' });
     for (const invalid of ['Subtask', 'Unknown', '']) {
       setType(invalid);
       await call(page, 'syncListNow', listId);
-      expect(jiraWrites).toHaveLength(1);
+      expect(jiraWrites).toHaveLength(2);
       expect(writableJiraIssue.fields.issuetype).toEqual(bug);
       expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('did not allow 1 issue type edit');
     }
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;
-    db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('customFields', { _id: { $in: [fieldId, statusId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

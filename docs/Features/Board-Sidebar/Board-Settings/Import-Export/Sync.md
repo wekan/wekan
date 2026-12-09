@@ -171,6 +171,8 @@ To sync Jira issue types, add one board-visible text field named
 the exact name of a type allowed by Jira's edit metadata. Sync only switches
 between types with the same subtask status and hierarchy level. An empty field
 does not clear the issue type.
+Sync reads the issue back to confirm its type. If the same run also requests
+a status transition, Jira must confirm the type change before Sync proceeds.
 
 To sync Jira people, add board-visible text fields named **Jira assignee**
 and **Jira reporter**, then select the fields you need in List Sync.

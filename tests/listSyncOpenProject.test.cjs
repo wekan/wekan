@@ -88,6 +88,9 @@ test('Jira workflow transitions require one available destination and a current 
   assert.deepEqual({ ...await confirmed.context.transitionJiraIssue(source, credential, resolving, 'Review', current, 'Fixed') },
     { status: true, resolution: true });
   assert.deepEqual(JSON.parse(confirmed.calls[2].options.body), { transition: { id: '22' }, fields: { resolution: { id: '18' } } });
+  const changedType = make([choices, { body: { ...issue, fields: { ...issue.fields, issuetype: { id: '11' } } } }]);
+  assert.equal((await changedType.context.transitionJiraIssue(source, credential, issue, 'Review', current, undefined, '10')).status, false);
+  assert.ok(changedType.calls.every(call => !call.options.method || call.options.method === 'GET'));
   const resolved = { ...issue, fields: { ...issue.fields, resolution: fixed } };
   for (const [resolvedAfter, clears] of [[null, true], [undefined, false], [fixed, false]]) {
     const reopened = make([choices, { body: resolved }, { status: 204 }, { body: { ...saved,
@@ -1166,6 +1169,24 @@ test('Jira resolution write-back corrects a resolved issue only with one editabl
   const changed = harness([metadata(), { body: { ...issue, fields: { ...issue.fields, resolution: null } } }], inject);
   assert.equal((await changed.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true)).updated, false);
   assert.equal(changed.calls.length, 2);
+});
+
+test('Jira issue type write-back confirms the target type on the same issue and project', async () => {
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const task = { id: '10', name: 'Task', subtask: false };
+  const bug = { id: '11', name: 'Bug', subtask: false };
+  const issue = { id: '41', key: 'DEMO-1', fields: { issuetype: task, project: { key: 'DEMO' } } };
+  const metadata = { body: { fields: { issuetype: { operations: ['set'], allowedValues: [task, bug] } } } };
+  const inject = { require: name => name === '/models/lib/jiraIssueType' ? require('../models/lib/jiraIssueType') : require(name) };
+  for (const [type, project, confirmed] of [[bug, 'DEMO', true], [task, 'DEMO', false], [bug, 'OTHER', false]]) {
+    const saved = { ...issue, fields: { issuetype: type, project: { key: project } } };
+    const { context, calls } = harness([metadata, { body: issue }, { status: 204 }, { body: saved }], inject);
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, { issuetype: 'Bug' }, async () => true);
+    assert.equal(result.confirmedIssueType, confirmed ? '11' : undefined);
+    assert.equal(result.unconfirmedIssueType, confirmed ? undefined : true);
+    assert.equal(result.skippedIssueType, confirmed ? undefined : true);
+    assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'issuetype,project');
+  }
 });
 
 test('OpenProject preserves required or unconfirmed link fields while writing other edits', async () => {

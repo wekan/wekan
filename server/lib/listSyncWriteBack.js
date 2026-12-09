@@ -1106,12 +1106,15 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
-    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions } =
+    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions,
+      confirmedIssueType, unconfirmedIssueType } =
       Object.keys(remoteFields).length || timetracking
         ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField)
         : {};
     if (editsStatus) {
-      const transition = await transitionJiraIssue(source, credential, issue, body.jiraStatus, stillCurrent, transitionResolution);
+      const transition = unconfirmedIssueType ? { status: false, resolution: false }
+        : await transitionJiraIssue(source, credential, issue, body.jiraStatus, stillCurrent, transitionResolution,
+          confirmedIssueType || issue.fields?.issuetype?.id);
       if (!transition.status) skippedStatuses += 1;
       if (transitionResolution !== undefined && !transition.resolution) skippedResolutions += 1;
     }
