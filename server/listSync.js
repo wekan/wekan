@@ -788,7 +788,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const hierarchyAllowed = !hierarchySelected || (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor());
     const hierarchy = plan && hierarchySelected && hierarchyAllowed
       ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan,
-        { refreshCatalogs: !scoped }) : undefined;
+        { scoped: Boolean(scoped) }) : undefined;
     const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
     const mirroredComments = plan && source.fields?.includes('comments') &&
@@ -905,16 +905,18 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         await assertHierarchyAccess();
         const matches = await matchingOpenProjectHierarchyFields(list.boardId, parsed.tasks);
         const definitions = new Map();
-        for (const { source: field, destination } of matches) {
-          const definition = scopedRun ? destination
-            : await mergeOpenProjectHierarchyChoices(list.boardId, field, destination, assertHierarchyAccess);
+        let catalogsUpdated = 0;
+        for (const { source: field, destination, selected } of matches) {
+          const { definition, changed } = await mergeOpenProjectHierarchyChoices(
+            list.boardId, field, destination, assertHierarchyAccess, scopedRun ? selected : undefined);
           if (openProjectChoiceResource(definition) === openProjectChoiceResource(field)) definitions.set(field.name, definition);
+          if (changed) catalogsUpdated++;
         }
         result = { ...result, hierarchyCardsUpdated: await syncOpenProjectHierarchySelections({
           list, sourceKey, tasks: parsed.tasks, definitions, assertCurrent: assertHierarchyAccess,
           ...(scopedRun ? { cardScope: scopedCards, markChanged: id => scopedUpdates.add(id) } : {}),
         }) };
-        return scopedRun ? 0 : definitions.size;
+        return scopedRun ? catalogsUpdated : definitions.size;
       }, 'OpenProject custom fields did not finish. Retry Sync.']);
     }
     if (openProjectEntries) {

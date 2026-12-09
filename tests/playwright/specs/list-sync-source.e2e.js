@@ -30,6 +30,7 @@ let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectChoiceSchemasWithoutCatalogs;
+let hierarchyExtraOptions;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -660,10 +661,12 @@ test.beforeAll(async () => {
     if (url.pathname === '/api/v3/custom_fields/7/items') {
       if (hierarchyCatalogUnavailable) { res.statusCode = 403; res.end('{}'); return; }
       if (url.searchParams.get('project') !== '12') { res.statusCode = 400; res.end('{}'); return; }
-      res.end(JSON.stringify({ total: 2, _embedded: { elements: [
+      const elements = [
         { label: 'High', weight: hierarchyWeight, _links: { self: { href: '/api/v3/custom_field_items/30' } } },
         { label: 'Low', weight: '1', _links: { self: { href: '/api/v3/custom_field_items/31' } } },
-      ] } }));
+        ...(hierarchyExtraOptions || []),
+      ];
+      res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
 
@@ -3089,7 +3092,35 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 0 });
     expect(card().customFields).toContainEqual({ _id: fieldId, value: existing._id });
     expect(field()).toEqual(choicesBeforeFallback);
+
+    hierarchyCatalogUnavailable = false;
+    hierarchyExtraOptions = [32, 33, 34].map(id => ({
+      label: `Option ${id}`, _links: { self: { href: `/api/v3/custom_field_items/${id}` } },
+    }));
+    hierarchySelection = '/api/v3/custom_field_items/32';
+    const appendPreview = await call(page, 'previewCardListSync', card()._id);
+    expect(appendPreview.preview).toMatchObject({ hierarchyCatalogsUpdated: 1, updated: 1 });
+    expect(field()).toEqual(choicesBeforeFallback);
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({
+      updated: 1, hierarchyCardsUpdated: 1, hierarchyFieldsRefreshed: 1,
+    });
+    expect(field().map(option => option.openProjectHref)).toEqual([
+      ...choicesBeforeFallback.map(option => option.openProjectHref), hierarchySelection,
+    ]);
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: field()[2]._id });
+    expect(field()[0].openProjectWeight).toBeUndefined();
+
+    hierarchySelection = '/api/v3/custom_field_items/33';
+    expect(await call(page, 'syncSwimlaneNow', card().swimlaneId)).toMatchObject([
+      { updated: 1, hierarchyCardsUpdated: 1, hierarchyFieldsRefreshed: 1 },
+    ]);
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: field()[3]._id });
+    expect(field()).toHaveLength(4);
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({
+      updated: 0, hierarchyCardsUpdated: 0, hierarchyFieldsRefreshed: 0,
+    });
   } finally {
+    hierarchyExtraOptions = undefined;
     hierarchyCatalogUnavailable = false;
     hierarchyWeight = undefined;
     hierarchySelection = undefined;

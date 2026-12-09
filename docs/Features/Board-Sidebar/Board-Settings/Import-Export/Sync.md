@@ -217,7 +217,9 @@ schema identifies a single matching imported dropdown by name, type, and
 resource. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value. Custom Fields also mirrors text, long text,
 numbers, checkboxes, dates and HTTP or HTTPS links into existing compatible
-fields by name.
+fields by name. Card and swimlane Sync can add newly selected choices
+to matching board-local dropdowns. List Sync also refreshes catalog
+metadata and adds choices beyond the selected cards.
 A null value removes the synced field value. Missing or invalid values leave
 it as it is.
 
