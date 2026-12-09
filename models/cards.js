@@ -600,6 +600,8 @@ Cards.attachSchema(
     'syncLastSource.allocatedPrincipalsMapping': { type: String, optional: true },
     'syncLastSource.schema': { type: String, optional: true, max: 64 },
     'syncLastSource.schemaMapping': { type: String, optional: true },
+    'syncLastSource.self': { type: String, optional: true, max: 64 },
+    'syncLastSource.selfMapping': { type: String, optional: true },
     'syncLastSource.customActions': { type: String, optional: true, max: 10000 },
     'syncLastSource.customActionsMapping': { type: String, optional: true },
     'syncLastSource.markdown': { type: String, optional: true, max: 512 },
