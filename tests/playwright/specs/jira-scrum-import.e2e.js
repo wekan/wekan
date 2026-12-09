@@ -674,7 +674,7 @@ test('Jira imports sprint completion from a status-category change date', async 
   }
 });
 
-test('Jira imports historical sprint status IDs into matching existing lists', async ({ loggedInPage: page }) => {
+test('Jira imports historical sprint status IDs into archived lists when needed', async ({ loggedInPage: page }) => {
   const sprint = { id: 95, name: 'Sprint with status catalog', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
   const source = { board: { name: 'Jira historical status lists' }, names: { customfield_1: 'Sprint' },
@@ -683,7 +683,6 @@ test('Jira imports historical sprint status IDs into matching existing lists', a
       { key: 'CAT-1', fields: { summary: 'Reopened', customfield_1: [sprint], issuetype: { id: '5', name: 'Task' },
         status: { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } } },
         changelog: { histories: [{ created: '2028-04-13T00:00:00Z', items: [{ field: 'status', from: '4' }, { fieldId: 'issuetype', from: '4', to: '5' }] }] } },
-      { key: 'CAT-2', fields: { summary: 'Keeps Released list', status: { name: 'Released' } } },
       { key: 'CAT-3', fields: { summary: 'Keeps Testing list', status: { name: 'Testing' } } },
     ],
   };
@@ -692,6 +691,7 @@ test('Jira imports historical sprint status IDs into matching existing lists', a
   try {
     const imported = db.findOne('scrumSprints', { boardId, name: sprint.name });
     const released = db.findOne('lists', { boardId, title: 'Released' });
+    expect(released.archived).toBe(true);
     const card = db.findOne('cards', { boardId, title: '[CAT-1] Reopened' });
     const rows = db.find('scrumSnapshotRows', { boardId, sprintId: imported._id, kind: 'close' }).flatMap(chunk => chunk.rows);
     expect(rows).toMatchObject([{ cardId: card._id, listId: released._id, done: true }]);

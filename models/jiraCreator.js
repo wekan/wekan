@@ -228,6 +228,7 @@ export class JiraCreator {
     const archived = new Set(Array.isArray(data?.wekanArchivedSprintSnapshotLists)
       ? data.wekanArchivedSprintSnapshotLists.filter(name => !activeStatuses.has(name)) : []);
     for (const name of this.planning?.historicalListNames || []) statusNames.add(name);
+    for (const name of this.planning?.reconstructedHistoricalListNames || []) archived.add(name);
     for (const statusName of statusNames) {
       const listId = await Lists.direct.insertAsync({
         archived: archived.has(statusName),

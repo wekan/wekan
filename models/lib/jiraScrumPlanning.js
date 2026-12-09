@@ -384,9 +384,9 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const done = records.filter(record => record.state === 'closed');
   const started = records.filter(record => record.state === 'active');
   const startedById = new Map(started.map(record => [record._id, record]));
+  const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
   const historicalListNames = new Set();
   if (snapshots.size) {
-    const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
     const exportedLists = new Set(Array.isArray(data.wekanSprintSnapshotLists)
       ? data.wekanSprintSnapshotLists.filter(name => typeof name === 'string' && name.trim() && name.length <= 200 && !name.includes('\0'))
       : []);
@@ -462,14 +462,22 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       typeof row?.id === 'string' && /^\d+$/.test(row.id) && typeof row.recordId === 'string' &&
       row.recordId.trim() && row.recordId.length <= 500 && !row.recordId.includes('\0')
         ? [[row.id, row.recordId]] : []) : []);
+  const reconstructedHistoricalListNames = new Set();
   const sprintRecords = [...planned.filter(sprint => !startedById.has(sprint._id)), ...started, ...done];
   for (const sprint of sprintRecords) {
     const recordId = exportedLocal.get(sprint.provenance.recordId);
     if (recordId) sprint.provenance = { system: 'wekan', recordId };
+    for (const snapshot of [sprint.startSnapshot, sprint.closeSnapshot]) {
+      for (const { listId } of snapshot?.cards || []) {
+        if (!statuses.has(listId) && !historicalListNames.has(listId)) reconstructedHistoricalListNames.add(listId);
+      }
+    }
   }
   const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: sprintRecords, releases: [...releases.values()],
     events: [], cards: cards.filter(card => Object.keys(card.scrum).length), lists: [], swimlanes: [] } : null;
-  return { fields, transfer, losses, epicParents, historicalListNames: [...historicalListNames],
+  return { fields, transfer, losses, epicParents,
+    historicalListNames: [...historicalListNames, ...reconstructedHistoricalListNames],
+    reconstructedHistoricalListNames: [...reconstructedHistoricalListNames],
     // The importer leaves these out of its generic custom fields: they are
     // planning data now.
     skipFields: [fields.sprint, fields.rank, fields.epicLink].filter(Boolean) };
@@ -554,8 +562,9 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   };
   const statusListById = new Map();
   const statusListByTypeAndId = new Map();
+  const validHistoricalList = name => typeof name === 'string' && name.trim() && name.length <= 200 && !name.includes('\0');
   const collectList = (id, name) => {
-    if (!/^\d{1,16}$/.test(id) || !statusLists.has(name)) return;
+    if (!/^\d{1,16}$/.test(id) || !validHistoricalList(name)) return;
     collectEvidence(statusListById, id, name);
   };
   for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
@@ -567,7 +576,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       if (['new', 'indeterminate', 'done'].includes(status.category)) {
         collectEvidence(doneByTypeAndId, typedStatus, status.category === 'done');
       }
-      if (typeof status.name === 'string' && status.name.trim()) collectEvidence(statusListByTypeAndId, typedStatus, status.name);
+      if (validHistoricalList(status.name)) collectEvidence(statusListByTypeAndId, typedStatus, status.name);
     }
     collectList(id, status?.name);
     if (/^\d{1,16}$/.test(id) && typeof status?.name === 'string' && status.name &&
@@ -649,7 +658,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const typedStatus = historicalType?.id == null ? undefined : `${historicalType.id}/${historicalId}`;
       const typedList = statusListByTypeAndId.get(typedStatus);
       const knownList = typedList !== undefined ? typedList : statusListById.get(historicalId);
-      const status = statusLists.has(knownList) ? knownList : statusLists.has(then?.name) ? then.name : current;
+      const status = knownList || (statusLists.has(then?.name) ? then.name : current);
       const doneForType = doneByTypeAndId.get(typedStatus);
       const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name) ??
         (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);

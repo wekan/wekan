@@ -564,12 +564,13 @@ test('Jira sprint history resolves status evidence for the issue type at the bou
     jiraProjectStatuses: [{ id: '4', issueTypeId: '4', category: 'done', name: 'Released' },
       { id: '4', issueTypeId: '5', category: 'indeterminate', name: 'Testing' }],
     issues: [makeIssue('TYPE-1', '4'), makeIssue('TYPE-2', undefined),
-      { key: 'TYPE-3', fields: { status: { name: 'Released' } } },
       { key: 'TYPE-4', fields: { status: { name: 'Testing' } } }],
   });
   const cards = result.transfer.sprints[0].closeSnapshot.cards;
   assert.deepEqual(cards.map(({ cardId, listId, done }) => [cardId, listId, done]),
     [['TYPE-1', 'Released', true], ['TYPE-2', 'Doing', false]]);
+  assert.deepEqual(result.historicalListNames, ['Released']);
+  assert.deepEqual(result.reconstructedHistoricalListNames, ['Released']);
 });
 
 test('Jira recovers omitted fields from the latest destination before a sprint boundary', () => {
