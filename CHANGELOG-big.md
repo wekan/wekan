@@ -712,6 +712,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve Jira sprint snapshot lists absent from current issues](https://github.com/wekan/wekan/commit/22c46105f5444713caf6a9d3fe64b504b0c3ea3f).
+  When the status catalog identifies a list used only by sprint history,
+  the importer creates it as an archived list. Thanks to xet7.
+
 - [Use historical Jira issue types to interpret sprint statuses](https://github.com/wekan/wekan/commit/423ea3bec457da2df2610c5dc052f9bb34f9e9a6).
   When workflow records disagree, the type at the sprint boundary can
   establish whether an issue was done and
