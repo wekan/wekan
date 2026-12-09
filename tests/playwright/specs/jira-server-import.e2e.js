@@ -15,7 +15,8 @@ const CardPage = require('../pages/CardPage');
 const person = name => ({ name, key: `JIRAUSER${name.length}0`, displayName: `${name[0].toUpperCase()}${name.slice(1)} Example`, emailAddress: `${name}@jira.invalid` });
 
 test('Jira Cloud imports additional list paragraphs and code inside one list item', async ({ loggedInPage: page }) => {
-  const link = { type: 'link', attrs: { href: 'https://example.test/guide', title: 'Review "today" & deploy' } };
+  const guideUrl = 'https://example.test/guide?q=1&copy;=2&view=3';
+  const link = { type: 'link', attrs: { href: guideUrl, title: 'Review "today" & deploy' } };
   const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
     type: 'doc', version: 1, content: [{ type: 'bulletList', attrs: { localId: 'build-list' }, content: [{ type: 'listItem', attrs: { localId: 'build-item' }, content: [
       { type: 'paragraph', attrs: { localId: 'build-paragraph' }, content: [
@@ -141,6 +142,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(blockCard).toHaveAttribute('href', blockUrl);
     await expect(blockCard).toHaveAttribute('title', 'jira-block-card:deploy-link');
     const runbook = item.getByRole('link', { name: 'Open the runbook' });
+    await expect(runbook).toHaveAttribute('href', guideUrl);
     await expect(runbook).toHaveAttribute('title', 'Review "today" & deploy');
     await expect(runbook.locator('strong')).toHaveText('Open');
     const cellCode = cp.root.locator('td span[data-jira-cell-block="code~gate-code"]');

@@ -954,6 +954,29 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira URL destinations retain literal entity-like query text', async () => {
+  const { jiraTextToMarkdown, jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const href = 'https://example.test/guide?q=1&copy;=2&view=3';
+  const image = 'https://example.test/logo.png?q=1&copy;=2';
+  const markdownIt = require('markdown-it')();
+  const document = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+    { type: 'text', text: 'Guide', marks: [{ type: 'link', attrs: { href } }] },
+  ] }] };
+  const cloud = jiraTextToMarkdown(document, adfPlainText);
+  assert.equal(jiraCloudDescription(cloud, document).content[0].content[0].marks[0].attrs.href, href);
+  const wiki = `[Guide|${href}]
+
+!${image}|alt=Logo!`;
+  const converted = jiraWikiToMarkdown(wiki);
+  const renamed = converted.replace('Guide', 'Runbook');
+  const written = jiraDataCenterDescription(renamed, wiki, jiraWikiToMarkdown);
+  assert.match(written, /\[Runbook\|https:\/\/example.test\/guide\?q=1&copy;=2&view=3\]/);
+  assertEquivalentDescription(renamed, jiraWikiToMarkdown(written));
+  assert.match(markdownIt.render(converted), /src="https:\/\/example.test\/logo.png\?q=1&amp;copy;=2"/);
+});
+
 require('node:test').test('Jira Cloud retains explicit hard break text through sanitization', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

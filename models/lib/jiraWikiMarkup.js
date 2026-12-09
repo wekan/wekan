@@ -172,6 +172,11 @@ function inlineCode(body) {
 
 // Text effects inside one line. Jira's effect characters count only at a
 // word's edge: `*bold*`, not the * of 2*3*4; and not a Markdown `**`.
+function escapeMarkdownUrlEntities(url) {
+  // Markdown decodes entities in link and image destinations.
+  return url.replace(/&(?=(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);)/g, '&amp;');
+}
+
 function inline(line, keep, baseUrl) {
   let out = line;
   // [text|url], [url], [~username], [mailto:x], and an anchor [#name].
@@ -181,9 +186,10 @@ function inline(line, keep, baseUrl) {
     const url = target.split('|')[0].trim();
     if (!/^(https?:|mailto:|ftp:|#)/i.test(url)) return all;
     const fragment = url.startsWith('#') && anchorName.test(url.slice(1));
-    const destination = fragment ? `#jira-anchor-${encodeURIComponent(url.slice(1))}` : /[()]/.test(url) ? `<${url}>` : url;
+    const escapedUrl = escapeMarkdownUrlEntities(url);
+    const destination = fragment ? `#jira-anchor-${encodeURIComponent(url.slice(1))}` : /[()]/.test(url) ? `<${escapedUrl}>` : escapedUrl;
     const caption = label.trim();
-    return keep(`[${caption ? inlineEffects(caption) : url}](${destination})`);
+    return keep(`[${caption ? inlineEffects(caption) : escapedUrl}](${destination})`);
   });
   out = out.replace(/\[([A-Z][A-Z0-9_]*-\d+#[\p{L}\p{M}\p{N}_.-]+)\]/gu, (all, target) => {
     const crossIssue = issueAnchorLink(target, '', baseUrl);
@@ -202,7 +208,8 @@ function inline(line, keep, baseUrl) {
     if (!/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(name) && !/^https?:\/\//i.test(name)) return all;
     const alt = /^alt=([\p{L}\p{N} ._()'-]+)$/u.exec(options || '')?.[1];
     const label = escapeAdfSpanText(alt ?? name.split('/').pop());
-    const destination = /[()]/.test(name) ? `<${name}>` : name;
+    const escapedName = escapeMarkdownUrlEntities(name);
+    const destination = /[()]/.test(name) ? `<${escapedName}>` : escapedName;
     return keep(`![${label}](${destination})`);
   });
   out = inlineWikiColors(out, keep);
@@ -463,7 +470,7 @@ function adfLink(marks) {
 function markdownLink(body, { href, title }) {
   const titleEntities = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', '\\': '&#92;' };
   const suffix = title === undefined ? '' : ` "${title.replace(/[&"<>\\]/g, character => titleEntities[character])}"`;
-  return `[${body}](<${href}>${suffix})`;
+  return `[${body}](<${escapeMarkdownUrlEntities(href)}>${suffix})`;
 }
 
 function adfMarkedText(text, marks, wrapLink = true) {
@@ -944,7 +951,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     if (attrs) {
       const prefix = node.type === 'blockCard' ? 'jira-block-card' : 'jira-inline-card';
       const title = prefix + (attrs.localId ? ':' + encodeURIComponent(attrs.localId) : '');
-      const link = markdownLink(escapeAdfSpanText(attrs.url), { href: attrs.url.replace(/&/g, '&amp;'), title });
+      const link = markdownLink(escapeAdfSpanText(attrs.url), { href: attrs.url, title });
       return { type: 'text', text: node.type === 'blockCard' ? '\n\n' + link + '\n\n' : link };
     }
   }
