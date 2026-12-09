@@ -104,6 +104,9 @@ details; WeKan's are below.
   In the December 9 Everything run, the Chromium Trello ZIP import
   received HTTP 507 (`import-disk-full`). The focused Chromium rerun
   passed with both JSON and ZIP inputs.
+  MongoDB then ran out of disk space during Chromium case 2,486 of 4,356.
+  The run was stopped after later cases began reporting connection
+  refusals. Firefox and WebKit had not started.
 
 ## Feature requests: Import, Export and Sync with other programs
 
