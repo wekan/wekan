@@ -73,6 +73,19 @@ test('Jira Cloud refuses missing termination metadata and repeating tokens',asyn
  const empty=harness([{body:{issues:[],isLast:true}}]);
  assert.equal((await empty.context.fetchJiraIssues({...config,url:'https://team.atlassian.net'},credential)).issues.length,0);
 });
+test('Jira Cloud and Data Center Sync reject duplicate and missing issue keys across pages', async () => {
+  for (const cloud of [false, true]) {
+    const source = cloud ? { ...config, url: 'https://team.atlassian.net' } : config;
+    const first = { issues: [{ key: 'A' }], startAt: 0, total: 2, isLast: false, nextPageToken: 'next' };
+    for (const issue of [{ key: 'A' }, {}, { key: ' ' }]) {
+      const second = { issues: [issue], startAt: 1, total: 2, isLast: true };
+      const { context, calls } = harness([{ body: first }, { body: second }]);
+      await assert.rejects(context.fetchJiraIssues(source, credential), /Invalid or repeated Jira issue key/);
+      assert.equal(calls.length, 2);
+    }
+  }
+});
+
 test('Jira Cloud requests the mapped estimate field and refuses invalid field IDs before fetching',async()=>{
  const {context,calls}=harness([{body:{issues:[],isLast:true}}]);
  await context.fetchJiraIssues({...config,url:'https://team.atlassian.net',estimateFieldId:'customfield_100'},credential);

@@ -235,8 +235,18 @@ async function fetchJiraStartDateField(get, version) {
   return ids.values().next().value;
 }
 
+function appendJiraIssuePage(issues, keys, rows) {
+  for (const issue of rows) {
+    if (typeof issue?.key !== 'string' || !issue.key.trim() || keys.has(issue.key)) {
+      throw new Error('Invalid or repeated Jira issue key during pagination');
+    }
+    keys.add(issue.key);
+    issues.push(issue);
+  }
+}
+
 async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, planning = {}) {
-  const issues = [], tokens = new Set();
+  const issues = [], tokens = new Set(), keys = new Set();
   const url = new URL(`${base}/rest/api/3/search/jql`);
   url.searchParams.set('jql', jql);
   url.searchParams.set('maxResults', '200');
@@ -265,7 +275,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(url.href, headers);
     if (!body || !Array.isArray(body.issues) || typeof body.isLast !== 'boolean') throw new Error('Invalid Jira Cloud pagination');
-    issues.push(...body.issues);
+    appendJiraIssuePage(issues, keys, body.issues);
     if (issues.length > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
     if (body.isLast) return planning.sprintField ? { issues, schema: sprintSchema(planning.sprintField) } : { issues };
     const token = body.nextPageToken;
@@ -357,7 +367,8 @@ export async function fetchJiraIssues(syncSource, credential) {
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
   const extraFields = [...(planning.sprintField ? [planning.sprintField] : []), ...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.watchCount ? ['watches'] : []), ...((fields.includes('jiraStatus') || fields.includes('jiraStatusCategory')) ? ['status'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...planning.sourceTimestamps, ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
-  const issues = []; let total;
+  const issues = [], keys = new Set();
+  let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(`${url}&startAt=${issues.length}${selectedFields}${history ? '&expand=changelog' : ''}`, headers);
     if (!body || !Array.isArray(body.issues) || !Number.isSafeInteger(body.total) || body.total < 0 || body.startAt !== issues.length) throw new Error('Invalid Jira pagination');
@@ -365,7 +376,7 @@ export async function fetchJiraIssues(syncSource, credential) {
     total = body.total;
     if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
     if (!body.issues.length && issues.length < total) throw new Error('Incomplete Jira pagination');
-    issues.push(...body.issues);
+    appendJiraIssuePage(issues, keys, body.issues);
     if (issues.length > total) throw new Error('Invalid Jira result count');
     // Jira Server/Data Center returns every navigable field, the Sprint field
     // and fixVersions included; the field list names which one is the Sprint.
