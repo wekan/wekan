@@ -673,6 +673,10 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve OpenProject custom action resource links](https://github.com/wekan/wekan/commit/f1231df1a7aeab5cefa26e865bcd607ed903aa3a).
+  Import, List Sync, and JSON export carry the action references returned
+  by current OpenProject APIs. Thanks to xet7.
+
 - [Preserve OpenProject hierarchy display IDs](https://github.com/wekan/wekan/commit/de3238219f92ca3ef4f64297d9fa37065b68fc7e).
   Ancestor and child references keep their source display IDs through import,
   List Sync, and OpenProject JSON export. Thanks to xet7.
