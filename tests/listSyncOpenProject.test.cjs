@@ -42,6 +42,41 @@ function harness(responses, extras = {}) {
   return { context, calls };
 }
 
+test('Jira workflow transitions require one available destination and a current issue and card', async () => {
+  const { validJiraResolution } = require('../models/lib/jiraSyncTextFields');
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const credential = { token: 'test-token' };
+  const issue = { id: '63', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, status: { id: '1', name: 'Open' } } };
+  const transition = { id: '22', to: { id: '2', name: 'Review' }, fields: {} };
+  const choices = { body: { transitions: [transition] } };
+  const saved = { ...issue, fields: { ...issue.fields, status: transition.to } };
+  const current = async () => true;
+  const make = responses => harness(responses, { validJiraResolution });
+  for (const [url, version] of [[source.url, 2], ['https://jira-fixture.atlassian.net', 3]]) {
+    const { context, calls } = make([choices, { body: issue }, { status: 204 }, { body: saved }]);
+    assert.equal(await context.transitionJiraIssue({ ...source, url }, credential, issue, 'Review', current), true);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['GET', 'GET', 'POST', 'GET']);
+    assert.equal(new URL(calls[2].url).pathname, `/rest/api/${version}/issue/63/transitions`);
+    assert.deepEqual(JSON.parse(calls[2].options.body), { transition: { id: '22' } });
+  }
+  const scoped = make([]);
+  assert.equal(await scoped.context.transitionJiraIssue({ ...source, filterId: '51' }, credential, issue, 'Review', current), false);
+  assert.deepEqual(scoped.calls, []);
+
+  for (const [responses, check] of [
+    [[{ body: { transitions: [transition, { ...transition, id: '23' }] } }], current],
+    [[{ body: { transitions: [{ ...transition, fields: { resolution: { required: true } } }] } }], current],
+    [[choices, { body: saved }], current],
+    [[choices, { body: issue }], async () => false],
+  ]) {
+    const { context, calls } = make(responses);
+    assert.equal(await context.transitionJiraIssue(source, credential, issue, 'Review', check), false);
+    assert.ok(calls.every(call => !call.options.method || call.options.method === 'GET'));
+  }
+  const { context } = make([choices, { body: issue }, { status: 204 }, { body: issue }]);
+  await assert.rejects(context.transitionJiraIssue(source, credential, issue, 'Review', current), /did not confirm/);
+});
+
 test('Jira Cloud comment creation attaches a delivery marker before awaiting confirmation', async () => {
   const deliveryId = '12345678-1234-4123-8123-123456789012';
   const { context, calls } = harness([

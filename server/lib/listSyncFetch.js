@@ -28,7 +28,7 @@ import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssign
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
-import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
+import { jiraPersonUpdate, validJiraResolution } from '/models/lib/jiraSyncTextFields';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
@@ -350,7 +350,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(planning.sprintField ? [planning.sprintField] : []), ...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.watchCount ? ['watches'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...planning.sourceTimestamps, ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
+  const extraFields = [...(planning.sprintField ? [planning.sprintField] : []), ...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.watchCount ? ['watches'] : []), ...(fields.includes('jiraStatus') ? ['status'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...planning.sourceTimestamps, ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
@@ -679,6 +679,48 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
   const saved = await writeSyncJson(url, jira ? 'PUT' : 'PATCH', auth, payload);
   if (!matches(saved, fields)) throw new Error('The provider did not confirm the release catalog update.');
   return true;
+}
+
+export async function transitionJiraIssue(source, credential, issue, name, stillCurrent) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  const id = String(issue?.id);
+  const old = issue?.fields?.status;
+  const validId = value => /^[1-9]\d{0,19}$/.test(String(value));
+  if (source.statusId || source.filterId || !validId(id) || !validId(old?.id) ||
+      !validJiraResolution(name) || name === old.name) return false;
+
+  const base = source.url.replace(/\/+$/, '');
+  const url = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
+  const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
+  const path = url + '/transitions';
+  const read = async () => (await fetchJson(url + '?fields=status,project', auth)).body;
+  const sameIssue = current => String(current?.id) === id && current.key === issue.key &&
+    current.fields?.project?.key?.toUpperCase() === source.projectKey.toUpperCase();
+  let submitted = false;
+  try {
+    const { body } = await fetchJson(path + '?expand=transitions.fields', auth);
+    const matches = Array.isArray(body?.transitions) && body.transitions.filter(transition =>
+      transition?.to?.name === name && validId(transition.to.id) && validId(transition.id) &&
+      transition.isAvailable !== false && transition.isConditional !== true);
+    if (!matches || matches.length !== 1) return false;
+    const [target] = matches;
+    if (!target.fields || typeof target.fields !== 'object' || Array.isArray(target.fields) ||
+        Object.values(target.fields).some(field => field?.required !== false)) return false;
+
+    const current = await read();
+    if (!sameIssue(current) || String(current.fields?.status?.id) !== String(old.id) ||
+        current.fields?.status?.name !== old.name || !await stillCurrent()) return false;
+    await writeSyncJson(path, 'POST', auth, { transition: { id: String(target.id) } }, true);
+    submitted = true;
+
+    const saved = await read();
+    if (!sameIssue(saved) || String(saved.fields?.status?.id) !== String(target.to.id) ||
+        saved.fields?.status?.name !== name) throw new Error('Jira did not confirm the workflow transition.');
+    return true;
+  } catch (error) {
+    if (!submitted && [400, 403, 404, 409, 422].includes(error.status)) return false;
+    throw error;
+  }
 }
 
 export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {

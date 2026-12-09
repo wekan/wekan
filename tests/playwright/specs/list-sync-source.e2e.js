@@ -823,6 +823,25 @@ test.beforeAll(async () => {
         return;
       }
     }
+    if (url.pathname === '/rest/api/2/issue/901/transitions' && writableJiraIssue?.transitions) {
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ transitions: writableJiraIssue.transitions }));
+        return;
+      }
+      if (req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => { body += chunk; });
+        req.on('end', () => {
+          const transition = JSON.parse(body).transition;
+          const destination = writableJiraIssue.transitions.find(row => row.id === transition.id);
+          if (!destination) return res.writeHead(400).end();
+          jiraWrites.push({ transition });
+          writableJiraIssue.fields.status = destination.to;
+          res.writeHead(204).end();
+        });
+        return;
+      }
+    }
     if (url.pathname === '/rest/api/2/project/JIRAWB/versions' && writableJiraIssue?.fixVersionOptions) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writableJiraIssue.fixVersionOptions));
       return;
@@ -4420,6 +4439,38 @@ test('Jira List Sync writes allowed resolution corrections and mirrors timestamp
   } finally {
     writableJiraIssue = undefined;
     db.deleteMany('customFields', { _id: { $in: [fieldId, timestampFieldId] } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync writes a workflow status through the allowed transition and confirms it', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('jira-status');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira source status' });
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1',
+    fields: { summary: 'Issue', project: { key: 'JIRAWB' }, status: { id: '1', name: 'Open' } },
+    transitions: [{ id: '22', to: { id: '2', name: 'Review' }, fields: {} }] };
+  jiraWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraStatus'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().syncLastSource.jiraStatus).toBe('Open');
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Review' }] } });
+    expect((await call(page, 'syncCardNow', card()._id)).error).toBeUndefined();
+    expect(jiraWrites).toEqual([{ transition: { id: '22' } }]);
+    expect(card().syncLastSource.jiraStatus).toBe('Review');
+    await call(page, 'syncCardNow', card()._id);
+    expect(jiraWrites).toHaveLength(1);
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Done' }] } });
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('status transition');
+    expect(jiraWrites).toHaveLength(1);
+  } finally {
+    writableJiraIssue = undefined;
+    jiraWrites = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

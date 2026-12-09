@@ -214,7 +214,10 @@ source timestamps separately from edits made in WeKan.
 Select **Jira source status** to mirror the issue's workflow status name
 into a board-visible text field of that name. A status change leaves the
 card in its WeKan list. Jira import and JSON export preserve the source
-status name.
+status name. With write-back enabled, entering a status name uses a single
+available transition to that status. Jira must allow the transition without
+additional required fields. Write-back skips ambiguous destinations and
+scoped sources that use a status or saved filter.
 
 For OpenProject, **Comments** also mirrors public journal changes. On the
 card, each journal groups its field changes under **OpenProject · Activity**.

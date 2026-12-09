@@ -36,7 +36,7 @@ const JIRA_SYNC_TIMESTAMPS = {
 
 const JIRA_SYNC_TEXT_FIELDS = {
   jiraResolution: { name: JIRA_RESOLUTION_FIELD, valid: validJiraResolution },
-  jiraStatus: { name: JIRA_STATUS_FIELD, valid: validJiraResolution, readOnly: true },
+  jiraStatus: { name: JIRA_STATUS_FIELD, valid: validJiraResolution },
   ...Object.fromEntries(Object.entries(JIRA_SYNC_TIMESTAMPS).map(([field, spec]) =>
     [field, { ...spec, valid: validJiraResolutionTimestamp, readOnly: true }])),
   jiraEnvironment: { name: JIRA_ENVIRONMENT_FIELD, valid: validJiraEnvironment },

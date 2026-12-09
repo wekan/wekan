@@ -41,7 +41,7 @@ import { planningUnavailable } from '/server/lib/listSyncPlanning';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, moveJiraIssueSprint, updateSyncCatalogVersion, updateJiraIssueLabels, updateJiraIssuePriority, updateJiraIssueOptions, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, transitionJiraIssue, moveJiraIssueSprint, updateSyncCatalogVersion, updateJiraIssueLabels, updateJiraIssuePriority, updateJiraIssueOptions, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -975,7 +975,8 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   const writableTimes = Object.fromEntries(Object.entries(timeMappings)
     .filter(([field, mapping]) => ['originalEstimate', 'remainingEstimate'].includes(field) && !mapping.jiraReadOnly));
   const writableCustomFields = { ...writableTimes, ...Object.fromEntries(Object.entries(timeMappings)
-    .filter(([field, mapping]) => Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field) && !mapping.jiraReadOnly)) };
+    .filter(([field, mapping]) => Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field) && !mapping.jiraReadOnly &&
+      (field !== 'jiraStatus' || (!source.statusId && !source.filterId)))) };
   const writableEstimate = estimateMapping?.readOnly ? null : estimateMapping;
   const writableMappings = writableEstimate ? { ...writableCustomFields, estimate: writableEstimate } : writableCustomFields;
   const fields = (source.fields || ['title', 'description']).filter(field =>
@@ -1038,6 +1039,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedIssueTypes = 0;
   let skippedPeopleEdits = 0;
   let skippedResolutions = 0;
+  let skippedStatuses = 0;
   let skippedReleaseEdits = 0;
   const edits = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })
     .map(row => [row.card._id, row]));
@@ -1091,15 +1093,21 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       edit[field] = `${minutes}m`;
     }
     const timetracking = Object.keys(edit).length ? edit : undefined;
-    if (!Object.keys(remoteFields).length && !timetracking) continue;
+    const editsStatus = Object.hasOwn(body, 'jiraStatus');
+    if (!Object.keys(remoteFields).length && !timetracking && !editsStatus) continue;
     const selector = { ...scope, _id: card._id, deletedAt: null, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : []),
         ...(Object.hasOwn(body, 'fixVersions') ? ['scrum', 'scrumRevision'] : [])]) };
     await assertCurrent();
-    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
+    const stillCurrent = async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
-    }, timetracking, startDateField);
+    };
+    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions } =
+      Object.keys(remoteFields).length || timetracking
+        ? await updateJiraIssue(source, credential, issue, remoteFields, stillCurrent, timetracking, startDateField)
+        : {};
+    if (editsStatus && !await transitionJiraIssue(source, credential, issue, body.jiraStatus, stillCurrent)) skippedStatuses += 1;
     if (skippedStartDate) skippedStartDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;
     if (skippedIssueType) skippedIssueTypes += 1;
@@ -1191,6 +1199,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   }
   if (skippedPeopleEdits) warnings.push('Jira did not allow ' + skippedPeopleEdits + ' assignee or reporter edit(s).');
   if (skippedReleaseEdits) warnings.push('Jira did not allow ' + skippedReleaseEdits + ' fix version edit(s).');
+  if (skippedStatuses) warnings.push('Jira did not allow ' + skippedStatuses + ' status transition(s).');
   if (skippedResolutions) warnings.push('Jira did not allow ' + skippedResolutions + ' resolution edit(s).');
   if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
   if (skippedEnvironments) warnings.push(`Jira did not allow ${skippedEnvironments} Environment edit(s).`);

@@ -207,7 +207,7 @@ test('Jira source timestamps keep their offset and skip omissions and impossible
 test('Jira source status maps the issue status independently of its WeKan list', () => {
   const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraStatus'] },
     [{ _id: 'status', name: 'Jira source status', type: 'text' }]);
-  assert.equal(mappings.jiraStatus.jiraReadOnly, true);
+  assert.equal(mappings.jiraStatus.jiraReadOnly, undefined);
   const read = fields => time.addSyncTimeEstimates([{ externalId: 'A', column: 'Inbox' }],
     { issues: [{ key: 'A', fields }] }, mappings)[0];
   assert.deepEqual(read({ status: { name: 'Awaiting review', statusCategory: { key: 'indeterminate' } } }),
