@@ -2791,6 +2791,8 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{quote}\nBefore color\n{color:teal}\nOriginal color text\n{color}\nAfter color\n{quote}\n\n' +
       '{quote}\nBefore literal\n{noformat}Original literal text{noformat}\nAfter literal\n{quote}\n\n' +
       '{quote}\n{panel:title=Paired}\nOriginal panel\n{panel}\n{noformat}Original adjacent literal{noformat}\n{quote}\n\n' +
+      'Original *evidence [^results.pdf] for review* with !diagram.png|thumbnail, width=320, alt=Build diagram!.\n\n' +
+      '* Standard item\n- Original dash item\n# Numbered item\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
     expect(await syncWhenIdle(page, listId)).toMatchObject({ updated: 1 });
@@ -2805,6 +2807,9 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toContain('<!-- jira-color-block:teal -->');
     expect(compactCard.description).toContain('<!-- jira-color-block:red -->');
     expect(compactCard.description).toContain('<span style="color:teal">Original outer <span style="color:#b0d">**inner**</span> and outer</span>');
+    expect(compactCard.description).toContain('**evidence [^results.pdf] for review**');
+    expect(compactCard.description).toContain('![Build diagram](diagram.png "jira-image-options:');
+    expect(compactCard.description).toContain('+ Original dash item');
     expect(compactCard.description).toContain('[#build](#jira-anchor-build)');
     expect(compactCard.description).toContain('[Open the **Guide** for _details_](<' + base +
       '/browse/JIRAWB-2#r%C3%A9sum%C3%A9> "jira-issue-anchor")');
