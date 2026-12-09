@@ -409,6 +409,10 @@ selection, and an unavailable field value preserves it.
 
 This release adds the following OpenProject integration improvements:
 
+- [Apply People export settings to OpenProject source identities](https://github.com/wekan/wekan/commit/27ba695da0c516b66cba87f81fff5b741e9305f8).
+  Exports omit original author, assignee, and responsible-party references
+  when People is excluded or user anonymization is enabled. Thanks to xet7.
+
 - [Preserve OpenProject source schema references](https://github.com/wekan/wekan/commit/a6cbcf20aa199ee76438176481ded9ef6eecceb5).
   Import and Sync store the work package's schema reference. JSON export
   preserves it alongside the generated custom-field definitions.
