@@ -261,7 +261,8 @@ async function main() {
     ];
     const schema = { href: '/api/v3/work_packages/schemas/11-2' };
     const action = { href: '/api/v3/work_packages/16/custom_actions/4/execute', title: 'Send for review' };
-    const customActions = [{ ...action, method: 'post' }];
+    const actionResource = { href: '/api/v3/custom_actions/4', title: 'Send for review' };
+    const customActions = [actionResource, { ...action, method: 'post' }];
     const self = { href: '/api/v3/work_packages/16' };
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
     const source = { id: 16, subject: 'Linked package',
@@ -273,7 +274,7 @@ async function main() {
       'OpenProject source schema': schema.href,
       'OpenProject source work package': self.href,
       'OpenProject source Markdown path': markdown.href,
-      'OpenProject custom action references': JSON.stringify([action]),
+      'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
     const [row] = output._embedded.elements;
@@ -281,7 +282,7 @@ async function main() {
     assert.deepEqual(row._links.children, children);
     assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, customFields);
     assert.deepEqual(row._links.allocatedPrincipals, allocatedPrincipals);
-    assert.deepEqual(row._links.customActions, [action]);
+    assert.deepEqual(row._links.customActions, [actionResource, action]);
     assert.equal(row.wekanSourceSchema, schema.href);
     assert.equal(row.wekanSourceWorkPackage, self.href);
     assert.equal(row.wekanSourceMarkdown, markdown.href);
