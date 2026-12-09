@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira source workflow status categories](https://github.com/wekan/wekan/commit/2cda07bfd73642cd617013bef8a99ffe270d62a9).
+  Import, JSON export and List Sync preserve the read-only Jira category
+  independently of the workflow status name and WeKan list. Thanks to xet7.
+
 - [Preserve Jira Cloud code block local IDs](https://github.com/wekan/wekan/commit/a81413c02d1cbaaebe79d38f9daafbe41624f47b).
   Import, API export and Description List Sync preserve code block IDs
   and keep code inside tables readable. Thanks to xet7.
