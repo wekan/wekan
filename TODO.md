@@ -104,8 +104,9 @@ details; WeKan's are below.
   12 failures and 61 skips. MongoDB ran out of disk space during Firefox,
   which stopped with ENOSPC. WebKit then reported MongoDB connection
   refusals. The complete matrix still needs a run with sufficient disk space.
-  A fresh December 9 Chromium bundle passed all three collapsed-selection
-  drag cases after correcting the swimlane drop point.
+  All 12 Chromium failures from that run passed in focused December 9
+  reruns on fresh bundles. These covered nine List Sync cases, two Jira
+  import cases, and the collapsed-swimlane drag case.
 
 ## Feature requests: Import, Export and Sync with other programs
 
