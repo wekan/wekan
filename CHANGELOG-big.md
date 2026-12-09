@@ -222,6 +222,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Data Center alternate dash lists](https://github.com/wekan/wekan/commit/0b102ef0e639d8beedaa2221ddd12b36f033e8d5).
+  Import and write-back retain dash list markers, including when those
+  lists border standard bullets or numbered lists. Thanks to xet7.
+
 - [Preserve Jira Data Center image formatting during write-back](https://github.com/wekan/wekan/commit/a66f2b45fab27f209112807f67c2f44942fd1023).
   Editing the text around an imported image preserves its thumbnail,
   alignment, dimensions, and spacing. Thanks to xet7.
