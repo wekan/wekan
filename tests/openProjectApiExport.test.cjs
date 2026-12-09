@@ -847,8 +847,9 @@ test('exports budget names only when the create schema offers a unique writable 
   assert.deepEqual(workFields, { budget: 'Operations' });
   const href = '/api/v3/budgets/12';
   const option = { title: 'Operations', href };
-  for (const [writable, allowedValues, expected] of [
+  for (const [writable, allowedValues, expected, unconfirmed = false] of [
     [true, [option], { budget: { href } }],
+    [true, [option], { budget: { href } }, true],
     [false, [option], undefined],
     [true, [option, { ...option, href: '/api/v3/budgets/13' }], undefined],
     [true, [{ ...option, href: '/api/v3/projects/12' }], undefined],
@@ -860,9 +861,10 @@ test('exports budget names only when the create schema offers a unique writable 
         budget: { writable, _links: { allowedValues } },
       } } };
       assert.deepEqual(body._links, expected);
-      return packageResponse(1);
+      return { ...packageResponse(1), _links: unconfirmed ? { budget: { href: '/api/v3/budgets/13' } } : body._links };
     });
-    assert.equal(result.skippedWorkFields, expected ? undefined : 1);
+    assert.equal(result.created.length, 1);
+    assert.equal(result.skippedWorkFields, expected && !unconfirmed ? undefined : 1);
   }
 });
 
@@ -886,7 +888,7 @@ test('resolves budgets only from a complete collection for the selected project'
         ] } };
       }
       assert.deepEqual(body._links, expected ? { budget: { href: '/api/v3/budgets/12' } } : undefined);
-      return packageResponse(++writes);
+      return { ...packageResponse(++writes), _links: body._links };
     });
     assert.equal(reads, advertisedPath === path ? 1 : 0);
     assert.equal(result.skippedWorkFields, expected ? undefined : 2);

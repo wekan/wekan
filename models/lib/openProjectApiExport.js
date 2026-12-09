@@ -21,7 +21,7 @@ const linkedFields = {
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
 const sourceTimestamps = ['createdAt', 'updatedAt'];
-const clearableWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
+const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
@@ -1058,11 +1058,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skippedDueComplete += 1;
     }
     if (wantsAuthor && (!authorLink || result._links?.author?.href !== authorLink.href)) skipped += 1;
-    for (const field of clearableWorkLinks) {
+    for (const field of confirmedWorkLinks) {
       const expected = body._links?.[field];
+      if (!expected) continue;
       const actual = result._links?.[field];
-      if (expected?.href === null && actual !== null && actual?.href !== null) skipped += 1;
-      if (Array.isArray(expected) && !expected.length && (!Array.isArray(actual) || actual.length)) skipped += 1;
+      if (!(expected.href === null && actual === null) && !sameCustomChoice(actual, expected)) skipped += 1;
     }
     skippedWorkFields += skipped + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
       !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
