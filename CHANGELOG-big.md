@@ -147,6 +147,12 @@ This release fixes the following List Sync issue:
   Project lookup in List Sync uses the board authorized for the current list.
   Thanks to xet7.
 
+This release adds the following Taiga integration improvement:
+
+- [Sync Taiga attachments at card and swimlane scope](https://github.com/wekan/wekan/commit/9f1183abefb70c71dd651b245db906ad1e6f6f40).
+  Preview identifies attachment changes. Scoped Sync retains the prior file
+  if a replacement download fails and leaves local files intact. Thanks to xet7.
+
 This release adds the following Jira integration improvements:
 
 - [Sync Jira source history at card and swimlane scope](https://github.com/wekan/wekan/commit/f4473ca89a2b5869411a5d378111586dd62c5555).
