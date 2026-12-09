@@ -110,6 +110,10 @@ BACKENDS=(
 
 if [[ "$SUITE" == quick-* ]]; then
   BACKENDS+=(
+    "turso|||0|turso"
+    "duckdb|||0|duckdb"
+    "libsql|image:ghcr.io/tursodatabase/libsql-server:latest|libsql|8080|libsql"
+    "turso-cloud|||0|turso-cloud"
     "mongodb|image:mongo:latest|mongodb|27017|mongodb"
     "postgresql14|image:postgres:14|postgres|5432|postgresql"
     "postgresql15|image:postgres:15|postgres|5432|postgresql"
@@ -300,6 +304,11 @@ if [[ "$SUITE" == quick-* && ",${WEKAN_DB_BACKENDS:-oracle}," =~ ,(oracle[0-9]*|
   build_action=build-enterprise-sql
   FERRET_BIN="$FERRET_DIR/bin/ferretdb-enterprise-sql"
 fi
+for native in turso duckdb; do
+  if [[ ",${WEKAN_DB_BACKENDS:-}," == *",$native,"* ]]; then
+    (cd "$FERRET_DIR" && ./build.sh "build-$native") 2>&1 | tee -a "$BUILD_LOG" || exit 1
+  fi
+done
 ( cd "$FERRET_DIR" && ./build.sh "$build_action" ) 2>&1 \
   | tee -a "$BUILD_LOG"
 if [ "$?" -ne 0 ]; then
@@ -311,15 +320,22 @@ if [ ! -x "$FERRET_BIN" ]; then
   exit 1
 fi
 echo "Built: $FERRET_BIN"
-if ! ferret_build_info="$("$FERRET_BIN" --version 2>&1)"; then
-  printf '%s\n' "$ferret_build_info" | tee -a "$BUILD_LOG"
-  echo "ERROR: could not read the FerretDB binary version - see $BUILD_LOG" >&2
-  exit 1
-fi
-printf '%s\n' "$ferret_build_info" | tee -a "$BUILD_LOG"
-ferret_version="$(sed -n 's/^version: //p' <<< "$ferret_build_info")"
-ferret_commit="$(sed -n 's/^commit: //p' <<< "$ferret_build_info")"
-FERRET_VERSION="FerretDB ${ferret_version:-unknown} (${ferret_commit:0:8})"
+binary_label() {
+  local ferret_build_info ferret_version ferret_commit
+  if ! ferret_build_info="$("$1" --version 2>&1)"; then
+    printf '%s\n' "$ferret_build_info" | tee -a "$BUILD_LOG" >&2
+    echo "ERROR: could not read the FerretDB binary version - see $BUILD_LOG" >&2
+    return 1
+  fi
+  printf '%s\n' "$ferret_build_info" | tee -a "$BUILD_LOG" >&2
+  ferret_version="$(sed -n 's/^version: //p' <<< "$ferret_build_info")"
+  ferret_commit="$(sed -n 's/^commit: //p' <<< "$ferret_build_info")"
+  printf 'FerretDB %s (%s)\n' "${ferret_version:-unknown}" "${ferret_commit:0:8}"
+}
+
+FERRET_VERSION="$(binary_label "$FERRET_BIN")" || exit 1
+DEFAULT_FERRET_BIN="$FERRET_BIN"
+DEFAULT_FERRET_VERSION="$FERRET_VERSION"
 echo
 
 SUMMARY="$LOGDIR/$PREFIX-summary.txt"
@@ -560,6 +576,13 @@ engine_name() {
                 v="MariaDB ${v#Ver }" ;;
     sqlite)     v="$(grep -m1 -oE 'modernc.org/sqlite v[0-9.]+' "$FERRET_DIR/go.mod" 2>/dev/null)"
                 v="SQLite (${v:-modernc.org/sqlite})" ;;
+    turso)      v="$(sed -n 's/^[[:space:]]*turso.tech\/database\/tursogo \(v[^[:space:]]*\).*/\1/p' "$FERRET_DIR/go.mod")"
+                v="Turso Database (Go bindings ${v:-unknown})" ;;
+    duckdb)     v="$(sed -n 's/^[[:space:]]*github.com\/duckdb\/duckdb-go\/v2 \(v[^[:space:]]*\).*/\1/p' "$FERRET_DIR/go.mod")"
+                v="DuckDB (Go driver ${v:-unknown})" ;;
+    libsql)     v="$(docker_exec exec "$CONTAINER" sqld --version 2>/dev/null | sed -n 's/^sqld sqld \([^ ]*\).*/\1/p')"
+                v="libSQL Server ${v:-$image}" ;;
+    turso-cloud) v="Turso Cloud" ;;
     sap-hana)   v="SAP HANA" ;;
     firebird*) v="$(docker_exec exec "$CONTAINER" isql -z 2>/dev/null </dev/null | sed -n 's/^ISQL Version: //p' | head -1)"
                v="Firebird ${v:-$image}" ;;
@@ -657,6 +680,23 @@ for entry in "${BACKENDS[@]}"; do
     continue
   fi
 
+  # Native engines require optional builds. Cloud tests write to a disposable database.
+  case "$name" in
+    turso|duckdb|turso-cloud)
+      if [[ ",${WEKAN_DB_BACKENDS:-}," != *",$name,"* ]]; then
+        echo "SKIP  $name  select this backend explicitly" | tee -a "$SUMMARY"
+        skipped=$((skipped + 1))
+        continue
+      fi ;;
+  esac
+  FERRET_BIN="$DEFAULT_FERRET_BIN"
+  FERRET_VERSION="$DEFAULT_FERRET_VERSION"
+  case "$name" in
+    turso|duckdb)
+      FERRET_BIN="$FERRET_DIR/bin/ferretdb-$name"
+      FERRET_VERSION="$(binary_label "$FERRET_BIN")" || exit 1 ;;
+  esac
+
   # SAP HANA only on purpose (see the note at the top).
   if [ "$name" = "sap-hana" ] && [ "${WEKAN_DB_BACKENDS:-}" != sap-hana ] && [ "${WEKAN_CONFORMANCE_HANA:-0}" != "1" ]; then
     echo "SKIP  sap-hana     (needs ~16 GB RAM and SAP's licence; set WEKAN_CONFORMANCE_HANA=1 to include)"
@@ -721,7 +761,7 @@ for entry in "${BACKENDS[@]}"; do
          continue ;;
     esac
   else
-    echo "Checking sqlite       embedded in FerretDB                       always available"
+    printf 'Checking %-12s %s\n' "$name" 'no database container required'
   fi
 
   echo
@@ -759,6 +799,24 @@ for entry in "${BACKENDS[@]}"; do
   hostport="$(free_port "$DB_HOST_PORT_BASE")"
   url=""
   case "$name" in
+    turso|duckdb)
+      SQLITE_DATA="$(mktemp -d "$WEKAN_DIR/.tools/tmp/$PREFIX-$name.XXXXXX")" || exit 1
+      url="$SQLITE_DATA/$name.db"
+      ;;
+    turso-cloud)
+      if [ -z "${FERRETDB_TURSO_CLOUD_URL:-}" ] || [ -z "${FERRETDB_TURSO_CLOUD_AUTH_TOKEN:-}" ]; then
+        echo "ERROR $name  set FERRETDB_TURSO_CLOUD_URL and FERRETDB_TURSO_CLOUD_AUTH_TOKEN for a disposable database" | tee -a "$SUMMARY"
+        stop_on_failure
+        continue
+      fi
+      url="$FERRETDB_TURSO_CLOUD_URL"
+      ;;
+    libsql)
+      unset FERRETDB_LIBSQL_AUTH_TOKEN
+      start_db_container -e SQLD_NODE=standalone "$image" \
+        || { echo "ERROR $name  container did not start" >> "$SUMMARY"; stop_on_failure; continue; }
+      url="http://127.0.0.1:$hostport"
+      ;;
     sqlite)
       mkdir -p "$WEKAN_DIR/.tools/tmp"
       SQLITE_DATA="$(mktemp -d "$WEKAN_DIR/.tools/tmp/$PREFIX-sqlite.XXXXXX")"
@@ -887,6 +945,7 @@ for entry in "${BACKENDS[@]}"; do
         oracle*)    docker_exec inspect --format '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null |
                       grep -qx healthy && up=1 ;;
         sqlserver*) sqlserver_query 'SELECT 1' >/dev/null 2>&1 && up=1 ;;
+        libsql)     curl -fsS --max-time 2 "$url/health" >/dev/null 2>&1 && up=1 ;;
         sap-hana)   docker_exec logs "$CONTAINER" 2>&1 | grep -q "Startup finished" && up=1 ;;
         mongodb*)
                     docker_exec exec "$CONTAINER" mongosh --quiet --eval 'db.runCommand({ping:1}).ok' 2>/dev/null | grep -q 1 && up=1 ;;
@@ -1003,7 +1062,7 @@ for entry in "${BACKENDS[@]}"; do
   echo "---- $name: starting the FerretDB we just built ----"
   ferret_args=(--handler="$handler" "--$handler-url=$url"
     --listen-addr="127.0.0.1:$FERRET_PORT" --repl-set-name=rs0
-    --telemetry=disable --debug-addr=- --log-level=error)
+    --telemetry=disable --state-dir=- --debug-addr=- --log-level=error)
   if [[ "$SUITE" == quick-* ]]; then
     "$FERRET_BIN" "${ferret_args[@]}" > >(tee -a "$server_log") 2>&1 &
   else
