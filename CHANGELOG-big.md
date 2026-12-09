@@ -720,6 +720,11 @@ This release adds the following OpenProject integration improvements:
   All 16 Jira Scrum import tests passed in both Chromium and WebKit.
   Thanks to xet7.
 
+- [Verify legacy OpenProject category round trips](https://github.com/wekan/wekan/commit/2dc6b2fb7b92b6546638e3b89a88e35ad2c62a46).
+  The browser test checks that the legacy category returns as both a card
+  field and a label after reimport. All nine OpenProject round-trip cases
+  passed in WebKit. Thanks to xet7.
+
 - [Separate OpenProject label and custom field import selections](https://github.com/wekan/wekan/commit/8b64dd4e8ca5778ea60cf3054aae44be654bcea1).
   Labels include the source tags and work-package type. Custom Fields
   controls the separate source metadata stored on the card. Thanks to xet7.
