@@ -810,6 +810,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       const result = request.url.endsWith('/relations') ? { _type: 'Relation', id: 101 } : {
         _type: 'WorkPackage', ...sourceTimes, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
           project: { href: '/api/v3/projects/7' }, author: JSON.parse(body)._links?.author, status: JSON.parse(body)._links?.status, customField47: JSON.parse(body)._links?.customField47,
+          budget: JSON.parse(body)._links?.budget, categories: JSON.parse(body)._links?.categories,
           addWatcher: { href: watcherPath }, availableWatchers: { href: availableWatchersPath },
         },
       };

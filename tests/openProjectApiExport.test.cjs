@@ -621,7 +621,7 @@ test('exports the mapped OpenProject phase instead of its older label', async ()
           projectPhase: { writable: true, _links: { allowedValues: [{ href, title: 'Delivery' }] } },
         } } };
         assert.deepEqual(body._links?.projectPhase, expected);
-        return { _type: 'WorkPackage', id: 1 };
+        return { _type: 'WorkPackage', id: 1, _links: body._links };
       });
     assert.equal(result.skippedWorkFields, expected ? undefined : 1);
   }
@@ -652,7 +652,7 @@ test('exports the edited OpenProject category field ahead of an older category l
         }
         const link = { href: value === null ? null : '/api/v3/categories/8' };
         assert.deepEqual(body._links, { [field]: field === 'category' ? link : value === null ? [] : [link] });
-        return { _type: 'WorkPackage', id: 1 };
+        return { _type: 'WorkPackage', id: 1, _links: body._links };
       });
       assert.equal(result.skippedWorkFields, undefined);
     }
@@ -906,7 +906,7 @@ test('exports mapped budget and category clears only for writable optional desti
   } };
   const workFields = { categories: ['Old label'], ...openProjectExportWorkValues(card, mappings) };
   assert.deepEqual(workFields, { categories: ['Old label'], budget: null, category: null });
-  for (const [writable, required] of [[true, false], [true, true], [false, false]]) {
+  for (const [writable, required, confirmed] of [[true, false, true], [true, false, false], [true, true, false], [false, false, false]]) {
     const allowed = writable && !required;
     const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], workFields }],
       async (url, { method, body }) => {
@@ -916,9 +916,11 @@ test('exports mapped budget and category clears only for writable optional desti
           category: { writable, required },
         } } };
         assert.deepEqual(body._links, allowed ? { budget: { href: null }, category: { href: null } } : undefined);
-        return packageResponse(1);
+        return { ...packageResponse(1), _links: confirmed ? { budget: null, category: { href: null } }
+          : { category: { href: '/api/v3/categories/8' } } };
       });
-    assert.equal(result.skippedWorkFields, allowed ? undefined : 2);
+    assert.equal(result.skippedWorkFields, confirmed ? undefined : 2);
+    assert.equal(result.created.length, 1);
   }
 });
 
