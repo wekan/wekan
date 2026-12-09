@@ -780,6 +780,12 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve Jira project issue types on imported boards](https://github.com/wekan/wekan/commit/785716f70ebc732982fae72294f608e75db098be).
+  The board sidebar lists the project catalog, including types with no issues.
+  Jira and WeKan board JSON keep type IDs, descriptions, subtask flags and
+  hierarchy levels. The browser regression passed in Chromium and WebKit.
+  Thanks to xet7.
+
 - [Preserve Jira project metadata when detail responses are sparse](https://github.com/wekan/wekan/commit/2d7c01b5b73087cd92c8d19a0591474229d1c6fc).
   API import fills missing details from matching issue records and honors an
   explicit category clear. Thanks to xet7.
