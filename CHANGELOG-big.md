@@ -121,6 +121,10 @@ This release fixes the following List Sync issue:
 
 This release adds the following Jira integration improvements:
 
+- [Preserve Jira Cloud table row IDs](https://github.com/wekan/wekan/commit/e588a3cfec16047aa851f561a432e721191740bf).
+  Import, API export and Description List Sync preserve row IDs even when
+  a merged cell covers the start of the row. Thanks to xet7.
+
 - [Preserve Jira Cloud media inside table cells](https://github.com/wekan/wekan/commit/a95f8e2b33d4daf41a19ebbd4a2fb07d2005f4ac).
   Import shows numbered references in table cells. Description List Sync
   preserves the original media when writing back to the same Jira issue.
