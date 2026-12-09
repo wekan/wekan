@@ -168,6 +168,15 @@ Hosted checks for related projects passed.
   passed with the browser startup retry and required coverage upload.
   Thanks to xet7.
 
+The related Caddy plugins passed their hosted Windows checks.
+
+- [Caddy FerretDB plugin](https://github.com/wekan/caddy-ferretdb-plugin/actions/runs/47828086954/job/146659500612)
+  passed Go vet and tests with the SQLite drive-letter URI fix.
+  Thanks to xet7.
+- [Caddy WeKan plugin](https://github.com/wekan/caddy-wekan-plugin/actions/runs/48063166978/job/147466212679)
+  passed Go vet and tests with the Windows Cloud Panel file check.
+  Thanks to xet7.
+
 The related Caddy WeKan plugin hardens history queries.
 
 - [Use explicit equality in history selectors](https://github.com/wekan/caddy-wekan-plugin/commit/7475bd6644192fd1ab65ae6eda5a72504ce86673).
