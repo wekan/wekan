@@ -7,6 +7,7 @@ const jiraWikiBlockMarkers = /^[ \t]*(?:>[ \t]*)*(?:<!-- (?:jira-panel(?:-inline
 const jiraAngledUrl = /<(https?:\/\/[^<>"'\s\\]+|mailto:[^<>"'\s\\]+|ftp:\/\/[^<>"'\s\\]+)>/gi;
 const jiraQuotePrefixes = /^[ \t]*(?:>[ \t]*)+/gm;
 const jiraWikiQuoteMarkers = /^([ \t]*(?:>[ \t]*)+)<!-- jira-quote:[a-z0-9%:-]{1,256} -->[ \t]*$/gmi;
+const jiraWikiAnchor = /<span data-jira-anchor="[A-Za-z0-9%_.-]+"><\/span>/g;
 const jiraCloudTableMarkers = /^<!-- jira-adf-table(?:-body)?:[A-Za-z0-9%_-]{1,512} -->$|<!-- jira-adf-cell:[A-Za-z0-9%_!~*'().-]{1,32768} -->/gm;
 
 const jiraCellCodeTextPath = /^\/issues\/\d+\/fields\/description((?:\/content\/\d+){5,})\/text$/;
@@ -65,7 +66,9 @@ export function secureTransfer(value, context = {}) {
         const text = jiraDescription
           ? (context.jiraCloud === true
             ? input.replace(jiraCloudTableMarkers, protectMarker)
-            : input.replace(jiraWikiBlockMarkers, protectMarker).replace(jiraWikiQuoteMarkers, protectMarker))
+            : input.replace(jiraWikiBlockMarkers, protectMarker)
+              .replace(jiraWikiQuoteMarkers, protectMarker)
+              .replace(jiraWikiAnchor, protectMarker))
             .replace(jiraQuotePrefixes, protectMarker)
             .replace(jiraAngledUrl, (_match, url) => protectMarker('<') + url + protectMarker('>'))
           : input;

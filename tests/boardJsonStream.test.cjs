@@ -188,6 +188,18 @@ function response() {
       });
       assert.equal(jiraDataCenterDescription(result.description, null, jiraWikiToMarkdown), wiki);
     }
+    const anchoredWiki = '[Build|#検証]\n\n{anchor:検証}+Review+';
+    const anchoredMarkdown = jiraWikiToMarkdown(anchoredWiki);
+    const [exportedAnchor] = secureTransfer([{ description: anchoredMarkdown,
+      title: '<span data-jira-anchor="build"></span>Title' }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: false,
+    });
+    assert.equal(exportedAnchor.title, 'Title');
+    assert.equal(jiraDataCenterDescription(exportedAnchor.description, null, jiraWikiToMarkdown), anchoredWiki);
+    const [unsafeAnchor] = secureTransfer([{
+      description: '<span data-jira-anchor="build" onclick="discard()"></span>Review',
+    }], { direction: 'export', source: 'export:jira-api', jiraCloud: false });
+    assert.equal(unsafeAnchor.description, 'Review');
     const url = 'https://example.test/guide_(new)?q=1&copy;=2';
     const linkMarkdown = '[Guide](<https://example.test/guide_(new)?q=1&amp;copy;=2>) <u>Notes</u>';
     for (const jiraCloud of [false, true]) {
