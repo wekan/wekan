@@ -297,7 +297,7 @@ test('OpenProject selective import respects the Dates, Custom Fields and People 
     _links: { assignee: { href: '/api/v3/users/11', title: 'Source assignee' },
       responsible: { href: '/api/v3/users/12', title: 'Source responsible' },
       author: { href: '/api/v3/users/13', title: 'Source author' } },
-    displayId: 'SCHED-1', originSource: 'Jira', originId: 'OLD-1',
+    position: 137, displayId: 'SCHED-1', originSource: 'Jira', originId: 'OLD-1',
     duration: 'P2D', derivedEstimatedTime: 'PT2H', readonly: false,
   }] } };
   try {
@@ -322,7 +322,7 @@ test('OpenProject selective import respects the Dates, Custom Fields and People 
         expect(names).toEqual([]);
       } else {
         expect(card.dueAt ?? null).toBeNull();
-        expect(names.sort()).toEqual(['Derived start date', 'OpenProject origin identifier', 'OpenProject origin source',
+        expect(names.sort()).toEqual(['Derived start date', 'OpenProject backlog position', 'OpenProject origin identifier', 'OpenProject origin source',
           'OpenProject read-only status', 'OpenProject scheduled duration',
           'OpenProject work package identifier', 'Total estimated time (hours)']);
       }

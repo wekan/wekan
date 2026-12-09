@@ -342,6 +342,16 @@ async function main() {
     assert.deepEqual(parseOpenProject([{ ...source, _links: { ancestors: invalidLinks } }]).tasks[0].custom_fields, {});
   }
   {
+    const { pruneImportDocument } = await import('../models/lib/importParts.js');
+    const parseSelection = (record, field) => parseOpenProject(pruneImportDocument(
+      [{ id: 17, subject: 'Position', ...record }], [field], 'openproject')).tasks[0];
+    for (const source of [{ position: 137 }, { position: 1, wekanSourceBacklogPosition: 137 }]) {
+      assert.equal(parseSelection(source, 'custom-fields').custom_fields['OpenProject backlog position'], 137);
+      assert.equal(parseSelection(source, 'dates').custom_fields['OpenProject backlog position'], undefined);
+      assert.equal(parseSelection(source, 'dates').externalId, '17');
+    }
+  }
+  {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const source = { id: 1, subject: 'Rollup', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
       derivedEstimatedTime: 'PT2H1S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100, allocatedTime: 'PT15M', lockVersion: 0,
