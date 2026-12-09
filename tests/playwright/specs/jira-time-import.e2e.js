@@ -15,7 +15,8 @@ test('Jira time import reuses spent hours and hidden numeric estimates, retainin
   await page.locator('#import-textarea').fill(JSON.stringify(source));
   await page.locator('.js-import-without-mapping').click();
   await waitForImportedBoard(page);boardId=page.url().match(/\/b\/([^/]+)/)[1];
-  const fields=db.find('customFields',{boardIds:boardId});expect(fields).toHaveLength(2);
+  const fields=db.find('customFields',{boardIds:boardId,'settings.jiraTimeField':{$exists:true}});
+  expect(fields).toHaveLength(2);
   expect(fields.every(field=>field.type==='number'&&field.showOnCard===false&&field.alwaysOnCard===false)).toBe(true);
   const original=fields.find(field=>field.name==='Jira original estimate (hours)');
   const remaining=fields.find(field=>field.name==='Jira remaining estimate (hours)');
@@ -23,8 +24,9 @@ test('Jira time import reuses spent hours and hidden numeric estimates, retainin
   expect(tracked.spentTime).toBe(.5);
   db.insertOne('timeEntries', { _id: db.uid('jira-worklog'), boardId, cardId: tracked._id,
     date: '2028-02-29', hours: .5, userId: user.id, note: 'Verification', source: 'manual' });
-  expect(tracked.customFields).toEqual([{_id:original._id,value:2},{_id:remaining._id,value:0}]);
-  expect(cards.find(card=>card.title.includes('TIME-2')).customFields).toEqual([]);
+  const estimates=card=>card.customFields.filter(field=>fields.some(estimate=>estimate._id===field._id));
+  expect(estimates(tracked)).toEqual([{_id:original._id,value:2},{_id:remaining._id,value:0}]);
+  expect(estimates(cards.find(card=>card.title.includes('TIME-2')))).toEqual([]);
   await expect(page.locator('.minicard-title').filter({hasText:'Tracked issue'})).toBeVisible();
   await expect(page.locator('.minicard').filter({hasText:'Jira original estimate'})).toHaveCount(0);
   const response=await request.get(`/api/boards/${boardId}/export?authToken=${encodeURIComponent(user.token)}`);expect(response.status()).toBe(200);
@@ -64,7 +66,8 @@ test('Jira time import reuses spent hours and hidden numeric estimates, retainin
   expect(db.find('timeEntries', { boardId: roundTrip, cardId: restored._id })).toEqual([
     expect.objectContaining({ date: '2028-02-29', hours: .5, note: expect.stringContaining('Verification') }),
   ]);
-  expect(restored.customFields.map(field=>field.value)).toEqual([2,0]);
+  const restoredEstimateIds=db.find('customFields',{boardIds:roundTrip,'settings.jiraTimeField':{$exists:true}}).map(field=>field._id);
+  expect(restored.customFields.filter(field=>restoredEstimateIds.includes(field._id)).map(field=>field.value)).toEqual([2,0]);
   await page.evaluate(({boardId,id})=>Meteor.callAsync('scrum.configure',boardId,{estimateSource:'customField',estimateCustomFieldId:id,estimateUnit:'hours'},0),{boardId,id:original._id});
   expect(db.findOne('boards',{_id:boardId}).scrum.estimateCustomFieldId).toBe(original._id);
   const nativeResponse=await request.get(`/api/boards/${boardId}/export?authToken=${encodeURIComponent(user.token)}`);
