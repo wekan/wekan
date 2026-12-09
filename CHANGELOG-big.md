@@ -226,6 +226,10 @@ This release adds the following Taiga integration improvement:
 
 This release adds the following Jira integration improvements:
 
+- [Export each compatible Jira sprint snapshot independently](https://github.com/wekan/wekan/commit/e16d7a27a4b2904b11adaf4c1d15f9a5a786448f).
+  A sprint boundary stays in Jira JSON when its estimate mapping is included,
+  even if the other boundary uses an excluded field. Thanks to xet7.
+
 - [Restore saved Jira sprint snapshots at matching boundaries](https://github.com/wekan/wekan/commit/84dc6c1a24e35a13a915af72106612c5a4b3f22d).
   An exported commitment takes precedence over a reconstruction. Import
   matches the start and close snapshots independently so a mismatch at
