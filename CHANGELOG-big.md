@@ -673,6 +673,11 @@ This release adds the following OpenProject integration improvements:
   JSON export writes whole-number story points, including zero, to the work
   package's estimate field. Thanks to xet7.
 
+- [Preserve OpenProject work package Markdown references](https://github.com/wekan/wekan/commit/f869479bec465536b900418dae17b11adb6f455f).
+  Import and List Sync store the source path in a card custom field.
+  OpenProject JSON exports carry that reference through round trips.
+  Thanks to xet7.
+
 - [Preserve OpenProject resource allocation people](https://github.com/wekan/wekan/commit/619a0413e4b7b856d2a3c6786bf9bb73a7669142).
   Import and Sync preserve visible allocation references, including placeholder
   users. OpenProject JSON export includes them when People is selected and
