@@ -132,6 +132,10 @@ This release fixes the following build and test checks:
   query results and index use, and saves live output with the ranked timings.
   Thanks to xet7.
 
+- [Keep attachment listings out of the single-item REST assertion](https://github.com/wekan/wekan/commit/7a797a939688373e77f5b3697c15d2fb11cc85a9).
+  The check recognizes the shared attachment collection handler and still
+  requires a not-found branch in single-item routes. Thanks to xet7.
+
 - [Recognize the fixed Jira attachment pattern in the regex audit](https://github.com/wekan/wekan/commit/318c7e76e3bde7a514776f40927c6c52c0a48356).
   The audit checks the constant used for wiki attachments and still scans
   the rest of the write-back module. Thanks to xet7.
