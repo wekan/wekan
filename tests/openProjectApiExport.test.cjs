@@ -179,6 +179,8 @@ test('exports imported user-valued fields using writable destination schemas and
   assert.deepEqual(principalFields.map(field => field.name), ['Reviewer', 'Review team']);
   const principals = '/api/v3/principals?filters=%5B%5D&pageSize=-1';
   const schema = {
+    customField38: { name: 'Reviewer', type: 'String', writable: true },
+    customField39: { name: 'Review team', type: 'User', writable: true },
     customField40: { name: 'Reviewer', type: 'User', writable: true, _links: { allowedValues: { href: principals } } },
     customField41: { name: 'Review team', type: '[]User', writable: true, _links: { allowedValues: { href: principals } } },
   };
