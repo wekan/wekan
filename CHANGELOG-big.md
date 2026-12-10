@@ -108,6 +108,8 @@ Four release and conformance checks were also updated.
 The [Sync guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md)
 explains how to assign OpenProject budgets and project phases through List Sync
 and carry them into OpenProject API exports.
+OpenProject API exports match scalar custom fields by name and compatible
+type when the destination has fields with the same name.
 
 This release adds the following features:
 

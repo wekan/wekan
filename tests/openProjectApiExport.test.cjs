@@ -1049,7 +1049,7 @@ test('exports compatible scalar custom fields using the destination schema and f
   ] }, definitions);
   const schema = Object.fromEntries([
     ['Count', 'Integer'], ['Approved', 'Boolean'], ['Review day', 'Date'], ['Notes', 'Formattable'],
-    ['Ambiguous', 'String'], ['Ambiguous', 'String'], ['Rejected', 'String'], ['Secret', 'String'],
+    ['Ambiguous', 'String'], ['Ambiguous', 'String'], ['Rejected', 'String'], ['Secret', 'String'], ['Notes', 'String'],
   ].map(([name, type], index) => ['customField' + (index + 7), { name, type, writable: true }]));
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
