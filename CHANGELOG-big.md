@@ -100,9 +100,9 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Fixed launcher downloads in Windows builds, limited default
-release recovery to the newest release, and added a menu option to stop
-active WeKan builds in GitHub Actions. Four release and conformance checks
-were also updated.
+release recovery to the newest release, and added controls to cancel
+active WeKan builds and replace duplicate recovery runs in GitHub Actions.
+Four release and conformance checks were also updated.
 
 This release adds the following feature:
 
@@ -115,6 +115,14 @@ in GitHub Actions.
 </details>
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/060ec2aa4987c4a903a3af888aa112bf4f08d05d">Replace duplicate release recovery runs</a>. Thanks to xet7.</summary>
+
+Release All Missing cancels older recovery runs for the same release version
+and waits for an active full-release build before checking missing assets.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/e33e487b4bec298807aeecc85d01b989155dd581">Fix Windows launcher checksum verification</a>. Thanks to xet7.</summary>
