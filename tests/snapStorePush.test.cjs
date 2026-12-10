@@ -321,7 +321,9 @@ test('the scan lists the releases missing something, with a fake gh; negative: a
 if [ "$2" = list ]; then
   [ "$5" = --limit ] || exit 3
   printf 'v13.21\\nv13.20\\n' | head -n "$6"
+  if [ "\${FAIL_LIST:-}" = yes ]; then echo 'partial list' >&2; exit 1; fi
 else
+  if [ "$3" = "\${MISSING_RELEASE:-}" ]; then echo 'release not found' >&2; exit 1; fi
   cat "${dir}/$3"
 fi
 `);
@@ -339,6 +341,16 @@ fi
     { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
   assert.strictEqual(incompleteNewest.status, 0, incompleteNewest.stderr);
   assert.strictEqual(incompleteNewest.stdout, '13.21 2\n', 'only the newest release is listed when both are incomplete');
+  for (const [failure, diagnostic] of [
+    [{ FAIL_LIST: 'yes' }, /partial list/],
+    [{ MISSING_RELEASE: 'v13.20' }, /Release v13\.20 disappeared/],
+  ]) {
+    const failed = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan', '2'],
+      { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ...failure }, encoding: 'utf8' });
+    assert.notStrictEqual(failed.status, 0);
+    assert.strictEqual(failed.stdout, '', 'the scan does not report partial counts');
+    assert.match(failed.stderr, diagnostic);
+  }
   const bad = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan', '2;x'], { encoding: 'utf8' });
   assert.notStrictEqual(bad.status, 0);
   fs.rmSync(dir, { recursive: true, force: true });

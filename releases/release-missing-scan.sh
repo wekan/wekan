@@ -16,12 +16,22 @@ count=${2:-1}
 case "$count" in ''|*[!0-9]*) echo "how-many must be a number, not '$count'" >&2; exit 2 ;; esac
 here=$(cd "$(dirname "$0")" && pwd)
 
-# A draft or prerelease is not a release to complete.
-gh release list --repo "$repo" --limit "$count" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' |
+. "$here/list-release-assets.sh"
+
+# Finish the inventory before printing any counts. A partial response cannot
+# establish which release is newest or whether all of its assets are present.
+tags=$(gh release list --repo "$repo" --limit "$count" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName')
+results=()
 while read -r tag; do
   case "$tag" in v[0-9]*.[0-9]*) ;; *) continue ;; esac
   version=${tag#v}
-  existing=$(gh release view "$tag" --repo "$repo" --json assets --jq '.assets[].name')
+  if existing=$(list_release_assets "$repo" "$tag"); then
+    :
+  else
+    if [ "$?" -eq 3 ]; then echo "::error::Release $tag disappeared while scanning $repo." >&2; fi
+    exit 1
+  fi
+  expected=$(bash "$here/expected-assets.sh" "$version")
   missing=0
   while read -r kind selector asset sums; do
     need="$asset"
@@ -29,6 +39,7 @@ while read -r tag; do
     for n in $need; do
       if ! printf '%s\n' "$existing" | grep -qxF "$n"; then missing=$((missing + 1)); break; fi
     done
-  done < <(bash "$here/expected-assets.sh" "$version")
-  [ "$missing" -eq 0 ] || echo "$version $missing"
-done
+  done <<< "$expected"
+  if [ "$missing" -gt 0 ]; then results+=("$version $missing"); fi
+done <<< "$tags"
+if [ "${#results[@]}" -gt 0 ]; then printf '%s\n' "${results[@]}"; fi

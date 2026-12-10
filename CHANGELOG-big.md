@@ -331,6 +331,8 @@ Release All Missing retries the asset inventory before planning or checking
 recovery, and reports a missing release separately from a lookup failure.
 GitHub CLI diagnostics stay separate from the asset list used by Docker
 and release recovery.
+The scheduled release scan also retries asset lookups and reports missing
+assets only after checking the full release inventory.
 
 </details>
 
