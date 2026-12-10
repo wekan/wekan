@@ -816,8 +816,14 @@ export const formatters = {
       !(validJiraResolutionTimestamp(value) && timestampFields.some(field => field.name === name)));
     const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
-    const fieldKey = name => `customfield_${90000 + fieldNames.indexOf(name) + 1}`;
-    const sprintKey = jiraEstimateMapping?.estimateFieldId === 'customfield_90000' ? 'customfield_89999' : 'customfield_90000';
+    const estimateKey = jiraEstimateMapping?.estimateFieldId;
+    const sprintKey = estimateKey === 'customfield_90000' ? 'customfield_89999' : 'customfield_90000';
+    let nextFieldId = 90001;
+    const fieldKeys = new Map(fieldNames.map(name => {
+      if (`customfield_${nextFieldId}` === estimateKey) nextFieldId++;
+      return [name, `customfield_${nextFieldId++}`];
+    }));
+    const fieldKey = name => fieldKeys.get(name);
     const names = Object.fromEntries(fieldNames.map(name => [fieldKey(name), name]));
     const hasSprint = all.some(item => item.jiraSprint);
     if (hasSprint) names[sprintKey] = 'Sprint';

@@ -176,6 +176,21 @@ test('Jira board JSON preserves assigned and unassigned sprint definitions', asy
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
 
+test('Jira JSON keeps estimates and custom values with overlapping field IDs', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const estimateFieldId = 'customfield_90001';
+  const output = formatters.jira({ board: { title: 'Board' },
+    jiraEstimateMapping: { estimateFieldId, estimateUnit: 'points' },
+    items: [{ cardId: '1', title: 'Story', jiraEstimate: { [estimateFieldId]: 5 },
+      customFields: { Risk: 'High', Reviewed: false } }],
+  });
+  const [issue] = output.issues;
+  assert.equal(issue.fields[estimateFieldId], 5);
+  assert.deepEqual(jiraIssueExtras(issue, { names: output.names, skipFields: [estimateFieldId] }).custom_fields,
+    { Risk: 'High', Reviewed: false });
+});
+
 test('Jira project sprint definitions enrich assigned sprints and retain issue-only dates', () => {
   const { transfer } = P.jiraScrumPlanning({
     names: { customfield_1: 'Sprint' },

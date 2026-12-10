@@ -126,6 +126,8 @@ fields in the card custom field.
 Jira import uses the source field IDs when custom fields share a display
 name, preserving their values separately. Chromium, Docker Firefox, and
 WebKit verified both cases using a Jira Cloud fixture.
+Jira JSON export assigns separate IDs to custom fields and the mapped
+Scrum estimate so both values survive re-import.
 
 This release adds the following features:
 
