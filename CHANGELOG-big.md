@@ -325,6 +325,8 @@ Release preflight retries the listing after a peer interrupts an HTTP/2
 stream. It uses only a complete listing and stops if the retries fail.
 Docker Image CI retries release lookups and reports a persistent lookup
 failure instead of treating it as an unpublished bundle.
+The scheduled Docker publishing workflow uses the same check and waits for
+the amd64 musl bundle and checksum that the Dockerfile downloads.
 
 </details>
 

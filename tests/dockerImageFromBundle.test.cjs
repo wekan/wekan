@@ -149,7 +149,7 @@ test('the docker job reads both bases from the Dockerfile', () => {
 });
 
 test('Docker CI requires the same amd64 musl bundle and checksum as the Dockerfile', () => {
-  const workflow = read('.github/workflows/dockerimage.yml');
+  const workflow = read('releases/check-docker-release-assets.sh');
   assert.match(read('Dockerfile'), /"amd64"\)\s+WEKAN_ARCH="linux-x64-musl"/);
   assert.match(workflow, /asset="wekan-\$\{VERSION\}-linux-x64-musl\.zip"/);
   assert.match(workflow, /grep -Fqx "\$asset" <<< "\$assets" && grep -Fqx "\$asset\.sha256sum" <<< "\$assets"/);

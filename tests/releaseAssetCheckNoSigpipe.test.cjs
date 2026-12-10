@@ -30,15 +30,19 @@ test('the old shape can report a present asset missing; the new one cannot', () 
 });
 
 test('every release-asset check reads the list before matching', () => {
-  for (const file of ['mac.yml', 'windows.yml', 'release-all.yml', 'docker-publish.yml']) {
+  for (const file of ['mac.yml', 'windows.yml', 'release-all.yml']) {
     const src = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8');
     assert.match(src, /assets="\$\(gh release view [^)]*--jq '\.assets\[\]\.name'[^)]*\)"\n\s+if (?:! )?grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets"(?: && grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets")*; then/, file);
   }
 });
 
 test('Docker CI distinguishes a missing release from a release lookup failure', () => {
-  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/dockerimage.yml'), 'utf8');
-  const script = workflow.match(/    - name: Is the release[^\n]*\n[\s\S]*?      run: \|\n([\s\S]*?)\n\n/)[1];
+  const helper = 'releases/check-docker-release-assets.sh';
+  for (const file of ['dockerimage.yml', 'docker-publish.yml']) {
+    const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8');
+    assert.ok(workflow.includes('run: bash ' + helper), file);
+  }
+  const script = fs.readFileSync(path.join(ROOT, helper), 'utf8');
   for (const [mode, status, build, attempts] of [
     ['published', 0, 'yes', 1], ['missing', 0, 'no', 1], ['no-checksum', 0, 'no', 1],
     ['retry', 0, 'yes', 2], ['offline', 1, undefined, 3],
