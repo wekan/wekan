@@ -99,8 +99,18 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Updated four release and conformance checks to match the
-current build and test scripts.
+**In short:** Fixed launcher downloads in Windows builds and updated four
+release and conformance checks to match the current build and test scripts.
+
+This release fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e33e487b4bec298807aeecc85d01b989155dd581">Fix Windows launcher checksum verification</a>. Thanks to xet7.</summary>
+
+Windows release jobs verify WinSW and Caddy using the runner's `sha256sum`.
+Older macOS hosts can still verify downloads using `shasum`.
+
+</details>
 
 This release updates the following build and test checks:
 
