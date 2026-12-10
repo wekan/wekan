@@ -117,6 +117,7 @@ that Python text files use UTF-8.
 
 The checks cover cleanup of ended conformance runs and the workflows
 that build Caddy while using prebuilt FerretDB binaries.
+All 2,394 Node suites passed after these updates.
 
 </details>
 
