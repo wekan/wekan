@@ -171,6 +171,8 @@ if ! node --version; then
     exit 1
 fi
 
+npm_config_prefix=/opt/node bash "$(dirname "$0")/use-release-npm.sh"
+
 # Retried when the registry or github.com 5xxes: this install is an hour into an
 # emulated build, and a network blip here throws that hour away. Real errors are
 # not retried - see releases/npm-retry.sh.

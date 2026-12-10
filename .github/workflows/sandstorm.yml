@@ -29,9 +29,6 @@ on:
 permissions:
   contents: write
 
-env:
-  NODE_VERSION: '26'
-
 jobs:
   sandstorm:
     runs-on: ubuntu-24.04
@@ -44,9 +41,17 @@ jobs:
           ref: ${{ github.event.inputs.ref || 'main' }}
           persist-credentials: false
 
+      - name: Read Node.js version from Dockerfile
+        id: runtime
+        run: |
+          set -euo pipefail
+          node_version="$(sed -nE 's/.*NODE_VERSION=v(26\.[0-9]+\.[0-9]+).*/\1/p' Dockerfile)"
+          [[ "$node_version" =~ ^26\.[0-9]+\.[0-9]+$ ]]
+          echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: ${{ steps.runtime.outputs.node-version }}
       - name: Use release npm version
         run: bash releases/use-release-npm.sh
 
@@ -105,7 +110,7 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
-          (meteor update --npm 2>/dev/null || true) && meteor npm install
+          (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh npm ci
 
       - name: Build the Sandstorm .spk
         id: build

@@ -83,6 +83,7 @@
       "https://api\\.github\\.com"
     ],
     "package-lock.json": [
+      "https://github\\.com/sab-js/storage-abstraction",
       "https://github\\.com/sponsors/csstools",
       "https://github\\.com/inikulin/parse5\\?sponsor=1",
       "https://opencollective\\.com/csstools",

@@ -36,11 +36,11 @@ check() {
     fi
 }
 
-echo "=== MongoDB 7.0.14 (amd64 and arm64 native; amd64 also used via QEMU for armhf/s390x/ppc64el) ==="
-check "MongoDB 7.0.14  amd64 (x86_64, ubuntu2204)" \
-  "https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-7.0.48.tgz"
-check "MongoDB 7.0.14  arm64 (aarch64, ubuntu2204)" \
-  "https://fastdl.mongodb.org/linux/mongodb-linux-aarch64-ubuntu2204-7.0.48.tgz"
+echo "=== MongoDB 7.0.50 (amd64 and arm64 native; amd64 also used via QEMU for armhf/s390x/ppc64el) ==="
+check "MongoDB 7.0.50  amd64 (x86_64, ubuntu2204)" \
+  "https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-7.0.50.tgz"
+check "MongoDB 7.0.50  arm64 (aarch64, ubuntu2204)" \
+  "https://fastdl.mongodb.org/linux/mongodb-linux-aarch64-ubuntu2204-7.0.50.tgz"
 echo "  NOTE  MongoDB Community has no prebuilt builds for s390x, ppc64le, or arm/v7."
 echo "        The amd64 binary above is also used on those arches via qemu-x86_64-static."
 echo ""
@@ -64,15 +64,15 @@ for a in amd64 arm64 s390x ppc64le riscv64; do
 done
 echo ""
 
-echo "=== Node.js 26.17.0 (snap architectures with upstream Node builds) ==="
-check "Node.js 26.17.0  linux-x64     (amd64)" \
-  "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz"
-check "Node.js 26.17.0  linux-arm64   (arm64)" \
-  "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-arm64.tar.gz"
-check "Node.js 26.17.0  linux-s390x   (s390x)" \
-  "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-s390x.tar.gz"
-check "Node.js 26.17.0  linux-ppc64le (ppc64el)" \
-  "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-ppc64le.tar.gz"
+echo "=== Node.js 26.15.0 (snap architectures with upstream Node builds) ==="
+check "Node.js 26.15.0  linux-x64     (amd64)" \
+  "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz"
+check "Node.js 26.15.0  linux-arm64   (arm64)" \
+  "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.gz"
+check "Node.js 26.15.0  linux-s390x   (s390x)" \
+  "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-s390x.tar.gz"
+check "Node.js 26.15.0  linux-ppc64le (ppc64el)" \
+  "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-ppc64le.tar.gz"
 echo ""
 
 echo "=== Results ==="

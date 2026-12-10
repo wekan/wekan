@@ -55,10 +55,11 @@ echo "Node.js on Android $(getprop ro.build.version.release 2>/dev/null || uname
 "$node" -e 'if (process.platform !== "android") { console.error(`node says ${process.platform}, expected android`); process.exit(1); }'
 "$node" -e 'if (process.arch !== process.argv[1]) { console.error(`node says ${process.arch}, expected ${process.argv[1]}`); process.exit(1); }' "$arch"
 
-# npm is JavaScript: run Termux's npm with THIS Node.js, so node-gyp builds the
-# addons for its version, not for Termux's own nodejs-lts.
+# Bootstrap the pinned npm with Termux's npm running on the target Node.js.
 npm_cli="$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js"
 [ -f "$npm_cli" ] || npm_cli="$PREFIX/lib/node_modules/npm/bin/npm-cli.js"
+npm_config_prefix="$root/android-tools" bash "$root/releases/use-release-npm.sh" "$node" "$npm_cli"
+npm_cli="$root/android-tools/lib/node_modules/npm/bin/npm-cli.js"
 npm() { "$node" "$npm_cli" "$@"; }
 export -f npm 2>/dev/null || true
 # npm-retry.sh is a new bash: it is given the command itself, "$node"

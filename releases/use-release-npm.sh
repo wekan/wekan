@@ -7,4 +7,7 @@ version="$(sed -nE 's/.*NPM_VERSION=([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "$release_d
   echo 'Error: missing or unsupported release npm version in Dockerfile.' >&2
   exit 1
 }
-bash "$release_dir/npm-retry.sh" npm install --global "npm@$version"
+if [ "$#" -eq 0 ]; then
+  set -- npm
+fi
+bash "$release_dir/npm-retry.sh" "$@" install --global "npm@$version"

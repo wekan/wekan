@@ -43,9 +43,6 @@ concurrency:
   group: wekan-bsd-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
-env:
-  NODE_VERSION: '26'
-
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -100,7 +97,10 @@ jobs:
         id: node
         run: |
           set -euo pipefail
-          out="$(bash releases/resolve-node-source.sh "$TARGET" "$NODE_VERSION")" || rc=$?
+          git fetch origin "refs/tags/$TAG"
+          node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v(26\.[0-9]+\.[0-9]+).*/\1/p')"
+          [[ "$node_version" =~ ^26\.[0-9]+\.[0-9]+$ ]]
+          out="$(bash releases/resolve-node-source.sh "$TARGET" "$node_version")" || rc=$?
           if [ "${rc:-0}" = 3 ] || ! printf '%s\n' "$out" | grep -q '^node_found=true'; then
             echo "::notice::$TARGET is not built this release: wekan/node-patches has no node-$TARGET yet."
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -115,7 +115,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NODE_URL: ${{ steps.node.outputs.node_url }}
           NODE_SHA256: ${{ steps.node.outputs.node_sha256 }}
-          NODE_FULL: ${{ steps.node.outputs.node_full }}
           FERRETDB_ARCH: ${{ matrix.ferretdb_arch }}
         run: |
           set -euo pipefail
@@ -123,14 +122,14 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "wekan-${version}-amd64.zip" --pattern "wekan-${version}-amd64.zip.sha256sum"
           sha256sum -c "wekan-${version}-amd64.zip.sha256sum"
           unzip -q "wekan-${version}-amd64.zip"
-          mkdir -p bsd-tools/bin bsd-tools/npm
+          mkdir -p bsd-tools/bin
           bash releases/fetch.sh -o bsd-tools/bin/node "$NODE_URL"
           [ -z "$NODE_SHA256" ] || echo "$NODE_SHA256  bsd-tools/bin/node" | sha256sum -c -
-          # npm is JavaScript: the one in nodejs.org's Linux tarball of the same
-          # version runs on any Node.js 26.
-          bash releases/fetch.sh -o npm.tar.xz "https://nodejs.org/dist/${NODE_FULL}/node-${NODE_FULL}-linux-x64.tar.xz"
-          tar -xJf npm.tar.xz --strip-components=4 -C bsd-tools/npm "node-${NODE_FULL}-linux-x64/lib/node_modules/npm"
-          rm -f npm.tar.xz
+          # npm is JavaScript. Download the release's npm on Linux and run it
+          # with the target Node.js inside the BSD VM.
+          npm_config_prefix="$PWD/bsd-tools" bash releases/use-release-npm.sh
+          mv bsd-tools/lib/node_modules/npm bsd-tools/npm
+          rm -f bsd-tools/bin/npm bsd-tools/bin/npx
           # The prebuilt SQLite-only ferretdb-sqlite-<bsd>-<arch> from the newest
           # wekan/FerretDB release that has it (the full ferretdb-<bsd>-<arch> of
           # the newest release until one does), verified against its .sha256sum;

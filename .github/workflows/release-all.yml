@@ -141,18 +141,11 @@ on:
 permissions:
   contents: read
 
-# Node.js major version that Meteor 3.6-beta.1 bundles. Used for native module
-# rebuilds on every platform — it must match the amd64 build's Node ABI.
 env:
   DO_NOT_TRACK: '1'
+  # The bump job needs a bootstrap Node before it resolves the release pins.
   NODE_VERSION: '26'
-  # Authenticate the api.github.com calls that embed-verified-node.sh and
-  # check-arch-binaries.sh make to resolve the fork's newest v26.x tag. Without a
-  # token those are UNauthenticated (60 requests/hour per IP, shared across all
-  # runners), which 403-rate-limits intermittently — that is why one native embed
-  # (e.g. mac-arm64) could fail the major→tag resolution while another (amd64,
-  # which ran first) succeeded. github.token is the standard Actions token; a
-  # public-repo read with it gets the 5000/hour authenticated limit.
+  # Authenticate read-only requests for companion release metadata.
   GITHUB_TOKEN: ${{ github.token }}
 
 jobs:
@@ -281,6 +274,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.version }}
+      node-version: ${{ steps.runtime.outputs.node-version }}
       # No `changelog:` output. The notes are 170 KB and more, which is past the
       # 128 KiB MAX_ARG_STRLEN a single environment variable may hold, so any job
       # consuming them through `env:` fails to start its shell. Jobs read
@@ -338,6 +332,17 @@ jobs:
             git tag -a "v$VERSION" -m "v$VERSION"
             git push origin "v$VERSION"
           fi
+
+      - name: Read Node.js version from the tagged release
+        id: runtime
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch origin "refs/tags/v$VERSION"
+          node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v(26\.[0-9]+\.[0-9]+).*/\1/p')"
+          [[ "$node_version" =~ ^26\.[0-9]+\.[0-9]+$ ]]
+          echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
 
       # Always, as the last step: the run summary then answers "what worked and what
       # did not" for the whole release at a glance, instead of eighteen job logs. A
@@ -609,6 +614,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -654,7 +660,7 @@ jobs:
       - name: Build WeKan bundle
         run: |
           rm -rf .build node_modules .meteor/local
-          (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh meteor npm install
+          (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh npm ci
           meteor build .build --directory
 
       - name: Install server npm modules
@@ -922,6 +928,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # Without a checkout the repo scripts this job runs -
@@ -1438,6 +1445,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # Checked out into src/ so start-wekan.bat and snapcraft.yaml (which pins
@@ -1852,6 +1860,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # Checked out into src/ so start-wekan.bat and snapcraft.yaml (which pins
@@ -2259,6 +2268,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2635,6 +2645,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # Without a checkout releases/require-binaries.sh is not on disk and the
@@ -2922,6 +2933,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 60
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3312,6 +3324,7 @@ jobs:
             ferretdb_arch: loong64
             optional: true
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # FIRST, and before "Install dependencies": this job runs
@@ -3457,6 +3470,7 @@ jobs:
             -e SAME_ARCH_CONTAINER="${MATRIX_SAME_ARCH_CONTAINER}" \
             -v "$(pwd)/bundle:/bundle" \
             -v "$(pwd)/releases:/releases:ro" \
+            -v "$(pwd)/Dockerfile:/Dockerfile:ro" \
             -w /bundle/programs/server \
             "${MATRIX_IMAGE}" \
             bash /releases/install-node-for-arch.sh
@@ -3637,6 +3651,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # First step on purpose: a missing secret is then ONE named line at the top of
@@ -3751,7 +3766,7 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
-          (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh meteor npm install
+          (meteor update --npm 2>/dev/null || true) && bash releases/npm-retry.sh npm ci
 
       - name: Build the Sandstorm .spk
         id: build
@@ -5598,6 +5613,7 @@ jobs:
     permissions:
       contents: write
     env:
+      NODE_VERSION: ${{ needs.prepare.outputs.node-version }}
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:

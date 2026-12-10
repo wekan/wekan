@@ -68,8 +68,6 @@ permissions:
 
 env:
   DO_NOT_TRACK: '1'
-  # Must match release-all.yml: the Node.js major the bundles carry.
-  NODE_VERSION: '26'
 
 # Never at the same time as a full release run, which would be uploading to the
 # same assets.

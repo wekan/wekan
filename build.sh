@@ -3348,15 +3348,7 @@ for _once in 1; do
 			. "$WEKAN_DIR/releases/tools-env.sh"
 		elif [[ "$OSTYPE" == "darwin"* ]]; then
 			echo "macOS"
-			# Node comes from nvm, not from Homebrew's node@26 keg.
-			#
-			# `brew install node@26` gives whatever 26.x Homebrew currently has
-			# bottled - which trails nodejs.org - and, being keg-only, needs
-			# PATH, LDFLAGS and CPPFLAGS exported by hand. `nvm install 26`
-			# resolves to the NEWEST 26.x on nodejs.org every time it runs and
-			# puts that on PATH itself, so this does not go stale the way a
-			# pinned version does. npm comes with the Node it installs, so
-			# there is no `brew install npm` either.
+			# Install the exact Node.js runtime selected for WeKan releases.
 			# NVM_DIR is .tools/nvm (releases/tools-env.sh).
 			mkdir -p "$NVM_DIR"
 			if [ ! -s "$NVM_DIR/nvm.sh" ]; then
@@ -3380,10 +3372,9 @@ for _once in 1; do
 			# switch versions while it is set. The old Homebrew path set it, so
 			# clear it before installing anything.
 			npm config delete prefix >/dev/null 2>&1 || true
-			# The newest 26.x, and the default for every new shell.
-			nvm install 26
-			nvm alias default 26
-			nvm use 26
+			nvm install "$_wekan_node_version" || exit 1
+			nvm alias default "$_wekan_node_version"
+			nvm use "$_wekan_node_version" || exit 1
 			npm install -g "npm@${_wekan_npm_version:-latest}"
 			echo "Node $(node --version), npm $(npm --version)"
 			# No shell rc file is edited: build.sh and the releases/ scripts put

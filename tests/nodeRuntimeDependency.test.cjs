@@ -4,6 +4,22 @@ const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const read = file => fs.readFileSync(file, 'utf8');
 
+test('platform jobs resolve the exact Node version selected for the release', () => {
+  const workflow = read('.github/workflows/release-all.yml');
+  assert.match(workflow, /git show FETCH_HEAD:Dockerfile/);
+  const jobs = workflow.split(/^  (?=[\w-]+:\n)/m);
+  for (const name of [
+    'build-amd64', 'build-arm64', 'build-win64', 'build-win-arm64', 'build-win32',
+    'build-mac-arm64', 'build-mac-x64', 'build-extra-arches', 'build-sandstorm',
+  ]) {
+    const job = jobs.find(part => part.startsWith(name + ':'));
+    assert.match(job, /NODE_VERSION: \$\{\{ needs\.prepare\.outputs\.node-version \}\}/, name);
+  }
+  for (const name of ['bsd', 'musl', 'android']) {
+    const platform = read(`.github/workflows/${name}.yml`);
+    assert.match(platform, /resolve-node-source\.sh "[^"]+" "\$node_version"/, name);
+  }
+});
 test('runtime bundler rejects foreign architectures and preserves licensing', () => {
   const result = spawnSync('python3', ['-B', 'tests/bundle-node-runtime.py'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout + result.stderr);

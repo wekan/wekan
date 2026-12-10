@@ -19,7 +19,7 @@
 #   IMAGE          base image for the emulated container (debian:trixie)
 #   PLATFORM       docker platform (linux/386, linux/s390x, ...)
 #   VERSION        WeKan version, no leading v
-#   NODE_VERSION   Node.js major version
+#   NODE_VERSION   exact Node.js version (defaults to the base bundle runtime)
 #
 # Expects ./bundle (the unpacked amd64 bundle) and ./releases to exist, and
 # docker with QEMU already set up by the caller.
@@ -37,9 +37,10 @@ command -v sha256sum >/dev/null 2>&1 || sha256sum() { shasum -a 256 "$@"; }
 : "${IMAGE:?IMAGE is required}"
 : "${PLATFORM:?PLATFORM is required}"
 : "${VERSION:?VERSION is required}"
-: "${NODE_VERSION:?NODE_VERSION is required}"
 
 [ -d bundle ] || { echo "::error::no ./bundle to repack for $ARCH"; exit 1; }
+NODE_VERSION="${NODE_VERSION:-$(LD_LIBRARY_PATH="$PWD/bundle/node-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" bundle/node --version)}"
+[[ "$NODE_VERSION" =~ ^v?26\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unable to identify the base bundle's Node.js 26 patch release."; exit 1; }
 
 # ── Everything this bundle needs from another project's releases, checked
 # BEFORE any of it is used: a base image for this CPU, a Node.js build for it,
@@ -55,6 +56,8 @@ bash releases/check-arch-binaries.sh \
 NODE_FULL="$(sed -n 's/^node_full=//p'   "$TMPDIR/preflight.txt")"
 NODE_FROM="$(sed -n 's/^node_from=//p'   "$TMPDIR/preflight.txt")"
 NODE_URL="$(sed -n 's/^node_url=//p'     "$TMPDIR/preflight.txt")"
+NODE_KIND="$(sed -n 's/^node_kind=//p' "$TMPDIR/preflight.txt")"
+NODE_MEMBER="$(sed -n 's/^node_member=//p' "$TMPDIR/preflight.txt")"
 NODE_SHA256="$(sed -n 's/^node_sha256=//p' "$TMPDIR/preflight.txt")"
 
 bash releases/record-provenance.sh "$ARCH" 'Node.js' \
@@ -93,6 +96,8 @@ docker run --rm --platform "$PLATFORM" \
   -e NODE_FULL="$NODE_FULL" \
   -e NODE_FROM="$NODE_FROM" \
   -e NODE_URL="$NODE_URL" \
+  -e NODE_KIND="$NODE_KIND" \
+  -e NODE_MEMBER="$NODE_MEMBER" \
   -e NODE_SHA256="$NODE_SHA256" \
   -e ARCH="$ARCH" \
   -e NODE_ARCH="$NODE_ARCH" \
@@ -100,6 +105,7 @@ docker run --rm --platform "$PLATFORM" \
   -v "$CONTAINER_TMP:/tmp" \
   -v "$(pwd)/bundle:/bundle" \
   -v "$(pwd)/releases:/releases:ro" \
+  -v "$(pwd)/Dockerfile:/Dockerfile:ro" \
   -w /bundle/programs/server \
   "$IMAGE" \
   bash /releases/install-node-for-arch.sh

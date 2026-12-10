@@ -293,7 +293,7 @@ LABEL org.opencontainers.image.source="https://github.com/wekan/wekan"
 ENV \
     DEBUG=false \
     DDP_TRANSPORT=sockjs \
-    NODE_VERSION=v26.14.0 \
+    NODE_VERSION=v26.15.0 \
     METEOR_RELEASE=METEOR@3.6.2 \
     USE_EDGE=false \
     NPM_VERSION=12.2.3 \
