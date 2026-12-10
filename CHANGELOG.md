@@ -7,8 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Fixed launcher downloads in Windows builds and updated four
-release and conformance checks to match the current build and test scripts.
+Fixed launcher downloads in Windows builds, limited default
+release recovery to the newest release, and updated four release and
+conformance checks.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
