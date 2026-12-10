@@ -125,6 +125,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1e75b18ae36930456407136df7e95de3c3ff1146">Fix LoongArch and Snap release recovery</a>. Thanks to xet7.</summary>
+
+LoongArch builds use a pinned Debian image with a LoongArch manifest.
+Release All Missing reports variant Snaps with missing source Snaps and
+schedules variants whose source is available.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/848d8a46304ddbd792571d4b2e8ef394688cfa45">Fix cron quoting for standalone launcher paths</a>. Thanks to xet7.</summary>
 
 Cron boot entries preserve percent signs and backslashes in service paths.
