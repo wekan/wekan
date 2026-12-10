@@ -100,11 +100,17 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       ] },
     ] }],
   } } }] };
+  source.names = { customfield_42: 'Review notes' };
+  source.issues[0].fields.customfield_42 = { type: 'doc', version: 1, content: [{ type: 'paragraph',
+    content: [{ type: 'text', text: 'Approved', marks: [{ type: 'strong' }] }],
+  }] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
   expect(boardId).toBeTruthy();
   try {
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
+    const reviewNotes = db.findOne('customFields', { boardIds: boardId, name: 'Review notes' });
+    expect(card.customFields).toContainEqual({ _id: reviewNotes._id, value: '**Approved**' });
     expect(card.description).toContain('js jira-code-id:build-code:no-eol');
     expect(card.description).toContain('js jira-code-no-eol');
     expect(card.description).toContain('<div data-jira-panel="warning">');
