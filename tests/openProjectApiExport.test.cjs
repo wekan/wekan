@@ -814,36 +814,38 @@ test('ignores a label collection belonging to a different workspace', async () =
   assert.equal(result.skippedWorkFields, 1);
 });
 
-test('exports multiple target versions only when the create form confirms them', async () => {
-  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
-  const links = [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/8' }];
-  for (const mode of ['accepted', 'rejected', 'truncated', 'unstable', 'substituted']) {
-    let checked = 0;
-    const result = await createOpenProjectWorkPackages(credentials, '5', [
-      { cardId: 'one', title: 'First', workFields: { targetVersions: ['Next', 'Later'] } },
-    ], async (url, { body }) => {
-      if (!url.endsWith('/form')) {
-        const expected = mode === 'accepted' ? links : mode === 'truncated' ? links.slice(0, 1) : null;
-        assert.deepEqual(body._links, expected ? { targetVersions: expected } : undefined);
-        return { _type: 'WorkPackage', id: 1 };
-      }
-      if (!body._links) return { _type: 'Form', _embedded: { schema: {
-        targetVersions: { writable: true, _links: { allowedValues: links.map((link, index) =>
-          ({ ...link, title: index ? 'Later' : 'Next' })) } },
-      } } };
-      checked += 1;
-      const submitted = body._links.targetVersions;
-      const confirmed = mode === 'truncated' || (mode === 'unstable' && checked === 1)
-        ? submitted.slice(0, 1) : mode === 'substituted' ? [{ href: '/api/v3/versions/99' }] : submitted;
-      return { _type: 'Form', _embedded: {
-        validationErrors: mode === 'rejected' || (mode === 'unstable' && checked === 2) ? { targetVersions: {} } : {},
-        payload: { _links: { targetVersions: confirmed } },
-      } };
-    });
-    assert.equal(checked, ['truncated', 'unstable'].includes(mode) ? 2 : 1);
-    assert.equal(result.skippedWorkFields, mode === 'accepted' ? undefined : 1);
-  }
-});
+for (const field of ['targetVersions', 'observedInVersions']) {
+  test(`exports multiple ${field} only when the create form confirms them`, async () => {
+    const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+    const links = [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/8' }];
+    for (const mode of ['accepted', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered']) {
+      let checked = 0;
+      const result = await createOpenProjectWorkPackages(credentials, '5', [
+        { cardId: 'one', title: 'First', workFields: { [field]: ['Next', 'Later'] } },
+      ], async (url, { body }) => {
+        if (!url.endsWith('/form')) {
+          const expected = ['accepted', 'reordered'].includes(mode) ? links : mode === 'truncated' ? links.slice(0, 1) : null;
+          assert.deepEqual(body._links, expected ? { [field]: expected } : undefined);
+          return { _type: 'WorkPackage', id: 1 };
+        }
+        if (!body._links) return { _type: 'Form', _embedded: { schema: {
+          [field]: { writable: true, _links: { allowedValues: links.map((link, index) =>
+            ({ ...link, title: index ? 'Later' : 'Next' })) } },
+        } } };
+        checked += 1;
+        const submitted = body._links[field];
+        const confirmed = mode === 'truncated' || (mode === 'unstable' && checked === 1)
+          ? submitted.slice(0, 1) : mode === 'substituted' ? [{ href: '/api/v3/versions/99' }] : mode === 'reordered' ? [...submitted].reverse() : submitted;
+        return { _type: 'Form', _embedded: {
+          validationErrors: mode === 'rejected' || (mode === 'unstable' && checked === 2) ? { [field]: {} } : {},
+          payload: { _links: { [field]: confirmed } },
+        } };
+      });
+      assert.equal(checked, ['truncated', 'unstable'].includes(mode) ? 2 : 1);
+      assert.equal(result.skippedWorkFields, ['accepted', 'reordered'].includes(mode) ? undefined : 1);
+    }
+  });
+}
 
 test('OpenProject assignment matches one destination user and rejects ambiguous or missing matches', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');

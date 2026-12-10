@@ -476,14 +476,14 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   return { skipped: fields.length - clears.length - assignments.length, clears, assignments };
 }
 
-async function confirmedTargetVersions(request, formUrl, headers, body) {
+async function confirmedVersionAssignments(request, formUrl, headers, body, field) {
   try {
     const form = await request(formUrl, { method: 'POST', headers, body });
     if (form?._type !== 'Form') return [];
     const { validationErrors, payload } = form._embedded || {};
-    const confirmed = payload?._links?.targetVersions;
+    const confirmed = payload?._links?.[field];
     if (Object.keys(validationErrors || {}).length || !Array.isArray(confirmed)) return [];
-    const submitted = body._links.targetVersions;
+    const submitted = body._links[field];
     const hrefs = new Set(confirmed.map(link => link?.href));
     const accepted = submitted.filter(link => hrefs.has(link.href));
     return accepted.length === confirmed.length ? accepted : [];
@@ -1110,19 +1110,21 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           if (!completionStatus) skipped += 1;
         }
       }
-      // Some releases expose the array field but accept fewer assignments.
-      const versions = body._links?.targetVersions;
-      if (versions?.length > 1) {
+      // Some releases expose array fields but accept fewer assignments.
+      for (const field of ['targetVersions', 'observedInVersions']) {
+        const versions = body._links?.[field];
+        if (!versions || versions.length < 2) continue;
         const formUrl = `${target}/form`;
-        const accepted = await confirmedTargetVersions(request, formUrl, headers, body);
-        if (accepted.length !== versions.length) {
-          skippedTargetVersions = true;
-          const reduced = { ...body, _links: { ...body._links, targetVersions: accepted } };
-          const confirmed = accepted.length ? await confirmedTargetVersions(request, formUrl, headers, reduced) : [];
-          if (confirmed.length && confirmed.length === accepted.length) body._links.targetVersions = confirmed;
-          else delete body._links.targetVersions;
-          if (!Object.keys(body._links).length) delete body._links;
-        }
+        const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field);
+        if (accepted.length === versions.length) continue;
+        if (field === 'targetVersions') skippedTargetVersions = true;
+        else skipped += 1;
+        const reduced = { ...body, _links: { ...body._links, [field]: accepted } };
+        const confirmed = accepted.length
+          ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field) : [];
+        if (confirmed.length && confirmed.length === accepted.length) body._links[field] = confirmed;
+        else delete body._links[field];
+        if (!Object.keys(body._links).length) delete body._links;
       }
       if (skippedTargetVersions) skipped += 1;
     }
