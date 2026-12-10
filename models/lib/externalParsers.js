@@ -898,9 +898,12 @@ export function parseOpenProject(data, importFields) {
         const title = typeof link?.title === 'string' ? link.title.trim() : '';
         if (title || !versionCollection) return title;
         const id = openProjectPlanningLinkId(link?.href, 'version');
-        const embeddedVersions = remote === 'observedInVersions' ? observedVersions : versions;
-        const name = id && (embeddedVersions.get(id) || projectVersions.get(id));
-        return typeof name === 'string' ? name.trim() : '';
+        const sources = remote === 'observedInVersions' ? [observedVersions, versions] : [versions, observedVersions];
+        for (const names of [...sources, projectVersions]) {
+          const name = names.get(id);
+          if (typeof name === 'string' && name.trim()) return name.trim();
+        }
+        return '';
       });
       const names = [...new Set(titles.filter(Boolean))].map(title => prefix + title);
       sourceLabels.push(...names);

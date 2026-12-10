@@ -54,9 +54,10 @@ test('OpenProject API import fills untitled links from their matching resources'
     if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type },
         projectPhase: { href: phase }, budget: { href: budget }, projectPhaseDefinition: { href: definition },
-        observedInVersions: [{ href: version }, { href: '/api/v3/versions/16' }], project: { href: project },
+        observedInVersions: [{ href: version }, { href: '/api/v3/versions/16' }, { href: '/api/v3/versions/17' }], project: { href: project },
         author: { href: author }, assignee: { href: assignee } },
-      _embedded: { observedInVersions: [{ id: 16, name: 'Embedded release' }] } },
+      _embedded: { observedInVersions: [{ id: 16, name: 'Embedded release' }],
+        targetVersions: [{ id: 17, name: 'Shared release record' }] } },
     ] } };
     const records = {
       [href]: { _type: 'Category', id: 4, name: 'Operations' },
@@ -84,7 +85,7 @@ test('OpenProject API import fills untitled links from their matching resources'
   assert.equal(task.custom_fields['OpenProject author name'], 'Casey');
   assert.equal(task.requested_by, 'Casey');
   assert.equal(task.owner_username, 'Operations');
-  assert.deepEqual(task.observedVersionLabels, ['observed-in:Previous release', 'observed-in:Embedded release']);
+  assert.deepEqual(task.observedVersionLabels, ['observed-in:Previous release', 'observed-in:Embedded release', 'observed-in:Shared release record']);
 });
 
 test('OpenProject discovers projects and versions when only workspace routes are available', async () => {

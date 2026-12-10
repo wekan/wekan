@@ -195,7 +195,7 @@ test('OpenProject List Sync resolves untitled label collections by resource ID',
   const task = { ...wp(1, 'One'), _links: { labels: [{ href: label }], categories: [{ href: category }],
     priority: { href: priority }, observedInVersions: [{ href: version }] } };
   const other = { ...wp(2, 'Two'), _links: { labels: [{ href: label }], categories: [{ href: 'https://other.example/categories/4' }],
-    observedInVersions: [{ href: '/api/v3/versions/7' }] },
+    observedInVersions: [{ href: '/api/v3/versions/7' }], targetVersions: [{ href: '/api/v3/versions/7' }] },
   _embedded: { observedInVersions: { elements: [{ id: 7, name: 'Embedded release' }] } } };
   const { context, calls } = harness([
     { body: { total: 2, _embedded: { elements: [task, other] } } },
@@ -212,7 +212,7 @@ test('OpenProject List Sync resolves untitled label collections by resource ID',
   assert.deepEqual(selectedIssueLabelNames(first, 'openproject', previous),
     ['observed-in:Previous release', 'priority:High', 'OpenProject label: Urgent', ...previous]);
   assert.deepEqual(selectedIssueLabelNames(second, 'openproject', previous),
-    ['observed-in:Embedded release', 'OpenProject label: Urgent', ...previous]);
+    ['version:Embedded release', 'observed-in:Embedded release', 'OpenProject label: Urgent', ...previous]);
   assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [label, category, version, priority]);
 });
 

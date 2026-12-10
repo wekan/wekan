@@ -125,6 +125,8 @@ OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
 API import and List Sync reuse embedded observed-in version names and fetch
 individual version records only when the work package lacks a usable name.
+Import and List Sync can resolve the same version from either embedded
+collection while keeping its target and observed-in assignments separate.
 OpenProject API export checks multiple observed-in version assignments with
 the destination create form and reports when it has to omit any of them.
 Export also reports version assignments missing from the created work package

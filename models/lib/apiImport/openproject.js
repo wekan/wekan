@@ -459,14 +459,15 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     workPackages = workPackages.map(workPackage => {
       const links = workPackage._links?.observedInVersions;
       if (!Array.isArray(links)) return workPackage;
-      const versions = openProjectEmbeddedObservedVersions(workPackage);
+      const versions = [...openProjectEmbeddedVersions(workPackage), ...openProjectEmbeddedObservedVersions(workPackage)];
       if (!versions.length) return workPackage;
-      const names = new Map(versions.map(row => [String(row?.id), row?.name]));
+      const names = new Map(versions.filter(row => typeof row?.name === 'string' && row.name.trim())
+        .map(row => [String(row.id), row.name]));
       return { ...workPackage, _links: { ...workPackage._links, observedInVersions: links.map(link => {
         if (hasTitle(link)) return link;
         const id = typeof link?.href === 'string' && observedVersionPath.exec(link.href)?.[1];
         const title = names.get(id);
-        return typeof title === 'string' && title.trim() ? { ...link, title } : link;
+        return title ? { ...link, title } : link;
       }) } };
     });
   }
@@ -654,7 +655,9 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
   const records = new Map();
   for (const item of workPackages) {
     const links = kind === 'version' ? openProjectVersionLinks(item) || [] : [item._links?.[kind]];
-    const embedded = kind === 'version' ? openProjectEmbeddedVersions(item) : [item._embedded?.[kind]];
+    const embedded = kind === 'version'
+      ? [...openProjectEmbeddedVersions(item), ...openProjectEmbeddedObservedVersions(item)]
+      : [item._embedded?.[kind]];
     for (const link of links) {
       if (onlyUntitled && typeof link?.title === 'string' && link.title.trim()) continue;
       const href = link?.href;
