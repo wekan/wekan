@@ -8,8 +8,9 @@ make changes there.
 # Upcoming WeKan ® release
 
 Fixed launcher downloads in Windows builds, limited default
-release recovery to the newest release, and updated four release and
-conformance checks.
+release recovery to the newest release, and added a menu option to stop
+active WeKan builds in GitHub Actions. Four release and conformance checks
+were also updated.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

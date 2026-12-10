@@ -100,8 +100,19 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** Fixed launcher downloads in Windows builds, limited default
-release recovery to the newest release, and updated four release and
-conformance checks.
+release recovery to the newest release, and added a menu option to stop
+active WeKan builds in GitHub Actions. Four release and conformance checks
+were also updated.
+
+This release adds the following feature:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4ee79c547c40678c99e452d46b61a9d56fdc6e67">Stop WeKan builds from the Releases menu</a>. Thanks to xet7.</summary>
+
+The menu can cancel running and queued WeKan build and release workflows
+in GitHub Actions.
+
+</details>
 
 This release fixes the following bugs:
 
