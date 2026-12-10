@@ -730,6 +730,57 @@ test('OpenProject board JSON preserves planning records with no work package ass
 
 
 const westernTimeZoneTest = test.extend({ timezoneId: 'America/Los_Angeles' });
+test('OpenProject same-name choice fields keep separate catalogs in a board JSON round trip', async ({ request, user }) => {
+  const choices = {
+    customField7: { href: '/api/v3/custom_options/23', title: 'Steel' },
+    customField8: { href: '/api/v3/versions/71', title: 'Next' },
+  };
+  const additional = {
+    customField7: { href: '/api/v3/custom_options/24', title: 'Copper' },
+    customField8: { href: '/api/v3/versions/72', title: 'Later' },
+  };
+  const title = 'Separate catalog choices';
+  const source = { _embedded: { schemas: [{
+    customField7: { name: 'Material', type: 'CustomOption' },
+    customField8: { name: 'Version', type: 'Version' },
+  }], customFieldCatalogs: Object.fromEntries(Object.keys(choices).map(key => [key,
+    [choices[key], additional[key]].map(self => ({ _links: { self } }))])),
+  elements: [{ id: 1, subject: title, _links: choices }] } };
+  const boardIds = [];
+  const importBoard = async board => {
+    const response = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id } = await response.json();
+    boardIds.push(_id);
+    return _id;
+  };
+  try {
+    const boardId = await importBoard(source);
+    db.updateOne('customFields', { boardIds: boardId, name: 'Version' }, { $set: { name: 'Material' } });
+    const response = await request.get(`/api/boards/${boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status(), response.ok() ? undefined : await response.text()).toBe(200);
+    const exported = await response.json();
+    const [schema] = exported._embedded.schemas;
+    expect(new Set(Object.values(schema).map(field => field.name)).size).toBe(2);
+    const copy = await importBoard(exported);
+    const card = db.findOne('cards', { boardId: copy, title });
+    for (const [sourceKey, { type }] of Object.entries(source._embedded.schemas[0])) {
+      const [key, { name }] = Object.entries(schema).find(([, entry]) => entry.type === type);
+      expect(exported._embedded.elements[0]._links[key]).toEqual(choices[sourceKey]);
+      expect(exported._embedded.customFieldCatalogs[key]).toHaveLength(2);
+      const field = db.findOne('customFields', { boardIds: copy, name });
+      const options = field.settings.dropdownItems;
+      expect(options.map(option => option.openProjectHref)).toEqual([choices[sourceKey].href, additional[sourceKey].href]);
+      expect(card.customFields).toContainEqual({ _id: field._id, value: options[0]._id });
+    }
+  } finally {
+    db.deleteMany('customFields', { boardIds: { $in: boardIds } });
+    db.cleanup({ boardIds });
+  }
+});
+
 test('OpenProject scoped import restores and merges unselected list and version catalogs', async ({ loggedInPage: page, board }) => {
   const scope = { boardId: board.boardId, listId: board.listIds[0] };
   const option = (href, title) => ({ _links: { self: { href, title } } });

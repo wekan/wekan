@@ -232,25 +232,6 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
         !timestampNames.includes(d.name) || d.type !== 'text')
     : [];
-  const exportNames = format === 'openproject' ? openProjectJsonFieldNames(
-    definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field)),
-  ) : new Map();
-  const scopedChoiceFieldIds = format === 'openproject' && want('custom-fields') && cardSelector
-    ? new Set(cards.flatMap(card => (card.customFields || []).map(field => field?._id))) : null;
-  const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields')
-    ? definitions.flatMap(field => {
-      if (field.adminOnly || !exportNames.has(field._id) || (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
-          !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
-      const options = field.settings?.dropdownItems || [];
-      const choices = options.flatMap(option => {
-        const href = openProjectChoicePath(option?.openProjectHref);
-        if (!href || isOpenProjectPrincipalPath(href)) return [];
-        return { href, title: option.name, ...hierarchyChoiceDetails(href, option) };
-      });
-      return choices.length === options.length && choices.length &&
-        choices.every(choice => choice.href.split('/')[3] === choices[0].href.split('/')[3])
-        ? [{ name: exportNames.get(field._id), type: field.type, choices }] : [];
-    }) : [];
   const timeEntriesByCard = new Map();
   if (['jira', 'openproject'].includes(format) && want('dates') && !light && cardIds.length) {
     const TimeEntries = require('/models/timeEntries').default;
@@ -296,6 +277,26 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const anonymized = await require('./importExportSecurity').anonymizeExportIdentities({ boardId, users, cards, comments });
   const usersById = new Map(users.map(user => [user._id, user]));
   const username = id => usersById.get(id)?.username;
+  const exportNames = format === 'openproject' ? openProjectJsonFieldNames(
+    definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field)),
+  ) : new Map();
+  const scopedChoiceFieldIds = format === 'openproject' && want('custom-fields') && cardSelector
+    ? new Set(cards.flatMap(card => (card.customFields || []).map(field => field?._id))) : null;
+  const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields')
+    ? definitions.flatMap(field => {
+      if (field.adminOnly || !exportNames.has(field._id) || (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
+          !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
+      const options = field.settings?.dropdownItems || [];
+      const choices = options.flatMap(option => {
+        const href = openProjectChoicePath(option?.openProjectHref);
+        if (!href || isOpenProjectPrincipalPath(href)) return [];
+        return { href, title: option.name, ...hierarchyChoiceDetails(href, option) };
+      });
+      return choices.length === options.length && choices.length &&
+        choices.every(choice => choice.href.split('/')[3] === choices[0].href.split('/')[3])
+        ? [{ name: exportNames.get(field._id), type: field.type, choices }] : [];
+    }) : [];
+
   const voterUsername = id => {
     const voter = usersById.get(id);
     if (activeVoterIds.has(id) || voter?.authenticationMethod === 'imported') {
