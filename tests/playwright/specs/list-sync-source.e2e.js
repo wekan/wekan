@@ -3745,6 +3745,8 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
   const notesId = db.uid('op-custom-notes');
   const timestamp = '2028-02-29T11:24:00.000Z';
   db.insertOne('customFields', { _id: countId, boardIds: [board.boardId], type: 'number', name: 'External count' });
+  const unrelatedCountId = db.uid('op-custom-count-text');
+  db.insertOne('customFields', { _id: unrelatedCountId, boardIds: [board.boardId], type: 'text', name: 'External count' });
   db.insertOne('customFields', { _id: approvalId, boardIds: [board.boardId], type: 'checkbox', name: 'Externally approved' });
   db.insertOne('customFields', { _id: summaryId, boardIds: [board.boardId], type: 'text', name: 'External summary' });
   db.insertOne('customFields', { _id: dateId, boardIds: [board.boardId], type: 'date', name: 'Review day',
@@ -3784,6 +3786,7 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     openProjectScalarValues = { customField9: null };
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
     expect(card().customFields).toContainEqual({ _id: countId, value: 0 });
+    expect(card().customFields).not.toContainEqual(expect.objectContaining({ _id: unrelatedCountId }));
     db.updateOne('customFields', { _id: countId }, { $set: { 'settings.openProjectScalarType': 'Integer' } });
 
     openProjectScalarValues = { customField9: 1.5, customField11: '2028-02-30', customField12: 'file:///local/review' };

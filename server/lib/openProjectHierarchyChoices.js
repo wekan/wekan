@@ -180,7 +180,7 @@ async function matchingScalarFields(boardId, tasks) {
     matches.push(field);
     byName.set(field.name, matches);
   }
-  return new Map([...byName].filter(([, matches]) => matches.length === 1).map(([name, [field]]) => [name, field]));
+  return byName;
 }
 
 function scalarFieldValue(field, selection) {
@@ -213,10 +213,12 @@ function customCardFields(current, task, definitions, scalarDefinitions) {
     if (JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) next.set(field._id, { _id: field._id, value });
   }
   for (const [name, selection] of Object.entries(task?.openProjectScalarSelections || {})) {
-    const field = scalarDefinitions.get(name);
-    if (!field) continue;
-    const value = scalarFieldValue(field, selection);
-    if (value !== undefined && JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) {
+    const matches = (scalarDefinitions.get(name) || []).map(field => ({
+      field, value: scalarFieldValue(field, selection),
+    })).filter(({ value }) => value !== undefined);
+    if (matches.length !== 1) continue;
+    const [{ field, value }] = matches;
+    if (JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) {
       next.set(field._id, { _id: field._id, value });
     }
   }

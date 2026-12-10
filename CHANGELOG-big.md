@@ -112,6 +112,8 @@ OpenProject API exports match scalar, dropdown, and people fields by name
 and compatible type when destination fields share a name.
 Chromium, WebKit, and Docker Firefox verified this for both card and list
 exports against a local OpenProject fixture.
+OpenProject List Sync also matches incoming scalar values to compatible
+board fields when names overlap. Chromium verified updates and clears.
 
 This release adds the following features:
 
