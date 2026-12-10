@@ -298,11 +298,13 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
 test('a Jira Server issue brings its affected versions, votes, web links and worklog, and the Jira export round-trips its Markdown', async ({ loggedInPage: page, request, user }) => {
   const name = `Jira Server more ${db.uniqueSuffix()}`;
   const overview = 'Operations owns the gateway rollout.';
-  const source = { board: { name, description: overview }, issues: [{
+  const source = { board: { name, description: overview },
+    names: { customfield_51: 'Jira original estimate (hours)' }, issues: [{
     key: 'OPS-9',
     remotelinks: [{ object: { url: 'https://ci.invalid/build/9', title: 'Build 9' } }],
     fields: {
       summary: 'Patch the gateway', status: { name: 'Open' },
+      customfield_51: 'Reviewed', timetracking: { originalEstimateSeconds: 7200 },
       description: 'h3. Why',
       environment: '*Staging*',
       assignee: person('source-owner'),
@@ -328,6 +330,10 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     const card = db.find('cards', { boardId }).find(c => c.title.includes('OPS-9'));
     expect(card.description).toBe('### Why\n\n**Links**\n\n- [Build 9](https://ci.invalid/build/9)');
     expect(card.spentTime).toBe(2);
+    for (const [name, value] of [['customfield_51', 'Reviewed'], ['Jira original estimate (hours)', 2]]) {
+      const field = db.findOne('customFields', { boardIds: boardId, name });
+      expect(card.customFields).toContainEqual({ _id: field._id, value });
+    }
     const board = db.findOne('boards', { _id: boardId });
     expect(board.description).toBe(overview);
     const labels = board.labels.filter(l => card.labelIds.includes(l._id)).map(l => l.name);
