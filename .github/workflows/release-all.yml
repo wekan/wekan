@@ -149,6 +149,10 @@ env:
   # Authenticate read-only requests for companion release metadata.
   GITHUB_TOKEN: ${{ github.token }}
 
+concurrency:
+  group: wekan-full-release-${{ inputs.new_version || github.ref }}
+  cancel-in-progress: true
+
 jobs:
 
   # ─── 0. Bump versions + rebuild API docs, commit to main ────────────────────
