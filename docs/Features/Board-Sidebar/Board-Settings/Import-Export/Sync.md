@@ -324,12 +324,13 @@ response omits the choice catalog, provided the
 schema identifies a single matching imported dropdown by name, type, and
 resource. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value. Custom Fields also mirrors text, long text,
-numbers, checkboxes, dates and HTTP or HTTPS links into existing compatible
-fields by name. Card and swimlane Sync can add newly selected choices
-to matching board-local dropdowns. List Sync also refreshes catalog
-metadata and adds choices beyond the selected cards.
-A null value removes the synced field value. Missing or invalid values leave
-it as it is.
+numbers, checkboxes, dates and HTTP or HTTPS links into an existing field
+with the same name and a compatible type. If more than one board field is
+compatible, Sync leaves their values alone. Card and swimlane Sync can add
+newly selected choices to matching board-local dropdowns. List Sync also
+refreshes catalog metadata and adds choices beyond the selected cards.
+An explicit null clears the card's scalar value. Missing or invalid values
+leave the current value intact.
 
 OpenProject board JSON export includes known list, version, and hierarchy
 choices even when no card selects them. Import restores the catalogs without
