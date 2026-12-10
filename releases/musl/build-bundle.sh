@@ -44,6 +44,7 @@ bcrypt="$server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt"
 if [ -d "$bcrypt" ]; then
   (cd "$bcrypt" && npm install --no-save node-addon-api@^8 >/dev/null 2>&1 || true)
 fi
+node "$root/releases/prepare-bundle-npm.mjs" "$root/bundle"
 (cd "$server" && bash "$root/releases/npm-retry.sh" npm install)
 node "$root/releases/prune-build-only-modules.mjs" "$root/bundle"
 node "$root/releases/bump-bundle-npm-deps.mjs" "$root/bundle"

@@ -47,7 +47,8 @@ test('every piece knows every target: the Node.js resolver, the ELF check, the n
 });
 
 test('the workflow: skip without a Node.js, verify every download, build and start inside the BSD (negative: no failure for a missing Node.js)', () => {
-  assert.match(workflow, /bash releases\/resolve-node-source\.sh "\$TARGET" "\$NODE_VERSION"/);
+  assert.match(workflow, /git show FETCH_HEAD:Dockerfile/);
+  assert.match(workflow, /bash releases\/resolve-node-source\.sh "\$TARGET" "\$node_version"/);
   assert.match(workflow, /echo "skip=true" >> "\$GITHUB_OUTPUT"\n\s*exit 0/, 'no Node.js yet is a skip, not a red job');
   for (const os of ['freebsd', 'openbsd', 'netbsd']) {
     assert.match(workflow, new RegExp(`matrix\\.os == '${os}'\\n\\s*uses: vmactions/${os}-vm@`), `${os} builds in a ${os} VM`);

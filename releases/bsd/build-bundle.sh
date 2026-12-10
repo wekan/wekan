@@ -56,6 +56,7 @@ if [ -z "${PYTHON:-}" ] && ! command -v python3 >/dev/null 2>&1 && ! command -v 
   [ -n "${PYTHON:-}" ] || { echo "::error::No Python for node-gyp on $os: install python3 (pkgsrc python313)."; exit 1; }
   echo "node-gyp uses $PYTHON"
 fi
+node "$root/releases/prepare-bundle-npm.mjs" "$root/bundle"
 (cd "$root/bundle/programs/server" && bash "$root/releases/npm-retry.sh" npm install)
 node "$root/releases/prune-build-only-modules.mjs" "$root/bundle"
 node "$root/releases/bump-bundle-npm-deps.mjs" "$root/bundle"

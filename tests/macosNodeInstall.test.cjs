@@ -1,7 +1,7 @@
 'use strict';
 
 // "Install WeKan dependencies" on macOS installs Node with nvm, and installs
-// the NEWEST 26.x rather than a version somebody has to remember to bump.
+// the exact release version selected in the Dockerfile.
 //
 // It used to be `brew install node@24`, which has two problems: Homebrew's
 // bottle trails nodejs.org, so "24" meant whatever Homebrew had built, and the
@@ -38,20 +38,12 @@ function test(name, fn) { tests.push([name, fn]); }
 
 console.log('macosNodeInstall:');
 
-test('Node comes from nvm', () => {
-  assert.ok(/nvm install 26\b/.test(code), 'it installs Node through nvm');
-  assert.ok(/nvm alias default 26\b/.test(code), 'and makes it the default for new shells');
-  assert.ok(/nvm use 26\b/.test(code), 'and uses it for the rest of this run');
-});
-
-test('and the version asked for is the newest 26.x, not a pinned one', () => {
-  // `nvm install 26` resolves to the latest 26.x on nodejs.org every time it
-  // runs. `nvm install 26.9.0` would be correct for exactly as long as it
-  // takes Node to cut the next patch.
-  const spec = code.match(/nvm install (\S+)/);
-  assert.ok(spec, 'there must be an nvm install line');
-  assert.strictEqual(spec[1], '26', 'the major alone, so it never needs bumping');
-  assert.ok(!/nvm install \d+\.\d+/.test(code), 'no pinned minor or patch');
+test('nvm installs and selects the Node.js version from the Dockerfile', () => {
+  assert.match(sh, /_wekan_node_version=.*NODE_VERSION=.*Dockerfile/);
+  assert.match(code, /nvm install "\$_wekan_node_version"/);
+  assert.match(code, /nvm alias default "\$_wekan_node_version"/);
+  assert.match(code, /nvm use "\$_wekan_node_version"/);
+  assert.doesNotMatch(code, /nvm install 26\b/, 'a major-only install can drift from release builds');
 });
 
 test('the nvm installer is pinned to a tag, not to master', () => {
@@ -68,7 +60,7 @@ test('nvm is sourced before it is used', () => {
   // successful install.
   const sourced = code.indexOf('. "$NVM_DIR/nvm.sh"');
   assert.ok(sourced !== -1, 'nvm.sh must be sourced');
-  assert.ok(sourced < code.indexOf('nvm install 26'), 'before the first nvm call');
+  assert.ok(sourced < code.indexOf('nvm install "$_wekan_node_version"'), 'before the first nvm call');
   // NVM_DIR is .tools/nvm (releases/tools-env.sh, sourced at the top of
   // build.sh): every file WeKan's scripts write stays in .tools/ (2026-10-27).
   assert.ok(/NVM_DIR="\$WEKAN_TOOLS_DIR\/nvm"/.test(read('releases/tools-env.sh')),
