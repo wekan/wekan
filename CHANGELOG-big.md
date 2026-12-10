@@ -124,6 +124,8 @@ API import and List Sync reuse embedded observed-in version names and fetch
 individual version records only when the work package lacks a usable name.
 OpenProject API export checks multiple observed-in version assignments with
 the destination create form and reports when it has to omit any of them.
+Export also reports version assignments missing from the created work package
+response, even when the form accepted them.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.

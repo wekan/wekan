@@ -920,6 +920,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
+    const skippedVersionFields = new Set();
     const wantsAuthor = authorName !== undefined;
     let authorLink;
     let appliedScalars = [];
@@ -1014,11 +1015,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const property = await addWorkspaceChoices(schema?.[key], 'versions', 'Version');
         if (property !== schema?.[key]) schema = { ...schema, [key]: property };
       }
-      let skippedTargetVersions = false;
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
           if (field === 'targetVersions') {
-            skippedTargetVersions = !applyTargetVersions(body, otherWork[field], schema);
+            if (!applyTargetVersions(body, otherWork[field], schema)) skippedVersionFields.add(field);
           } else if (sourceTimestamps.includes(field)) {
             const property = schema?.[field];
             if (property?.type === 'DateTime' && property.location == null &&
@@ -1117,8 +1117,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const formUrl = `${target}/form`;
         const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field);
         if (accepted.length === versions.length) continue;
-        if (field === 'targetVersions') skippedTargetVersions = true;
-        else skipped += 1;
+        skippedVersionFields.add(field);
         const reduced = { ...body, _links: { ...body._links, [field]: accepted } };
         const confirmed = accepted.length
           ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field) : [];
@@ -1126,7 +1125,6 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else delete body._links[field];
         if (!Object.keys(body._links).length) delete body._links;
       }
-      if (skippedTargetVersions) skipped += 1;
     }
     let result;
     try {
@@ -1152,7 +1150,13 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       const actual = result._links?.[field];
       if (!(expected.href === null && actual === null) && !sameCustomChoice(actual, expected)) skipped += 1;
     }
-    skippedWorkFields += skipped + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
+    for (const field of ['version', 'targetVersions', 'observedInVersions']) {
+      const expected = body._links?.[field];
+      if (expected && !sameCustomChoice(result._links?.[field], expected)) {
+        skippedVersionFields.add(field === 'version' ? 'targetVersions' : field);
+      }
+    }
+    skippedWorkFields += skipped + skippedVersionFields.size + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
       !sameScalarWorkValue(result[key], body[key], type)).length + [...appliedChoices, ...appliedPrincipalAssignments].filter(key =>
       !sameCustomChoice(result._links?.[key], body._links[key])).length;
     if (pendingVersionStatuses.size) {

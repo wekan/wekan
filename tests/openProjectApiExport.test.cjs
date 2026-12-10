@@ -650,7 +650,7 @@ test('exports mapped target and observed versions with the destination link shap
       const next = { href: '/api/v3/versions/4' };
       assert.deepEqual(body._links, { [target]: target === 'version' ? next : [next],
         observedInVersions: [{ href: '/api/v3/versions/8' }] });
-      return { _type: 'WorkPackage', id: 1 };
+      return { _type: 'WorkPackage', id: 1, _links: body._links };
     });
     assert.equal(result.skippedWorkFields, undefined);
   }
@@ -680,7 +680,7 @@ test('exports version labels using the collection advertised by the destination 
         ...(duplicate ? {} : { targetVersions: [{ href: '/api/v3/versions/4' }] }),
         observedInVersions: [{ href: '/api/v3/versions/8' }],
       });
-      return { _type: 'WorkPackage', id: 1 };
+      return { _type: 'WorkPackage', id: 1, _links: body._links };
     });
     assert.equal(calls.filter(path => path === advertised).length, 1);
     assert.equal(result.skippedWorkFields, duplicate ? 1 : undefined);
@@ -818,15 +818,18 @@ for (const field of ['targetVersions', 'observedInVersions']) {
   test(`exports multiple ${field} only when the create form confirms them`, async () => {
     const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
     const links = [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/8' }];
-    for (const mode of ['accepted', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered']) {
+    for (const mode of ['accepted', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered', 'missing-on-create', 'truncated-on-create']) {
       let checked = 0;
       const result = await createOpenProjectWorkPackages(credentials, '5', [
         { cardId: 'one', title: 'First', workFields: { [field]: ['Next', 'Later'] } },
       ], async (url, { body }) => {
         if (!url.endsWith('/form')) {
-          const expected = ['accepted', 'reordered'].includes(mode) ? links : mode === 'truncated' ? links.slice(0, 1) : null;
+          const expected = ['accepted', 'reordered', 'missing-on-create', 'truncated-on-create'].includes(mode) ? links : mode === 'truncated' ? links.slice(0, 1) : null;
           assert.deepEqual(body._links, expected ? { [field]: expected } : undefined);
-          return { _type: 'WorkPackage', id: 1 };
+          const saved = mode === 'missing-on-create' ? undefined
+            : mode === 'truncated-on-create' ? links.slice(0, 1)
+              : expected && [...expected].reverse();
+          return { _type: 'WorkPackage', id: 1, _links: saved ? { [field]: saved } : undefined };
         }
         if (!body._links) return { _type: 'Form', _embedded: { schema: {
           [field]: { writable: true, _links: { allowedValues: links.map((link, index) =>
@@ -1435,7 +1438,7 @@ test('OpenProject API export uses an exact version reference only when the form 
         targetVersions: { writable: true, _links: { allowedValues: choices } },
       } } };
       assert.deepEqual(body._links?.targetVersions, expected ? [{ href: expected }] : undefined);
-      return { _type: 'WorkPackage', id: 1 };
+      return { _type: 'WorkPackage', id: 1, _links: body._links };
     });
     assert.equal(result.skippedWorkFields, expected ? undefined : 1);
   }
