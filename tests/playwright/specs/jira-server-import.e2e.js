@@ -362,12 +362,21 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
 
     // Round trip: WeKan's Jira export is Markdown and says so; reading it
     // back keeps a heading a heading (negative: not a numbered list).
-    db.updateOne('cards', { _id: card._id }, { $set: { description: '# Heading\n- item' } });
+    const estimateId = db.uid('jira-estimate');
+    db.insertOne('customFields', { _id: estimateId, boardIds: [boardId], name: 'Story points', type: 'number',
+      settings: { jiraEstimateFieldId: 'customfield_90001', jiraEstimateUnit: 'points' } });
+    db.updateOne('cards', { _id: card._id }, {
+      $set: { description: '# Heading\n- item' },
+      $push: { customFields: { _id: estimateId, value: 5 } },
+    });
     const response = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);
     expect(response.status(), response.ok() ? undefined : await response.text()).toBe(200);
     const exported = await response.json();
     expect(exported.wekanTextFormat).toBe('markdown');
     expect(exported.board.description).toBe(overview);
+    expect(exported.wekanScrumMapping.estimateFieldId).toBe('customfield_90001');
+    expect(exported.issues[0].fields.customfield_90001).toBe(5);
+    expect(exported.names.customfield_90001).toBeUndefined();
     expect(exported.issues[0].fields.environment).toBe('**Staging**');
     for (const [name, value] of Object.entries(references)) {
       const key = Object.keys(exported.names).find(key => exported.names[key] === name);
