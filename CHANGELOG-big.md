@@ -125,6 +125,13 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/848d8a46304ddbd792571d4b2e8ef394688cfa45">Fix cron quoting for standalone launcher paths</a>. Thanks to xet7.</summary>
+
+Cron boot entries preserve percent signs and backslashes in service paths.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3b28f36fe2e82d4198a79349aff76ef45b33f2e9">Include TSC in Secretchronicles reports</a>. Thanks to xet7.</summary>
 
 Organization reports include the maintained TSC fork and its build results
