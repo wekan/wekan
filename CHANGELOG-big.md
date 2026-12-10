@@ -115,6 +115,8 @@ and each matches a different destination field. Ambiguous assignments are skippe
 Same-name dropdowns also export separately when their selections identify
 different destination types, such as a custom option and a version.
 Single-user and multi-user fields can also share a name and export separately.
+Exports match long destination field names shortened during import when
+the shortened name and type identify a single field.
 Chromium, WebKit, and Docker Firefox verified this for both card and list
 exports against a local OpenProject fixture.
 OpenProject List Sync also matches incoming scalar values to compatible

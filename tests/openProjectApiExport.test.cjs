@@ -1038,6 +1038,8 @@ test('exports completed cards only to a unique closed status confirmed by the cr
 
 test('exports compatible scalar custom fields using the destination schema and form confirmation', async () => {
   const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const longName = 'R'.repeat(100);
+  const ambiguousPrefix = 'F'.repeat(100);
   const definitions = [
     { _id: 'count', name: 'Count', type: 'number' },
     { _id: 'flag', name: 'Approved', type: 'checkbox' },
@@ -1048,16 +1050,20 @@ test('exports compatible scalar custom fields using the destination schema and f
     { _id: 'ambiguous', name: 'Ambiguous', type: 'text' },
     { _id: 'blocked', name: 'Rejected', type: 'text' },
     { _id: 'secret', name: 'Secret', type: 'text', adminOnly: true },
+    { _id: 'long', name: longName, type: 'text' },
+    { _id: 'long-ambiguous', name: ambiguousPrefix, type: 'text' },
   ];
   const scalarFields = openProjectExportScalarFields({ customFields: [
     { _id: 'count', value: 0 }, { _id: 'flag', value: false }, { _id: 'date', value: new Date('2028-02-29T00:00:00Z') },
     { _id: 'notes', value: '**Reviewed**' }, { _id: 'ambiguous', value: 'Two matches' },
     { _id: 'plain-notes', value: 'Plain review' }, { _id: 'duplicate-count', value: 42 },
     { _id: 'blocked', value: 'Rejected by form' }, { _id: 'secret', value: 'Board admin only' },
+    { _id: 'long', value: 'Mapped' }, { _id: 'long-ambiguous', value: 'Ambiguous' },
   ] }, definitions);
   const schema = Object.fromEntries([
     ['Count', 'Integer'], ['Approved', 'Boolean'], ['Review day', 'Date'], ['Notes', 'Formattable'],
     ['Ambiguous', 'String'], ['Ambiguous', 'String'], ['Rejected', 'String'], ['Secret', 'String'], ['Notes', 'String'],
+    [` ${longName} details `, 'String'], [`${ambiguousPrefix} one`, 'String'], [`${ambiguousPrefix} two`, 'String'],
   ].map(([name, type], index) => ['customField' + (index + 7), { name, type, writable: true }]));
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -1072,11 +1078,11 @@ test('exports compatible scalar custom fields using the destination schema and f
   assert.deepEqual(sent, [
     { subject: 'Review' },
     { subject: 'Review', customField8: false, customField9: '2028-02-29',
-      customField10: { raw: '**Reviewed**' }, customField13: 'Rejected by form', customField15: 'Plain review' },
+      customField10: { raw: '**Reviewed**' }, customField13: 'Rejected by form', customField15: 'Plain review', customField16: 'Mapped' },
     { subject: 'Review', customField8: false, customField9: '2028-02-29',
-      customField10: { raw: '**Reviewed**' }, customField15: 'Plain review' },
+      customField10: { raw: '**Reviewed**' }, customField15: 'Plain review', customField16: 'Mapped' },
   ]);
-  assert.equal(result.skippedWorkFields, 4);
+  assert.equal(result.skippedWorkFields, 5);
 });
 
 test('exports explicit scalar custom field clears only when the create form confirms them', async () => {
