@@ -2805,6 +2805,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{quote}\n{panel:title=Paired}\nOriginal panel\n{panel}\n{noformat}Original adjacent literal{noformat}\n{quote}\n\n' +
       'Original *evidence [^results.pdf] for review* with !diagram.png|thumbnail, width=320, alt=Build diagram!.\n\n' +
       '||Diagram||Notes||\n|!table-diagram.png|thumbnail, alt=Table diagram!|Original table note|\n\n' +
+      '{quote}\nBefore table\n|Original headerless cell|Result|\n|Second row|Pass|\nAfter table\n{quote}\n\n' +
       '* Standard item\n- Original dash item\n# Numbered item\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
@@ -2825,6 +2826,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toMatch(
       /\| !\[Table diagram\]\(table-diagram\.png "jira-image-options:[^"]+"\) \| Original table note \|/,
     );
+    expect(compactCard.description).toContain('> <!-- jira-wiki-table:1:1:body -->');
     expect(compactCard.description).toContain('+ Original dash item');
     expect(compactCard.description).toContain('[#build](#jira-anchor-build)');
     expect(compactCard.description).toContain('[Open the **Guide** for _details_](<' + base +
