@@ -235,9 +235,9 @@ function openProjectHasClearedLink(card, field, fieldId) {
     !(card.customFields || []).some(field => field._id === fieldId));
 }
 
-function openProjectHasClearedDerivedDate(card, field, fieldId) {
+function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
   return Boolean(fieldId && card.syncSourceType === 'openproject' && card.syncLastSource?.[field] === null &&
-    card.syncLastSource[field + 'Mapping'] === JSON.stringify([fieldId, field, 'date']) &&
+    card.syncLastSource[field + 'Mapping'] === JSON.stringify([fieldId, remote, unit]) &&
     !(card.customFields || []).some(entry => entry._id === fieldId));
 }
 
@@ -346,5 +346,5 @@ function openProjectBacklogPosition(workPackage) {
   return original === null || validOpenProjectBacklogPosition(original) ? original : workPackage?.position;
 }
 
-module.exports = { hasOpenProjectScalarType, openProjectBacklogPosition, openProjectHasClearedDerivedDate, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
+module.exports = { hasOpenProjectScalarType, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
   OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

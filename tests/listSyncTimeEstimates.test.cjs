@@ -360,6 +360,10 @@ test('OpenProject backlog position requires a whole number and keeps missing sep
   assert.equal(read({ position: 1, wekanSourceBacklogPosition: -1 }).position, 1);
   assert.equal(read({ position: 0 }).position, 0);
   assert.equal(read({ position: null }).position, null);
+  const { openProjectHasClearedMappedValue } = require('../models/lib/openProjectDurations');
+  const cleared = { syncSourceType: 'openproject', syncLastSource: time.syncTimeBaseline({ position: null }, mappings) };
+  assert.equal(openProjectHasClearedMappedValue(cleared, 'position', 'rank', 'position', 'rank'), true);
+  assert.equal(openProjectHasClearedMappedValue(cleared, 'position', 'rank', 'position', 'hours'), false);
   for (const position of [2.5, -1, '137']) {
     assert.throws(() => read({ position }), /Invalid OpenProject backlog position/);
   }
@@ -483,14 +487,15 @@ test('OpenProject derived dates map to date fields and reject invalid calendar d
   assert.deepEqual(time.cardSyncTimes(card, mappings), changes);
   assert.deepEqual(time.cardSyncTimes({ customFields: [{ _id: 'start', value: '' }] }, mappings), { derivedStartDate: null });
   assert.deepEqual(time.syncValueChanges({ derivedStartDate: null }, card, null, mappings).customFields, []);
-  const { openProjectHasClearedDerivedDate } = require('../models/lib/openProjectDurations');
+  const { openProjectHasClearedMappedValue } = require('../models/lib/openProjectDurations');
+  const hasClear = (card, id) => openProjectHasClearedMappedValue(card, 'derivedStartDate', id, 'derivedStartDate', 'date');
   const cleared = { syncSourceType: 'openproject', customFields: [],
     syncLastSource: time.syncTimeBaseline({ derivedStartDate: null }, mappings) };
-  assert.equal(openProjectHasClearedDerivedDate(cleared, 'derivedStartDate', 'start'), true);
-  assert.equal(openProjectHasClearedDerivedDate(cleared, 'derivedStartDate', 'replacement'), false);
-  assert.equal(openProjectHasClearedDerivedDate({ ...cleared, customFields: card.customFields }, 'derivedStartDate', 'start'), false);
+  assert.equal(hasClear(cleared, 'start'), true);
+  assert.equal(hasClear(cleared, 'replacement'), false);
+  assert.equal(hasClear({ ...cleared, customFields: card.customFields }, 'start'), false);
   const previouslySet = { ...cleared, syncLastSource: time.syncTimeBaseline(changes, mappings) };
-  assert.equal(openProjectHasClearedDerivedDate(previouslySet, 'derivedStartDate', 'start'), false);
+  assert.equal(hasClear(previouslySet, 'start'), false);
 });
 
 test('OpenProject read-only status is mirrored as a checkbox', () => {

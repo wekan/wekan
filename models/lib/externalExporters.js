@@ -7,7 +7,8 @@ const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
 const { OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, hasOpenProjectScalarType, openProjectHasClearedLink } = require('./openProjectDurations');
-const { OPENPROJECT_DERIVED_DATES, openProjectHasClearedDerivedDate } = require('./openProjectDurations');
+const { OPENPROJECT_TIME_FIELDS, openProjectHasClearedMappedValue } = require('./openProjectDurations');
+const { OPENPROJECT_READ_ONLY_FIELDS } = require('./listSyncTimeEstimates');
 const { isImportedPersonField, rewriteMentionsInText } = require('./importExportSecurity');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
@@ -315,10 +316,14 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const nullableOpenProjectWorkNames = new Set(OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(field => field.name));
   nullableOpenProjectWorkNames.add(OPENPROJECT_BACKLOG_POSITION_FIELD);
   const phaseFieldId = openProjectClearableFields.find(([remote]) => remote === 'projectPhase')?.[1];
-  const clearableDerivedDates = format === 'openproject' && want('custom-fields')
-    ? Object.entries(OPENPROJECT_DERIVED_DATES).flatMap(([remote, name]) => {
-      const fields = definitions.filter(field => field.name === name && field.type === 'date' && !hasOpenProjectScalarType(field));
-      return fields.length === 1 && !fields[0].adminOnly ? [[remote, name, fields[0]._id]] : [];
+  const clearableSyncFields = format === 'openproject' && want('custom-fields')
+    ? Object.entries({ ...OPENPROJECT_READ_ONLY_FIELDS, ...OPENPROJECT_TIME_FIELDS }).flatMap(([key, spec]) => {
+      const { name, remote, unit = 'hours' } = spec;
+      if (unit !== 'date' && !nullableOpenProjectWorkNames.has(name)) return [];
+      const type = unit === 'date' ? 'date' : 'number';
+      const fields = definitions.filter(field => field.name === name && field.type === type && !hasOpenProjectScalarType(field));
+      return fields.length === 1 && !fields[0].adminOnly && exportNames.get(fields[0]._id) === name
+        ? [{ key, name, id: fields[0]._id, remote, unit }] : [];
     }) : [];
 
   const items = cards.map(c => {
@@ -332,10 +337,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (openProjectHasClearedLink(c, remote, fieldId)) customFields[OPENPROJECT_TEXT_FIELDS[remote].name] = null;
     }
     const customFieldTypes = Object.create(null);
-    for (const [remote, name, id] of clearableDerivedDates) {
-      if (openProjectHasClearedDerivedDate(c, remote, id)) {
+    for (const { key, name, id, remote, unit } of clearableSyncFields) {
+      if (openProjectHasClearedMappedValue(c, key, id, remote, unit)) {
         customFields[name] = null;
-        customFieldTypes[name] = 'openProjectDerivedDate';
+        if (unit === 'date') customFieldTypes[name] = 'openProjectDerivedDate';
       }
     }
     const openProjectCommentKeys = Object.create(null);
