@@ -255,8 +255,9 @@ test('a complete release lists every snap, and Release All Missing makes the mis
   assert.match(missing, /for kind in extra appimage mac flatpak windows bun variant snap; do/);
   assert.match(missing, /bash releases\/snap-rename\.sh "source\/wekan_\$\{VERSION\}_\$\{arch\}\.snap" "\$name" "\$title" out/);
   assert.match(missing, /needs: \[plan, variants\]\n\s+if: \$\{\{ !cancelled\(\) && needs\.plan\.result == 'success' \}\}\n[\s\S]*?uses: \.\/\.github\/workflows\/snap-store\.yml/);
-  // With no version: every incomplete release gets a run of its own.
-  assert.match(missing, /bash releases\/release-missing-scan\.sh/);
+  // With no version: only the newest release can start a recovery run.
+  assert.match(missing, /bash releases\/release-missing-scan\.sh "[^"]+" 1\)/);
+  assert.doesNotMatch(missing, /inputs\.scan/);
   assert.match(missing, /gh workflow run release-all-missing\.yml .* -f version="\$version"/);
   // Negative: what this workflow cannot build no longer fails the plan, which
   // skipped every build that COULD have been made.
@@ -317,13 +318,27 @@ test('the scan lists the releases missing something, with a fake gh; negative: a
   fs.writeFileSync(path.join(dir, 'v13.21'), complete.join('\n'));
   fs.writeFileSync(path.join(dir, 'v13.20'), complete.map(name => name.replace(/13\.21/g, '13.20')).filter(name => !/wekan-ondra/.test(name)).join('\n'));
   fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/bash
-if [ "$2" = list ]; then printf 'v13.21\\nv13.20\\n'; else cat "${dir}/$3"; fi
+if [ "$2" = list ]; then
+  [ "$5" = --limit ] || exit 3
+  printf 'v13.21\\nv13.20\\n' | head -n "$6"
+else
+  cat "${dir}/$3"
+fi
 `);
   fs.chmodSync(path.join(bin, 'gh'), 0o755);
   const r = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan', '2'],
     { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stdout, '13.20 2\n', 'v13.20 lacks its two wekan-ondra snaps; v13.21 is complete');
+  const newest = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan'],
+    { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
+  assert.strictEqual(newest.status, 0, newest.stderr);
+  assert.strictEqual(newest.stdout, '', 'the complete newest release does not fall back to incomplete v13.20');
+  fs.writeFileSync(path.join(dir, 'v13.21'), complete.filter(name => !/wekan-ondra/.test(name)).join('\n'));
+  const incompleteNewest = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan', '1'],
+    { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
+  assert.strictEqual(incompleteNewest.status, 0, incompleteNewest.stderr);
+  assert.strictEqual(incompleteNewest.stdout, '13.21 2\n', 'only the newest release is listed when both are incomplete');
   const bad = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan', '2;x'], { encoding: 'utf8' });
   assert.notStrictEqual(bad.status, 0);
   fs.rmSync(dir, { recursive: true, force: true });

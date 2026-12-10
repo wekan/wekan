@@ -4,15 +4,15 @@
 #   releases/release-missing-scan.sh <owner/repo> [how-many]
 #
 # prints "<version> <missing-count>" for every one of the <how-many> newest
-# GitHub Releases (10 by default) that lacks an asset releases/expected-assets.sh
+# GitHub Releases (1 by default) that lacks an asset releases/expected-assets.sh
 # says a complete release carries - a bundle without its .sha256sum counts as
 # missing, as in release-all-missing.yml's plan. "Release all missing", run
-# with no version, starts itself once for each line.
+# with no version, starts recovery only for the newest release.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/tools-env.sh"   # temporary files go to .tools/tmp
 
 repo=${1:?usage: release-missing-scan.sh <owner/repo> [how-many]}
-count=${2:-10}
+count=${2:-1}
 case "$count" in ''|*[!0-9]*) echo "how-many must be a number, not '$count'" >&2; exit 2 ;; esac
 here=$(cd "$(dirname "$0")" && pwd)
 

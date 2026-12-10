@@ -53,14 +53,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release to complete, without the v (e.g. 10.58). Empty = check the newest releases and complete each one that is missing something.'
+        description: 'Release to complete, without the v (e.g. 10.58). Empty = complete the newest release.'
         required: false
         type: string
-      scan:
-        description: 'With no version: how many of the newest releases to check.'
-        required: false
-        type: string
-        default: '10'
 
 # Read-only by default; the job that writes is granted it below.
 permissions:
@@ -77,9 +72,7 @@ concurrency:
 
 jobs:
   recover:
-    # One release at a time: with no version, scan below starts a run of this
-    # workflow for every release that is missing something, and each of those
-    # recovers its own release.
+    # The scan dispatches this job with the newest release version.
     if: ${{ inputs.version != '' }}
     permissions:
       contents: read
@@ -102,40 +95,32 @@ jobs:
           [ -n "$V" ] || V="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
           python3 releases/retry-failed-release.py "$V"
 
-  # With no version: which releases are missing something. Each of them gets a
-  # run of its own (`-f version=...`), which does everything below for it -
-  # retries the failed jobs of its full release, builds what can be built,
-  # renames the variant snaps and finishes its Snap Store release - so one
-  # run of this workflow, with no input, adds everything that is missing.
+  # With no version, dispatch recovery only if the newest release is incomplete.
   scan:
     if: ${{ inputs.version == '' }}
     permissions:
       contents: read
       actions: write
     timeout-minutes: 15
-    name: which releases are missing something
+    name: check the newest release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Start a run for each incomplete release
+      - name: Start recovery if the newest release is incomplete
         env:
           GH_TOKEN: ${{ github.token }}
-          SCAN: ${{ inputs.scan }}
         run: |
           set -euo pipefail
-          case "${SCAN:-10}" in ''|*[!0-9]*) echo "::error::scan must be a number of releases, not '$SCAN'."; exit 1 ;; esac
-          bash releases/release-missing-scan.sh "${GITHUB_REPOSITORY:-wekan/wekan}" "${SCAN:-10}" > incomplete.txt
-          {
-            echo "### Releases missing something"
-            echo ""
-            if [ -s incomplete.txt ]; then sed 's/^/- /' incomplete.txt; else echo "None - the ${SCAN:-10} newest releases are complete."; fi
-          } >> "$GITHUB_STEP_SUMMARY"
-          while read -r version count; do
-            echo "v$version is missing $count asset(s): starting Release all missing for it."
-            gh workflow run release-all-missing.yml --repo "${GITHUB_REPOSITORY:-wekan/wekan}" --ref "${GITHUB_REF_NAME:-main}" -f version="$version"
-          done < incomplete.txt
+          incomplete="$(bash releases/release-missing-scan.sh "${GITHUB_REPOSITORY:-wekan/wekan}" 1)"
+          if [ -z "$incomplete" ]; then
+            echo "No missing assets found for the newest release." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          read -r version count <<< "$incomplete"
+          echo "v$version is missing $count asset(s): starting Release all missing for it." | tee -a "$GITHUB_STEP_SUMMARY"
+          gh workflow run release-all-missing.yml --repo "${GITHUB_REPOSITORY:-wekan/wekan}" --ref "${GITHUB_REF_NAME:-main}" -f version="$version"
 
   plan:
     needs: recover
