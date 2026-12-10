@@ -267,9 +267,11 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     : (workPackages ? (raw._embedded && raw._embedded.elements) || [] : raw.issues);
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint || null : null;
   const issuePath = Array.isArray(raw) ? '/*' : (workPackages ? '/_embedded/elements/*' : '/issues/*');
-  const commentCounts = openProjectDetails?.tasks && new Map(openProjectDetails.tasks.map(task => [
-    String(task.externalId), task.comments.filter(comment => comment.externalId !== undefined).length,
-  ]));
+  const workPackageTasks = new Map((openProjectDetails?.tasks || []).map(task => [String(task.externalId), task]));
+  const commentCounts = selected.has('comments') && openProjectDetails?.tasks
+    ? new Map([...workPackageTasks].map(([id, task]) => [
+      id, (task.comments || []).filter(comment => comment.externalId !== undefined).length,
+    ])) : undefined;
   for (const [index, issue] of issues.entries()) {
     if (['github', 'gitea', 'forgejo'].includes(type) && issue.pull_request) {
       excludedItems++;
@@ -294,6 +296,23 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
         rules._links[key] = plan && Object.hasOwn(plan, field)
           ? { ...mapped(field, true), includeEmpty: true }
           : { reason: 'unmapped' };
+      }
+      const task = workPackageTasks.get(String(issue.id));
+      if (task && selected.has('labels')) {
+        const links = issue._links || {};
+        const target = Object.hasOwn(links, 'targetVersions') ? 'targetVersions' : 'version';
+        for (const [key, field] of [
+          ['observedInVersions', 'observedVersionLabels'],
+          ...(!selected.has('releases') ? [[target, 'openProjectTargetVersionLabels']] : []),
+        ]) {
+          if (!Object.hasOwn(links, key)) continue;
+          if (Array.isArray(task[field])) {
+            rules._links[key] = { ...mapped('labels', true), includeEmpty: true };
+          } else {
+            rules._links[key] = { reason: 'unmapped' };
+            if (task.partialVersionLabels?.[field]?.length) add(issuePath + '/_links/' + key, 'converted', 'labels');
+          }
+        }
       }
       for (const key of openProjectDetails?.scalarFieldKeys?.get(index) || []) {
         rules[key] = { ...mapped('openProjectHierarchy'), includeEmpty: true };

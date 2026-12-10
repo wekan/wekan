@@ -300,3 +300,23 @@ test('repository coverage reports selected assignee mapping without exposing pro
   assert.equal(row(selected, '/*/assignees', 'converted').target, 'repositoryPeople');
   assert.ok(!JSON.stringify(selected).includes('private-example'));
 });
+
+test('OpenProject version label coverage distinguishes converted, partial and cleared assignments', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const raw = { _embedded: { elements: [
+    { id: 1, subject: 'Partial', _links: {
+      targetVersions: [{ title: 'Private target' }, { href: '/api/v3/versions/71' }],
+      observedInVersions: [{ title: 'Private release' }, { href: '/api/v3/versions/72' }],
+    } },
+    { id: 2, subject: 'Cleared', _links: { targetVersions: [], observedInVersions: [] } },
+    { id: 3, subject: 'Unavailable', _links: { observedInVersions: [{ href: '/api/v3/versions/73' }] } },
+    { id: 4, subject: 'Omitted' },
+  ] } };
+  const result = report('openproject', raw, ['labels'], null, {}, { tasks: parseOpenProject(raw).tasks });
+  const path = '/_embedded/elements/*/_links/';
+  assert.equal(row(result, path + 'targetVersions', 'converted').count, 2);
+  assert.equal(row(result, path + 'targetVersions', 'unmapped').count, 1);
+  assert.equal(row(result, path + 'observedInVersions', 'converted').count, 2);
+  assert.equal(row(result, path + 'observedInVersions', 'unmapped').count, 2);
+  assert.doesNotMatch(JSON.stringify(result), /Private|versions\/7[123]/);
+});

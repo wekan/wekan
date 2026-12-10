@@ -140,6 +140,8 @@ List Sync previews now use the same existing source labels as applied runs,
 so a partial response does not imply that retained labels will be removed.
 Chromium verified that the preview and applied sync agree before and after
 a partial response and when a complete response removes an old label.
+List Sync coverage reports explicit version-label clears and distinguishes
+resolved and unresolved assignments in partial OpenProject responses.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.

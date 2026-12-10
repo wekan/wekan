@@ -537,7 +537,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         hierarchyLinkKeys: parsed.openProjectHierarchyLinkKeys,
         scalarFieldKeys: parsed.openProjectScalarFieldKeys,
         planningByIssue,
-        tasks: source.fields?.includes('comments') ? parsed.tasks : undefined,
+        tasks: parsed.tasks,
       } : undefined;
       sourceCoverage = describeSyncSourceCoverage(source.type, raw, source.fields, estimateMapping, timeMappings, openProjectDetails);
     }
