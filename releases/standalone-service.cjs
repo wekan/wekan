@@ -15,6 +15,9 @@ const xml = value => String(value).replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
 })[c]);
 const sh = value => "'" + String(value).replace(/'/g, "'\\''") + "'";
+// Cron removes the escape before a percent. End each shell-quoted segment
+// first so a backslash in the path cannot absorb cron's escape.
+const cronQuote = value => String(value).split('%').map(sh).join('\\%');
 const systemdQuote = value => '"' + String(value).replace(/[\\"]/g, '\\$&').replace(/%/g, '%%').replace(/\$/g, '$$$$') + '"';
 
 function commandFor(data) {
@@ -145,7 +148,8 @@ function manage(action, data, settings, file) {
   }
   if (process.getuid() === 0) throw new Error('Configure startup as the regular account that will run WeKan.');
   const install = action === 'install';
-  const invocation = `WRITABLE_PATH=${sh(cmd.data)} ${sh(cmd.executable)} ${sh(cmd.script)} >>${sh(path.join(data, 'service.log'))} 2>&1`;
+  const quote = termux ? sh : cronQuote;
+  const invocation = `WRITABLE_PATH=${quote(cmd.data)} ${quote(cmd.executable)} ${quote(cmd.script)} >>${quote(path.join(data, 'service.log'))} 2>&1`;
   if (termux) {
     const boot = path.join(os.homedir(), '.termux', 'boot', name);
     if (install) {
@@ -164,7 +168,7 @@ function manage(action, data, settings, file) {
     const lines = existing.split('\n').filter(line => line && !line.endsWith(marker));
     if (install) {
       writeConfig(file, settings);
-      lines.push(`@reboot ${invocation.replace(/%/g, '\\%')} ${marker}`);
+      lines.push(`@reboot ${invocation} ${marker}`);
     }
     run('crontab', ['-'], lines.join('\n') + '\n');
     if (install) return 'WeKan and Caddy are configured to start at boot through cron.';
@@ -172,4 +176,4 @@ function manage(action, data, settings, file) {
   return 'WeKan boot entry removed. Stop any running server from its console.';
 }
 
-module.exports = { manage, systemdUnit, launchDaemon };
+module.exports = { manage, systemdUnit, launchDaemon, cronQuote };

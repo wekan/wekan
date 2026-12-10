@@ -8,7 +8,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const launcher = require('../releases/server-launch-settings.cjs');
 const updates = require('../releases/standalone-updates.cjs');
-const { launchDaemon, systemdUnit } = require('../releases/standalone-service.cjs');
+const { launchDaemon, systemdUnit, cronQuote } = require('../releases/standalone-service.cjs');
 
 async function scratch(t) {
   const parent = path.resolve(__dirname, '../.tools/tmp');
@@ -129,4 +129,11 @@ test('boot services run the same launcher under the named account', () => {
   assert.match(systemdUnit(cmd, 'wekan'), /ExecStart="\/opt\/WeKan Tools\/node" "\/opt\/WeKan Tools\/run-wekan\.cjs"/);
   assert.match(launchDaemon(cmd, 'wekan'), /<key>UserName<\/key><string>wekan<\/string>/);
   assert.match(launchDaemon(cmd, 'wekan'), /files &amp; data/);
+});
+
+test('cron keeps literal percent signs after backslashes in service paths', () => {
+  const value = String.raw`/srv/wekan\%data`;
+  assert.equal(cronQuote(value), String.raw`'/srv/wekan\'\%'data'`);
+  assert.equal(cronQuote('/srv/wekan'), "'/srv/wekan'");
+  assert.equal(cronQuote("a'%b"), String.raw`'a'\'''\%'b'`);
 });
