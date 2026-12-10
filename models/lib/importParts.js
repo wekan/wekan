@@ -58,6 +58,8 @@ function pruneOpenProject(doc, wanted) {
       if (wanted.has('custom-fields')) {
         const parentDisplayId = openProjectTextValue(row, 'parentDisplayId');
         if (parentDisplayId !== undefined) row.parentDisplayId = parentDisplayId;
+        const parentReference = openProjectTextValue(row, 'parentReference');
+        if (parentReference !== undefined) row.wekanSourceParent = parentReference;
       }
       delete row._links.parent;
     }
@@ -88,6 +90,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceMarkdown;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
+      delete row.wekanSourceParent;
       if (row._links && typeof row._links === 'object') {
         if (row._links.project && typeof row._links.project === 'object') delete row._links.project.href;
         delete row._links.schema;

@@ -229,6 +229,9 @@ const OPENPROJECT_TEXT_FIELDS = {
   category: { name: 'OpenProject work package category', linked: true, valid: validLinkTitle },
   displayId: { name: 'OpenProject work package identifier', valid: validOpenProjectDisplayId },
   parentDisplayId: { name: 'OpenProject source parent identifier', valid: validOpenProjectDisplayId },
+  parentReference: { name: 'OpenProject source parent path', linked: true,
+    sourceLink: 'parent', sourceHrefProperty: 'wekanSourceParent', preferSourceHref: true,
+    valid: value => typeof value === 'string' && OPENPROJECT_PACKAGE_PATH.test(value) },
 };
 
 function openProjectHasClearedLink(card, field, fieldId) {
@@ -269,9 +272,11 @@ function openProjectTextValue(workPackage, field) {
     const value = JSON.stringify(links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
-  const { sourceHrefProperty, sourceLink, valid } = OPENPROJECT_TEXT_FIELDS[field];
+  const { sourceHrefProperty, sourceLink, preferSourceHref, valid } = OPENPROJECT_TEXT_FIELDS[field];
   if (sourceHrefProperty) {
-    const href = (sourceLink ? workPackage?._links?.[sourceLink]?.href : link?.href) ?? workPackage?.[sourceHrefProperty];
+    const linkedHref = sourceLink ? workPackage?._links?.[sourceLink]?.href : link?.href;
+    const sourceHref = workPackage?.[sourceHrefProperty];
+    const href = preferSourceHref && Object.hasOwn(workPackage || {}, sourceHrefProperty) ? sourceHref : linkedHref ?? sourceHref;
     return valid(href) ? href : undefined;
   }
   if (link === null || link?.href === null) return null;

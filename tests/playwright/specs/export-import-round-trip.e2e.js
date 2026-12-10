@@ -430,6 +430,7 @@ test('OpenProject selective import respects the selected work package fields', a
         expect(names.sort()).toEqual(['Derived start date', 'OpenProject backlog position', 'OpenProject budget name', 'OpenProject origin identifier', 'OpenProject origin source',
           'OpenProject phase definition name',
           'OpenProject read-only status', 'OpenProject scheduled duration', 'OpenProject source parent identifier',
+          'OpenProject source parent path',
           'OpenProject work package identifier', 'OpenProject work package type', 'Total estimated time (hours)']);
       }
     }

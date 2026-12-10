@@ -281,6 +281,7 @@ async function main() {
       'OpenProject workspace name': project.title,
       'OpenProject source workspace path': project.href,
       'OpenProject source parent identifier': parent.displayId,
+      'OpenProject source parent path': parent.href,
       'OpenProject source Markdown path': markdown.href,
       'OpenProject source revisions path': revisions.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
@@ -301,6 +302,17 @@ async function main() {
     assert.equal(row.wekanSourceWorkspace, project.href);
     assert.deepEqual(row._links.project, { title: project.title });
     assert.equal(row.parentDisplayId, parent.displayId);
+    assert.equal(row.wekanSourceParent, parent.href);
+    const withLocalParent = formatters.openproject({ items: [
+      { cardId: 'parent', title: 'Local parent' },
+      { cardId: 'child', title: 'Child with source', parentCardId: 'parent', customFields },
+      { cardId: 'new-child', title: 'Child without source', parentCardId: 'parent' },
+    ] });
+    const [, linkedChild, newChild] = parseOpenProject(withLocalParent).tasks;
+    assert.equal(linkedChild.parent_ref, '1');
+    assert.equal(linkedChild.custom_fields['OpenProject source parent path'], parent.href);
+    assert.equal(newChild.parent_ref, '1');
+    assert.equal(newChild.custom_fields['OpenProject source parent path'], undefined);
     const cleared = formatters.openproject({ items: [{ cardId: 'card', title: 'Child',
       customFields: { 'OpenProject source parent identifier': null } }] });
     assert.equal(cleared._embedded.elements[0].parentDisplayId, null);
@@ -309,9 +321,15 @@ async function main() {
       .tasks[0].custom_fields['OpenProject source parent identifier'], parent.displayId);
     const parentWithoutCustom = pruneImportDocument([{ id: 16, subject: 'Child', _links: { parent: { ...parent } } }],
       ['subtasks'], 'openproject');
-    const [parentWithoutCustomTask] = parseOpenProject(parentWithoutCustom).tasks;
+    const [parentWithoutCustomTask] = parseOpenProject(parentWithoutCustom, ['subtasks']).tasks;
     assert.equal(parentWithoutCustomTask.parent_ref, '22');
     assert.equal(parentWithoutCustomTask.custom_fields['OpenProject source parent identifier'], undefined);
+    assert.equal(parentWithoutCustomTask.custom_fields['OpenProject source parent path'], undefined);
+    const parentMetadataOnly = pruneImportDocument([{ id: 16, subject: 'Child', _links: { parent: { ...parent } } }],
+      ['custom-fields'], 'openproject');
+    const [parentMetadataTask] = parseOpenProject(parentMetadataOnly, ['custom-fields']).tasks;
+    assert.equal(parentMetadataTask.parent_ref, undefined);
+    assert.equal(parentMetadataTask.custom_fields['OpenProject source parent path'], parent.href);
     assert.equal(row.wekanSourceMarkdown, markdown.href);
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source Markdown path'], markdown.href);
     for (const href of ['//other.example/work_packages/16.md', '/work_packages/16.md?key=secret',

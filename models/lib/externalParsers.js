@@ -581,7 +581,7 @@ function openProjectScalarSelection(type, value) {
 
 export function parseOpenProject(data, importFields) {
   const includeLabels = !importFields?.length || importFields.includes('labels');
-  const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase']);
+  const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference']);
   const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
   const elements =
     (data._embedded && data._embedded.elements) ||

@@ -654,6 +654,7 @@ export const formatters = {
           const sourcePosition = isSourcePosition(i, OPENPROJECT_BACKLOG_POSITION_FIELD, backlogValue) ? backlogValue : undefined;
           const rank = ranks.get(i.cardId);
           const position = rank ?? sourcePosition;
+          const localParent = ids.get(i.parentCardId);
           return {
             id: ids.get(i.cardId),
             subject: i.title,
@@ -669,6 +670,7 @@ export const formatters = {
             // Keep the source position when the exported Scrum order differs.
             ...(sourcePosition !== undefined && sourcePosition !== position
               ? { wekanSourceBacklogPosition: sourcePosition } : {}),
+            ...(localParent !== undefined ? { wekanSourceParent: null } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
             ...workPackageFields,
@@ -689,7 +691,7 @@ export const formatters = {
               ...(!Object.hasOwn(customLinks, 'assignee') && has(i.owner) ? { assignee: { title: i.owner } } : {}),
               ...(!Object.hasOwn(customLinks, 'responsible') && list(i.assignees).length ? { responsible: { title: i.assignees[0] } } : {}),
               ...(!Object.hasOwn(customLinks, 'author') && has(i.creator) ? { author: { title: i.creator } } : {}),
-              ...(ids.has(i.parentCardId) ? { parent: { href: `/api/v3/work_packages/${ids.get(i.parentCardId)}` } } : {}),
+              ...(localParent !== undefined ? { parent: { href: `/api/v3/work_packages/${localParent}` } } : {}),
             },
             // Comments and relations use the work package API shapes.
             ...(revisions || timeEntries.length || list(i.watchers).length || list(i.comments).length || relations.has(i.cardId) ? { _embedded: {
