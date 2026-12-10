@@ -847,7 +847,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       { _id: 'phase-label', name: 'OpenProject phase: Delivery', color: 'yellow' },
     ] } });
     const choice = db.uid('review-choice');
-    db.insertOne('customFields', { _id: choice, boardIds: [board.boardId], name: 'External review choice', type: 'dropdown',
+    db.insertOne('customFields', { _id: choice, boardIds: [board.boardId], name: 'External review choice (customField47)', type: 'dropdown',
       settings: { dropdownItems: [{ _id: '1', name: 'Reviewed', openProjectHref: '/api/v3/custom_options/103' }] } });
     const reviewLink = db.uid('review-link');
     db.insertOne('customFields', { _id: reviewLink, boardIds: [board.boardId], name: 'External review URL', type: 'text',
@@ -857,7 +857,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: created, boardIds: [board.boardId], name: 'OpenProject source creation time', type: 'text' });
     db.insertOne('customFields', { _id: updated, boardIds: [board.boardId], name: 'OpenProject last updated', type: 'text' });
     const score = db.uid('review-score');
-    db.insertOne('customFields', { _id: score, boardIds: [board.boardId], name: 'External review score', type: 'number' });
+    db.insertOne('customFields', { _id: score, boardIds: [board.boardId], name: 'External review score (customField46)', type: 'number' });
     const estimated = db.uid('estimate');
     const progress = db.uid('progress');
     const points = db.uid('points');
@@ -867,7 +867,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     const responsible = db.uid('responsible');
     db.insertOne('customFields', { _id: responsible, boardIds: [board.boardId], name: 'OpenProject responsible', type: 'text' });
     const reviewer = db.uid('reviewer');
-    db.insertOne('customFields', { _id: reviewer, boardIds: [board.boardId], name: 'Reviewer', type: 'dropdown',
+    db.insertOne('customFields', { _id: reviewer, boardIds: [board.boardId], name: 'Reviewer (customField45)', type: 'dropdown',
       settings: { dropdownItems: [{ _id: '1', name: 'Review Lead', openProjectHref: '/api/v3/users/15' }] } });
     const backupReviewers = db.uid('backup-reviewers');
     db.insertOne('customFields', { _id: backupReviewers, boardIds: [board.boardId], name: 'Backup reviewers', type: 'dropdownMultiSelect',

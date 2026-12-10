@@ -116,6 +116,8 @@ Same-name dropdowns also export separately when their selections identify
 different destination types, such as a custom option and a version.
 OpenProject API export also recognizes names generated during import to
 distinguish same-name fields when the destination schema confirms the types.
+Chromium verified those generated names through API export for a scalar,
+a dropdown selection, and a people field.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.
