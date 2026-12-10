@@ -56,6 +56,11 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
       html_url: 'https://github.com/advisories/GHSA-1111-2222-3333', vulnerabilities: [{ package: { ecosystem: 'npm', name: 'lodash' } }] },
       { ghsa_id: 'GHSA-4444-5555-6666', severity: 'low', summary: 'Withdrawn', withdrawn_at: '2026-01-01', vulnerabilities: [] }]));
   } else { out('[]'); }
+} else if (p.startsWith('/orgs/Secretchronicles/repos')) {
+  out(JSON.stringify([{ name: 'TSC', archived: false, fork: true },
+    { name: 'another-fork', archived: false, fork: true }]));
+} else if (p.startsWith('/repos/Secretchronicles/TSC/')) {
+  out('[]');
 } else if (p.startsWith('/orgs/acme/repos')) {
   out(JSON.stringify([{ name: 'app', archived: false, fork: false }, { name: 'old', archived: true, fork: false }]));
   out(JSON.stringify([{ name: 'tools', archived: false, fork: false }, { name: 'forked', archived: false, fork: true }]));
@@ -123,6 +128,19 @@ const runDir = (out, repo) => {
   assert.match(stamps[0], /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$/);
   return path.join(base, stamps[0]);
 };
+
+test('the organization report includes the maintained Secretchronicles game fork', { skip: !python }, () => {
+  const t = setup();
+  try {
+    const result = run({}, ['Secretchronicles', '--out', t.out, '--no-advisories'], t);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(fs.readdirSync(path.join(t.out, 'Secretchronicles')), ['TSC']);
+    const dir = path.join(t.out, 'Secretchronicles', 'TSC');
+    assert.ok(fs.existsSync(path.join(dir, fs.readdirSync(dir)[0], 'builds', 'runs.json')));
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
 
 test('every repository, each kind in its directory, an alert a file, the summary', { skip: !python }, () => {
   const t = setup();

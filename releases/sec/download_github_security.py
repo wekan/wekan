@@ -568,9 +568,11 @@ def org_repos(org, include_archived, include_forks):
     for r in repos:
         if r.get("archived") and not include_archived:
             continue
-        if r.get("fork") and not include_forks:
-            continue
         name = r.get("name", "")
+        # Secretchronicles uses this fork as its maintained game repository.
+        maintained_tsc = org.lower() == "secretchronicles" and name.lower() == "tsc"
+        if r.get("fork") and not (include_forks or maintained_tsc):
+            continue
         if NAME.match(name):
             names.append(name)
     return sorted(names, key=str.lower)

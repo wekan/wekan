@@ -19,7 +19,7 @@ releases/sec/download-github-security.sh wekan
 | `--repo NAME` | only that repository; may be given more than once |
 | `--state open` | only the open alerts (default: all of them) |
 | `--out DIR` | write under DIR instead of `.tools/log/sec` |
-| `--include-archived`, `--include-forks` | archived repositories and forks too |
+| `--include-archived`, `--include-forks` | archived repositories and forks too. The maintained Secretchronicles/TSC fork is included by default. |
 | `--builds N` | look at the N newest GitHub Actions runs (at most 100, the default); `--builds 0` downloads no builds |
 | `--include-secret-values` | keep the secrets secret scanning found - they are redacted by default |
 | `--no-advisories` | skip the Advisory Database entries, the dependency advisories and the organization's advisory list |
