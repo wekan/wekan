@@ -14,9 +14,10 @@ test('a subtask lands in the list the main board chose on its deposit board', as
     subtasksDefaultBoardId: deposit.boardId, subtasksDefaultListId: chosen } });
   try {
     const parent = db.find('cards', { boardId: board.boardId })[0];
-    await page.evaluate(id => Meteor.callAsync('addSubtaskCard', id, 'Landing test subtask', false), parent._id);
+    const createdId = await page.evaluate(id => Meteor.callAsync('addSubtaskCard', id, 'Landing test subtask', false), parent._id);
     await expect.poll(() => db.find('cards', { boardId: deposit.boardId, title: 'Landing test subtask' }).length, { timeout: 15_000 }).toBe(1);
     const subtask = db.find('cards', { boardId: deposit.boardId, title: 'Landing test subtask' })[0];
+    expect(createdId).toBe(subtask._id);
     expect(subtask.listId).toBe(chosen);
     expect(db.find('lists', { _id: subtask.listId })[0].boardId).toBe(deposit.boardId);
   } finally {

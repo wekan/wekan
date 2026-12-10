@@ -99,6 +99,9 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
+The shared subtask landing-list spec checks that addSubtaskCard returns the
+ID of the saved subtask. The case passed against WeLite in macOS WebKit.
+
 **In short:** Fixed launcher downloads in Windows builds, limited default
 release recovery to the newest release, and added controls to cancel
 active WeKan builds and replace duplicate recovery runs in GitHub Actions.
