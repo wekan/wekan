@@ -187,6 +187,8 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
 
 test('OpenProject cleared scalar fields survive board JSON round trip', async ({ request, user }) => {
   const title = 'Cleared effort';
+  const timestampTitle = 'Midnight timestamp';
+  const midnight = '2028-02-29T00:00:00.000Z';
   const effort = { estimatedTime: null, remainingTime: null, percentageDone: null };
   const scalarSchema = {
     customField1: { name: 'Count', type: 'Integer' },
@@ -222,10 +224,15 @@ test('OpenProject cleared scalar fields survive board JSON round trip', async ({
         Formattable: { openProjectFormattable: true } };
       expect(field).toMatchObject({ type: localTypes[type] || 'number' });
       if (settings[type]) expect(field.settings).toMatchObject(settings[type]);
-      else if (['Integer', 'Float', 'Boolean', 'String'].includes(type)) {
+      else if (['Integer', 'Float', 'Boolean', 'String', 'DateTime'].includes(type)) {
         expect(field.settings.openProjectScalarType).toBe(type);
       }
       expect(card.customFields).toContainEqual({ _id: field._id, value: null });
+      if (type === 'DateTime') {
+        const timestampCard = db.findOne('cards', { boardId, title: timestampTitle });
+        const value = timestampCard.customFields.find(entry => entry._id === field._id).value;
+        expect(new Date(value).toISOString()).toBe(midnight);
+      }
     }
   };
 
@@ -233,18 +240,22 @@ test('OpenProject cleared scalar fields survive board JSON round trip', async ({
     const boardId = await importBoard({ _embedded: {
       schemas: [scalarSchema],
       elements: [{ id: 1, subject: title, ...effort,
-        ...Object.fromEntries(Object.keys(scalarSchema).map(key => [key, null])) }],
+        ...Object.fromEntries(Object.keys(scalarSchema).map(key => [key, null])) },
+      { id: 2, subject: timestampTitle, customField6: midnight }],
     } });
     checkCard(boardId);
     const response = await request.get(`/api/boards/${boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
     expect(response.status()).toBe(200);
     const exported = await response.json();
-    expect(exported._embedded.elements).toMatchObject([effort]);
+    const cleared = exported._embedded.elements.find(item => item.subject === title);
+    const timestamp = exported._embedded.elements.find(item => item.subject === timestampTitle);
+    expect(cleared).toMatchObject(effort);
     const [schema] = exported._embedded.schemas;
     for (const definition of Object.values(scalarSchema)) {
       const field = Object.keys(schema).find(key => schema[key].name === definition.name);
       expect(schema[field]).toMatchObject(definition);
-      expect(exported._embedded.elements[0][field]).toBeNull();
+      expect(cleared[field]).toBeNull();
+      if (definition.type === 'DateTime') expect(timestamp[field]).toBe(midnight);
     }
     checkCard(await importBoard(exported));
   } finally {
