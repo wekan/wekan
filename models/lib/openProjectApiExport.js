@@ -412,30 +412,26 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
 }
 
 async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
-  let skipped = 0;
   const clears = [];
   const assignments = [];
+  const candidates = new Map();
   for (const { name, multi, choices, complete, clear } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name && field.type === (multi ? '[]User' : 'User'));
-    if (!complete || matches.length !== 1 || fields.filter(field => field.name === name).length !== 1) {
-      skipped += 1;
-      continue;
-    }
+    if (matches.length !== 1) continue;
     const [[key, property]] = matches;
-    if (property.writable !== true || (property.location != null && property.location !== '_links')) {
-      skipped += 1;
-      continue;
-    }
+    if (property.writable !== true || (property.location != null && property.location !== '_links')) continue;
+    candidates.set(key, candidates.has(key) || !complete ? null : { multi, choices, clear, property });
+  }
+  for (const [key, candidate] of candidates) {
+    if (!candidate) continue;
+    const { multi, choices, clear, property } = candidate;
     if (clear && choices.length === 0 && property.required !== true) {
       (body._links ||= {})[key] = multi ? [] : { href: null };
       clears.push(key);
       continue;
     }
-    if (!choices.length || (!multi && choices.length !== 1)) {
-      skipped += 1;
-      continue;
-    }
+    if (!choices.length || (!multi && choices.length !== 1)) continue;
     const allowed = property._links?.allowedValues;
     const remote = Array.isArray(allowed)
       ? allowed.filter(choice => typeof choice?.href === 'string').map(({ href, title }) => ({ href, titles: [title] }))
@@ -445,14 +441,11 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
         principalPath.exec(choice.href)?.[1] === kind).map(choice => choice.href));
       return hrefs.size === 1 ? { href: hrefs.values().next().value } : undefined;
     });
-    if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) {
-      skipped += 1;
-      continue;
-    }
+    if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) continue;
     (body._links ||= {})[key] = multi ? links : links[0];
     assignments.push(key);
   }
-  return { skipped, clears, assignments };
+  return { skipped: fields.length - clears.length - assignments.length, clears, assignments };
 }
 
 async function confirmedTargetVersions(request, formUrl, headers, body) {

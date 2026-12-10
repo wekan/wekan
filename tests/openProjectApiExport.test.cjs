@@ -167,7 +167,7 @@ test('exports imported user-valued fields using writable destination schemas and
     { _id: 'reviewer', name: 'Reviewer', type: 'dropdown', settings: { dropdownItems: [
       option('4', 'Casey Patel - casey', '/api/v3/users/100'),
     ] } },
-    { _id: 'reviewers', name: 'Review team', type: 'dropdownMultiSelect', settings: { dropdownItems: [
+    { _id: 'reviewers', name: 'Reviewer', type: 'dropdownMultiSelect', settings: { dropdownItems: [
       option('7', 'Casey Patel - casey', '/api/v3/users/100'), option('8', 'QA', '/api/v3/groups/300'),
     ] } },
     { _id: 'hidden', name: 'Internal', type: 'dropdown', adminOnly: true, settings: { dropdownItems: [
@@ -176,13 +176,13 @@ test('exports imported user-valued fields using writable destination schemas and
   ];
   const values = [{ _id: 'reviewer', value: '4' }, { _id: 'reviewers', value: ['7', '8'] }, { _id: 'hidden', value: '1' }];
   const principalFields = openProjectExportPrincipalFields({ customFields: values }, fields);
-  assert.deepEqual(principalFields.map(field => field.name), ['Reviewer', 'Review team']);
+  assert.deepEqual(principalFields.map(field => [field.name, field.multi]), [['Reviewer', false], ['Reviewer', true]]);
   const principals = '/api/v3/principals?filters=%5B%5D&pageSize=-1';
   const schema = {
     customField38: { name: 'Reviewer', type: 'String', writable: true },
     customField39: { name: 'Review team', type: 'User', writable: true },
     customField40: { name: 'Reviewer', type: 'User', writable: true, _links: { allowedValues: { href: principals } } },
-    customField41: { name: 'Review team', type: '[]User', writable: true, _links: { allowedValues: { href: principals } } },
+    customField41: { name: 'Reviewer', type: '[]User', writable: true, _links: { allowedValues: { href: principals } } },
   };
   const sent = [];
   let created = 0;
@@ -218,10 +218,13 @@ test('leaves unsafe, read-only, mismatched and ambiguous principal fields unset'
   const principalFields = names.map(name => ({
     name, multi: false, complete: name !== 'Partial', choices: [{ title: 'Alex', kind: 'users' }],
   }));
+  const duplicate = { name: 'Duplicate source', multi: false, complete: true, choices: [{ title: 'Alex', kind: 'users' }] };
+  principalFields.push(duplicate, { ...duplicate, choices: [{ title: 'Sam', kind: 'users' }] });
   const links = [{ href: '/api/v3/users/1', title: 'Alex' }, { href: '/api/v3/users/2', title: 'Alex' }];
-  const schema = Object.fromEntries([...names, 'Duplicate schema'].map((name, index) => [`customField${index + 1}`, {
+  const schema = Object.fromEntries([...names, 'Duplicate schema', duplicate.name].map((name, index) => [`customField${index + 1}`, {
     name, type: name === 'Wrong cardinality' ? '[]User' : 'User', writable: name !== 'Read only',
-    _links: { allowedValues: name === 'Foreign' ? { href: 'https://other.invalid/api/v3/principals' } : links },
+    _links: { allowedValues: name === 'Foreign' ? { href: 'https://other.invalid/api/v3/principals' }
+      : name === duplicate.name ? [links[0], { href: '/api/v3/users/3', title: 'Sam' }] : links },
   }]));
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], principalFields }], async (url, options) => {
@@ -229,7 +232,7 @@ test('leaves unsafe, read-only, mismatched and ambiguous principal fields unset'
     if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema } };
     return packageResponse(9);
   });
-  assert.equal(result.skippedWorkFields, names.length);
+  assert.equal(result.skippedWorkFields, principalFields.length);
   assert.deepEqual(sent.map(row => row.method), ['POST', 'POST']);
   assert.equal(sent[1].body._links, undefined);
 });

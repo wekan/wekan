@@ -114,6 +114,7 @@ Exports also preserve both scalar values when source fields share a name
 and each matches a different destination field. Ambiguous assignments are skipped.
 Same-name dropdowns also export separately when their selections identify
 different destination types, such as a custom option and a version.
+Single-user and multi-user fields can also share a name and export separately.
 Chromium, WebKit, and Docker Firefox verified this for both card and list
 exports against a local OpenProject fixture.
 OpenProject List Sync also matches incoming scalar values to compatible
