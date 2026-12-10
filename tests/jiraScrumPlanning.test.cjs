@@ -331,6 +331,18 @@ test('scoped Jira planning keeps numeric snapshot field references when custom f
   assert.equal(excluded.scrumTransfer.sprints[0].closeSnapshot.estimateCustomFieldId, null);
 });
 
+test('scoped Jira import retains custom fields named like native time estimates', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const board = scopedExternalDocument({
+    names: { customfield_51: 'Jira original estimate (hours)' },
+    issues: [{ key: 'TEST-1', fields: { summary: 'Story', customfield_51: 'Reviewed',
+      timetracking: { originalEstimateSeconds: 7200 } } }],
+  });
+  const values = Object.fromEntries(board.cards[0].customFields.map(({ _id, value }) =>
+    [board.customFields.find(field => field._id === _id).name, value]));
+  assert.deepEqual(values, { customfield_51: 'Reviewed', 'Jira original estimate (hours)': 2 });
+});
+
 test('Jira Cloud undoes same-timestamp sprint additions and estimate changes in reverse source order', () => {
   const at = new Date('2028-03-01T10:00:00Z');
   const created = '2028-03-01T10:00:01.000Z';

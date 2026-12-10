@@ -46,10 +46,12 @@ function jiraName(value, formatDocument = adfPlainText) {
 import { JIRA_VOTES_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_COUNT_FIELDS, validJiraCount } from './jiraVotes.js';
 export { JIRA_VOTES_FIELD };
 import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
+import { JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 export { JIRA_ENVIRONMENT_FIELD };
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
+const estimateNames = new Set(JIRA_ESTIMATE_FIELDS.map(field => field.name));
 
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
@@ -158,7 +160,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     if (value === undefined || value === '') return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
-    custom[nameCounts.get(name) > 1 || (name !== key && customFieldKeys.has(name)) ||
+    custom[nameCounts.get(name) > 1 || (name !== key && customFieldKeys.has(name)) || estimateNames.has(name) ||
       (environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
       (validJiraCount(watchCount) && name === JIRA_WATCH_COUNT_FIELD) ||
       (validJiraResolution(status) && name === JIRA_STATUS_FIELD) ||
