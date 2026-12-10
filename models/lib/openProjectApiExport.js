@@ -409,14 +409,13 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   const assignments = [];
   for (const { name, multi, choices, complete, clear } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
-      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
+      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name && field.type === (multi ? '[]User' : 'User'));
     if (!complete || matches.length !== 1 || fields.filter(field => field.name === name).length !== 1) {
       skipped += 1;
       continue;
     }
     const [[key, property]] = matches;
-    if (property.writable !== true || property.type !== (multi ? '[]User' : 'User') ||
-        (property.location != null && property.location !== '_links')) {
+    if (property.writable !== true || (property.location != null && property.location !== '_links')) {
       skipped += 1;
       continue;
     }
