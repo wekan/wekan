@@ -125,6 +125,14 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/fbf80631983413c8955afc4aa8ecbf343277d695">Stop active builds before dispatching a release</a>. Thanks to xet7.</summary>
+
+Release All and Release All Missing wait for active builds to stop before
+dispatching the new run. Recovery leaves cancelled full-release runs stopped.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/10ee82f492a35923c1ff539f37d46e8c4ab6002d">Stop active WeKan builds before starting release builds</a>. Thanks to xet7.</summary>
 
 The local release launchers cancel active WeKan build workflows before
