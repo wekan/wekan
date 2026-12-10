@@ -419,6 +419,23 @@ async function main() {
     assert.equal(clearedRow.percentageDone, null);
     assert.deepEqual(parseOpenProject(clearedDocument).tasks[0].custom_fields, cleared.custom_fields);
 
+    const sharedSchema = {
+      customField1: { name: 'Review', type: 'String' },
+      customField2: { name: 'Review', type: 'Boolean' },
+    };
+    const reviewFields = { customField1: 'Ready', customField2: false };
+    for (const [key, value] of Object.entries(reviewFields)) {
+      const readPage = fields => parseOpenProject({ _embedded: {
+        schemas: [sharedSchema], elements: [{ id: 2, subject: 'Review', ...fields }],
+      } }).tasks[0];
+      const fieldName = `Review (${key})`;
+      const sparse = readPage({ [key]: value });
+      const full = readPage(reviewFields);
+      assert.deepEqual(sparse.custom_fields, { [fieldName]: value });
+      assert.deepEqual(Object.keys(sparse.openProjectScalarSelections), [fieldName]);
+      assert.deepEqual(sparse.openProjectScalarSelections[fieldName], full.openProjectScalarSelections[fieldName]);
+    }
+
     const scalarDocument = { _embedded: {
       schemas: [{
         customField1: { name: 'Count', type: 'Integer' }, customField2: { name: 'Rate', type: 'Float' },

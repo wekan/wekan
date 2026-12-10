@@ -651,7 +651,7 @@ export function parseOpenProject(data, importFields) {
   const schemaOwners = elements.length ? elements : [{}];
   for (const wp of schemaOwners) {
     const schema = schemaFor(wp);
-    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema).filter(key => choiceResource(schema[key]?.type))]) {
+    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema)]) {
       const name = fieldName(schema, key);
       if (!definitions.has(name)) definitions.set(name, new Map());
       definitions.get(name).set(fieldIdentity(schema, key), key);

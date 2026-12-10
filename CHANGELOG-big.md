@@ -120,6 +120,8 @@ exports against a local OpenProject fixture.
 OpenProject List Sync also matches incoming scalar values to compatible
 board fields when names overlap. Chromium, Docker Firefox, and WebKit
 verified updates and clears against a local OpenProject fixture.
+OpenProject import and List Sync use schema field IDs to distinguish
+same-name fields even when a work package omits one of their values.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.
