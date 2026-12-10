@@ -125,6 +125,14 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3b28f36fe2e82d4198a79349aff76ef45b33f2e9">Include TSC in Secretchronicles reports</a>. Thanks to xet7.</summary>
+
+Organization reports include the maintained TSC fork and its build results
+by default.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/060ec2aa4987c4a903a3af888aa112bf4f08d05d">Replace duplicate release recovery runs</a>. Thanks to xet7.</summary>
 
 Release All Missing cancels older recovery runs for the same release version
