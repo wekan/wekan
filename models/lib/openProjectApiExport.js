@@ -3,7 +3,7 @@ import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.j
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 
-import { exportDay, hasOpenProjectScalarType, planExportDependencies } from './exportFields.js';
+import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
 
@@ -12,6 +12,7 @@ export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FI
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
 const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE } = openProjectVersions;
+const { hasOpenProjectScalarType } = openProjectDurations;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
 function matchesCustomFieldName(key, property, name) {

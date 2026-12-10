@@ -1,4 +1,5 @@
 'use strict';
+const { hasOpenProjectScalarType } = require('./openProjectDurations');
 const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, validOpenProjectWorkValue, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
@@ -66,7 +67,8 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
       ? (readOnly || OPENPROJECT_TIME_FIELDS[field]) : undefined;
     const fieldType = { date: 'date', boolean: 'checkbox', text: 'text' }[readOnly?.unit] || 'number';
     const matches = definitions.filter(definition => definition.type === fieldType &&
-      (openProject ? definition.name === openProject.name : definition.settings?.jiraTimeField === spec.key));
+      (openProject ? definition.name === openProject.name && !hasOpenProjectScalarType(definition)
+        : definition.settings?.jiraTimeField === spec.key));
     if (openProject && matches.length !== 1) {
       invalid(`Sync ${field} requires exactly one OpenProject ${fieldType === 'number' ? 'numeric' : fieldType} field named "${openProject.name}" on this board.`);
     }

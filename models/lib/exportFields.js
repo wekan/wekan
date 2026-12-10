@@ -1,6 +1,9 @@
 'use strict';
 
 import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
+import openProjectDurations from './openProjectDurations.js';
+
+const { hasOpenProjectScalarType } = openProjectDurations;
 
 // WHAT AN EXPORT CAN CONTAIN, in one place, for the server that builds it and
 // the popup that offers it.
@@ -241,11 +244,6 @@ function csvColumnMask(columnKeys, customFieldCount, fields) {
 }
 
 const applyMask = (row, mask) => row.filter((value, index) => mask[index] !== false);
-
-export function hasOpenProjectScalarType({ settings }) {
-  return Boolean(settings?.openProjectScalarType || settings?.openProjectDateOnly ||
-    settings?.openProjectLink || settings?.openProjectFormattable);
-}
 
 export function openProjectJsonFieldNames(definitions) {
   const groups = new Map();

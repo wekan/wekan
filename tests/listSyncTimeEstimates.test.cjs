@@ -143,8 +143,11 @@ test('OpenProject scheduling maps false as a value and keeps missing flags disti
   const fields = [
     { _id: 'manual', name: 'OpenProject manual scheduling', type: 'checkbox' },
     { _id: 'days', name: 'OpenProject allow non-working days', type: 'checkbox' },
+    { _id: 'custom-days', name: 'OpenProject allow non-working days', type: 'checkbox', settings: { openProjectScalarType: 'Boolean' } },
   ];
   const mapped = time.syncTimeMappings(source, fields);
+  assert.equal(mapped.ignoreNonWorkingDays.localFieldId, 'days');
+  assert.throws(() => time.syncTimeMappings(source, [fields[0], fields[2]]), /requires exactly one OpenProject checkbox field/);
   const parseFlags = flags => time.addSyncTimeEstimates([{ externalId: '5' }],
     { _embedded: { elements: [{ id: 5, ...flags }] } }, mapped)[0];
   assert.deepEqual(parseFlags({ scheduleManually: false }), { externalId: '5', scheduleManually: false });
