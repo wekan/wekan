@@ -329,6 +329,8 @@ The scheduled Docker publishing workflow uses the same check and waits for
 the amd64 musl bundle and checksum that the Dockerfile downloads.
 Release All Missing retries the asset inventory before planning or checking
 recovery, and reports a missing release separately from a lookup failure.
+GitHub CLI diagnostics stay separate from the asset list used by Docker
+and release recovery.
 
 </details>
 

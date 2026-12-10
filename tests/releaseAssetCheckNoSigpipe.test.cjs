@@ -61,7 +61,9 @@ test('Docker CI distinguishes a missing release from a release lookup failure', 
           return 1
         fi
         echo "wekan-${'$'}{VERSION}-linux-x64-musl.zip"
-        if [ "${mode}" != no-checksum ]; then
+        if [ "${mode}" = no-checksum ]; then
+          echo "wekan-${'$'}{VERSION}-linux-x64-musl.zip.sha256sum" >&2
+        else
           echo "wekan-${'$'}{VERSION}-linux-x64-musl.zip.sha256sum"
         fi
       }
@@ -70,6 +72,7 @@ test('Docker CI distinguishes a missing release from a release lookup failure', 
     `);
     assert.equal(result.status, status, mode);
     assert.equal(/^build=(yes|no)$/m.exec(result.stdout)?.[1], build, mode);
+    if (mode === 'no-checksum') assert.match(result.stderr, /linux-x64-musl\.zip\.sha256sum/);
     assert.equal((result.stderr.match(/^retrying$/gm) || []).length, attempts - 1, mode);
   }
 });
