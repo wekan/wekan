@@ -274,11 +274,15 @@ read-only revisions link in a board-visible text field of that name. JSON
 import and export preserve the source path. Sync keeps the existing value
 if the link is absent. To copy the revision records, select
 **OpenProject source revisions**. The credential needs permission to view
-changesets. WeKan stores the revision IDs, identifiers, times, author names,
-and plain commit messages in the text field. JSON export carries the rows.
-An empty collection is stored as empty, and incomplete or oversized data
-does not replace the field. Anonymized exports exclude revision records.
-[OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/).
+changesets. WeKan stores revision IDs, identifiers, timestamps, author names,
+plain commit messages, and validated author, project, revision, and repository
+paths. JSON export preserves these records. If the revisions link is missing,
+or OpenProject responds with HTTP 403 or 404, Sync keeps the saved revision
+records and continues with the other fields. A successful response mirrors
+the records visible to that credential, including an empty collection.
+Incomplete or oversized revision data leaves the saved records in place.
+Anonymized exports exclude revision records.
+[OpenProject work package revisions API](https://www.openproject.org/docs/api/endpoints/work-packages/#revisions).
 
 Select **OpenProject custom action references** to copy the paths and
 titles of custom actions into a board-visible text field of the same name.
