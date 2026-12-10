@@ -44,6 +44,8 @@ test('negative: no release script reads or writes text in the platform encoding'
     }
     text.split('\n').forEach((line, i) => {
       if (/^\s*#/.test(line)) return;
+      // DSStore.open always opens a binary Finder metadata file.
+      if (/\bDSStore\.open\(/.test(line)) return;
       // open() in text mode - no 'b' in the mode - must name its encoding.
       const open = line.match(/\bopen\(([^)]*)\)/);
       if (open && !/encoding=/.test(open[1]) && !/['"][rwax+]*b[rwax+]*['"]/.test(open[1]) && /['"][rwax+]+['"]|^[^,]+$/.test(open[1]) && !/tarfile\.open|zipfile|archive\.open|\.open\(member/.test(line)) {

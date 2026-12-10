@@ -40,7 +40,7 @@ let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
 test('all FerretDB backends launch with the debug handler disabled', () => {
-  const commands = script.split('\n').filter(line => /^\s*"\$FERRET_BIN".*--handler=|^\s*"\$FERRET_BIN" "\$\{ferret_args/.test(line));
+  const commands = script.split('\n').filter(line => /^\s*(?:exec )?"\$FERRET_BIN".*--handler=|^\s*(?:exec )?"\$FERRET_BIN" "\$\{ferret_args/.test(line));
   assert.equal(commands.length, 2, 'logged and legacy launch paths share the argument array');
   for (const command of commands) assert.match(command, /"\$\{ferret_args\[@\]\}"/);
   assert.match(script, /ferret_args=\(--handler="\$handler"[\s\S]*?--debug-addr=-[^\n]*\)/);
