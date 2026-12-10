@@ -4004,11 +4004,13 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
   const budget = db.uid('op-budget');
   const phaseDefinition = db.uid('op-phase-definition');
   const workspace = db.uid('op-workspace');
+  const workspacePath = db.uid('op-workspace-path');
   const workPackageType = db.uid('op-work-package-type');
   const workPackageStatus = db.uid('op-work-package-status');
   db.insertOne('customFields', { _id: workPackageStatus, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package status' });
   db.insertOne('customFields', { _id: workPackageType, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package type' });
   db.insertOne('customFields', { _id: workspace, boardIds: [board.boardId], type: 'text', name: 'OpenProject workspace name' });
+  db.insertOne('customFields', { _id: workspacePath, boardIds: [board.boardId], type: 'text', name: 'OpenProject source workspace path' });
   db.insertOne('customFields', { _id: phaseDefinition, boardIds: [board.boardId], type: 'text', name: 'OpenProject phase definition name' });
   db.insertOne('customFields', { _id: budget, boardIds: [board.boardId], type: 'text', name: 'OpenProject budget name' });
   const created = db.uid('op-created-at');
@@ -4031,7 +4033,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'startDate', 'dueDate', 'dueComplete', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'type', 'status'] });
+      fields: ['title', 'startDate', 'dueDate', 'dueComplete', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'projectReference', 'type', 'status'] });
     await openSync(page, listId);
     await expect(page.locator('[data-field="scheduleManually"] .materialCheckBox')).toHaveClass(/is-checked/);
     await expect(page.locator('[data-field="displayId"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -4055,6 +4057,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().syncLastSource.projectPhaseDefinition).toBe('Discovery');
     expect(card().customFields).toContainEqual({ _id: workspace, value: 'Delivery' });
     expect(card().syncLastSource.project).toBe('Delivery');
+    expect(card().customFields).toContainEqual({ _id: workspacePath, value: '/api/v3/projects/12' });
     expect(card().customFields).toContainEqual({ _id: workPackageType, value: 'Feature' });
     expect(card().syncLastSource.type).toBe('Feature');
     expect(card().customFields).toContainEqual({ _id: workPackageStatus, value: 'In progress' });
@@ -4065,7 +4068,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     openProjectWorkspace = { href: '/api/v3/projects/12' };
     const unavailable = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
     expect(unavailable).toContainEqual(expect.objectContaining({
-      path: '/_embedded/elements/*/_links/project', reason: 'unmapped',
+      path: '/_embedded/elements/*/_links/project/href', reason: 'converted', target: 'projectReference',
     }));
     openProjectPhaseDefinition = undefined;
     openProjectBudget = undefined;
@@ -4111,6 +4114,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields.some(field => field._id === budget)).toBe(false);
     expect(card().customFields.some(field => field._id === phaseDefinition)).toBe(false);
     expect(card().customFields.some(field => field._id === workspace)).toBe(false);
+    expect(card().customFields).toContainEqual({ _id: workspacePath, value: '/api/v3/projects/12' });
     openProjectWorkPackageStatus = { href: '/api/v3/statuses/99', title: 'Unknown' };
     await call(page, 'syncListNow', listId);
     expect(card().dueComplete).toBe(true);
@@ -4124,7 +4128,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     openProjectPhaseDefinition = undefined;
     openProjectBudget = undefined;
     openProjectScheduleFlags = undefined;
-    db.deleteMany('customFields', { _id: { $in: [manual, days, milestone, readonly, identifier, created, attributes, budget, phaseDefinition, workspace, workPackageType, workPackageStatus] } });
+    db.deleteMany('customFields', { _id: { $in: [manual, days, milestone, readonly, identifier, created, attributes, budget, phaseDefinition, workspace, workspacePath, workPackageType, workPackageStatus] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

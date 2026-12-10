@@ -152,6 +152,8 @@ OpenProject import and List Sync use schema field IDs to distinguish
 same-name fields even when a work package omits one of their values.
 Import, List Sync, and JSON export preserve the OpenProject source workspace
 path separately from its display name.
+Chromium verified the workspace path through UI import, JSON export and
+re-import, and List Sync when the workspace name is unavailable.
 When long field names collide across work package schemas, their generated
 names stay consistent regardless of the order of the work packages.
 OpenProject import and List Sync validate scalar values against the same
