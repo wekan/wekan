@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('release', ROOT / 'releases/remote-release.py')
@@ -153,10 +153,10 @@ class ReleaseTests(unittest.TestCase):
         # release); --paginate alone prints the pages back to back.
         pages = ('[{"tag_name":"v3","draft":false},{"tag_name":"v4","draft":true}]\n'
                  '[{"tag_name":"v2","draft":false}]\n[{"tag_name":"v1","draft":false}]\n')
-        with patch.object(r,'run',return_value=pages) as gh:
+        with patch.object(r.subprocess, 'check_output', return_value=pages) as gh:
             self.assertEqual(r.latest(self.root,self.config),['v3','v2','v1'])
-        self.assertNotIn('--slurp',gh.call_args.args)
-        self.assertIn('--paginate',gh.call_args.args)
+        self.assertNotIn('--slurp',gh.call_args.args[0])
+        self.assertIn('--paginate',gh.call_args.args[0])
         self.assertEqual(r.gh_pages(''),[])
         self.assertEqual(r.gh_pages('{"a":1}{"a":2}'),[{'a':1},{'a':2}])
         # Negative: a truncated page is an error, never a shorter release list.
@@ -164,6 +164,34 @@ class ReleaseTests(unittest.TestCase):
             r.gh_pages('[{"tag_name":"v1"}][{"tag_')
         # And nowhere else: no gh call in this script asks for --slurp.
         self.assertNotIn("'--slurp'",(ROOT/'releases/remote-release.py').read_text())
+
+    def test_release_listing_retries_interrupted_pages(self):
+        partial = '[{"tag_name":"v3","draft":false}]'
+        error = subprocess.CalledProcessError(1, 'gh', output=partial,
+            stderr='stream error: stream ID 1; CANCEL; received from peer')
+        complete = partial + '[{"tag_name":"v2","draft":false}]'
+        with patch.object(r.subprocess, 'check_output', side_effect=[error, complete]) as gh, \
+                patch.object(r.time, 'sleep') as sleep, contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(r.latest(self.root, self.config), ['v3', 'v2'])
+        self.assertEqual(gh.call_count, 2)
+        self.assertEqual(gh.call_args_list[0], gh.call_args_list[1])
+        sleep.assert_called_once_with(1)
+
+    def test_release_listing_propagates_persistent_and_non_transport_errors(self):
+        cases = [
+            ('stream error: stream ID 1; CANCEL; received from peer', [call(1), call(2)]),
+            ('gh: Not Found (HTTP 404)', []),
+        ]
+        for diagnostic, delays in cases:
+            with self.subTest(diagnostic=diagnostic):
+                error = subprocess.CalledProcessError(1, 'gh', output='[]', stderr=diagnostic)
+                with patch.object(r.subprocess, 'check_output', side_effect=error) as gh, \
+                        patch.object(r.time, 'sleep') as sleep, contextlib.redirect_stderr(io.StringIO()) as log:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        r.prepare_version(self.root, self.config, self.text, True, '')
+                self.assertEqual(gh.call_count, len(delays) + 1)
+                self.assertEqual(sleep.call_args_list, delays)
+                self.assertIn(diagnostic, log.getvalue())
 
     def test_missing_preserves_version_and_selects_existing_source(self):
         with patch.object(r,'latest',return_value=['v12','v11']):

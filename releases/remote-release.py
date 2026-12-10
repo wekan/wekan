@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 DEPENDENCY_NAMES = {
     'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock',
@@ -199,10 +200,24 @@ def source_version(root, config, requested=''):
 
 
 def latest(root, config):
-    # Network/API errors are fatal; never mistake an outage for a first release.
-    rows = gh_pages(run(root, 'gh', 'api', '--paginate',
-                          'repos/' + config['repo'] + '/releases?per_page=100'))
-    return [x['tag_name'] for page in rows for x in page if not x['draft']]
+    command = ('gh', 'api', '--paginate',
+               'repos/' + config['repo'] + '/releases?per_page=100')
+    for attempt in range(1, 4):
+        try:
+            output = subprocess.check_output(command, cwd=root, text=True, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as error:
+            diagnostic = error.stderr.strip()
+            if attempt == 3 or 'received from peer' not in diagnostic or 'stream error:' not in diagnostic:
+                if diagnostic:
+                    print(diagnostic, file=sys.stderr)
+                raise
+            print(f'::warning::GitHub release listing interrupted: {diagnostic}. '
+                  f'Retrying in {attempt}s.', file=sys.stderr, flush=True)
+            time.sleep(attempt)
+        else:
+            # Parse only a complete listing. A failed request can emit partial pages.
+            return [release['tag_name'] for page in gh_pages(output)
+                    for release in page if not release['draft']]
 
 
 def prepare_version(root, config, text, missing, requested):
