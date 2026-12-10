@@ -351,16 +351,25 @@ test('OpenProject work package values survive import and export', async ({ reque
     const categoryLabels = restoredBoard.labels.filter(label => restored.labelIds.includes(label._id) &&
       label.name?.includes('Operations'));
     expect(categoryLabels.map(label => label.name)).toEqual(['OpenProject category: Operations']);
+    const sameNameTimestamp = db.uid('custom-updated-at');
+    db.insertOne('customFields', { _id: sameNameTimestamp, boardIds: [boardId], name: 'OpenProject last updated',
+      type: 'text', settings: { openProjectScalarType: 'String' } });
+    db.updateOne('cards', { boardId, title: source.subject }, { $push: { customFields: { _id: sameNameTimestamp, value: 'Reviewed separately' } } });
     const datesOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=dates`);
     expect(datesOnly.status()).toBe(200);
     const datesDocument = await datesOnly.json();
     expect(datesDocument.description).toBeUndefined();
     const dates = datesDocument._embedded.elements[0];
     expect(dates.updatedAt).toBe(source.updatedAt);
+    expect(datesDocument._embedded.schemas).toBeUndefined();
     expect(dates._links).not.toHaveProperty('budget');
     const customOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=custom-fields`);
     expect(customOnly.status()).toBe(200);
-    const custom = (await customOnly.json())._embedded.elements[0];
+    const customDocument = await customOnly.json();
+    const custom = customDocument._embedded.elements[0];
+    const [customKey] = Object.entries(customDocument._embedded.schemas[0]).find(([, field]) =>
+      field.name === 'OpenProject last updated' && field.type === 'String');
+    expect(custom[customKey]).toBe('Reviewed separately');
     expect(custom).not.toHaveProperty('updatedAt');
     expect(custom._links.budget).toEqual({ title: 'Operating budget' });
   } finally {

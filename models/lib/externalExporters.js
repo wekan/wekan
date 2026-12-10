@@ -232,8 +232,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? { name: { $in: dedicatedNames }, type: 'text' } : {}) }))
       // Jira's time tracking and estimate carry these already.
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
-      .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
-        !timestampNames.includes(d.name) || d.type !== 'text')
+      .filter(field => {
+        if (format !== 'openproject' || field.type !== 'text' || !timestampNames.includes(field.name)) return true;
+        return hasOpenProjectScalarType(field) ? want('custom-fields') : wantsOpenProjectTimestamp;
+      })
     : [];
   const timeEntriesByCard = new Map();
   if (['jira', 'openproject'].includes(format) && want('dates') && !light && cardIds.length) {
