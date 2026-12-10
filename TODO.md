@@ -72,8 +72,12 @@ details; WeKan's are below.
   saved both minicard controls and retained the settings after reload in
   desktop Chromium and WebKit. The December 10 Everything runs also passed
   the per-board and Admin Panel minicard controls tests in Chromium, WebKit
-  and Docker Firefox. Reproducing the desktop Chrome report still needs the
-  affected popup, the reporter's board role, and any console error.
+  and Docker Firefox. On December 11, desktop Chromium also passed all three
+  compact-layout cases, including both control visibility states and the drag
+  handle. The compact spacing fix is recorded in the
+  [November changelog](old-CHANGELOG/2026/11.md). Reproducing the settings
+  failure in the reporter's desktop Chrome still needs the affected popup,
+  board role, and any console error.
 
 ## Feature requests: Import, Export and Sync with other programs
 
