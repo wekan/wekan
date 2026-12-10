@@ -517,6 +517,17 @@ export function isJiraCloud(url) {
   return new URL(url).hostname.endsWith('.atlassian.net');
 }
 
+// Jira can return text marks in a different order after saving an ADF field.
+function orderJiraAdfTextMarks(node) {
+  if (!node || typeof node !== 'object') return node;
+  const ordered = { ...node };
+  if (Array.isArray(node.content)) ordered.content = node.content.map(orderJiraAdfTextMarks);
+  if (node.type === 'text' && Array.isArray(node.marks)) {
+    ordered.marks = [...node.marks].sort((a, b) => String(a?.type).localeCompare(String(b?.type)));
+  }
+  return ordered;
+}
+
 export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking, startDateField, estimateField) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
@@ -667,10 +678,13 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (Object.hasOwn(fields, 'summary') && (!sameIssue || saved.fields?.summary !== fields.summary)) {
       skippedTitle = true;
     }
-    if (Object.hasOwn(fields, 'description') && (!sameIssue || !isDeepStrictEqual(saved.fields?.description, fields.description))) {
+    const sameRichText = (actual, expected) => version === 3 && expected?.type === 'doc' && actual?.type === 'doc'
+      ? isDeepStrictEqual(orderJiraAdfTextMarks(actual), orderJiraAdfTextMarks(expected))
+      : isDeepStrictEqual(actual, expected);
+    if (Object.hasOwn(fields, 'description') && (!sameIssue || !sameRichText(saved.fields?.description, fields.description))) {
       skippedDescription = true;
     }
-    if (Object.hasOwn(fields, 'environment') && (!sameIssue || !isDeepStrictEqual(saved.fields?.environment, fields.environment))) {
+    if (Object.hasOwn(fields, 'environment') && (!sameIssue || !sameRichText(saved.fields?.environment, fields.environment))) {
       skippedEnvironment = true;
     }
     if (Object.hasOwn(fields, 'fixVersions')) {

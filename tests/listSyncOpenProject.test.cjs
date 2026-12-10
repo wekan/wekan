@@ -1204,6 +1204,34 @@ test('Jira confirms description edits independently from Environment', async () 
   assert.equal(new URL(calls[3].url).searchParams.get('fields'), 'description,environment,project');
 });
 
+test('Jira Cloud confirms reordered text marks and requires the original inline media', async () => {
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const source = { url: 'https://fixture.atlassian.net', projectKey: 'DEMO' };
+  const media = { type: 'mediaInline', attrs: { id: 'existing-media', collection: '' } };
+  const original = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+    { type: 'text', text: 'Original ' }, media,
+  ] }] };
+  const issue = { id: '10', key: 'DEMO-1', fields: { description: original, project: { key: 'DEMO' } } };
+  const description = jiraCloudDescription('Review **_notes_** `[Jira inline media 1]`', original);
+  assert.deepEqual(description.content[0].content.at(-1), media);
+  for (const change of ['none', 'mark', 'media']) {
+    const savedDescription = structuredClone(description);
+    const content = savedDescription.content[0].content;
+    const marked = content.find(node => node.text === 'notes');
+    assert.equal(marked.marks.length, 2);
+    marked.marks.reverse();
+    if (change === 'mark') marked.marks.pop();
+    if (change === 'media') content.at(-1).attrs.id = 'different-media';
+    const saved = { ...issue, fields: { ...issue.fields, description: savedDescription } };
+    const { context, calls } = harness([{ body: issue }, { status: 204 }, { body: saved }], { require });
+    const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, { description }, async () => true);
+    assert.equal(result.updated, true);
+    assert.equal(result.skippedDescription, change === 'none' ? undefined : true);
+    assert.equal(new URL(calls[1].url).pathname, '/rest/api/3/issue/10');
+    assert.deepEqual(JSON.parse(calls[1].options.body), { fields: { description } });
+  }
+});
+
 test('Jira confirms people changes by provider identity and requires an explicit null for clears', async () => {
   const metadata = { body: { fields: {
     assignee: { required: false, operations: ['set'] }, reporter: { required: true, operations: ['set'] },

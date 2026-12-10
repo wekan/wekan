@@ -214,6 +214,9 @@ source lists the same formatting marks in different orders.
 Adjacent text with different bold and italic combinations also retains its
 formatting when the runs touch without a space.
 Chromium verified the formatting on an imported Jira Cloud card.
+Jira Cloud List Sync confirms saved descriptions and environment text even
+when the API returns equivalent text marks in a different order. The API
+fixture also checks that a changed inline media reference fails confirmation.
 Jira import keeps distinct custom fields separate when their names shorten
 to the same WeKan field name.
 Chromium verified that both values survive import, Jira JSON export through
