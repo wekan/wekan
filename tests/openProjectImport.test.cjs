@@ -408,14 +408,16 @@ async function main() {
     assert.deepEqual(importedFlags.map(task => Object.values(task.custom_field_types)), [['Boolean'], ['Boolean']]);
     const { openProjectJsonFieldNames } = await import('../models/lib/exportFields.js');
     const sameNameDefinitions = [
-      { _id: 'custom', name: flagName, settings: { openProjectScalarType: 'Boolean' } },
-      { _id: 'native', name: flagName },
+      { _id: 'custom', name: flagName, type: 'checkbox', settings: { openProjectScalarType: 'Boolean' } },
+      { _id: 'native', name: flagName, type: 'checkbox' },
+      { _id: 'a-different-type', name: flagName, type: 'text' },
       { _id: 'existing', name: `${flagName} (2)` },
     ];
     const exportNames = openProjectJsonFieldNames(sameNameDefinitions);
     assert.deepEqual(openProjectJsonFieldNames(sameNameDefinitions.slice().reverse()), exportNames);
     assert.equal(exportNames.get('native'), flagName);
-    assert.equal(exportNames.get('custom'), `${flagName} (3)`);
+    assert.equal(exportNames.get('a-different-type'), `${flagName} (3)`);
+    assert.equal(exportNames.get('custom'), `${flagName} (4)`);
     const twoFlags = formatters.openproject({ items: [{ cardId: 'flags', title: 'Two flags',
       customFields: { [exportNames.get('native')]: true, [exportNames.get('custom')]: false },
       customFieldTypes: { [exportNames.get('custom')]: 'Boolean' },

@@ -165,6 +165,8 @@ Chromium verified that midnight timestamps and explicit clears retain their
 DateTime type through board API import, export, and re-import.
 OpenProject JSON export keeps values and choice catalogs separate when
 multiple board fields share the same name.
+When a same-name field has a different type, the native field keeps its
+built-in OpenProject JSON mapping.
 Scoped OpenProject import reuses fields only when their name and scalar type
 match. Chromium verified that a text field, date, and timestamp can share a
 name and that repeating the date import reuses the date field.

@@ -2,8 +2,11 @@
 
 import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
 import openProjectDurations from './openProjectDurations.js';
+import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 
-const { hasOpenProjectScalarType } = openProjectDurations;
+const { hasOpenProjectScalarType, OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES,
+  OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD,
+  OPENPROJECT_BACKLOG_POSITION_FIELD } = openProjectDurations;
 
 // WHAT AN EXPORT CAN CONTAIN, in one place, for the server that builds it and
 // the popup that offers it.
@@ -245,6 +248,14 @@ function csvColumnMask(columnKeys, customFieldCount, fields) {
 
 const applyMask = (row, mask) => row.filter((value, index) => mask[index] !== false);
 
+const nativeOpenProjectFieldTypes = new Map([
+  ...OPENPROJECT_WORK_FIELDS.map(({ name }) => [name, 'number']),
+  ...Object.values(OPENPROJECT_DERIVED_DATES).map(name => [name, 'date']),
+  ...Object.values(OPENPROJECT_BOOLEAN_FIELDS).map(name => [name, 'checkbox']),
+  ...Object.values(OPENPROJECT_TEXT_FIELDS).map(({ name }) => [name, 'text']),
+  [OPENPROJECT_MILESTONE_FIELD, 'checkbox'], [OPENPROJECT_BACKLOG_POSITION_FIELD, 'number'], [STORY_POINTS_FIELD, 'number'],
+]);
+
 export function openProjectJsonFieldNames(definitions) {
   const groups = new Map();
   for (const field of definitions) {
@@ -255,8 +266,12 @@ export function openProjectJsonFieldNames(definitions) {
   const used = new Set(groups.keys());
   const names = new Map();
   for (const name of [...groups.keys()].sort()) {
-    const fields = groups.get(name).sort((a, b) =>
-      Number(hasOpenProjectScalarType(a)) - Number(hasOpenProjectScalarType(b)) || a._id.localeCompare(b._id));
+    const nativeType = nativeOpenProjectFieldTypes.get(name);
+    const priority = field => {
+      if (hasOpenProjectScalarType(field)) return 2;
+      return field.name === name && field.type === nativeType ? 0 : 1;
+    };
+    const fields = groups.get(name).sort((a, b) => priority(a) - priority(b) || a._id.localeCompare(b._id));
     names.set(fields[0]._id, fields[0].name);
     let ordinal = 2;
     for (const field of fields.slice(1)) {
