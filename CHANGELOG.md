@@ -9,6 +9,9 @@ make changes there.
 
 WeKan release bundles use **Node.js 26.15.0** with
 **npm 12.2.3** for dependency installs and **Meteor 3.6.2** for compilation.
+The **standalone launcher** configures databases, HTTPS and startup
+services, and updates WeKan, FerretDB and Caddy. Both Mac architectures
+ship as drag-install **DMGs**.
 The MongoDB snap uses **MongoDB 7.0.50**. **FerretDB v1** adds
 Turso Database, DuckDB, remote libSQL and a SQL-table
 backend for SAP HANA Express, with SQLite still the default in the unified

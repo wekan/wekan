@@ -101,6 +101,9 @@ Which databases WeKan supports
 
 **In short:** WeKan release bundles use **Node.js 26.15.0** with
 **npm 12.2.3** for dependency installs and **Meteor 3.6.2** for compilation.
+The **standalone launcher** configures databases, HTTPS and startup
+services, and updates WeKan, FerretDB and Caddy. Both Mac architectures
+ship as drag-install **DMGs**.
 The MongoDB snap uses **MongoDB 7.0.50**. **FerretDB v1** adds
 Turso Database, DuckDB, remote libSQL and a SQL-table
 backend for SAP HANA Express, with SQLite still the default in the unified
@@ -119,6 +122,27 @@ affects the driver's DNS SRV target validation. The standalone tools now
 require MongoDB driver 7.9.1 or later in the 7.x series. This driver line
 requires MongoDB Server 4.4 or newer. For an older source, restore its dump
 into a supported MongoDB version before migrating.
+
+</details>
+
+This release adds the following standalone features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/016c579e902ffdba1a7740020f851ead2c12e015">Configure and update standalone WeKan from a shared browser launcher</a>. Thanks to xet7.</summary>
+
+Configure ROOT_URL, ports, Caddy HTTPS, FerretDB v1 storage and startup
+services from a local browser. SQLite remains the default. The settings
+include connection examples and show which handlers the installed
+FerretDB build provides. Windows portable packages include WinSW for
+service installation. The Intel and Apple Silicon Mac DMGs open with a
+WeKan app icon and an Applications shortcut, and use Platypus to open
+the same browser settings.
+
+Check for updates and download them manually, or enable automatic checks
+at startup separately for WeKan, FerretDB v1 and Caddy. WeKan reads
+the same version feed as the Admin Panel. The launcher checks the platform
+and SHA-256 before staging a GitHub release for the next startup. A missing
+platform asset leaves the installed component available.
 
 </details>
 
