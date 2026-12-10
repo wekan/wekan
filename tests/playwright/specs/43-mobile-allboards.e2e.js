@@ -73,12 +73,12 @@ test.describe('All Boards – phone viewport (#6488)', () => {
       // verifies the 2-column grid directly, without assuming which board lands
       // where.
       const allTiles = page.locator('ul.board-list li');
-      const count = await allTiles.count();
-      const boxes = [];
-      for (let i = 0; i < count; i++) {
-        const bb = await allTiles.nth(i).boundingBox();
-        if (bb) boxes.push(bb);
-      }
+      const boxes = await allTiles.evaluateAll(tiles =>
+        tiles.filter(tile => tile.getClientRects().length > 0).map(tile => {
+          const { x, y, height } = tile.getBoundingClientRect();
+          return { x, y, height };
+        }),
+      );
       expect(boxes.length).toBeGreaterThanOrEqual(4);
       const rowH = Math.min(...boxes.map(b => b.height));
       const top = Math.min(...boxes.map(b => b.y));
