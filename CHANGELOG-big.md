@@ -205,6 +205,8 @@ that Python text files use UTF-8.
 The checks cover cleanup of ended conformance runs and the workflows
 that build Caddy while using prebuilt FerretDB binaries.
 All 2,394 Node suites passed after these updates.
+The December 10 Everything run on Meteor 3.6.2 completed Chromium with
+4,295 passes, 61 skips, and zero failures.
 
 </details>
 

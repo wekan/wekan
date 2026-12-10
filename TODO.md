@@ -71,7 +71,7 @@ details; WeKan's are below.
   saved both minicard controls and retained the settings after reload in
   desktop Chromium and WebKit. Reproducing the report still needs the
   affected popup, the reporter's board role, and any console error.
-- Finish the full Chromium, Firefox and WebKit Playwright verification on
+- Finish the full Firefox and WebKit Playwright verification on
   Meteor 3.6.2 in Everything mode. On this macOS runner, native Firefox can fail before
   reaching WeKan, either opening its profile or initializing its sandbox.
   The Docker fallback needs a running daemon and the macOS account's
