@@ -397,6 +397,15 @@ async function main() {
     assert.equal(row.scheduleManually, false);
     assert.equal(row.ignoreNonWorkingDays, true);
     assert.equal(row.readonly, false);
+    const flagName = 'OpenProject manual scheduling';
+    const customFlag = formatters.openproject({ items: [false, null].map((value, index) => ({
+      cardId: `custom-flag-${index}`, title: 'Custom flag', customFields: { [flagName]: value },
+      customFieldTypes: { [flagName]: 'Boolean' },
+    })) });
+    assert.deepEqual(customFlag._embedded.elements.map(item => item.scheduleManually), [undefined, undefined]);
+    const importedFlags = parseOpenProject(customFlag).tasks;
+    assert.deepEqual(importedFlags.map(task => Object.values(task.custom_fields)), [[false], [null]]);
+    assert.deepEqual(importedFlags.map(task => Object.values(task.custom_field_types)), [['Boolean'], ['Boolean']]);
     assert.equal(row.derivedStartDate, '2028-02-29');
     assert.equal(row.derivedDueDate, '2028-03-02');
     assert.deepEqual(customFieldTypes, { 'Derived start date': 'date', 'Derived due date': 'date' });

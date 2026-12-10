@@ -496,7 +496,8 @@ export const formatters = {
       return field.valid(value) || (value === null && clearableTextFields.has(field.remote)) ? field.remote : undefined;
     };
     const flagNames = new Map(Object.entries(OPENPROJECT_BOOLEAN_FIELDS).map(([remote, name]) => [name, remote]));
-    const flagOf = (name, value) => typeof value === 'boolean' ? flagNames.get(name) : undefined;
+    const flagOf = (item, name, value) => !item.customFieldTypes?.[name] && typeof value === 'boolean'
+      ? flagNames.get(name) : undefined;
     const dateNames = new Map(Object.entries(OPENPROJECT_DERIVED_DATES).map(([remote, name]) => [name, remote]));
     const derivedDateOf = (item, name, value) => {
       const remote = dateNames.get(name);
@@ -507,7 +508,7 @@ export const formatters = {
       name === OPENPROJECT_BACKLOG_POSITION_FIELD && validOpenProjectBacklogPosition(value);
     const isMilestoneMarker = (name, value) => name === OPENPROJECT_MILESTONE_FIELD && value === true;
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
-      .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value) && !isSourcePosition(name, value))
+      .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(item, name, value) && !isMilestoneMarker(name, value) && !isSourcePosition(name, value))
       .map(([name]) => name)))];
     const choiceCatalogs = collected.openProjectChoiceCatalogs || [];
     for (const { name } of choiceCatalogs) if (!fieldNames.includes(name)) fieldNames.push(name);
@@ -622,7 +623,7 @@ export const formatters = {
               workPackageFields[derivedDate] = day(value);
               continue;
             }
-            const flag = flagOf(name, value);
+            const flag = flagOf(i, name, value);
             if (flag) {
               workPackageFields[flag] = value;
               continue;

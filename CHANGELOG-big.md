@@ -128,6 +128,8 @@ When long field names collide across work package schemas, their generated
 names stay consistent regardless of the order of the work packages.
 OpenProject import and List Sync validate scalar values against the same
 schema. Import reports invalid values and preserves valid clears and empty text.
+OpenProject JSON export keeps explicitly typed custom booleans separate from
+built-in scheduling and read-only flags, even when their names match.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.
