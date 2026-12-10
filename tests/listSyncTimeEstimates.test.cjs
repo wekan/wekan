@@ -524,6 +524,9 @@ test('OpenProject scheduled duration preserves calendar units and explicit clear
   assert.deepEqual(time.cardSyncTimes(written, mappings), { duration: 'P2D' });
   assert.deepEqual(time.syncValueChanges({ duration: parse({ duration: null }).duration }, written, null, mappings),
     { customFields: [] });
+  const { openProjectHasClearedMappedValue } = require('../models/lib/openProjectDurations');
+  const cleared = { syncSourceType: 'openproject', syncLastSource: time.syncTimeBaseline({ duration: null }, mappings) };
+  assert.equal(openProjectHasClearedMappedValue(cleared, 'duration', 'schedule', 'duration', 'duration'), true);
   assert.equal(parse({}).duration, undefined);
   assert.throws(() => parse({ duration: 'P2DT' }), /Invalid OpenProject scheduled duration/);
 });

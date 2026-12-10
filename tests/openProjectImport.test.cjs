@@ -449,6 +449,15 @@ async function main() {
     assert.equal(clearedDateExport._embedded.elements[0].derivedStartDate, null);
     assert.equal(clearedDateExport._embedded.elements[0].derivedDueDate, null);
     assert.deepEqual(parseOpenProject(clearedDateExport).tasks[0].custom_fields, clearedDates.custom_fields);
+    const [clearedDuration] = parseOpenProject([{ id: 2, subject: 'Cleared duration', duration: null }]).tasks;
+    const durationName = 'OpenProject scheduled duration';
+    const durationFields = planImportedCustomFields([clearedDuration]).fields;
+    assert.deepEqual(durationFields, [{ name: durationName, type: 'text' }]);
+    assert.deepEqual(importedCustomFieldValues(clearedDuration, durationFields), [{ name: durationName, value: null }]);
+    const exportedDuration = formatters.openproject({ items: [{ cardId: 'duration', title: 'Cleared duration',
+      customFields: clearedDuration.custom_fields, customFieldTypes: clearedDuration.custom_field_types }] });
+    assert.equal(exportedDuration._embedded.elements[0].duration, null);
+    assert.deepEqual(parseOpenProject(exportedDuration).tasks[0].custom_fields, { [durationName]: null });
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
     const [cleared] = parseOpenProject([{ id: 2, subject: 'Cleared', estimatedTime: null,
       remainingTime: null, percentageDone: null }]).tasks;

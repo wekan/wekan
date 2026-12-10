@@ -489,10 +489,11 @@ export const formatters = {
     };
     const textFieldsByName = new Map(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .map(([remote, { name, valid }]) => [name, { remote, valid }]));
-    const clearableTextFields = new Set([...OPENPROJECT_CLEARABLE_JSON_FIELDS, 'reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)]);
+    const clearableTextFields = new Set([...OPENPROJECT_CLEARABLE_JSON_FIELDS, 'duration', 'reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)]);
     const workPackageTextField = (item, name, value) => {
       const field = textFieldsByName.get(name);
-      if (!field || item.customFieldTypes?.[name]) return undefined;
+      const type = item.customFieldTypes?.[name];
+      if (!field || (type && !(field.remote === 'duration' && type === 'openProjectDuration'))) return undefined;
       return field.valid(value) || (value === null && clearableTextFields.has(field.remote)) ? field.remote : undefined;
     };
     const flagNames = new Map(Object.entries(OPENPROJECT_BOOLEAN_FIELDS).map(([remote, name]) => [name, remote]));

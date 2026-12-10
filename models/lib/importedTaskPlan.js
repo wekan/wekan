@@ -300,6 +300,7 @@ const openProjectScalarTypes = new Map([
 
 function explicitOpenProjectScalarType(hint, value) {
   if (value === null) {
+    if (hint === 'openProjectDuration') return 'text';
     if (['date', 'openProjectDate', 'openProjectDerivedDate', 'DateTime'].includes(hint)) return 'date';
     if (['openProjectLink', 'openProjectFormattable'].includes(hint)) return 'text';
     return openProjectScalarTypes.get(hint)?.fieldType || (hint === 'number' ? 'number' : undefined);
@@ -380,6 +381,8 @@ export function planImportedCustomFields(tasks) {
     if (hints.every(({ hint, rawValue }) => hint === 'openProjectFormattable' && (rawValue === null || typeof rawValue === 'string'))) {
       return { name, type: 'text', settings: { openProjectFormattable: true } };
     }
+    if (hints.some(({ hint }) => hint === 'openProjectDuration') &&
+        hints.every(({ rawValue }) => rawValue === null || typeof rawValue === 'string')) return { name, type: 'text' };
     if (hints.every(({ hint, rawValue }) => hint === 'openProjectLink' && (rawValue === null || typeof rawValue === 'string'))) {
       return { name, type: 'text', settings: { openProjectLink: true } };
     }

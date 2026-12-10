@@ -131,6 +131,8 @@ OpenProject JSON transfers preserve explicit clears of rollup time, progress,
 allocated time, and source revision fields.
 They also preserve explicit clears of derived start and due dates separately
 from same-name custom timestamps.
+Scheduled duration clears also survive OpenProject JSON import and export,
+including clears recorded by List Sync.
 Board JSON export also retains derived date, effort, progress, revision, and
 backlog position clears recorded by List Sync.
 Chromium verified that a List Sync clear of total remaining time and derived

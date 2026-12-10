@@ -78,7 +78,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         if (issue[field] === null && timeMappings[field]) return [field, { ...mapped(target), includeEmpty: true }];
         return [field, valid(issue[field]) ? mapped(target) : { reason: 'unmapped' }];
       })),
-      duration: mapped(timeMappings.duration ? 'duration' : 'custom_fields'),
+      duration: { ...mapped(timeMappings.duration ? 'duration' : 'custom_fields'),
+        includeEmpty: Boolean(timeMappings.duration && issue.duration === null) },
       readonly: mapped(timeMappings.readonly ? 'readonly' : 'custom_fields'),
       hasProjectAttributes: mapped(timeMappings.hasProjectAttributes ? 'hasProjectAttributes' : 'custom_fields'),
       derivedStartDate: { ...mapped(timeMappings.derivedStartDate ? 'derivedStartDate' : 'custom_fields', true),

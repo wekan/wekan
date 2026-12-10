@@ -318,12 +318,12 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const phaseFieldId = openProjectClearableFields.find(([remote]) => remote === 'projectPhase')?.[1];
   const clearableSyncFields = format === 'openproject' && want('custom-fields')
     ? Object.entries({ ...OPENPROJECT_READ_ONLY_FIELDS, ...OPENPROJECT_TIME_FIELDS }).flatMap(([key, spec]) => {
-      const { name, remote, unit = 'hours' } = spec;
-      if (unit !== 'date' && !nullableOpenProjectWorkNames.has(name)) return [];
-      const type = unit === 'date' ? 'date' : 'number';
+      const { name, remote, unit = 'hours', identityUnit = unit } = spec;
+      if (key !== 'duration' && unit !== 'date' && !nullableOpenProjectWorkNames.has(name)) return [];
+      const type = ['date', 'text'].includes(unit) ? unit : 'number';
       const fields = definitions.filter(field => field.name === name && field.type === type && !hasOpenProjectScalarType(field));
       return fields.length === 1 && !fields[0].adminOnly && exportNames.get(fields[0]._id) === name
-        ? [{ key, name, id: fields[0]._id, remote, unit }] : [];
+        ? [{ key, name, id: fields[0]._id, remote, unit, identityUnit }] : [];
     }) : [];
 
   const items = cards.map(c => {
@@ -337,8 +337,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (openProjectHasClearedLink(c, remote, fieldId)) customFields[OPENPROJECT_TEXT_FIELDS[remote].name] = null;
     }
     const customFieldTypes = Object.create(null);
-    for (const { key, name, id, remote, unit } of clearableSyncFields) {
-      if (openProjectHasClearedMappedValue(c, key, id, remote, unit)) {
+    for (const { key, name, id, remote, unit, identityUnit } of clearableSyncFields) {
+      if (openProjectHasClearedMappedValue(c, key, id, remote, identityUnit)) {
         customFields[name] = null;
         if (unit === 'date') customFieldTypes[name] = 'openProjectDerivedDate';
       }
@@ -371,6 +371,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
             customFields[name] = value;
             customFieldTypes[name] = scalarType;
           } else if (value === null && type === 'number' && !scalarType && nullableOpenProjectWorkNames.has(name)) {
+            customFields[name] = null;
+          } else if (value === null && type === 'text' && !scalarType && name === OPENPROJECT_TEXT_FIELDS.duration.name) {
             customFields[name] = null;
           }
         }

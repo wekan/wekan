@@ -843,6 +843,9 @@ export function parseOpenProject(data, importFields) {
       if (valid(value)) {
         custom[name] = value;
         delete customTypes[name];
+      } else if (remote === 'duration' && value === null) {
+        custom[name] = null;
+        customTypes[name] = 'openProjectDuration';
       }
     }
     const milestone = Object.hasOwn(wp, 'date');
