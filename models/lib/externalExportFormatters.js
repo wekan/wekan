@@ -504,11 +504,12 @@ export const formatters = {
       if (!remote || item.customFieldTypes?.[name] !== 'date' || !Number.isFinite(new Date(value).getTime())) return null;
       return remote;
     };
-    const isSourcePosition = (name, value) =>
-      name === OPENPROJECT_BACKLOG_POSITION_FIELD && validOpenProjectBacklogPosition(value);
-    const isMilestoneMarker = (name, value) => name === OPENPROJECT_MILESTONE_FIELD && value === true;
+    const isSourcePosition = (item, name, value) =>
+      name === OPENPROJECT_BACKLOG_POSITION_FIELD && !item.customFieldTypes?.[name] && validOpenProjectBacklogPosition(value);
+    const isMilestoneMarker = (item, name, value) =>
+      name === OPENPROJECT_MILESTONE_FIELD && !item.customFieldTypes?.[name] && value === true;
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
-      .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(item, name, value) && !isMilestoneMarker(name, value) && !isSourcePosition(name, value))
+      .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(item, name, value) && !isMilestoneMarker(item, name, value) && !isSourcePosition(item, name, value))
       .map(([name]) => name)))];
     const choiceCatalogs = collected.openProjectChoiceCatalogs || [];
     for (const { name } of choiceCatalogs) if (!fieldNames.includes(name)) fieldNames.push(name);
@@ -595,7 +596,7 @@ export const formatters = {
           const workPackageFields = {};
           let revisions;
           for (const [name, value] of Object.entries(i.customFields || {})) {
-            if (isMilestoneMarker(name, value) || isSourcePosition(name, value)) continue;
+            if (isMilestoneMarker(i, name, value) || isSourcePosition(i, name, value)) continue;
             const textField = workPackageTextField(i, name, value);
             if (textField) {
               const { sourceHrefProperty, linked } = OPENPROJECT_TEXT_FIELDS[textField];
@@ -642,14 +643,15 @@ export const formatters = {
           const labelLinks = openProjectLabelLinks(i);
           if (Object.hasOwn(customLinks, 'category')) delete labelLinks.categories;
           const sourceStatus = customLinks.status?.title;
-          const sourcePosition = i.customFields?.[OPENPROJECT_BACKLOG_POSITION_FIELD];
+          const backlogValue = i.customFields?.[OPENPROJECT_BACKLOG_POSITION_FIELD];
+          const sourcePosition = isSourcePosition(i, OPENPROJECT_BACKLOG_POSITION_FIELD, backlogValue) ? backlogValue : undefined;
           const rank = ranks.get(i.cardId);
-          const position = rank ?? (validOpenProjectBacklogPosition(sourcePosition) ? sourcePosition : undefined);
+          const position = rank ?? sourcePosition;
           return {
             id: ids.get(i.cardId),
             subject: i.title,
             description: { raw: i.description },
-            ...(i.customFields?.[OPENPROJECT_MILESTONE_FIELD] === true
+            ...(isMilestoneMarker(i, OPENPROJECT_MILESTONE_FIELD, i.customFields?.[OPENPROJECT_MILESTONE_FIELD])
               ? { date: day(i.dueAt) ?? null } : { dueDate: i.dueAt }),
             ...(typeof i.dueComplete === 'boolean'
               ? { wekanDueComplete: i.dueComplete } : {}),
@@ -658,7 +660,7 @@ export const formatters = {
             ...(has(i.modifiedAt) ? { updatedAt: i.modifiedAt } : {}),
             ...(position !== undefined ? { position } : {}),
             // Keep the source position when the exported Scrum order differs.
-            ...(validOpenProjectBacklogPosition(sourcePosition) && sourcePosition !== position
+            ...(sourcePosition !== undefined && sourcePosition !== position
               ? { wekanSourceBacklogPosition: sourcePosition } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),

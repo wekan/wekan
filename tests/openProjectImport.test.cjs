@@ -518,6 +518,19 @@ async function main() {
     assert.equal(ranked.position, 1);
     assert.equal(ranked.wekanSourceBacklogPosition, 137);
     assert.equal(parseOpenProject(exportRanked).tasks[0].custom_fields[name], 137);
+    const milestoneName = 'OpenProject milestone';
+    const exportCustom = formatters.openproject({ items: [{ ...item, dueAt: '2028-03-02',
+      customFields: { [name]: 137, [milestoneName]: true },
+      customFieldTypes: { [name]: 'Integer', [milestoneName]: 'Boolean' },
+    }] });
+    const [customRow] = exportCustom._embedded.elements;
+    assert.equal(customRow.position, undefined);
+    assert.equal(customRow.wekanSourceBacklogPosition, undefined);
+    assert.equal(customRow.date, undefined);
+    assert.equal(customRow.dueDate, '2028-03-02');
+    const [customTask] = parseOpenProject(exportCustom).tasks;
+    assert.deepEqual(Object.values(customTask.custom_fields), [137, true]);
+    assert.deepEqual(Object.values(customTask.custom_field_types), ['Integer', 'Boolean']);
     const invalid = parseOpenProject([{ id: 21, subject: 'Backlog item', position: 1.5 }]);
     assert.equal(invalid.tasks[0].custom_fields[name], undefined);
     console.log('  ok - OpenProject source backlog position survives JSON transfer and independent Scrum ordering');
