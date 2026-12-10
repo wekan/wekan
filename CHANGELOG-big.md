@@ -97,6 +97,29 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Updated four release and conformance checks to match the
+current build and test scripts.
+
+This release updates the following build and test checks:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2769ee6479fa6e6f07dfc1495422ff568e42f4be">Check FerretDB launches and binary Finder metadata correctly</a>. Thanks to xet7.</summary>
+
+The checks verify that both launches disable the debug listener and
+that Python text files use UTF-8.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b6f7ea1e8e06580354f7dcf1838922d2e083702d">Verify workspace-lock cleanup and launcher builds</a>. Thanks to xet7.</summary>
+
+The checks cover cleanup of ended conformance runs and the workflows
+that build Caddy while using prebuilt FerretDB binaries.
+
+</details>
+
 # v13.51 2026-12-10 WeKan ® release
 
 **In short:** WeKan release bundles use **Node.js 26.15.0** with

@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Updated four release and conformance checks to match the
+current build and test scripts.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.51 2026-12-10 WeKan ® release
 
 WeKan release bundles use **Node.js 26.15.0** with
