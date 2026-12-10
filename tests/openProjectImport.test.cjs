@@ -484,6 +484,15 @@ async function main() {
     const [restored] = parseOpenProject(scalarExport).tasks;
     assert.deepEqual(restored.custom_fields, scalar.custom_fields);
     assert.deepEqual(restored.custom_field_types, scalar.custom_field_types);
+
+    const invalidScalars = parseOpenProject({ _embedded: { ...scalarDocument._embedded,
+      elements: [{ id: 4, subject: 'Malformed scalar values', customField1: 1.5, customField3: 'false',
+        customField5: '', customField7: '2028-02-30', customField10: '**Missing raw wrapper**' }],
+    } });
+    assert.deepEqual(invalidScalars.tasks[0].custom_fields, { Blank: '' });
+    assert.deepEqual(Object.keys(invalidScalars.tasks[0].openProjectScalarSelections), ['Blank']);
+    assert.deepEqual(invalidScalars.unsupported.map(({ path }) => path),
+      [1, 3, 7, 10].map(key => `/_embedded/elements/0/customField${key}`));
   }
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');

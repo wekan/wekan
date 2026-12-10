@@ -554,12 +554,13 @@ export function openProjectTimeEntriesByPackage(rows, tasks, limit = 500) {
   return packages;
 }
 
+const openProjectScalarLocalTypes = {
+  String: 'text', Formattable: 'text', Link: 'text', Integer: 'number', Float: 'number',
+  Boolean: 'checkbox', Date: 'date', DateTime: 'date',
+};
+
 function openProjectScalarSelection(type, value) {
-  const localTypes = {
-    String: 'text', Formattable: 'text', Link: 'text', Integer: 'number', Float: 'number',
-    Boolean: 'checkbox', Date: 'date', DateTime: 'date',
-  };
-  if (!Object.hasOwn(localTypes, type)) return undefined;
+  const localType = openProjectScalarLocalTypes[type];
   if (value !== null) {
     if (type === 'Formattable') value = value?.raw;
     if (type === 'Link' && !validOpenProjectCustomLink(value)) return undefined;
@@ -570,12 +571,12 @@ function openProjectScalarSelection(type, value) {
     if (type === 'DateTime' && (typeof value !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ||
         !isCalendarDate(value.slice(0, 10)) || !Number.isFinite(Date.parse(value)))) return undefined;
-    if (localTypes[type] === 'text') {
+    if (localType === 'text') {
       if (typeof value !== 'string') return undefined;
       value = value.slice(0, MAX_CUSTOM_FIELD_TEXT);
     }
   }
-  return { type, localType: localTypes[type], value };
+  return { type, localType, value };
 }
 
 export function parseOpenProject(data, importFields) {
@@ -750,12 +751,18 @@ export function parseOpenProject(data, importFields) {
     customKeys(wp).forEach(key => {
       const value = wp[key];
       const property = schema?.[key];
-      const selection = property?.location == null ? openProjectScalarSelection(property?.type, value) : undefined;
-      if (selection) {
+      if (property?.location == null && Object.hasOwn(openProjectScalarLocalTypes, property?.type)) {
+        const selection = openProjectScalarSelection(property.type, value);
+        if (!selection) {
+          unsupported.push({ path: `${at}/${key}`, reason: 'Value does not match the OpenProject scalar field type.' });
+          return;
+        }
         scalarSelections[resolvedFieldName(key)] = selection;
         const keys = openProjectScalarFieldKeys.get(index) || new Set();
         keys.add(key);
         openProjectScalarFieldKeys.set(index, keys);
+        addField(key, selection.value);
+        return;
       }
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
