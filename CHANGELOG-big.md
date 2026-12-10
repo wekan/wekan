@@ -123,6 +123,7 @@ custom fields. Chromium, Docker Firefox, and WebKit verified the saved
 card value using a Jira Cloud fixture.
 Jira import keeps both the parent and child values from cascading select
 fields in the card custom field.
+Chromium verified both saved values using a Jira Cloud fixture.
 
 This release adds the following features:
 

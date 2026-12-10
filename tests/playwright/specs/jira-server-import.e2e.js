@@ -100,7 +100,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       ] },
     ] }],
   } } }] };
-  source.names = { customfield_42: 'Review notes' };
+  source.names = { customfield_42: 'Review notes', customfield_43: 'Deployment location' };
+  source.issues[0].fields.customfield_43 = { value: 'Europe', child: { value: 'Finland' } };
   source.issues[0].fields.customfield_42 = { type: 'doc', version: 1, content: [{ type: 'paragraph',
     content: [{ type: 'text', text: 'Approved', marks: [{ type: 'strong' }] }],
   }] };
@@ -111,6 +112,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const card = db.findOne('cards', { boardId });
     const reviewNotes = db.findOne('customFields', { boardIds: boardId, name: 'Review notes' });
     expect(card.customFields).toContainEqual({ _id: reviewNotes._id, value: '**Approved**' });
+    const location = db.findOne('customFields', { boardIds: boardId, name: 'Deployment location' });
+    expect(card.customFields).toContainEqual({ _id: location._id, value: 'Europe, Finland' });
     expect(card.description).toContain('js jira-code-id:build-code:no-eol');
     expect(card.description).toContain('js jira-code-no-eol');
     expect(card.description).toContain('<div data-jira-panel="warning">');
