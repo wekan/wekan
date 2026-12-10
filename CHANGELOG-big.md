@@ -133,6 +133,8 @@ They also preserve explicit clears of derived start and due dates separately
 from same-name custom timestamps.
 Board JSON export also retains derived date, effort, progress, revision, and
 backlog position clears recorded by List Sync.
+Chromium verified that a List Sync clear of total remaining time and derived
+due date appears as null in the board's OpenProject JSON export.
 OpenProject List Sync also matches incoming scalar values to compatible
 board fields when names overlap. Chromium, Docker Firefox, and WebKit
 verified updates and clears against a local OpenProject fixture.

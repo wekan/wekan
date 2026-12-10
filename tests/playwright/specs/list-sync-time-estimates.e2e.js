@@ -217,7 +217,7 @@ test('OpenProject syncs story points into a chosen board field', async ({ page, 
   }
 });
 
-test('OpenProject syncs descendant totals and dates into board fields', async ({ page, user, board }) => {
+test('OpenProject syncs descendant totals and dates into board fields', async ({ page, request, user, board }) => {
   const listId = board.listIds[0];
   const names = {
     derivedEstimatedTime: 'Total estimated time (hours)',
@@ -272,6 +272,13 @@ test('OpenProject syncs descendant totals and dates into board fields', async ({
       { _id: ids.derivedPercentageDone, value: 75 },
       { _id: ids.derivedStartDate, value: '2028-02-29T00:00:00.000Z' },
     ]));
+    const response = await request.get(`/api/boards/${board.boardId}/export/openproject?fields=custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status(), response.ok() ? undefined : await response.text()).toBe(200);
+    const exported = await response.json();
+    const card = db.findOne('cards', { listId, syncExternalId: '14' });
+    expect(exported._embedded.elements.find(item => item.subject === card.title)).toMatchObject({
+      derivedRemainingTime: null, derivedDueDate: null, derivedPercentageDone: 75, derivedStartDate: '2028-02-29',
+    });
   } finally {
     openProjectFields = undefined;
     db.deleteMany('customFields', { _id: { $in: Object.values(ids) } });
