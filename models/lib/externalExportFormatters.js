@@ -501,7 +501,10 @@ export const formatters = {
     const dateNames = new Map(Object.entries(OPENPROJECT_DERIVED_DATES).map(([remote, name]) => [name, remote]));
     const derivedDateOf = (item, name, value) => {
       const remote = dateNames.get(name);
-      if (!remote || item.customFieldTypes?.[name] !== 'date' || !value) return null;
+      const type = item.customFieldTypes?.[name];
+      if (!remote || !['date', 'openProjectDerivedDate'].includes(type)) return null;
+      if (value === null && type === 'openProjectDerivedDate') return remote;
+      if (!value) return null;
       const timestamp = new Date(value).getTime();
       if (!Number.isFinite(timestamp) || timestamp % 86400000 !== 0) return null;
       return remote;
@@ -534,7 +537,7 @@ export const formatters = {
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     for (const { name, type } of choiceCatalogs) if (!fieldTypes.has(name)) fieldTypes.set(name, type);
     const schemaTypes = new Map([['date', 'DateTime'], ['DateTime', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
-      ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
+      ['openProjectDerivedDate', 'Date'], ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
     const linkedTypesByField = new Map();
     const hierarchyItems = new Map();
     const noteLinkType = (name, type) => {
@@ -624,7 +627,7 @@ export const formatters = {
             }
             const derivedDate = derivedDateOf(i, name, value);
             if (derivedDate) {
-              workPackageFields[derivedDate] = day(value);
+              workPackageFields[derivedDate] = value === null ? null : day(value);
               continue;
             }
             const flag = flagOf(i, name, value);
@@ -638,7 +641,7 @@ export const formatters = {
               : choiceLink(i.openProjectChoiceLinks?.[name]?.[0] || { title: value });
             else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = i.openProjectChoiceLinks?.[name]?.map(choiceLink) || value.map(title => ({ title }));
             else if (value === null) customValues[key] = null;
-            else if (type === 'openProjectDate') {
+            else if (type === 'openProjectDate' || type === 'openProjectDerivedDate') {
               if (Number.isFinite(new Date(value).getTime())) customValues[key] = day(value);
             } else if (type === 'openProjectFormattable') customValues[key] = { raw: value };
             else customValues[key] = value;

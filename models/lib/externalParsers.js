@@ -826,9 +826,9 @@ export function parseOpenProject(data, importFields) {
       }
     }
     for (const [remote, name] of Object.entries(OPENPROJECT_DERIVED_DATES)) {
-      if (isCalendarDate(wp[remote])) {
+      if (wp[remote] === null || isCalendarDate(wp[remote])) {
         custom[name] = wp[remote];
-        customTypes[name] = 'date';
+        customTypes[name] = 'openProjectDerivedDate';
       }
     }
     for (const [remote, name] of Object.entries(OPENPROJECT_BOOLEAN_FIELDS)) {

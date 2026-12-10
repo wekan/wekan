@@ -434,11 +434,21 @@ async function main() {
     assert.ok(exportedDates._embedded.elements.every(item => !Object.hasOwn(item, 'derivedStartDate')));
     assert.deepEqual(parseOpenProject(exportedDates).tasks.map(task => Object.values(task.custom_fields)),
       customDates.map(value => [value]));
-    assert.deepEqual(customFieldTypes, { 'Derived start date': 'date', 'Derived due date': 'date' });
+    assert.deepEqual(customFieldTypes, { 'Derived start date': 'openProjectDerivedDate', 'Derived due date': 'openProjectDerivedDate' });
     assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
     assert.deepEqual(parseOpenProject([{ ...source, duration: 'P2DT', estimatedTime: null, remainingTime: null, percentageDone: 101, derivedEstimatedTime: 'invalid', allocatedTime: 'invalid', lockVersion: 1.5,
       derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields,
-    { 'Estimated time (hours)': null, 'Remaining time (hours)': null, 'Total remaining time (hours)': null });
+    { 'Estimated time (hours)': null, 'Remaining time (hours)': null, 'Total remaining time (hours)': null, 'Derived due date': null });
+    const [clearedDates] = parseOpenProject([{ id: 2, subject: 'Cleared dates', derivedStartDate: null, derivedDueDate: null }]).tasks;
+    const clearedDateFields = planImportedCustomFields([clearedDates]).fields;
+    assert.deepEqual(clearedDateFields.map(field => field.settings), [{ openProjectDerivedDate: true }, { openProjectDerivedDate: true }]);
+    const clearedDateValues = importedCustomFieldValues(clearedDates, clearedDateFields);
+    const clearedDateExport = formatters.openproject({ items: [{ cardId: 'cleared-dates', title: 'Cleared dates',
+      customFields: Object.fromEntries(clearedDateValues.map(({ name, value }) => [name, value])),
+      customFieldTypes: clearedDates.custom_field_types }] });
+    assert.equal(clearedDateExport._embedded.elements[0].derivedStartDate, null);
+    assert.equal(clearedDateExport._embedded.elements[0].derivedDueDate, null);
+    assert.deepEqual(parseOpenProject(clearedDateExport).tasks[0].custom_fields, clearedDates.custom_fields);
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
     const [cleared] = parseOpenProject([{ id: 2, subject: 'Cleared', estimatedTime: null,
       remainingTime: null, percentageDone: null }]).tasks;

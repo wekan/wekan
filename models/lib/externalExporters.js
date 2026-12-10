@@ -337,7 +337,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const name = exportNames.get(field._id) ?? field.definition.name;
       let scalarType = settings?.openProjectScalarType;
       if (type === 'date') {
-        if (settings?.openProjectDateOnly) scalarType = 'openProjectDate';
+        if (settings?.openProjectDerivedDate) scalarType = 'openProjectDerivedDate';
+        else if (settings?.openProjectDateOnly) scalarType = 'openProjectDate';
         else if (scalarType !== 'DateTime') scalarType = 'date';
       }
       else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
@@ -348,7 +349,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;
         if (format === 'openproject') {
           if ((value === null && ['Integer', 'Float', 'Boolean', 'String', 'openProjectDate',
-            'date', 'DateTime', 'openProjectFormattable', 'openProjectLink'].includes(scalarType)) ||
+            'date', 'DateTime', 'openProjectDerivedDate', 'openProjectFormattable', 'openProjectLink'].includes(scalarType)) ||
               (value === '' && ['String', 'openProjectFormattable'].includes(scalarType))) {
             customFields[name] = value;
             customFieldTypes[name] = scalarType;
