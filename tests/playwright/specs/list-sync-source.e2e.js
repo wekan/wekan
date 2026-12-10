@@ -2805,7 +2805,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{quote}\n{panel:title=Paired}\nOriginal panel\n{panel}\n{noformat}Original adjacent literal{noformat}\n{quote}\n\n' +
       'Original *evidence [^results.pdf] for review* with !diagram.png|thumbnail, width=320, alt=Build diagram!.\n\n' +
       '||Diagram||Notes||\n|!table-diagram.png|thumbnail, alt=Table diagram!|Original table note|\n\n' +
-      '{quote}\nBefore table\n|Original headerless cell|Result|\n||Original section||\n|Second row|Pass|Detail|\nAfter table\n{quote}\n\n' +
+      '{quote}\nBefore table\n|Original headerless cell|{{echo ready | cat}}|\n||Original section||\n|Second row|Pass|Detail|\nAfter table\n{quote}\n\n' +
       '* Standard item\n- Original dash item\n# Numbered item\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
