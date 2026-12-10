@@ -104,7 +104,15 @@ release recovery to the newest release, and added controls to cancel
 active WeKan builds and replace duplicate recovery runs in GitHub Actions.
 Four release and conformance checks were also updated.
 
-This release adds the following feature:
+This release adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c009f283b7b25b8218461895cc867bea2675ca3d">Replace duplicate full release builds</a>. Thanks to xet7.</summary>
+
+Starting Release All cancels earlier full-release runs for the same
+version, while Release All Missing continues to manage recovery runs.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4ee79c547c40678c99e452d46b61a9d56fdc6e67">Stop WeKan builds from the Releases menu</a>. Thanks to xet7.</summary>
