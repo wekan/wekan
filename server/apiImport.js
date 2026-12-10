@@ -230,8 +230,8 @@ Meteor.methods({
       ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
       : [];
     const workMappings = includeWorkFields ? openProjectExportWorkFields(definitions) : new Map();
-    const clearableLinks = OPENPROJECT_CLEARABLE_METADATA_LINKS.filter(field => workMappings.has(field));
-    const clearableSourceFields = Object.fromEntries(clearableLinks.flatMap(field => [
+    const clearableWorkFields = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'duration'].filter(field => workMappings.has(field));
+    const clearableSourceFields = Object.fromEntries(clearableWorkFields.flatMap(field => [
       [`syncLastSource.${field}`, 1], [`syncLastSource.${field}Mapping`, 1],
     ]));
     const peopleMappings = new Map();
@@ -250,7 +250,7 @@ Meteor.methods({
         ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeWorkFields || peopleMappings.size ? { customFields: 1 } : {}),
-        ...(clearableLinks.length ? { syncSourceType: 1, ...clearableSourceFields } : {}),
+        ...(clearableWorkFields.length ? { syncSourceType: 1, ...clearableSourceFields } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}),
         ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },

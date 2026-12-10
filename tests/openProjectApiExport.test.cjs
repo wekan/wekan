@@ -428,6 +428,36 @@ test('exports mapped scheduling fields only when consistent and writable', async
   assert.equal(result.skippedWorkFields, 2);
 });
 
+test('exports a cleared scheduled duration only when the create form confirms it', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([{ _id: 'schedule', type: 'text', name: 'OpenProject scheduled duration' }]);
+  const workFields = openProjectExportWorkValues({ syncSourceType: 'openproject', syncLastSource: {
+    duration: null, durationMapping: JSON.stringify(['schedule', 'duration', 'duration']),
+  } }, mappings);
+  assert.deepEqual(workFields, { duration: null });
+  const cases = ['Accepted', 'Required', 'Adjusted', 'Unconfirmed', 'Both dates', 'Milestone'];
+  const created = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', cases.map(title => ({
+    cardId: title, title, workFields: { ...workFields, ...(title === 'Milestone' ? { milestone: true } : {}) },
+    ...(title === 'Both dates' ? { startAt: '2028-02-28', dueAt: '2028-02-29' } : {}),
+  })), async (url, { body }) => {
+    if (url.endsWith('/form')) {
+      if (Object.hasOwn(body, 'duration')) return { _type: 'Form', _embedded: { payload: {
+        ...body, duration: body.subject === 'Adjusted' ? 'P1D' : null,
+      } } };
+      return { _type: 'Form', _embedded: { schema: {
+        duration: { writable: true, required: body.subject === 'Required' }, date: { type: 'Date', writable: true },
+      } } };
+    }
+    created.push(body);
+    return { ...packageResponse(created.length), ...(body.subject === 'Unconfirmed' ? {} : body) };
+  });
+  assert.deepEqual(created.filter(body => Object.hasOwn(body, 'duration')).map(body => body.subject), ['Accepted', 'Unconfirmed']);
+  assert.equal(result.created.length, cases.length);
+  assert.equal(result.skippedWorkFields, 5);
+});
+
 test('restores automatic scheduling after relationships and retains rejected packages', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');

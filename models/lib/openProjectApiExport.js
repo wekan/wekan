@@ -12,7 +12,7 @@ export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FI
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
 const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE } = openProjectVersions;
-const { hasOpenProjectScalarType } = openProjectDurations;
+const { hasOpenProjectScalarType, openProjectHasClearedMappedValue } = openProjectDurations;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
 function matchesCustomFieldName(key, property, name) {
@@ -60,6 +60,7 @@ export function openProjectExportWorkValues(card, mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
     if (entries.length === 1) values[remote] = entries[0].value;
     else if (OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) && openProjectHasClearedLink(card, remote, id)) values[remote] = null;
+    else if (remote === 'duration' && openProjectHasClearedMappedValue(card, remote, id, remote, 'duration')) values[remote] = null;
   }
   return values;
 }
@@ -306,7 +307,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       else skipped += 1;
     } else if (remote === 'duration') {
       // Let the destination derive duration when both calendar dates are supplied.
-      if (!(startDate && dueDate) && OPENPROJECT_TEXT_FIELDS.duration.valid(value)) payload[remote] = value;
+      if (!(startDate && dueDate) && (value === null || OPENPROJECT_TEXT_FIELDS.duration.valid(value))) payload[remote] = value;
       else skipped += 1;
     } else if (remote === 'milestone') {
       if (value === true) payload.milestone = true;
@@ -1002,6 +1003,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             const property = schema?.[field];
             if (property?.type === 'DateTime' && property.location == null &&
                 applyWorkField(body, field, otherWork[field], schema)) appliedScalars.push([field, 'DateTime']);
+            else skipped += 1;
+          } else if (field === 'duration' && otherWork.duration === null) {
+            const property = schema?.duration;
+            if (!milestone && property?.required === false && property.location == null &&
+                applyWorkField(body, field, null, schema)) appliedScalars.push([field, 'Duration']);
             else skipped += 1;
           } else if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
           continue;
