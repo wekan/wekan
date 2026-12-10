@@ -988,6 +988,29 @@ test('OpenProject labels round-trip independently from observed versions', async
   assert.deepEqual(output._embedded.elements[0]._links.observedInVersions, [{ title: 'Release' }]);
 });
 
+test('OpenProject JSON resolves untitled observed versions from embedded version records', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const observed = ids => ids.map(id => ({ href: `/api/v3/versions/${id}` }));
+  const [complete, incomplete, cleared] = parseOpenProject({ _embedded: {
+    versions: { elements: [{ id: 8, name: 'Project release' }] },
+    elements: [[7, 8], [7, 9], []].map((ids, index) => ({
+      id: index + 1,
+      subject: 'Task',
+      _links: { observedInVersions: observed(ids) },
+      _embedded: { observedInVersions: [{ id: 7, name: 'Embedded release' }] },
+    })),
+  } }).tasks;
+  assert.deepEqual(complete.observedVersionLabels, ['observed-in:Embedded release', 'observed-in:Project release']);
+  assert.equal(incomplete.observedVersionLabels, undefined);
+  assert.deepEqual(cleared.observedVersionLabels, []);
+  const output = formatters.openproject({
+    board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: complete.tags }],
+  });
+  assert.deepEqual(output._embedded.elements[0]._links.observedInVersions,
+    [{ title: 'Embedded release' }, { title: 'Project release' }]);
+});
+
 test('OpenProject multiple categories round-trip as a separate label collection', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

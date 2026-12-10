@@ -118,6 +118,8 @@ OpenProject API export also recognizes names generated during import to
 distinguish same-name fields when the destination schema confirms the types.
 Chromium verified those generated names through API export for a scalar,
 a dropdown selection, and a people field.
+OpenProject JSON import resolves observed-in version links using the embedded
+work package or project version catalog when the links omit their titles.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.

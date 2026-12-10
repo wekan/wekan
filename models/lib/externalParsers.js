@@ -876,6 +876,8 @@ export function parseOpenProject(data, importFields) {
     const labelCollections = {};
     const sourceLabels = [];
     const versions = new Map(openProjectEmbeddedVersions(wp).map(version => [String(version?.id), version?.name]));
+    const observedVersions = new Map(embeddedElements(wp, 'observedInVersions')
+      .map(version => [String(version?.id), version?.name]));
     for (const { remote, legacy, single, field, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
       const singleKey = single ? remote : legacy && !Object.hasOwn(links, remote) ? legacy : undefined;
       if (singleKey && Object.hasOwn(links, singleKey)) {
@@ -892,9 +894,10 @@ export function parseOpenProject(data, importFields) {
       if (!Array.isArray(source)) continue;
       const titles = source.map(link => {
         const title = typeof link?.title === 'string' ? link.title.trim() : '';
-        if (title || remote !== 'targetVersions') return title;
+        if (title || !['targetVersions', 'observedInVersions'].includes(remote)) return title;
         const id = openProjectPlanningLinkId(link?.href, 'version');
-        const name = id && (versions.get(id) || projectVersions.get(id));
+        const embeddedVersions = remote === 'observedInVersions' ? observedVersions : versions;
+        const name = id && (embeddedVersions.get(id) || projectVersions.get(id));
         return typeof name === 'string' ? name.trim() : '';
       });
       const names = [...new Set(titles.filter(Boolean))].map(title => prefix + title);
