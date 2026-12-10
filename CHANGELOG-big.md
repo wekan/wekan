@@ -99,9 +99,10 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** WeKan runs on **Meteor 3.6.2** and pins **Node.js 26.14.0**
-in Docker, while companion builds began checking **Node.js 26.15.0**.
-**FerretDB v1** adds Turso Database, DuckDB, remote libSQL and a SQL-table
+**In short:** WeKan release bundles use **Node.js 26.15.0** with
+**npm 12.2.3** for dependency installs and **Meteor 3.6.2** for compilation.
+The MongoDB snap uses **MongoDB 7.0.50**. **FerretDB v1** adds
+Turso Database, DuckDB, remote libSQL and a SQL-table
 backend for SAP HANA Express, with SQLite still the default in the unified
 Compose file. The **MongoDB migration tools** validate DNS SRV targets with
 an updated driver, and security reports show cancelled jobs. **Jira** and
@@ -118,6 +119,21 @@ affects the driver's DNS SRV target validation. The standalone tools now
 require MongoDB driver 7.9.1 or later in the 7.x series. This driver line
 requires MongoDB Server 4.4 or newer. For an older source, restore its dump
 into a supported MongoDB version before migrating.
+
+</details>
+
+This release updates the following runtimes and dependencies:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8575d51c1db141ff3d4181fb08237e86008ea65c">Use Node.js 26.15.0 across WeKan release builds</a>. Thanks to xet7 and the Node.js team.</summary>
+
+Release jobs use the exact Node.js version selected for the tag. A platform
+without the matching binary and checksum waits for the asset to be published.
+The development container uses the release Node.js and npm pins. The npm
+lockfile refresh includes Rspack, SWC, the MongoDB driver, sharp, the S3 SDK
+and mail packages. A macOS ARM64 bundle built with the refreshed dependencies
+returned HTTP 200 from its health endpoint on Node.js 26.15.0 with FerretDB
+SQLite.
 
 </details>
 

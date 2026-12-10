@@ -7,9 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-WeKan runs on **Meteor 3.6.2** and pins **Node.js 26.14.0**
-in Docker, while companion builds began checking **Node.js 26.15.0**.
-**FerretDB v1** adds Turso Database, DuckDB, remote libSQL and a SQL-table
+WeKan release bundles use **Node.js 26.15.0** with
+**npm 12.2.3** for dependency installs and **Meteor 3.6.2** for compilation.
+The MongoDB snap uses **MongoDB 7.0.50**. **FerretDB v1** adds
+Turso Database, DuckDB, remote libSQL and a SQL-table
 backend for SAP HANA Express, with SQLite still the default in the unified
 Compose file. The **MongoDB migration tools** validate DNS SRV targets with
 an updated driver, and security reports show cancelled jobs. **Jira** and
