@@ -191,6 +191,10 @@ blank. Enter a version to complete an older release.
 
 This release updates the following build and test checks:
 
+- [Measure mobile board tiles in one layout snapshot](https://github.com/wekan/wekan/commit/7cb5ab9821cc467628538994c34adaa018754560).
+  The phone layout test measures the tiles together so a layout shift between
+  measurements cannot split a row. The focused Firefox rerun passed. Thanks to xet7.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2769ee6479fa6e6f07dfc1495422ff568e42f4be">Check FerretDB launches and binary Finder metadata correctly</a>. Thanks to xet7.</summary>
 
