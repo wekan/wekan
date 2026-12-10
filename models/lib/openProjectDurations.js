@@ -341,10 +341,10 @@ function hasOpenProjectScalarType({ settings }) {
     settings?.openProjectLink || settings?.openProjectFormattable);
 }
 
-function openProjectScopedFieldIdentity({ name, type, settings }) {
+function openProjectScopedFieldIdentity({ name, type, settings }, choiceResource) {
   return [name, type, settings?.openProjectScalarType ?? null, Boolean(settings?.openProjectDateOnly),
     Boolean(settings?.openProjectDerivedDate), Boolean(settings?.openProjectLink),
-    Boolean(settings?.openProjectFormattable)];
+    Boolean(settings?.openProjectFormattable), ...(choiceResource ? [choiceResource] : [])];
 }
 
 function openProjectBacklogPosition(workPackage) {

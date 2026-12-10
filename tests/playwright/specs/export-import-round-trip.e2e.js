@@ -819,8 +819,8 @@ test('OpenProject scoped import restores and merges unselected list and version 
     customField7: [option('/api/v3/custom_options/23', 'Steel')],
     customField8: [option('/api/v3/versions/71', 'Next')],
   }, elements: [] } };
-  const runImport = () => page.evaluate(({ scope, source }) =>
-    Meteor.callAsync('importScoped', scope, source, ['custom-fields']), { scope, source });
+  const runImport = (document = source) => page.evaluate(({ scope, source }) =>
+    Meteor.callAsync('importScoped', scope, source, ['custom-fields']), { scope, source: document });
   const field = name => db.findOne('customFields', { boardIds: board.boardId, name });
   try {
     expect(await runImport()).toMatchObject({ cards: 0 });
@@ -843,6 +843,20 @@ test('OpenProject scoped import restores and merges unselected list and version 
     expect(db.findOne('cards', { boardId: board.boardId, title: 'Scoped catalog choices' }).customFields)
       .toEqual(expect.arrayContaining([{ _id: material._id, value: materialItems[1]._id },
         { _id: versions._id, value: [versionItems[1]._id] }]));
+    const sameNameVersion = { _embedded: {
+      schemas: [{ customField7: { name: 'Material', type: 'Version' } }],
+      customFieldCatalogs: { customField7: [option('/api/v3/versions/71', 'Next')] },
+      elements: [{ id: 2, subject: 'Same-name version', _links: { customField7: { href: '/api/v3/versions/71' } } }],
+    } };
+    expect(await runImport(sameNameVersion)).toMatchObject({ cards: 1 });
+    const repeated = { ...sameNameVersion, _embedded: { ...sameNameVersion._embedded, elements: [] } };
+    expect(await runImport(repeated)).toMatchObject({ cards: 0 });
+    const sameNameFields = db.find('customFields', { boardIds: board.boardId, name: 'Material' });
+    expect(sameNameFields).toHaveLength(2);
+    const version = sameNameFields.find(field => field._id !== material._id);
+    expect(version.settings.dropdownItems.map(item => item.openProjectHref)).toEqual(['/api/v3/versions/71']);
+    expect(db.findOne('cards', { boardId: board.boardId, title: 'Same-name version' }).customFields)
+      .toEqual([{ _id: version._id, value: version.settings.dropdownItems[0]._id }]);
   } finally {
     db.deleteMany('customFields', { boardIds: board.boardId, name: { $in: ['Material', 'Versions'] } });
   }

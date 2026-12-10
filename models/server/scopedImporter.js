@@ -689,11 +689,11 @@ class ScopedImporter {
       const jiraEstimate = this._externalSource === 'jira' && isAdmin &&
         source._id === this._doc.scrumTransfer?.settings?.estimateCustomFieldId;
       if (!usedIds.has(source._id) && !openProjectCatalog && !jiraEstimate) continue;
-      const identity = openProject ? openProjectScopedFieldIdentity(source) : null;
+      const identity = openProject ? openProjectScopedFieldIdentity(source, resource) : null;
       const signature = identity && JSON.stringify(identity);
       const matches = existing.filter(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (!signature ||
-          JSON.stringify(openProjectScopedFieldIdentity(field)) === signature));
+          JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature));
       const accessible = matches.filter(field => isAdmin || !(field.adminOnly || field.readOnly));
       let destination = openProject && accessible.length > 1 ? undefined : accessible[0];
       const exists = openProject ? matches.length : existing.some(field => field.name === source.name);

@@ -168,6 +168,9 @@ multiple board fields share the same name.
 Scoped OpenProject import reuses fields only when their name and scalar type
 match. Chromium verified that a text field, date, and timestamp can share a
 name and that repeating the date import reuses the date field.
+Scoped import also distinguishes same-name dropdowns by their OpenProject
+choice resource. Chromium verified that a version can be imported under a
+name already used by a list option without merging their catalogs.
 Chromium verified that selected and unselected options survive board API
 export and re-import in their respective catalogs.
 All 11 OpenProject round-trip cases in the browser suite passed in Chromium,
