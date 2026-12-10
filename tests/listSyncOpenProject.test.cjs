@@ -348,6 +348,11 @@ test('the coverage report reads a work package collection', () => {
   assert.ok(describeSyncSourceCoverage('openproject', raw, ['releases']).rows.some(row =>
     row.path === '/_embedded/elements/*/_links/targetVersions' && row.reason === 'unmapped'));
   assert.ok(!paths.some(p => p.startsWith('/_embedded/elements/*/subject')), 'the title is synced');
+  Object.assign(raw._embedded.elements[0], { position: 1, wekanSourceBacklogPosition: 137 });
+  const ranks = describeSyncSourceCoverage('openproject', raw, ['position'], null, { position: {} }).rows;
+  assert.ok(ranks.some(row => row.path === '/_embedded/elements/*/position' && row.reason === 'fallback'));
+  assert.ok(ranks.some(row => row.path === '/_embedded/elements/*/wekanSourceBacklogPosition' &&
+    row.reason === 'converted' && row.target === 'position'));
   assert.ok(!paths.some(p => /^\/(total|count|_type)/.test(p)), 'collection counters are no data');
   // Jira: a wiki-markup description is converted; WeKan's own Markdown export is not.
   const jira = issues => describeSyncSourceCoverage('jira', issues, ['title', 'description']);

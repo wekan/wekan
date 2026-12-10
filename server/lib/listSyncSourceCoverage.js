@@ -6,6 +6,7 @@
 const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/jiraLabelWriteBack');
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
+const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
@@ -49,6 +50,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const parentIdentifier = openProjectTextValue(issue, 'parentDisplayId');
     const parentDisplayId = { ...mapped(timeMappings.parentDisplayId ? 'parentDisplayId' : 'custom_fields'),
       includeEmpty: Boolean(timeMappings.parentDisplayId && parentIdentifier === null) };
+    const hasSourcePosition = validOpenProjectBacklogPosition(issue.wekanSourceBacklogPosition);
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       parentDisplayId: parentIdentifier === null || OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier)
         ? parentDisplayId : { reason: 'unmapped' },
@@ -88,7 +90,10 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),
       lockVersion: { ...mapped(timeMappings.lockVersion ? 'lockVersion' : 'custom_fields'),
         includeEmpty: Boolean(timeMappings.lockVersion && issue.lockVersion === null) },
-      position: { ...mapped(timeMappings.position ? 'position' : null), includeEmpty: Boolean(timeMappings.position && issue.position === null) },
+      position: hasSourcePosition ? unusedFallback : {
+        ...mapped(timeMappings.position ? 'position' : null), includeEmpty: Boolean(timeMappings.position && issue.position === null),
+      },
+      wekanSourceBacklogPosition: hasSourcePosition ? mapped(timeMappings.position ? 'position' : 'custom_fields', true) : undefined,
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
       _links: { ...customLinks, ...linkedText, assignee: linkedText.assignee?.reason === 'unmapped' ? link('owner_username') : linkedText.assignee,

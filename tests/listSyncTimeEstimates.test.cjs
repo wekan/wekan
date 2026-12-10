@@ -354,6 +354,9 @@ test('OpenProject backlog position requires a whole number and keeps missing sep
     { _embedded: { elements: [{ id: 1, ...values }] } }, mappings)[0];
   assert.deepEqual(read({}), { externalId: '1' });
   assert.equal(read({ position: 137 }).position, 137);
+  assert.equal(read({ position: 1, wekanSourceBacklogPosition: 137 }).position, 137);
+  assert.equal(read({ wekanSourceBacklogPosition: 0 }).position, 0);
+  assert.equal(read({ position: 1, wekanSourceBacklogPosition: -1 }).position, 1);
   assert.equal(read({ position: 0 }).position, 0);
   assert.equal(read({ position: null }).position, null);
   for (const position of [2.5, -1, '137']) {

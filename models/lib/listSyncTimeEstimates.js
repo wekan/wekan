@@ -1,5 +1,5 @@
 'use strict';
-const { hasOpenProjectScalarType } = require('./openProjectDurations');
+const { hasOpenProjectScalarType, openProjectBacklogPosition } = require('./openProjectDurations');
 const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, validOpenProjectWorkValue, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
@@ -174,7 +174,8 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
           }
           continue;
         }
-        const value = mapping.unit === 'text' ? openProjectTextValue(item, mapping.remote) : item?.[mapping.remote];
+        const value = field === 'position' ? openProjectBacklogPosition(item)
+          : mapping.unit === 'text' ? openProjectTextValue(item, mapping.remote) : item?.[mapping.remote];
         if (value === undefined) continue;
         if (mapping.unit === 'boolean') {
           if (typeof value !== 'boolean') invalid(`Invalid OpenProject ${mapping.remote}: expected a boolean.`);
