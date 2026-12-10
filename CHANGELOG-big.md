@@ -127,6 +127,8 @@ List Sync preserves the original OpenProject backlog position when a WeKan
 export also carries a separate Scrum rank.
 An explicitly cleared source position remains cleared through import, JSON
 export, and List Sync, including when a Scrum rank is present.
+OpenProject JSON transfers preserve explicit clears of rollup time, progress,
+allocated time, and source revision fields.
 OpenProject List Sync also matches incoming scalar values to compatible
 board fields when names overlap. Chromium, Docker Firefox, and WebKit
 verified updates and clears against a local OpenProject fixture.

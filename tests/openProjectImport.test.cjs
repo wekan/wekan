@@ -438,7 +438,7 @@ async function main() {
     assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
     assert.deepEqual(parseOpenProject([{ ...source, duration: 'P2DT', estimatedTime: null, remainingTime: null, percentageDone: 101, derivedEstimatedTime: 'invalid', allocatedTime: 'invalid', lockVersion: 1.5,
       derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields,
-    { 'Estimated time (hours)': null, 'Remaining time (hours)': null });
+    { 'Estimated time (hours)': null, 'Remaining time (hours)': null, 'Total remaining time (hours)': null });
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
     const [cleared] = parseOpenProject([{ id: 2, subject: 'Cleared', estimatedTime: null,
       remainingTime: null, percentageDone: null }]).tasks;
@@ -453,6 +453,20 @@ async function main() {
     assert.equal(clearedRow.remainingTime, null);
     assert.equal(clearedRow.percentageDone, null);
     assert.deepEqual(parseOpenProject(clearedDocument).tasks[0].custom_fields, cleared.custom_fields);
+    const readOnlyClears = { derivedEstimatedTime: null, derivedRemainingTime: null, derivedPercentageDone: null,
+      allocatedTime: null, lockVersion: null };
+    const [clearedRollups] = parseOpenProject([{ id: 2, subject: 'Cleared rollups', ...readOnlyClears }]).tasks;
+    const rollupFields = planImportedCustomFields([clearedRollups]).fields;
+    assert.equal(rollupFields.length, Object.keys(readOnlyClears).length);
+    assert.ok(rollupFields.every(field => field.type === 'number'));
+    const rollupValues = importedCustomFieldValues(clearedRollups, rollupFields);
+    assert.equal(rollupValues.length, rollupFields.length);
+    assert.ok(rollupValues.every(({ value }) => value === null));
+    const exportedRollups = formatters.openproject({ items: [{ cardId: 'cleared-rollups', title: 'Cleared rollups',
+      customFields: Object.fromEntries(rollupValues.map(({ name, value }) => [name, value])) }] });
+    const [rollupRow] = exportedRollups._embedded.elements;
+    for (const [key, value] of Object.entries(readOnlyClears)) assert.equal(rollupRow[key], value);
+    assert.deepEqual(parseOpenProject(exportedRollups).tasks[0].custom_fields, clearedRollups.custom_fields);
 
     const sharedSchema = {
       customField1: { name: 'Review', type: 'String' },
