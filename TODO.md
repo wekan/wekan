@@ -20,7 +20,7 @@ details; WeKan's are below.
 
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
-| WeKan | Remaining OpenProject and Jira Import, Export and Sync work; full browser verification on Meteor 3.6.2 | Verify hosted security scans and restore Dependabot access where reports are unavailable |
+| WeKan | Remaining OpenProject and Jira Import, Export and Sync work | Verify hosted security scans and restore Dependabot access where reports are unavailable |
 | [gitea-patches](https://github.com/wekan/gitea-patches/blob/main/TODO.md) | 90 new upstream Gitea strings not yet in Finnish | Run "Migrate all Gitea to backups" with `--dry-run` first |
 | [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
 | [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
@@ -72,40 +72,6 @@ details; WeKan's are below.
   saved both minicard controls and retained the settings after reload in
   desktop Chromium and WebKit. Reproducing the report still needs the
   affected popup, the reporter's board role, and any console error.
-- Finish the full WebKit Playwright verification on
-  Meteor 3.6.2 in Everything mode. The December 10 WebKit run is in progress.
-  On 2026-12-08, the Jira import, export, and Environment List Sync tests
-  passed in Chromium and WebKit on a fresh bundle. A later bundle also
-  passed all 24 Jira Server and Jira Scrum import
-  checks across Chromium and WebKit, including the four cases that failed
-  in the older full run.
-  Expanded runs passed 34 Jira integration cases and 34 OpenProject
-  integration cases in each of Chromium and WebKit. The runs covered API
-  import and export, JSON round trips, Scrum import, and List Sync.
-  Native Firefox still crashed at page creation before reaching WeKan.
-  With Docker Desktop running and `DOCKER_HOST` pointed at its per-user
-  socket, Firefox passed all eight Jira Scrum import cases in Docker.
-  In the December 8 Everything run, Chromium recorded 4,233 passes,
-  12 failures and 61 skips. Docker Firefox passed its first 101 cases,
-  then MongoDB ran out of disk space and Playwright eventually stopped
-  with ENOSPC. WebKit then reported MongoDB connection refusals. The
-  complete matrix still needs a run with sufficient disk space.
-  All 12 Chromium failures from that run passed in focused December 9
-  reruns on fresh bundles. These covered nine List Sync cases, two Jira
-  import cases, and the collapsed-swimlane drag case. WebKit also passed
-  all three collapsed-selection drag cases on a fresh December 9 bundle.
-  All 16 Jira Scrum import cases also passed against the source server in
-  Chromium, WebKit and Docker Firefox. The native Firefox renderer still
-  crashes before opening a page on this macOS runner.
-  In the December 9 Everything run, the Chromium Trello ZIP import
-  received HTTP 507 (`import-disk-full`). The focused Chromium rerun
-  passed with both JSON and ZIP inputs.
-  MongoDB then ran out of disk space during Chromium case 2,486 of 4,356.
-  The run was stopped after later cases began reporting connection
-  refusals. The final Chromium report recorded 2,461 passes, 11 failures,
-  17 skips, and 1,867 cases that did not run. Four of the failures were
-  map-view tests after MongoDB aborted. Firefox and WebKit had not started.
-
 ## Feature requests: Import, Export and Sync with other programs
 
 Asked on 2026-11-28. One Import, Export and Sync of OpenProject and Jira with

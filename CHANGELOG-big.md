@@ -219,6 +219,7 @@ Docker Firefox completed the same run with 4,154 passes, 200 skips, and two
 failures. Both failures passed focused reruns after the mobile board layout
 and voting checkbox test fixes linked above. Firefox skipped the 132
 Chromium-only viewport emulation cases.
+WebKit completed with 4,157 passes, 199 skips, and zero failures.
 
 </details>
 
