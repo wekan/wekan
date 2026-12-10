@@ -143,6 +143,8 @@ OpenProject JSON export keeps values and choice catalogs separate when
 multiple board fields share the same name.
 Chromium verified that selected and unselected options survive board API
 export and re-import in their respective catalogs.
+All 11 OpenProject round-trip cases in the browser suite passed in Chromium,
+including scoped imports, relations, milestones, journal entries and planning records.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.
