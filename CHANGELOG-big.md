@@ -129,6 +129,8 @@ WebKit verified both cases using a Jira Cloud fixture.
 Jira JSON export assigns separate IDs to custom fields and the mapped
 Scrum estimate so both values survive re-import.
 Chromium verified the separate values through the board export API.
+Jira JSON export also reuses retained source field IDs when they are
+available and do not conflict with a Scrum field.
 
 This release adds the following features:
 

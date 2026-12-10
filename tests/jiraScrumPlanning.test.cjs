@@ -183,12 +183,13 @@ test('Jira JSON keeps estimates and custom values with overlapping field IDs', a
   const output = formatters.jira({ board: { title: 'Board' },
     jiraEstimateMapping: { estimateFieldId, estimateUnit: 'points' },
     items: [{ cardId: '1', title: 'Story', jiraEstimate: { [estimateFieldId]: 5 },
-      customFields: { Risk: 'High', Reviewed: false } }],
+      customFields: { Risk: 'High', Reviewed: false, customfield_90002: 'Original ID' } }],
   });
   const [issue] = output.issues;
   assert.equal(issue.fields[estimateFieldId], 5);
+  assert.equal(issue.fields.customfield_90002, 'Original ID');
   assert.deepEqual(jiraIssueExtras(issue, { names: output.names, skipFields: [estimateFieldId] }).custom_fields,
-    { Risk: 'High', Reviewed: false });
+    { Risk: 'High', Reviewed: false, customfield_90002: 'Original ID' });
 });
 
 test('Jira project sprint definitions enrich assigned sprints and retain issue-only dates', () => {

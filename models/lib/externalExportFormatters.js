@@ -818,11 +818,19 @@ export const formatters = {
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
     const estimateKey = jiraEstimateMapping?.estimateFieldId;
     const sprintKey = estimateKey === 'customfield_90000' ? 'customfield_89999' : 'customfield_90000';
+    const usedFieldKeys = new Set([estimateKey, sprintKey]);
+    const fieldKeys = new Map();
+    for (const name of fieldNames) {
+      if (!/^customfield_\d+$/.test(name) || usedFieldKeys.has(name)) continue;
+      fieldKeys.set(name, name);
+      usedFieldKeys.add(name);
+    }
     let nextFieldId = 90001;
-    const fieldKeys = new Map(fieldNames.map(name => {
-      if (`customfield_${nextFieldId}` === estimateKey) nextFieldId++;
-      return [name, `customfield_${nextFieldId++}`];
-    }));
+    for (const name of fieldNames) {
+      if (fieldKeys.has(name)) continue;
+      while (usedFieldKeys.has(`customfield_${nextFieldId}`)) nextFieldId++;
+      fieldKeys.set(name, `customfield_${nextFieldId++}`);
+    }
     const fieldKey = name => fieldKeys.get(name);
     const names = Object.fromEntries(fieldNames.map(name => [fieldKey(name), name]));
     const hasSprint = all.some(item => item.jiraSprint);
