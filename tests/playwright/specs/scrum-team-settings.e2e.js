@@ -12,12 +12,15 @@ test('Scrum team and working-day settings save through existing validation',asyn
  await form.locator('[name="productOwnerId"]').selectOption(user.id);
  await form.locator('[name="scrumMasterId"]').selectOption(user2.id);
  await form.locator('[name="developerIds"]').selectOption([user.id,user2.id]);
+ const selectedDevelopers=await form.locator('[name="developerIds"]').evaluate(select=>
+  Array.from(select.selectedOptions,option=>option.value));
+ expect([...selectedDevelopers].sort()).toEqual([user.id,user2.id].sort());
  await form.locator('[name="workingDays"]').selectOption(['1','3','5','7']);
  await form.locator('button[type="submit"]').click();
  await expect.poll(()=>db.findOne('boards',{_id:board.boardId}).scrum?.workingDays).toEqual([1,3,5,7]);
  const saved=db.findOne('boards',{_id:board.boardId});
  expect(saved.scrum.productOwnerId).toBe(user.id);expect(saved.scrum.scrumMasterId).toBe(user2.id);
- expect(saved.scrum.developerIds).toEqual([user.id,user2.id]);
+ expect(saved.scrum.developerIds).toEqual(selectedDevelopers);
  await expect(form.locator('[name="scrumMasterId"]')).toHaveValue(user2.id);
  const rejects=await page.evaluate(async({boardId,revision})=>{
   const results=[];
@@ -34,7 +37,7 @@ test('Scrum team and working-day settings save through existing validation',asyn
  await expect.poll(()=>db.findOne('boards',{_id:board.boardId}).scrum?.developerIds).toEqual([]);
  expect(db.findOne('boards',{_id:board.boardId}).scrum.productOwnerId).toBeNull();
  await page.evaluate(id=>Meteor.callAsync('changeHistory.undoLast',id),board.boardId);
- expect(db.findOne('boards',{_id:board.boardId}).scrum.developerIds).toEqual([user.id,user2.id]);
+ expect(db.findOne('boards',{_id:board.boardId}).scrum.developerIds).toEqual(saved.scrum.developerIds);
  await page.evaluate(id=>Meteor.callAsync('changeHistory.redoLast',id),board.boardId);
  expect(db.findOne('boards',{_id:board.boardId}).scrum.developerIds).toEqual([]);
  expect(db.findOne('boards',{_id:board.boardId}).members.find(member=>member.userId===user2.id).isAdmin).toBe(false);
