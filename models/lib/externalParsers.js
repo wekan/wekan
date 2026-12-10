@@ -1,4 +1,5 @@
-import { MAX_CUSTOM_FIELD_NAME, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
 import { openProjectSchemaPath, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -639,8 +640,6 @@ export function parseOpenProject(data, importFields) {
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
   const commentKeys = object => Object.keys(object || {}).filter(key => /^customComment[1-9]\d{0,15}$/.test(key));
   const associatedFields = new Set(elements.flatMap(wp => commentKeys(wp).map(key => key.replace('Comment', 'Field'))));
-  const fieldName = (schema, key) => typeof schema?.[key]?.name === 'string' && schema[key].name.trim()
-    ? schema[key].name.trim().slice(0, MAX_CUSTOM_FIELD_NAME) : key;
   const fieldIdentity = (schema, key) => JSON.stringify([key, schema?.[key]?.type || '']);
   const definitions = new Map();
   const choiceResources = new Map([
@@ -653,32 +652,12 @@ export function parseOpenProject(data, importFields) {
   for (const wp of schemaOwners) {
     const schema = schemaFor(wp);
     for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema)]) {
-      const name = fieldName(schema, key);
+      const name = openProjectSchemaFieldName(schema, key);
       if (!definitions.has(name)) definitions.set(name, new Map());
       definitions.get(name).set(fieldIdentity(schema, key), key);
     }
   }
-  const reservedNames = new Set([
-    ...OPENPROJECT_WORK_FIELDS.map(field => field.name), ...Object.values(OPENPROJECT_DERIVED_DATES),
-    ...Object.values(OPENPROJECT_BOOLEAN_FIELDS), ...Object.values(OPENPROJECT_TEXT_FIELDS).map(field => field.name),
-    OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_BACKLOG_POSITION_FIELD, STORY_POINTS_FIELD,
-  ]);
-  const usedNames = new Set([...definitions.keys(), ...reservedNames]);
-  const distinctNames = new Map();
-  for (const name of [...definitions.keys()].sort()) {
-    const sources = definitions.get(name);
-    if (sources.size < 2 && !reservedNames.has(name)) continue;
-    const names = new Map();
-    for (const [identity, key] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
-      const withSuffix = suffix => `${name.slice(0, MAX_CUSTOM_FIELD_NAME - suffix.length)}${suffix}`;
-      const suffix = ` (${key})`;
-      let unique = withSuffix(suffix);
-      for (let index = 2; usedNames.has(unique); index += 1) unique = withSuffix(`${suffix} ${index}`);
-      usedNames.add(unique);
-      names.set(identity, unique);
-    }
-    distinctNames.set(name, names);
-  }
+  const distinctNames = openProjectDistinctFieldNames(definitions);
   const unsupported = [];
   const warnings = data.timeEntriesUnavailable === true ? [{
     path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
@@ -702,7 +681,7 @@ export function parseOpenProject(data, importFields) {
     projectTime.get(id).push(row);
   }
   const resolvedOpenProjectFieldName = (schema, key) => {
-    const title = fieldName(schema, key);
+    const title = openProjectSchemaFieldName(schema, key);
     return distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
   };
   const catalogChoicesFor = schema => Object.fromEntries(customKeys(schema).flatMap(key => {

@@ -1130,6 +1130,32 @@ test('exports compatible scalar custom fields using the destination schema and f
   assert.equal(result.skippedWorkFields, 5);
 });
 
+test('exports disambiguated imported OpenProject names when destination types distinguish them', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const schema = {
+    customField7: { name: 'Review', type: 'Integer', writable: true },
+    customField8: { name: 'Review', type: 'String', writable: true },
+    customField9: { name: 'Detail', type: 'String', writable: true },
+    customField10: { name: 'Detail', type: 'String', writable: true },
+  };
+  const [task] = parseOpenProject({ _embedded: { schemas: [schema], elements: [{ id: 1, subject: 'Review',
+    customField7: 3, customField8: 'Approved', customField9: 'Ambiguous',
+  }] } }).tasks;
+  const definitions = Object.entries(task.custom_fields).map(([name, value]) => ({ _id: name, name,
+    type: typeof value === 'number' ? 'number' : 'text' }));
+  const scalarFields = openProjectExportScalarFields({ customFields: Object.entries(task.custom_fields).map(([name, value]) =>
+    ({ _id: name, value })) }, definitions);
+  const saved = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'review', title: 'Review', scalarFields }], async (url, { body }) => {
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: body } };
+    saved.push(body);
+    return { ...packageResponse(9), ...body };
+  });
+  assert.deepEqual(saved, [{ subject: 'Review', customField7: 3, customField8: 'Approved' }]);
+  assert.equal(result.skippedWorkFields, 1);
+});
+
 test('exports explicit scalar custom field clears only when the create form confirms them', async () => {
   const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
   const definitions = ['Count', 'Required', 'Read only', 'Adjusted', 'Wrong type'].map((name, index) =>

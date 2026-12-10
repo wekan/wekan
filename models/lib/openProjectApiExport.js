@@ -2,6 +2,7 @@ import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLi
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
+import { openProjectDestinationFieldAliases } from './openProjectFieldNames.js';
 
 import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
@@ -15,9 +16,9 @@ const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategory
 const { hasOpenProjectScalarType, openProjectHasClearedMappedValue } = openProjectDurations;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
-function matchesCustomFieldName(key, property, name) {
+function matchesCustomFieldName(key, property, name, aliases) {
   return /^customField[1-9]\d{0,15}$/.test(key) && typeof property?.name === 'string' &&
-    (property.name === name || importedCustomFieldName(property.name) === name);
+    (property.name === name || importedCustomFieldName(property.name) === name || aliases.get(key) === name);
 }
 
 const linkedFields = {
@@ -133,10 +134,11 @@ const scalarTargetTypes = new Map([
 function applyScalarFields(body, fields, schema) {
   const applied = [];
   const assignments = new Map();
+  const aliases = openProjectDestinationFieldAliases(schema);
   for (const { name, type, value, numericType } of fields) {
     const targetTypes = numericType ? [numericType] : scalarTargetTypes.get(type);
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
-      matchesCustomFieldName(key, field, name) && targetTypes?.includes(field.type));
+      matchesCustomFieldName(key, field, name, aliases) && targetTypes?.includes(field.type));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
@@ -221,9 +223,10 @@ export function openProjectExportChoiceFields(card, definitions) {
 async function applyChoiceFields(body, fields, schema, loadChoices) {
   const applied = [];
   const assignments = new Map();
+  const aliases = openProjectDestinationFieldAliases(schema);
   for (const { name, multi, choices, clearType } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) => {
-      if (!matchesCustomFieldName(key, field, name) || typeof field.type !== 'string') return false;
+      if (!matchesCustomFieldName(key, field, name, aliases) || typeof field.type !== 'string') return false;
       const type = multi ? field.type.replace(/^\[\]/, '') : field.type;
       if (!Object.hasOwn(customChoicePaths, type) || field.type !== (multi ? '[]' + type : type)) return false;
       if (!choices.length) return clearType === type;
@@ -439,9 +442,10 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   const clears = [];
   const assignments = [];
   const candidates = new Map();
+  const aliases = openProjectDestinationFieldAliases(schema);
   for (const { name, multi, choices, complete, clear } of fields) {
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
-      matchesCustomFieldName(key, field, name) && field.type === (multi ? '[]User' : 'User'));
+      matchesCustomFieldName(key, field, name, aliases) && field.type === (multi ? '[]User' : 'User'));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || (property.location != null && property.location !== '_links')) continue;

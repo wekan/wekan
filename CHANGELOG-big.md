@@ -114,6 +114,8 @@ Exports also preserve both scalar values when source fields share a name
 and each matches a different destination field. Ambiguous assignments are skipped.
 Same-name dropdowns also export separately when their selections identify
 different destination types, such as a custom option and a version.
+OpenProject API export also recognizes names generated during import to
+distinguish same-name fields when the destination schema confirms the types.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.
