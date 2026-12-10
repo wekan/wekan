@@ -786,6 +786,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
         customField10: { title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' }, customField9: [{ title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' }],
       } },
       { id: 2, subject: 'Date schema', customField8: '2028-02-29', _links: { schema: { href: date } } },
+      { id: 3, subject: 'Empty rich text', customField12: { raw: '' }, _links: { schema: { href: numeric } } },
     ],
   } };
   const response = await request.post('/api/boards/import/openproject', {
@@ -848,6 +849,9 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     const notesKey = Object.keys(schema).find(key => schema[key].name === 'Audit notes');
     expect(schema[notesKey].type).toBe('Formattable');
     expect(exportedCard[notesKey]).toEqual({ raw: auditNotes });
+    const emptyCard = db.findOne('cards', { boardId, title: 'Empty rich text' });
+    expect(emptyCard.customFields).toContainEqual({ _id: notes._id, value: '' });
+    expect(document._embedded.elements.find(item => item.subject === 'Empty rich text')[notesKey]).toEqual({ raw: '' });
     const impact = fields.find(field => field.name === 'Impact');
     expect(impact.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
     const impactKey = Object.keys(schema).find(key => schema[key].name === 'Impact');
