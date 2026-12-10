@@ -157,6 +157,7 @@ const FIDELITY = {
         'OpenProject work package status': 'Audit list',
         'OpenProject work package type': 'Task',
         'OpenProject workspace name': 'Audit project',
+        'OpenProject source workspace path': '/api/v3/projects/2',
       });
       expect(byId[card.customFields.find(v => v.value === 3)._id].type).toBe('number');
     },

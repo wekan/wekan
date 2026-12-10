@@ -218,6 +218,9 @@ const OPENPROJECT_TEXT_FIELDS = {
   projectPhase: { name: 'OpenProject project phase', linked: true, valid: validLinkTitle },
   projectPhaseDefinition: { name: 'OpenProject phase definition name', linked: true, valid: validLinkTitle },
   project: { name: 'OpenProject workspace name', linked: true, valid: validLinkTitle },
+  projectReference: { name: 'OpenProject source workspace path', linked: true,
+    sourceLink: 'project', sourceHrefProperty: 'wekanSourceWorkspace',
+    valid: value => typeof value === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/[1-9]\d{0,15}$/.test(value) },
   author: { name: 'OpenProject author name', linked: true, valid: validLinkTitle },
   reporter: { name: 'OpenProject reporter name', linked: true, valid: validLinkTitle },
   type: { name: 'OpenProject work package type', linked: true, valid: validLinkTitle },
@@ -266,9 +269,9 @@ function openProjectTextValue(workPackage, field) {
     const value = JSON.stringify(links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
-  const { sourceHrefProperty, valid } = OPENPROJECT_TEXT_FIELDS[field];
+  const { sourceHrefProperty, sourceLink, valid } = OPENPROJECT_TEXT_FIELDS[field];
   if (sourceHrefProperty) {
-    const href = link?.href ?? workPackage?.[sourceHrefProperty];
+    const href = (sourceLink ? workPackage?._links?.[sourceLink]?.href : link?.href) ?? workPackage?.[sourceHrefProperty];
     return valid(href) ? href : undefined;
   }
   if (link === null || link?.href === null) return null;

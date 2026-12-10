@@ -51,6 +51,7 @@ async function main() {
     'OpenProject author name': 'op-author',
     'OpenProject source creation time': '2026-08-01T10:00:00Z',
     'OpenProject workspace name': 'Audit project',
+    'OpenProject source workspace path': '/api/v3/projects/2',
     'OpenProject work package type': 'Task',
     'OpenProject work package status': 'Audit list',
     'OpenProject work package priority': 'High',
@@ -95,12 +96,13 @@ async function main() {
     { name: 'OpenProject responsible reference', type: 'text' },
     { name: 'OpenProject source creation time', type: 'text' },
     { name: 'OpenProject workspace name', type: 'text' },
+    { name: 'OpenProject source workspace path', type: 'text' },
     { name: 'OpenProject author name', type: 'text' },
     { name: 'OpenProject work package type', type: 'text' },
     { name: 'OpenProject work package status', type: 'text' },
     { name: 'OpenProject work package priority', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', 'op-author', 'Task', 'Audit list', 'High']);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', '/api/v3/projects/2', 'op-author', 'Task', 'Audit list', 'High']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },
@@ -267,14 +269,17 @@ async function main() {
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
     const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
     const revisions = { href: '/api/v3/work_packages/16/revisions' };
+    const project = { href: '/api/v3/workspaces/11', title: 'Linked workspace' };
     const source = { id: 16, subject: 'Linked package',
-      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent, revisions } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent, revisions, project } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
       'OpenProject allocated people': JSON.stringify(allocatedPrincipals),
       'OpenProject source schema': schema.href,
       'OpenProject source work package': self.href,
+      'OpenProject workspace name': project.title,
+      'OpenProject source workspace path': project.href,
       'OpenProject source parent identifier': parent.displayId,
       'OpenProject source Markdown path': markdown.href,
       'OpenProject source revisions path': revisions.href,
@@ -293,6 +298,8 @@ async function main() {
       _links: { revisions: { href: 'https://other.example/api/v3/work_packages/16/revisions' } },
     }]).tasks[0].custom_fields?.['OpenProject source revisions path'], undefined);
     assert.equal(row.wekanSourceWorkPackage, self.href);
+    assert.equal(row.wekanSourceWorkspace, project.href);
+    assert.deepEqual(row._links.project, { title: project.title });
     assert.equal(row.parentDisplayId, parent.displayId);
     const cleared = formatters.openproject({ items: [{ cardId: 'card', title: 'Child',
       customFields: { 'OpenProject source parent identifier': null } }] });

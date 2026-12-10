@@ -422,6 +422,20 @@ test('OpenProject Sync stores the source work package path without changing card
   assert.deepEqual(read({}), { externalId: '16' });
 });
 
+test('OpenProject Sync preserves a source workspace path independently of its name', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['project', 'projectReference'] }, [
+    { _id: 'workspace-title', name: 'OpenProject workspace name', type: 'text' },
+    { _id: 'workspace-path', name: 'OpenProject source workspace path', type: 'text' },
+  ]);
+  const read = row => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, ...row }] } }, mappings)[0];
+  assert.deepEqual(read({ _links: { project: { href: '/api/v3/projects/11', title: 'Roadmap' } } }),
+    { externalId: '16', project: 'Roadmap', projectReference: '/api/v3/projects/11' });
+  assert.deepEqual(read({ wekanSourceWorkspace: '/api/v3/workspaces/11' }),
+    { externalId: '16', projectReference: '/api/v3/workspaces/11' });
+  assert.deepEqual(read({ wekanSourceWorkspace: 'https://other.invalid/api/v3/workspaces/11' }), { externalId: '16' });
+});
+
 test('OpenProject Sync stores the Markdown reference without replacing it when absent', () => {
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['markdown'] }, [
     { _id: 'source-md', name: 'OpenProject source Markdown path', type: 'text' },

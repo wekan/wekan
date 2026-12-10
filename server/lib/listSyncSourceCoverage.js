@@ -44,8 +44,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     }));
     const sourceReferences = Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .filter(([, spec]) => spec.sourceHrefProperty)
-      .map(([field, { sourceHrefProperty, valid }]) => [sourceHrefProperty,
-        valid(issue._links?.[field]?.href) ? unusedFallback : !valid(openProjectTextValue(issue, field)) ? { reason: 'unmapped' }
+      .map(([field, { sourceHrefProperty, sourceLink, valid }]) => [sourceHrefProperty,
+        valid(issue._links?.[sourceLink || field]?.href) ? unusedFallback : !valid(openProjectTextValue(issue, field)) ? { reason: 'unmapped' }
           : link(timeMappings[field] ? field : 'custom_fields')]));
     const parentIdentifier = openProjectTextValue(issue, 'parentDisplayId');
     const parentDisplayId = { ...mapped(timeMappings.parentDisplayId ? 'parentDisplayId' : 'custom_fields'),
@@ -105,7 +105,10 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       storyPoints: { ...mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
         includeEmpty: estimateMapping?.provider === 'openproject' && issue.storyPoints === null },
       _embedded: { relations: mapped('dependencies', true) },
-      _links: { ...customLinks, ...linkedText, assignee: linkedText.assignee?.reason === 'unmapped' ? link('owner_username') : linkedText.assignee,
+      _links: { ...customLinks, ...linkedText,
+        ...(timeMappings.projectReference && OPENPROJECT_TEXT_FIELDS.projectReference.valid(issue._links?.project?.href)
+          ? { project: { href: link('projectReference'), title: linkedText.project } } : {}),
+        assignee: linkedText.assignee?.reason === 'unmapped' ? link('owner_username') : linkedText.assignee,
         responsible: linkedText.responsible?.reason === 'unmapped' ? link('assignees') : linkedText.responsible,
         author: timeMappings.author ? linkedText.author : link('requested_by'), priority: timeMappings.priority ? linkedText.priority : planning('labels', link('tags')), category: Object.hasOwn(issue._links || {}, 'categories') ? unusedFallback
           : timeMappings.category ? linkedText.category : planning('labels', link('tags')),
