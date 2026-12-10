@@ -2146,3 +2146,20 @@ require('node:test').test('Jira Data Center preserves header rows within wiki ta
     }
   }
 });
+
+require('node:test').test('Jira Data Center edits wiki tables with unequal row widths', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const firstRow of ['|First|Value|', '||First||Value||']) {
+    const previous = '{quote}\nBefore\n' + firstRow + '\n||Original section||\n|Row|Pass|Extra|\nAfter\n{quote}';
+    const markdown = jiraWikiToMarkdown(previous);
+    assert.match(markdown, /:widths=2,1,3 -->/);
+    const edited = markdown.replace('Original section', 'Changed section');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Original section', 'Changed section'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    const paddedCellEdited = edited.replace('| Changed section |  |  |', '| Changed section | Added |  |');
+    assert.notEqual(paddedCellEdited, edited);
+    assert.throws(() => jiraDataCenterDescription(paddedCellEdited, previous, jiraWikiToMarkdown), /formatting/);
+  }
+});

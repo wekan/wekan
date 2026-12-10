@@ -471,8 +471,11 @@ function wikiBlocks(text, renderInline) {
     if (before) out.push('');
     const extraHeaders = table.slice(1).some(row => row.header)
       ? ':headers=' + table.map(row => Number(row.header)).join('') : '';
-    if (headerless || before || after || extraHeaders) {
-      out.push(`<!-- jira-wiki-table:${Number(before)}:${Number(after)}${headerless ? ':body' : ''}${extraHeaders} -->`, '');
+    const rowWidths = table.some(row => row.cells.length !== width)
+      ? ':widths=' + table.map(row => row.cells.length).join(',') : '';
+    if (headerless || before || after || extraHeaders || rowWidths) {
+      const flags = (headerless ? ':body' : '') + extraHeaders + rowWidths;
+      out.push(`<!-- jira-wiki-table:${Number(before)}:${Number(after)}${flags} -->`, '');
     }
     out.push(`| ${pad(rows[0].cells).join(' | ')} |`);
     out.push(`|${Array(width).fill(' --- ').join('|')}|`);
