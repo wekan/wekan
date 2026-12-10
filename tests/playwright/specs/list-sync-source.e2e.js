@@ -4163,12 +4163,23 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
       expect(await sync()).toMatchObject({ details: { labels: 0 } });
       expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, upstream._id, local._id]));
     }
+    openProjectObservedVersions = [{ title: 'New release' }, { href: '/api/v3/versions/3' }];
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
+    const newlyResolved = db.findOne('boards', { _id: board.boardId }).labels
+      .find(label => label.name === 'observed-in:New release');
+    expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, newlyResolved._id, upstream._id, local._id]));
+    expect(await sync()).toMatchObject({ details: { labels: 0 } });
+    openProjectObservedVersions = [{ title: 'New release' }];
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
+    expect(card().labelIds).toContain(newlyResolved._id);
+    expect(card().labelIds).not.toContain(remote._id);
+
     openProjectCategories = undefined;
     openProjectObservedVersions = [];
     openProjectLabels = undefined;
     expect(await sync()).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual(expect.arrayContaining([upstream._id, local._id]));
-    expect(card().labelIds).not.toContain(remote._id);
+    expect(card().labelIds).not.toContain(newlyResolved._id);
     openProjectObservedVersions = undefined;
     openProjectLabels = [];
     expect(await sync()).toMatchObject({ details: { labels: 1 } });

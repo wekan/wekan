@@ -131,6 +131,8 @@ of the other observed-in versions that match the destination.
 OpenProject List Sync adds resolved target and observed-in version labels
 when some version names are unavailable. It retains existing labels for
 that collection until a complete list or an explicit clear arrives.
+Chromium verified that repeated partial responses keep existing observed-in
+labels and that a complete response or clear removes obsolete source labels.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.
