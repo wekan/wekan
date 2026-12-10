@@ -108,16 +108,19 @@ const scalarTargetTypes = new Map([
 
 function applyScalarFields(body, fields, schema) {
   const applied = [];
-  const counts = new Map();
-  for (const { name } of fields) counts.set(name, (counts.get(name) || 0) + 1);
+  const assignments = new Map();
   for (const { name, type, value, numericType } of fields) {
-    if (counts.get(name) !== 1) continue;
     const targetTypes = numericType ? [numericType] : scalarTargetTypes.get(type);
     const matches = Object.entries(schema || {}).filter(([key, field]) =>
       /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name && targetTypes?.includes(field.type));
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
     if (property.writable !== true || property.location != null) continue;
+    assignments.set(key, assignments.has(key) ? null : { type, value, property });
+  }
+  for (const [key, assignment] of assignments) {
+    if (!assignment) continue;
+    const { type, value, property } = assignment;
     const clearsOptionalField = value === null && property.required === false;
     const converted = clearsOptionalField ? null : scalarWorkValue(type, value, property.type);
     if (converted === undefined) continue;

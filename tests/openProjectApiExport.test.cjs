@@ -1040,6 +1040,8 @@ test('exports compatible scalar custom fields using the destination schema and f
     { _id: 'flag', name: 'Approved', type: 'checkbox' },
     { _id: 'date', name: 'Review day', type: 'date', settings: { openProjectDateOnly: true } },
     { _id: 'notes', name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
+    { _id: 'plain-notes', name: 'Notes', type: 'text' },
+    { _id: 'duplicate-count', name: 'Count', type: 'number' },
     { _id: 'ambiguous', name: 'Ambiguous', type: 'text' },
     { _id: 'blocked', name: 'Rejected', type: 'text' },
     { _id: 'secret', name: 'Secret', type: 'text', adminOnly: true },
@@ -1047,6 +1049,7 @@ test('exports compatible scalar custom fields using the destination schema and f
   const scalarFields = openProjectExportScalarFields({ customFields: [
     { _id: 'count', value: 0 }, { _id: 'flag', value: false }, { _id: 'date', value: new Date('2028-02-29T00:00:00Z') },
     { _id: 'notes', value: '**Reviewed**' }, { _id: 'ambiguous', value: 'Two matches' },
+    { _id: 'plain-notes', value: 'Plain review' }, { _id: 'duplicate-count', value: 42 },
     { _id: 'blocked', value: 'Rejected by form' }, { _id: 'secret', value: 'Board admin only' },
   ] }, definitions);
   const schema = Object.fromEntries([
@@ -1058,19 +1061,19 @@ test('exports compatible scalar custom fields using the destination schema and f
     { cardId: 'item', title: 'Review', scalarFields },
   ], async (url, { body }) => {
     sent.push(structuredClone(body));
-    if (url.endsWith('/form')) return body.customField7 === undefined
+    if (url.endsWith('/form')) return body.customField8 === undefined
       ? { _type: 'Form', _embedded: { schema } }
       : { _type: 'Form', _embedded: { payload: body, validationErrors: { customField13: {} } } };
     return { ...packageResponse(9), ...body };
   });
   assert.deepEqual(sent, [
     { subject: 'Review' },
-    { subject: 'Review', customField7: 0, customField8: false, customField9: '2028-02-29',
-      customField10: { raw: '**Reviewed**' }, customField13: 'Rejected by form' },
-    { subject: 'Review', customField7: 0, customField8: false, customField9: '2028-02-29',
-      customField10: { raw: '**Reviewed**' } },
+    { subject: 'Review', customField8: false, customField9: '2028-02-29',
+      customField10: { raw: '**Reviewed**' }, customField13: 'Rejected by form', customField15: 'Plain review' },
+    { subject: 'Review', customField8: false, customField9: '2028-02-29',
+      customField10: { raw: '**Reviewed**' }, customField15: 'Plain review' },
   ]);
-  assert.equal(result.skippedWorkFields, 2);
+  assert.equal(result.skippedWorkFields, 4);
 });
 
 test('exports explicit scalar custom field clears only when the create form confirms them', async () => {
