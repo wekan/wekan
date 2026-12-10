@@ -464,11 +464,14 @@ function wikiBlocks(text, renderInline) {
     if (!table) return;
     const width = Math.max(...table.map(row => row.cells.length));
     const pad = cells => [...cells, ...Array(width - cells.length).fill('')];
-    const rows = table[0].header ? table : [{ header: true, cells: Array(width).fill('') }, ...table];
+    const headerless = !table[0].header;
+    const rows = headerless ? [{ header: true, cells: Array(width).fill('') }, ...table] : table;
     const before = Boolean(out.at(-1)?.trim());
     const after = Boolean(nextLine?.trim());
     if (before) out.push('');
-    if (before || after) out.push(`<!-- jira-wiki-table:${Number(before)}:${Number(after)} -->`, '');
+    if (headerless || before || after) {
+      out.push(`<!-- jira-wiki-table:${Number(before)}:${Number(after)}${headerless ? ':body' : ''} -->`, '');
+    }
     out.push(`| ${pad(rows[0].cells).join(' | ')} |`);
     out.push(`|${Array(width).fill(' --- ').join('|')}|`);
     rows.slice(1).forEach(row => out.push(`| ${pad(row.cells).join(' | ')} |`));

@@ -54,8 +54,8 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('{code:title=Main.java|borderStyle=solid}\nmain();\n{code}'), '```text jira-macro:title%3DMain.java%7CborderStyle%3Dsolid\nmain();\n```');
   assert.equal(md('{noformat}\n*raw* h1. text\n{noformat}'), '```noformat\n*raw* h1. text\n```');
   assert.equal(md('||Name||Value||\n|a|1|\n|b|*2*|'), '| Name | Value |\n| --- | --- |\n| a | 1 |\n| b | **2** |');
-  assert.equal(md('|C:\\temp\\|x|'), '|  |  |\n| --- | --- |\n| C:\\\\temp\\\\ | x |', 'a backslash in a cell cannot end it');
-  assert.equal(md('|no|header|'), '|  |  |\n| --- | --- |\n| no | header |');
+  assert.equal(md('|C:\\temp\\|x|'), '<!-- jira-wiki-table:0:0:body -->\n\n|  |  |\n| --- | --- |\n| C:\\\\temp\\\\ | x |', 'a backslash in a cell cannot end it');
+  assert.equal(md('|no|header|'), '<!-- jira-wiki-table:0:0:body -->\n\n|  |  |\n| --- | --- |\n| no | header |');
   assert.equal(md('{panel:title=Note}\nInside\n{panel}'),
     '<!-- jira-panel:title%3DNote -->\n\nInside\n\n<!-- /jira-panel -->');
   assert.equal(md('line\r\nnext'), 'line\nnext');
@@ -2112,5 +2112,19 @@ require('node:test').test('Jira Data Center preserves spacing around a wiki tabl
       assert.equal(written, previous.replace('Original', 'Changed'));
       assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
     }
+  }
+});
+
+require('node:test').test('Jira Data Center edits headerless tables without creating a wiki header', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const table = '|Original|Second|\n|Row|Value|';
+  for (const previous of [table, 'Before\n' + table + '\nAfter', '{quote}\nBefore\n' + table + '\nAfter\n{quote}']) {
+    const markdown = jiraWikiToMarkdown(previous);
+    const edited = markdown.replace('Original', 'Changed');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Original', 'Changed'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    assert.throws(() => jiraDataCenterDescription(edited.replace('|  |  |', '| Fake |  |'), previous, jiraWikiToMarkdown), /formatting/);
   }
 });
