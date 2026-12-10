@@ -140,7 +140,15 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   const timestamps = Object.fromEntries(Object.values(JIRA_SYNC_TIMESTAMPS)
     .filter(({ sourceField }) => validJiraResolutionTimestamp(fields[sourceField]))
     .map(({ name, sourceField }) => [name, fields[sourceField]]));
-  Object.keys(fields).filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)).forEach(key => {
+  const customFieldKeys = new Set([...Object.keys(names), ...Object.keys(fields)]
+    .filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)));
+  const displayName = key => typeof names[key] === 'string' && names[key].trim() ? names[key].trim() : key;
+  const nameCounts = new Map();
+  for (const key of customFieldKeys) {
+    const name = displayName(key);
+    nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+  }
+  Object.keys(fields).filter(key => customFieldKeys.has(key)).forEach(key => {
     const sourceValue = fields[key];
     let value = sourceValue?.type === 'doc' ? text(sourceValue) : jiraName(sourceValue);
     if (sourceValue?.value != null && sourceValue.child) {
@@ -148,9 +156,10 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
     }
     if (value === undefined || value === '') return;
-    const name = typeof names[key] === 'string' && names[key] ? names[key] : key;
+    const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
-    custom[(environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
+    custom[nameCounts.get(name) > 1 || (name !== key && customFieldKeys.has(name)) ||
+      (environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
       (validJiraCount(watchCount) && name === JIRA_WATCH_COUNT_FIELD) ||
       (validJiraResolution(status) && name === JIRA_STATUS_FIELD) ||
       (hasStatusCategory && name === JIRA_STATUS_CATEGORY_FIELD) ||

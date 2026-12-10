@@ -68,6 +68,13 @@ async function main() {
   const { fields: richFields } = planImportedCustomFields([richExtra]);
   assert.deepEqual(importedCustomFieldValues(richExtra, richFields), [{ name: 'Review notes', value: '**Approved**' }]);
 
+  const duplicateNames = { customfield_51: 'Risk', customfield_52: 'Risk ', customfield_53: 'customfield_51' };
+  const duplicateIssue = jiraIssueExtras({ fields: { customfield_51: 3, customfield_52: 'High', customfield_53: false } },
+    { names: duplicateNames });
+  assert.deepEqual(duplicateIssue.custom_fields, { customfield_51: 3, customfield_52: 'High', customfield_53: false });
+  assert.deepEqual(jiraIssueExtras({ fields: { customfield_52: 'Low' } }, { names: duplicateNames }).custom_fields,
+    { customfield_52: 'Low' });
+
   // Sub-tasks imported alongside link to their parent instead of a checklist.
   const both = new Set(['P-1', 'P-2']);
   assert.deepEqual(jiraIssueExtras({ key: 'P-1', fields: { subtasks: [{ key: 'P-2', fields: { summary: 's' } }] } }, { importedKeys: both }).checklists, []);

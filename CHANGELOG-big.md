@@ -124,6 +124,8 @@ card value using a Jira Cloud fixture.
 Jira import keeps both the parent and child values from cascading select
 fields in the card custom field.
 Chromium verified both saved values using a Jira Cloud fixture.
+Jira import uses the source field IDs when custom fields share a display
+name, preserving their values separately.
 
 This release adds the following features:
 
