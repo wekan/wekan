@@ -118,6 +118,8 @@ verified updates and clears against a local OpenProject fixture.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.
+Jira import preserves Markdown formatting from Atlassian Document Format
+custom fields.
 
 This release adds the following features:
 
