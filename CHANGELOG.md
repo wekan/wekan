@@ -10,6 +10,7 @@ make changes there.
 Fixed launcher downloads in Windows builds, limited default
 release recovery to the newest release, and added controls to cancel
 active WeKan builds and replace duplicate recovery runs in GitHub Actions.
+Release preflight now retries interrupted GitHub release listings.
 Four release and conformance checks were also updated.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)

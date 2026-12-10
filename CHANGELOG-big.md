@@ -102,6 +102,7 @@ Which databases WeKan supports
 **In short:** Fixed launcher downloads in Windows builds, limited default
 release recovery to the newest release, and added controls to cancel
 active WeKan builds and replace duplicate recovery runs in GitHub Actions.
+Release preflight now retries interrupted GitHub release listings.
 Four release and conformance checks were also updated.
 
 This release adds the following features:
@@ -123,6 +124,14 @@ in GitHub Actions.
 </details>
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dfa3ff8cce9c3c8b8452a938ff78789e26a90be2">Retry interrupted GitHub release listings</a>. Thanks to xet7.</summary>
+
+Release preflight retries the listing after a peer interrupts an HTTP/2
+stream. It uses only a complete listing and stops if the retries fail.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/fbf80631983413c8955afc4aa8ecbf343277d695">Stop active builds before dispatching a release</a>. Thanks to xet7.</summary>
