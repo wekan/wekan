@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.50
+  version: v13.51
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -5600,6 +5600,17 @@ definitions:
            The description of the board
         type: string
         x-nullable: true
+      jiraProjectStatuses:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectstatuses"
+        x-nullable: true
+      jiraProjectIdentity:
+        $ref: "#/definitions/BoardsJiraprojectidentity"
+        x-nullable: true
+      jiraProjectCategory:
+        $ref: "#/definitions/BoardsJiraprojectcategory"
+        x-nullable: true
       subtasksDefaultBoardId:
         description: |
            The default board ID assigned to subtasks.
@@ -6509,6 +6520,45 @@ definitions:
       - type
       - url
       - projectKey
+  BoardsJiraprojectcategory:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      description:
+        type: string
+    required:
+      - name
+  BoardsJiraprojectidentity:
+    type: object
+    properties:
+      key:
+        type: string
+      id:
+        type: string
+      projectTypeKey:
+        type: string
+      name:
+        type: string
+      style:
+        type: string
+      simplified:
+        type: boolean
+      assigneeType:
+        type: string
+        enum:
+          - project_lead
+          - unassigned
+      url:
+        type: string
+      issueTypes:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectidentityIssuetypes"
+    required:
+      - key
   BoardsScrumimportlosses:
     type: object
   BoardsLabels:
@@ -6731,6 +6781,43 @@ definitions:
       - listIds
       - limit
       - enabled
+  BoardsJiraprojectstatuses:
+    type: object
+    properties:
+      id:
+        type: string
+      category:
+        type: string
+        enum:
+          - new
+          - indeterminate
+          - done
+          - undefined
+      name:
+        type: string
+      issueTypeId:
+        type: string
+      issueTypeName:
+        type: string
+    required:
+      - id
+      - category
+  BoardsJiraprojectidentityIssuetypes:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      description:
+        type: string
+      subtask:
+        type: boolean
+      hierarchyLevel:
+        $ref: "#/definitions/BoardsJiraprojectidentityIssuetypesHierarchylevel"
+    required:
+      - id
+      - name
   BoardsDuereminderdays:
     type: object
   BoardsColumnsets:
@@ -7063,6 +7150,126 @@ definitions:
           x-nullable: true
         x-nullable: true
       notionSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      teamworkSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      asanaSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      clickupSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      linearSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      plankaSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      wrikeSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      mondaySyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      repositorySyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      taigaSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      kanboardSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      redmineSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      basecampSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      planeSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      deckSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      todoistSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      kanbanflowSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      trelloSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      jiraSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      openProjectSyncedMemberIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      openProjectSyncedWatcherIds:
         type: array
         items:
           type: string
@@ -7666,6 +7873,8 @@ definitions:
         type: number
       originalEstimateMapping:
         type: string
+      jiraWatchCount:
+        $ref: "#/definitions/CardsSynclastsourceJirawatchcount"
       jiraVotes:
         $ref: "#/definitions/CardsSynclastsourceJiravotes"
       jiraEnvironment:
@@ -7676,9 +7885,29 @@ definitions:
         type: string
       jiraIssueTypeMapping:
         type: string
+      jiraStatus:
+        type: string
+      jiraStatusMapping:
+        type: string
+      jiraStatusCategory:
+        type: string
+        enum:
+          - new
+          - indeterminate
+          - done
+      jiraStatusCategoryMapping:
+        type: string
       jiraResolution:
         type: string
       jiraResolutionMapping:
+        type: string
+      jiraCreatedTimestamp:
+        type: string
+      jiraCreatedTimestampMapping:
+        type: string
+      jiraUpdatedTimestamp:
+        type: string
+      jiraUpdatedTimestampMapping:
         type: string
       jiraResolutionTimestamp:
         type: string
@@ -7691,6 +7920,8 @@ definitions:
       jiraReporter:
         type: string
       jiraReporterMapping:
+        type: string
+      jiraWatchCountMapping:
         type: string
       jiraVotesMapping:
         type: string
@@ -7736,6 +7967,10 @@ definitions:
         type: string
       authorMapping:
         type: string
+      reporter:
+        type: string
+      reporterMapping:
+        type: string
       responsible:
         type: string
       responsibleMapping:
@@ -7770,6 +8005,62 @@ definitions:
         type: string
       displayIdMapping:
         type: string
+      parentDisplayId:
+        type: string
+      parentDisplayIdMapping:
+        type: string
+      ancestors:
+        type: string
+      ancestorsMapping:
+        type: string
+      children:
+        type: string
+      childrenMapping:
+        type: string
+      allocatedPrincipals:
+        type: string
+      allocatedPrincipalsMapping:
+        type: string
+      schema:
+        type: string
+      schemaMapping:
+        type: string
+      self:
+        type: string
+      selfMapping:
+        type: string
+      customActions:
+        type: string
+      customActionsMapping:
+        type: string
+      revisionRecords:
+        type: string
+      revisionRecordsMapping:
+        type: string
+      revisions:
+        type: string
+      revisionsMapping:
+        type: string
+      markdown:
+        type: string
+      markdownMapping:
+        type: string
+      originSource:
+        type: string
+      originSourceMapping:
+        type: string
+      originId:
+        type: string
+      originIdMapping:
+        type: string
+      originHost:
+        type: string
+      originHostMapping:
+        type: string
+      originUrl:
+        type: string
+      originUrlMapping:
+        type: string
       duration:
         type: string
       durationMapping:
@@ -7787,6 +8078,10 @@ definitions:
       allocatedTime:
         type: number
       allocatedTimeMapping:
+        type: string
+      lockVersion:
+        $ref: "#/definitions/CardsSynclastsourceLockversion"
+      lockVersionMapping:
         type: string
       position:
         type: number
@@ -7814,6 +8109,11 @@ definitions:
         type: number
       sprint:
         type: string
+      pastSprints:
+        type: array
+        items:
+          type: string
+          x-nullable: true
       releases:
         type: array
         items:
@@ -8212,6 +8512,15 @@ definitions:
         type: string
       jiraEstimateUnit:
         type: string
+      openProjectChoiceBinding:
+        type: string
+      openProjectEmptyChoiceResource:
+        type: string
+        enum:
+          - principals
+          - versions
+          - custom_field_items
+          - custom_options
       openProjectCommentKey:
         type: string
       openProjectDateOnly:
