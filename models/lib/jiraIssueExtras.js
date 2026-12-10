@@ -1,6 +1,7 @@
 'use strict';
 
 import { adfPlainText } from './externalParsers.js';
+import { importedCustomFieldName } from './importedTaskPlan.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
 // What a Jira Cloud REST v3 issue carries beyond the fields JiraCreator has
@@ -152,7 +153,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   const displayName = key => typeof names[key] === 'string' && names[key].trim() ? names[key].trim() : key;
   const nameCounts = new Map();
   for (const key of customFieldKeys) {
-    const name = displayName(key);
+    const name = importedCustomFieldName(displayName(key));
     nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
   }
   Object.keys(fields).filter(key => customFieldKeys.has(key)).forEach(key => {
@@ -165,7 +166,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     if (value === undefined || value === '') return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
-    const useSourceId = nameCounts.get(name) > 1 || (name !== key && customFieldKeys.has(name)) ||
+    const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||
       reservedCustomFieldNames.has(name);
     custom[useSourceId ? key : name] = value;
   });

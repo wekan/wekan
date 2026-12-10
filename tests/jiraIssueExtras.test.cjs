@@ -71,6 +71,17 @@ async function main() {
   assert.deepEqual(multipleDocuments.custom_fields.customfield_42, ['**Approved**', 'Follow-up']);
 
   const duplicateNames = { customfield_51: 'Risk', customfield_52: 'Risk ', customfield_53: 'customfield_51' };
+  const sharedPrefix = 'R'.repeat(100);
+  const longNames = { customfield_54: `${sharedPrefix} first`, customfield_55: `${sharedPrefix} second` };
+  const longNameIssues = [
+    jiraIssueExtras({ fields: { customfield_54: 'First' } }, { names: longNames }),
+    jiraIssueExtras({ fields: { customfield_55: 'Second' } }, { names: longNames }),
+  ];
+  const { fields: longNameFields } = planImportedCustomFields(longNameIssues);
+  assert.deepEqual(longNameIssues.map(issue => importedCustomFieldValues(issue, longNameFields)), [
+    [{ name: 'customfield_54', value: 'First' }],
+    [{ name: 'customfield_55', value: 'Second' }],
+  ]);
   const duplicateIssue = jiraIssueExtras({ fields: { customfield_51: 3, customfield_52: 'High', customfield_53: false } },
     { names: duplicateNames });
   assert.deepEqual(duplicateIssue.custom_fields, { customfield_51: 3, customfield_52: 'High', customfield_53: false });

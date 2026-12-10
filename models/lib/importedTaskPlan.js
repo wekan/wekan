@@ -284,6 +284,10 @@ export function planImportedLabels(tasks, allowedColors = []) {
 
 export const MAX_IMPORTED_CUSTOM_FIELDS = 50;
 export const MAX_CUSTOM_FIELD_NAME = 100;
+
+export function importedCustomFieldName(name) {
+  return String(name).trim().slice(0, MAX_CUSTOM_FIELD_NAME);
+}
 export const MAX_CUSTOM_FIELD_TEXT = 10000;
 const DEPENDENCY_TYPES = ['related-to', 'blocks', 'is-blocked-by', 'fixes', 'is-fixed-by', 'duplicates', 'is-duplicated-by'];
 
@@ -339,7 +343,7 @@ export function planImportedCustomFields(tasks) {
       const rawValue = fields[rawName];
       const catalog = catalogs[rawName];
       const hasCatalog = Array.isArray(catalog?.choices) && catalog.choices.length > 0;
-      const name = String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME);
+      const name = importedCustomFieldName(rawName);
       const value = customFieldValue(rawValue);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       const emptyChoice = isEmptyDropdownValue(hint, rawValue);
@@ -448,7 +452,7 @@ export function importedCustomFieldValues(task, fields) {
   const byName = new Map(fields.map(field => [field.name, field]));
   const out = [];
   for (const [rawName, rawValue] of Object.entries(source)) {
-    const field = byName.get(String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME));
+    const field = byName.get(importedCustomFieldName(rawName));
     let value = customFieldValue(rawValue);
     if (!field) continue;
     const hint = task.custom_field_types?.[rawName];
