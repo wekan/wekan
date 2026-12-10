@@ -119,8 +119,9 @@ OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.
 Jira import preserves Markdown formatting from Atlassian Document Format
-custom fields. Chromium, Docker Firefox, and WebKit verified the saved
-card value using a Jira Cloud fixture.
+custom fields, including fields with multiple values. Chromium, Docker
+Firefox, and WebKit verified the saved single-document value using a Jira
+Cloud fixture.
 Jira import keeps both the parent and child values from cascading select
 fields in the card custom field.
 Jira import uses the source field IDs when custom fields share a display

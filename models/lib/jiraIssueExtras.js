@@ -26,19 +26,19 @@ import { jiraWikiBaseUrl, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 //   unsupported   an attachment with no address, a parent outside the import,
 //                 and worklog entries the export left out
 
-function jiraName(value) {
+function jiraName(value, formatDocument = adfPlainText) {
   if (value === null || value === undefined) return undefined;
   if (typeof value === 'string') return value || undefined;
   if (typeof value === 'number' || typeof value === 'boolean') return value;
   if (Array.isArray(value)) {
-    const parts = value.map(jiraName).filter(v => v !== undefined && v !== '');
+    const parts = value.map(item => jiraName(item, formatDocument)).filter(v => v !== undefined && v !== '');
     return parts.length ? parts : undefined;
   }
   if (typeof value === 'object') {
-    if (value.type === 'doc') return adfPlainText(value) || undefined;
+    if (value.type === 'doc') return formatDocument(value) || undefined;
     const named = value.value ?? value.name ?? value.displayName ?? value.key;
     if (named !== undefined && named !== null && typeof named !== 'object') return named;
-    if (value.child) return jiraName(value.child);
+    if (value.child) return jiraName(value.child, formatDocument);
   }
   return undefined;
 }
@@ -150,9 +150,9 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   }
   Object.keys(fields).filter(key => customFieldKeys.has(key)).forEach(key => {
     const sourceValue = fields[key];
-    let value = sourceValue?.type === 'doc' ? text(sourceValue) : jiraName(sourceValue);
+    let value = jiraName(sourceValue, text);
     if (sourceValue?.value != null && sourceValue.child) {
-      const child = jiraName(sourceValue.child);
+      const child = jiraName(sourceValue.child, text);
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
     }
     if (value === undefined || value === '') return;

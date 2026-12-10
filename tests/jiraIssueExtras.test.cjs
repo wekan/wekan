@@ -67,6 +67,8 @@ async function main() {
   assert.equal(richExtra.custom_fields['Review notes'], '**Approved**');
   const { fields: richFields } = planImportedCustomFields([richExtra]);
   assert.deepEqual(importedCustomFieldValues(richExtra, richFields), [{ name: 'Review notes', value: '**Approved**' }]);
+  const multipleDocuments = jiraIssueExtras({ fields: { customfield_42: [document, 'Follow-up'] } });
+  assert.deepEqual(multipleDocuments.custom_fields.customfield_42, ['**Approved**', 'Follow-up']);
 
   const duplicateNames = { customfield_51: 'Risk', customfield_52: 'Risk ', customfield_53: 'customfield_51' };
   const duplicateIssue = jiraIssueExtras({ fields: { customfield_51: 3, customfield_52: 'High', customfield_53: false } },
