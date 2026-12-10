@@ -1,6 +1,6 @@
 # Single-file WeKan
 
-One file is all of WeKan: the server, Node.js and the FerretDB database. Download
+One file bundles the WeKan server, Node.js, FerretDB v1 and Caddy. Download
 the one for your computer, put it in a directory of its own, and run it.
 
 | Platform | File |
@@ -35,6 +35,41 @@ without a terminal (by a service manager, for example), it starts WeKan.
 
 WeKan is then at <http://localhost:8080>.
 
+## Browser launcher
+
+For standalone ZIP bundles, run `./start-wekan.sh --settings` on Unix or
+`start-wekan.bat --settings` on Windows. The macOS app and Windows
+`WeKan-<version>-win64.exe` open the browser launcher when started
+interactively. For the native single file, run it with `settings`.
+
+The launcher listens on a temporary loopback port. It can start WeKan with a
+different port or public URL and run Caddy in front of it. **Local certificate**
+uses a loopback URL such as `https://localhost:8443`. Trust the local Caddy root
+certificate in your browser if you want to use that URL without certificate
+errors. **Public certificate** uses a DNS hostname pointing at this computer
+and requires access to Caddy’s certificate validation ports.
+
+The SQLite backend uses the existing WeKan data directory. Other FerretDB v1
+handlers require a database URL or a file path, as shown in the examples in the
+launcher. A full FerretDB binary exposes the handlers compiled for that
+platform. Switching handlers leaves your data in the original database.
+
+**Install startup service** uses WinSW on Windows, systemd on systemd Linux
+and launchd on macOS. These registrations require an administrator-owned
+installation. If the launcher asks for elevation, save your settings as the
+regular account first, then follow the command it displays. Other Unix systems
+can use the account’s `crontab @reboot` entry. Termux uses Termux:Boot. A Windows
+service uses `%ProgramData%\WeKan-Standalone` for its data, separately from
+portable runs.
+
+**Updates** checks WeKan’s website version feed and GitHub releases for the
+matching WeKan, FerretDB v1, or Caddy asset. Each automatic update is opt-in and
+runs before startup. The launcher verifies SHA-256 before making a downloaded
+version available. Active processes keep using their current files until
+restart. Verified versions are kept under `upgrades` in the data directory.
+If a release has no matching artifact for your platform, the installed version
+continues to run.
+
 ## Where its files are: wekan-files
 
 Everything WeKan writes goes in **one directory beside the executable**,
@@ -46,7 +81,7 @@ Everything WeKan writes goes in **one directory beside the executable**,
 | `wekan-files/attachments` | card attachments |
 | `wekan-files/avatars` | profile pictures |
 | `wekan-files/db` | the database (FerretDB with SQLite) |
-| `wekan-files/bin` | FerretDB, the one program copied out of the executable |
+| `wekan-files/bin` | verified FerretDB and Caddy executables copied from the package as needed |
 | `wekan-files/backup` | backups, one directory each: `YYYY-MM-DD_HH-MM-SS` |
 | `wekan-files/logs` | `wekan.log`, when WeKan runs in the background |
 | `wekan-files/versions` | earlier versions, kept when you change version |
@@ -56,7 +91,7 @@ Everything WeKan writes goes in **one directory beside the executable**,
 `WRITABLE_PATH` points at `wekan-files`. Set `WRITABLE_PATH` yourself to keep
 the data somewhere else, as on every other platform.
 
-## What is extracted: only FerretDB
+## What is extracted
 
 The executable is Node.js with a ZIP inside it. Node.js reads WeKan from that ZIP
 as a virtual file system, without unpacking it. About 30,000 files stay inside

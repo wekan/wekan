@@ -145,6 +145,7 @@ env:
   DO_NOT_TRACK: '1'
   # The bump job needs a bootstrap Node before it resolves the release pins.
   NODE_VERSION: '26'
+  FERRETDB_VARIANT: full
   # Authenticate read-only requests for companion release metadata.
   GITHUB_TOKEN: ${{ github.token }}
 
@@ -776,6 +777,9 @@ jobs:
           cp /usr/bin/qemu-x86_64-static .build/bundle/qemu-x86_64
           chmod +x .build/bundle/qemu-x86_64
 
+      - name: Stage standalone settings and Caddy (amd64)
+        run: bash releases/add-standalone-launcher.sh .build/bundle amd64
+
       - name: Create amd64 zip
         id: zip
         run: |
@@ -1044,6 +1048,10 @@ jobs:
           rm -f bundle/qemu-x86_64
           cp /usr/bin/qemu-aarch64-static bundle/qemu-aarch64
           chmod +x bundle/qemu-aarch64
+
+      - name: Stage standalone settings and Caddy (arm64)
+        if: steps.preflight.outputs.skip != 'true'
+        run: bash releases/add-standalone-launcher.sh bundle arm64
 
       - name: Create arm64 zip
         id: zip
@@ -1698,6 +1706,11 @@ jobs:
           echo "bundle/ has main.js, node.exe, start-wekan.bat and wekan-vfs.cjs:"
           ls -la bundle
 
+      - name: Bundle Windows settings, Caddy and WinSW (win64)
+        if: steps.preflight.outputs.skip != 'true'
+        shell: bash
+        run: bash src/releases/windows/add-launcher.sh bundle x64
+
       - name: Create win64 zip
         if: steps.preflight.outputs.skip != 'true'
         shell: cmd
@@ -2117,6 +2130,11 @@ jobs:
           echo "bundle/ has main.js, node.exe and start-wekan.bat:"
           ls -la bundle
 
+      - name: Bundle Windows settings, Caddy and WinSW (win-arm64)
+        if: steps.preflight.outputs.skip != 'true'
+        shell: bash
+        run: bash src/releases/windows/add-launcher.sh bundle arm64
+
       - name: Create win-arm64 zip
         if: steps.preflight.outputs.skip != 'true'
         shell: cmd
@@ -2535,6 +2553,17 @@ jobs:
           echo "bundle/ has main.js, node.exe and start-wekan.bat:"
           ls -la bundle
 
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        if: steps.preflight.outputs.skip != 'true'
+        with:
+          go-version: '1.26.x'
+          cache: false
+
+      - name: Bundle Windows settings, Caddy and WinSW (win32)
+        if: steps.preflight.outputs.skip != 'true'
+        shell: bash
+        run: bash src/releases/windows/add-launcher.sh bundle x86
+
       - name: Create win32 zip
         if: steps.preflight.outputs.skip != 'true'
         shell: cmd
@@ -2805,6 +2834,10 @@ jobs:
           rc=0; bash "$GITHUB_WORKSPACE/releases/fetch-mongo-tools.sh" bundle mac-arm64 || rc=$?
           [ "$rc" != 2 ] || { echo "::error::A MongoDB Database Tools download failed or did not match its checksum; the lines above say which."; exit 1; }
           [ "$rc" = 0 ] || echo "No MongoDB Database Tools for mac-arm64; skipping"
+
+      - name: Stage standalone settings and Caddy (mac-arm64)
+        if: steps.preflight.outputs.skip != 'true'
+        run: bash releases/add-standalone-launcher.sh bundle mac-arm64
 
       - name: Create mac-arm64 zip
         id: zip
@@ -3088,6 +3121,10 @@ jobs:
           rc=0; bash "$GITHUB_WORKSPACE/releases/fetch-mongo-tools.sh" bundle mac-x64 || rc=$?
           [ "$rc" != 2 ] || { echo "::error::A MongoDB Database Tools download failed or did not match its checksum; the lines above say which."; exit 1; }
           [ "$rc" = 0 ] || echo "No MongoDB Database Tools for mac-x64; skipping"
+
+      - name: Stage standalone settings and Caddy (mac-x64)
+        if: steps.preflight.outputs.skip != 'true'
+        run: bash releases/add-standalone-launcher.sh bundle mac-x64
 
       - name: Create mac-x64 zip
         id: zip
@@ -3513,6 +3550,18 @@ jobs:
           [ "$rc" != 2 ] || { echo "::error::A MongoDB Database Tools download failed or did not match its checksum; the lines above say which."; exit 1; }
           [ "$rc" = 0 ] || echo "::warning::No MongoDB Database Tools for ${MATRIX_FERRETDB_ARCH} in wekan/mongo-tools-patches; the bundle ships without them."
           touch bundle/.ferretdb-default
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        if: steps.preflight.outputs.skip != 'true'
+        with:
+          go-version: '1.26.x'
+          cache: false
+
+      - name: Match Caddy to the target architecture
+        if: steps.preflight.outputs.skip != 'true'
+        env:
+          MATRIX_ARCH: ${{ matrix.arch }}
+        run: bash releases/add-standalone-launcher.sh bundle "$MATRIX_ARCH"
 
       - name: Create ${{ matrix.arch }} zip
         id: zip

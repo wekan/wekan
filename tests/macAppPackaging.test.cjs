@@ -24,30 +24,36 @@ test('both Mac app architectures are released and can be rebuilt if missing', ()
   assert.match(all, /mac-app:[\s\S]*?needs: \[prepare, release, build-mac-arm64, build-mac-x64\]/);
   assert.match(missing, /mac:[\s\S]*?uses: \.\/\.github\/workflows\/mac\.yml/);
   for (const arch of ['arm64', 'amd64']) {
-    assert.ok(assets.includes(`mac ${arch} WeKan-99.1-mac-${arch}.app.zip sums`));
+    assert.ok(assets.includes(`mac ${arch} WeKan-99.1-mac-${arch}.dmg sums`));
   }
 });
 
-test('Mac workflow lists the ZIP using a supported archive command', () => {
+test('Mac DMG contains the drag target and validates the mounted app before upload', () => {
+  const pack = read('releases/mac/package-app.sh');
   const mac = read('.github/workflows/mac.yml');
-  assert.doesNotMatch(mac, /ditto -t/);
-  assert.match(mac, /unzip -Z1 "dist\/WeKan-\$\{VERSION\}-mac-\$\{MAC_ARCH\}\.app\.zip"/);
+  assert.match(pack, /ln -s \/Applications "\$scratch\/layout\/Applications"/);
+  assert.match(pack, /hdiutil create[^\n]*-format UDZO/);
+  assert.match(mac, /hdiutil attach[^\n]*-readonly/);
+  assert.match(mac, /codesign --verify --strict "\$app"/);
+  assert.match(mac, /dist\/\*\.dmg\.sha256sum/);
+  assert.doesNotMatch(mac, /dist\/[^\n]*\.app\.zip/);
 });
 
-test('macOS can list a ditto-created app ZIP and reject a missing ZIP', { skip: process.platform !== 'darwin' }, () => {
-  const fs = require('node:fs');
-  const os = require('node:os');
-  const { spawnSync } = require('node:child_process');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wekan-mac-zip-'));
-  try {
-    const app = 'WeKan-test-mac-arm64.app';
-    fs.mkdirSync(path.join(dir, app, 'Contents/MacOS'), { recursive: true });
-    fs.writeFileSync(path.join(dir, app, 'Contents/MacOS/WeKan'), '#!/bin/sh\n');
-    execFileSync('ditto', ['-c', '-k', '--keepParent', app, 'app.zip'], { cwd: dir });
-    const listing = execFileSync('unzip', ['-Z1', 'app.zip'], { cwd: dir, encoding: 'utf8' });
-    assert.ok(listing.split('\n').includes(`${app}/Contents/MacOS/WeKan`));
-    assert.notEqual(spawnSync('unzip', ['-Z1', 'missing.zip'], { cwd: dir }).status, 0);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+test('the Caddy configuration keeps local HTTPS private and separates both ports', () => {
+  const { getConfiguration } = require('../releases/server-launch-settings.cjs');
+  const data = '/data';
+  assert.equal(getConfiguration({}, {}, data).caddy, undefined);
+  const local = getConfiguration({ port: 8080, rootURL: 'https://localhost:8443', https: 'local' }, {}, data);
+  const services = local.caddy.apps;
+  assert.deepEqual(services.http.servers.wekan.listen, ['127.0.0.1:8443', '[::1]:8443']);
+  assert.deepEqual(services.http.servers.wekan.routes[0].handle[0].upstreams, [{ dial: '127.0.0.1:8080' }]);
+  assert.equal(services.pki.certificate_authorities.local.install_trust, false);
+  assert.equal(services.tls.automation.policies[0].issuers[0].module, 'internal');
+  assert.throws(() => getConfiguration({ port: 443, rootURL: 'https://localhost', https: 'local' }, {}, data));
+  assert.throws(() => getConfiguration({ rootURL: 'https://127.0.0.1', https: 'public' }, {}, data));
+  const remote = getConfiguration({ rootURL: 'https://board.example.org', https: 'public' }, {}, data);
+  assert.deepEqual(remote.caddy.apps.http.servers.wekan.listen, [':443']);
+  assert.equal(remote.caddy.apps.pki, undefined);
 });
 
 test('Mac smoke test stops the whole app group without an unbounded wait', { skip: process.platform === 'win32' }, () => {

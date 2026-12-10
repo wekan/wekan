@@ -248,12 +248,8 @@ esac
 # as the workflow tolerates it: the bundle is then MongoDB-only and the launcher
 # says so when it cannot find ./ferretdb.
 #
-# Which one is the workflow's own choice, releases/ferretdb-asset.sh: the
-# SQLite-only ferretdb-sqlite-<platform> from the newest wekan/FerretDB release
-# that has it, and the full ferretdb-<platform> of the newest release until one
-# does. Cached under the release's tag, so a newer release is downloaded again
-# instead of a week-old binary being reused under the same name.
-ferret_meta="$(bash "$ROOT/releases/ferretdb-asset.sh" "$PLATFORM")" \
+# Use the full FerretDB v1 release binary and cache it by its tag.
+ferret_meta="$(FERRETDB_VARIANT=full bash "$ROOT/releases/ferretdb-asset.sh" "$PLATFORM")" \
     || fail "could not tell which FerretDB binary $PLATFORM gets."
 eval "$ferret_meta"
 fetch_cached "$FERRET_URL" "${FERRET_TAG:-latest}-$FERRET_ASSET" "$BUNDLE/$FERRET_DEST"
@@ -292,6 +288,8 @@ if [ -n "$QEMU_NAME" ]; then
         echo "    warning: $QEMU_SRC is not installed (apt install qemu-user-static), so this bundle has no $QEMU_NAME."
     fi
 fi
+
+FERRET_TAG="${FERRET_TAG:-}" bash "$ROOT/releases/add-standalone-launcher.sh" "$BUNDLE" "$PLATFORM" || fail "launcher preparation failed."
 
 python3 "$ROOT/releases/check-telemetry.py" --bundle "$BUNDLE" || exit 1
 

@@ -18,7 +18,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { ENV_TEMPLATE, buildEnv, readEnvFile } = require('./config.cjs');
-const { ensureFerretdb, ferretdbArgs } = require('./ferretdb.cjs');
+const { ensureFerretdb, ferretdbArgs, sha256File } = require('./ferretdb.cjs');
+const launcher = require('../../server-launch-settings.cjs');
+const upgrades = require('../../standalone-updates.cjs');
 const { requestedRestore } = require('./restore.cjs');
 const { running } = require('./status.cjs');
 const { SUBDIRS } = require('./paths.cjs');
@@ -51,11 +53,70 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
   if (already) throw new Error(`WeKan is already running (pid ${already.pid}) at ${already.rootUrl}.`);
   prepareDirs(layout);
   const manifest = readManifest(ctx.appRoot);
-  const cfg = buildEnv({ file: readEnvFile(layout), layout, version: manifest.version, target: manifest.target });
+  const settings = launcher.readSettings(path.join(layout.files, 'settings.json'));
+  const directory = path.join(ctx.appRoot, 'bundle');
+  for (const component of Object.keys(upgrades.componentNames)) {
+    if (!settings.autoUpdate?.[component]) continue;
+    try { await upgrades.stage(directory, layout.files, component); }
+    catch (error) { log(`WeKan update skipped: ${error.message}`); }
+  }
+  const upgraded = upgrades.installed(directory, layout.files, 'wekan').path;
+  if (upgraded) {
+    const node = path.join(upgraded, process.platform === 'win32' ? 'node.exe' : 'node');
+    const child = spawn(node, [path.join(upgraded, 'run-wekan.cjs')], {
+      env: { ...process.env, WRITABLE_PATH: layout.files }, stdio: 'inherit',
+    });
+    const finish = () => child.kill('SIGTERM');
+    process.on('SIGINT', finish);
+    process.on('SIGTERM', finish);
+    try {
+      return await new Promise((resolve, reject) => {
+        child.once('error', reject);
+        child.once('exit', code => resolve(code ?? 1));
+      });
+    } finally {
+      process.off('SIGINT', finish);
+      process.off('SIGTERM', finish);
+    }
+  }
+  const file = {
+    ...(settings.port ? { PORT: String(settings.port) } : {}),
+    ...(settings.rootURL ? { ROOT_URL: settings.rootURL } : {}),
+    ...readEnvFile(layout),
+  };
+  const cfg = buildEnv({ file, layout, version: manifest.version, target: manifest.target });
   for (const note of cfg.notes) log(`WeKan: ${note}`);
   const { env } = cfg;
+  Object.assign(env, launcher.databaseEnvironment(settings), Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key.startsWith('FERRETDB_')),
+  ));
+  const handler = env.FERRETDB_HANDLER || 'sqlite';
+  const proxyConfig = launcher.getConfiguration(settings, env, layout.files).caddy;
+  let caddy = null;
+  let caddyConfig = null;
+  if (proxyConfig) {
+    env.BIND_IP = '127.0.0.1';
+    env.HTTP_FORWARDED_COUNT ||= '1';
+    caddy = upgrades.installed(directory, layout.files, 'caddy').path;
+    if (!caddy && manifest.caddy) {
+      const ext = process.platform === 'win32' ? '.exe' : '';
+      caddy = path.join(layout.bin, `caddy-${manifest.caddy.sha256.slice(0, 16)}${ext}`);
+      if (!fs.existsSync(caddy) || sha256File(caddy) !== manifest.caddy.sha256) {
+        const temp = `${caddy}.${process.pid}.tmp`;
+        try {
+          fs.copyFileSync(path.join(ctx.appRoot, manifest.caddy.path), temp);
+          if (sha256File(temp) !== manifest.caddy.sha256) throw new Error('The bundled Caddy checksum did not match.');
+          if (!ext) fs.chmodSync(temp, 0o755);
+          fs.renameSync(temp, caddy);
+        } finally { fs.rmSync(temp, { force: true }); }
+      }
+    }
+    if (!caddy) throw new Error('This package does not contain Caddy.');
+    caddyConfig = JSON.stringify(proxyConfig);
+  }
   log(`WeKan memory budget: Node ${cfg.budget.heapMb} MiB; FerretDB Go ${cfg.budget.goMb} MiB; available ${cfg.budget.memoryMb} MiB.`);
-  const ferretdb = cfg.useFerret ? ensureFerretdb({ appRoot: ctx.appRoot, manifest, binDir: layout.bin }) : null;
+  const ferretdb = cfg.useFerret ?
+    upgrades.installed(directory, layout.files, 'ferretdb').path || ensureFerretdb({ appRoot: ctx.appRoot, manifest, binDir: layout.bin }) : null;
 
   fs.writeFileSync(layout.pidFile, JSON.stringify({
     pid: process.pid, started: new Date().toISOString(), version: manifest.version,
@@ -64,6 +125,8 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
   let stopping = false;
   let ferret = null;
   let server = null;
+  let proxy = null;
+  let proxyError = null;
   const killChild = child => {
     if (child && child.exitCode === null && child.signalCode === null) {
       try {
@@ -77,28 +140,40 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
     stopping = true;
     killChild(server);
     killChild(ferret);
+    killChild(proxy);
   };
   process.on('SIGINT', finish);
   process.on('SIGTERM', finish);
   if (process.platform !== 'win32') process.on('SIGHUP', finish);
 
   try {
+    if (caddy) {
+      proxy = spawn(caddy, ['run', '--config', '-'], { env, stdio: ['pipe', 'inherit', 'inherit'], cwd: layout.files, windowsHide: true });
+      proxy.once('error', error => { proxyError = error; finish(); });
+      proxy.once('exit', code => {
+        if (!stopping) { proxyError = new Error(`Caddy exited (${code}).`); finish(); }
+      });
+      proxy.stdin.on('error', error => { proxyError = error; finish(); });
+      proxy.stdin.end(caddyConfig);
+    }
     while (!stopping) {
-      if (ferretdb) {
+      if (ferretdb && handler === 'sqlite') {
         const recovery = selfCommand(ctx, 'script', ['releases/ferretdb/sqlite-recovery.mjs', 'startup', layout.db, ferretdb], env);
         const rec = spawnSync(recovery.cmd, recovery.args, { env: recovery.env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
         if (rec.status !== 0) {
           throw new Error(`Recovery could not produce a verified SQLite database (status ${rec.status}).`);
         }
         requestedRestore({ dbDir: layout.db, env, log });
-        log(`Starting bundled FerretDB v1 (SQLite) on ${cfg.ferretAddr} (data: ${layout.db}) ...`);
-        ferret = spawn(ferretdb, ferretdbArgs(layout.db, cfg.ferretAddr), { env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
+      }
+      if (ferretdb) {
+        log(`Starting bundled FerretDB v1 (${handler}) on ${cfg.ferretAddr} ...`);
+        ferret = spawn(ferretdb, ferretdbArgs(layout.db, cfg.ferretAddr, handler), { env, stdio: 'inherit', cwd: layout.files, windowsHide: true });
       } else {
         log(`Using external database at ${cfg.mongoUrl} (not starting bundled FerretDB).`);
       }
 
       const inProgress = path.join(layout.db, 'RECOVERY_IN_PROGRESS');
-      if (fs.existsSync(inProgress)) {
+      if (handler === 'sqlite' && fs.existsSync(inProgress)) {
         const grace = Number(env.WEKAN_RECOVERY_BRIDGE_SECONDS || 20);
         log(`Recovery in progress: bridging with the recovery page for up to ${grace}s before starting WeKan.`);
         const bridge = selfCommand(ctx, 'script', ['releases/ferretdb/recovery-bridge.mjs'], { ...env, PRODUCT_NAME: env.PRODUCT_NAME || 'WeKan' });
@@ -125,6 +200,7 @@ async function runStack(ctx, layout, { log = console.log, once = false } = {}) {
       log(`WeKan exited (${code}); restarting in 3 seconds... (Ctrl-C to stop)`);
       await new Promise(r => setTimeout(r, 3000));
     }
+    if (proxyError) throw proxyError;
   } finally {
     finish();
     try {

@@ -55,6 +55,17 @@ NODE="$DIR/node"
 [ -x "$NODE" ] || NODE="$(command -v node || true)"
 [ -n "$NODE" ] || { echo "ERROR: no bundled ./node and no node found on PATH" >&2; exit 1; }
 
+export WRITABLE_PATH="${WRITABLE_PATH:-$DIR/data}"
+FERRETDB_HANDLER="${FERRETDB_HANDLER:-sqlite}"
+if [ "${WEKAN_SETTINGS_STARTED:-}" != 1 ] && [ -f "$DIR/run-wekan.cjs" ]; then
+  case "${1:-}" in
+    --settings|--install-service|--remove-service) exec "$NODE" "$DIR/run-wekan.cjs" "$1" ;;
+  esac
+  if [ -f "$WRITABLE_PATH/settings.json" ] || [ -n "${WEKAN_HTTPS:-}" ]; then
+    exec "$NODE" "$DIR/run-wekan.cjs"
+  fi
+fi
+
 # Bound the two bundled runtimes relative to available RAM; explicit overrides win.
 _memory_mb=$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo 2>/dev/null || true)
 # macOS and the BSDs have no /proc; hw.memsize (macOS), hw.physmem64 (NetBSD)
@@ -77,8 +88,7 @@ _go_mb=$((_memory_mb/5)); [ "$_go_mb" -gt 1024 ] && _go_mb=1024
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=$_heap_mb}"
 export GOMEMLIMIT="${GOMEMLIMIT:-${_go_mb}MiB}"
 echo "WeKan memory budget: Node ${_heap_mb} MiB; FerretDB Go ${_go_mb} MiB; available ${_memory_mb} MiB."
-FERRETDB_BIN="$DIR/ferretdb"
-export WRITABLE_PATH="${WRITABLE_PATH:-$DIR/data}"
+FERRETDB_BIN="${FERRETDB_BINARY:-$DIR/ferretdb}"
 # Files layout: <files>/attachments, <files>/avatars, <files>/db (FerretDB SQLite).
 # WeKan appends "files" to WRITABLE_PATH unless it already ends with it, or is a
 # directory named wekan-files (models/lib/filesRoot.js, start-wekan.bat).
@@ -165,98 +175,101 @@ fi
 while true; do
   if [ "$want_ferret" = true ]; then
     export DO_NOT_TRACK=1 FERRETDB_TELEMETRY=disable
-    # Verified recovery runs while SQLite is at rest. Exit 3 means the live DB
-    # and both local snapshot generations are unusable; a retained MongoDB source
-    # (snap migration) is then the only automatic source, which bundles do not own.
-    if [ -f "$DIR/sqlite-recovery.mjs" ]; then
-      _recovery_rc=0
-      "$NODE" "$DIR/sqlite-recovery.mjs" startup "$FERRETDB_SQLITE_DIR" "$FERRETDB_BIN" || _recovery_rc=$?
-      if [ "$_recovery_rc" -ne 0 ]; then
-        echo "Recovery could not produce a verified SQLite database (status $_recovery_rc)." >&2
-        exit "$_recovery_rc"
-      fi
-    fi
-    # #6492 recovery: perform a REQUESTED restore before FerretDB opens the files, when
-    # the live database has been detected corrupt (WEKAN_FORCE_RESTORE env or a
-    # RESTORE_REQUESTED marker containing backup/prev/remigrate). Copies a known-good
-    # backup INTO the live database (dropping stale WAL side-files); backups are never
-    # deleted and the main wekan.sqlite is only overwritten, never removed. Recorded for
-    # Admin Panel / Problems / Recovery.
-    _restore_mode="${WEKAN_FORCE_RESTORE:-}"
-    if [ -z "$_restore_mode" ] && [ -f "$FERRETDB_SQLITE_DIR/RESTORE_REQUESTED" ]; then
-      _restore_mode="$(head -n1 "$FERRETDB_SQLITE_DIR/RESTORE_REQUESTED" 2>/dev/null | tr -cd 'a-z')"
-    fi
-    if [ -n "$_restore_mode" ] && [ -n "$FERRETDB_SQLITE_DIR" ]; then
-      _rbk="$FERRETDB_SQLITE_DIR/backup"; _rsrc=""
-      case "$_restore_mode" in
-        backup) [ -f "$_rbk/wekan.sqlite" ] && _rsrc="$_rbk" ;;
-        prev)   [ -f "$_rbk/prev/wekan.sqlite" ] && _rsrc="$_rbk/prev" ;;
-        # Admin Panel / Attachments / Continuous backup stages a rebuilt
-        # database here (server/continuousBackup.js), never over the live one.
-        continuous) [ -f "$FERRETDB_SQLITE_DIR/continuous-restore/wekan.sqlite" ] && _rsrc="$FERRETDB_SQLITE_DIR/continuous-restore" ;;
-      esac
-      _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '')"
-      printf 'recovery %s\n' "$_restore_mode" > "$FERRETDB_SQLITE_DIR/RECOVERY_IN_PROGRESS" 2>/dev/null || true
-      # A continuous-backup restore replaces the live database the
-      # administrator chose to roll back: keep that one first, at rest
-      # with its WAL, beside the staged copy. Never removed here.
-      if [ "$_restore_mode" = "continuous" ] && [ -n "$_rsrc" ] && [ -f "$FERRETDB_SQLITE_DIR/wekan.sqlite" ]; then
-        mkdir -p "$FERRETDB_SQLITE_DIR/continuous-restore/replaced" 2>/dev/null
-        if ! cp -f "$FERRETDB_SQLITE_DIR"/wekan.sqlite* "$FERRETDB_SQLITE_DIR/continuous-restore/replaced/" 2>/dev/null; then
-          _rsrc=""
+    if [ "$FERRETDB_HANDLER" = sqlite ]; then
+      # Verified recovery runs while SQLite is at rest. Exit 3 means the live DB
+      # and both local snapshot generations are unusable; a retained MongoDB source
+      # (snap migration) is then the only automatic source, which bundles do not own.
+      if [ -f "$DIR/sqlite-recovery.mjs" ]; then
+        _recovery_rc=0
+        "$NODE" "$DIR/sqlite-recovery.mjs" startup "$FERRETDB_SQLITE_DIR" "$FERRETDB_BIN" || _recovery_rc=$?
+        if [ "$_recovery_rc" -ne 0 ]; then
+          echo "Recovery could not produce a verified SQLite database (status $_recovery_rc)." >&2
+          exit "$_recovery_rc"
         fi
       fi
-      if [ -n "$_rsrc" ]; then
-        if cp -f "$_rsrc"/wekan.sqlite* "$FERRETDB_SQLITE_DIR/" 2>/dev/null; then
-          rm -f "$FERRETDB_SQLITE_DIR/wekan.sqlite-wal" "$FERRETDB_SQLITE_DIR/wekan.sqlite-shm"
-          printf '{"type":"restore-%s","db":"wekan","severity":"warning","source":"startup","detail":"Restored wekan.sqlite from a backup copy","ts":"%s"}\n' \
-            "$_restore_mode" "$_ts" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
-          echo "Recovery: restored text-data database from $_rsrc."
+      # #6492 recovery: perform a REQUESTED restore before FerretDB opens the files, when
+      # the live database has been detected corrupt (WEKAN_FORCE_RESTORE env or a
+      # RESTORE_REQUESTED marker containing backup/prev/remigrate). Copies a known-good
+      # backup INTO the live database (dropping stale WAL side-files); backups are never
+      # deleted and the main wekan.sqlite is only overwritten, never removed. Recorded for
+      # Admin Panel / Problems / Recovery.
+      _restore_mode="${WEKAN_FORCE_RESTORE:-}"
+      if [ -z "$_restore_mode" ] && [ -f "$FERRETDB_SQLITE_DIR/RESTORE_REQUESTED" ]; then
+        _restore_mode="$(head -n1 "$FERRETDB_SQLITE_DIR/RESTORE_REQUESTED" 2>/dev/null | tr -cd 'a-z')"
+      fi
+      if [ -n "$_restore_mode" ] && [ -n "$FERRETDB_SQLITE_DIR" ]; then
+        _rbk="$FERRETDB_SQLITE_DIR/backup"; _rsrc=""
+        case "$_restore_mode" in
+          backup) [ -f "$_rbk/wekan.sqlite" ] && _rsrc="$_rbk" ;;
+          prev)   [ -f "$_rbk/prev/wekan.sqlite" ] && _rsrc="$_rbk/prev" ;;
+          # Admin Panel / Attachments / Continuous backup stages a rebuilt
+          # database here (server/continuousBackup.js), never over the live one.
+          continuous) [ -f "$FERRETDB_SQLITE_DIR/continuous-restore/wekan.sqlite" ] && _rsrc="$FERRETDB_SQLITE_DIR/continuous-restore" ;;
+        esac
+        _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '')"
+        printf 'recovery %s\n' "$_restore_mode" > "$FERRETDB_SQLITE_DIR/RECOVERY_IN_PROGRESS" 2>/dev/null || true
+        # A continuous-backup restore replaces the live database the
+        # administrator chose to roll back: keep that one first, at rest
+        # with its WAL, beside the staged copy. Never removed here.
+        if [ "$_restore_mode" = "continuous" ] && [ -n "$_rsrc" ] && [ -f "$FERRETDB_SQLITE_DIR/wekan.sqlite" ]; then
+          mkdir -p "$FERRETDB_SQLITE_DIR/continuous-restore/replaced" 2>/dev/null
+          if ! cp -f "$FERRETDB_SQLITE_DIR"/wekan.sqlite* "$FERRETDB_SQLITE_DIR/continuous-restore/replaced/" 2>/dev/null; then
+            _rsrc=""
+          fi
+        fi
+        if [ -n "$_rsrc" ]; then
+          if cp -f "$_rsrc"/wekan.sqlite* "$FERRETDB_SQLITE_DIR/" 2>/dev/null; then
+            rm -f "$FERRETDB_SQLITE_DIR/wekan.sqlite-wal" "$FERRETDB_SQLITE_DIR/wekan.sqlite-shm"
+            printf '{"type":"restore-%s","db":"wekan","severity":"warning","source":"startup","detail":"Restored wekan.sqlite from a backup copy","ts":"%s"}\n' \
+              "$_restore_mode" "$_ts" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
+            echo "Recovery: restored text-data database from $_rsrc."
+            rm -f "$FERRETDB_SQLITE_DIR/RESTORE_REQUESTED"
+          else
+            printf '{"type":"restore-failed","db":"wekan","severity":"error","source":"startup","detail":"Could not copy the requested backup; request retained for retry","ts":"%s"}\n' \
+              "$_ts" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
+            echo "Recovery: restore copy failed; request retained for retry." >&2
+          fi
+        elif [ "$_restore_mode" = "remigrate" ]; then
+          printf '{"type":"remigrate","db":"wekan","severity":"warning","source":"startup","detail":"Re-migration of text data from MongoDB requested","ts":"%s"}\n' \
+            "$_ts" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
+          echo "Recovery: re-migration from MongoDB requested."
           rm -f "$FERRETDB_SQLITE_DIR/RESTORE_REQUESTED"
         else
-          printf '{"type":"restore-failed","db":"wekan","severity":"error","source":"startup","detail":"Could not copy the requested backup; request retained for retry","ts":"%s"}\n' \
+          printf '{"type":"manual-required","db":"wekan","severity":"error","source":"startup","detail":"Requested recovery source is invalid or missing; request retained for retry","ts":"%s"}\n' \
             "$_ts" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
-          echo "Recovery: restore copy failed; request retained for retry." >&2
+          echo "Recovery: requested source is invalid or missing; request retained." >&2
         fi
-      elif [ "$_restore_mode" = "remigrate" ]; then
-        printf '{"type":"remigrate","db":"wekan","severity":"warning","source":"startup","detail":"Re-migration of text data from MongoDB requested","ts":"%s"}\n' \
-          "$_ts" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
-        echo "Recovery: re-migration from MongoDB requested."
-        rm -f "$FERRETDB_SQLITE_DIR/RESTORE_REQUESTED"
-      else
-        printf '{"type":"manual-required","db":"wekan","severity":"error","source":"startup","detail":"Requested recovery source is invalid or missing; request retained for retry","ts":"%s"}\n' \
-          "$_ts" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
-        echo "Recovery: requested source is invalid or missing; request retained." >&2
+      fi
+      # #6492 safety: rotating backup of the TEXT-DATA database (wekan.sqlite*) into a
+      # "backup" subfolder of the same data dir, so a known copy is ready to restore if
+      # the live database is ever detected corrupt. Made at rest, before FerretDB opens
+      # the files. Only ever COPIES from the live database (never moved/deleted) and only
+      # wekan.sqlite* (attachments/avatars live on the filesystem). The previous backup
+      # is kept under backup/prev. Set WEKAN_SQLITE_BACKUP=false to disable.
+      if [ ! -f "$DIR/sqlite-recovery.mjs" ] && [ "${WEKAN_SQLITE_BACKUP:-true}" = "true" ] && [ -n "$FERRETDB_SQLITE_DIR" ] && [ -f "$FERRETDB_SQLITE_DIR/wekan.sqlite" ]; then
+        _bk="$FERRETDB_SQLITE_DIR/backup"
+        mkdir -p "$_bk"
+        if [ -f "$_bk/wekan.sqlite" ]; then
+          rm -rf "$_bk/prev"; mkdir -p "$_bk/prev"
+          cp -f "$_bk"/wekan.sqlite* "$_bk/prev/" 2>/dev/null || true
+        fi
+        if cp -f "$FERRETDB_SQLITE_DIR"/wekan.sqlite* "$_bk/" 2>/dev/null; then
+          echo "Backed up text-data database (wekan.sqlite*) to $_bk (previous kept in $_bk/prev)."
+          printf '{"type":"backup-created","db":"wekan","severity":"info","source":"startup","detail":"Backed up wekan.sqlite to backup/","ts":"%s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '')" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
+        else
+          printf '{"type":"backup-failed","db":"wekan","severity":"error","source":"startup","detail":"Could not copy wekan.sqlite to backup/; previous backup was retained","ts":"%s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '')" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
+          echo "Recovery: text-data backup failed; previous backup retained." >&2
+        fi
       fi
     fi
-    # #6492 safety: rotating backup of the TEXT-DATA database (wekan.sqlite*) into a
-    # "backup" subfolder of the same data dir, so a known copy is ready to restore if
-    # the live database is ever detected corrupt. Made at rest, before FerretDB opens
-    # the files. Only ever COPIES from the live database (never moved/deleted) and only
-    # wekan.sqlite* (attachments/avatars live on the filesystem). The previous backup
-    # is kept under backup/prev. Set WEKAN_SQLITE_BACKUP=false to disable.
-    if [ ! -f "$DIR/sqlite-recovery.mjs" ] && [ "${WEKAN_SQLITE_BACKUP:-true}" = "true" ] && [ -n "$FERRETDB_SQLITE_DIR" ] && [ -f "$FERRETDB_SQLITE_DIR/wekan.sqlite" ]; then
-      _bk="$FERRETDB_SQLITE_DIR/backup"
-      mkdir -p "$_bk"
-      if [ -f "$_bk/wekan.sqlite" ]; then
-        rm -rf "$_bk/prev"; mkdir -p "$_bk/prev"
-        cp -f "$_bk"/wekan.sqlite* "$_bk/prev/" 2>/dev/null || true
-      fi
-      if cp -f "$FERRETDB_SQLITE_DIR"/wekan.sqlite* "$_bk/" 2>/dev/null; then
-        echo "Backed up text-data database (wekan.sqlite*) to $_bk (previous kept in $_bk/prev)."
-        printf '{"type":"backup-created","db":"wekan","severity":"info","source":"startup","detail":"Backed up wekan.sqlite to backup/","ts":"%s"}\n' \
-          "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '')" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
-      else
-        printf '{"type":"backup-failed","db":"wekan","severity":"error","source":"startup","detail":"Could not copy wekan.sqlite to backup/; previous backup was retained","ts":"%s"}\n' \
-          "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '')" >> "$FERRETDB_SQLITE_DIR/recovery-events.jsonl" 2>/dev/null || true
-        echo "Recovery: text-data backup failed; previous backup retained." >&2
-      fi
-    fi
-    echo "Starting bundled FerretDB v1 (SQLite) on $FERRETDB_LISTEN_ADDR (data: $FERRETDB_SQLITE_DIR) ..."
+    echo "Starting bundled FerretDB v1 ($FERRETDB_HANDLER) on $FERRETDB_LISTEN_ADDR ..."
     ${CPU_EXEC:+"$CPU_EXEC"} "$FERRETDB_BIN" \
-      --handler=sqlite \
+      --handler="$FERRETDB_HANDLER" \
       --sqlite-url="file:$FERRETDB_SQLITE_DIR/" \
       --listen-addr="$FERRETDB_LISTEN_ADDR" \
+      --debug-addr=- \
       --telemetry=disable \
       --log-level=error &
     FERRET_PID=$!
@@ -270,7 +283,7 @@ while true; do
   # over until the server has verified the database healthy and cleared the marker). The
   # bridge is time-bounded so it can never block WeKan, and is skipped if its page or the
   # marker is absent.
-  if [ -f "$FERRETDB_SQLITE_DIR/RECOVERY_IN_PROGRESS" ] && [ -f "$DIR/recovery-bridge.mjs" ]; then
+  if [ "$FERRETDB_HANDLER" = sqlite ] && [ -f "$FERRETDB_SQLITE_DIR/RECOVERY_IN_PROGRESS" ] && [ -f "$DIR/recovery-bridge.mjs" ]; then
     _rgrace="${WEKAN_RECOVERY_BRIDGE_SECONDS:-20}"
     echo "Recovery in progress: bridging with the recovery page for up to ${_rgrace}s before starting WeKan."
     PORT="$PORT" PRODUCT_NAME="${PRODUCT_NAME:-WeKan}" "$NODE" "$DIR/recovery-bridge.mjs" &

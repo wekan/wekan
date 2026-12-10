@@ -2,6 +2,15 @@ Also see: [Windows](README.md)
 
 [Other CPU/OS On-Premise WeKan install](../../../FOSS/HW/RaspberryPi/Raspberry-Pi.md)
 
+## Standalone Windows launcher
+
+For current standalone ZIPs, use `start-wekan.bat --settings`. The
+`WeKan-<version>-win64.exe` download opens the same
+[browser launcher](../../../Single-File.md#browser-launcher) when launched
+interactively. Both carry Node.js, FerretDB v1 and Caddy. WinSW can register
+WeKan as a Windows service from an administrator-owned installation under
+Program Files. Run as Administrator to install or remove the service.
+
 ## Wekan Windows 64bit version On-Premise
 
 INFO ABOUT SETTINGS: https://github.com/wekan/wekan/issues/5591#issuecomment-2503681293

@@ -103,6 +103,10 @@ jobs:
           [ -f "$zip.sha256sum" ] || { echo "::error::$zip has no published .sha256sum; a bundle is never rebuilt from an unverified one."; exit 1; }
           sha256sum -c "$zip.sha256sum"
           unzip -q "$zip"
+          if [ -f bundle/launcher-release.json ]; then
+            FERRET_TAG="$(python3 -c 'import json; print(json.load(open("bundle/launcher-release.json")).get("ferretVersion", ""))')"
+            export FERRET_TAG
+          fi
           rm -f "$zip" "$zip.sha256sum"
           # The musl Node.js of exactly the bundle's version.
           node_version="$(grep -aoE 'nodejs\.org/download/release/v[0-9]+\.[0-9]+\.[0-9]+/' bundle/node | head -n1 | sed -E 's#.*/(v[0-9.]+)/#\1#')"
@@ -124,6 +128,7 @@ jobs:
           esac
           rm -f node-musl.download
           file musl-tools/bin/node bundle/ferretdb
+          VERSION="$version" bash releases/add-standalone-launcher.sh bundle "$TARGET"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Rebuild and start it in Alpine

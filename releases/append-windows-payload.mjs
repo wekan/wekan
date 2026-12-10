@@ -145,7 +145,9 @@ export function realFileMembers(names, strip = 'bundle/') {
     if (rel.endsWith('.node') ||
         (top && (rel.endsWith('.exe') || rel.endsWith('.cmd'))) ||
         (top && (base === 'main.js' || base === 'start-wekan.bat' ||
-                 base === 'wekan-vfs.cjs'))) {
+                 base === 'wekan-vfs.cjs' || base === 'run-wekan.cjs' ||
+                 base === 'standalone-service.cjs' || base === 'standalone-updates.cjs' ||
+                 base === 'launcher-release.json' || base === 'windows-service.ps1'))) {
       wanted.push(name);
     }
   }

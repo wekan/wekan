@@ -58,9 +58,12 @@ function ensureFerretdb({ appRoot, manifest, binDir, fsImpl = fs, platform = pro
   return target;
 }
 
-function ferretdbArgs(dbDir, listenAddr) {
+function ferretdbArgs(dbDir, listenAddr, handler = 'sqlite') {
   const url = `file:${dbDir.replace(/\\/g, '/')}/`;
-  return ['--handler=sqlite', `--sqlite-url=${url}`, `--listen-addr=${listenAddr}`, '--telemetry=disable', '--log-level=error'];
+  return [
+    `--handler=${handler}`, ...(handler === 'sqlite' ? [`--sqlite-url=${url}`] : []),
+    `--listen-addr=${listenAddr}`, '--telemetry=disable', '--log-level=error',
+  ];
 }
 
 function ferretdbVersion(binary) {

@@ -4,17 +4,18 @@
 
 ## WeKan macOS app
 
-Each GitHub release provides separate `WeKan-<version>-mac-arm64.app.zip` (Apple
-Silicon) and `WeKan-<version>-mac-amd64.app.zip` (Intel) downloads. Double-click
-the ZIP, drag the extracted WeKan app to Applications, then open it. A Terminal
-window starts the included Meteor 3 WeKan server with its bundled Node.js and
-FerretDB. Open `http://localhost:8080` in a browser. The database and writable
-files live in `~/Library/Application Support/WeKan`. Closing the Terminal window
-stops the server.
+Download `WeKan-<version>-mac-arm64.dmg` for Apple Silicon or
+`WeKan-<version>-mac-amd64.dmg` for Intel. Open the disk image, drag **WeKan**
+to **Applications**, eject the image, and open WeKan from Applications.
 
-These apps have ad hoc signatures and are not notarized. If macOS blocks the
-first launch, use Finder's Control-click → Open and confirm Open. Keep the app
-ZIP and its `.sha256sum` together when verifying a download.
+WeKan opens its [browser launcher](../../../Single-File.md#browser-launcher)
+using the bundled Platypus wrapper. Set the port, public URL, database and
+optional Caddy HTTPS, then save and start. Data and attachments live in
+`~/Library/Application Support/WeKan`. The app window shows server logs.
+
+The app has an ad hoc signature and is not notarized. Keep the DMG and its
+`.sha256sum` together when verifying the download. Older releases provide
+`.app.zip` downloads that can be extracted and dragged to Applications.
 
 ## ChangeLog
 - Previously:

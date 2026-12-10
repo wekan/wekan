@@ -17,12 +17,30 @@ setlocal
 
 set "DIR=%~dp0"
 if not defined WRITABLE_PATH set "WRITABLE_PATH=%DIR%data"
+if not exist "%DIR%run-wekan.cjs" goto wekan_settings_done
+if defined WEKAN_SETTINGS_STARTED goto wekan_settings_done
+if /I "%~1"=="--install-service" goto wekan_manage_service
+if /I "%~1"=="--remove-service" goto wekan_manage_service
+if /I "%~1"=="--settings" goto wekan_show_settings
+if defined WEKAN_NO_UI goto wekan_without_ui
+if defined PORT goto wekan_without_ui
+if defined ROOT_URL goto wekan_without_ui
+:wekan_show_settings
+"%DIR%node.exe" "%DIR%run-wekan.cjs" --settings
+exit /b %ERRORLEVEL%
+:wekan_manage_service
+"%DIR%node.exe" "%DIR%run-wekan.cjs" "%~1"
+exit /b %ERRORLEVEL%
+:wekan_without_ui
+"%DIR%node.exe" "%DIR%run-wekan.cjs"
+exit /b %ERRORLEVEL%
+:wekan_settings_done
 REM Files layout: <files>\attachments, <files>\avatars, <files>\db (FerretDB SQLite).
 set "FILES=%WRITABLE_PATH%\files"
 REM The single-EXE launcher sets WRITABLE_PATH directly to its portable
 REM wekan-files directory. Do not append another files component.
 for %%I in ("%WRITABLE_PATH%") do if /I "%%~nxI"=="wekan-files" set "FILES=%WRITABLE_PATH%"
-set "FERRETDB_SQLITE_DIR=%FILES%\db"
+if not defined FERRETDB_SQLITE_DIR set "FERRETDB_SQLITE_DIR=%FILES%\db"
 if not defined PORT set "PORT=8080"
 if not defined ROOT_URL set "ROOT_URL=http://localhost:%PORT%"
 REM EXPORTING NEEDS THE API, and that is not obvious from the name. Every export
@@ -67,9 +85,11 @@ set /a WEKAN_GO_HEAP_MB=WEKAN_MEMORY_MB/5
 if %WEKAN_GO_HEAP_MB% GTR 1024 set "WEKAN_GO_HEAP_MB=1024"
 if not defined NODE_OPTIONS set "NODE_OPTIONS=--max-old-space-size=%WEKAN_RUNTIME_HEAP_MB%"
 if not defined GOMEMLIMIT set "GOMEMLIMIT=%WEKAN_GO_HEAP_MB%MiB"
+if not defined FERRETDB_BINARY set "FERRETDB_BINARY=%DIR%ferretdb.exe"
+if not defined FERRETDB_HANDLER set "FERRETDB_HANDLER=sqlite"
 :wekan_loop
-echo Starting bundled FerretDB v1 (SQLite) on 127.0.0.1:27017 (data: %FERRETDB_SQLITE_DIR%) ...
-start "FerretDB" /b "%DIR%ferretdb.exe" --handler=sqlite --sqlite-url=%FERRETDB_SQLITE_URL% --listen-addr=127.0.0.1:27017 --telemetry=disable
+echo Starting bundled FerretDB v1 (%FERRETDB_HANDLER%) on 127.0.0.1:27017 (data: %FERRETDB_SQLITE_DIR%) ...
+start "FerretDB" /b "%FERRETDB_BINARY%" --handler="%FERRETDB_HANDLER%" --sqlite-url="%FERRETDB_SQLITE_URL%" --listen-addr=127.0.0.1:27017 --debug-addr=- --telemetry=disable
 
 echo Starting WeKan on %ROOT_URL% (port %PORT%), files under %WRITABLE_PATH% ...
 REM The single Windows EXE keeps the bundle inside itself and mounts it in the

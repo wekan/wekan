@@ -1,11 +1,12 @@
 #!/bin/bash
-# Wrap an already built macOS release bundle in a Finder-launchable .app ZIP.
+# Wrap a native macOS release bundle in a drag-install disk image.
 set -euo pipefail
 
 if [ "$#" -ne 4 ]; then
   echo "Usage: $0 BUNDLE_DIR VERSION arm64|amd64 OUTPUT_DIR" >&2
   exit 2
 fi
+. "$(dirname "${BASH_SOURCE[0]}")/../tools-env.sh"
 source_bundle="$(cd "$1" && pwd -P)"
 version="$2"
 arch="$3"
@@ -28,40 +29,46 @@ python3 "$(dirname "$0")/../check-telemetry.py" --bundle "$source_bundle"
 mkdir -p "$output"
 output="$(cd "$output" && pwd -P)"
 name="WeKan-${version}-mac-${arch}"
-app="$output/$name.app"
-rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-ditto "$source_bundle" "$app/Contents/Resources/bundle"
-cp "$(dirname "$0")/launch-wekan.command" "$app/Contents/Resources/"
-chmod +x "$app/Contents/Resources/launch-wekan.command" \
-  "$app/Contents/Resources/bundle/node" \
-  "$app/Contents/Resources/bundle/ferretdb" \
-  "$app/Contents/Resources/bundle/start-wekan.sh"
+scratch="$(mktemp -d "$TMPDIR/wekan-mac-dmg.XXXXXX")"
+cleanup() { rm -rf "$scratch"; }
+trap cleanup EXIT
+app="$scratch/layout/WeKan.app"
+mkdir -p "$scratch/layout" "$scratch/platypus"
+fetch="$(dirname "$0")/../fetch.sh"
 
-clang -O2 -arch "$machine" "$(dirname "$0")/WeKanLauncher.c" -o "$app/Contents/MacOS/WeKan"
-lipo -archs "$app/Contents/MacOS/WeKan" | grep -Eq "(^| )${machine}( |$)" || {
-  echo "The app launcher was compiled for the wrong Mac architecture" >&2; exit 1;
-}
+platypus_version=5.5.0
+platypus_archive="$scratch/platypus.zip"
+bash "$fetch" -o "$platypus_archive" \
+  "https://github.com/sveinbjornt/Platypus/releases/download/v$platypus_version/platypus$platypus_version.zip"
+echo "2fad132e717e6543b41e5e7aeb357e8846baf8c9f3b3cb2919dc0f5eec3de415  $platypus_archive" | shasum -a 256 -c -
+ditto -x -k "$platypus_archive" "$scratch/platypus"
+platypus="$scratch/platypus/Platypus.app/Contents/Resources"
+base64 -D -i "$platypus/ScriptExec.b64" -o "$scratch/ScriptExec"
+lipo -thin "$machine" "$scratch/ScriptExec" -output "$scratch/WeKanLauncher"
+chmod +x "$scratch/WeKanLauncher"
 sips -s format icns "$(dirname "$0")/../../public/android-chrome-512x512.png" \
-  --out "$app/Contents/Resources/WeKan.icns" >/dev/null
+  --out "$scratch/WeKan.icns" >/dev/null
+"$platypus/platypus_clt" -a WeKan -V "$version" -u WeKan -I org.wekan.wekan \
+  -o 'Text Window' -p /bin/bash -i "$scratch/WeKan.icns" \
+  -e "$scratch/WeKanLauncher" -E "$platypus/MainMenu.nib" \
+  "$(dirname "$0")/app-entry.sh" "$app"
+resources="$app/Contents/Resources"
+ditto "$source_bundle" "$resources/bundle"
+rm -f "$resources/bundle/caddy" "$resources/bundle/Caddy-LICENSE.txt" \
+  "$resources/bundle/run-wekan.cjs" "$resources/bundle/standalone-service.cjs" \
+  "$resources/bundle/standalone-updates.cjs" "$resources/bundle/launcher-release.json"
+cp "$(dirname "$0")/launch-wekan.command" "$resources/"
 
-cat > "$app/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleDisplayName</key><string>WeKan</string>
-  <key>CFBundleExecutable</key><string>WeKan</string>
-  <key>CFBundleIconFile</key><string>WeKan</string>
-  <key>CFBundleIdentifier</key><string>org.wekan.wekan</string>
-  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>WeKan</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>$version</string>
-  <key>CFBundleVersion</key><string>$version</string>
-  <key>NSHighResolutionCapable</key><true/>
-</dict></plist>
-PLIST
+cp "$platypus/License.html" "$resources/Platypus-License.html"
+
+ferretdb_version="$("$resources/bundle/ferretdb" --version | awk '$1 == "version:" { print $2 }')"
+FERRET_TAG="$ferretdb_version" VERSION="$version" \
+  bash "$(dirname "$0")/../add-standalone-launcher.sh" "$resources" "mac-$arch"
+chmod +x "$resources/launch-wekan.command" "$resources/bundle/start-wekan.sh"
+for executable in "$app/Contents/MacOS/WeKan" "$resources/caddy"; do
+  test "$(lipo -archs "$executable")" = "$machine"
+  codesign --force --sign - --timestamp=none "$executable"
+done
 plutil -lint "$app/Contents/Info.plist"
 
 # Ad hoc signing keeps the app structurally valid on Apple Silicon. A public
@@ -69,7 +76,14 @@ plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
 
-zip="$output/$name.app.zip"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
-( cd "$output" && shasum -a 256 "$(basename "$zip")" > "$(basename "$zip").sha256sum" )
-echo "$zip"
+# The Applications shortcut gives Finder a drop target inside the disk image.
+ln -s /Applications "$scratch/layout/Applications"
+# DiskImageMounter opens the volume on current macOS. The Finder layout is
+# generated without a GUI session or deprecated bless commands.
+python3 "$(dirname "$0")/dmg-layout.py" "$scratch/layout"
+hdiutil create -quiet -fs HFS+ -volname WeKan -format UDZO \
+  -srcfolder "$scratch/layout" "$scratch/$name.dmg"
+hdiutil verify -quiet "$scratch/$name.dmg"
+( cd "$scratch" && shasum -a 256 "$name.dmg" > "$name.dmg.sha256sum" )
+mv -f "$scratch/$name.dmg" "$scratch/$name.dmg.sha256sum" "$output/"
+echo "$output/$name.dmg"

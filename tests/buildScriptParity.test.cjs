@@ -258,6 +258,12 @@ test('every script in releases/ is reachable from BOTH menus', () => {
     // "install a target-CPU Node.js into the container we are inside" would be
     // an entry that cannot work.
     'check-arch-binaries.sh': 'release-workflow preflight: called per build job',
+    'add-standalone-launcher.sh': 'stages target Caddy and settings into a built bundle',
+    'windows/add-launcher.sh': 'stages WinSW and the target launcher into a built bundle',
+    'mac/app-entry.sh': 'Platypus executes this from the installed app',
+    'server-launch-settings.cjs': 'standalone bundles invoke the settings server',
+    'standalone-service.cjs': 'the standalone launcher calls the platform service adapter',
+    'standalone-updates.cjs': 'the standalone launcher calls the verified updater',
     'embed-verified-node.sh': 'release-workflow: called per native build job to '
       + 'download+verify the bundled Node.js from the wekan/node fork',
     'install-node-for-arch.sh': 'release-workflow: runs inside the build container',

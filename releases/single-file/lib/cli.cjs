@@ -32,6 +32,7 @@ const HELP = `Usage: wekan [command]
 
   (none)                  the menu, when started in a terminal
   start [--background]    start WeKan (foreground unless --background)
+  settings                open the shared browser launcher
   stop                    stop WeKan
   status                  what is running, and where
   version                 version information, as Admin Panel / Version
@@ -323,12 +324,31 @@ async function menu(c, { input = process.stdin, output = process.stdout } = {}) 
   }
 }
 
+async function browser(c) {
+  const ui = require('../../server-launch-settings.cjs');
+  const builtin = ensureFerretdb({ appRoot: c.appRoot, manifest: c.manifest, binDir: c.layout.bin });
+  const start = await ui.browserSettings({
+    data: c.layout.files,
+    releaseDir: require('node:path').join(c.appRoot, 'bundle'),
+    handlers: ui.availableHandlers(undefined, builtin),
+    service(action, data, settings, file) {
+      if (action === 'install') ui.writeSettings(file, settings);
+      const messages = [];
+      cmdAutostart(c, action, text => messages.push(text));
+      return messages.join(' ');
+    },
+  });
+  return start ? stack.runStack(c, c.layout) : 0;
+}
+
 async function run(ctx, argv, { out = line => console.log(line), isTTY = !!(process.stdin.isTTY && process.stdout.isTTY) } = {}) {
   const c = makeCtx(ctx);
   const [cmd, ...rest] = argv;
   switch (cmd) {
     case undefined: return isTTY ? menu(c) : stack.runStack(c, c.layout);
     case 'menu': return menu(c);
+    case 'settings':
+    case '--settings': return browser(c);
     case 'start': return rest.includes('--background') ? startBackground(c, out) : stack.runStack(c, c.layout);
     case 'stop': out((await status.stop(c.layout, { log: out })) ? 'Stopped.' : 'WeKan was not running.'); return 0;
     case 'status': return cmdStatus(c, out);

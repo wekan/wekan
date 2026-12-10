@@ -109,6 +109,12 @@ jobs:
           printf '%s\n' "$out" | grep -E '^node_(full|from|url|kind|sha256)=' >> "$GITHUB_OUTPUT"
           printf '%s\n' "$out"
 
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        if: steps.node.outputs.skip != 'true'
+        with:
+          go-version: '1.26.x'
+          cache: false
+
       - name: Fetch and verify the release bundle, Node.js, npm and FerretDB
         if: steps.node.outputs.skip != 'true'
         env:
@@ -134,9 +140,11 @@ jobs:
           # wekan/FerretDB release that has it (the full ferretdb-<bsd>-<arch> of
           # the newest release until one does), verified against its .sha256sum;
           # releases/ferretdb-asset.sh says in the log which one it took.
-          ferret_meta="$(bash releases/ferretdb-asset.sh "$FERRETDB_ARCH" -o bundle/ferretdb)" \
+          ferret_meta="$(FERRETDB_VARIANT=full bash releases/ferretdb-asset.sh "$FERRETDB_ARCH" -o bundle/ferretdb)" \
             || { echo "::error::FerretDB for ${FERRETDB_ARCH} could not be put in the bundle; the lines above say why."; exit 1; }
           eval "$ferret_meta"
+          export FERRET_TAG VERSION="$version"
+          bash releases/add-standalone-launcher.sh bundle "$TARGET"
           # The inherited amd64 Linux MongoDB Database Tools are the wrong OS
           # here: replaced by this BSD's, or removed when there are none.
           rc=0; bash releases/fetch-mongo-tools.sh bundle "$FERRETDB_ARCH" || rc=$?

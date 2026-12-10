@@ -1,6 +1,6 @@
 name: macOS app
 
-# Wrap the already published macOS bundles in Finder-launchable .app ZIPs.
+# Wrap the already published macOS bundles in drag-install DMGs.
 # Each app carries its own native Node.js, FerretDB, and Meteor server.
 on:
   workflow_call:
@@ -24,7 +24,7 @@ on:
         required: false
         type: string
       publish:
-        description: 'Attach the app ZIPs to the release'
+        description: 'Attach the DMGs to the release'
         required: false
         default: true
         type: boolean
@@ -124,7 +124,12 @@ jobs:
           done
           echo "available=true" >> "$GITHUB_OUTPUT"
 
-      - name: Make the .app and ZIP
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ env.BUILD_THIS == 'true' && steps.bundle.outputs.available == 'true' }}
+        with:
+          python-version: '3.13'
+
+      - name: Make the drag-install DMG
         if: ${{ env.BUILD_THIS == 'true' && steps.bundle.outputs.available == 'true' }}
         env:
           VERSION: ${{ needs.release.outputs.version }}
@@ -133,9 +138,11 @@ jobs:
           set -euo pipefail
           mkdir -p "$PWD/.tools/tmp"
           export TMPDIR="$PWD/.tools/tmp"
+          dependencies="$(mktemp -d "$TMPDIR/dmg-layout.XXXXXX")"
+          trap 'rm -rf "$dependencies"' EXIT
+          python3 -m pip install --no-cache-dir --target "$dependencies" ds-store==1.3.4
+          export PYTHONPATH="$dependencies${PYTHONPATH:+:$PYTHONPATH}"
           bash releases/mac/package-app.sh payload/bundle "$VERSION" "$MAC_ARCH" dist
-          unzip -Z1 "dist/WeKan-${VERSION}-mac-${MAC_ARCH}.app.zip" > "$TMPDIR/app-contents.txt"
-          grep -q "WeKan-${VERSION}-mac-${MAC_ARCH}.app/Contents/MacOS/WeKan" "$TMPDIR/app-contents.txt"
 
       - name: Smoke test Node.js, FerretDB and Meteor
         id: smoke
@@ -149,9 +156,28 @@ jobs:
           mkdir -p "$PWD/.tools/tmp"
           export TMPDIR="$PWD/.tools/tmp"
           python3 -B tests/mac-smoke-app.py
-          app="$PWD/dist/WeKan-${VERSION}-mac-${MAC_ARCH}.app"
+          scratch="$(mktemp -d "$TMPDIR/mac-dmg-smoke.XXXXXX")"
+          mounted=false
+          cleanup() {
+            if $mounted; then
+              hdiutil detach "$scratch/volume" || hdiutil detach -force "$scratch/volume" || return 1
+            fi
+            rm -rf "$scratch"
+          }
+          trap cleanup EXIT
+          mkdir "$scratch/volume"
+          dmg="dist/WeKan-${VERSION}-mac-${MAC_ARCH}.dmg"
+          hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$scratch/volume" "$dmg"
+          mounted=true
+          app="$scratch/volume/WeKan.app"
+          test "$(readlink "$scratch/volume/Applications")" = /Applications
+          codesign --verify --strict "$app"
+          test -x "$app/Contents/MacOS/WeKan"
+          test -s "$scratch/volume/.DS_Store"
+          test -s "$app/Contents/Resources/run-wekan.cjs"
+          "$app/Contents/Resources/caddy" version
           command="$app/Contents/Resources/launch-wekan.command"
-          export WRITABLE_PATH="$PWD/.tools/tmp/mac-smoke-data"
+          export WRITABLE_PATH="$scratch/data"
           export PORT=18900 ROOT_URL=http://127.0.0.1:18900
           export FERRETDB_LISTEN_ADDR=127.0.0.1:28900
           python3 releases/mac/smoke-app.py "$command" "$ROOT_URL/sign-in" \
@@ -170,8 +196,8 @@ jobs:
         with:
           name: mac-app-${{ matrix.arch }}
           path: |
-            dist/*.app.zip
-            dist/*.app.zip.sha256sum
+            dist/*.dmg
+            dist/*.dmg.sha256sum
           if-no-files-found: error
 
       # Attached HERE, by the job that made and smoke-tested the app, the moment
@@ -188,12 +214,10 @@ jobs:
           MAC_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          zip="dist/WeKan-${VERSION}-mac-${MAC_ARCH}.app.zip"
-          # The checksum is checked against the zip before it goes up, the same
-          # check the old collect-and-upload job made.
-          ( cd dist && shasum -a 256 -c "$(basename "$zip").sha256sum" )
+          dmg="dist/WeKan-${VERSION}-mac-${MAC_ARCH}.dmg"
+          ( cd dist && shasum -a 256 -c "$(basename "$dmg").sha256sum" )
           # Retried, bounded, and verified by name and size from the release side.
-          bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$zip" "${zip}.sha256sum"
+          bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$dmg" "${dmg}.sha256sum"
 
   # The last job no longer uploads anything: each build job above attached its
   # own app as soon as it was built and smoke-tested. This one only says, at
@@ -215,14 +239,14 @@ jobs:
           set -euo pipefail
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[].name' > published.txt
-          if ! grep -qE '\.app\.zip$' published.txt; then
+          if ! grep -qE '\.dmg$' published.txt; then
             echo "::notice::No Mac app could be wrapped; check the macOS bundle jobs."
             exit 0
           fi
           for arch in arm64 amd64; do
-            for file in "WeKan-${VERSION}-mac-${arch}.app.zip" "WeKan-${VERSION}-mac-${arch}.app.zip.sha256sum"; do
+            for file in "WeKan-${VERSION}-mac-${arch}.dmg" "WeKan-${VERSION}-mac-${arch}.dmg.sha256sum"; do
               grep -qxF "$file" published.txt || \
                 echo "::warning::$file is not on $TAG - see the Mac app $arch build job's log"
             done
           done
-          grep -E '\.app\.zip' published.txt || true
+          grep -E '\.dmg' published.txt || true

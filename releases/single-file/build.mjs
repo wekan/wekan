@@ -54,6 +54,8 @@ export function excludedFromBundle(rel) {
 // The launcher's own files, kept at their repository paths inside the ZIP.
 export const LAUNCHER_FILES = [
   'releases/single-file/launcher.cjs',
+  'releases/server-launch-settings.cjs',
+  'releases/standalone-updates.cjs',
   'models/lib/filesRoot.js',
   'releases/ferretdb/sqlite-recovery.mjs',
   'releases/ferretdb/recovery-bridge.mjs',
@@ -142,6 +144,10 @@ export function archiveEntries({ bundle, target, version, ferretdb, nodeVersion,
     meteor: meteor.replace(/^METEOR@/, ''),
     ferretdb: { path: ferretName, sha256: sha256(ferretdb), bytes: fs.statSync(ferretdb).size },
     built,
+  };
+  const caddy = path.join(bundle, `caddy${exe}`);
+  if (fs.existsSync(caddy)) manifest.caddy = {
+    path: `bundle/caddy${exe}`, sha256: sha256(caddy),
   };
   entries.push({ name: 'single-file.json', data: `${JSON.stringify(manifest, null, 2)}\n` });
   return { entries, manifest };

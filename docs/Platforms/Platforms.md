@@ -148,8 +148,8 @@ what `resolve-node-source.sh` answered for v26.11.1.
 | win64 | ✅ (+ `WeKan-<v>-win64.exe`) | | | `ferretdb-win64.exe` | official |
 | win-arm64 | ✅ | | | `ferretdb-win-arm64.exe` | official |
 | win32 | from the next release (see below) | | | `ferretdb-win32.exe` | node-patches (`node-win32.exe`) |
-| mac-x64 | ✅ (+ `.app.zip`) | | | `ferretdb-mac-amd64` | official |
-| mac-arm64 | ✅ (+ `.app.zip`) | | | `ferretdb-mac-arm64` | official |
+| mac-x64 | ✅ (+ `.dmg`) | | | `ferretdb-mac-amd64` | official |
+| mac-arm64 | ✅ (+ `.dmg`) | | | `ferretdb-mac-arm64` | official |
 
 "node-patches" in the "Node.js from" column can change from release to release.
 riscv64 normally comes from unofficial-builds and fell back to node-patches only
