@@ -215,6 +215,10 @@ that build Caddy while using prebuilt FerretDB binaries.
 All 2,394 Node suites passed after these updates.
 The December 10 Everything run on Meteor 3.6.2 completed Chromium with
 4,295 passes, 61 skips, and zero failures.
+Docker Firefox completed the same run with 4,154 passes, 200 skips, and two
+failures. Both failures passed focused reruns after the mobile board layout
+and voting checkbox test fixes linked above. Firefox skipped the 132
+Chromium-only viewport emulation cases.
 
 </details>
 

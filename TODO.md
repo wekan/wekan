@@ -72,13 +72,8 @@ details; WeKan's are below.
   saved both minicard controls and retained the settings after reload in
   desktop Chromium and WebKit. Reproducing the report still needs the
   affected popup, the reporter's board role, and any console error.
-- Finish the full Firefox and WebKit Playwright verification on
-  Meteor 3.6.2 in Everything mode. On this macOS runner, native Firefox can fail before
-  reaching WeKan, either opening its profile or initializing its sandbox.
-  The Docker fallback needs a running daemon and the macOS account's
-  `DOCKER_HOST` socket setting.
-  A standalone Firefox probe with isolated app data still fails at renderer
-  sandbox initialization, before loading WeKan.
+- Finish the full WebKit Playwright verification on
+  Meteor 3.6.2 in Everything mode. The December 10 WebKit run is in progress.
   On 2026-12-08, the Jira import, export, and Environment List Sync tests
   passed in Chromium and WebKit on a fresh bundle. A later bundle also
   passed all 24 Jira Server and Jira Scrum import
