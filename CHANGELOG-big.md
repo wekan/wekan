@@ -142,6 +142,8 @@ Chromium verified that the preview and applied sync agree before and after
 a partial response and when a complete response removes an old label.
 List Sync coverage reports explicit version-label clears and distinguishes
 resolved and unresolved assignments in partial OpenProject responses.
+Scoped imports omit source labels when Labels is deselected. OpenProject
+release planning still comes across when Scrum is selected.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.

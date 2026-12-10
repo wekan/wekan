@@ -277,7 +277,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
     const cardId = cardIdAt(index);
     const labelIds = [];
-    for (const tag of Array.isArray(task.tags) ? task.tags : []) {
+    for (const tag of includeLabels && Array.isArray(task.tags) ? task.tags : []) {
       const value = typeof tag === 'string' ? tag : tag?.name;
       const name = typeof value === 'string' ? value.trim() : '';
       if (!name) continue;

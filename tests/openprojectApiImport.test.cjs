@@ -1017,6 +1017,27 @@ test('OpenProject JSON resolves untitled observed versions from embedded version
     [{ title: 'Embedded release' }, { title: 'Project release' }]);
 });
 
+test('OpenProject scoped JSON and API imports honor the Labels selection independently of releases', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const source = { _embedded: {
+    versions: [{ id: 8, name: 'Target release' }],
+    elements: [{ id: 1, subject: 'Task', _links: {
+      targetVersions: [{ href: '/api/v3/versions/8', title: 'Target release' }],
+      observedInVersions: [{ title: 'Observed release' }],
+    } }],
+  } };
+  for (const document of [source, { scopedApiSource: 'openproject', scopedApiDocument: source }]) {
+    const included = scopedExternalDocument(document, { includeLabels: true });
+    assert.ok(included.labels.some(label => label.name === 'observed-in:Observed release'));
+    assert.ok(included.cards[0].labelIds.length);
+    const excluded = scopedExternalDocument(document, { includeLabels: false });
+    assert.deepEqual(excluded.labels, []);
+    assert.deepEqual(excluded.cards[0].labelIds, []);
+    assert.equal(excluded.scrumTransfer.releases[0].name, 'Target release');
+    assert.deepEqual(excluded.scrumTransfer, included.scrumTransfer);
+  }
+});
+
 test('OpenProject multiple categories round-trip as a separate label collection', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
