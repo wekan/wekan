@@ -4,6 +4,10 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$here/tools-env.sh"
+
+# Older macOS has no sha256sum; shasum supports the same check format.
+command -v sha256sum >/dev/null 2>&1 || sha256sum() { shasum -a 256 "$@"; }
+
 bundle="$(cd "${1:?bundle directory is required}" && pwd -P)"
 target="${2:?platform is required}"
 version=2.11.9
@@ -41,7 +45,7 @@ base="https://github.com/caddyserver/caddy/releases/download/v$version/caddy_${v
 case "$flavor" in windows_*) executable=caddy.exe; archive=zip ;; *) executable=caddy; archive=tar.gz ;; esac
 if [ -n "$sha" ]; then
   bash "$here/fetch.sh" -o "$scratch/caddy.$archive" "${base}_$flavor.$archive"
-  echo "$sha  $scratch/caddy.$archive" | shasum -a 256 -c -
+  echo "$sha  $scratch/caddy.$archive" | sha256sum -c -
   if [ "$archive" = zip ]; then
     unzip -q "$scratch/caddy.zip" "$executable" LICENSE -d "$scratch"
   else

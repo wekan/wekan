@@ -4,6 +4,10 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$root/tools-env.sh"
+
+# Older macOS has no sha256sum; shasum supports the same check format.
+command -v sha256sum >/dev/null 2>&1 || sha256sum() { shasum -a 256 "$@"; }
+
 bundle="$(cd "${1:?bundle directory is required}" && pwd -P)"
 arch="${2:?Windows architecture is required}"
 scratch="$(mktemp -d "$TMPDIR/wekan-windows-launcher.XXXXXX")"
@@ -19,7 +23,7 @@ esac
 
 bash "$root/fetch.sh" -o "$scratch/WinSW.exe" \
   "https://github.com/winsw/winsw/releases/download/v$winsw_version/WinSW-$arch.exe"
-echo "$winsw_sha  $scratch/WinSW.exe" | shasum -a 256 -c -
+echo "$winsw_sha  $scratch/WinSW.exe" | sha256sum -c -
 bash "$root/fetch.sh" -o "$bundle/WinSW-LICENSE.txt" \
   "https://raw.githubusercontent.com/winsw/winsw/v$winsw_version/LICENSE.txt"
 
