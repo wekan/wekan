@@ -247,6 +247,8 @@ Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API
 fixture also checks that a changed inline media reference fails confirmation.
+Jira Data Center description edits preserve wiki tables next to prose,
+including inside multiline quotes.
 Jira import keeps distinct custom fields separate when their names shorten
 to the same WeKan field name.
 Chromium verified that both values survive import, Jira JSON export through

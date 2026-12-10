@@ -2100,3 +2100,17 @@ require('node:test').test('Jira Cloud round-trips standalone URL Smart Links', a
     assert.throws(() => jiraCloudDescription('Edited', unsupported), /formatting/);
   }
 });
+
+require('node:test').test('Jira Data Center preserves spacing around a wiki table in a multiline quote', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const before of ['\n', '\n\n']) for (const after of ['\n', '\n\n']) {
+    const original = 'Before' + before + '||Original||\n|Row|' + after + 'After';
+    for (const previous of [original, '{quote}\n' + original + '\n{quote}']) {
+      const edited = jiraWikiToMarkdown(previous).replace('Original', 'Changed');
+      const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+      assert.equal(written, previous.replace('Original', 'Changed'));
+      assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    }
+  }
+});

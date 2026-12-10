@@ -460,14 +460,19 @@ function wikiBlocks(text, renderInline) {
 
   const out = [];
   let table = null;
-  const flushTable = () => {
+  const flushTable = nextLine => {
     if (!table) return;
     const width = Math.max(...table.map(row => row.cells.length));
     const pad = cells => [...cells, ...Array(width - cells.length).fill('')];
     const rows = table[0].header ? table : [{ header: true, cells: Array(width).fill('') }, ...table];
+    const before = Boolean(out.at(-1)?.trim());
+    const after = Boolean(nextLine?.trim());
+    if (before) out.push('');
+    if (before || after) out.push(`<!-- jira-wiki-table:${Number(before)}:${Number(after)} -->`, '');
     out.push(`| ${pad(rows[0].cells).join(' | ')} |`);
     out.push(`|${Array(width).fill(' --- ').join('|')}|`);
     rows.slice(1).forEach(row => out.push(`| ${pad(row.cells).join(' | ')} |`));
+    if (after) out.push('');
     table = null;
   };
   const lines = text.split('\n');
@@ -477,7 +482,7 @@ function wikiBlocks(text, renderInline) {
       table.push(tableRow(line, renderInline));
       continue;
     }
-    flushTable();
+    flushTable(line);
     let match;
     if ((match = /^\s*h([1-6])\.\s+(.*)$/.exec(line))) {
       out.push(`${'#'.repeat(Number(match[1]))} ${renderInline(match[2])}`);

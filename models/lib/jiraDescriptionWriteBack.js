@@ -470,6 +470,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?>$/;
+const wikiTableSpacingMarker = /^<!-- jira-wiki-table:([01]):([01]) -->$/;
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraRuleTag = /^<hr(?: data-jira-rule-id="([^"<>\s]+)")?\s*\/?>$/;
@@ -771,7 +772,13 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const cloudQuote = !wiki && !endType && token.type === 'html_block' && jiraQuoteStart.exec(token.content.trim());
       const htmlBreak = token.type === 'html_block' && jiraBreakTag.exec(token.content.trim());
       const cloudRule = !wiki && token.type === 'html_block' && jiraRuleTag.exec(token.content.trim());
-      if (cloudQuote) {
+      const tableSpacing = wiki && token.type === 'html_block' && wikiTableSpacingMarker.exec(token.content.trim());
+      if (tableSpacing) {
+        if (tokens[index++]?.type !== 'table_open') unsupported();
+        const table = readTable();
+        table.attrs = { joinBefore: tableSpacing[1] === '1' || undefined, joinAfter: tableSpacing[2] === '1' || undefined };
+        content.push(table);
+      } else if (cloudQuote) {
         const body = readBlocks('jira_cloud_quote_close');
         if (!body.length || body.some(child => !quoteBlocks.includes(child.type) && !jiraAdfMediaBlock(child))) unsupported();
         content.push({ type: 'blockquote', ...(cloudQuote[1] ? { attrs: readLocalIdAttribute(cloudQuote[1]) } : {}), content: body });
@@ -1275,6 +1282,7 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
       if (token.type === 'html_block' && /^<!-- jira-panel(?:-inline)?:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && wikiParagraphQuoteMarker.test(token.content.trim())) return [token.content.trim()];
+      if (token.type === 'html_block' && wikiTableSpacingMarker.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-color-block:\S+ -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'inline') return token.children.flatMap(child => {
         if (child.type === 'html_inline' && wikiAnchorTag.test(child.content)) return [child.content];
