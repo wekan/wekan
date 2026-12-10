@@ -128,7 +128,8 @@ name, preserving their values separately. Chromium, Docker Firefox, and
 WebKit verified both cases using a Jira Cloud fixture.
 Jira JSON export assigns separate IDs to custom fields and the mapped
 Scrum estimate so both values survive re-import.
-Chromium verified the separate values through the board export API.
+Chromium, Docker Firefox, and WebKit verified the separate values through
+the board export API.
 Jira JSON export also reuses retained source field IDs unless they match
 the configured estimate. It assigns Sprint an unused ID.
 
