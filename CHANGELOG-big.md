@@ -99,16 +99,14 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The standalone **MongoDB migration tools** use a driver with
-patched DNS SRV validation. **Security reports** show cancelled jobs and
-their available logs. **OpenProject** import and Sync preserve origin
-metadata and resource allocations, resolve names from links, and match
-verified board members. **Jira** export respects the create form's field
-restrictions, and Sync preserves unassigned components. Jira and
-OpenProject sync release dates and status in both directions. Card and
-swimlane Sync can use the linked card's source. Verified-email member
-matching covers more integrations. **OneNote**, **Teams** and
-**Google Keep** can sync into WeKan lists.
+**In short:** WeKan runs on **Meteor 3.6.2** and pins **Node.js 26.14.0**
+in Docker, while companion builds began checking **Node.js 26.15.0**.
+**FerretDB v1** adds Turso Database, DuckDB, remote libSQL and a SQL-table
+backend for SAP HANA Express, with SQLite still the default in the unified
+Compose file. The **MongoDB migration tools** validate DNS SRV targets with
+an updated driver, and security reports show cancelled jobs. **Jira** and
+**OpenProject** sync release dates and status in both directions, and
+**OneNote**, **Teams** and **Google Keep** can sync into WeKan lists.
 
 This release fixes the following CRITICAL SECURITY ISSUE in a dependency:
 
@@ -123,7 +121,39 @@ into a supported MongoDB version before migrating.
 
 </details>
 
+This release expands the following FerretDB v1 storage options and checks:
+
+<details>
+<summary><a href="https://github.com/wekan/FerretDB/commit/83ac26e0bbcb47cab02adf483fa25934f631888b">Add Turso Database, DuckDB and remote libSQL handlers</a>. Thanks to xet7.</summary>
+
+FerretDB v1.120.0 adds optional embedded Turso Database and DuckDB builds.
+Its full portable binary includes handlers for libSQL Server and Turso Cloud.
+[WeKan's database test menu](https://github.com/wekan/wekan/commit/24221d31d30cc0ba0446b7b0ed777dc5dcd5fdc5)
+verified all 115 query cases against SQLite for local Turso Database,
+DuckDB and libSQL Server. The Turso Cloud transport passed a local HTTPS
+test with bearer authentication. Live Turso Cloud checks require a hosted
+test database and a token.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/FerretDB/commit/1298a6fc2240b373cfdc672c69e50e9ee91c2a97">Add a SQL-table backend for SAP HANA Express</a>. Thanks to xet7.</summary>
+
+The `hana-sql` handler matched SQLite across all 115 WeKan query cases.
+FerretDB's full portable build also includes Oracle Database, Microsoft SQL
+Server and [Firebird](https://github.com/wekan/FerretDB/commit/1a82453fd0ec3a2aeaa1c78357190e66aad8fb94).
+The WeKan test matrix verifies indexed results on Percona Server 8.0 and
+8.4 and YugabyteDB YSQL 2025.2 and 2026.1. FerretDB
+[v1.121.0](https://github.com/wekan/FerretDB/commit/9385ff174af30093ee48daf93d3d685e00c66822)
+fixes the release preflight check for the enterprise SQL build tags.
+
+</details>
+
 and fixes the following build and test checks:
+
+- [Reuse repository clones and clean up task scratch directories](https://github.com/wekan/wekan/commit/a713f7d51ad9fc3a29afd336e6b556f8cd087b6d).
+  The repository instructions require cleanup after successful and failed
+  runs. Thanks to xet7.
 
 - [Verify Jira code fence metadata in List Sync](https://github.com/wekan/wekan/commit/1e2b98df8db0ec88034e3e65f370a2e1f4a63a89).
   Chromium verified that regular and nested Jira code blocks preserve a

@@ -7,16 +7,14 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The standalone **MongoDB migration tools** use a driver with
-patched DNS SRV validation. **Security reports** show cancelled jobs and
-their available logs. **OpenProject** import and Sync preserve origin
-metadata and resource allocations, resolve names from links, and match
-verified board members. **Jira** export respects the create form's field
-restrictions, and Sync preserves unassigned components. Jira and
-OpenProject sync release dates and status in both directions. Card and
-swimlane Sync can use the linked card's source. Verified-email member
-matching covers more integrations. **OneNote**, **Teams** and
-**Google Keep** can sync into WeKan lists.
+WeKan runs on **Meteor 3.6.2** and pins **Node.js 26.14.0**
+in Docker, while companion builds began checking **Node.js 26.15.0**.
+**FerretDB v1** adds Turso Database, DuckDB, remote libSQL and a SQL-table
+backend for SAP HANA Express, with SQLite still the default in the unified
+Compose file. The **MongoDB migration tools** validate DNS SRV targets with
+an updated driver, and security reports show cancelled jobs. **Jira** and
+**OpenProject** sync release dates and status in both directions, and
+**OneNote**, **Teams** and **Google Keep** can sync into WeKan lists.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
