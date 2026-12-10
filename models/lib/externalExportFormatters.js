@@ -817,14 +817,16 @@ export const formatters = {
     const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
     const estimateKey = jiraEstimateMapping?.estimateFieldId;
-    const sprintKey = estimateKey === 'customfield_90000' ? 'customfield_89999' : 'customfield_90000';
-    const usedFieldKeys = new Set([estimateKey, sprintKey]);
+    const usedFieldKeys = new Set([estimateKey]);
     const fieldKeys = new Map();
     for (const name of fieldNames) {
       if (!/^customfield_\d+$/.test(name) || usedFieldKeys.has(name)) continue;
       fieldKeys.set(name, name);
       usedFieldKeys.add(name);
     }
+    let sprintFieldId = 90000;
+    while (usedFieldKeys.has(`customfield_${sprintFieldId}`)) sprintFieldId--;
+    const sprintKey = `customfield_${sprintFieldId}`;
     let nextFieldId = 90001;
     for (const name of fieldNames) {
       if (fieldKeys.has(name)) continue;

@@ -183,13 +183,17 @@ test('Jira JSON keeps estimates and custom values with overlapping field IDs', a
   const output = formatters.jira({ board: { title: 'Board' },
     jiraEstimateMapping: { estimateFieldId, estimateUnit: 'points' },
     items: [{ cardId: '1', title: 'Story', jiraEstimate: { [estimateFieldId]: 5 },
-      customFields: { Risk: 'High', Reviewed: false, customfield_90002: 'Original ID' } }],
+      jiraSprint: { id: '41', name: 'Planned', state: 'future' },
+      customFields: { Risk: 'High', Reviewed: false, customfield_90000: 'Existing', customfield_90002: 'Original ID' } }],
   });
   const [issue] = output.issues;
   assert.equal(issue.fields[estimateFieldId], 5);
+  assert.equal(issue.fields.customfield_90000, 'Existing');
   assert.equal(issue.fields.customfield_90002, 'Original ID');
-  assert.deepEqual(jiraIssueExtras(issue, { names: output.names, skipFields: [estimateFieldId] }).custom_fields,
-    { Risk: 'High', Reviewed: false, customfield_90002: 'Original ID' });
+  assert.equal(output.names.customfield_89999, 'Sprint');
+  assert.equal(P.jiraScrumPlanning(output).transfer.cards[0].scrum.sprintId, 'jira-sprint-41');
+  assert.deepEqual(jiraIssueExtras(issue, { names: output.names, skipFields: [estimateFieldId, 'customfield_89999'] }).custom_fields,
+    { Risk: 'High', Reviewed: false, customfield_90000: 'Existing', customfield_90002: 'Original ID' });
 });
 
 test('Jira project sprint definitions enrich assigned sprints and retain issue-only dates', () => {
