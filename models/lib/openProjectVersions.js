@@ -35,6 +35,12 @@ function openProjectEmbeddedVersions(workPackage) {
   return legacy && !versions.some(version => String(version?.id) === String(legacy.id)) ? [...versions, legacy] : versions;
 }
 
+function openProjectEmbeddedObservedVersions(workPackage) {
+  const versions = workPackage?._embedded?.observedInVersions;
+  const rows = Array.isArray(versions) ? versions : versions?.elements;
+  return Array.isArray(rows) ? rows : [];
+}
+
 function openProjectChoicePath(href) {
   if (typeof href !== 'string') return undefined;
   return /(?:^|\/)api\/v3\/(?:users|groups|placeholder_users|versions|custom_options|custom_field_items)\/[1-9]\d{0,15}\/?$/
@@ -108,4 +114,4 @@ function openProjectVersionMetadata(version) {
   };
 }
 
-module.exports = { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+module.exports = { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

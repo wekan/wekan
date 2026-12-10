@@ -1,5 +1,5 @@
 import openProjectDurations from '../openProjectDurations.js';
-import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanningLinkId, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
+import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -418,10 +418,11 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     types: ['User', 'Group', 'PlaceholderUser'],
     exactSelf: true,
   };
+  const observedVersionPath = /^\/api\/v3\/versions\/([1-9]\d{0,15})$/;
   const resources = Object.entries({
     labels: { path: /^\/api\/v3\/labels\/([1-9]\d{0,15})$/, type: 'Label', many: true },
     categories: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category', many: true },
-    observedInVersions: { path: /^\/api\/v3\/versions\/([1-9]\d{0,15})$/, type: 'Version', many: true },
+    observedInVersions: { path: observedVersionPath, type: 'Version', many: true },
     category: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category' },
     status: { path: /^\/api\/v3\/statuses\/([1-9]\d{0,15})$/, type: 'Status' },
     type: { path: /^\/api\/v3\/types\/([1-9]\d{0,15})$/, type: 'Type' },
@@ -454,6 +455,21 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     }
     return { ...workPackage, _links: updated };
   };
+  if (fields.includes('observedInVersions')) {
+    workPackages = workPackages.map(workPackage => {
+      const links = workPackage._links?.observedInVersions;
+      if (!Array.isArray(links)) return workPackage;
+      const versions = openProjectEmbeddedObservedVersions(workPackage);
+      if (!versions.length) return workPackage;
+      const names = new Map(versions.map(row => [String(row?.id), row?.name]));
+      return { ...workPackage, _links: { ...workPackage._links, observedInVersions: links.map(link => {
+        if (hasTitle(link)) return link;
+        const id = typeof link?.href === 'string' && observedVersionPath.exec(link.href)?.[1];
+        const title = names.get(id);
+        return typeof title === 'string' && title.trim() ? { ...link, title } : link;
+      }) } };
+    });
+  }
   for (const workPackage of workPackages) {
     mapLinks(workPackage, (link, resource) => {
       const id = typeof link?.href === 'string' && resource.path.exec(link.href)?.[1];

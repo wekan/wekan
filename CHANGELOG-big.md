@@ -120,6 +120,8 @@ Chromium verified those generated names through API export for a scalar,
 a dropdown selection, and a people field.
 OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
+API import and List Sync reuse embedded observed-in version names and fetch
+individual version records only when the work package lacks a usable name.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.
