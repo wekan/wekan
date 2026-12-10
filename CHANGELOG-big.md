@@ -139,6 +139,8 @@ It also carries estimate and progress clears recorded by List Sync when the
 destination form confirms them.
 Explicit story-point clears survive JSON transfers and API export from the
 board's Story points field, including clears recorded by List Sync.
+Chromium verified a saved story-point clear in scoped card API export and a
+zero story-point value in scoped list API export against a local fixture.
 Board JSON export also retains derived date, effort, progress, revision, and
 backlog position clears recorded by List Sync.
 Chromium verified that a List Sync clear of total remaining time and derived

@@ -774,7 +774,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       }
       if (request.url.endsWith('/form') && JSON.parse(body)._links?.targetVersions?.length > 1) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
-          _type: 'Form', _embedded: { validationErrors: {}, payload: { ...sourceTimes, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, _links: { targetVersions: versions, status: closedStatus, customField47: JSON.parse(body)._links.customField47, customField49: JSON.parse(body)._links.customField49, customField50: JSON.parse(body)._links.customField50, author: JSON.parse(body)._links.author } } },
+          _type: 'Form', _embedded: { validationErrors: {}, payload: { ...sourceTimes, storyPoints: JSON.parse(body).storyPoints, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, _links: { targetVersions: versions, status: closedStatus, customField47: JSON.parse(body)._links.customField47, customField49: JSON.parse(body)._links.customField49, customField50: JSON.parse(body)._links.customField50, author: JSON.parse(body)._links.author } } },
         }));
         return;
       }
@@ -808,12 +808,12 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
             type: { writable: true, _links: { allowedValues: [{ title: typeName, href: '/api/v3/types/3' }] } },
             priority: { writable: JSON.parse(body)._links?.type?.href === '/api/v3/types/3', _links: { allowedValues: [{ title: 'High', href: '/api/v3/priorities/4' }] } },
             ...(isMilestone && JSON.parse(body)._links?.type ? { date: { type: 'Date', writable: true } } : {}),
-            estimatedTime: { writable: true }, storyPoints: { writable: true }, ignoreNonWorkingDays: { writable: true }, percentageDone: { writable: scope === 'card' } } },
+            estimatedTime: { writable: true }, storyPoints: { writable: true, required: false }, ignoreNonWorkingDays: { writable: true }, percentageDone: { writable: scope === 'card' } } },
         }));
         return;
       }
       const result = request.url.endsWith('/relations') ? { _type: 'Relation', id: 101 } : {
-        _type: 'WorkPackage', ...sourceTimes, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
+        _type: 'WorkPackage', ...sourceTimes, storyPoints: JSON.parse(body).storyPoints, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
           project: { href: '/api/v3/projects/7' }, author: JSON.parse(body)._links?.author, status: JSON.parse(body)._links?.status, customField47: JSON.parse(body)._links?.customField47,
           budget: JSON.parse(body)._links?.budget, categories: JSON.parse(body)._links?.categories, projectPhase: JSON.parse(body)._links?.projectPhase,
           customField45: JSON.parse(body)._links?.customField45,
@@ -901,14 +901,16 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       ...(scope === 'card' ? { scrum: { releaseId: nextRelease, releaseIds: [nextRelease, laterRelease, missingRelease] } } : {}),
       dueComplete: scope === 'card',
       watchers: [assignee._id, db.uid('missing-watcher')],
-      labelIds: ['work-package-label', 'category-label', 'phase-label', ...(scope === 'list' ? ['version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+      labelIds: ['work-package-label', 'category-label', 'phase-label', ...(scope === 'list' ? ['version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, ...(scope === 'list' ? [{ _id: points, value: 0 }] : []), { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'card' ? [{ _id: score, value: 1.25 }, { _id: choice, value: '1' }, { _id: reviewLink, value: reviewUrl },
           { _id: created, value: sourceTimes.createdAt }, { _id: updated, value: sourceTimes.updatedAt },
           { _id: author, value: assigneeName }, { _id: budget, value: 'Operations' }, { _id: category, value: 'Review' }, { _id: flags, value: [] }] : []), { _id: reviewer, value: '1' }, { _id: backupReviewers, value: [] }, ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'),
       ...(scope === 'list' ? { syncSourceType: 'openproject', syncLastSource: {
         budget: null, budgetMapping: JSON.stringify([budget, 'budget', 'text']),
         category: null, categoryMapping: JSON.stringify([category, 'category', 'text']),
-      } } : {}),
+      } } : { syncSourceType: 'openproject', syncLastSource: {
+        estimate: null, estimateMapping: JSON.stringify([points, 'openproject:storyPoints', 'points']),
+      } }),
     } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -969,7 +971,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       ...[...(scope === 'card' ? ['/form', '/form', '/form'] : []), ''].map(suffix => ({
         path: '/api/v3/projects/7/work_packages' + suffix, method: 'POST', body: {
           subject: 'Alpha Card', ...(isMilestone ? { date: '2026-12-09' } : dateRange),
-          estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false,
+          estimatedTime: 'PT5400S', storyPoints: scope === 'card' ? null : 0, ignoreNonWorkingDays: false,
           _links: { type: { href: '/api/v3/types/3' }, targetVersions: scope === 'card' ? versions : versions.slice(0, 1),
             categories: scope === 'card' ? [{ href: '/api/v3/categories/5' }] : [], labels: [{ href: '/api/v3/labels/8' }],
             ...(scope === 'card' ? { status: closedStatus, customField47: remoteChoice, author: { href: '/api/v3/users/11' }, assignee: { href: '/api/v3/users/11' }, responsible: { href: '/api/v3/users/15' },
