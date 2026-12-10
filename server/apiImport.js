@@ -225,10 +225,10 @@ Meteor.methods({
     const includeReleases = fields?.includes('scrum');
     const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox', 'date'] : ['text'];
     if (includeWorkFields) definitionTypes.push('dropdown', 'dropdownMultiSelect');
-    const definitions = includeWorkFields || includePeople
+    const definitions = includeWorkFields || includePeople || includeDates
       ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
       : [];
-    const workMappings = includeWorkFields ? openProjectExportWorkFields(definitions) : new Map();
+    const workMappings = openProjectExportWorkFields(definitions, { dates: includeDates, customFields: includeWorkFields });
     const clearableWorkFields = openProjectExportClearableSourceFields(workMappings);
     const clearableSourceFields = Object.fromEntries(clearableWorkFields.flatMap(field => [
       [`syncLastSource.${field}`, 1], [`syncLastSource.${field}Mapping`, 1],
@@ -248,7 +248,7 @@ Meteor.methods({
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
-        ...(includeWorkFields || peopleMappings.size ? { customFields: 1 } : {}),
+        ...(includeWorkFields || workMappings.size || peopleMappings.size ? { customFields: 1 } : {}),
         ...(clearableWorkFields.length ? { syncSourceType: 1, ...clearableSourceFields } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}),
         ...(includeReleases ? { scrum: 1 } : {}) },

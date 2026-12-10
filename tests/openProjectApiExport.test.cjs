@@ -1315,10 +1315,15 @@ test('exports source timestamps only when the OpenProject form and created work 
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } = await import('../models/lib/openProjectApiExport.js');
   const createdAt = '2028-02-29T04:05:06.789Z';
   const updatedAt = '2028-03-01T04:05:06.789+01:00';
-  const fields = openProjectExportWorkFields([
+  const definitions = [
     { _id: 'created', name: 'OpenProject source creation time', type: 'text' },
     { _id: 'updated', name: 'OpenProject last updated', type: 'text' },
-  ]);
+    { _id: 'customUpdated', name: 'OpenProject last updated', type: 'text', settings: { openProjectScalarType: 'String' } },
+    { _id: 'work', name: 'Estimated time (hours)', type: 'number' },
+  ];
+  const fields = openProjectExportWorkFields(definitions, { dates: true, customFields: false });
+  assert.deepEqual([...fields], [['createdAt', 'created'], ['updatedAt', 'updated']]);
+  assert.deepEqual([...openProjectExportWorkFields(definitions, { dates: false, customFields: true })], [['estimatedTime', 'work']]);
   const workFields = openProjectExportWorkValues({ customFields: [
     { _id: 'created', value: createdAt }, { _id: 'updated', value: updatedAt },
   ] }, fields);

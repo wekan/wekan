@@ -49,9 +49,10 @@ const workFields = [
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
 ];
 
-export function openProjectExportWorkFields(definitions) {
+export function openProjectExportWorkFields(definitions, { dates = true, customFields = true } = {}) {
   const mappings = new Map();
   for (const { name, remote, type } of workFields) {
+    if (!(sourceTimestamps.includes(remote) ? dates : customFields)) continue;
     const matches = definitions.filter(field => field.type === type && field.name === name && !hasOpenProjectScalarType(field));
     if (matches.length === 1 && !matches[0].adminOnly) mappings.set(remote, matches[0]._id);
   }
