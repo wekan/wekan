@@ -331,7 +331,10 @@ test('negative: no release workflow builds FerretDB from source', () => {
     const body = code(read(f));
     assert.ok(!/FERRETDB_SOURCE:\s*build/.test(body), `${f} must not build FerretDB (FERRETDB_SOURCE: build)`);
     assert.ok(!/go build[^\n]*cmd\/ferretdb/.test(body), `${f} must not go build FerretDB`);
-    assert.ok(!/actions\/setup-go/.test(body), `${f} has no reason to install Go`);
+    if (/actions\/setup-go/.test(body)) {
+      assert.match(body, /releases\/add-standalone-launcher\.sh/, `${f} only needs Go for the launcher`);
+      assert.match(read('releases/add-standalone-launcher.sh'), /go build[^\n]*cmd\/caddy/);
+    }
     assert.ok(!/git clone[^\n]*FerretDB/.test(body), `${f} must not clone FerretDB to build it`);
   }
   // The Sandstorm deps script defaults to the prebuilt binary; building is an
