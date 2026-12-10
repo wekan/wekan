@@ -430,6 +430,7 @@ test('a section with one row is one line: one checkbox, its name, its hamburger 
   expect(db.findOne('boards', { _id: board.boardId }).cardSettingsHiddenOnCard || []).toEqual([]);
   await box.click();
   await expect.poll(() => db.findOne('boards', { _id: board.boardId }).allowsVote).toBe(true);
+  await expect(box).toHaveAttribute('aria-checked', 'true');
   // Hidden whole (as an older board may have it): unticked; ticking shows it again.
   db.updateOne('boards', { _id: board.boardId }, { $set: { cardSettingsHiddenOnCard: ['vote'] } });
   await expect(box).toHaveAttribute('aria-checked', 'false');
