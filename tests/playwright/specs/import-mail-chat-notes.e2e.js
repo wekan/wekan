@@ -69,6 +69,38 @@ test('a Slack export .zip shows its channel and messages in the Chat view', asyn
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
+for (const [source, filename, chat] of [
+  ['telegram', 'result.json', { name: 'Team', messages: [{ id: 1, type: 'message', from: 'Ann', text: 'Release today' }] }],
+  ['discord', 'team.json', { channel: { name: 'Team', type: 'DirectTextChat' }, messages: [{ id: '1', author: { name: 'Ann' }, content: 'Release today' }] }],
+]) {
+  test(`REST imports inline and uploaded ${source} archives with their messages`, async ({ request, user }) => {
+    const { zipSync, strToU8 } = require('fflate');
+    const zip = Buffer.from(zipSync({ [filename]: strToU8(JSON.stringify(chat)) }));
+    const headers = { Authorization: `Bearer ${user.token}` };
+    try {
+      for (const wrapped of [true, false]) {
+        const uploaded = await request.post(`/api/import/upload/${source}`, { headers, data: zip });
+        expect(uploaded.status()).toBe(200);
+        const { uploadId } = await uploaded.json();
+        for (const board of [{ zipBase64: zip.toString('base64') }, { uploadId }]) {
+          const data = { ...(wrapped ? { board } : board), membersMode: 'me' };
+          const imported = await request.post(`/api/boards/import/${source}`, { headers, data });
+          expect(imported.status()).toBe(200);
+          const { _id } = await imported.json();
+          const [card] = db.find('cards', { boardId: _id });
+          expect(card.title).toBe('Team');
+          expect(db.find('card_comments', { cardId: card._id }).map(comment => comment.text)).toEqual(['Release today']);
+        }
+      }
+    } finally {
+      const boardIds = db.find('importRuns', { userId: user.id }).map(run => run.boardId);
+      db.deleteMany('card_comments', { boardId: { $in: boardIds } });
+      db.cleanup({ boardIds });
+      db.deleteMany('importRuns', { userId: user.id });
+    }
+  });
+}
+
 test('an .ics and an .enex keep their dates, lists and checklists', async ({ loggedInPage: page }) => {
   const boards = [];
   try {

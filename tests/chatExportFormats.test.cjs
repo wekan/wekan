@@ -138,6 +138,31 @@ test('Discord (DiscordChatExporter) and Google Chat', () => {
   assert.strictEqual(google.tasks[0].column_name, 'Spaces');
 });
 
+test('inline chat archives respect the compressed and unpacked size limits', async () => {
+  const { readTelegramExport, readDiscordExport } = require('../server/lib/chatArchives');
+  for (const readArchive of [readTelegramExport, readDiscordExport]) {
+    const zip = zipOf({ 'result.json': { name: 'Chat', channel: { name: 'Chat' }, messages: [], padding: ' '.repeat(1024) } });
+    const bytes = Buffer.from(zip.zipBase64, 'base64').length;
+    await assert.rejects(readArchive(zip, bytes - 1), /larger than/);
+    await assert.rejects(readArchive(zip, bytes), /too large once unpacked/);
+    await readArchive(zip, 2048);
+  }
+});
+
+test('staged chat archives respect the compressed size limit in effect at import', async t => {
+  const { readTelegramExport, readDiscordExport } = require('../server/lib/chatArchives');
+  const dir = await fs.promises.mkdtemp(path.join(require('node:os').tmpdir(), 'chat-export-'));
+  t.after(() => fs.promises.rm(dir, { recursive: true, force: true }));
+  const zipFile = path.join(dir, 'chat.zip');
+  const zip = zipOf({ 'result.json': { name: 'Chat', channel: { name: 'Chat' }, messages: [] } });
+  const bytes = Buffer.from(zip.zipBase64, 'base64');
+  await fs.promises.writeFile(zipFile, bytes);
+  for (const readArchive of [readTelegramExport, readDiscordExport]) {
+    await assert.rejects(readArchive({ zipFile, maxBytes: bytes.length - 1 }), /larger than/);
+    await readArchive({ zipFile, maxBytes: bytes.length });
+  }
+});
+
 test('a zipped Telegram export folder: the message files beside result.json are attached to the chat card', async () => {
   const { readTelegramExport } = require('../server/lib/chatArchives');
   const data = await readTelegramExport(zipOf({
@@ -177,7 +202,7 @@ test('a zipped DiscordChatExporter folder with --media: local attachments are at
   // The wiring: both accept a .zip, read on the server.
   const sources = fs.readFileSync(path.join(__dirname, '../models/lib/importSources.js'), 'utf8');
   for (const key of ['telegram', 'discord']) assert.match(sources, new RegExp(`key: '${key}'[^\\n]*files: \\['\\.json', '\\.zip'\\], zipSend: 'zip'`));
-  assert.match(fs.readFileSync(path.join(__dirname, '../server/lib/messageImports.js'), 'utf8'), /archives\.readTelegramExport\(value\) : archives\.readDiscordExport\(value\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../server/lib/messageImports.js'), 'utf8'), /archives\.readTelegramExport : archives\.readDiscordExport/);
 });
 
 // Rocket.Chat, as its source writes and reads it: "Download my data" as JSON

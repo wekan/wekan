@@ -135,6 +135,32 @@ test('a mailbox on disk and a zip on disk are read without the whole file in mem
     'and never read into a Buffer first');
 });
 
+test('chat archive validation accepts an uploaded ZIP and rejects a file path in JSON', async () => {
+  const { uploadedImportValue } = require('../server/lib/importUploadSource');
+  const { validateImportSourceShape } = await import('../models/lib/importSourceShape.js');
+  const { zipSync } = require('fflate');
+  const dir = path.join(root, 'chat-archives');
+  const bytes = Buffer.from(zipSync({}));
+  for (const source of ['telegram', 'discord']) {
+    const { uploadId } = await upload.receiveUpload(request([bytes]), { userId: 'u1', source, dir, room: async () => 1e9 });
+    const archive = await uploadedImportValue(uploadId, 'u1', source, { spec: { zipSend: 'zip' } });
+    const { file } = upload.takeUpload(uploadId, 'u1', source);
+    validateImportSourceShape(source, archive, { uploadedFile: file });
+    assert.throws(() => validateImportSourceShape(source, { zipFile: file }), /Invalid/);
+    const json = Buffer.from(JSON.stringify({ zipFile: file }));
+    const jsonUpload = await upload.receiveUpload(request([json]), { userId: 'u1', source, dir, room: async () => 1e9 });
+    const document = await uploadedImportValue(jsonUpload.uploadId, 'u1', source, { spec: { zipSend: 'zip', send: 'json' } });
+    assert.throws(() => validateImportSourceShape(source, document, { uploadedFile: jsonUpload.file }), /Invalid/);
+    assert.throws(() => validateImportSourceShape(source, { zipBase64: '' }), /Invalid/);
+    const inline = { zipBase64: bytes.toString('base64') };
+    validateImportSourceShape(source, inline);
+    assert.throws(() => validateImportSourceShape(source, inline, { uploadedFile: jsonUpload.file }), /Invalid/);
+    assert.throws(() => validateImportSourceShape(source, { ...inline, inflateLimit: 1 }), /Invalid/);
+    await upload.removeUpload(jsonUpload.uploadId);
+    await upload.removeUpload(uploadId);
+  }
+});
+
 test('the route, the method and the page are wired to it', () => {
   const read = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
   const route = read('server/routes/importUpload.js');

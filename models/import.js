@@ -120,11 +120,13 @@ Meteor.methods({
     // /api/boards/import and /api/boards/import/:source, which call this.
     await assertMayCreateBoardOnServer(this.userId, 'method:importBoard');
     let uploadId = null;
+    let uploadedFile;
     if (data.uploadId) {
       if (!Meteor.isServer) return undefined;
       uploadId = data.uploadId;
       try {
         const Settings = require('/models/settings').default;
+        uploadedFile = require('/server/lib/importUpload').takeUpload(uploadId, this.userId, importSource)?.file;
         board = await require('/server/lib/importUploadSource').uploadedImportValue(uploadId, this.userId, importSource, {
           setting: (await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } })) || {},
           spec: require('/models/lib/importSources').importSource(importSource),
@@ -142,7 +144,7 @@ Meteor.methods({
       }
     }
     if (importSource === 'openproject') pruneImportDocument(board, data.importFields, importSource);
-    try { validateImportSourceShape(importSource, board); }
+    try { validateImportSourceShape(importSource, board, { uploadedFile }); }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
     let creator;
     // The boards of an Excel workbook: one per sheet that has a header.
@@ -161,7 +163,9 @@ Meteor.methods({
     // each is parsed first, and what was parsed is sanitized. So are Microsoft's:
     // Azure DevOps' "Name <address>" people, Project's XML, Outlook's and Teams'
     // bytes, Teams' and OneNote's HTML; and a Sandstorm grain, a .zip.
-    let importedBoard = importSource === 'mail' || importSource === 'ical' || importSource === 'googletakeout' || importSource === 'slack' || importSource === 'mattermost' || importSource === 'rocketchat' || importSource === 'azuredevops' || importSource === 'msproject' || importSource === 'outlook' || importSource === 'teams' || importSource === 'onenote' || /^sandstorm[a-z]+$/.test(importSource) || importSource === 'whatsapp' || importSource === 'evernote' || importSource === 'leo' || importSource === 'opml' || importSource === 'vikunja' || importSource === 'fizzy' || importSource === 'notion' || importSource === 'plane' ? board
+    const chatZip = (importSource === 'telegram' || importSource === 'discord') &&
+      (typeof board?.zipBase64 === 'string' || typeof board?.zipFile === 'string');
+    let importedBoard = chatZip || importSource === 'mail' || importSource === 'ical' || importSource === 'googletakeout' || importSource === 'slack' || importSource === 'mattermost' || importSource === 'rocketchat' || importSource === 'azuredevops' || importSource === 'msproject' || importSource === 'outlook' || importSource === 'teams' || importSource === 'onenote' || /^sandstorm[a-z]+$/.test(importSource) || importSource === 'whatsapp' || importSource === 'evernote' || importSource === 'leo' || importSource === 'opml' || importSource === 'vikunja' || importSource === 'fizzy' || importSource === 'notion' || importSource === 'plane' ? board
       : sanitizeImported(board, importSource, this);
     switch (importSource) {
       case 'trello':
