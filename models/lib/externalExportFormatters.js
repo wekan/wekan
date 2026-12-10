@@ -501,7 +501,9 @@ export const formatters = {
     const dateNames = new Map(Object.entries(OPENPROJECT_DERIVED_DATES).map(([remote, name]) => [name, remote]));
     const derivedDateOf = (item, name, value) => {
       const remote = dateNames.get(name);
-      if (!remote || item.customFieldTypes?.[name] !== 'date' || !Number.isFinite(new Date(value).getTime())) return null;
+      if (!remote || item.customFieldTypes?.[name] !== 'date' || !value) return null;
+      const timestamp = new Date(value).getTime();
+      if (!Number.isFinite(timestamp) || timestamp % 86400000 !== 0) return null;
       return remote;
     };
     const isSourcePosition = (item, name, value) =>

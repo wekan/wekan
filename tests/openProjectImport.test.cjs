@@ -408,6 +408,15 @@ async function main() {
     assert.deepEqual(importedFlags.map(task => Object.values(task.custom_field_types)), [['Boolean'], ['Boolean']]);
     assert.equal(row.derivedStartDate, '2028-02-29');
     assert.equal(row.derivedDueDate, '2028-03-02');
+    const derivedName = 'Derived start date';
+    const customDates = [null, '2028-02-29T15:00:00.000Z'];
+    const exportedDates = formatters.openproject({ items: customDates.map((value, index) => ({
+      cardId: `custom-date-${index}`, title: 'Custom date', customFields: { [derivedName]: value },
+      customFieldTypes: { [derivedName]: 'date' },
+    })) });
+    assert.ok(exportedDates._embedded.elements.every(item => !Object.hasOwn(item, 'derivedStartDate')));
+    assert.deepEqual(parseOpenProject(exportedDates).tasks.map(task => Object.values(task.custom_fields)),
+      customDates.map(value => [value]));
     assert.deepEqual(customFieldTypes, { 'Derived start date': 'date', 'Derived due date': 'date' });
     assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
     assert.deepEqual(parseOpenProject([{ ...source, duration: 'P2DT', estimatedTime: null, remainingTime: null, percentageDone: 101, derivedEstimatedTime: 'invalid', allocatedTime: 'invalid', lockVersion: 1.5,
