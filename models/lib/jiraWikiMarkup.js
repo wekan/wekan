@@ -793,6 +793,10 @@ function adfTableToMarkdown(node, readText) {
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
 }
 
+function adfMarkSignature(marks) {
+  return JSON.stringify(Array.isArray(marks) ? marks.map(mark => JSON.stringify(mark)).sort() : marks || []);
+}
+
 function adfMarkdownContent(nodes, readText) {
   const content = [];
   let previousLink;
@@ -813,10 +817,10 @@ function adfMarkdownContent(nodes, readText) {
     let node = nodes[index];
     // Adjacent ADF runs with identical marks form a single Markdown span.
     if (node?.type === 'text' && typeof node.text === 'string') {
-      const marks = JSON.stringify(node.marks || []);
+      const marks = adfMarkSignature(node.marks);
       let text = node.text;
       while (nodes[index + 1]?.type === 'text' && typeof nodes[index + 1].text === 'string' &&
-          JSON.stringify(nodes[index + 1].marks || []) === marks) {
+          adfMarkSignature(nodes[index + 1].marks) === marks) {
         text += nodes[++index].text;
       }
       node = { ...node, text };

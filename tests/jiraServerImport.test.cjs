@@ -590,6 +590,16 @@ require('node:test').test('adjacent Jira Cloud runs with the same marks stay for
   const updated = jiraCloudDescription(edited, previous);
   assert.deepEqual(updated.content[0].content[1], { type: 'text', text: 'runbook', marks });
   assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+
+  const unordered = structuredClone(previous);
+  unordered.content[0].content[1].marks = [{ type: 'strong' }, { type: 'em' }];
+  unordered.content[0].content[2].marks = [{ type: 'em' }, { type: 'strong' }];
+  const unorderedMarkdown = jiraTextToMarkdown(unordered, adfPlainText);
+  assert.equal(unorderedMarkdown, 'Read ***runbook***');
+  const editedUnordered = unorderedMarkdown.replace('runbook', 'playbook');
+  const editedRun = jiraCloudDescription(editedUnordered, unordered).content[0].content[1];
+  assert.equal(editedRun.text, 'playbook');
+  assert.deepEqual(editedRun.marks.map(mark => mark.type).sort(), ['em', 'strong']);
 });
 
 require('node:test').test('unmarked Jira Cloud text round-trips literal Markdown punctuation', async () => {
