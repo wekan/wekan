@@ -436,6 +436,18 @@ async function main() {
       assert.deepEqual(sparse.openProjectScalarSelections[fieldName], full.openProjectScalarSelections[fieldName]);
     }
 
+    const longPrefix = 'R'.repeat(97);
+    const workPackages = ['A', 'B'].map((suffix, index) => {
+      const property = { name: longPrefix + suffix, type: 'String' };
+      return { id: index + 10, subject: 'Long names', customField1: `First ${suffix}`, customField2: `Second ${suffix}`,
+        _embedded: { schema: { customField1: property, customField2: property } } };
+    });
+    const fieldsByPackage = packages => Object.fromEntries(parseOpenProject(packages).tasks.map(task =>
+      [task.externalId, task.custom_fields]));
+    const longFields = fieldsByPackage(workPackages);
+    assert.equal(new Set(Object.values(longFields).flatMap(Object.keys)).size, 4);
+    assert.deepEqual(fieldsByPackage(workPackages.slice().reverse()), longFields);
+
     const scalarDocument = { _embedded: {
       schemas: [{
         customField1: { name: 'Count', type: 'Integer' }, customField2: { name: 'Rate', type: 'Float' },

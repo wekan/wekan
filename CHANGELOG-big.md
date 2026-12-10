@@ -124,6 +124,8 @@ board fields when names overlap. Chromium, Docker Firefox, and WebKit
 verified updates and clears against a local OpenProject fixture.
 OpenProject import and List Sync use schema field IDs to distinguish
 same-name fields even when a work package omits one of their values.
+When long field names collide across work package schemas, their generated
+names stay consistent regardless of the order of the work packages.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.

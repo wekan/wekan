@@ -664,7 +664,8 @@ export function parseOpenProject(data, importFields) {
   ]);
   const usedNames = new Set([...definitions.keys(), ...reservedNames]);
   const distinctNames = new Map();
-  for (const [name, sources] of definitions) {
+  for (const name of [...definitions.keys()].sort()) {
+    const sources = definitions.get(name);
     if (sources.size < 2 && !reservedNames.has(name)) continue;
     const names = new Map();
     for (const [identity, key] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
