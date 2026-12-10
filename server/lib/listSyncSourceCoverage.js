@@ -50,6 +50,11 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const parentIdentifier = openProjectTextValue(issue, 'parentDisplayId');
     const parentDisplayId = { ...mapped(timeMappings.parentDisplayId ? 'parentDisplayId' : 'custom_fields'),
       includeEmpty: Boolean(timeMappings.parentDisplayId && parentIdentifier === null) };
+    const parentPath = openProjectTextValue(issue, 'parentReference');
+    const mirrorParentPath = timeMappings.parentReference && selected.has('parentReference') && !selected.has('subtasks') &&
+      !Object.hasOwn(issue, 'wekanSourceParent') && parentPath !== undefined;
+    const parentHref = { ...link(mirrorParentPath ? 'parentReference' : 'subtasks'),
+      includeEmpty: issue._links?.parent === null || issue._links?.parent?.href === null };
     const hasSourcePosition = issue.wekanSourceBacklogPosition === null || validOpenProjectBacklogPosition(issue.wekanSourceBacklogPosition);
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       parentDisplayId: parentIdentifier === null || OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier)
@@ -116,10 +121,10 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
         projectPhase: timeMappings.projectPhase ? linkedText.projectPhase : planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: planning('labels', link('tags')),
         sprint: planning('sprint', undefined), parent: Object.hasOwn(issue._links?.parent || {}, 'displayId') ? {
-          href: { ...link('subtasks'), includeEmpty: issue._links.parent.href === null },
+          href: parentHref,
           displayId: Object.hasOwn(issue, 'parentDisplayId') ? unusedFallback
             : OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier) ? parentDisplayId : { reason: 'unmapped' },
-        } : link('subtasks') } };
+        } : parentHref } };
   }
   if (type === 'jira') {
     const fields = issue.fields || {};

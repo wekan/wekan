@@ -263,6 +263,10 @@ function openProjectTextValue(workPackage, field) {
     return typeof parent?.href === 'string' && OPENPROJECT_PACKAGE_PATH.test(parent.href) &&
       validOpenProjectDisplayId(parent.displayId) ? parent.displayId : undefined;
   }
+  if (field === 'parentReference' && !Object.hasOwn(workPackage || {}, 'wekanSourceParent')) {
+    const parent = workPackage?._links?.parent;
+    if (parent === null || parent?.href === null) return null;
+  }
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
   if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) return undefined;
   const link = workPackage?._links?.[field];

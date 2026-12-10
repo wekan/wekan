@@ -436,6 +436,22 @@ test('OpenProject Sync preserves a source workspace path independently of its na
   assert.deepEqual(read({ wekanSourceWorkspace: 'https://other.invalid/api/v3/workspaces/11' }), { externalId: '16' });
 });
 
+test('OpenProject Sync clears the source parent path only for an explicit source unlink', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['parentReference'] }, [
+    { _id: 'source-parent', name: 'OpenProject source parent path', type: 'text' },
+  ]);
+  const read = row => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, ...row }] } }, mappings)[0];
+  const href = '/api/v3/work_packages/127';
+  assert.equal(read({ _links: { parent: { href } } }).parentReference, href);
+  assert.equal(read({ _links: { parent: { href: null } } }).parentReference, null);
+  assert.equal(read({ _links: { parent: null } }).parentReference, null);
+  assert.equal(read({}).parentReference, undefined);
+  assert.equal(read({ _links: { parent: { href } }, wekanSourceParent: null }).parentReference, undefined);
+  const card = { customFields: [{ _id: 'source-parent', value: href }] };
+  assert.deepEqual(time.syncValueChanges({ parentReference: null }, card, null, mappings).customFields, []);
+});
+
 test('OpenProject Sync stores the Markdown reference without replacing it when absent', () => {
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['markdown'] }, [
     { _id: 'source-md', name: 'OpenProject source Markdown path', type: 'text' },
