@@ -1,4 +1,4 @@
-import { importedOpenProjectJournal } from '/models/lib/openProjectDurations';
+import { importedOpenProjectJournal, openProjectScopedFieldIdentity } from '/models/lib/openProjectDurations';
 import { mergeOpenProjectHierarchyChoices, openProjectChoiceResource } from '/server/lib/openProjectHierarchyChoices';
 import { createHash } from 'node:crypto';
 import { writeImportedEntity } from '/models/lib/importPipeline';
@@ -680,6 +680,7 @@ class ScopedImporter {
     };
     const usedIds = new Set(cards.flatMap(card => Array.isArray(card.customFields)
       ? card.customFields.map(field => field?._id) : []));
+    const openProject = this._externalSource === 'openproject';
     for (const source of incoming) {
       if (typeof source?.name !== 'string') continue;
       const resource = openProjectChoiceResource(source);
@@ -688,11 +689,17 @@ class ScopedImporter {
       const jiraEstimate = this._externalSource === 'jira' && isAdmin &&
         source._id === this._doc.scrumTransfer?.settings?.estimateCustomFieldId;
       if (!usedIds.has(source._id) && !openProjectCatalog && !jiraEstimate) continue;
-      let destination = existing.find(field => field.name === source.name &&
-        (!source.type || field.type === source.type) && (isAdmin || !(field.adminOnly || field.readOnly)));
-      if (!destination && this._externalSource && !existing.some(field => field.name === source.name)) {
+      const identity = openProject ? openProjectScopedFieldIdentity(source) : null;
+      const signature = identity && JSON.stringify(identity);
+      const matches = existing.filter(field => field.name === source.name &&
+        (!source.type || field.type === source.type) && (!signature ||
+          JSON.stringify(openProjectScopedFieldIdentity(field)) === signature));
+      const accessible = matches.filter(field => isAdmin || !(field.adminOnly || field.readOnly));
+      let destination = openProject && accessible.length > 1 ? undefined : accessible[0];
+      const exists = openProject ? matches.length : existing.some(field => field.name === source.name);
+      if (!destination && this._externalSource && !exists) {
         if (openProjectCatalog) await assertCatalogAccess();
-        destination = await this._createExternalField(board._id, source);
+        destination = await this._createExternalField(board._id, source, identity);
         if (destination) existing.push(destination);
       } else if (destination && openProjectCatalog) {
         const { definition } = await mergeOpenProjectHierarchyChoices(board._id, source, destination, assertCatalogAccess);
@@ -703,10 +710,10 @@ class ScopedImporter {
     return map;
   }
 
-  async _createExternalField(boardId, source) {
+  async _createExternalField(boardId, source, identity) {
     // Two scoped imports of the same field use the same ID. A duplicate
     // insert means another import won, so read the field it created.
-    const id = createHash('sha256').update(JSON.stringify([boardId, source.name])).digest('hex');
+    const id = createHash('sha256').update(JSON.stringify([boardId, ...(identity || [source.name])])).digest('hex');
     try {
       await writeImportedEntity(CustomFields, {
         _id: id, boardIds: [boardId], name: source.name, type: source.type,

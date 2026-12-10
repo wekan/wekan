@@ -781,6 +781,34 @@ test('OpenProject same-name choice fields keep separate catalogs in a board JSON
   }
 });
 
+test('OpenProject scoped import keeps same-name scalar fields with different types', async ({ loggedInPage: page, board }) => {
+  const name = 'Scoped review date';
+  const nativeId = db.uid('scoped-text');
+  const scope = { boardId: board.boardId, listId: board.listIds[0] };
+  db.insertOne('customFields', { _id: nativeId, boardIds: [board.boardId], name, type: 'text' });
+  const runImport = (type, value, subject) => page.evaluate(({ scope, source }) =>
+    Meteor.callAsync('importScoped', scope, source, ['custom-fields']), { scope, source: { _embedded: {
+      schemas: [{ customField7: { name, type } }], elements: [{ id: 1, subject, customField7: value }],
+    } } });
+  try {
+    expect(await runImport('Date', '2028-02-29', 'Day first')).toMatchObject({ cards: 1 });
+    expect(await runImport('DateTime', '2028-02-29T00:00:00.000Z', 'Timestamp')).toMatchObject({ cards: 1 });
+    expect(await runImport('Date', '2028-03-01', 'Day again')).toMatchObject({ cards: 1 });
+    const fields = db.find('customFields', { boardIds: board.boardId, name });
+    expect(fields).toHaveLength(3);
+    const day = fields.find(field => field.settings?.openProjectDateOnly);
+    const timestamp = fields.find(field => field.settings?.openProjectScalarType === 'DateTime');
+    for (const [title, id, value] of [
+      ['Day first', day._id, '2028-02-29T00:00:00.000Z'], ['Day again', day._id, '2028-03-01T00:00:00.000Z'],
+      ['Timestamp', timestamp._id, '2028-02-29T00:00:00.000Z'],
+    ]) {
+      expect(db.findOne('cards', { boardId: board.boardId, title }).customFields).toEqual([{ _id: id, value }]);
+    }
+  } finally {
+    db.deleteMany('customFields', { boardIds: board.boardId, name });
+  }
+});
+
 test('OpenProject scoped import restores and merges unselected list and version catalogs', async ({ loggedInPage: page, board }) => {
   const scope = { boardId: board.boardId, listId: board.listIds[0] };
   const option = (href, title) => ({ _links: { self: { href, title } } });
