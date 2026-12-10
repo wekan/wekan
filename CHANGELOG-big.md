@@ -110,6 +110,7 @@ explains how to assign OpenProject budgets and project phases through List Sync
 and carry them into OpenProject API exports.
 OpenProject API exports match scalar, dropdown, and people fields by name
 and compatible type when destination fields share a name.
+Chromium verified this for both card and list exports.
 
 This release adds the following features:
 
