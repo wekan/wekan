@@ -172,6 +172,8 @@ Fields-only export keeps explicitly typed same-name custom fields. Chromium
 verified both selections through the board export API.
 OpenProject API export also treats source timestamps as Dates independently
 of Custom Fields and still verifies them with the destination create form.
+Chromium verified that a dates-only card API export includes both source
+timestamps and omits the card's custom values.
 Scoped OpenProject import reuses fields only when their name and scalar type
 match. Chromium verified that a text field, date, and timestamp can share a
 name and that repeating the date import reuses the date field.

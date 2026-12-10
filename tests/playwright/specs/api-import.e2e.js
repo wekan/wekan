@@ -778,6 +778,12 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         }));
         return;
       }
+      if (request.url.endsWith('/form') && JSON.parse(body).createdAt) {
+        response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+          _type: 'Form', _embedded: { payload: JSON.parse(body), validationErrors: {} },
+        }));
+        return;
+      }
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
           _type: 'Form', _embedded: { schema: {
@@ -993,6 +999,24 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       { path: '/api/v3/work_packages/21/form', method: 'POST', body: { lockVersion: 4, scheduleManually: false } },
       { path: '/api/v3/work_packages/21', method: 'PATCH', body: { lockVersion: 4, scheduleManually: false } }] : []),
     ]);
+    if (scope === 'card') {
+      const count = calls.length;
+      const result = await page.evaluate(({ boardId, cardId, url }) =>
+        Meteor.callAsync('apiExportOpenProject', boardId, { cardId }, { url, token: 'test-token' }, '7', ['dates']),
+      { boardId: board.boardId, cardId: card._id, url });
+      expect(result.created).toHaveLength(1);
+      expect(result.skippedWorkFields, JSON.stringify(calls.slice(count))).toBeUndefined();
+      const endpoint = '/api/v3/projects/7/work_packages';
+      const datedCard = { subject: 'Alpha Card', dueDate: dateRange.dueDate };
+      const expected = { ...datedCard, ...sourceTimes, _links: { status: closedStatus } };
+      expect(calls.slice(count)).toEqual([
+        { method: 'POST', path: `${endpoint}/form`, body: datedCard },
+        { method: 'GET', path: '/api/v3/statuses' },
+        { method: 'POST', path: `${endpoint}/form`, body: expected },
+        { method: 'POST', path: `${endpoint}/form`, body: expected },
+        { method: 'POST', path: endpoint, body: expected },
+      ]);
+    }
   } finally {
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     await new Promise(resolve => server.close(resolve));
