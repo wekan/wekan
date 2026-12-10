@@ -133,6 +133,8 @@ when some version names are unavailable. It retains existing labels for
 that collection until a complete list or an explicit clear arrives.
 Chromium verified that repeated partial responses keep existing observed-in
 labels and that a complete response or clear removes obsolete source labels.
+List Sync previews now use the same existing source labels as applied runs,
+so a partial response does not imply that retained labels will be removed.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.

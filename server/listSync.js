@@ -807,7 +807,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan,
         { scoped: Boolean(scoped), sourceKey }) : undefined;
     const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
-      (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
+      (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels, existingCards) : undefined;
     const mirroredComments = plan && source.fields?.includes('comments') &&
       (Object.hasOwn(MIRRORED_COMMENT_IDS, source.type) || (scoped && COMMENT_SYNC_SOURCES.includes(source.type)))
       ? previewMirroredComments(parsed.tasks, existingCards, await CardComments.find({

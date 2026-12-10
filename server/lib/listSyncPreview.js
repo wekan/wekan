@@ -4,17 +4,27 @@ const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
 const { boardLabelIdsByName, selectedIssueLabelNames, planIssueLabels, planIssueComments } = require('../../models/lib/listSyncIssueDetails');
 
-function previewIssueLabels(tasks, type, boardLabels) {
-  const byIssue = new Map(tasks.map(task => [String(task.externalId), selectedIssueLabelNames(task, type)])
-    .filter(([, names]) => names !== undefined));
+function previewIssueLabels(tasks, type, boardLabels, cards = []) {
+  const tasksByIssue = new Map(tasks.map(task => [String(task.externalId), task]));
+  const byIssue = new Map([...tasksByIssue].map(([id, task]) => [id, selectedIssueLabelNames(task, type)]));
+  const namesById = new Map((boardLabels || []).map(label => [label._id, label.name]));
+  const byCard = new Map();
+  for (const card of cards) {
+    const task = tasksByIssue.get(String(card.syncExternalId));
+    if (!task) continue;
+    const previous = (card.syncLabelIds || []).map(id => namesById.get(id)).filter(Boolean);
+    byCard.set(card._id, selectedIssueLabelNames(task, type, previous));
+  }
   const byName = boardLabelIdsByName(boardLabels);
   // Give not-yet-created labels distinct IDs for this comparison only.
-  for (const names of byIssue.values()) {
-    for (const name of names) {
-      if (!byName.has(name)) byName.set(name, Symbol());
+  for (const labels of [byIssue, byCard]) {
+    for (const names of labels.values()) {
+      for (const name of names || []) {
+        if (!byName.has(name)) byName.set(name, Symbol());
+      }
     }
   }
-  return { byIssue, byName };
+  return { byIssue, byCard, byName };
 }
 
 function previewMirroredComments(tasks, cards, comments, sourceType) {
@@ -56,7 +66,8 @@ function syncCoverage(parsed, source) {
       if (field === 'externalId' || field === 'googleTaskOrder' || field === 'plankaLabelState' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const sourceLabels = (field === 'tags' && ['jira', 'notionapi'].includes(source.type)) ||
-        (OPENPROJECT_LABEL_COLLECTIONS.some(collection => collection.field === field) && source.type === 'openproject') ||
+        (source.type === 'openproject' && (field === 'partialVersionLabels' ||
+          OPENPROJECT_LABEL_COLLECTIONS.some(collection => collection.field === field))) ||
         (field === 'microsoftTodoLabels' && source.type === 'mstodo') ||
         (field === 'plankaLabels' && source.type === 'planka');
       const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs', 'openProjectScalarSelections', 'openProjectChoiceFieldTypes'].includes(field);
@@ -116,7 +127,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   }
   if (issueLabels) {
     for (const card of cards) {
-      const names = issueLabels.byIssue.get(String(card.syncExternalId));
+      const names = issueLabels.byCard.get(card._id);
       if (!names || !planIssueLabels(card, names, issueLabels.byName, true).labelIds) continue;
       updates.set(card._id, [...(updates.get(card._id) || []), 'labels']);
     }
