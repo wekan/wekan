@@ -739,7 +739,7 @@ export function parseOpenProject(data, importFields) {
     const catalogChoices = catalogChoicesFor(schema);
     const addField = (key, value, type = fieldType(key), references) => {
       if (value === undefined || (value === null && !['Integer', 'Float', 'Boolean', 'String', 'openProjectDate', 'date', 'openProjectLink', 'openProjectFormattable'].includes(type)) ||
-          (value === '' && type !== 'dropdown' && type !== 'String')) return;
+          (value === '' && !['dropdown', 'String', 'openProjectFormattable'].includes(type))) return;
       const name = resolvedFieldName(key);
       custom[name] = value;
       if (type) customTypes[name] = type;

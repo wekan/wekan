@@ -338,7 +338,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         if (format === 'openproject') {
           if ((value === null && ['Integer', 'Float', 'Boolean', 'String', 'openProjectDate',
             'date', 'openProjectFormattable', 'openProjectLink'].includes(scalarType)) ||
-              (value === '' && scalarType === 'String')) {
+              (value === '' && ['String', 'openProjectFormattable'].includes(scalarType))) {
             customFields[name] = value;
             customFieldTypes[name] = scalarType;
           } else if (value === null && type === 'number' && !scalarType && nullableOpenProjectWorkNames.has(name)) {

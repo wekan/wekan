@@ -300,7 +300,7 @@ function explicitOpenProjectScalarType(hint, value) {
     if (['openProjectLink', 'openProjectFormattable'].includes(hint)) return 'text';
     return openProjectScalarTypes.get(hint)?.fieldType || (hint === 'number' ? 'number' : undefined);
   }
-  if (value === '' && hint === 'String') return 'text';
+  if (value === '' && ['String', 'openProjectFormattable'].includes(hint)) return 'text';
   return undefined;
 }
 

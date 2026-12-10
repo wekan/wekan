@@ -115,6 +115,8 @@ exports against a local OpenProject fixture.
 OpenProject List Sync also matches incoming scalar values to compatible
 board fields when names overlap. Chromium, Docker Firefox, and WebKit
 verified updates and clears against a local OpenProject fixture.
+OpenProject JSON import and export preserve explicitly empty rich-text
+custom fields along with their field type.
 
 This release adds the following features:
 
