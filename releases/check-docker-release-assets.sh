@@ -7,21 +7,12 @@ asset="wekan-${VERSION}-linux-x64-musl.zip"
 # at the first match while gh is still writing; gh gets SIGPIPE, pipefail
 # makes the pipeline fail, and a PUBLISHED asset was reported missing - the
 # v12.39 Mac apps were skipped that way, with the bundles already attached.
-for attempt in 1 2 3; do
-  if assets="$(gh release view "v${VERSION}" --repo "${GITHUB_CTX_REPOSITORY}" \
-       --json assets --jq '.assets[].name' 2>&1)"; then
-    break
-  fi
-  case "$assets" in
-    "release not found"|*"HTTP 404"*) assets=""; break ;;
-  esac
-  printf '%s\n' "$assets" >&2
-  if [ "$attempt" -eq 3 ]; then
-    echo "::error::Could not check the v${VERSION} release after three attempts."
-    exit 1
-  fi
-  sleep "$attempt"
-done
+. "$(dirname "${BASH_SOURCE[0]}")/list-release-assets.sh"
+if assets="$(list_release_assets "${GITHUB_CTX_REPOSITORY}" "v${VERSION}")"; then
+  :
+elif [ "$?" -ne 3 ]; then
+  exit 1
+fi
 if grep -Fqx "$asset" <<< "$assets" && grep -Fqx "$asset.sha256sum" <<< "$assets"; then
   echo "build=yes" >> "$GITHUB_OUTPUT"
   echo "OK: $asset is on the v${VERSION} release; building the image."

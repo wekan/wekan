@@ -175,10 +175,13 @@ jobs:
           fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
-          if gh release view --repo "${GITHUB_REPOSITORY:-wekan/wekan}" "v$V" >/dev/null 2>&1; then
-            gh release view --repo "${GITHUB_REPOSITORY:-wekan/wekan}" "v$V" --json assets --jq '.assets[].name' | sort > existing.txt
+          . releases/list-release-assets.sh
+          if assets="$(list_release_assets "${GITHUB_REPOSITORY:-wekan/wekan}" "v$V")"; then
+            printf '%s' "$assets" | sort > existing.txt
           else
-            echo "::error::There is no release v$V to complete. This workflow FINISHES a release; release-all.yml makes one."
+            if [ "$?" -eq 3 ]; then
+              echo "::error::There is no release v$V to complete. This workflow FINISHES a release; release-all.yml makes one."
+            fi
             exit 1
           fi
           echo "v$V carries $(wc -l < existing.txt | tr -d ' ') asset(s)."
@@ -658,7 +661,13 @@ jobs:
             echo "::notice::v$V was already complete - nothing was built."
             exit 0
           fi
-          gh release view --repo "${GITHUB_REPOSITORY:-wekan/wekan}" "v$V" --json assets --jq '.assets[].name' | sort > now.txt
+          . releases/list-release-assets.sh
+          if assets="$(list_release_assets "${GITHUB_REPOSITORY:-wekan/wekan}" "v$V")"; then
+            printf '%s' "$assets" | sort > now.txt
+          else
+            if [ "$?" -eq 3 ]; then echo "::error::Release v$V is no longer available."; fi
+            exit 1
+          fi
           bash releases/expected-assets.sh "$V" > expected.txt
           still=""
           while read -r kind selector asset sums; do

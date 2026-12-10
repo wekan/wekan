@@ -327,6 +327,8 @@ Docker Image CI retries release lookups and reports a persistent lookup
 failure instead of treating it as an unpublished bundle.
 The scheduled Docker publishing workflow uses the same check and waits for
 the amd64 musl bundle and checksum that the Dockerfile downloads.
+Release All Missing retries the asset inventory before planning or checking
+recovery, and reports a missing release separately from a lookup failure.
 
 </details>
 

@@ -42,7 +42,8 @@ test('Docker CI distinguishes a missing release from a release lookup failure', 
     const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8');
     assert.ok(workflow.includes('run: bash ' + helper), file);
   }
-  const script = fs.readFileSync(path.join(ROOT, helper), 'utf8');
+  const script = fs.readFileSync(path.join(ROOT, helper), 'utf8')
+    .replace(/^\. .*list-release-assets\.sh"$/m, '. releases/list-release-assets.sh');
   for (const [mode, status, build, attempts] of [
     ['published', 0, 'yes', 1], ['missing', 0, 'no', 1], ['no-checksum', 0, 'no', 1],
     ['retry', 0, 'yes', 2], ['offline', 1, undefined, 3],
@@ -64,12 +65,30 @@ test('Docker CI distinguishes a missing release from a release lookup failure', 
           echo "wekan-${'$'}{VERSION}-linux-x64-musl.zip.sha256sum"
         fi
       }
-      sleep() { echo retrying; }
+      sleep() { echo retrying >&2; }
       ${script}
     `);
     assert.equal(result.status, status, mode);
     assert.equal(/^build=(yes|no)$/m.exec(result.stdout)?.[1], build, mode);
-    assert.equal((result.stdout.match(/^retrying$/gm) || []).length, attempts - 1, mode);
+    assert.equal((result.stderr.match(/^retrying$/gm) || []).length, attempts - 1, mode);
+  }
+});
+
+test('release recovery stops without a plan when it cannot read the asset list', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/release-all-missing.yml'), 'utf8');
+  const planner = workflow.match(/      - id: plan\n[\s\S]*?        run: \|\n([\s\S]*?)\n          echo "v\$V carries/)[1];
+  for (const [message, missing] of [['release not found', true], ['HTTP 502', false]]) {
+    const result = bash(`
+      GITHUB_OUTPUT=/dev/stdout
+      INPUT_VERSION=13.51
+      gh() { echo '${message}' >&2; return 1; }
+      sleep() { :; }
+      ${planner}
+    `);
+    assert.equal(result.status, 1, message);
+    assert.equal(result.stdout.includes('There is no release v13.51'), missing, message);
+    assert.equal(result.stderr.includes('Could not check the v13.51 release'), !missing, message);
+    assert.doesNotMatch(result.stdout, /^total=/m);
   }
 });
 
