@@ -125,6 +125,8 @@ Cloud fixture. Chromium also verified a field containing both
 a formatted document and plain text.
 Jira import keeps distinct custom fields separate when their names shorten
 to the same WeKan field name.
+Chromium verified that both values survive import, Jira JSON export through
+the board API, and re-import.
 Jira import keeps both the parent and child values from cascading select
 fields in the card custom field.
 Jira import uses the source field IDs when custom fields share a display
