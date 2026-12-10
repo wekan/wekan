@@ -27,8 +27,11 @@ const linkedFields = {
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
 const sourceTimestamps = ['createdAt', 'updatedAt'];
-const nullableEffortFields = new Set([
-  ...openProjectDurations.OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(({ remote }) => remote),
+const nullableEffortFields = new Set([...Object.values(OPENPROJECT_TIME_FIELDS).map(({ remote }) => remote), 'percentageDone']);
+const clearableWorkBaselines = new Map([
+  ...Object.entries(OPENPROJECT_TIME_FIELDS).map(([field, { remote }]) => [remote, { field, unit: 'hours' }]),
+  ['percentageDone', { field: 'progress', unit: 'percent' }],
+  ['duration', { field: 'duration', unit: 'duration' }],
 ]);
 const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
 const workFields = [
@@ -54,13 +57,24 @@ export function openProjectExportWorkFields(definitions) {
   return mappings;
 }
 
+export function openProjectExportClearableSourceFields(mappings) {
+  return [...mappings.keys()].flatMap(remote => {
+    const baseline = clearableWorkBaselines.get(remote);
+    if (baseline) return [baseline.field];
+    return OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) ? [remote] : [];
+  });
+}
+
 export function openProjectExportWorkValues(card, mappings) {
   const values = {};
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
     if (entries.length === 1) values[remote] = entries[0].value;
     else if (OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) && openProjectHasClearedLink(card, remote, id)) values[remote] = null;
-    else if (remote === 'duration' && openProjectHasClearedMappedValue(card, remote, id, remote, 'duration')) values[remote] = null;
+    else {
+      const baseline = clearableWorkBaselines.get(remote);
+      if (baseline && openProjectHasClearedMappedValue(card, baseline.field, id, remote, baseline.unit)) values[remote] = null;
+    }
   }
   return values;
 }
@@ -1004,10 +1018,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             if (property?.type === 'DateTime' && property.location == null &&
                 applyWorkField(body, field, otherWork[field], schema)) appliedScalars.push([field, 'DateTime']);
             else skipped += 1;
-          } else if (field === 'duration' && otherWork.duration === null) {
-            const property = schema?.duration;
-            if (!milestone && property?.required === false && property.location == null &&
-                applyWorkField(body, field, null, schema)) appliedScalars.push([field, 'Duration']);
+          } else if (otherWork[field] === null && clearableWorkBaselines.has(field)) {
+            const property = schema?.[field];
+            if (!(field === 'duration' && milestone) && property?.required === false && property.location == null &&
+                applyWorkField(body, field, null, schema)) appliedScalars.push([field, property.type]);
             else skipped += 1;
           } else if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
           continue;

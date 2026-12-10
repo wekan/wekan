@@ -135,6 +135,8 @@ Scheduled duration clears also survive OpenProject JSON import and export,
 including clears recorded by List Sync.
 OpenProject API export submits a duration clear only when the destination
 create form confirms it as optional and preserves the null value.
+It also carries estimate and progress clears recorded by List Sync when the
+destination form confirms them.
 Board JSON export also retains derived date, effort, progress, revision, and
 backlog position clears recorded by List Sync.
 Chromium verified that a List Sync clear of total remaining time and derived

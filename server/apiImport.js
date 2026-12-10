@@ -18,7 +18,7 @@ import ScrumReleases from '/models/scrumReleases';
 import { cardReleaseIds } from '/models/lib/scrum';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportClearableSourceFields, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
@@ -39,7 +39,6 @@ import * as googlekeep from '/models/lib/apiImport/googlekeep';
 import * as trellolist from '/models/lib/apiImport/trellolist';
 import * as jira from '/models/lib/apiImport/jira';
 import * as openproject from '/models/lib/apiImport/openproject';
-import { OPENPROJECT_CLEARABLE_METADATA_LINKS } from '/models/lib/openProjectDurations';
 import * as todoistapi from '/models/lib/apiImport/todoistapi';
 
 import * as linearapi from '/models/lib/apiImport/linearapi';
@@ -230,7 +229,7 @@ Meteor.methods({
       ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
       : [];
     const workMappings = includeWorkFields ? openProjectExportWorkFields(definitions) : new Map();
-    const clearableWorkFields = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'duration'].filter(field => workMappings.has(field));
+    const clearableWorkFields = openProjectExportClearableSourceFields(workMappings);
     const clearableSourceFields = Object.fromEntries(clearableWorkFields.flatMap(field => [
       [`syncLastSource.${field}`, 1], [`syncLastSource.${field}Mapping`, 1],
     ]));
