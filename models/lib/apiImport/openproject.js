@@ -653,17 +653,22 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
 
 export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false } = {}) {
   const records = new Map();
+  const fallbackVersions = new Map();
   for (const item of workPackages) {
     const links = kind === 'version' ? openProjectVersionLinks(item) || [] : [item._links?.[kind]];
-    const embedded = kind === 'version'
-      ? [...openProjectEmbeddedVersions(item), ...openProjectEmbeddedObservedVersions(item)]
-      : [item._embedded?.[kind]];
+    const embedded = kind === 'version' ? openProjectEmbeddedVersions(item) : [item._embedded?.[kind]];
+    const observed = kind === 'version' ? openProjectEmbeddedObservedVersions(item) : [];
     for (const link of links) {
       if (onlyUntitled && typeof link?.title === 'string' && link.title.trim()) continue;
       const href = link?.href;
       const id = openProjectPlanningLinkId(href, kind);
       if (!id || records.get(id)) continue;
-      records.set(id, embedded.find(record => String(record?.id) === id) || null);
+      const observedVersion = observed.find(record =>
+        String(record?.id) === id && typeof record.name === 'string' && record.name.trim());
+      if (observedVersion) fallbackVersions.set(id, observedVersion);
+      const embeddedRecord = embedded.find(record => String(record?.id) === id &&
+        (!onlyUntitled || (typeof record.name === 'string' && record.name.trim())));
+      records.set(id, embeddedRecord || (onlyUntitled && observedVersion) || null);
     }
   }
   const missing = [...records].filter(([, record]) => !record).map(([id]) => id);
@@ -675,6 +680,7 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
         records.set(id, record);
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;
+        if (fallbackVersions.has(id)) records.set(id, fallbackVersions.get(id));
       }
     }));
   }

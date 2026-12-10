@@ -1606,3 +1606,23 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
   );
   assert.equal(parseOpenProject([unlinked]).tasks[0].custom_fields?.[field], undefined);
 });
+
+test('OpenProject reads full target planning details when only an observed version summary is embedded', async () => {
+  const { readOpenProjectPlanning } = await import('../models/lib/apiImport/openproject.js');
+  const href = '/api/v3/versions/8';
+  const summary = { id: 8, name: 'Release' };
+  const full = { ...summary, status: 'locked', startDate: '2028-03-01', endDate: '2028-03-15' };
+  const workPackages = [{
+    _links: { targetVersions: [{ href }] },
+    _embedded: { observedInVersions: [summary] },
+  }];
+  assert.deepEqual(await readOpenProjectPlanning(() => assert.fail('Unexpected lookup'), workPackages, 'version',
+    { onlyUntitled: true }), [summary]);
+  assert.deepEqual(await readOpenProjectPlanning(async path => {
+    assert.equal(path, href);
+    return full;
+  }, workPackages, 'version'), [full]);
+  assert.deepEqual(await readOpenProjectPlanning(async () => {
+    throw Object.assign(new Error('Forbidden'), { status: 403 });
+  }, workPackages, 'version'), [summary]);
+});
