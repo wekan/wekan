@@ -328,7 +328,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const value = field.trueValue;
       const { name, type, settings } = field.definition;
       let scalarType = settings?.openProjectScalarType;
-      if (type === 'date') scalarType = settings?.openProjectDateOnly ? 'openProjectDate' : 'date';
+      if (type === 'date') {
+        if (settings?.openProjectDateOnly) scalarType = 'openProjectDate';
+        else if (scalarType !== 'DateTime') scalarType = 'date';
+      }
       else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
       else if (type === 'text' && settings?.openProjectLink) scalarType = 'openProjectLink';
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
@@ -337,7 +340,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;
         if (format === 'openproject') {
           if ((value === null && ['Integer', 'Float', 'Boolean', 'String', 'openProjectDate',
-            'date', 'openProjectFormattable', 'openProjectLink'].includes(scalarType)) ||
+            'date', 'DateTime', 'openProjectFormattable', 'openProjectLink'].includes(scalarType)) ||
               (value === '' && ['String', 'openProjectFormattable'].includes(scalarType))) {
             customFields[name] = value;
             customFieldTypes[name] = scalarType;

@@ -59,7 +59,7 @@ CustomFields.attachSchema(
     },
     'settings.openProjectCommentKey': { type: String, optional: true, regEx: /^custom(?:Field|Comment)[1-9]\d{0,15}$/ },
     'settings.openProjectDateOnly': { type: Boolean, optional: true },
-    'settings.openProjectScalarType': { type: String, optional: true, allowedValues: ['Integer', 'Float', 'Boolean', 'String'] },
+    'settings.openProjectScalarType': { type: String, optional: true, allowedValues: ['Integer', 'Float', 'Boolean', 'String', 'DateTime'] },
     'settings.openProjectLink': { type: Boolean, optional: true },
     'settings.openProjectFormattable': { type: Boolean, optional: true },
     'settings.currencyCode': {

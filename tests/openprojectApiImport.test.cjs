@@ -417,7 +417,7 @@ test('OpenProject exports and imports typed fields, including a comma in a choic
   const doc = JSON.parse(JSON.stringify(formatters.openproject({ items: [item] })));
   const [task] = parseOpenProject(doc).tasks;
   assert.deepEqual(task.custom_fields, { ...item.customFields, Date: '2026-11-30T10:00:00.000Z' });
-  assert.deepEqual(task.custom_field_types, item.customFieldTypes);
+  assert.deepEqual(task.custom_field_types, { ...item.customFieldTypes, Date: 'DateTime' });
 });
 
 test('OpenProject fetches advertised relations and watchers from the configured instance', async () => {
@@ -704,7 +704,7 @@ test('OpenProject date-only custom fields export as calendar days alongside time
   const { fields } = planImportedCustomFields([task]);
   assert.deepEqual(fields, [
     { name: 'Day', type: 'date', settings: { openProjectDateOnly: true } },
-    { name: 'Moment', type: 'date' },
+    { name: 'Moment', type: 'date', settings: { openProjectScalarType: 'DateTime' } },
   ]);
   const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
     customFields: Object.fromEntries(importedCustomFieldValues(task, fields).map(({ name, value }) => [name, value.toISOString()])),

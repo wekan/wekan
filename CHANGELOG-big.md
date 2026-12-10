@@ -132,8 +132,9 @@ OpenProject JSON export keeps explicitly typed custom booleans separate from
 built-in scheduling and read-only flags, even when their names match.
 It also keeps typed custom fields separate from built-in backlog positions
 and milestone dates when their names match.
-Custom date clears and times other than midnight UTC survive JSON export
-even when the field name matches a built-in derived schedule date.
+Imported OpenProject custom timestamps retain their DateTime type, including
+midnight UTC and explicit clears, when their names match a built-in derived
+schedule date.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.

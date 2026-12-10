@@ -409,10 +409,10 @@ async function main() {
     assert.equal(row.derivedStartDate, '2028-02-29');
     assert.equal(row.derivedDueDate, '2028-03-02');
     const derivedName = 'Derived start date';
-    const customDates = [null, '2028-02-29T15:00:00.000Z'];
+    const customDates = [null, '2028-02-29T15:00:00.000Z', '2028-02-29T00:00:00.000Z'];
     const exportedDates = formatters.openproject({ items: customDates.map((value, index) => ({
       cardId: `custom-date-${index}`, title: 'Custom date', customFields: { [derivedName]: value },
-      customFieldTypes: { [derivedName]: 'date' },
+      customFieldTypes: { [derivedName]: 'DateTime' },
     })) });
     assert.ok(exportedDates._embedded.elements.every(item => !Object.hasOwn(item, 'derivedStartDate')));
     assert.deepEqual(parseOpenProject(exportedDates).tasks.map(task => Object.values(task.custom_fields)),
@@ -488,7 +488,7 @@ async function main() {
       { name: 'Blank', type: 'text', settings: { openProjectScalarType: 'String' } },
       { name: 'Declined', type: 'checkbox', settings: { openProjectScalarType: 'Boolean' } },
       { name: 'Review day', type: 'date', settings: { openProjectDateOnly: true } },
-      { name: 'Timestamp', type: 'date' },
+      { name: 'Timestamp', type: 'date', settings: { openProjectScalarType: 'DateTime' } },
       { name: 'Link', type: 'text', settings: { openProjectLink: true } },
       { name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
     ]);

@@ -597,7 +597,7 @@ export function parseOpenProject(data, importFields) {
     if (path) schemas.set(path, schema);
     else Object.assign(fallbackSchema, schema);
   }
-  const fieldTypes = new Map([['Date', 'openProjectDate'], ['DateTime', 'date'], ['Formattable', 'openProjectFormattable'], ['Link', 'openProjectLink'],
+  const fieldTypes = new Map([['Date', 'openProjectDate'], ['DateTime', 'DateTime'], ['Formattable', 'openProjectFormattable'], ['Link', 'openProjectLink'],
     ['CustomOption', 'dropdown'], ['User', 'dropdown'], ['Version', 'dropdown'],
     ['[]User', 'dropdownMultiSelect'], ['[]Version', 'dropdownMultiSelect'],
     ['CustomField::Hierarchy::Item', 'dropdown'], ['[]CustomField::Hierarchy::Item', 'dropdownMultiSelect'],
@@ -740,7 +740,7 @@ export function parseOpenProject(data, importFields) {
     const resolvedFieldName = key => resolvedOpenProjectFieldName(schema, key);
     const catalogChoices = catalogChoicesFor(schema);
     const addField = (key, value, type = fieldType(key), references) => {
-      if (value === undefined || (value === null && !['Integer', 'Float', 'Boolean', 'String', 'openProjectDate', 'date', 'openProjectLink', 'openProjectFormattable'].includes(type)) ||
+      if (value === undefined || (value === null && !['Integer', 'Float', 'Boolean', 'String', 'openProjectDate', 'DateTime', 'openProjectLink', 'openProjectFormattable'].includes(type)) ||
           (value === '' && !['dropdown', 'String', 'openProjectFormattable'].includes(type))) return;
       const name = resolvedFieldName(key);
       custom[name] = value;

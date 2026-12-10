@@ -532,7 +532,7 @@ export const formatters = {
     }
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     for (const { name, type } of choiceCatalogs) if (!fieldTypes.has(name)) fieldTypes.set(name, type);
-    const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
+    const schemaTypes = new Map([['date', 'DateTime'], ['DateTime', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
       ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
     const linkedTypesByField = new Map();
     const hierarchyItems = new Map();
