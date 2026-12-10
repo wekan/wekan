@@ -454,12 +454,19 @@ directly after the merge.
     work that creates temporary files or runs tools which may create them, make
     `.tools/tmp` if necessary and export its absolute path as `TMPDIR` before
     invoking `mktemp`, npm, node-gyp, compilers, test runners or build scripts.
-    Keep task-specific subdirectories beneath it and remove only the exact
-    subdirectories the task created. The host `/tmp` may be a small tmpfs even
+    Use task-specific subdirectories for scratch files. After each run, including
+    failed runs, remove the exact scratch directories that run created once they
+    are no longer in use. Leave pre-existing directories and directories owned by
+    other runs alone. The host `/tmp` may be a small tmpfs even
     when the repository filesystem has ample space. On Windows, use
     `.tools\\tmp` and set both `TEMP` and `TMP` to its absolute path for the
     command or script. `.tools/` is already excluded by `.gitignore` and
     `.meteorignore`, so these files cannot enter a commit or trigger Meteor.
+  - **Reuse existing repository clones.** Check the current checkout and the
+    companion repositories under `.tools/` before cloning or copying a repository.
+    Use the existing clone for source inspection, builds and tests. If a task
+    genuinely needs an isolated checkout, prefer a temporary Git worktree from
+    the existing clone and remove it with `git worktree remove` after the run.
   - **Do NOT add a `CLAUDE.md` or an `AGENTS.md` to any repository under
     `.tools/`.** node-patches and mongo-tools-patches each had a pair and they were
     REMOVED on purpose: the rules are the same for every one of these repositories,
