@@ -44,10 +44,15 @@ const workFields = [
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
 ];
 
+function hasOpenProjectScalarType({ settings }) {
+  return Boolean(settings?.openProjectScalarType || settings?.openProjectDateOnly ||
+    settings?.openProjectLink || settings?.openProjectFormattable);
+}
+
 export function openProjectExportWorkFields(definitions) {
   const mappings = new Map();
   for (const { name, remote, type } of workFields) {
-    const matches = definitions.filter(field => field.type === type && field.name === name);
+    const matches = definitions.filter(field => field.type === type && field.name === name && !hasOpenProjectScalarType(field));
     if (matches.length === 1 && !matches[0].adminOnly) mappings.set(remote, matches[0]._id);
   }
   return mappings;
@@ -67,6 +72,7 @@ const reservedScalarNames = new Set([
   ...workFields.map(field => field.name),
   ...Object.values(openProjectDurations.OPENPROJECT_TEXT_FIELDS).map(field => field.name),
   ...Object.values(openProjectDurations.OPENPROJECT_DERIVED_DATES),
+  ...Object.values(OPENPROJECT_BOOLEAN_FIELDS),
   ...openProjectDurations.OPENPROJECT_READ_ONLY_WORK_FIELDS.map(field => field.name),
   openProjectDurations.OPENPROJECT_BACKLOG_POSITION_FIELD,
   OPENPROJECT_RESPONSIBLE_FIELD,
@@ -76,7 +82,7 @@ export function openProjectExportScalarFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
   return (card.customFields || []).flatMap(({ _id, value }) => {
     const field = byId.get(_id);
-    if (!field || field.adminOnly || reservedScalarNames.has(field.name)) return [];
+    if (!field || field.adminOnly || (reservedScalarNames.has(field.name) && !hasOpenProjectScalarType(field))) return [];
     let type = field.type;
     if (type === 'text' && field.settings?.openProjectLink) type = 'link';
     else if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';

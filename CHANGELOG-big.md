@@ -119,6 +119,8 @@ Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.
 Chromium, WebKit, and Docker Firefox verified this for both card and list
 exports against a local OpenProject fixture.
+OpenProject API export keeps explicitly typed scalar fields separate from
+same-name built-in work package fields and skips native read-only flags.
 OpenProject List Sync also matches incoming scalar values to compatible
 board fields when names overlap. Chromium, Docker Firefox, and WebKit
 verified updates and clears against a local OpenProject fixture.

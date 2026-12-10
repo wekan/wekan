@@ -391,16 +391,24 @@ test('exports explicit effort clears only when the create schema reports optiona
 });
 
 test('exports mapped scheduling fields only when consistent and writable', async () => {
-  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportScalarFields } =
     await import('../models/lib/openProjectApiExport.js');
-  const mappings = openProjectExportWorkFields([
+  const definitions = [
     { _id: 'duration', type: 'text', name: 'OpenProject scheduled duration' },
     { _id: 'days', type: 'checkbox', name: 'OpenProject allow non-working days' },
-  ]);
-  const workFields = openProjectExportWorkValues({ customFields: [
+    { _id: 'custom-days', type: 'checkbox', name: 'OpenProject allow non-working days', settings: { openProjectScalarType: 'Boolean' } },
+    { _id: 'read-only', type: 'checkbox', name: 'OpenProject read-only status' },
+  ];
+  const mappings = openProjectExportWorkFields(definitions);
+  const card = { customFields: [
     { _id: 'duration', value: 'P4D' }, { _id: 'days', value: false },
-  ] }, mappings);
+    { _id: 'custom-days', value: true }, { _id: 'read-only', value: false },
+  ] };
+  const workFields = openProjectExportWorkValues(card, mappings);
   assert.deepEqual(workFields, { duration: 'P4D', ignoreNonWorkingDays: false });
+  assert.deepEqual(openProjectExportScalarFields(card, definitions), [
+    { name: 'OpenProject allow non-working days', type: 'checkbox', value: true },
+  ]);
   const created = [];
   const cards = [
     { cardId: 'one', title: 'First', startAt: new Date('2026-12-03'), workFields },
