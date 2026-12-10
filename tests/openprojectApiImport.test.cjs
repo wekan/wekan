@@ -1004,6 +1004,11 @@ test('OpenProject JSON resolves untitled observed versions from embedded version
   } }).tasks;
   assert.deepEqual(complete.observedVersionLabels, ['observed-in:Embedded release', 'observed-in:Project release']);
   assert.equal(incomplete.observedVersionLabels, undefined);
+  const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails');
+  assert.deepEqual(selectedIssueLabelNames(incomplete, 'openproject'), ['observed-in:Embedded release']);
+  assert.deepEqual(selectedIssueLabelNames(incomplete, 'openproject', ['observed-in:Existing', 'observed-in:Embedded release']),
+    ['observed-in:Embedded release', 'observed-in:Existing']);
+  assert.deepEqual(selectedIssueLabelNames(cleared, 'openproject', ['observed-in:Existing']), []);
   assert.deepEqual(cleared.observedVersionLabels, []);
   const output = formatters.openproject({
     board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: complete.tags }],

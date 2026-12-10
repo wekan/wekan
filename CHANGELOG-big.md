@@ -128,6 +128,9 @@ Export also reports version assignments missing from the created work package
 response, even when the form accepted them.
 A missing or ambiguous observed-in version name no longer prevents export
 of the other observed-in versions that match the destination.
+OpenProject List Sync adds resolved target and observed-in version labels
+when some version names are unavailable. It retains existing labels for
+that collection until a complete list or an explicit clear arrives.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.

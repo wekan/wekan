@@ -234,7 +234,7 @@ test('OpenProject Labels sync resolves target versions and preserves assignments
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
   const labels = Array.from(parseOpenProject(raw).tasks, row => selectedIssueLabelNames(row, 'openproject', ['version:Previous']));
-  assert.deepEqual(labels, [['version:Next release'], ['version:Previous'], [], ['version:Next release']]);
+  assert.deepEqual(labels, [['version:Next release'], ['version:Next release', 'version:Previous'], [], ['version:Next release']]);
   assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [version, unavailable]);
 });
 

@@ -68,9 +68,10 @@ function selectedIssueLabelNames(task, type, previous = []) {
     return [...new Set(labels)];
   }
   if (type === 'openproject') {
-    if (!OPENPROJECT_LABEL_COLLECTIONS.some(({ field }) => Array.isArray(task[field]))) return undefined;
+    const partial = task.partialVersionLabels;
+    if (!OPENPROJECT_LABEL_COLLECTIONS.some(({ field }) => Array.isArray(task[field]) || partial?.[field]?.length)) return undefined;
     return OPENPROJECT_LABEL_COLLECTIONS.flatMap(({ field, prefix }) =>
-      task[field] || previous.filter(name => name.startsWith(prefix)));
+      task[field] || [...new Set([...(partial?.[field] || []), ...previous.filter(name => name.startsWith(prefix))])]);
   }
   if (type === 'mstodo') return task.microsoftTodoLabels;
   if (type === 'planka') return task.plankaLabels;

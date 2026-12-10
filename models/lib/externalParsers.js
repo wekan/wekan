@@ -874,6 +874,7 @@ export function parseOpenProject(data, importFields) {
     }).filter(Boolean);
 
     const labelCollections = {};
+    const partialVersionLabels = {};
     const sourceLabels = [];
     const versions = new Map(openProjectEmbeddedVersions(wp).map(version => [String(version?.id), version?.name]));
     const observedVersions = new Map(openProjectEmbeddedObservedVersions(wp)
@@ -892,9 +893,10 @@ export function parseOpenProject(data, importFields) {
       }
       const source = remote === 'targetVersions' ? openProjectVersionLinks(wp) : links[remote];
       if (!Array.isArray(source)) continue;
+      const versionCollection = remote === 'targetVersions' || remote === 'observedInVersions';
       const titles = source.map(link => {
         const title = typeof link?.title === 'string' ? link.title.trim() : '';
-        if (title || !['targetVersions', 'observedInVersions'].includes(remote)) return title;
+        if (title || !versionCollection) return title;
         const id = openProjectPlanningLinkId(link?.href, 'version');
         const embeddedVersions = remote === 'observedInVersions' ? observedVersions : versions;
         const name = id && (embeddedVersions.get(id) || projectVersions.get(id));
@@ -903,6 +905,7 @@ export function parseOpenProject(data, importFields) {
       const names = [...new Set(titles.filter(Boolean))].map(title => prefix + title);
       sourceLabels.push(...names);
       if (titles.every(Boolean)) labelCollections[field] = names;
+      else if (versionCollection && names.length) partialVersionLabels[field] = names;
     }
     const tags = includeLabels ? [openProjectTextValue(wp, 'type'), ...sourceLabels].filter(Boolean) : [];
     const journal = openProjectJournal(wp);
@@ -932,6 +935,7 @@ export function parseOpenProject(data, importFields) {
       requested_by: halTitle(links.author),
       tags,
       ...labelCollections,
+      ...(Object.keys(partialVersionLabels).length ? { partialVersionLabels } : {}),
       custom_fields: { ...custom },
       ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
       ...(Object.keys(choiceFieldTypes).length ? { openProjectChoiceFieldTypes: choiceFieldTypes } : {}),
