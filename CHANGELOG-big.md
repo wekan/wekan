@@ -106,7 +106,8 @@ Release preflight now retries interrupted GitHub release listings.
 Four release and conformance checks were also updated.
 
 The [Sync guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md)
-explains how to assign OpenProject budgets and project phases through List Sync.
+explains how to assign OpenProject budgets and project phases through List Sync
+and carry them into OpenProject API exports.
 
 This release adds the following features:
 

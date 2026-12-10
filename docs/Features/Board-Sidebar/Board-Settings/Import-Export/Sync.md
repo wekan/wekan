@@ -371,9 +371,11 @@ phase when the form explicitly marks it writable and optional. It reports
 skipped edits and sends other valid changes.
 
 When exporting cards to the OpenProject API, select custom fields to send the
-card's edited **OpenProject work package category** value. When a card has a
-value in that field, it takes precedence over its category labels. Otherwise,
-select labels to export the categories recorded in those labels.
+card's **OpenProject budget name**, **OpenProject project phase**, and
+**OpenProject work package category**. The destination create form must
+allow the selected value. A mapped phase or category value takes precedence
+over its imported labels. If the card has no mapped value or recorded clear,
+select labels to export its imported phase or category labels.
 For custom list fields, export resolves unlabeled options from the
 destination's allowed choices. It sends a selection only when the label
 matches one allowed option and the create form confirms that option.
