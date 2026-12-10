@@ -307,6 +307,7 @@ echo   22^) Release the wekan-ondra variant, part 1
 echo   23^) Release the wekan-ondra variant, part 2
 echo   24^) Report ^(or repair^) the Helm chart index for past releases
 echo   25^) Rebuild the Helm index.yaml from the chart packages
+echo   26^) Stop all WeKan builds in GitHub Actions
 set "choice="
 set /p "choice=Choose: "
 if "%choice%"=="1" call :rel_run "releases/release-all.sh" ""
@@ -334,6 +335,7 @@ if "%choice%"=="22" call :rel_run "releases/release-ondra-1.sh" ""
 if "%choice%"=="23" call :rel_run "releases/release-ondra-2.sh" ""
 if "%choice%"=="24" call :rel_run "releases/backfill-charts.sh" ""
 if "%choice%"=="25" call :rel_run "releases/reindex-charts.py" ""
+if "%choice%"=="26" call :rel_run "releases/stop-wekan-builds.sh" ""
 if "%choice%"=="0" goto menu_releases
 goto rel_release
 
@@ -590,6 +592,7 @@ goto :eof
 
 :cli_list
 echo   release-all-missing                Complete missing outputs of an existing release
+echo   stop-wekan-builds                 Stop all WeKan builds in GitHub Actions
 echo   release-all                        Release All: audit, commit, push and build with Actions
 echo   release                            Release ^(older local flow^), for one version   ^<WeKan version, e.g. 10.50^>
 echo   version                            Show the version numbers this checkout would release
@@ -675,6 +678,7 @@ call set "ARGS=%%ARGS:*%K%=%%"
 set "CMD="
 set "SHCMD="
 if /I "%K%"=="release-all-missing" (set "CMD=bash releases/release-all-missing.sh" ^& goto cli_go)
+if /I "%K%"=="stop-wekan-builds" (set "CMD=bash releases/stop-wekan-builds.sh" ^& goto cli_go)
 if /I "%K%"=="release-all" (set "CMD=bash releases/release-all.sh" ^& goto cli_go)
 if /I "%K%"=="release" (set "CMD=bash releases/release.sh" ^& goto cli_go)
 if /I "%K%"=="version" (set "CMD=bash releases/version.sh" ^& goto cli_go)

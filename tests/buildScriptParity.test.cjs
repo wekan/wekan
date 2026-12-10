@@ -17,6 +17,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('node:child_process');
 
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
@@ -540,6 +541,54 @@ test('the Releases menu is the same list, in the same order, in both scripts', (
   for (const group of new Set(entries.map(e => e.group))) {
     const label = `:rel_${group.toLowerCase().replace(/[^a-z0-9]+/g, '')}`;
     assert.ok(bat.includes(label), `build.bat has no ${label} submenu for "${group}"`);
+  }
+});
+
+test('stop WeKan builds cancels active build runs only and reports failures', () => {
+  const root = path.join(__dirname, '..');
+  const tmp = path.join(root, '.tools', 'tmp');
+  fs.mkdirSync(tmp, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tmp, 'stop-wekan-builds-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'gh'), `#!/bin/bash
+case "$*" in
+  'api --hostname github.com --method GET --paginate repos/wekan/wekan/actions/runs -f status=pending '*)
+    [ "$SCENARIO" != lookup-error ]
+    ;;
+  'api --hostname github.com --method GET --paginate repos/wekan/wekan/actions/runs -f status=queued '*)
+    if [ "$SCENARIO" != empty ]; then
+      printf '100\\t.github/workflows/release-all-missing.yml\\n300\\t.github/workflows/codeql.yml\\n'
+    fi
+    ;;
+  'api --hostname github.com --method GET --paginate repos/wekan/wekan/actions/runs -f status=in_progress '*)
+    if [ "$SCENARIO" != empty ]; then
+      printf '100\\t.github/workflows/release-all-missing.yml\\n200\\t.github/workflows/windows.yml\\n'
+    fi
+    ;;
+  'api --hostname github.com --method GET --paginate repos/wekan/wekan/actions/runs -f status='*) ;;
+  'api --hostname github.com --method POST repos/wekan/wekan/actions/runs/'*/cancel)
+    printf '%s\\n' "$6" >> "$CANCEL_LOG"
+    [ "$SCENARIO" != cancel-error ] || [ "$6" != repos/wekan/wekan/actions/runs/100/cancel ]
+    ;;
+  *) exit 11 ;;
+esac
+`, { mode: 0o755 });
+    const endpoints = [100, 200].map(id => `repos/wekan/wekan/actions/runs/${id}/cancel`);
+    for (const [scenario, status, expected] of [
+      ['ok', 0, endpoints], ['empty', 0, []],
+      ['lookup-error', 1, []], ['cancel-error', 1, endpoints],
+    ]) {
+      const log = path.join(dir, scenario);
+      const result = spawnSync('bash', [path.join(root, 'releases/stop-wekan-builds.sh')], {
+        env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, SCENARIO: scenario, CANCEL_LOG: log },
+        encoding: 'utf8',
+      });
+      assert.strictEqual(result.status, status, `${scenario}: ${result.stderr}`);
+      const actual = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : [];
+      assert.deepStrictEqual(actual, expected, scenario);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

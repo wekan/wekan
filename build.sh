@@ -2964,6 +2964,7 @@ RELEASE_SCRIPTS=(	"Release|Release All: audit, commit, push and build with Actio
 	"Release|Release the wekan-ondra variant, part 2|releases/release-ondra-2.sh|||"
 	"Release|Report (or repair) the Helm chart index for past releases|releases/backfill-charts.sh|||"
 	"Release|Rebuild the Helm index.yaml from the chart packages|releases/reindex-charts.py|||"
+	"Release|Stop all WeKan builds in GitHub Actions|releases/stop-wekan-builds.sh|||"
 	"Snap|Build the snap from snapcraft.yaml|releases/snap-build.sh|||"
 	"Snap|Install the locally built .snap|releases/snap-install.sh|||"
 	"Snap|Push one .snap to the Snap Store|releases/snap-push-to-store.sh|Path to the .snap file||"
