@@ -99,7 +99,11 @@ def recover(version, repo):
         return
     run = candidates[0]
     if run['status'] != 'completed':
-        raise ValueError('The full release is still running. Wait for it before retrying missing builds.')
+        # The previous recovery may already have started a full-release rerun.
+        # Let that attempt finish before planning assets or starting another build.
+        print(f"Waiting for active full-release run {run['id']} before checking missing assets.")
+        wait_for_rerun(run['id'], run.get('run_attempt', 1) - 1, repo)
+        return
     if run['conclusion'] == 'success':
         print('Original release jobs succeeded; checking for missing published assets.')
         return

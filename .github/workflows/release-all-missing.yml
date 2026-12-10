@@ -1,4 +1,5 @@
 name: Release all missing
+run-name: Release all missing ${{ inputs.version || '(newest release)' }}
 
 # Build only the bundles a release does not already carry.
 #
@@ -64,11 +65,11 @@ permissions:
 env:
   DO_NOT_TRACK: '1'
 
-# Never at the same time as a full release run, which would be uploading to the
-# same assets.
+# A newer recovery replaces older recovery runs for the same version.
+# Full-release runs are handled separately by the recover job.
 concurrency:
   group: wekan-release-${{ inputs.version || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   recover:

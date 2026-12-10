@@ -12,6 +12,8 @@ including new files, pushes the default branch, and dispatches Actions.
 Builds and publication run in Actions. Release All Missing keeps the existing
 version and notes, commits pending changes, and retries failed or missing outputs.
 It selects the latest published release or accepts an explicit release version.
+A new recovery run cancels older recovery runs for that version. If the full
+release is already building, recovery waits for it before checking missing assets.
 No new Upcoming section is needed merely to complete an existing release.
 
 Use `./build.sh release-all --check` or `./build.sh release-all-missing --check`

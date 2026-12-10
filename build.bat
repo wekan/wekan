@@ -283,7 +283,7 @@ REM Binary provenance stays in build artifacts.
 echo.
 echo -- Releases / Release --   ^(0 = Back^)
 echo   1^) Release All: audit, commit, push and build with Actions
-echo   2^) Release All Missing
+echo   2^) Release All Missing: complete newest release and stop duplicate runs
 echo   3^) Release ^(older local flow^), for one version
 echo   4^) Show the version numbers this checkout would release
 echo   5^) Show the CHANGELOG of the release being prepared
