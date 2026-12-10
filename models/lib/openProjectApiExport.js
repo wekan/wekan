@@ -365,10 +365,11 @@ function allowedWorkLink(value, property, path, titleField = 'name') {
   return matched.size === 1 ? { href: matched.values().next().value } : undefined;
 }
 
-function applyTargetVersions(body, references, schema) {
-  const target = schema?.targetVersions?.writable === true ? 'targetVersions' : 'version';
-  const single = target === 'version';
-  const links = references.map(value => allowedWorkLink(value, schema?.[target], labelCollections.targetVersions.path));
+function applyVersionAssignments(body, field, references, schema) {
+  const { legacy, path } = labelCollections[field];
+  const target = legacy && schema?.[field]?.writable !== true ? legacy : field;
+  const single = target !== field;
+  const links = references.map(value => allowedWorkLink(value, schema?.[target], path));
   const distinct = [...new Map(links.filter(Boolean).map(link => [link.href, link])).values()];
   if (!distinct.length || (single && distinct.length !== 1)) return false;
   (body._links ||= {})[target] = single ? distinct[0] : distinct;
@@ -1017,8 +1018,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
-          if (field === 'targetVersions') {
-            if (!applyTargetVersions(body, otherWork[field], schema)) skippedVersionFields.add(field);
+          if (field === 'targetVersions' || field === 'observedInVersions') {
+            if (!applyVersionAssignments(body, field, otherWork[field], schema)) skippedVersionFields.add(field);
           } else if (sourceTimestamps.includes(field)) {
             const property = schema?.[field];
             if (property?.type === 'DateTime' && property.location == null &&

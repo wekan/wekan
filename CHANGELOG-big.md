@@ -126,6 +126,8 @@ OpenProject API export checks multiple observed-in version assignments with
 the destination create form and reports when it has to omit any of them.
 Export also reports version assignments missing from the created work package
 response, even when the form accepted them.
+A missing or ambiguous observed-in version name no longer prevents export
+of the other observed-in versions that match the destination.
 Single-user and multi-user fields can also share a name and export separately.
 Exports match long destination field names shortened during import when
 the shortened name and type identify a single field.

@@ -1448,21 +1448,25 @@ test('OpenProject API export keeps allowed versions when other assignments canno
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const first = { href: '/api/v3/versions/4' };
   const second = { href: '/api/v3/versions/8' };
-  const allowedValues = [{ ...first, title: 'Next' }, { ...second, title: 'Later' }];
+  const allowedValues = [{ ...first, title: 'Next' }, { ...second, title: 'Later' },
+    { href: '/api/v3/versions/9', title: 'Ambiguous' }, { href: '/api/v3/versions/10', title: 'Ambiguous' }];
   for (const [field, values, expected] of [
     ['targetVersions', ['Next', 'Missing', second], [first, second]],
+    ['observedInVersions', ['Next', 'Missing', 'Later'], [first, second]],
+    ['observedInVersions', ['Ambiguous', 'Later'], [second]],
+    ['observedInVersions', ['Ambiguous', 'Missing'], undefined],
     ['version', ['Next', 'Missing'], first],
     ['version', ['Next', 'Later', 'Missing'], undefined],
   ]) {
     const result = await createOpenProjectWorkPackages(credentials, '5', [
-      { cardId: 'one', title: 'First', workFields: { targetVersions: values } },
+      { cardId: 'one', title: 'First', workFields: { [field === 'version' ? 'targetVersions' : field]: values } },
     ], async (url, { body }) => {
       if (url.endsWith('/form')) return { _type: 'Form', _embedded: {
         schema: { [field]: { writable: true, _links: { allowedValues } } },
         payload: { _links: body._links },
       } };
       assert.deepEqual(body._links?.[field], expected);
-      return { _type: 'WorkPackage', id: 1 };
+      return { _type: 'WorkPackage', id: 1, _links: body._links };
     });
     assert.equal(result.skippedWorkFields, 1);
   }
