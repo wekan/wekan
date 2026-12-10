@@ -121,6 +121,8 @@ Chromium verified the stored value and exported JSON through the board API.
 Jira import preserves Markdown formatting from Atlassian Document Format
 custom fields. Chromium, Docker Firefox, and WebKit verified the saved
 card value using a Jira Cloud fixture.
+Jira import keeps both the parent and child values from cascading select
+fields in the card custom field.
 
 This release adds the following features:
 

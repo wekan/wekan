@@ -142,7 +142,11 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     .map(({ name, sourceField }) => [name, fields[sourceField]]));
   Object.keys(fields).filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)).forEach(key => {
     const sourceValue = fields[key];
-    const value = sourceValue?.type === 'doc' ? text(sourceValue) : jiraName(sourceValue);
+    let value = sourceValue?.type === 'doc' ? text(sourceValue) : jiraName(sourceValue);
+    if (sourceValue?.value != null && sourceValue.child) {
+      const child = jiraName(sourceValue.child);
+      if (typeof value === 'string' && typeof child === 'string') value = [value, child];
+    }
     if (value === undefined || value === '') return;
     const name = typeof names[key] === 'string' && names[key] ? names[key] : key;
     if (!includePeopleReferences && peopleNames.has(name)) return;

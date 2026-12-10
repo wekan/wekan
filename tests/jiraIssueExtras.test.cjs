@@ -53,8 +53,11 @@ async function main() {
     customfield_8: [],
   } }, { skipFields: ['customfield_6'] });
   assert.deepEqual(shapes.custom_fields, {
-    customfield_1: ['a', 'b'], customfield_2: 'Ann', customfield_3: 'rich', customfield_4: 'Parent', customfield_5: ['Sprint 7'],
+    customfield_1: ['a', 'b'], customfield_2: 'Ann', customfield_3: 'rich', customfield_4: ['Parent', 'Child'], customfield_5: ['Sprint 7'],
   });
+
+  assert.deepEqual(importedCustomFieldValues(shapes, planImportedCustomFields([shapes]).fields)
+    .find(field => field.name === 'customfield_4'), { name: 'customfield_4', value: 'Parent, Child' });
 
   const document = { type: 'doc', version: 1, content: [{ type: 'paragraph',
     content: [{ type: 'text', text: 'Approved', marks: [{ type: 'strong' }] }],
