@@ -196,8 +196,8 @@ export function openProjectExportChoiceFields(card, definitions) {
 
 async function applyChoiceFields(body, fields, schema, loadChoices) {
   const applied = [];
+  const assignments = new Map();
   for (const { name, multi, choices, clearType } of fields) {
-    if (fields.filter(field => field.name === name).length !== 1) continue;
     const matches = Object.entries(schema || {}).filter(([key, field]) => {
       if (!/^customField[1-9]\d{0,15}$/.test(key) || field?.name !== name || typeof field.type !== 'string') return false;
       const type = multi ? field.type.replace(/^\[\]/, '') : field.type;
@@ -207,9 +207,14 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
     });
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
+    if (property.writable !== true || (property.location != null && property.location !== '_links')) continue;
+    assignments.set(key, assignments.has(key) ? null : { multi, choices, property });
+  }
+  for (const [key, assignment] of assignments) {
+    if (!assignment) continue;
+    const { multi, choices, property } = assignment;
     const type = multi ? property.type.slice(2) : property.type;
     const path = customChoicePaths[type];
-    if (property.writable !== true || (property.location != null && property.location !== '_links')) continue;
     if (!choices.length && property.required !== true) {
       (body._links ||= {})[key] = multi ? [] : { href: null };
       applied.push(key);

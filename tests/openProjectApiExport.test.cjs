@@ -1131,6 +1131,7 @@ test('exports uniquely matched OpenProject custom choices and skips incomplete s
   const choice = (_id, name, openProjectHref) => ({ _id, name, openProjectHref });
   const definitions = [
     definition('list', 'Phase', 'dropdown', [choice('1', 'Review', '/api/v3/custom_options/900')]),
+    definition('phase-version', 'Phase', 'dropdown', [choice('1', 'First', '/api/v3/versions/900')]),
     definition('versions', 'Releases', 'dropdownMultiSelect', [choice('1', 'First'), choice('2', 'Second')]),
     definition('hierarchy', 'Area', 'dropdown', [choice('1', 'Cooling', '/api/v3/custom_field_items/90')]),
     definition('incomplete', 'Flags', 'dropdownMultiSelect', [choice('1', 'Ready')]),
@@ -1138,6 +1139,7 @@ test('exports uniquely matched OpenProject custom choices and skips incomplete s
   ];
   const choiceFields = openProjectExportChoiceFields({ customFields: [
     { _id: 'list', value: '1' }, { _id: 'versions', value: ['1', '2'] }, { _id: 'hierarchy', value: '1' },
+    { _id: 'phase-version', value: '1' },
     { _id: 'incomplete', value: ['1', '2'] }, { _id: 'people', value: '1' },
   ] }, definitions);
   const versionsPath = '/api/v3/workspaces/5/versions';
@@ -1149,7 +1151,7 @@ test('exports uniquely matched OpenProject custom choices and skips incomplete s
     customField8: { name: 'Releases', type: '[]Version', writable: true, _links: { allowedValues: link(versionsPath) } },
     customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item', writable: true,
       _links: { allowedValues: link(itemsPath) } },
-    customField11: { name: 'Phase', type: 'Version', writable: true },
+    customField11: { name: 'Phase', type: 'Version', writable: true, _links: { allowedValues: link(versionsPath) } },
     customField12: { name: 'Releases', type: 'Version', writable: true },
     customField10: { name: 'Flags', type: '[]CustomOption', writable: true,
       _links: { allowedValues: [link('/api/v3/custom_options/10', 'Ready')] } },
@@ -1158,6 +1160,7 @@ test('exports uniquely matched OpenProject custom choices and skips incomplete s
     customField7: { href: '/api/v3/custom_options/1' },
     customField8: [{ href: '/api/v3/versions/5' }, { href: '/api/v3/versions/6' }],
     customField9: { href: '/api/v3/custom_field_items/7' },
+    customField11: { href: '/api/v3/versions/5' },
   };
   const rows = elements => ({ _type: 'Collection', total: elements.length, _embedded: { elements } });
   const saved = [];
@@ -1181,7 +1184,9 @@ test('exports uniquely matched OpenProject custom choices and skips incomplete s
     saved.push(structuredClone(body));
     return { ...packageResponse(9), _links: { ...packageResponse(9)._links, ...body._links } };
   });
-  assert.deepEqual(saved, [{ subject: 'Review', _links: { customField7: expected.customField7, customField8: expected.customField8 } }]);
+  assert.deepEqual(saved, [{ subject: 'Review', _links: {
+    customField7: expected.customField7, customField8: expected.customField8, customField11: expected.customField11,
+  } }]);
   assert.equal(result.skippedWorkFields, 2);
 });
 
