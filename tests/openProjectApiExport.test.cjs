@@ -369,15 +369,17 @@ test('exports synced effort clears only when the create form confirms optional w
     { _id: 'estimate', type: 'number', name: 'Estimated time (hours)' },
     { _id: 'remaining', type: 'number', name: 'Remaining time (hours)' },
     { _id: 'progress', type: 'number', name: 'Progress (%)' },
+    { _id: 'points', type: 'number', name: 'Story points' },
   ]);
   assert.deepEqual(openProjectExportWorkValues({ customFields: [] }, mappings), {});
-  assert.deepEqual(openProjectExportClearableSourceFields(mappings), ['originalEstimate', 'remainingEstimate', 'progress']);
+  assert.deepEqual(openProjectExportClearableSourceFields(mappings), ['originalEstimate', 'remainingEstimate', 'progress', 'estimate']);
   const workFields = openProjectExportWorkValues({ syncSourceType: 'openproject', syncLastSource: {
     originalEstimate: null, originalEstimateMapping: JSON.stringify(['estimate', 'estimatedTime', 'hours']),
     remainingEstimate: null, remainingEstimateMapping: JSON.stringify(['remaining', 'remainingTime', 'hours']),
     progress: null, progressMapping: JSON.stringify(['progress', 'percentageDone', 'percent']),
+    estimate: null, estimateMapping: JSON.stringify(['points', 'openproject:storyPoints', 'points']),
   } }, mappings);
-  assert.deepEqual(workFields, { estimatedTime: null, remainingTime: null, percentageDone: null });
+  assert.deepEqual(workFields, { estimatedTime: null, remainingTime: null, percentageDone: null, storyPoints: null });
   const created = [];
   const result = await createOpenProjectWorkPackages(credentials, '5',
     [{ cardId: 'one', title: 'First', workFields }], async (url, { body }) => {
@@ -386,11 +388,12 @@ test('exports synced effort clears only when the create form confirms optional w
         estimatedTime: { writable: true, required: false },
         remainingTime: { writable: true, required: true },
         percentageDone: { writable: false, required: false },
+        storyPoints: { writable: true, required: false },
       } } };
       created.push(body);
-      return { _type: 'WorkPackage', id: 41, estimatedTime: null };
+      return { _type: 'WorkPackage', id: 41, estimatedTime: null, storyPoints: null };
     });
-  assert.deepEqual(created, [{ subject: 'First', estimatedTime: null }]);
+  assert.deepEqual(created, [{ subject: 'First', estimatedTime: null, storyPoints: null }]);
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
 });
 

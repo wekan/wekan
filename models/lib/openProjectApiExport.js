@@ -27,11 +27,12 @@ const linkedFields = {
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
 const sourceTimestamps = ['createdAt', 'updatedAt'];
-const nullableEffortFields = new Set([...Object.values(OPENPROJECT_TIME_FIELDS).map(({ remote }) => remote), 'percentageDone']);
+const nullableEffortFields = new Set([...Object.values(OPENPROJECT_TIME_FIELDS).map(({ remote }) => remote), 'percentageDone', 'storyPoints']);
 const clearableWorkBaselines = new Map([
   ...Object.entries(OPENPROJECT_TIME_FIELDS).map(([field, { remote }]) => [remote, { field, unit: 'hours' }]),
   ['percentageDone', { field: 'progress', unit: 'percent' }],
   ['duration', { field: 'duration', unit: 'duration' }],
+  ['storyPoints', { field: 'estimate', source: 'openproject:storyPoints', unit: 'points' }],
 ]);
 const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
 const workFields = [
@@ -73,7 +74,7 @@ export function openProjectExportWorkValues(card, mappings) {
     else if (OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) && openProjectHasClearedLink(card, remote, id)) values[remote] = null;
     else {
       const baseline = clearableWorkBaselines.get(remote);
-      if (baseline && openProjectHasClearedMappedValue(card, baseline.field, id, remote, baseline.unit)) values[remote] = null;
+      if (baseline && openProjectHasClearedMappedValue(card, baseline.field, id, baseline.source ?? remote, baseline.unit)) values[remote] = null;
     }
   }
   return values;

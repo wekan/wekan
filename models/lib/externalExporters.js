@@ -9,6 +9,7 @@ const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEs
 const { OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, hasOpenProjectScalarType, openProjectHasClearedLink } = require('./openProjectDurations');
 const { OPENPROJECT_TIME_FIELDS, openProjectHasClearedMappedValue } = require('./openProjectDurations');
 const { OPENPROJECT_READ_ONLY_FIELDS } = require('./listSyncTimeEstimates');
+const { STORY_POINTS_FIELD } = require('./externalScrumPlanning');
 const { isImportedPersonField, rewriteMentionsInText } = require('./importExportSecurity');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
@@ -315,9 +316,12 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     }) : [];
   const nullableOpenProjectWorkNames = new Set(OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(field => field.name));
   nullableOpenProjectWorkNames.add(OPENPROJECT_BACKLOG_POSITION_FIELD);
+  nullableOpenProjectWorkNames.add(STORY_POINTS_FIELD);
   const phaseFieldId = openProjectClearableFields.find(([remote]) => remote === 'projectPhase')?.[1];
   const clearableSyncFields = format === 'openproject' && want('custom-fields')
-    ? Object.entries({ ...OPENPROJECT_READ_ONLY_FIELDS, ...OPENPROJECT_TIME_FIELDS }).flatMap(([key, spec]) => {
+    ? Object.entries({ ...OPENPROJECT_READ_ONLY_FIELDS, ...OPENPROJECT_TIME_FIELDS,
+      estimate: { name: STORY_POINTS_FIELD, remote: 'openproject:storyPoints', unit: 'points' },
+    }).flatMap(([key, spec]) => {
       const { name, remote, unit = 'hours', identityUnit = unit } = spec;
       if (key !== 'duration' && unit !== 'date' && !nullableOpenProjectWorkNames.has(name)) return [];
       const type = ['date', 'text'].includes(unit) ? unit : 'number';

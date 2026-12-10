@@ -553,6 +553,15 @@ async function main() {
     assert.deepEqual(restored.custom_fields, scalar.custom_fields);
     assert.deepEqual(restored.custom_field_types, scalar.custom_field_types);
 
+    const [clearedPoints] = parseOpenProject([{ id: 2, subject: 'Cleared points', storyPoints: null }]).tasks;
+    const pointFields = planImportedCustomFields([clearedPoints]).fields;
+    assert.deepEqual(pointFields, [{ name: 'Story points', type: 'number' }]);
+    assert.deepEqual(importedCustomFieldValues(clearedPoints, pointFields), [{ name: 'Story points', value: null }]);
+    const exportedPoints = formatters.openproject({ items: [{ cardId: 'points', title: 'Cleared points',
+      customFields: clearedPoints.custom_fields, customFieldTypes: clearedPoints.custom_field_types }] });
+    assert.equal(exportedPoints._embedded.elements[0].storyPoints, null);
+    assert.deepEqual(parseOpenProject(exportedPoints).tasks[0].custom_fields, clearedPoints.custom_fields);
+
     const invalidScalars = parseOpenProject({ _embedded: { ...scalarDocument._embedded,
       elements: [{ id: 4, subject: 'Malformed scalar values', customField1: 1.5, customField3: 'false',
         customField5: '', customField7: '2028-02-30', customField10: '**Missing raw wrapper**' }],

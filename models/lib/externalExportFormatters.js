@@ -479,7 +479,7 @@ export const formatters = {
         status: { href: `urn:openproject-org:api:v3:sprints:status:${OPENPROJECT_SPRINT_STATUS[sp.state] || 'in_planning'}`,
           title: OPENPROJECT_SPRINT_TITLE[sp.state] || 'In planning' } } }));
     const workFieldsByName = new Map(OPENPROJECT_WORK_FIELDS.map(field => [field.name, field]));
-    workFieldsByName.set(STORY_POINTS_FIELD, { remote: 'storyPoints', unit: 'integer' });
+    workFieldsByName.set(STORY_POINTS_FIELD, { remote: 'storyPoints', unit: 'integer', nullable: true });
     const workFieldOf = (item, name, value) => {
       const field = workFieldsByName.get(name);
       const type = item.customFieldTypes?.[name];

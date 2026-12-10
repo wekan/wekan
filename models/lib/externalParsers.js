@@ -859,8 +859,9 @@ export function parseOpenProject(data, importFields) {
       if (sourcePosition === null) customTypes[OPENPROJECT_BACKLOG_POSITION_FIELD] = 'number';
     }
     // Backlogs story points: the board's Scrum estimate (externalScrumPlanning.js).
-    if (typeof wp.storyPoints === 'number' && Number.isFinite(wp.storyPoints) && wp.storyPoints >= 0) {
+    if (wp.storyPoints === null || (typeof wp.storyPoints === 'number' && Number.isFinite(wp.storyPoints) && wp.storyPoints >= 0)) {
       custom[STORY_POINTS_FIELD] = wp.storyPoints;
+      if (wp.storyPoints === null) customTypes[STORY_POINTS_FIELD] = 'number';
     }
 
     const id = wp.id !== undefined && wp.id !== null ? String(wp.id) : undefined;

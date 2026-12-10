@@ -102,7 +102,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       wekanSourceBacklogPosition: hasSourcePosition ? {
         ...mapped(timeMappings.position ? 'position' : 'custom_fields', true), includeEmpty: true,
       } : undefined,
-      storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
+      storyPoints: { ...mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
+        includeEmpty: estimateMapping?.provider === 'openproject' && issue.storyPoints === null },
       _embedded: { relations: mapped('dependencies', true) },
       _links: { ...customLinks, ...linkedText, assignee: linkedText.assignee?.reason === 'unmapped' ? link('owner_username') : linkedText.assignee,
         responsible: linkedText.responsible?.reason === 'unmapped' ? link('assignees') : linkedText.responsible,
