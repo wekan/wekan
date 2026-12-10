@@ -467,6 +467,47 @@ test('Jira and OpenProject export card watchers only with people selected', asyn
   }
 });
 
+test('OpenProject keeps the source parent path when the local parent is renumbered', async ({ request, user }) => {
+  const sourcePath = '/api/v3/work_packages/127';
+  const source = { _embedded: { elements: [
+    { id: 127, subject: 'Source parent' },
+    { id: 228, subject: 'Source child', _links: { parent: { href: sourcePath } } },
+  ] } };
+  const boardIds = [];
+  const importBoard = async board => {
+    const response = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id } = await response.json();
+    boardIds.push(_id);
+    return _id;
+  };
+  const checkHierarchy = boardId => {
+    const parent = db.findOne('cards', { boardId, title: 'Source parent' });
+    const child = db.findOne('cards', { boardId, title: 'Source child' });
+    const field = db.findOne('customFields', { boardIds: boardId, name: 'OpenProject source parent path' });
+    expect(child.parentId).toBe(parent._id);
+    expect(child.customFields).toContainEqual({ _id: field._id, value: sourcePath });
+  };
+  try {
+    const boardId = await importBoard(source);
+    checkHierarchy(boardId);
+    const response = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    const parent = exported._embedded.elements.find(item => item.subject === 'Source parent');
+    const child = exported._embedded.elements.find(item => item.subject === 'Source child');
+    expect(parent.id).not.toBe(127);
+    expect(child._links.parent.href).toBe(`/api/v3/work_packages/${parent.id}`);
+    expect(child.wekanSourceParent).toBe(sourcePath);
+    checkHierarchy(await importBoard(exported));
+  } finally {
+    db.deleteMany('customFields', { boardIds: { $in: boardIds } });
+    db.cleanup({ boardIds });
+  }
+});
+
 test('OpenProject relations survive export and import with their types and direction', async ({ request, board, user }) => {
   const [alpha, beta, gamma] = ['Alpha Card', 'Beta Card', 'Gamma Card']
     .map(title => db.findOne('cards', { boardId: board.boardId, title }));

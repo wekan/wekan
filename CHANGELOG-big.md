@@ -156,6 +156,8 @@ Chromium verified the workspace path through UI import, JSON export and
 re-import, and List Sync when the workspace name is unavailable.
 OpenProject JSON transfers preserve the original source parent path even
 when the exported board assigns a new ID to the local parent.
+Chromium verified that board export and re-import preserve both the source
+parent path and the local hierarchy.
 When long field names collide across work package schemas, their generated
 names stay consistent regardless of the order of the work packages.
 OpenProject import and List Sync validate scalar values against the same
