@@ -30,9 +30,42 @@ test('the old shape can report a present asset missing; the new one cannot', () 
 });
 
 test('every release-asset check reads the list before matching', () => {
-  for (const file of ['mac.yml', 'windows.yml', 'release-all.yml', 'dockerimage.yml', 'docker-publish.yml']) {
+  for (const file of ['mac.yml', 'windows.yml', 'release-all.yml', 'docker-publish.yml']) {
     const src = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8');
     assert.match(src, /assets="\$\(gh release view [^)]*--jq '\.assets\[\]\.name'[^)]*\)"\n\s+if (?:! )?grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets"(?: && grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets")*; then/, file);
+  }
+});
+
+test('Docker CI distinguishes a missing release from a release lookup failure', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/dockerimage.yml'), 'utf8');
+  const script = workflow.match(/    - name: Is the release[^\n]*\n[\s\S]*?      run: \|\n([\s\S]*?)\n\n/)[1];
+  for (const [mode, status, build, attempts] of [
+    ['published', 0, 'yes', 1], ['missing', 0, 'no', 1], ['no-checksum', 0, 'no', 1],
+    ['retry', 0, 'yes', 2], ['offline', 1, undefined, 3],
+  ]) {
+    const result = bash(`
+      GITHUB_OUTPUT=/dev/stdout
+      GITHUB_CTX_REPOSITORY=wekan/wekan
+      gh() {
+        if [ "${mode}" = missing ]; then
+          echo 'release not found' >&2
+          return 1
+        fi
+        if [ "${mode}" = offline ] || { [ "${mode}" = retry ] && [ "$attempt" = 1 ]; }; then
+          echo 'HTTP 502' >&2
+          return 1
+        fi
+        echo "wekan-${'$'}{VERSION}-linux-x64-musl.zip"
+        if [ "${mode}" != no-checksum ]; then
+          echo "wekan-${'$'}{VERSION}-linux-x64-musl.zip.sha256sum"
+        fi
+      }
+      sleep() { echo retrying; }
+      ${script}
+    `);
+    assert.equal(result.status, status, mode);
+    assert.equal(/^build=(yes|no)$/m.exec(result.stdout)?.[1], build, mode);
+    assert.equal((result.stdout.match(/^retrying$/gm) || []).length, attempts - 1, mode);
   }
 });
 
