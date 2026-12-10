@@ -125,6 +125,8 @@ OpenProject List Sync also excludes typed custom fields when mapping built-in
 work package fields, so a same-name custom field cannot receive a native update.
 List Sync preserves the original OpenProject backlog position when a WeKan
 export also carries a separate Scrum rank.
+An explicitly cleared source position remains cleared through import, JSON
+export, and List Sync, including when a Scrum rank is present.
 OpenProject List Sync also matches incoming scalar values to compatible
 board fields when names overlap. Chromium, Docker Firefox, and WebKit
 verified updates and clears against a local OpenProject fixture.

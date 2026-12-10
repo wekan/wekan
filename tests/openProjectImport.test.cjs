@@ -544,6 +544,16 @@ async function main() {
     assert.equal(ranked.position, 1);
     assert.equal(ranked.wekanSourceBacklogPosition, 137);
     assert.equal(parseOpenProject(exportRanked).tasks[0].custom_fields[name], 137);
+    const [clear] = parseOpenProject([{ id: 21, subject: 'Cleared backlog position', position: null }]).tasks;
+    const clearFields = planImportedCustomFields([clear]).fields;
+    assert.deepEqual(clearFields, [{ name, type: 'number' }]);
+    assert.deepEqual(importedCustomFieldValues(clear, clearFields), [{ name, value: null }]);
+    const clearItem = { ...item, customFields: clear.custom_fields, customFieldTypes: clear.custom_field_types };
+    assert.equal(formatters.openproject({ items: [clearItem] })._embedded.elements[0].position, null);
+    const [rankedClear] = formatters.openproject({ items: [{ ...clearItem, scrum: { backlogRank: 10 } }] })._embedded.elements;
+    assert.equal(rankedClear.position, 1);
+    assert.equal(rankedClear.wekanSourceBacklogPosition, null);
+    assert.equal(parseOpenProject([rankedClear]).tasks[0].custom_fields[name], null);
     const milestoneName = 'OpenProject milestone';
     const exportCustom = formatters.openproject({ items: [{ ...item, dueAt: '2028-03-02',
       customFields: { [name]: 137, [milestoneName]: true },

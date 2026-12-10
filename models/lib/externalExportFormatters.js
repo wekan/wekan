@@ -507,7 +507,8 @@ export const formatters = {
       return remote;
     };
     const isSourcePosition = (item, name, value) =>
-      name === OPENPROJECT_BACKLOG_POSITION_FIELD && !item.customFieldTypes?.[name] && validOpenProjectBacklogPosition(value);
+      name === OPENPROJECT_BACKLOG_POSITION_FIELD && (!item.customFieldTypes?.[name] || item.customFieldTypes[name] === 'number') &&
+      (value === null || validOpenProjectBacklogPosition(value));
     const isMilestoneMarker = (item, name, value) =>
       name === OPENPROJECT_MILESTONE_FIELD && !item.customFieldTypes?.[name] && value === true;
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})

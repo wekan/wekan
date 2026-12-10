@@ -50,7 +50,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const parentIdentifier = openProjectTextValue(issue, 'parentDisplayId');
     const parentDisplayId = { ...mapped(timeMappings.parentDisplayId ? 'parentDisplayId' : 'custom_fields'),
       includeEmpty: Boolean(timeMappings.parentDisplayId && parentIdentifier === null) };
-    const hasSourcePosition = validOpenProjectBacklogPosition(issue.wekanSourceBacklogPosition);
+    const hasSourcePosition = issue.wekanSourceBacklogPosition === null || validOpenProjectBacklogPosition(issue.wekanSourceBacklogPosition);
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       parentDisplayId: parentIdentifier === null || OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier)
         ? parentDisplayId : { reason: 'unmapped' },
@@ -93,7 +93,9 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       position: hasSourcePosition ? unusedFallback : {
         ...mapped(timeMappings.position ? 'position' : null), includeEmpty: Boolean(timeMappings.position && issue.position === null),
       },
-      wekanSourceBacklogPosition: hasSourcePosition ? mapped(timeMappings.position ? 'position' : 'custom_fields', true) : undefined,
+      wekanSourceBacklogPosition: hasSourcePosition ? {
+        ...mapped(timeMappings.position ? 'position' : 'custom_fields', true), includeEmpty: true,
+      } : undefined,
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
       _links: { ...customLinks, ...linkedText, assignee: linkedText.assignee?.reason === 'unmapped' ? link('owner_username') : linkedText.assignee,

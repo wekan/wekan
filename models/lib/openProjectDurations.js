@@ -336,8 +336,8 @@ function hasOpenProjectScalarType({ settings }) {
 }
 
 function openProjectBacklogPosition(workPackage) {
-  return validOpenProjectBacklogPosition(workPackage?.wekanSourceBacklogPosition)
-    ? workPackage.wekanSourceBacklogPosition : workPackage?.position;
+  const original = workPackage?.wekanSourceBacklogPosition;
+  return original === null || validOpenProjectBacklogPosition(original) ? original : workPackage?.position;
 }
 
 module.exports = { hasOpenProjectScalarType, openProjectBacklogPosition, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
