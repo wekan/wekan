@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.51 2026-12-10 WeKan ® release
 
 WeKan release bundles use **Node.js 26.15.0** with
 **npm 12.2.3** for dependency installs and **Meteor 3.6.2** for compilation.
@@ -20,7 +20,7 @@ an updated driver, and security reports show cancelled jobs. **Jira** and
 **OpenProject** sync release dates and status in both directions, and
 **OneNote**, **Teams** and **Google Keep** can sync into WeKan lists.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.51](CHANGELOG-big.md#v1351-2026-12-10-wekan--release)
 
 # v13.50 2026-12-08 WeKan ® release
 
@@ -65,13 +65,3 @@ preview and can be undone through History. **List role restrictions** also
 apply to rule-driven card changes and comment edits and deletions.
 
 [All changes in v13.47](CHANGELOG-big.md#v1347-2026-12-07-wekan--release)
-
-# v13.46 2026-12-06 WeKan ® release
-
-The **card dependency REST API** returns clearer validation
-errors for invalid requests. This release also updates application and
-build dependencies, aligns the **S3 client and upload SDK**, removes a
-vulnerable copy of **glob**, and refreshes
-the **QNAP installation instructions**.
-
-[All changes in v13.46](CHANGELOG-big.md#v1346-2026-12-06-wekan--release)
