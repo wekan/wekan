@@ -70,8 +70,11 @@ details; WeKan's are below.
   investigate the reporter's desktop Chrome settings changes failing while
   Brave on a phone works. On 2026-12-08, the Board Settings / Card test
   saved both minicard controls and retained the settings after reload in
-  desktop Chromium and WebKit. Reproducing the report still needs the
+  desktop Chromium and WebKit. The December 10 Everything runs also passed
+  the per-board and Admin Panel minicard controls tests in Chromium, WebKit
+  and Docker Firefox. Reproducing the desktop Chrome report still needs the
   affected popup, the reporter's board role, and any console error.
+
 ## Feature requests: Import, Export and Sync with other programs
 
 Asked on 2026-11-28. One Import, Export and Sync of OpenProject and Jira with
