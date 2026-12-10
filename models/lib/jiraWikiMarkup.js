@@ -469,8 +469,10 @@ function wikiBlocks(text, renderInline) {
     const before = Boolean(out.at(-1)?.trim());
     const after = Boolean(nextLine?.trim());
     if (before) out.push('');
-    if (headerless || before || after) {
-      out.push(`<!-- jira-wiki-table:${Number(before)}:${Number(after)}${headerless ? ':body' : ''} -->`, '');
+    const extraHeaders = table.slice(1).some(row => row.header)
+      ? ':headers=' + table.map(row => Number(row.header)).join('') : '';
+    if (headerless || before || after || extraHeaders) {
+      out.push(`<!-- jira-wiki-table:${Number(before)}:${Number(after)}${headerless ? ':body' : ''}${extraHeaders} -->`, '');
     }
     out.push(`| ${pad(rows[0].cells).join(' | ')} |`);
     out.push(`|${Array(width).fill(' --- ').join('|')}|`);

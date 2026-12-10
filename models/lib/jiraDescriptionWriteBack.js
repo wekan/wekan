@@ -470,7 +470,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?>$/;
-const wikiTableMarker = /^<!-- jira-wiki-table:([01]):([01])(:body)? -->$/;
+const wikiTableMarker = /^<!-- jira-wiki-table:([01]):([01])(:body)?(?::headers=([01]+))? -->$/;
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraRuleTag = /^<hr(?: data-jira-rule-id="([^"<>\s]+)")?\s*\/?>$/;
@@ -776,13 +776,15 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       if (wikiTableInfo) {
         if (tokens[index++]?.type !== 'table_open') unsupported();
         const table = readTable();
-        const [, before, after, headerless] = wikiTableInfo;
+        const [, before, after, headerless, headerRows] = wikiTableInfo;
         if (headerless) {
           const [placeholder, ...rows] = table.content;
           if (!rows.length || placeholder.content.some(cell => cell.content.some(block => block.content?.length))) unsupported();
           table.content = rows;
         }
-        table.attrs = { joinBefore: before === '1' || undefined, joinAfter: after === '1' || undefined, headerless: Boolean(headerless) };
+        if (headerRows && (headerRows.length !== table.content.length || headerRows[0] !== (headerless ? '0' : '1'))) unsupported();
+        table.attrs = { joinBefore: before === '1' || undefined, joinAfter: after === '1' || undefined,
+          headerless: Boolean(headerless), headerRows };
         content.push(table);
       } else if (cloudQuote) {
         const body = readBlocks('jira_cloud_quote_close');
@@ -1189,7 +1191,8 @@ function wikiList(block, parents = '') {
 
 function wikiTable(table) {
   return table.content.map((row, index) => {
-    const delimiter = index === 0 && !table.attrs?.headerless ? '||' : '|';
+    const isHeader = table.attrs?.headerRows ? table.attrs.headerRows[index] === '1' : index === 0 && !table.attrs?.headerless;
+    const delimiter = isHeader ? '||' : '|';
     const cells = row.content.map(cell => wikiInline(cell.content[0].content || [], { table: true }));
     if (cells.some(text => text.includes('\n'))) unsupported();
     return delimiter + cells.map(text => text || ' ').join(delimiter) + delimiter;

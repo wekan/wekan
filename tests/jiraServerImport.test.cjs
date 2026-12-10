@@ -2128,3 +2128,21 @@ require('node:test').test('Jira Data Center edits headerless tables without crea
     assert.throws(() => jiraDataCenterDescription(edited.replace('|  |  |', '| Fake |  |'), previous, jiraWikiToMarkdown), /formatting/);
   }
 });
+
+require('node:test').test('Jira Data Center preserves header rows within wiki table bodies', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const firstRow of ['|First|Value|', '||First||Value||']) {
+    const table = firstRow + '\n||Original section||Result||\n|Row|Pass|';
+    for (const previous of [table, '{quote}\nBefore\n' + table + '\nAfter\n{quote}']) {
+      const editable = jiraWikiToMarkdown(previous);
+      assert.match(editable, /:headers=[01]10 -->/);
+      const edited = editable.replace('Original section', 'Changed section');
+      const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+      assert.equal(written, previous.replace('Original section', 'Changed section'));
+      assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+      assert.throws(() => jiraDataCenterDescription(edited.replace(/^.*\| Row \| Pass \|.*$/m, ''), previous, jiraWikiToMarkdown),
+        /formatting/);
+    }
+  }
+});
