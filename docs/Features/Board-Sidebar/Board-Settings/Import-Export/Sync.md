@@ -363,9 +363,12 @@ when present and otherwise use an unambiguous priority label.
 For work packages with a single category, **OpenProject work package category**
 can set the link when the form marks it writable. A category name must match
 exactly one allowed category. Work packages with multiple categories continue
-to import them as labels. Sync clears a budget, single category, or project
+to import them as labels. On an unfiltered list with write-back enabled,
+**OpenProject budget name** and **OpenProject project phase** can also set
+their links. Enter a name that matches exactly one choice allowed by the
+work package edit form. Sync clears a budget, single category, or project
 phase when the form explicitly marks it writable and optional. It reports
-skipped clears and sends other valid edits.
+skipped edits and sends other valid changes.
 
 When exporting cards to the OpenProject API, select custom fields to send the
 card's edited **OpenProject work package category** value. When a card has a
