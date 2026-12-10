@@ -388,6 +388,13 @@ blank. Enter a version to complete an older release.
 
 This release updates the following build and test checks:
 
+- Verified the published wena v0.09 Linux ARMv5 and MIPS64LE binaries.
+  Both hosted build jobs succeeded. The downloaded ELF binaries matched
+  the published SHA-256 digests and their expected architectures. Local
+  headless and X11 smoke tests had also passed.
+  [Hosted build](https://github.com/wekan/wena/actions/runs/37212647032)
+  and [release assets](https://github.com/wekan/wena/releases/tag/v0.09).
+
 - [Wait for the vote checkbox before hiding its section in Playwright](https://github.com/wekan/wekan/commit/48d9f7120a0960c7f438cd625eb1121b91cc49da).
   The test waits for the browser to show that voting is enabled before hiding
   the

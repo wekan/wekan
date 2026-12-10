@@ -31,7 +31,7 @@ details; WeKan's are below.
 | [weror](https://github.com/wekan/weror/blob/main/TODO.md) | - | Decide on the demo account that takes any password |
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
 | [wekan-meteor3-html4](https://github.com/wekan/wekan-meteor3-html4/blob/main/TODO.md) | Left out for now | - |
-| wena | Hosted verification of AROS, Haiku, ARMv5 and MIPS64LE artifacts | Run Release All Missing |
+| wena | Hosted verification of AROS i386 and Haiku amd64 artifacts | Run Release All Missing |
 | wepica | - | Rerun Dependency Review if the old update branch is still used |
 
 ## For the maintainer: needs a person, not code
@@ -43,13 +43,10 @@ details; WeKan's are below.
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
   wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello.
-- wena: run Release All Missing to verify aros-i386, haiku-amd64,
-  linux-armel and linux-mips64le on the hosted runners. Local tests passed
-  for AROS source preparation, release configuration, and the Haiku
-  workspace path built on macOS. The Linux ARMv5 and MIPS64LE release
-  builds and headless tests passed in Docker. Both passed X11 smoke tests,
-  with MIPS64LE using a native X server and the software renderer.
-  Hosted packaging and artifact verification remain open.
+- wena: run Release All Missing to verify aros-i386 and haiku-amd64 on
+  the hosted runners. Both jobs failed in the v0.09 release run. Local
+  tests passed for AROS source preparation, release configuration, and the
+  Haiku workspace path built on macOS.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
