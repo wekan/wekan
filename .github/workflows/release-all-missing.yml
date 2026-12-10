@@ -200,6 +200,18 @@ jobs:
 
           for kind in extra appimage mac flatpak windows bun variant snap; do
             sels="$(awk -v k="$kind" '$1 == k { print $2 }' missing.txt)"
+            if [ "$kind" = variant ]; then
+              ready=""
+              for selector in $sels; do
+                arch="${selector#*:}"
+                if grep -qxF "wekan_${V}_${arch}.snap" existing.txt; then
+                  ready="$ready $selector"
+                else
+                  echo "::warning::v$V cannot make $selector until its wekan_${V}_${arch}.snap is available."
+                fi
+              done
+              sels="$ready"
+            fi
             json="$(printf '%s\n' $sels | sed '/^$/d' | jq -R . | jq -sc .)"
             [ -n "$json" ] || json='[]'
             echo "$kind=$json" >> "$GITHUB_OUTPUT"
@@ -272,12 +284,8 @@ jobs:
           - { arch: riscv64, platform: linux/riscv64, image: debian:trixie, node_arch: riscv64, ferretdb_arch: riscv64 }
           - { arch: i386,    platform: linux/386,     image: debian:trixie, node_arch: x86,     ferretdb_arch: i386 }
           - { arch: armhf,   platform: linux/arm/v7,  image: debian:trixie, node_arch: armv7l,  ferretdb_arch: armhf }
-          # loong64 has NO base image on Docker Hub at any tag, so there is no
-          # loong64 userland to rebuild the native modules in. Its Node.js and
-          # its FerretDB both exist; the container does not. The preflight
-          # inside the script stops it saying exactly that, and it stays in the
-          # matrix so it is visible rather than quietly absent.
-          - { arch: loong64, platform: linux/loong64, image: debian:trixie, node_arch: loong64, ferretdb_arch: loong64 }
+          # Match the pinned LoongArch trixie image used by Release All.
+          - { arch: loong64, platform: linux/loong64, image: "ghcr.io/loong64/debian:trixie@sha256:fc17ec4d333b90a55ee1ce453fedbbb0b7c026be600b610efa18201005b1a5cc", node_arch: loong64, ferretdb_arch: loong64 }
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:

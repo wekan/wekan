@@ -3348,19 +3348,11 @@ jobs:
             node_arch: armv7l
             ferretdb_arch: armhf
             optional: true
-          # loong64 has NO base image on Docker Hub - not debian, not ubuntu, at
-          # any tag - so there is no loong64 userland to rebuild the native
-          # modules in. node-loong64 and ferretdb-loong64 both exist; the
-          # container does not. It is BEST-EFFORT (optional): the preflight skips
-          # it with a warning instead of failing, because a hard failure here
-          # fails the whole build-extra-arches matrix job and SKIPS every job that
-          # needs it - docker, and through docker charts - so one
-          # unbuildable CPU took the Docker image down with it. It stays in the
-          # matrix so it is visible on every run (as a skip), and returns to a
-          # real build the day a linux/loong64 base image is published.
+          # Docker Hub's trixie index lacks loong64. Use the pinned
+          # LoongArch project's Debian trixie image for this architecture.
           - arch: loong64
             platform: linux/loong64
-            image: debian:trixie
+            image: ghcr.io/loong64/debian:trixie@sha256:fc17ec4d333b90a55ee1ce453fedbbb0b7c026be600b610efa18201005b1a5cc
             node_arch: loong64
             ferretdb_arch: loong64
             optional: true

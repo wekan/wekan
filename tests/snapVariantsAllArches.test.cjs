@@ -163,3 +163,34 @@ test('the store release covers both snaps on all four channels', () => {
   assert.equal(store.with.snaps, 'wekan wekan-ondra');
   assert.equal(store.with.channels.split(',').sort().join(','), ALL_CHANNELS);
 });
+
+test('the recovery planner reports missing variants and schedules those with a base snap', () => {
+  const planner = yaml.load(read('.github/workflows/release-all-missing.yml'))
+    .jobs.plan.steps.find(step => step.id === 'plan').run;
+  const tempRoot = path.join(ROOT, '.tools', 'tmp');
+  fs.mkdirSync(tempRoot, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tempRoot, 'snap-plan-'));
+  try {
+    fs.symlinkSync(path.join(ROOT, 'releases'), path.join(dir, 'releases'));
+    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\ncase "$*" in *--json" "assets*) echo wekan_13.51_armhf.snap;; esac\n',
+      { mode: 0o755 });
+    const output = path.join(dir, 'output');
+    const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', planner], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: dir + path.delimiter + process.env.PATH,
+        INPUT_VERSION: '13.51',
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: path.join(dir, 'summary'),
+      },
+    });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    assert.ok(fs.readFileSync(output, 'utf8').split('\n').includes('variant=["wekan-ondra:armhf"]'));
+    assert.match(fs.readFileSync(path.join(dir, 'missing.txt'), 'utf8'), /^variant wekan-ondra:riscv64$/m);
+    assert.match(result.stdout, /until its wekan_13\.51_riscv64\.snap is available/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

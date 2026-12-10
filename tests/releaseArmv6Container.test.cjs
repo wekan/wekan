@@ -84,12 +84,6 @@ test('the build-extra-arches matrix was parsed', () => {
   }
 });
 
-// A platform the base image simply does not have (loong64: no debian, no ubuntu,
-// at any tag) is NOT this failure. Docker says "no matching manifest", the
-// preflight turns that into a warning, and a best-effort arch skips - which is
-// exactly what loong64 does every release, on purpose. 32-bit ARM is the case
-// that does not fail cleanly: containerd accepts a LOWER variant as compatible,
-// so the request succeeds against the wrong userland and nothing says so.
 test('no 32-bit ARM entry names an arm variant its base image does not publish', () => {
   const bad = entries
     .filter(e => e.image === 'debian:trixie' && e.platform.startsWith('linux/arm/'))
@@ -100,15 +94,15 @@ test('no 32-bit ARM entry names an arm variant its base image does not publish',
   assert.deepStrictEqual(bad, [], 'silent ARM variant downgrade:\n  ' + bad.join('\n  '));
 });
 
-test('loong64 is still the knowingly-absent, cleanly-skipped platform (not ARM-style silent)', () => {
+test('both release workflows use the same pinned LoongArch image', () => {
   const loong = entries.find(e => e.arch === 'loong64');
-  assert.ok(loong, 'matrix has no loong64 entry');
-  assert.strictEqual(DEBIAN_TRIXIE.has(loong.platform), false,
-    'debian:trixie publishes no linux/loong64 - if that changes, this test is the note ' +
-    'to stop treating loong64 as unbuildable');
-  assert.strictEqual(loong.optional, 'true',
-    'loong64 must stay best-effort: the preflight warns and skips it, and a hard ' +
-    'failure there fails the whole matrix job and takes docker down with it');
+  assert.equal(loong.platform, 'linux/loong64');
+  assert.match(loong.image, /^ghcr\.io\/loong64\/debian:trixie@sha256:[a-f0-9]{64}$/);
+  assert.equal(loong.optional, 'true');
+  const recovery = fs.readFileSync(
+    path.join(repoRoot, '.github/workflows/release-all-missing.yml'), 'utf8');
+  assert.ok(recovery.split('\n').some(line =>
+    line.includes('arch: loong64, platform: linux/loong64') && line.includes(loong.image)));
 });
 
 test('armv6 builds in the armhf (arm/v7) container, which has the hard-float loader', () => {
