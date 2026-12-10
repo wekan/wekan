@@ -286,13 +286,13 @@ function jiraWikiImageSource(source) {
   return /\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(source) || /^https?:\/\//i.test(source);
 }
 
-function tableRow(line, renderInline) {
+function tableRow(line, renderInline, preserveTableLiterals) {
   const header = /^\s*\|\|/.test(line);
   const protectedCells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '')
     .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#|[A-Z][A-Z0-9_]*-\d+#)[^\[\]|\n]+\]/gi, renderInline)
     .replace(jiraWikiImagePattern, (image, name) => jiraWikiImageSource(name.trim()) ? renderInline(image) : image);
   const cells = protectedCells.split(/\|\|?/)
-    .map(cell => escapeTableCell(renderInline(cell.trim())));
+    .map(cell => preserveTableLiterals(escapeTableCell(renderInline(cell.trim()))));
   return { header, cells };
 }
 
@@ -366,10 +366,20 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
       .find(part => /^[A-Za-z0-9_+#.-]+$/.test(part) && !part.includes('='));
     return `\n${keepBlock(literalFence(body, lang ? lang.toLowerCase() : ''))}\n`;
   });
-  text = text.replace(JIRA_WIKI_INLINE_LITERAL, (all, body) => keep(inlineCode(body)));
+  const inlineLiterals = new Map();
+  text = text.replace(JIRA_WIKI_INLINE_LITERAL, (all, body) => {
+    const code = inlineCode(body);
+    const marker = keep(code);
+    if (body.includes('|')) inlineLiterals.set(marker, code);
+    return marker;
+  });
   text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
-  const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl));
+  const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl), cell =>
+    cell.replace(/\u0000\d+\u0000/g, marker => {
+      const code = inlineLiterals.get(marker);
+      return code ? keep(code.replace(/\|/g, '\\|')) : marker;
+    }));
   text = preserveColorSections(text, keepBlock, restore, renderBlocks);
   const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body, offset, source) => {
     if (body.includes('{quote}')) return all;
@@ -455,7 +465,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   return restore(renderBlocks(text)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
 
-function wikiBlocks(text, renderInline) {
+function wikiBlocks(text, renderInline, preserveTableLiterals) {
   text = text.replace(/\{panel(?::[^}]*)?\}/g, '\n');
 
   const out = [];
@@ -487,7 +497,7 @@ function wikiBlocks(text, renderInline) {
   for (const [index, line] of lines.entries()) {
     if (/^\s*\|/.test(line) && /\|\s*$/.test(line)) {
       if (!table) table = [];
-      table.push(tableRow(line, renderInline));
+      table.push(tableRow(line, renderInline, preserveTableLiterals));
       continue;
     }
     flushTable(line);

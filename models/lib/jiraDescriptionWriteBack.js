@@ -1097,12 +1097,11 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiHardBreak') return '\\\\';
     let text = run.map(part => {
       if (part.type === 'wikiAttachment') return `[^${part.name}]`;
-      if (table && part.text.includes('|')) unsupported();
       if (part.marks?.some(mark => mark.type === 'code')) {
         if (part.text.includes('}}') || part.text.includes('\n')) unsupported();
         return `{{${part.text}}}`;
       }
-      if (/[{}]/.test(part.text)) unsupported();
+      if (/[{}]/.test(part.text) || (table && part.text.includes('|'))) unsupported();
       // Jira's wiki renderer treats two backslashes as a forced line break.
       return part.text.replace(/[\\\[\]]/g, character => character === '\\' ? '&#92;' : '\\' + character);
     }).join('');

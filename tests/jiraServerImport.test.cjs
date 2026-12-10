@@ -2163,3 +2163,18 @@ require('node:test').test('Jira Data Center edits wiki tables with unequal row w
     assert.throws(() => jiraDataCenterDescription(paddedCellEdited, previous, jiraWikiToMarkdown), /formatting/);
   }
 });
+
+require('node:test').test('Jira Data Center preserves literal pipes in wiki table code spans', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const code of ['echo a | cat', 'a\\|b', 'a || b']) {
+    const table = '||Code||Note||\n|{{' + code + '}}|Original|';
+    const previous = '{quote}\nBefore\n' + table + '\nAfter\n{quote}';
+    const editable = jiraWikiToMarkdown(previous);
+    assert.ok(editable.includes('`' + code.replaceAll('|', '\\|') + '`'));
+    const edited = editable.replace('Original', 'Changed');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Original', 'Changed'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  }
+});

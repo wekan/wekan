@@ -257,6 +257,7 @@ Chromium verified that List Sync sends those rows back in their original positio
 Write-back preserves the original number of cells in each row when wiki
 tables have unequal row widths.
 Chromium verified the exact row widths sent by List Sync to the API fixture.
+Jira wiki table edits preserve literal pipes inside inline code.
 Jira import keeps distinct custom fields separate when their names shorten
 to the same WeKan field name.
 Chromium verified that both values survive import, Jira JSON export through
