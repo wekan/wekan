@@ -259,6 +259,7 @@ def publish(root, config, text, version, missing):
     workflow = 'release-all-missing.yml' if missing else 'release-all.yml'
     if config['kind'] == 'wekan':
         version = version.removeprefix('v')
+    subprocess.run(['bash', str(root / 'releases/stop-wekan-builds.sh'), '--wait'], cwd=root, check=True)
     subprocess.run(['gh', 'workflow', 'run', workflow, '--repo', config['repo'],
                     '--ref', branch, '-f', 'version=' + version], cwd=root, check=True)
     print('Dispatched ' + workflow + ' for ' + version)

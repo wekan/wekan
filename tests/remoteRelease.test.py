@@ -186,7 +186,8 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(calls[0],('git','add','--all'))
         self.assertEqual(calls[2][:2],('git','commit'))
         self.assertEqual(calls[3],('git','push','origin','HEAD:refs/heads/main'))
-        self.assertEqual(calls[4][:4],('gh','workflow','run','release-all.yml'))
+        self.assertEqual(calls[4],('bash',str(self.root/'releases/stop-wekan-builds.sh'),'--wait'))
+        self.assertEqual(calls[5][:4],('gh','workflow','run','release-all.yml'))
         self.assertIn('# v3 ',(self.root/'CHANGELOG.md').read_text())
 
     def test_missing_never_renames_notes_or_tags(self):
@@ -198,11 +199,11 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((self.root/'CHANGELOG.md').read_text(),self.text)
 
     def test_failed_commit_or_push_prevents_dispatch(self):
-        for failure in ['commit','push']:
+        for failure in ['commit','push','cancel']:
             calls=[]
             def execute(args,**kwargs):
                 calls.append(args)
-                if args[0:2]==['git',failure]:
+                if args[0:2]==['git',failure] or (failure == 'cancel' and args[0] == 'bash'):
                     raise r.subprocess.CalledProcessError(1,args)
             with patch.object(r,'run',return_value='new'),patch.object(r.subprocess,'run',side_effect=execute):
                 with self.assertRaises(r.subprocess.CalledProcessError):

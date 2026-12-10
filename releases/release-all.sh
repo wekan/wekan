@@ -175,6 +175,7 @@ echo ""
 
 # ── Step 2: Trigger the GitHub Actions release workflow ─────────────────────
 echo "--- Triggering GitHub Actions release workflow (release-all.yml) ---"
+bash "$REPO_DIR/releases/stop-wekan-builds.sh" --wait
 gh workflow run release-all.yml --repo wekan/wekan --ref main \
   -f old_version="$OLD" \
   -f new_version="$NEW"

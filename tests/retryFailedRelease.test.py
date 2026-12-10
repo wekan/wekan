@@ -15,6 +15,12 @@ class Recovery(unittest.TestCase):
             self.assertEqual(run.call_args_list[0].args[0],['gh','run','rerun','1','--failed','--repo','wekan/wekan'])
             self.assertEqual(len(run.call_args_list),1)
             self.assertEqual(wait.call_args.args,(1,1,'wekan/wekan'))
+    def test_cancelled_full_release_is_not_restarted(self):
+        rows = [{'id': 1, 'display_title': 'Release v11.92', 'status': 'completed', 'conclusion': 'cancelled'}]
+        with patch.object(r, 'gh', return_value=json.dumps({'workflow_runs': rows})), patch.object(r.subprocess, 'run') as run:
+            r.recover('11.92', 'wekan/wekan')
+            run.assert_not_called()
+
     def test_rerun_survives_github_api_errors(self):
         # A release recovery died on one HTTP 502 inside `gh run watch`.
         err=r.subprocess.CalledProcessError(1,['gh'],'HTTP 502: Server Error')

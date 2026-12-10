@@ -104,6 +104,9 @@ def recover(version, repo):
         print(f"Waiting for active full-release run {run['id']} before checking missing assets.")
         wait_for_rerun(run['id'], run.get('run_attempt', 1) - 1, repo)
         return
+    if run['conclusion'] == 'cancelled':
+        print('The full release was cancelled; checking published assets without restarting it.')
+        return
     if run['conclusion'] == 'success':
         print('Original release jobs succeeded; checking for missing published assets.')
         return
