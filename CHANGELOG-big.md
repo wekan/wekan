@@ -128,9 +128,9 @@ fields in the card custom field.
 Jira import uses the source field IDs when custom fields share a display
 name, preserving their values separately. Chromium, Docker Firefox, and
 WebKit verified both cases using a Jira Cloud fixture.
-Jira import also keeps custom values under their source field IDs when a custom field
-shares the name of a built-in time estimate. Chromium verified both saved
-values with a Jira Server fixture.
+Jira import keeps a custom field under its source field ID when its name
+matches a built-in field, even when some issues omit the built-in value.
+Chromium verified the time-estimate collision with a Jira Server fixture.
 Jira JSON export assigns separate IDs to custom fields and the mapped
 Scrum estimate so both values survive re-import.
 Chromium, Docker Firefox, and WebKit verified the separate values through

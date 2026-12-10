@@ -51,7 +51,12 @@ export { JIRA_ENVIRONMENT_FIELD };
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
-const estimateNames = new Set(JIRA_ESTIMATE_FIELDS.map(field => field.name));
+const reservedCustomFieldNames = new Set([
+  ...JIRA_ESTIMATE_FIELDS.map(field => field.name),
+  ...Object.values(JIRA_SYNC_TIMESTAMPS).map(field => field.name),
+  JIRA_ENVIRONMENT_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_VOTES_FIELD,
+  JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, JIRA_RESOLUTION_FIELD,
+]);
 
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
@@ -160,13 +165,9 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     if (value === undefined || value === '') return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
-    custom[nameCounts.get(name) > 1 || (name !== key && customFieldKeys.has(name)) || estimateNames.has(name) ||
-      (environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
-      (validJiraCount(watchCount) && name === JIRA_WATCH_COUNT_FIELD) ||
-      (validJiraResolution(status) && name === JIRA_STATUS_FIELD) ||
-      (hasStatusCategory && name === JIRA_STATUS_CATEGORY_FIELD) ||
-      (validJiraResolution(resolution) && name === JIRA_RESOLUTION_FIELD) ||
-      Object.hasOwn(timestamps, name) ? key : name] = value;
+    const useSourceId = nameCounts.get(name) > 1 || (name !== key && customFieldKeys.has(name)) ||
+      reservedCustomFieldNames.has(name);
+    custom[useSourceId ? key : name] = value;
   });
 
   if (environment.trim()) custom[JIRA_ENVIRONMENT_FIELD] = environment;

@@ -77,6 +77,12 @@ async function main() {
   assert.deepEqual(jiraIssueExtras({ fields: { customfield_52: 'Low' } }, { names: duplicateNames }).custom_fields,
     { customfield_52: 'Low' });
 
+  const statusNames = { customfield_51: 'Jira source status' };
+  const withoutStatus = jiraIssueExtras({ fields: { customfield_51: 'Reviewed' } }, { names: statusNames });
+  const withStatus = jiraIssueExtras({ fields: { status: { name: 'Open' }, customfield_51: 'Reviewed' } }, { names: statusNames });
+  assert.deepEqual(withoutStatus.custom_fields, { customfield_51: 'Reviewed' });
+  assert.deepEqual(withStatus.custom_fields, { customfield_51: 'Reviewed', 'Jira source status': 'Open' });
+
   // Sub-tasks imported alongside link to their parent instead of a checklist.
   const both = new Set(['P-1', 'P-2']);
   assert.deepEqual(jiraIssueExtras({ key: 'P-1', fields: { subtasks: [{ key: 'P-2', fields: { summary: 's' } }] } }, { importedKeys: both }).checklists, []);
