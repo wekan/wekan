@@ -100,7 +100,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       ] },
     ] }],
   } } }] };
-  source.names = { customfield_42: 'Review notes', customfield_43: 'Deployment location' };
+  source.names = { customfield_42: 'Review notes', customfield_43: 'Deployment location',
+    customfield_44: 'Risk', customfield_45: 'Risk' };
+  source.issues[0].fields.customfield_44 = 3;
+  source.issues[0].fields.customfield_45 = 'High';
   source.issues[0].fields.customfield_43 = { value: 'Europe', child: { value: 'Finland' } };
   source.issues[0].fields.customfield_42 = { type: 'doc', version: 1, content: [{ type: 'paragraph',
     content: [{ type: 'text', text: 'Approved', marks: [{ type: 'strong' }] }],
@@ -114,6 +117,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     expect(card.customFields).toContainEqual({ _id: reviewNotes._id, value: '**Approved**' });
     const location = db.findOne('customFields', { boardIds: boardId, name: 'Deployment location' });
     expect(card.customFields).toContainEqual({ _id: location._id, value: 'Europe, Finland' });
+    for (const [name, value] of [['customfield_44', 3], ['customfield_45', 'High']]) {
+      const field = db.findOne('customFields', { boardIds: boardId, name });
+      expect(card.customFields).toContainEqual({ _id: field._id, value });
+    }
     expect(card.description).toContain('js jira-code-id:build-code:no-eol');
     expect(card.description).toContain('js jira-code-no-eol');
     expect(card.description).toContain('<div data-jira-panel="warning">');
