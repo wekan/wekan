@@ -253,6 +253,7 @@ including inside multiline quotes.
 Chromium verified the quoted table through List Sync and checked the exact
 wiki markup sent to the Jira API fixture.
 Description write-back also preserves header rows within Jira wiki table bodies.
+Chromium verified that List Sync sends those rows back in their original positions.
 Jira import keeps distinct custom fields separate when their names shorten
 to the same WeKan field name.
 Chromium verified that both values survive import, Jira JSON export through
