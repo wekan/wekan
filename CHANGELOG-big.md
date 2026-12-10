@@ -174,6 +174,9 @@ OpenProject API export also treats source timestamps as Dates independently
 of Custom Fields and still verifies them with the destination create form.
 Chromium verified that a dates-only card API export includes both source
 timestamps and omits the card's custom values.
+Scoped OpenProject import preserves exact source timestamps under Dates,
+including sub-millisecond precision. Chromium verified that the Custom
+Fields selection alone leaves those timestamps out.
 Scoped OpenProject import reuses fields only when their name and scalar type
 match. Chromium verified that a text field, date, and timestamp can share a
 name and that repeating the date import reuses the date field.

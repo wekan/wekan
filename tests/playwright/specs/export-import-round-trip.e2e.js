@@ -799,6 +799,8 @@ test('OpenProject scoped import keeps same-name scalar fields with different typ
     Meteor.callAsync('importScoped', scope, source, ['custom-fields']), { scope, source: { _embedded: {
       schemas: [{ customField7: { name, type } }], elements: [{ id: 1, subject, customField7: value }],
     } } });
+  const updatedAt = '2028-02-29T04:05:06.123456+02:00';
+  const sourceTimestampName = 'OpenProject last updated';
   try {
     expect(await runImport('Date', '2028-02-29', 'Day first')).toMatchObject({ cards: 1 });
     expect(await runImport('DateTime', '2028-02-29T00:00:00.000Z', 'Timestamp')).toMatchObject({ cards: 1 });
@@ -813,8 +815,18 @@ test('OpenProject scoped import keeps same-name scalar fields with different typ
     ]) {
       expect(db.findOne('cards', { boardId: board.boardId, title }).customFields).toEqual([{ _id: id, value }]);
     }
+    const source = { _embedded: { elements: [{ id: 2, subject: 'Dates only', updatedAt }] } };
+    expect(await page.evaluate(({ scope, source }) =>
+      Meteor.callAsync('importScoped', scope, source, ['dates']), { scope, source })).toMatchObject({ cards: 1 });
+    const sourceTimestamp = db.findOne('customFields', { boardIds: board.boardId, name: sourceTimestampName });
+    expect(db.findOne('cards', { boardId: board.boardId, title: 'Dates only' }).customFields)
+      .toEqual([{ _id: sourceTimestamp._id, value: updatedAt }]);
+    source._embedded.elements[0].subject = 'Custom fields only';
+    expect(await page.evaluate(({ scope, source }) =>
+      Meteor.callAsync('importScoped', scope, source, ['custom-fields']), { scope, source })).toMatchObject({ cards: 1 });
+    expect(db.findOne('cards', { boardId: board.boardId, title: 'Custom fields only' }).customFields || []).toEqual([]);
   } finally {
-    db.deleteMany('customFields', { boardIds: board.boardId, name });
+    db.deleteMany('customFields', { boardIds: board.boardId, name: { $in: [name, sourceTimestampName] } });
   }
 });
 

@@ -1,4 +1,4 @@
-import { importedOpenProjectJournal, openProjectScopedFieldIdentity } from '/models/lib/openProjectDurations';
+import { importedOpenProjectJournal, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity } from '/models/lib/openProjectDurations';
 import { mergeOpenProjectHierarchyChoices, openProjectChoiceResource } from '/server/lib/openProjectHierarchyChoices';
 import { createHash } from 'node:crypto';
 import { writeImportedEntity } from '/models/lib/importPipeline';
@@ -428,7 +428,7 @@ class ScopedImporter {
       }
       if (this.hasField('voting') && isPlainObject(card.vote)) toCreate.vote = card.vote;
       if (this.hasField('poker') && isPlainObject(card.poker)) toCreate.poker = card.poker;
-      if (this.hasField('custom-fields') && Array.isArray(card.customFields)) {
+      if (customFieldMap.size && Array.isArray(card.customFields)) {
         const mapped = card.customFields
           .map(field => {
             const match = customFieldMap.get(field?._id);
@@ -669,7 +669,10 @@ class ScopedImporter {
   // can also define a new ordinary field without inheriting board permissions.
   async _customFieldMap(board, cards) {
     const map = new Map();
-    if (!this.hasField('custom-fields')) return map;
+    const openProject = this._externalSource === 'openproject';
+    const dates = this.hasField('dates');
+    const custom = this.hasField('custom-fields');
+    if (!custom && !(openProject && dates)) return map;
     const incoming = this._rows('customFields');
     if (!incoming.length) return map;
     const existing = await ReactiveCache.getCustomFields({ boardIds: board._id });
@@ -680,9 +683,9 @@ class ScopedImporter {
     };
     const usedIds = new Set(cards.flatMap(card => Array.isArray(card.customFields)
       ? card.customFields.map(field => field?._id) : []));
-    const openProject = this._externalSource === 'openproject';
     for (const source of incoming) {
       if (typeof source?.name !== 'string') continue;
+      if (!(openProject && isOpenProjectSourceTimestampField(source) ? dates : custom)) continue;
       const resource = openProjectChoiceResource(source);
       const openProjectCatalog = this._externalSource === 'openproject' && isAdmin && resource && resource !== 'principals' &&
         source.settings.dropdownItems.length > 0;
