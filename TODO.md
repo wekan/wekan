@@ -75,9 +75,11 @@ details; WeKan's are below.
   and Docker Firefox. On December 11, desktop Chromium also passed all three
   compact-layout cases, including both control visibility states and the drag
   handle. The compact spacing fix is recorded in the
-  [November changelog](old-CHANGELOG/2026/11.md). Reproducing the settings
-  failure in the reporter's desktop Chrome still needs the affected popup,
-  board role, and any console error.
+  [November changelog](old-CHANGELOG/2026/11.md). On December 11, Google
+  Chrome for Testing 159.0.8154.59 on macOS arm64 also saved both settings
+  from the board's Card popup and kept them after reload. The test ran
+  headless with a fresh browser profile. Reproducing the reporter's failure
+  still needs the affected popup, board role, and any console error.
 
 ## Feature requests: Import, Export and Sync with other programs
 
