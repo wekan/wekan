@@ -195,23 +195,25 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
   const applied = [];
   for (const { name, multi, choices, clearType } of fields) {
     if (fields.filter(field => field.name === name).length !== 1) continue;
-    const matches = Object.entries(schema || {}).filter(([key, field]) =>
-      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
+    const matches = Object.entries(schema || {}).filter(([key, field]) => {
+      if (!/^customField[1-9]\d{0,15}$/.test(key) || field?.name !== name || typeof field.type !== 'string') return false;
+      const type = multi ? field.type.replace(/^\[\]/, '') : field.type;
+      if (!Object.hasOwn(customChoicePaths, type) || field.type !== (multi ? '[]' + type : type)) return false;
+      if (!choices.length) return clearType === type;
+      return choices.every(choice => choice.path === undefined || customChoicePaths[type].test(choice.path));
+    });
     if (matches.length !== 1) continue;
     const [[key, property]] = matches;
-    if (typeof property.type !== 'string') continue;
-    const type = multi ? property.type.replace(/^\[\]/, '') : property.type;
-    const path = Object.hasOwn(customChoicePaths, type) ? customChoicePaths[type] : undefined;
-    if (!path || property.type !== (multi ? '[]' + type : type) || property.writable !== true ||
-        (property.location != null && property.location !== '_links')) continue;
-    if (!choices.length && clearType === type && property.required !== true) {
+    const type = multi ? property.type.slice(2) : property.type;
+    const path = customChoicePaths[type];
+    if (property.writable !== true || (property.location != null && property.location !== '_links')) continue;
+    if (!choices.length && property.required !== true) {
       (body._links ||= {})[key] = multi ? [] : { href: null };
       applied.push(key);
       continue;
     }
     if (!choices.length || (!multi && choices.length !== 1) ||
-        choices.some(choice => typeof choice.title !== 'string' || !choice.title.trim() ||
-          (choice.path !== undefined && !path.test(choice.path)))) continue;
+        choices.some(choice => typeof choice.title !== 'string' || !choice.title.trim())) continue;
     const allowed = await loadChoices(key, type, property, path);
     if (!allowed) continue;
     const links = choices.map(({ title }) => {

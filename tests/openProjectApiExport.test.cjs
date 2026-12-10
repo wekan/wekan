@@ -1144,6 +1144,8 @@ test('exports uniquely matched OpenProject custom choices and skips incomplete s
     customField8: { name: 'Releases', type: '[]Version', writable: true, _links: { allowedValues: link(versionsPath) } },
     customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item', writable: true,
       _links: { allowedValues: link(itemsPath) } },
+    customField11: { name: 'Phase', type: 'Version', writable: true },
+    customField12: { name: 'Releases', type: 'Version', writable: true },
     customField10: { name: 'Flags', type: '[]CustomOption', writable: true,
       _links: { allowedValues: [link('/api/v3/custom_options/10', 'Ready')] } },
   };
