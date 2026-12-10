@@ -483,6 +483,14 @@ test('OpenProject derived dates map to date fields and reject invalid calendar d
   assert.deepEqual(time.cardSyncTimes(card, mappings), changes);
   assert.deepEqual(time.cardSyncTimes({ customFields: [{ _id: 'start', value: '' }] }, mappings), { derivedStartDate: null });
   assert.deepEqual(time.syncValueChanges({ derivedStartDate: null }, card, null, mappings).customFields, []);
+  const { openProjectHasClearedDerivedDate } = require('../models/lib/openProjectDurations');
+  const cleared = { syncSourceType: 'openproject', customFields: [],
+    syncLastSource: time.syncTimeBaseline({ derivedStartDate: null }, mappings) };
+  assert.equal(openProjectHasClearedDerivedDate(cleared, 'derivedStartDate', 'start'), true);
+  assert.equal(openProjectHasClearedDerivedDate(cleared, 'derivedStartDate', 'replacement'), false);
+  assert.equal(openProjectHasClearedDerivedDate({ ...cleared, customFields: card.customFields }, 'derivedStartDate', 'start'), false);
+  const previouslySet = { ...cleared, syncLastSource: time.syncTimeBaseline(changes, mappings) };
+  assert.equal(openProjectHasClearedDerivedDate(previouslySet, 'derivedStartDate', 'start'), false);
 });
 
 test('OpenProject read-only status is mirrored as a checkbox', () => {
