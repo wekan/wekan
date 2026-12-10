@@ -133,14 +133,6 @@ dispatching the new run. Recovery leaves cancelled full-release runs stopped.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/10ee82f492a35923c1ff539f37d46e8c4ab6002d">Stop active WeKan builds before starting release builds</a>. Thanks to xet7.</summary>
-
-The local release launchers cancel active WeKan build workflows before
-starting a full release or release recovery.
-
-</details>
-
-<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1e75b18ae36930456407136df7e95de3c3ff1146">Fix LoongArch and Snap release recovery</a>. Thanks to xet7.</summary>
 
 LoongArch builds use a pinned Debian image with a LoongArch manifest.
