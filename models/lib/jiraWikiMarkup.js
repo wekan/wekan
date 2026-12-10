@@ -520,7 +520,7 @@ function markdownLink(body, { href, title }) {
   return `[${body}](<${escapeMarkdownUrlEntities(href)}>${suffix})`;
 }
 
-function adfMarkedText(text, marks, wrapLink = true) {
+function adfMarkedText(text, marks, wrapLink = true, htmlEmphasis = false) {
   const types = new Set(marks.map(mark => mark?.type));
   const script = marks.find(mark => mark?.type === 'subsup')?.attrs?.type;
   const hexColor = type => {
@@ -536,8 +536,8 @@ function adfMarkedText(text, marks, wrapLink = true) {
   let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>#&!]/g, '\\$&')
     .replace(/^([ \t]*)([-+=])(?=[ \t]|[-=]*[ \t]*$)/gm, '$1\\$2')
     .replace(/^([ \t]*\d{1,9})([.)])(?=[ \t]|$)/gm, '$1\\$2');
-  if (types.has('em')) result = `*${result}*`;
-  if (types.has('strong')) result = `**${result}**`;
+  if (types.has('em')) result = htmlEmphasis ? `<em>${result}</em>` : `*${result}*`;
+  if (types.has('strong')) result = htmlEmphasis ? `<strong>${result}</strong>` : `**${result}**`;
   if (types.has('strike')) result = `~~${result}~~`;
   if (types.has('underline')) result = `<u>${result}</u>`;
   if (scriptTag) result = `<${scriptTag}>${result}</${scriptTag}>`;
@@ -797,6 +797,11 @@ function adfMarkSignature(marks) {
   return JSON.stringify(Array.isArray(marks) ? marks.map(mark => JSON.stringify(mark)).sort() : marks || []);
 }
 
+function hasAdfEmphasis(node) {
+  return node?.type === 'text' && typeof node.text === 'string' && Array.isArray(node.marks) &&
+    node.marks.some(mark => mark?.type === 'em' || mark?.type === 'strong');
+}
+
 function adfMarkdownContent(nodes, readText) {
   const content = [];
   let previousLink;
@@ -814,6 +819,7 @@ function adfMarkdownContent(nodes, readText) {
   let previousListType;
   let alternateListMarker = false;
   for (let index = 0; index < nodes.length; index++) {
+    const preceding = nodes[index - 1];
     let node = nodes[index];
     // Adjacent ADF runs with identical marks form a single Markdown span.
     if (node?.type === 'text' && typeof node.text === 'string') {
@@ -825,6 +831,11 @@ function adfMarkdownContent(nodes, readText) {
       }
       node = { ...node, text };
     }
+    const following = nodes[index + 1];
+    // Consecutive runs can otherwise produce one ambiguous string of asterisks.
+    const htmlEmphasis = hasAdfEmphasis(node) && (
+      (hasAdfEmphasis(preceding) && /\S$/.test(preceding.text) && /^\S/.test(node.text)) ||
+      (hasAdfEmphasis(following) && /\S$/.test(node.text) && /^\S/.test(following.text)));
     const listType = ['bulletList', 'orderedList'].includes(node?.type) ? node.type : undefined;
     if (!isEmptyAdfParagraph(node)) {
       alternateListMarker = Boolean(listType && listType === previousListType && !alternateListMarker);
@@ -835,7 +846,9 @@ function adfMarkdownContent(nodes, readText) {
     if (!link || link.href !== previousLink?.href || link.title !== previousLink?.title) flush();
     if (link) {
       previousLink = link;
-      linkedText += adfMarkedText(node.text, node.marks, false);
+      linkedText += adfMarkedText(node.text, node.marks, false, htmlEmphasis);
+    } else if (htmlEmphasis) {
+      content.push({ ...node, text: adfMarkedText(node.text, node.marks, true, true) });
     } else if (node?.type === 'hardBreak' && node.attrs?.text === '\n') {
       content.push({ type: 'text', text: '<br data-jira-hard-break-text="true">' });
     } else if (node?.type === 'hardBreak' &&
