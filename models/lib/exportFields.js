@@ -1,5 +1,7 @@
 'use strict';
 
+import { importedCustomFieldName, MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
+
 // WHAT AN EXPORT CAN CONTAIN, in one place, for the server that builds it and
 // the popup that offers it.
 //
@@ -239,6 +241,38 @@ function csvColumnMask(columnKeys, customFieldCount, fields) {
 }
 
 const applyMask = (row, mask) => row.filter((value, index) => mask[index] !== false);
+
+export function hasOpenProjectScalarType({ settings }) {
+  return Boolean(settings?.openProjectScalarType || settings?.openProjectDateOnly ||
+    settings?.openProjectLink || settings?.openProjectFormattable);
+}
+
+export function openProjectJsonFieldNames(definitions) {
+  const groups = new Map();
+  for (const field of definitions) {
+    const name = importedCustomFieldName(field.name);
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(field);
+  }
+  const used = new Set(groups.keys());
+  const names = new Map();
+  for (const name of [...groups.keys()].sort()) {
+    const fields = groups.get(name).sort((a, b) =>
+      Number(hasOpenProjectScalarType(a)) - Number(hasOpenProjectScalarType(b)) || a._id.localeCompare(b._id));
+    names.set(fields[0]._id, fields[0].name);
+    let ordinal = 2;
+    for (const field of fields.slice(1)) {
+      let candidate;
+      do {
+        const suffix = ` (${ordinal++})`;
+        candidate = name.slice(0, MAX_CUSTOM_FIELD_NAME - suffix.length) + suffix;
+      } while (used.has(candidate));
+      used.add(candidate);
+      names.set(field._id, candidate);
+    }
+  }
+  return names;
+}
 
 export function planExportDependencies(cards, createdByCard) {
   const links = new Map();

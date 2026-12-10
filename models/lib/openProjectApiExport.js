@@ -3,7 +3,7 @@ import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.j
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 
-import { exportDay, planExportDependencies } from './exportFields.js';
+import { exportDay, hasOpenProjectScalarType, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
 
@@ -43,11 +43,6 @@ const workFields = [
   { remote: 'category', name: OPENPROJECT_TEXT_FIELDS.category.name, type: 'text' },
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
 ];
-
-function hasOpenProjectScalarType({ settings }) {
-  return Boolean(settings?.openProjectScalarType || settings?.openProjectDateOnly ||
-    settings?.openProjectLink || settings?.openProjectFormattable);
-}
 
 export function openProjectExportWorkFields(definitions) {
   const mappings = new Map();

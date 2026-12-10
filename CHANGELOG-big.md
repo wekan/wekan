@@ -139,6 +139,8 @@ midnight UTC and explicit clears, when their names match a built-in derived
 schedule date.
 Chromium verified that midnight timestamps and explicit clears retain their
 DateTime type through board API import, export, and re-import.
+OpenProject JSON export keeps values and choice catalogs separate when
+multiple board fields share the same name.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.

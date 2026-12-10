@@ -2,6 +2,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
+import { hasOpenProjectScalarType, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -231,11 +232,14 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
         !timestampNames.includes(d.name) || d.type !== 'text')
     : [];
+  const exportNames = format === 'openproject' ? openProjectJsonFieldNames(
+    definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field)),
+  ) : new Map();
   const scopedChoiceFieldIds = format === 'openproject' && want('custom-fields') && cardSelector
     ? new Set(cards.flatMap(card => (card.customFields || []).map(field => field?._id))) : null;
   const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields')
     ? definitions.flatMap(field => {
-      if (field.adminOnly || (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
+      if (field.adminOnly || !exportNames.has(field._id) || (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
           !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
       const options = field.settings?.dropdownItems || [];
       const choices = options.flatMap(option => {
@@ -245,7 +249,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       });
       return choices.length === options.length && choices.length &&
         choices.every(choice => choice.href.split('/')[3] === choices[0].href.split('/')[3])
-        ? [{ name: field.name, type: field.type, choices }] : [];
+        ? [{ name: exportNames.get(field._id), type: field.type, choices }] : [];
     }) : [];
   const timeEntriesByCard = new Map();
   if (['jira', 'openproject'].includes(format) && want('dates') && !light && cardIds.length) {
@@ -302,7 +306,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const openProjectClearableFields = format === 'openproject'
     ? [...(want('custom-fields') ? OPENPROJECT_CLEARABLE_JSON_FIELDS : []),
       ...(wantsOpenProjectPeople && !anonymized ? ['reporter', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : [])].flatMap(remote => {
-      const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
+      const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name &&
+        !hasOpenProjectScalarType(field));
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
   const nullableOpenProjectWorkNames = new Set(OPENPROJECT_WORK_FIELDS.filter(field => field.nullable).map(field => field.name));
@@ -326,7 +331,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
       if ((anonymized || !want('people')) && isImportedPersonField(field.definition)) continue;
       const value = field.trueValue;
-      const { name, type, settings } = field.definition;
+      const { type, settings } = field.definition;
+      const name = exportNames.get(field._id) ?? field.definition.name;
       let scalarType = settings?.openProjectScalarType;
       if (type === 'date') {
         if (settings?.openProjectDateOnly) scalarType = 'openProjectDate';

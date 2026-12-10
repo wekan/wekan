@@ -406,6 +406,23 @@ async function main() {
     const importedFlags = parseOpenProject(customFlag).tasks;
     assert.deepEqual(importedFlags.map(task => Object.values(task.custom_fields)), [[false], [null]]);
     assert.deepEqual(importedFlags.map(task => Object.values(task.custom_field_types)), [['Boolean'], ['Boolean']]);
+    const { openProjectJsonFieldNames } = await import('../models/lib/exportFields.js');
+    const sameNameDefinitions = [
+      { _id: 'custom', name: flagName, settings: { openProjectScalarType: 'Boolean' } },
+      { _id: 'native', name: flagName },
+      { _id: 'existing', name: `${flagName} (2)` },
+    ];
+    const exportNames = openProjectJsonFieldNames(sameNameDefinitions);
+    assert.deepEqual(openProjectJsonFieldNames(sameNameDefinitions.slice().reverse()), exportNames);
+    assert.equal(exportNames.get('native'), flagName);
+    assert.equal(exportNames.get('custom'), `${flagName} (3)`);
+    const twoFlags = formatters.openproject({ items: [{ cardId: 'flags', title: 'Two flags',
+      customFields: { [exportNames.get('native')]: true, [exportNames.get('custom')]: false },
+      customFieldTypes: { [exportNames.get('custom')]: 'Boolean' },
+    }] });
+    assert.equal(twoFlags._embedded.elements[0].scheduleManually, true);
+    assert.deepEqual(parseOpenProject(twoFlags).tasks[0].custom_fields,
+      { [flagName]: true, [exportNames.get('custom')]: false });
     assert.equal(row.derivedStartDate, '2028-02-29');
     assert.equal(row.derivedDueDate, '2028-03-02');
     const derivedName = 'Derived start date';
