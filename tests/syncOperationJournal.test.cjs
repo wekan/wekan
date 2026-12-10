@@ -179,6 +179,8 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     revisions: '/api/v3/work_packages/41/revisions',
     revisionRecords: '[]',
     parentDisplayId: 'DEMO-9',
+    projectReference: '/api/v3/workspaces/11',
+    parentReference: '/api/v3/work_packages/9',
     schema: '/api/v3/work_packages/schemas/11-2',
   };
   for (const [field, { name }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {

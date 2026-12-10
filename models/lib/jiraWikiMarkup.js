@@ -378,7 +378,8 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl), cell =>
     cell.replace(/\u0000\d+\u0000/g, marker => {
       const code = inlineLiterals.get(marker);
-      return code ? keep(code.replace(/\|/g, '\\|')) : marker;
+      // Markdown's table parser removes one backslash before a pipe, even in a code span.
+      return code ? keep(code.replaceAll('|', '\\|')) : marker;
     }));
   text = preserveColorSections(text, keepBlock, restore, renderBlocks);
   const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body, offset, source) => {

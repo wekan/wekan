@@ -11,7 +11,9 @@ Fixed launcher downloads in Windows builds, limited default
 release recovery to the newest release, and added controls to cancel
 active WeKan builds and replace duplicate recovery runs in GitHub Actions.
 Release preflight now retries interrupted GitHub release listings.
-Four release and conformance checks were also updated.
+Four release and conformance checks were also updated. OpenProject import,
+export and List Sync preserve more version and custom field data. Jira
+description write-back preserves more wiki table and rich-text formatting.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
