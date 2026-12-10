@@ -101,13 +101,14 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     ] }],
   } } }] };
   source.names = { customfield_42: 'Review notes', customfield_43: 'Deployment location',
-    customfield_44: 'Risk', customfield_45: 'Risk' };
+    customfield_44: 'Risk', customfield_45: 'Risk', customfield_46: 'Review trail' };
   source.issues[0].fields.customfield_44 = 3;
   source.issues[0].fields.customfield_45 = 'High';
   source.issues[0].fields.customfield_43 = { value: 'Europe', child: { value: 'Finland' } };
   source.issues[0].fields.customfield_42 = { type: 'doc', version: 1, content: [{ type: 'paragraph',
     content: [{ type: 'text', text: 'Approved', marks: [{ type: 'strong' }] }],
   }] };
+  source.issues[0].fields.customfield_46 = [source.issues[0].fields.customfield_42, 'Follow-up'];
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
   expect(boardId).toBeTruthy();
   try {
@@ -117,7 +118,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     expect(card.customFields).toContainEqual({ _id: reviewNotes._id, value: '**Approved**' });
     const location = db.findOne('customFields', { boardIds: boardId, name: 'Deployment location' });
     expect(card.customFields).toContainEqual({ _id: location._id, value: 'Europe, Finland' });
-    for (const [name, value] of [['customfield_44', 3], ['customfield_45', 'High']]) {
+    for (const [name, value] of [['customfield_44', 3], ['customfield_45', 'High'], ['Review trail', '**Approved**, Follow-up']]) {
       const field = db.findOne('customFields', { boardIds: boardId, name });
       expect(card.customFields).toContainEqual({ _id: field._id, value });
     }
