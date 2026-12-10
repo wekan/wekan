@@ -191,6 +191,10 @@ blank. Enter a version to complete an older release.
 
 This release updates the following build and test checks:
 
+- [Wait for the vote checkbox before hiding its section in Playwright](https://github.com/wekan/wekan/commit/48d9f7120a0960c7f438cd625eb1121b91cc49da).
+  The test waits for the browser to show that voting is enabled before hiding the
+  section. Three focused Docker Firefox runs passed. Thanks to xet7.
+
 - [Measure mobile board tiles in one layout snapshot](https://github.com/wekan/wekan/commit/7cb5ab9821cc467628538994c34adaa018754560).
   The phone layout test measures the tiles together so a layout shift between
   measurements cannot split a row. The focused Firefox rerun passed. Thanks to xet7.
