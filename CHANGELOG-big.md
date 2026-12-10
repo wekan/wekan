@@ -213,6 +213,7 @@ Jira Cloud description edits preserve adjacent formatted text even when the
 source lists the same formatting marks in different orders.
 Adjacent text with different bold and italic combinations also retains its
 formatting when the runs touch without a space.
+Chromium verified the formatting on an imported Jira Cloud card.
 Jira import keeps distinct custom fields separate when their names shorten
 to the same WeKan field name.
 Chromium verified that both values survive import, Jira JSON export through

@@ -429,7 +429,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
   }
 });
 
-test('Jira Cloud and Data Center underline renders on imported cards', async ({ loggedInPage: page }) => {
+test('Jira Cloud and Data Center formatting renders on imported cards', async ({ loggedInPage: page }) => {
   const source = { issues: [
     { key: 'DC-1', self: 'https://jira.example.test/company/jira/rest/api/2/issue/DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.\\\\Continue here.\n\n{noformat:title=Run log|borderStyle=dashed|bgColor=#FFFFCE}\n  *literal log*\n{noformat}\n\nJump to [the checkpoint|#build] or [the release notes|DC-2#résumé].\n\n{anchor:build}Checkpoint.\n\n{quote}\nRun log for {{literal {quote} marker}}:\n\n{noformat:title=Example}\n{quote}\n{noformat}\n{quote}\n\n{quote}\nBefore the quote.\nbq. Inner text.\nAfter the quote.\n{quote}' } },
     { key: 'CLOUD-1', fields: { summary: 'Cloud underline', description: { type: 'doc', version: 1,
@@ -438,6 +438,10 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         { type: 'text', text: 'the rep', marks: [{ type: 'underline' }] },
         { type: 'text', text: 'ort', marks: [{ type: 'underline' }] },
         { type: 'text', text: '.' },
+      ] }, { type: 'paragraph', content: [
+        { type: 'text', text: 'Read ' },
+        { type: 'text', text: 'run', marks: [{ type: 'strong' }] },
+        { type: 'text', text: 'book', marks: [{ type: 'strong' }, { type: 'em' }] },
       ] }, { type: 'paragraph', content: [
         { type: 'text', text: '1. Literal number' },
         { type: 'hardBreak' },
@@ -490,6 +494,10 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
       await cp.waitForOpen();
       await expect(cp.root.locator('u', { hasText: text })).toBeVisible();
       if (!citation) {
+        expect(card.description).toContain('Read <strong>run</strong><strong><em>book</em></strong>');
+        const runbook = cp.root.locator('p', { hasText: 'Read runbook' });
+        await expect(runbook.locator(':scope > strong')).toHaveText(['run', 'book']);
+        await expect(runbook.locator('strong em')).toHaveText('book');
         const paragraph = cp.root.locator('p', { hasText: '1. Literal number' });
         await expect(paragraph.locator('br')).toHaveCount(2);
         await expect(paragraph).toContainText('Continued on a new line.');
