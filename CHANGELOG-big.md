@@ -157,7 +157,11 @@ This release fixes platform builds:
 
 - [Build Flatpaks as part of Release All](https://github.com/wekan/wekan/commit/b2ebc1a9c9782370a343f959a3b518164d9062ad).
   The full release wraps the published amd64 and arm64 Linux bundles
-  as Flatpaks and attaches them to the same release. Thanks to xet7.
+  as Flatpaks and attaches them to the same release. The
+  [Flatpak workflow uses Freedesktop 26.08](https://github.com/wekan/wekan/commit/5554c947a21e2f212f40177fc7598d88726e7d16)
+  after 24.08 reached end of life. Both staged v13.52 recovery bundles
+  passed checksum and OSTree checks, installed with 26.08, and served
+  the health and home pages. Thanks to xet7.
 
 - [Recover missing musl bundles before rebuilding AppImages](https://github.com/wekan/wekan/commit/0d416707332b07cb37a473ab635606a92c7a0af5).
   Release All Missing checks the musl ZIPs and their checksums. The
