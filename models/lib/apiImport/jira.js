@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -603,6 +603,22 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
               projectIdentity.roles[index] = { ...role, ...confirmed };
             }
           }
+        }
+      }
+      if (cloud && projectIdentity.id && projectIdentity.projectTypeKey === 'software' &&
+          (!fields?.length || fields.includes('scrum')) && !projectIdentity.features) {
+        const path = '/rest/api/3/project/' + projectIdentity.id + '/features';
+        const source = await readOptionalIssueDetail(get, path).catch(error => {
+          if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+          return undefined;
+        });
+        if (Array.isArray(source?.features) && source.features.length <= 1000 &&
+            source.features.every(feature => jiraScreenId(feature?.projectId) === projectIdentity.id)) {
+          const features = jiraProjectFeatures(source.features.map(feature => ({
+            id: feature.feature, name: feature.localisedName, description: feature.localisedDescription,
+            state: feature.state, prerequisites: feature.prerequisites, toggleLocked: feature.toggleLocked,
+          })));
+          if (features) projectIdentity.features = features;
         }
       }
       const teamManaged = projectIdentity.simplified === true || projectIdentity.style === 'NEXT_GEN';

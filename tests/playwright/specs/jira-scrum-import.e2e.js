@@ -203,6 +203,8 @@ test('Jira project identity and category survive empty project import and whole-
       events: [{ id: '1', name: 'Issue created', recipientTypes: ['CurrentAssignee', 'ProjectRole'] }] },
     roles: [{ id: '20', name: 'Reviewers', description: 'Reviews changes',
       type: 'DEFAULT', admin: false, default: true, roleConfigurable: true }],
+    features: [{ id: 'jsw.classic.backlog', name: 'Backlog', state: 'ENABLED',
+      description: 'Plan and prioritize work', toggleLocked: true, prerequisites: [] }],
     hierarchy: [{ level: 1, name: 'Epic', issueTypes: [{ id: '12', name: 'Delivery epic' }] },
       { level: 0, name: 'Base', issueTypes: [{ id: '16', name: 'Story' }] }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
@@ -277,6 +279,9 @@ test('Jira project identity and category survive empty project import and whole-
     await general.locator('summary').click();
     await expect(general.getByText('Overview')).toBeVisible();
     await expect(general.locator('li')).toHaveText(['Summary', 'Risk']);
+    const featureList = sidebar.locator('.jira-project-features');
+    await featureList.locator('summary').click();
+    await expect(featureList.locator('li')).toHaveText('Backlog · ENABLED');
     const hierarchy = sidebar.locator('.jira-project-hierarchy');
     await hierarchy.locator('summary').click();
     await expect(hierarchy.getByText('Epic · 1')).toBeVisible();

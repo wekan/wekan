@@ -1335,3 +1335,34 @@ test('Jira Cloud imports the verified hierarchy of a team-managed project', asyn
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });
+
+test('Jira Cloud software import preserves project feature states and dependencies', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const expected = [{ id: 'jsw.classic.backlog', name: 'Backlog', description: 'Plan work',
+    state: 'DISABLED', prerequisites: ['jsw.classic.board'], toggleLocked: false }];
+  for (const mode of ['matched', 'foreign', 'duplicate', 'denied', 'business', 'not-selected']) {
+    let calls = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+      if (url.pathname.endsWith('/versions') || url.pathname.endsWith('/statuses')) return [];
+      if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
+      if (url.pathname === '/rest/api/3/project/DEMO') return {
+        key: 'DEMO', id: '84', projectTypeKey: mode === 'business' ? 'business' : 'software',
+      };
+      if (url.pathname !== '/rest/api/3/project/84/features') return undefined;
+      calls++;
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      const row = { projectId: mode === 'foreign' ? 85 : 84, feature: 'jsw.classic.backlog',
+        localisedName: 'Backlog', localisedDescription: 'Plan work', state: 'DISABLED',
+        prerequisites: ['jsw.classic.board'], toggleLocked: false, imageUri: 'https://example.test/ignore.svg' };
+      return { features: mode === 'duplicate' ? [row, row] : [row] };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'scrum']);
+    assert.equal(calls, ['business', 'not-selected'].includes(mode) ? 0 : 1, mode);
+    const identity = result.board.projectIdentity;
+    assert.deepEqual(identity.features, mode === 'matched' ? expected : undefined, mode);
+    assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
+  }
+});

@@ -151,6 +151,12 @@ template(name='homeSidebar')
               ul
                 each fields
                   li {{name}}
+      if features.length
+        details.jira-project-features
+          summary {{_ 'features'}}
+          ul
+            each features
+              li(title="{{description}}") {{name}} · {{state}}
       if hierarchy.length
         details.jira-project-hierarchy
           summary {{_ 'scrum-issue-type'}}
