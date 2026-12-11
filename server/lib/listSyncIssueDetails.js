@@ -51,7 +51,7 @@ async function ensureLabels(boardId, names, components, assertCurrent, sourceCol
  *   list, source, sourceKey   the list and its saved source
  *   tasks                     the parsed issues of this run
  *   actorId                   who the run writes as (the sync actor)
- * Returns { labels, states, comments, files, failedFiles }.
+ * Returns { labels, states, comments, files, failedFiles, deferredFiles? }.
  */
 export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents: sourceComponents, cardScope, markChanged, dryRun = false }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
@@ -333,6 +333,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         continue;
       }
       if (downloads >= MAX_DOWNLOADS_PER_RUN) {
+        counts.deferredFiles = (counts.deferredFiles || 0) + 1;
         prior.forEach(old => retainedFiles.add(old._id));
         continue;
       }

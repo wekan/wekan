@@ -5770,6 +5770,23 @@ test('OpenProject List Sync mirrors verified attachments and preserves files on 
     fixture.files = [];
     await call(page, 'syncListNow', listId);
     expect(live().map(file => file._id)).toEqual([localId]);
+
+    fixture.files = Array.from({ length: 101 }, (_, index) => ({
+      id: index + 1, name: `Batch ${index + 1}.txt`, contents: 'batch file',
+    }));
+    fixture.failDownload = true;
+    const beforeBatch = fixture.downloads;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({
+      details: { files: 0, failedFiles: 100, deferredFiles: 1 },
+    });
+    expect(fixture.downloads - beforeBatch).toBe(100);
+    expect((await call(page, 'listSyncRunReports', listId))[0]).toMatchObject({
+      status: 'completed-with-warnings', attachmentFailures: 100, attachmentDeferred: 1,
+    });
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-reports').click();
+    await page.locator('.list-sync-run-reports summary').first().click();
+    await expect(page.locator('.sync-attachments-pending').first()).toHaveText('Pending — Attachments (1)');
   } finally {
     openProjectAttachmentFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });

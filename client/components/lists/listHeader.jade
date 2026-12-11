@@ -605,6 +605,8 @@ template(name="listSyncPopup")
                 p.sync-time-entries-updated {{_ 'sync-preview-update'}} — {{_ 'time-entries'}} ({{timeEntriesUpdated}})
               if attachmentFailures
                 p.sync-attachments-skipped {{_ 'sync-report-skipped'}} — {{_ 'attachments'}} ({{attachmentFailures}})
+              if attachmentDeferred
+                p.sync-attachments-pending {{_ 'pending'}} — {{_ 'attachments'}} ({{attachmentDeferred}})
               each sourceRows
                 p {{path}}: {{count}} — {{_ reasonLabel}}
               if coverage.source.truncated
@@ -788,6 +790,8 @@ template(name="scopedSyncHistoryPopup")
               p {{_ 'sync-preview-archive'}}: {{archived}}
             if attachmentFailures
               p.sync-attachments-skipped {{_ 'sync-report-skipped'}} — {{_ 'attachments'}} ({{attachmentFailures}})
+            if attachmentDeferred
+              p.sync-attachments-pending {{_ 'pending'}} — {{_ 'attachments'}} ({{attachmentDeferred}})
         else
           p {{_ 'sync-report-empty'}}
   else

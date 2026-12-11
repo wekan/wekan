@@ -21,11 +21,12 @@ async function withSyncRunReport(collection, list, work, { now = () => new Date(
       for (const key of ['created', 'updated', 'archived', 'timeEntriesUpdated']) {
         if (Number.isSafeInteger(result?.[key]) && result[key] >= 0) report[key] = result[key];
       }
-      const failedFiles = result?.details?.failedFiles;
+      const { failedFiles, deferredFiles } = result?.details || {};
       if (Number.isSafeInteger(failedFiles) && failedFiles > 0) report.attachmentFailures = failedFiles;
+      if (Number.isSafeInteger(deferredFiles) && deferredFiles > 0) report.attachmentDeferred = deferredFiles;
     }
     const current = await collection.findOne(selector, { projection: { coverage: 1 } });
-    if (report.status === 'completed' && (report.attachmentFailures || current?.coverage?.source?.occurrences ||
+    if (report.status === 'completed' && (report.attachmentFailures || report.attachmentDeferred || current?.coverage?.source?.occurrences ||
       current?.coverage?.fields || current?.coverage?.parserWarnings || current?.coverage?.parserUnsupported)) {
       report.status = 'completed-with-warnings';
     }
