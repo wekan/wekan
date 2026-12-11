@@ -142,6 +142,7 @@ const MEMBER_SYNC_DETAILS = {
   mondayapi: ['monday.com', 'mondayPeopleUpdated', 'mondaySyncedMemberIds'],
   taiga: ['Taiga', 'taigaPeopleUpdated', 'taigaSyncedMemberIds'],
   kanboard: ['Kanboard', 'kanboardPeopleUpdated', 'kanboardSyncedMemberIds'],
+  businessmapapi: ['Businessmap', 'businessmapPeopleUpdated', 'businessmapSyncedMemberIds'],
   meistertaskapi: ['MeisterTask', 'meistertaskPeopleUpdated', 'meistertaskSyncedMemberIds'],
   redmineapi: ['Redmine', 'redminePeopleUpdated', 'redmineSyncedMemberIds'],
   basecamp: ['Basecamp', 'basecampPeopleUpdated', 'basecampSyncedMemberIds'],
@@ -386,6 +387,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         (source.type === 'taiga' && source.fields?.includes('taigaPeople')) ||
         (source.type === 'kanboard' && source.fields?.includes('kanboardPeople')) ||
         (source.type === 'meistertaskapi' && source.fields?.includes('meistertaskPeople')) ||
+        (source.type === 'businessmapapi' && source.fields?.includes('businessmapPeople')) ||
         (source.type === 'redmineapi' && source.fields?.includes('redminePeople')) ||
         (source.type === 'basecamp' && source.fields?.includes('basecampPeople')) ||
         (source.type === 'planeapi' && source.fields?.includes('planePeople')) ||

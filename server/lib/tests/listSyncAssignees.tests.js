@@ -16,6 +16,7 @@ import { fetchForSync as fetchBasecamp } from '/models/lib/apiImport/basecamp';
 import { fetchForSync as fetchTodoist } from '/models/lib/apiImport/todoistapi';
 import { fetchForSync as fetchKanbanFlow } from '/models/lib/apiImport/kanbanflow';
 import { fetchForSync as fetchTrello } from '/models/lib/apiImport/trellolist';
+import { fetchForSync as fetchBusinessmap } from '/models/lib/apiImport/businessmapapi';
 import { fetchForSync as fetchMeisterTask } from '/models/lib/apiImport/meistertaskapi';
 
 describe('List Sync provider assignees', function () {
@@ -28,6 +29,7 @@ describe('List Sync provider assignees', function () {
     ['wrikeapi', 'wrikePeople', 'wrikeSyncedMemberIds', 'wrikePeopleUpdated'],
     ['mondayapi', 'mondayPeople', 'mondaySyncedMemberIds', 'mondayPeopleUpdated'],
     ['basecamp', 'basecampPeople', 'basecampSyncedMemberIds', 'basecampPeopleUpdated'],
+    ['businessmapapi', 'businessmapPeople', 'businessmapSyncedMemberIds', 'businessmapPeopleUpdated'],
     ['meistertaskapi', 'meistertaskPeople', 'meistertaskSyncedMemberIds', 'meistertaskPeopleUpdated'],
     ['todoistapi', 'todoistPeople', 'todoistSyncedMemberIds', 'todoistPeopleUpdated'],
     ['kanbanflow', 'kanbanflowPeople', 'kanbanflowSyncedMemberIds', 'kanbanflowPeopleUpdated'],
@@ -44,6 +46,7 @@ describe('List Sync provider assignees', function () {
       }[type] || '20';
       const cardId = type === 'trellolist' ? 'b'.repeat(24) : '21';
       const sign = { token: 'fixture',
+        ...(type === 'businessmapapi' ? { url: 'https://work.kanbanize.com' } : {}),
         ...(type === 'wrikeapi' ? { url: 'https://app-eu.wrike.com' } : {}),
         ...(type === 'basecamp' ? { url: 'https://3.basecampapi.com/123' } : {}),
         ...(type === 'trellolist' ? { username: 'test-key' } : {}),
@@ -55,6 +58,7 @@ describe('List Sync provider assignees', function () {
         wrikeapi: { id: '21', title: 'Pump', status: 'Active', accountId: 'Account1' },
         mondayapi: { id: '21', name: 'Pump', group: { id: 'todo' } },
         basecamp: { id: 21, title: 'Pump' },
+        businessmapapi: { card_id: 21, board_id: 20, title: 'Pump' },
         meistertaskapi: { id: 21, name: 'Pump', project_id: 20, status: 1 },
         todoistapi: { id: '21', project_id: projectKey, content: 'Pump', checked: false },
         kanbanflow: { _id: '21', columnId: 'Q', name: 'Pump' },
@@ -69,6 +73,7 @@ describe('List Sync provider assignees', function () {
           persons_and_teams: assignee ? [{ id: '30', kind: 'person' }] : [],
         }];
         else if (type === 'basecamp') task.assignees = assignee ? [{ id: 30, email_address: assignee.email || 'j•••@•••.•••' }] : [];
+        else if (type === 'businessmapapi') task.owner_user_id = assignee ? 30 : null;
         else if (type === 'meistertaskapi') task.assigned_to_id = assignee ? 30 : 0;
         else if (type === 'todoistapi') task.responsible_uid = assignee ? '30' : null;
         else if (type === 'kanbanflow') task.collaborators = assignee ? [{ userId: '30' }] : [];
@@ -120,6 +125,16 @@ describe('List Sync provider assignees', function () {
           if (pathname === '/123/card_tables/33.json') return { id: 33, lists: [{ id: 34, title: 'Todo' }] };
           assert.equal(pathname, '/123/card_tables/lists/34/cards.json');
           return searchParams.get('page') === '1' ? [task] : [];
+        }, ['title', field]),
+        businessmapapi: () => fetchBusinessmap(sign, projectKey, async address => {
+          const { pathname, searchParams } = new URL(address);
+          if (pathname === '/api/v2/boards/20/currentStructure') return { data: { board_id: 20, name: 'Pumps' } };
+          if (pathname === '/api/v2/users') {
+            assert.equal(searchParams.get('user_ids'), '30');
+            return { data: [{ user_id: 30, email: person?.email, is_enabled: 1, is_confirmed: 1 }] };
+          }
+          assert.equal(pathname, '/api/v2/cards');
+          return { data: { pagination: { current_page: 1, all_pages: 1, results_per_page: 200 }, data: [task] } };
         }, ['title', field]),
         meistertaskapi: () => fetchMeisterTask(sign, projectKey, async address => {
           const { pathname, searchParams } = new URL(address);

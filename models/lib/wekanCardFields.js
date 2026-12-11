@@ -62,6 +62,7 @@ export const NOT_COPIED = {
   todoistSyncedMemberIds: 'Todoist Sync member ownership is rebuilt from the destination board and its Sync source',
   planeSyncedMemberIds: 'Plane Sync member ownership is rebuilt from the destination board and its Sync source',
   deckSyncedMemberIds: 'Nextcloud Deck Sync member ownership is rebuilt from the destination board and its Sync source',
+  businessmapSyncedMemberIds: 'Businessmap Sync member ownership is rebuilt from the destination board and its Sync source',
   meistertaskSyncedMemberIds: 'MeisterTask Sync member ownership is rebuilt from the destination board and its Sync source',
   basecampSyncedMemberIds: 'Basecamp Sync member ownership is rebuilt from the destination board and its Sync source',
   redmineSyncedMemberIds: 'Redmine Sync member ownership is rebuilt from the destination board and its Sync source',

@@ -119,6 +119,8 @@ export function parseBusinessmapApi(document, fields) {
     if (!lanesInColumn.has(lane)) lanesInColumn.set(lane, new Map());
     lanesInColumn.get(lane).set(id, Number.isSafeInteger(row.position) && row.position >= 0
       ? row.position : Number.MAX_SAFE_INTEGER);
+    const owner = people && Number.isSafeInteger(row.owner_user_id) && row.owner_user_id > 0
+      ? 'businessmap:' + row.owner_user_id : undefined;
     const color = importedColor(row.color);
     const blocked = row.is_blocked === 1;
     const customFields = !fields?.length || fields.includes('custom-fields') ? businessmapCardFields(row) : {};
@@ -152,6 +154,7 @@ export function parseBusinessmapApi(document, fields) {
     return {
       externalId: id, ref: id, title: row.title.trim(),
       column_name: column, swimlane_name: lane,
+      ...(owner ? { owner_id: owner, owner_name: people.get(row.owner_user_id) } : {}),
       ...(color ? { color } : {}),
       ...(blocked ? { blocked, blocked_reason: row.block_reason?.comment } : {}),
       ...(Object.keys(customFields).length ? { custom_fields: customFields } : {}),

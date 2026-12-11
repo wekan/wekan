@@ -233,6 +233,7 @@
       "kanboardSyncedMemberIds",
       "redmineSyncedMemberIds",
       "meistertaskSyncedMemberIds",
+      "businessmapSyncedMemberIds",
       "basecampSyncedMemberIds",
       "deckSyncedMemberIds",
       "planeSyncedMemberIds",

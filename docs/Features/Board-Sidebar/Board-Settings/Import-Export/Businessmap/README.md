@@ -327,6 +327,12 @@ with card colors and blocked status. Select **Custom Fields** to bring over
 the Businessmap card ID, size and priority. A new board also keeps the
 source description when **Description** is selected.
 
+Select **People** in API import to map card owners through the member
+picker. In List Sync, select **Members** to match owners to existing
+board members with a verified WeKan email. A missing owner or unavailable
+email leaves the previous assignment in place. An explicit unassignment
+removes the previously synced member and preserves manual members.
+
 Select **Checklists** to import Businessmap subtasks into a card's
 **Subtasks** checklist. WeKan keeps their order, titles, completion and
 due dates. Select **People** as well to map subtask owners. In a scoped

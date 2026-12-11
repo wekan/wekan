@@ -174,7 +174,8 @@ not have:
   task pages, nested subtasks, and custom completion statuses.
 - Verify Businessmap API import and List Sync against a live board with
   multiple card pages, workflows, lanes, tags, plain comments, subtasks, and
-  completed and reopened cards. Verify subtask owner mapping. Extend Businessmap
+  completed and reopened cards. Verify card and subtask owner mapping,
+  including redacted email and unassignment in List Sync. Extend Businessmap
   subtask import to copy file contents after verifying the download
   authentication on a live account. Verify checklist Sync against the
   same account, including remote removals and local edits.

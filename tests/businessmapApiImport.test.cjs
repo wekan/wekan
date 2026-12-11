@@ -336,3 +336,34 @@ test('Businessmap import preserves card order, color, blocking and selected cust
   assert.deepEqual(imported.cards[0].flow, planned.flow);
   assert.equal(parseBusinessmapApi(raw, ['description']).tasks[0].custom_fields, undefined);
 });
+
+test('Businessmap owner lookup uses distinct import and Sync fields and retains redacted ownership', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { importedPeople } = await import('../models/lib/importMembersMode.js');
+  const request = async address => {
+    const endpoint = new URL(address);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+    if (endpoint.pathname.endsWith('/cards')) return page([
+      { ...card, owner_user_id: 10 }, { ...card, card_id: 202, owner_user_id: 11 },
+      { ...card, card_id: 203, owner_user_id: null }, { ...card, card_id: 204 },
+    ]);
+    assert.equal(endpoint.pathname, '/api/v2/users');
+    assert.equal(endpoint.searchParams.get('user_ids'), '10,11');
+    return { data: [
+      { user_id: 10, username: 'taylor', email: 'visible@example.test', is_enabled: 1, is_confirmed: 1 },
+      { user_id: 11, username: 'alex', email: 'unconfirmed@example.test', is_enabled: 1, is_confirmed: 0 },
+    ] };
+  };
+  const raw = await client.fetch(credentials, '12', request, ['people']);
+  assert.doesNotMatch(JSON.stringify(raw), /@example/);
+  assert.deepEqual(importedPeople(parseBusinessmapApi(raw, ['people']).tasks), [
+    { key: 'businessmap:10', name: 'taylor' }, { key: 'businessmap:11', name: 'alex' },
+  ]);
+  const sync = await client.fetchForSync(credentials, '12', request, ['businessmapPeople']);
+  assert.deepEqual([...sync.memberSnapshots], [
+    ['201', { emails: ['visible@example.test'], complete: true }],
+    ['202', { emails: [], complete: false }], ['203', { emails: [], complete: true }],
+  ]);
+  assert.equal(sync.people, undefined);
+});
