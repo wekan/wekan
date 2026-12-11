@@ -110,6 +110,10 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Write back Basecamp card titles and due dates](https://github.com/wekan/wekan/commit/290062518d984dc7a829ced2212555f5860a9406).
+  Sync verifies the card and project, and sends a partial update for the
+  selected title or due date whose source value still matches the agreed
+  baseline. Due dates can be cleared. Thanks to xet7.
 - [Sync Basecamp completion and write back to-do changes](https://github.com/wekan/wekan/commit/f3b240f6fb51e0bafe151fd760a808464b0ceefa).
   Sync reads completion on both card-table cards and to-dos, including
   items without due dates. With write-back enabled, WeKan can complete or

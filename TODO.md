@@ -205,7 +205,9 @@ not have:
   Check comment pages, edits, removals and restricted discussions. Check card
   step reordering, due-date clears, and preservation of local checklist edits.
   Verify completion Sync for card-table cards and to-dos without due dates,
-  and write-back for completing and reopening a to-do.
+  and write-back for completing and reopening a to-do. Check card title and
+  due-date write-back, including date clears, permission errors, and a
+  concurrent edit between the source read and update.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible
