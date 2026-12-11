@@ -58,8 +58,9 @@ details; WeKan's are below.
   planner fixtures both pass.
 - Verify the published v13.52 release assets when the
   [corrected hosted run](https://github.com/wekan/wekan/actions/runs/48802125238)
-  finishes. The hosted amd64 and arm64 bundle jobs passed. The published
-  [amd64 and arm64 ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52)
+  finishes. Hosted Linux amd64, arm64 and i386 and macOS x64 and arm64
+  bundle jobs passed. Their
+  [published ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52)
   match GitHub's reported digests. The hosted SBOM job passed, and the
   published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
   components, and matches GitHub's reported digest. Verify the remaining
