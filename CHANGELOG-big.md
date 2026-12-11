@@ -284,6 +284,9 @@ This release adds the following features:
 - [Keep WeKan card labels in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/651c1fb112497521ed3cdea51d4b4a0a32c6d38b).
   OpenProject JSON exports carry WeKan labels for reimport alongside native
   OpenProject label links. Thanks to xet7.
+- [Preserve Fixes link directions in Jira JSON](https://github.com/wekan/wekan/commit/d8905dbbf46b6b6b5a06f72c422ddd6e1fb7ce71).
+  Jira JSON round trips keep Fixes and Is Fixed By dependencies with
+  their original direction. Thanks to xet7.
 - [Restore colored Jira card labels and verify JSON round trips](https://github.com/wekan/wekan/commit/1b4f438d8eb24a067e664cf36372ed4e1b8e6ef2).
   Reimport attaches colored labels to cards. The Chromium board API test
   also verifies card fields, checklist details and empty-list exports.
