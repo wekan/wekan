@@ -124,6 +124,8 @@ This release adds the following features:
   A Meteor full-app test verified scoped write-back, date clears and conflict handling. Thanks to xet7.
 - [Write back plain-text Microsoft Planner descriptions](https://github.com/wekan/wekan/commit/ef6fd6002e796840eeeab7ed36ed445ed1151dc5).
   Sync uses the task details ETag and retains Markdown edits in WeKan when Planner cannot preserve their formatting. Thanks to xet7.
+- [Preserve Microsoft Planner task metadata in workbook exports](https://github.com/wekan/wekan/commit/0b7732ddd9dbadd8ca3fce10e278d058928018de).
+  API import retains task IDs, priorities, progress and completion metadata for the matching workbook columns. Thanks to xet7.
 
 - [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
   Import active cards with their lists, swimlanes, deadlines and completion.
