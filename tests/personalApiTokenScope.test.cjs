@@ -19,6 +19,27 @@ test('personal API tokens constrain methods, board IDs and fields independently'
   assert.equal(personalApiRequest(read, 'GET', '/api/boards/allowed/export'), null);
 });
 
+test('card assignments require the admin opt-in and an in-scope write token', () => {
+  const write = { scope: 'write', boards: ['allowed'] };
+  const read = { ...write, scope: 'read' };
+  const cards = '/api/boards/allowed/lists/list/cards';
+  const people = { members: ['member'], assignees: ['assignee'] };
+  for (const [method, url, action] of [
+    ['POST', cards, 'Create card'],
+    ['PUT', cards + '/card', 'Edit card'],
+  ]) {
+    assert.equal(personalApiRequest(write, method, url, people), null);
+    assert.equal(personalApiRequest(write, method, url, people, false), null);
+    assert.equal(personalApiRequest(write, method, url, people, 'true'), null);
+    assert.deepEqual(personalApiRequest(write, method, url, people, true),
+      { boardId: 'allowed', action });
+    assert.equal(personalApiRequest(read, method, url, people, true), null);
+    assert.equal(personalApiRequest(write, method, url.replace('/allowed/', '/other/'), people, true), null);
+    assert.equal(personalApiRequest(write, method, url, { ...people, authorId: 'other' }, true), null);
+  }
+  assert.equal(personalApiRequest(write, 'POST', cards + '/card/archive', people, true), null);
+});
+
 test('personal API audit records IPv4 and IPv6 and accepts geo data only behind the proxy', () => {
   const { resolveAuditOrigin } = require('../server/lib/personalApiAudit');
   const req = {

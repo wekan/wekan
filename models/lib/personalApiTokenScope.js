@@ -20,7 +20,9 @@ const resources = [
 const writableFields = new Set(['title', 'description', 'receivedAt', 'startAt', 'dueAt', 'endAt']);
 const createFields = new Set([...writableFields, 'swimlaneId']);
 
-function personalApiRequest(token, method, url, body) {
+const assignmentFields = new Set(['members', 'assignees']);
+
+function personalApiRequest(token, method, url, body, allowCardAssignments = false) {
   if (method !== 'GET' && token.scope !== 'write') return null;
   for (const resource of resources) {
     if (method !== resource.method) continue;
@@ -29,7 +31,11 @@ function personalApiRequest(token, method, url, body) {
     if (method !== 'GET') {
       const fields = Object.keys(body || {});
       const allowed = method === 'PUT' ? writableFields : resource.action === 'Create card' ? createFields : null;
-      if (Array.isArray(body) || (allowed ? !fields.length || fields.some(key => !allowed.has(key)) : fields.length)) return null;
+      if (Array.isArray(body)) return null;
+      if (allowed) {
+        if (!fields.length || fields.some(key => !allowed.has(key) &&
+            !(allowCardAssignments === true && assignmentFields.has(key)))) return null;
+      } else if (fields.length) return null;
     }
     return { boardId: match[1], action: resource.action };
   }

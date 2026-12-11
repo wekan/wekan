@@ -50,6 +50,9 @@ template(name="personalApiTokensAdmin")
         label
           | {{_ 'personal-api-token-max-days'}}
           input(type="number" name="maxDays" min="1" max="365" value=tokenPolicy.maxDays required)
+        label
+          input(type="checkbox" name="allowCardAssignments" checked=tokenPolicy.allowCardAssignments)
+          |  {{_ 'personal-api-token-allow-card-assignments'}}
         button.primary(type="submit") {{_ 'save'}}
       ul
         each tokenRows

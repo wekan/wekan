@@ -26,7 +26,11 @@ const publicFields = {
 
 async function policy() {
   const saved = await Policy.findOneAsync('instance');
-  return { enabled: saved?.enabled === true, maxDays: saved?.maxDays ?? DEFAULT_DAYS };
+  return {
+    enabled: saved?.enabled === true,
+    maxDays: saved?.maxDays ?? DEFAULT_DAYS,
+    allowCardAssignments: saved?.allowCardAssignments === true,
+  };
 }
 
 async function currentUser(userId) {
@@ -72,7 +76,7 @@ export async function authenticatePersonalApiToken(req, res, next) {
       const token = await Tokens.findOneAsync(tokenDigest(req.authToken));
       if (token && activeToken(token, config, startedAt)) {
         const user = await activeUserById(token.userId, 'personal-api-token', req);
-        const permitted = personalApiRequest(token, req.method, req.url, req.body);
+        const permitted = personalApiRequest(token, req.method, req.url, req.body, config.allowCardAssignments);
         if (user && permitted) {
           const board = await ReactiveCache.getBoard(permitted.boardId);
           if (board?.members?.some(member => memberReadsWholeBoard(member, user._id))) {
@@ -159,12 +163,15 @@ Meteor.methods({
       usage: usage.map(row => ({ ...row, username: display.get(row.userId) || row.userId })),
     };
   },
-  async 'personalApiTokens.configure'(enabled, maxDays) {
+  async 'personalApiTokens.configure'(enabled, maxDays, allowCardAssignments) {
     check(enabled, Boolean);
     check(maxDays, Number);
+    check(allowCardAssignments, Match.Optional(Boolean));
     await admin(this.userId);
     if (!Number.isSafeInteger(maxDays) || maxDays < 1 || maxDays > 365) throw new Meteor.Error('invalid-arguments');
-    await Policy.upsertAsync('instance', { $set: { enabled, maxDays } });
+    const settings = { enabled, maxDays };
+    if (allowCardAssignments !== undefined) settings.allowCardAssignments = allowCardAssignments;
+    await Policy.upsertAsync('instance', { $set: settings });
   },
   async 'personalApiTokens.exportUsage'(after) {
     check(after, Match.OneOf(null, String));

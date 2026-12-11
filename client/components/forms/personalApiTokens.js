@@ -115,7 +115,8 @@ Template.personalApiTokensAdmin.events({
     event.preventDefault();
     const input = new FormData(event.currentTarget);
     try {
-      await Meteor.callAsync('personalApiTokens.configure', input.has('enabled'), Number(input.get('maxDays')));
+      await Meteor.callAsync('personalApiTokens.configure', input.has('enabled'),
+        Number(input.get('maxDays')), input.has('allowCardAssignments'));
       await refresh(instance, true, instance.offset.get());
     } catch (error) { reportError(instance, error); }
   },

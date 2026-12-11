@@ -15,17 +15,21 @@ test('#6976: personal API tokens are opt-in, scoped, private and auditable', asy
   const boardUrl = '/api/boards/' + board.boardId;
   const auth = secret => ({ headers: { Authorization: 'Bearer ' + secret } });
   const settings = admin.locator('.js-personal-api-token-policy');
-  const configure = async (enabled, maxDays) => {
+  const configure = async (enabled, maxDays, allowCardAssignments = false) => {
     await settings.locator('[name=enabled]').setChecked(enabled);
     await settings.locator('[name=maxDays]').fill(String(maxDays));
+    await settings.locator('[name=allowCardAssignments]').setChecked(allowCardAssignments);
     await settings.locator('button[type=submit]').click();
-    await expect.poll(() => db.findOne('personalApiTokenPolicy', { _id: 'instance' })?.enabled).toBe(enabled);
+    await expect.poll(() => db.findOne('personalApiTokenPolicy', { _id: 'instance' })).toMatchObject({
+      enabled, maxDays, allowCardAssignments,
+    });
   };
   try {
     db.deleteOne('personalApiTokenPolicy', { _id: 'instance' });
     await loginWithToken(admin, adminUser.id, adminUser.token);
     await navigateInApp(admin, '/admin/settings/security');
     await expect(settings.locator('[name=enabled]')).not.toBeChecked();
+    await expect(settings.locator('[name=allowCardAssignments]')).not.toBeChecked();
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     const mint = scope => page.evaluate(async ({ id, scope }) => Meteor.callAsync('personalApiTokens.create', {
@@ -80,6 +84,25 @@ test('#6976: personal API tokens are opt-in, scoped, private and auditable', asy
     expect(csv).toContain('IPv4,IPv6,Country');
     expect(csv).toContain('Edit card');
     expect(csv).not.toContain(writeToken);
+
+    // #7020: an instance-wide policy applies to tokens that already exist.
+    const cardsUrl = boardUrl + '/lists/' + card.listId + '/cards';
+    const assignments = { members: [user.id], assignees: [user.id] };
+    const newCard = { title: 'Token assignment', swimlaneId: card.swimlaneId, ...assignments };
+    expect((await request.post(cardsUrl, { ...auth(writeToken), data: newCard })).status()).toBe(403);
+    expect((await request.put(cardUrl, { ...auth(writeToken), data: assignments })).status()).toBe(403);
+    await expect(page.evaluate(() => Meteor.callAsync('personalApiTokens.configure', true, 7, true))).rejects.toThrow();
+    await configure(true, 7, true);
+    expect((await request.post(cardsUrl, { ...auth(readToken), data: newCard })).status()).toBe(403);
+
+    const created = await request.post(cardsUrl, { ...auth(writeToken), data: newCard });
+    expect(created.ok()).toBe(true);
+    expect(db.findOne('cards', { _id: (await created.json())._id })).toMatchObject(assignments);
+    expect((await putWithRevision(request, cardUrl, { ...auth(writeToken), data: assignments })).status()).toBe(200);
+    expect(db.findOne('cards', { _id: card._id })).toMatchObject(assignments);
+
+    await configure(true, 7);
+    expect((await request.put(cardUrl, { ...auth(writeToken), data: { assignees: [] } })).status()).toBe(403);
 
     await configure(false, 7);
     expect((await request.get(boardUrl, auth(readToken))).status()).toBe(401);

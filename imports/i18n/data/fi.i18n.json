@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Kirjoitettu luku ei ole orpojen määrä. Mitään ei poistettu.",
   "personal-api-tokens": "Henkilökohtaiset API-tokenit",
   "personal-api-token-max-days": "Enimmäisvoimassaoloaika (päivää)",
+  "personal-api-token-allow-card-assignments": "Salli kortin jäsenten ja vastuuhenkilöiden asettaminen kirjoitusoikeudellisilla tunnuksilla",
   "personal-api-token-expiry": "Vanhenee",
   "personal-api-token-scope": "Käyttöoikeudet",
   "personal-api-token-write": "Luku ja kirjoitus",
