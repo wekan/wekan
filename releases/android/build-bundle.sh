@@ -91,7 +91,20 @@ for (const name of ["argon2", "bcrypt"]) {
   catch (error) { console.error(`::error::${name} has no Android addon: ${error.message.split("\n")[0]}`); process.exit(1); }
 }')
 # sharp has no Android prebuilt: built from source against Termux's libvips.
-if ! (cd "$appmods/sharp" && bash "$root/releases/npm-retry.sh" "$node" "$npm_cli" install --no-save --omit=dev node-addon-api node-gyp && "$node" install/build.js); then
+# Sharp declares its build tools as devDependencies. Install them separately
+# so npm's --omit=dev leaves them available to Sharp and its gyp subprocesses.
+if ! (
+  sharp_tools="$(mktemp -d "$TMPDIR/android-sharp.XXXXXX")" || exit 1
+  trap 'rm -rf "$sharp_tools"' EXIT
+  printf '%s\n' '{"private":true}' > "$sharp_tools/package.json" &&
+    bash "$root/releases/npm-retry.sh" "$node" "$npm_cli" install \
+      --prefix "$sharp_tools" --no-save --omit=dev --ignore-scripts \
+      node-addon-api@8.9.2 node-gyp@13.2.0 &&
+    cd "$appmods/sharp" &&
+    PATH="$root/android-tools:$sharp_tools/node_modules/.bin:$PATH" \
+      NODE_PATH="$sharp_tools/node_modules${NODE_PATH:+:$NODE_PATH}" \
+      "$node" install/build.js
+); then
   echo "::warning::sharp could not be built against Termux's libvips here; it runs as WebAssembly (@img/sharp-wasm32)."
 fi
 "$node" "$root/releases/prune-build-only-modules.mjs" "$root/bundle"
