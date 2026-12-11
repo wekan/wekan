@@ -208,6 +208,9 @@ not have:
   users and collaborators, including changes to both assignment types.
 - Verify Trello member Sync against a live list, including assignments to
   the token owner with the account scope and assignments to other members.
+- Verify direct sprint export on live Jira Cloud and Data Center projects.
+  Check a renamed sprint selected by ID, duplicate sprint names, and an
+  issue type without a writable Sprint field.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify native label export and Sync write-back against a live OpenProject

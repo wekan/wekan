@@ -1849,6 +1849,64 @@ test('OpenProject API exports the selected card sprint after the destination for
   }
 });
 
+test('Jira API exports the selected card sprint using a verified sprint ID', async ({ boardPage: page, board }) => {
+  const localSprintId = db.uid('jira-export-sprint');
+  const sprintField = 'customfield_10104';
+  const sprint = { id: 31, name: 'Sprint A', state: 'future', originBoardId: 7 };
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const agilePage = values => ({ startAt: 0, isLast: true, values });
+  let issueFields;
+  let confirmed = false;
+  const server = http.createServer(async (request, response) => {
+    const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
+    const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+    if (pathname === '/rest/api/2/project') return reply(200, [{ key: 'PROJ', name: 'Project' }]);
+    if (pathname.endsWith('/issuetypes')) return reply(200, { startAt: 0, total: 1, values: [{ id: '10000', name: 'Bug', subtask: false }] });
+    if (pathname.endsWith('/issuetypes/10000')) return reply(200, {
+      startAt: 0, total: 1, values: [{ fieldId: sprintField, operations: ['set'], schema: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' } }],
+    });
+    if (pathname === '/rest/agile/1.0/board' && searchParams.get('projectKeyOrId') === 'PROJ') return reply(200, agilePage([{ id: 7 }]));
+    if (pathname === '/rest/agile/1.0/board/7/sprint') return reply(200, agilePage([sprint]));
+    if (pathname === '/rest/api/2/issue' && request.method === 'POST') {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      issueFields = JSON.parse(Buffer.concat(chunks).toString('utf8')).fields;
+      return reply(201, { key: 'PROJ-9', id: '99' });
+    }
+    if (pathname === '/rest/api/2/issue/PROJ-9' && searchParams.get('fields') === 'project,' + sprintField) {
+      confirmed = true;
+      return reply(200, { key: 'PROJ-9', id: '99', fields: { project: { key: 'PROJ' }, [sprintField]: [sprint] } });
+    }
+    return reply(404, {});
+  });
+  const address = await listenReachable(server);
+  try {
+    db.insertOne('scrumSprints', { _id: localSprintId, name: 'Sprint A', boardId: board.boardId, state: 'planned' });
+    db.updateOne('cards', { _id: card._id }, { $set: { 'scrum.sprintId': localSprintId } });
+    await page.evaluate(source => Popup.open('exportCard', { dataContext: source })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    }), card);
+    for (const toggle of await page.locator('.js-export-field-toggle').all()) {
+      if ((await toggle.getAttribute('aria-checked') === 'true') !== (await toggle.getAttribute('data-field') === 'scrum')) await toggle.click();
+    }
+    const heading = page.getByText('Jira API', { exact: true });
+    await heading.click();
+    const form = page.locator('details').filter({ has: heading }).locator('form');
+    await form.locator('[name="url"]').fill(address);
+    await form.locator('[name="token"]').fill('fixture-token');
+    await form.locator('[value="list"]').click();
+    await form.locator('[name="project"]').selectOption('PROJ');
+    await expect(form.locator('[name="issueType"]')).toHaveValue('10000');
+    await form.locator('[value="export"]').click();
+    await expect(form.locator('li')).toHaveText('PROJ-9');
+    expect(issueFields[sprintField]).toBe(31);
+    expect(confirmed).toBe(true);
+  } finally {
+    db.deleteMany('scrumSprints', { _id: localSprintId });
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports live attachments from the selected card and reports denied files`, async ({ boardPage: page, board, request, user }) => {
   const jira = provider === 'Jira';
   const issueId = jira ? 'PROJ-9' : '21';

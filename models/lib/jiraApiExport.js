@@ -2,8 +2,10 @@ import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkE
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
-import { jiraApiClient, jiraCreateMetadataTotal, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectVersions } from './apiImport/jira.js';
+import { jiraApiClient, jiraCreateMetadataTotal, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectSprints, readJiraProjectVersions } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription, sameJiraRichText } from './jiraDescriptionWriteBack.js';
+import { JIRA_PLANNING_SCHEMA, jiraSprintCatalog } from './jiraScrumPlanning.js';
+import { jiraOpenSprintId } from './listSyncWriteBack.js';
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
@@ -128,6 +130,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
   const startDates = new Set();
   const wantsStart = requested.has('startDate');
   const pointFields = new Set();
+  const sprintFields = new Set();
   const customFieldTargets = [];
   const wantsPoints = requested.has('storyPoints');
   function registerField(field, metadata) {
@@ -138,7 +141,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       available.set(field, metadata);
     } else if (optionFields.has(field) && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
       available.set(field, metadata.allowedValues);
-    } else if (!optionFields.has(field) && field !== 'startDate' && field !== 'storyPoints' && !peopleFields.includes(field) && requested.has(field) && canSet) {
+    } else if (!optionFields.has(field) && field !== 'startDate' && field !== 'storyPoints' && field !== 'sprint' && !peopleFields.includes(field) && requested.has(field) && canSet) {
       available.set(field, field);
     }
     if (requested.has('customFieldValues') && jiraCustomFieldId.test(field) && Array.isArray(metadata?.operations) &&
@@ -157,12 +160,16 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
         typeof metadata?.name === 'string' && metadata.name.trim().toLowerCase() === 'start date' &&
         metadata.schema?.type === 'date' &&
         canSet) startDates.add(field);
+    if (requested.has('sprint') && jiraCustomFieldId.test(field || '') &&
+        Array.isArray(metadata?.operations) && metadata.operations.includes('set') &&
+        metadata.schema?.custom === JIRA_PLANNING_SCHEMA.sprint) sprintFields.add(field);
     if (wantsPoints && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
         canSet && isJiraStoryPointsField(metadata?.schema, metadata?.name)) pointFields.add(field);
   }
   function finish() {
     if (startDates.size === 1) available.set('startDate', [...startDates][0]);
     if (pointFields.size === 1) available.set('storyPoints', [...pointFields][0]);
+    if (sprintFields.size === 1) available.set('sprint', [...sprintFields][0]);
     if (customFieldTargets.length) available.set('customFieldValues', customFieldTargets);
     return available;
   }
@@ -589,13 +596,14 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { parentOf, order, skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, workflowStatus, assignee, reporter, fixVersions, storyPoints, customFieldValues = [] }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, workflowStatus, assignee, reporter, fixVersions, sprint, storyPoints, customFieldValues = [] }, index) => {
     const typeId = hierarchy.types?.get(index) || (parentOf.has(index) ? subtaskTypeId : issueTypeId);
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
     const summary = typeof title === 'string' ? title.trim() : '';
     if (!summary) throw new Error('Each exported card needs a title');
     const fields = { project: { key: projectKey }, issuetype: { id: typeId }, summary };
+    if (sprint?.id || sprint?.name) requested.add('sprint');
     if (typeof description === 'string' && description.trim()) requested.add('description');
     if (typeof environment === 'string' && environment.trim()) requested.add('environment');
     if (validJiraResolution(resolution)) requested.add('resolution');
@@ -637,7 +645,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     if (names.some(validLabel)) requested.add('labels');
     if (customFieldValues.length) requested.add('customFieldValues');
-    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, points, customFieldValues };
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, sprint, points, customFieldValues };
   });
 
   const { pendingArchives = new Map(), ...versionResult } =
@@ -662,6 +670,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedLabels = 0;
   let skippedTimeEstimates = 0;
   let skippedWorkFields = 0;
+  let skippedSprints = 0;
+  let sprintCatalog;
   let skippedPeople = 0;
   let skippedComments = 0;
   let unknownComments = 0;
@@ -682,6 +692,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     ...versionResult,
     ...(pendingArchives.size ? { skippedVersionStatuses: pendingArchives.size } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
+    ...(skippedSprints ? { skippedSprints } : {}),
     ...(skippedPeople ? { skippedPeople } : {}),
     ...(skippedComments ? { skippedComments } : {}),
     ...(unknownComments ? { unknownComments } : {}),
@@ -700,7 +711,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, points, customFieldValues } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, sprint, points, customFieldValues } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -752,6 +763,19 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       if (person) fields[field] = person;
       else omittedPeople += 1;
     }
+    const sprintField = available.get('sprint');
+    let selectedSprint;
+    if (sprint && sprintField) {
+      sprintCatalog ??= readJiraProjectSprints(client.get, projectKey).then(result =>
+        jiraSprintCatalog(result.jiraProjectSprintsUnavailable ? [] : result.jiraProjectSprints)).catch(() => new Map());
+      const matches = [...(await sprintCatalog).values()].filter(option => option.state !== 'closed' &&
+        (sprint.id ? sprint.id === option.id : sprint.name === option.name));
+      if (matches.length === 1) {
+        selectedSprint = matches[0].id;
+        fields[sprintField] = Number(selectedSprint);
+      }
+    }
+    if (sprint && !selectedSprint) skippedSprints += 1;
     const assignments = jiraCustomFieldAssignments(customFieldValues, available.get('customFieldValues') || [], fields, cloud);
     for (const [id, value] of assignments) fields[id] = value;
     let result;
@@ -771,12 +795,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
     skippedWorkFields += customFieldValues.length - assignments.length;
-    if (assignments.length) {
-      const fieldNames = assignments.map(([id]) => id).join(',');
+    if (assignments.length || selectedSprint) {
+      const fieldNames = [...assignments.map(([id]) => id), ...(selectedSprint ? [sprintField] : [])].join(',');
       const saved = await client.get(`${base}/issue/${key}?fields=project,${fieldNames}`).catch(() => undefined);
+      const savedProjectKey = saved?.fields?.project?.key;
       const confirmed = typeof result.id === 'string' && saved?.id === result.id && saved.key === key &&
-        saved.fields?.project?.key?.toUpperCase() === projectKey.toUpperCase();
+        typeof savedProjectKey === 'string' && savedProjectKey.toUpperCase() === projectKey.toUpperCase();
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
+      if (selectedSprint && (!confirmed || jiraOpenSprintId(saved.fields, sprintField, await sprintCatalog) !== selectedSprint)) {
+        skippedSprints += 1;
+      }
     }
     let attachmentLinks;
     if (readAttachment && cards[index].attachments?.length) {

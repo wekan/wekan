@@ -924,7 +924,7 @@ function openProjectSprintLink(reference, catalog, projectId) {
     return sprint._type === 'Sprint' && sprint._links?.self?.href === href &&
       [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`].includes(workspace) &&
       ['urn:openproject-org:api:v3:sprints:status:in_planning', 'urn:openproject-org:api:v3:sprints:status:active'].includes(status) &&
-      (reference.href ? reference.href === href : typeof reference.name === 'string' && reference.name === sprint.name);
+      (reference.id ? reference.id === String(sprint.id) : typeof reference.name === 'string' && reference.name === sprint.name);
   });
   return matches.length === 1 ? { href: matches[0]._links.self.href } : undefined;
 }
@@ -1355,7 +1355,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     const sprint = cards[index].sprint;
     let sprintLink;
-    if (sprint?.href || sprint?.name) {
+    if (sprint?.id || sprint?.name) {
       const get = path => request(credentials.url + path, { method: 'GET', headers });
       sprintCatalog ??= readOpenProjectPlanningCatalog(get, projectId, ['sprint']).catch(() => undefined);
       const link = openProjectSprintLink(sprint, await sprintCatalog, projectId);

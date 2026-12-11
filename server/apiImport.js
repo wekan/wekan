@@ -95,6 +95,19 @@ async function prepareExportComments(boardId, records, user, enabled, readText =
   return anonymized;
 }
 
+async function exportSprintReferences(boardId, cards, enabled, system, url) {
+  const ids = enabled ? [...new Set(cards.map(card => card.scrum?.sprintId).filter(Boolean))] : [];
+  if (!ids.length) return new Map();
+  const sprints = await ScrumSprints.find({
+    boardId, _id: { $in: ids }, state: { $in: ['planned', 'active'] }, scrumImportPending: { $exists: false },
+  }, { fields: { name: 1, provenance: 1 } }).fetchAsync();
+  return new Map(sprints.map(({ _id, name, provenance }) => {
+    const id = provenance?.recordId;
+    const sameServer = provenance?.system === system && provenance.projectId === url;
+    return [_id, sameServer && /^[1-9]\d{0,15}$/.test(id) ? { id: String(id) } : { name }];
+  }));
+}
+
 async function prepareExportAttachments(boardId, records, enabled) {
   if (!enabled || !records.length) return undefined;
   const byCard = new Map(records.map(record => [record.cardId, record]));
@@ -382,16 +395,7 @@ Meteor.methods({
         ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const sprintIds = includeReleases ? [...new Set(cards.map(card => card.scrum?.sprintId).filter(Boolean))] : [];
-    const sprints = sprintIds.length ? await ScrumSprints.find({
-      boardId, _id: { $in: sprintIds }, state: { $in: ['planned', 'active'] }, scrumImportPending: { $exists: false },
-    }, { fields: { name: 1, provenance: 1 } }).fetchAsync() : [];
-    const sprintReferences = new Map(sprints.map(({ _id, name, provenance }) => {
-      const recordId = provenance?.recordId;
-      const sameServer = provenance?.system === 'openproject' && provenance.projectId === clean.url;
-      return [_id, sameServer && /^[1-9]\d{0,15}$/.test(recordId)
-        ? { href: `/api/v3/sprints/${recordId}` } : { name }];
-    }));
+    const sprintReferences = await exportSprintReferences(boardId, cards, includeReleases, 'openproject', clean.url);
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
     const includeReleaseCatalog = includeReleases && createVersions && Object.keys(scope).length === 0;
     const releases = includeReleaseCatalog || releaseIds.length ? await ScrumReleases.find({
@@ -524,6 +528,7 @@ Meteor.methods({
         ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}), ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
+    const sprintReferences = await exportSprintReferences(boardId, cards, includeReleases, 'jira', clean.url);
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
     const includeReleaseCatalog = includeReleases && createVersions && Object.keys(scope).length === 0;
     const releases = includeReleaseCatalog || releaseIds.length ? await ScrumReleases.find({
@@ -537,6 +542,7 @@ Meteor.methods({
     }));
     const records = cards.map(({ _id, title, description, startAt, dueAt, spentTime, labelIds, customFields, cardDependencies, parentId, parentIds, scrum }) => ({
       cardId: _id, title, description, startAt, dueAt, spentTime, cardDependencies, parentId, parentIds,
+      ...(includeReleases && scrum?.sprintId ? { sprint: sprintReferences.get(scrum.sprintId) || {} } : {}),
       ...(includeCustomFields ? {
         timetracking: jiraTimeTrackingExport({ customFields }, timeFields, estimateSelection),
         customFieldValues: jiraExportCustomFields({ customFields }, jiraCustomDefinitionsById, estimateMapping?.estimateFieldId),

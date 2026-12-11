@@ -1414,3 +1414,54 @@ test('Jira export sets resolution on a supported transition when creation omits 
     assert.deepEqual(writes, [issuePath, ...(allowed ? [`${issuePath}/30/transitions`] : [])]);
   }
 });
+
+test('Jira Cloud and Data Center export verified Scrum sprint IDs through writable create fields', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const sprintField = 'customfield_10104';
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const base = `/rest/api/${version}`;
+    for (const mode of ['named', 'renamed', 'ambiguous', 'missing-field', 'unconfirmed']) {
+      const current = { id: 31, name: mode === 'renamed' ? 'Renamed' : 'Sprint A', state: 'active', originBoardId: 7 };
+      const catalog = [
+        current,
+        { id: 32, name: 'Sprint A', state: 'active', originBoardId: 8 },
+        { id: 33, name: 'Sprint A', state: 'closed', originBoardId: 7 },
+        ...(mode === 'ambiguous' ? [{ id: 34, name: 'Sprint A', state: 'future', originBoardId: 7 }] : []),
+      ];
+      const visible = mode === 'missing-field' ? [] : [{
+        fieldId: sprintField, operations: ['set'], schema: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' },
+      }];
+      const reference = mode === 'renamed' ? { id: '31' } : { name: 'Sprint A' };
+      let issueFields;
+      let boardReads = 0;
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', sprint: reference }], async (target, { method, body }) => {
+          const endpoint = target.slice(url.length);
+          if (endpoint.startsWith(base + '/issue/createmeta/')) return {
+            startAt: 0, total: visible.length, [version === '3' ? 'fields' : 'values']: visible,
+          };
+          if (endpoint.startsWith('/rest/agile/1.0/board?')) {
+            boardReads++;
+            assert.equal(new URL(target).searchParams.get('projectKeyOrId'), 'PROJ');
+            return { startAt: 0, isLast: true, values: [{ id: 7 }] };
+          }
+          if (endpoint.startsWith('/rest/agile/1.0/board/7/sprint?')) return { startAt: 0, isLast: true, values: catalog };
+          if (method === 'POST' && endpoint === base + '/issue') {
+            issueFields = body.fields;
+            return { key: 'PROJ-9', id: '10003' };
+          }
+          assert.equal(endpoint, `${base}/issue/PROJ-9?fields=project,${sprintField}`);
+          const savedSprint = version === '2'
+            ? 'Sprint[id=31,name=Sprint A,state=ACTIVE]' : current;
+          return { id: '10003', key: 'PROJ-9', fields: {
+            project: { key: 'PROJ' }, [sprintField]: mode === 'unconfirmed' ? [] : [savedSprint],
+          } };
+        });
+      assert.equal(boardReads, mode === 'missing-field' ? 0 : 1);
+      assert.equal(issueFields[sprintField], ['ambiguous', 'missing-field'].includes(mode) ? undefined : 31);
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(['named', 'renamed'].includes(mode) ? {} : { skippedSprints: 1 }),
+      });
+    }
+  }
+});

@@ -1924,7 +1924,7 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
   });
   const href = '/api/v3/sprints/31';
   for (const mode of ['named', 'renamed', 'ambiguous', 'denied', 'unconfirmed']) {
-    const reference = mode === 'renamed' ? { href } : { name: 'Sprint A' };
+    const reference = mode === 'renamed' ? { id: '31' } : { name: 'Sprint A' };
     const catalog = [
       sprint(31, mode === 'renamed' ? 'Renamed' : 'Sprint A'),
       sprint(32, 'Sprint A', 9),
