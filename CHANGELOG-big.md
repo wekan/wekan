@@ -173,6 +173,8 @@ a dropdown selection, and a people field.
 OpenProject import, JSON export, and List Sync preserve the source work
 package's file link collection path. They also preserve record IDs, file names,
 sizes, timestamps, and storage references when that collection is available.
+Chromium verified that Sync retains these records when access is denied
+and updates the saved records when the source returns an empty collection.
 OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
 API import and List Sync reuse embedded observed-in version names and fetch
