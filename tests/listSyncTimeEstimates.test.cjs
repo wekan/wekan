@@ -136,7 +136,7 @@ test('OpenProject people mappings retain canonical links and ignore undisclosed 
   assert.doesNotThrow(() => validateStep({ kind: 'create', cardId: 'card', before: null, after: card }));
 });
 
-test('OpenProject single-category Sync tracks set, clear and unsupported plural responses', () => {
+test('OpenProject single-category Sync tracks legacy and collection links without flattening multiple categories', () => {
   const { openProjectTextValue, OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates');
   const source = { type: 'openproject', fields: ['category'], writeBack: true };
@@ -151,13 +151,16 @@ test('OpenProject single-category Sync tracks set, clear and unsupported plural 
     { id: 1, _links: { category } },
     { id: 2, _links: { category: { href: null } } },
     { id: 3, _links: { category, categories: [category] } },
+    { id: 4, _links: { category, categories: [] } },
+    { id: 5, _links: { category, categories: [category, { href: '/api/v3/categories/9', title: 'Other' }] } },
+    { id: 6, _links: { category, categories: [{ href: '/api/v3/categories/8' }] } },
   ];
   assert.equal(openProjectTextValue(items[0], 'category'), 'Release');
   assert.equal(openProjectTextValue(items[1], 'category'), null);
   assert.equal(openProjectTextValue(items[2], 'category'), undefined);
   const tasks = addSyncTimeEstimates(items.map(item => ({ externalId: String(item.id) })),
     { _embedded: { elements: items } }, mappings);
-  assert.deepEqual(tasks.map(task => task.category), ['Release', null, undefined]);
+  assert.deepEqual(tasks.map(task => task.category), ['Release', null, 'Release', null, undefined, undefined]);
 });
 
 test('OpenProject scheduling maps false as a value and keeps missing flags distinct', () => {

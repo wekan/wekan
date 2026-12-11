@@ -180,7 +180,7 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
           continue;
         }
         const value = field === 'position' ? openProjectBacklogPosition(item)
-          : mapping.unit === 'text' ? openProjectTextValue(item, mapping.remote) : item?.[mapping.remote];
+          : mapping.unit === 'text' ? openProjectTextValue(item, mapping.remote, { allowSingleCategoryCollection: true }) : item?.[mapping.remote];
         if (value === undefined) continue;
         if (mapping.unit === 'boolean') {
           if (typeof value !== 'boolean') invalid(`Invalid OpenProject ${mapping.remote}: expected a boolean.`);

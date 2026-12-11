@@ -1215,15 +1215,19 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (stillCurrent && !await stillCurrent()) return;
     for (const [field, path] of linkFields) {
       const schema = form?._embedded?.schema;
-      const property = schema?.[field];
-      if (field === 'category' && (Object.hasOwn(workPackage._links || {}, 'categories') ||
-          Object.hasOwn(schema || {}, 'categories'))) {
-        warnings.push('OpenProject uses multiple categories on this work package.');
+      const currentCategories = workPackage._links?.categories;
+      const categoryCollection = field === 'category' && (Object.hasOwn(workPackage._links || {}, 'categories') ||
+        Object.hasOwn(schema || {}, 'categories'));
+      const target = categoryCollection ? 'categories' : field;
+      const property = schema?.[target];
+      if (categoryCollection && (!Array.isArray(currentCategories) || currentCategories.length > 1 ||
+          currentCategories.some(link => typeof link?.href !== 'string' || !path.test(link.href)))) {
+        warnings.push('OpenProject does not report a single category or an empty category list on this work package.');
         continue;
       }
       if (['budget', 'category', 'projectPhase'].includes(field) && fields[field] === null) {
         if (property?.writable === true && property.required === false) {
-          (payload._links ||= {})[field] = { href: null };
+          (payload._links ||= {})[target] = categoryCollection ? [] : { href: null };
         } else {
           warnings.push(`OpenProject does not report this ${field} as writable and optional.`);
         }
@@ -1306,7 +1310,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       const matches = new Set(candidates.filter(link => link?.title === fields[field] &&
         typeof link.href === 'string' && path.test(link.href)).map(link => link.href));
       if (property?.writable === true && matches.size === 1) {
-        (payload._links ||= {})[field] = { href: matches.values().next().value };
+        const link = { href: matches.values().next().value };
+        (payload._links ||= {})[target] = categoryCollection ? [link] : link;
       } else {
         warnings.push(field === 'status'
           ? 'OpenProject does not report a unique allowed transition to this status.'
@@ -1498,6 +1503,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         if (field === 'sprint') return !sameSprint(updated);
         if (field === 'labels') return !sameOpenProjectLabels(updated._links?.labels, link, true);
         const confirmed = updated._links?.[field];
+        if (field === 'categories') return !Array.isArray(confirmed) || confirmed.length !== link.length ||
+          link.some((category, index) => confirmed[index]?.href !== category.href);
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
       estimates.some(([remote, expected]) => {
@@ -1645,6 +1652,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       for (const field of ['status', 'type', 'priority', 'category', 'budget', 'projectPhase', 'projectPhaseDefinition', 'project', 'author', 'reporter']) {
         if (fields.includes(field) && !linkFields.includes(field)) linkFields.push(field);
       }
+      if (fields.includes('category') && !linkFields.includes('categories')) linkFields.push('categories');
       const withLinkTitles = linkFields.length ? await readOpenProjectLinkTitles(get, withDetails, linkFields) : withDetails;
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy

@@ -1165,6 +1165,30 @@ test('OpenProject writes a category from the current workspace edit form', async
   assert.equal(foreign.calls.length, 1);
 });
 
+test('OpenProject single-category write-back supports singleton collections and protects multiple assignments', async () => {
+  const href = '/api/v3/categories/12';
+  const existing = { href: '/api/v3/categories/11' };
+  const form = required => ({ body: { _type: 'Form', _embedded: { schema: {
+    categories: { writable: true, required, _links: { allowedValues: [{ href, title: 'Operations' }] } },
+  } } } });
+  for (const [current, category, expected] of [[[], 'Operations', [{ href }]], [[existing], null, []]]) {
+    const workPackage = { id: 41, lockVersion: 7, _links: { categories: current } };
+    const accepted = harness([form(false), { body: { id: 41, _links: { categories: expected } } }]);
+    assert.equal(await accepted.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { category }), undefined);
+    assert.deepEqual(JSON.parse(accepted.calls[1].options.body), { lockVersion: 7, _links: { categories: expected } });
+    const unconfirmed = harness([form(false), { body: { id: 41, _links: { categories: current } } }]);
+    assert.match(await unconfirmed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { category }),
+      /did not confirm the update/);
+  }
+  for (const [categories, required] of [[[existing, { href }], false], [[existing], true], [undefined, false]]) {
+    const workPackage = { id: 41, lockVersion: 7, _links: { categories } };
+    const refused = harness([form(required)]);
+    assert.match(await refused.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { category: null }),
+      /single category or an empty category list|writable and optional/);
+    assert.equal(refused.calls.length, 1);
+  }
+});
+
 test('OpenProject writes or clears a budget through the current project edit form', async () => {
   const { openProjectBudgetLinks } = await import('../models/lib/apiImport/openproject.js');
   const budgetPath = '/api/v3/projects/10/budgets';

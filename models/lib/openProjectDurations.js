@@ -353,7 +353,7 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
     !(card.customFields || []).some(entry => entry._id === fieldId));
 }
 
-function openProjectTextValue(workPackage, field) {
+function openProjectTextValue(workPackage, field, { allowSingleCategoryCollection = false } = {}) {
   if (field === 'relationRecords') {
     if (Object.hasOwn(workPackage || {}, field)) return readOpenProjectRelationRecords(workPackage[field]);
     const collection = workPackage?._embedded?.relations;
@@ -388,7 +388,14 @@ function openProjectTextValue(workPackage, field) {
     if (parent === null || parent?.href === null) return null;
   }
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
-  if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) return undefined;
+  if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) {
+    const categories = workPackage._links.categories;
+    if (!allowSingleCategoryCollection || !Array.isArray(categories) || categories.length > 1) return undefined;
+    if (!categories.length) return null;
+    const { href, title } = categories[0] || {};
+    return typeof href === 'string' && /^\/api\/v3\/categories\/[1-9]\d*$/.test(href) &&
+      OPENPROJECT_TEXT_FIELDS.category.valid(title) ? title : undefined;
+  }
   const link = workPackage?._links?.[field];
   if (OPENPROJECT_LINK_COLLECTION_FIELDS.includes(field)) {
     const links = openProjectLinks(link, field);
