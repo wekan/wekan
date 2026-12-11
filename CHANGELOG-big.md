@@ -211,6 +211,9 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Preserve Jira project priority catalogs](https://github.com/wekan/wekan/commit/4cbd264acd121b68373c4772b10be5f1824a7554).
+  The sidebar and board JSON retain project priorities and the default when
+  supplied by Jira. Data Center imports also preserve scheme order. Thanks to xet7.
 - [Preserve Jira project workflow schemes](https://github.com/wekan/wekan/commit/80536d1b87e886bde3efc55ac0641076ab7ebde3).
   Cloud and Data Center import retain the assigned scheme and workflow
   mappings for the sidebar and whole-board JSON export. Thanks to xet7.
