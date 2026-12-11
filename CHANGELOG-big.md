@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Verify attachment links through the API export popup](https://github.com/wekan/wekan/commit/41c55bcf0fff90b099cec9fcae62895029935516).
+  Chromium fixtures verify comment links for Jira Data Center and OpenProject,
+  plus OpenProject description links to the uploaded files. Thanks to xet7.
 - [Keep source attachment links in direct API exports](https://github.com/wekan/wekan/commit/d6ed3fb3c97692c38b4ecf1947ebdd945247aa53).
   Jira and OpenProject descriptions and comments retain links to WeKan
   files when the export excludes attachments. Thanks to xet7.
