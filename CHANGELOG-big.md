@@ -121,6 +121,12 @@ This release improves Jira project import and export:
   Jira and WeKan board JSON keep the source avatar IDs in the project's
   work-type list and hierarchy. Thanks to xet7.
 
+- [Preserve Jira Cloud project classification in board transfers](https://github.com/wekan/wekan/commit/cb6bd21b777a7d0d9c71c1a7eb6888eb2bfa48df).
+  Board JSON carries the permitted levels, project and organization
+  defaults, and override setting. The Jira sidebar displays the
+  project default, available levels and their guidelines as source
+  metadata. Thanks to xet7.
+
 This release fixes platform builds:
 
 - [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
