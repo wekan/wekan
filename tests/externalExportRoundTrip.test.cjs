@@ -81,6 +81,23 @@ async function main() {
       ['OpenProject label: External']);
   }
   {
+    const input = {
+      ...collected,
+      swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
+      items: collected.items.map((item, index) => ({
+        ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations',
+      })),
+    };
+    const output = formatters.openproject(input);
+    const parsed = parsers.parseOpenProject(output);
+    assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
+    assert.deepEqual(parsed.tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
+    const scoped = formatters.openproject({ ...input, scoped: true, items: [input.items[1]] });
+    assert.equal(scoped.wekanSwimlanes, undefined);
+    assert.deepEqual(parsers.parseOpenProject(scoped).swimlanes, [{ name: 'Operations' }]);
+    assert.deepEqual(parsers.parseOpenProject(output, [], { forSync: true }).swimlanes, [{ name: 'Default' }]);
+  }
+  {
     for (const estimate of [0, 5, 2.5, '5']) {
       const input = { ...collected, items: [{ ...collected.items[0], customFields: { 'Story points': estimate } }] };
       const output = formatters.openproject(input);

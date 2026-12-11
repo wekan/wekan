@@ -590,6 +590,8 @@ export const formatters = {
     return {
       ...(has(collected.board?.title) ? { _links: { self: { title: collected.board.title } } } : {}),
       ...(has(collected.projectDescription) ? { description: { raw: collected.projectDescription } } : {}),
+      ...(!collected.scoped && collected.swimlanes?.length
+        ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
         ...(choiceCatalogs.length ? { customFieldCatalogs } : {}),
@@ -666,6 +668,7 @@ export const formatters = {
             ...(typeof i.dueComplete === 'boolean'
               ? { wekanDueComplete: i.dueComplete } : {}),
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
+            ...(has(i.swimlaneTitle) ? { wekanSwimlane: i.swimlaneTitle } : {}),
             ...(has(i.startAt) ? { startDate: i.startAt } : {}),
             ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
             ...(has(i.modifiedAt) ? { updatedAt: i.modifiedAt } : {}),

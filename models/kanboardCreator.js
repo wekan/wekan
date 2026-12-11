@@ -65,7 +65,7 @@ export class KanboardCreator {
     this.members = membersMappingFor(data, () => Meteor.userId());
     this.lists = {};
     this.listIdsByColumn = [];
-    this.swimlanes = {};
+    this.swimlanes = Object.create(null);
     this.cardIds = [];
     this.customFieldIds = {};
     // The import selection (#1173). Raw external documents are not pruned of
