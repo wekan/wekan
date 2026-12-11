@@ -296,6 +296,12 @@ const OPENPROJECT_TEXT_FIELDS = {
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
+  relationsReference: { name: 'OpenProject source relations path', linked: true, sourceHrefProperty: 'wekanSourceRelations', sourceLink: 'relations',
+    valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/relations$/.test(value) },
+  watchersReference: { name: 'OpenProject source watchers path', linked: true, sourceHrefProperty: 'wekanSourceWatchers', sourceLink: 'watchers',
+    valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/watchers$/.test(value) },
+  timeEntriesReference: { name: 'OpenProject source time entries path', linked: true, sourceHrefProperty: 'wekanSourceTimeEntries', sourceLink: 'timeEntries',
+    valid: value => typeof value === 'string' && /^\/work_packages\/[1-9]\d{0,15}\/time_entries$/.test(value) },
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
   fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks',
@@ -395,7 +401,16 @@ function openProjectTextValue(workPackage, field) {
     const linkedHref = sourceLink ? workPackage?._links?.[sourceLink]?.href : link?.href;
     const sourceHref = workPackage?.[sourceHrefProperty];
     const href = preferSourceHref && Object.hasOwn(workPackage || {}, sourceHrefProperty) ? sourceHref : linkedHref ?? sourceHref;
-    return valid(href) ? href : undefined;
+    if (!valid(href)) return undefined;
+    if (['relationsReference', 'watchersReference', 'timeEntriesReference'].includes(field)) {
+      // JSON exports may assign new local IDs. The source self reference keeps
+      // the original work package ID available for its preserved subresources.
+      const self = workPackage?.wekanSourceWorkPackage;
+      const sourceId = linkedHref ? String(workPackage?.id)
+        : OPENPROJECT_PACKAGE_PATH.test(self) ? self.split('/').pop() : undefined;
+      if (sourceId !== undefined && href.split('/').at(-2) !== sourceId) return undefined;
+    }
+    return href;
   }
   if (link === null || link?.href === null) return null;
   if (Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) {

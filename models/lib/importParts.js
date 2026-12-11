@@ -71,6 +71,10 @@ function pruneOpenProject(doc, wanted) {
     }
     if (!wanted.has('people')) {
       if (details) delete details.watchers;
+      if (wanted.has('custom-fields')) {
+        const path = openProjectTextValue(row, 'watchersReference');
+        if (path !== undefined) row.wekanSourceWatchers = path;
+      }
       if (row._links && typeof row._links === 'object') {
         for (const role of ['assignee', 'responsible', 'author', 'reporter', 'watchers', 'allocatedPrincipals']) delete row._links[role];
       }
@@ -94,6 +98,9 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceWorkPackage;
       delete row.wekanSourceMarkdown;
       delete row.wekanSourceFileLinks;
+      delete row.wekanSourceRelations;
+      delete row.wekanSourceWatchers;
+      delete row.wekanSourceTimeEntries;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
       delete row.wekanSourceParent;
@@ -106,6 +113,9 @@ function pruneOpenProject(doc, wanted) {
         delete row._links.self;
         delete row._links.markdown;
         delete row._links.fileLinks;
+        delete row._links.relations;
+        delete row._links.watchers;
+        delete row._links.timeEntries;
         delete row._links.revisions;
         delete row._links.ancestors;
         delete row._links.children;

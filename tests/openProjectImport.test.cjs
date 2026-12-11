@@ -277,6 +277,9 @@ async function main() {
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
     const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
     const revisions = { href: '/api/v3/work_packages/16/revisions' };
+    const relations = { href: '/api/v3/work_packages/16/relations' };
+    const watchers = { href: '/api/v3/work_packages/16/watchers' };
+    const timeEntries = { href: '/work_packages/16/time_entries' };
     const project = { href: '/api/v3/workspaces/11', title: 'Linked workspace' };
     const fileLinkRecord = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 },
       _links: {
@@ -289,7 +292,7 @@ async function main() {
     const source = { id: 16, subject: 'Linked package',
       _embedded: { fileLinks: [{ ...fileLinkRecord, _links: { ...fileLinkRecord._links,
         originOpen: { href: 'https://other.invalid/private?token=secret' } } }] },
-      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, fileLinks, customActions, parent, revisions, project } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, fileLinks, customActions, parent, revisions, relations, watchers, timeEntries, project } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
@@ -304,6 +307,9 @@ async function main() {
       'OpenProject source file links path': fileLinks.href,
       'OpenProject source file link records': JSON.stringify([fileLinkRecord]),
       'OpenProject source revisions path': revisions.href,
+      'OpenProject source relations path': relations.href,
+      'OpenProject source watchers path': watchers.href,
+      'OpenProject source time entries path': timeEntries.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
@@ -315,6 +321,23 @@ async function main() {
     assert.deepEqual(row._links.customActions, [actionResource, action]);
     assert.equal(row.wekanSourceSchema, schema.href);
     assert.equal(row.wekanSourceRevisions, revisions.href);
+    assert.equal(row.wekanSourceRelations, relations.href);
+    assert.equal(row.wekanSourceWatchers, watchers.href);
+    assert.equal(row.wekanSourceTimeEntries, timeEntries.href);
+    const metadata = pruneImportDocument(structuredClone([source]), ['custom-fields'], 'openproject');
+    assert.equal(parseOpenProject(metadata, ['custom-fields']).tasks[0]
+      .custom_fields['OpenProject source watchers path'], watchers.href);
+    const withoutSelf = structuredClone(source);
+    delete withoutSelf._links.self;
+    const withoutSelfFields = parseOpenProject([withoutSelf]).tasks[0].custom_fields;
+    const withoutSelfJson = formatters.openproject({ items: [{ cardId: 'card', title: 'Linked package',
+      customFields: withoutSelfFields }] });
+    assert.equal(parseOpenProject(withoutSelfJson).tasks[0].custom_fields['OpenProject source watchers path'], watchers.href);
+    const wrongPackage = { id: 17, subject: 'Wrong package', _links: { relations, watchers, timeEntries } };
+    const wrongFields = parseOpenProject([wrongPackage]).tasks[0].custom_fields;
+    for (const name of ['relations', 'watchers', 'time entries']) {
+      assert.equal(wrongFields['OpenProject source ' + name + ' path'], undefined);
+    }
     assert.equal(parseOpenProject([{ id: 16, subject: 'Unsafe revisions reference',
       _links: { revisions: { href: 'https://other.example/api/v3/work_packages/16/revisions' } },
     }]).tasks[0].custom_fields?.['OpenProject source revisions path'], undefined);

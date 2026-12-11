@@ -301,6 +301,32 @@ test('OpenProject List Sync resolves a selected workspace name only from the mat
   assert.deepEqual(Array.from(raw._embedded.elements, row => openProjectTextValue(row, 'project')), ['Delivery', undefined]);
 });
 
+test('OpenProject List Sync maps source paths from the work package without requesting them', async () => {
+  const { OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations.js');
+  const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates.js');
+  const fields = ['relationsReference', 'watchersReference', 'timeEntriesReference'];
+  const links = {
+    relations: { href: '/api/v3/work_packages/7/relations' },
+    watchers: { href: '/api/v3/work_packages/7/watchers' },
+    timeEntries: { href: '/work_packages/7/time_entries' },
+  };
+  const items = [7, 8, 9].map(id => ({
+    ...wp(id, 'Task'), _links: id === 9 ? {} : links,
+  }));
+  const { context, calls } = harness([{ body: { total: 3, _embedded: { elements: items } } }]);
+  const source = { ...config, type: 'openproject', fields };
+  const definitions = fields.map(field => ({ _id: field, name: OPENPROJECT_TEXT_FIELDS[field].name, type: 'text' }));
+  const mappings = syncTimeMappings(source, definitions);
+  assert.deepEqual(Object.keys(mappings), fields);
+  const raw = await context.fetchOpenProjectWorkPackages(source, { token: 'KEY' });
+  assert.equal(calls.length, 1);
+  const tasks = addSyncTimeEstimates(items.map(item => ({ externalId: String(item.id) })), raw, mappings);
+  for (const [field, link] of Object.entries(links)) {
+    assert.deepEqual(tasks.map(task => task[field + 'Reference']),
+      [link.href, undefined, undefined]);
+  }
+});
+
 test('negative: OpenProject pagination that is malformed, shrinking, changing or unbounded aborts', async () => {
   const cases = [
     [{ body: { total: 2, _embedded: {} } }],
