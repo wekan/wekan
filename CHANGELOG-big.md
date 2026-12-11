@@ -222,6 +222,12 @@ This release fixes platform builds:
   after installing the Windows executable. Local staging verified x64,
   ARM64 and x86 Caddy and WinSW. Thanks to xet7.
 
+- [Verify Windows release ZIP launcher files directly](https://github.com/wekan/wekan/commit/e6df20a34fca383f09af55c787cc9d9f2bdd5988).
+  Release jobs check that each required launcher file is present once and
+  non-empty, then read the archive contents before writing the checksum.
+  The published v13.52 Windows ARM64 and x86 ZIPs passed this check and
+  matched their published SHA-256 files. Thanks to xet7.
+
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
   and the Android ARMv7 build registers QEMU before launching Termux.
