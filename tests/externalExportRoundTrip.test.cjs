@@ -651,6 +651,33 @@ async function main() {
     }
   }
 
+  {
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+    const parts = ['part, one', 'part two', 'part, one'];
+    const settings = { stringtemplateFormat: '%{card.title}/%{value}', stringtemplateSeparator: ' | ' };
+    const input = {
+      ...collected, items: [
+        { ...collected.items[0], customFields: { Links: parts, Empty: [], Invalid: [42] },
+          customFieldTypes: { Links: 'stringtemplate', Empty: 'stringtemplate', Invalid: 'stringtemplate' } },
+      ],
+      portableFieldDefinitions: ['Links', 'Empty', 'Invalid', 'Unused'].map(name =>
+        ({ name, type: 'stringtemplate', ...settings })),
+    };
+    const jira = formatters.jira(input);
+    const issue = jiraIssueExtras(jira.issues[0], { ...jira, markdown: true });
+    const project = parsers.parseOpenProject(formatters.openproject(input));
+    const plans = [[issue, planJiraCustomFields([issue], jira)],
+      [project.tasks[0], planImportedCustomFields(project.tasks, undefined, { fieldDefinitions: project.portableFieldDefinitions })]];
+    for (const [task, { fields }] of plans) {
+      assert.deepEqual(fields.find(field => field.name === 'Links'), { name: 'Links', type: 'stringtemplate', settings });
+      assert.deepEqual(fields.find(field => field.name === 'Unused'), { name: 'Unused', type: 'stringtemplate', settings });
+      assert.deepEqual(importedCustomFieldValues(task, fields).filter(field => ['Links', 'Empty', 'Invalid'].includes(field.name)), [
+        { name: 'Links', value: parts }, { name: 'Empty', value: [] },
+      ]);
+    }
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {

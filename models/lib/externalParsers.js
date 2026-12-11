@@ -3,7 +3,7 @@ import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
-import { importedBoardAppearance, importedColor, importedContainerColors, importedListFlow, importedListLimits, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { importedBoardAppearance, importedColor, importedContainerColors, importedListFlow, importedListLimits, isPortableStringTemplateValue, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
@@ -750,6 +750,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     customKeys(wp).forEach(key => {
       const value = wp[key];
       const property = schema?.[key];
+      if (property?.type === 'WeKan::StringTemplate') {
+        if (!forSync && isPortableStringTemplateValue(value)) addField(key, value, 'stringtemplate');
+        return;
+      }
       if (property?.location == null && Object.hasOwn(openProjectScalarLocalTypes, property?.type)) {
         const selection = openProjectScalarSelection(property.type, value);
         if (!selection) {

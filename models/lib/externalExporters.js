@@ -1,4 +1,4 @@
-import { PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay } from './importedTaskPlan.js';
+import { PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -345,7 +345,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
       if (field.type === 'currency' && !currencyCode) return [];
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
-        ...portableCustomFieldDisplay(field), ...(currencyCode ? { currencyCode } : {}) }];
+        ...portableCustomFieldDisplay(field), ...(currencyCode ? { currencyCode } : {}),
+        ...(field.type === 'stringtemplate' ? portableStringTemplateSettings(field.settings) : {}) }];
     }) : [];
 
   const voterUsername = id => {
@@ -416,6 +417,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       }
       else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
       else if (type === 'text' && settings?.openProjectLink) scalarType = 'openProjectLink';
+      if (['jira', 'openproject'].includes(format) && type === 'stringtemplate') {
+        if (isPortableStringTemplateValue(field.value)) {
+          customFieldTypes[name] = type;
+          customFields[name] = field.value;
+        }
+        continue;
+      }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       if (format === 'jira' && type === 'date') {
         const dateTime = settings?.jiraDateTime === true;

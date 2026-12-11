@@ -390,13 +390,22 @@ function isEmptyDropdownValue(type, value) {
 
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
-export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect', 'currency'];
+export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect', 'currency', 'stringtemplate'];
 const PORTABLE_FIELD_DISPLAY_FLAGS = [
   'showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard', 'showSumAtTopOfList',
 ];
 
 export function portableCurrencyCode(value) {
   return typeof value === 'string' && /^[A-Z]{3}$/.test(value) ? value : undefined;
+}
+
+export function portableStringTemplateSettings(settings) {
+  return Object.fromEntries(['stringtemplateFormat', 'stringtemplateSeparator'].map(key =>
+    [key, typeof settings?.[key] === 'string' ? settings[key].slice(0, MAX_CUSTOM_FIELD_TEXT) : '']));
+}
+
+export function isPortableStringTemplateValue(value) {
+  return Array.isArray(value) && value.every(item => typeof item === 'string');
 }
 
 export function portableCustomFieldDisplay(field) {
@@ -425,7 +434,8 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       const value = customFieldValue(rawValue);
       const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       const emptyChoice = isEmptyDropdownValue(hint, rawValue);
-      if (!name || (value === undefined && !hasCatalog && !emptyChoice && !explicitOpenProjectScalarType(hint, rawValue))) continue;
+      const stringTemplate = hint === 'stringtemplate' && isPortableStringTemplateValue(rawValue);
+      if (!name || (value === undefined && !hasCatalog && !emptyChoice && !stringTemplate && !explicitOpenProjectScalarType(hint, rawValue))) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
           if (!unsupported.some(u => u.path === '/custom_fields')) {
@@ -509,6 +519,7 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
         ...(label ? { openProjectLabel: label } : {}), ...(short ? { openProjectShort: short } : {}),
       })) } };
     }
+    if (type === 'stringtemplate') return { name, type: 'text' };
     return { name, type: list.every(v => typeof v === 'number') ? 'number'
       : list.every(v => typeof v === 'boolean') ? 'checkbox' : 'text' };
   });
@@ -536,6 +547,12 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
     if (currencyCode && field && ['number', 'currency'].includes(field.type)) {
       field.type = 'currency';
       field.settings = { currencyCode };
+    }
+    if (entry.type === 'stringtemplate' && field &&
+        (field.type === 'stringtemplate' || field.type === 'text' && fieldHints.get(name)?.every(({ hint, rawValue }) =>
+          hint === 'stringtemplate' && isPortableStringTemplateValue(rawValue)))) {
+      field.type = 'stringtemplate';
+      field.settings = portableStringTemplateSettings(entry);
     }
     if (!field || field.type !== entry.type) continue;
     const display = portableCustomFieldDisplay(entry);
@@ -611,8 +628,13 @@ export function importedCustomFieldValues(task, fields) {
       out.push({ name: field.name, value: rawValue });
       continue;
     }
-    if (value === undefined) continue;
-    if (field.type === 'currency' && !Number.isFinite(value)) continue;
+    if (field.type === 'stringtemplate') {
+      if (hint === 'stringtemplate' && isPortableStringTemplateValue(rawValue)) {
+        out.push({ name: field.name, value: rawValue });
+      }
+      continue;
+    }
+    if (value === undefined || (field.type === 'currency' && !Number.isFinite(value))) continue;
     if (field.type === 'text') value = String(value);
     if (field.type === 'date') value = importedDate(rawValue);
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {

@@ -3,7 +3,7 @@ import { jiraIssueReferenceKey } from './jiraIssueDependencies.js';
 'use strict';
 
 import { adfPlainText } from './externalParsers.js';
-import { importedColor, importedCustomFieldName, planImportedCustomFields } from './importedTaskPlan.js';
+import { importedColor, importedCustomFieldName, isPortableStringTemplateValue, planImportedCustomFields } from './importedTaskPlan.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -73,6 +73,7 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   jiraDateTime: { type: 'datetime', custom: jiraFieldPlugin + 'datetime' },
   dropdown: { type: 'option', custom: jiraFieldPlugin + 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
+  stringtemplate: { type: 'array', items: 'string', custom: 'wekan:stringtemplate' },
 };
 
 export function planJiraCustomFields(tasks, data) {
@@ -235,6 +236,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       metadata?.type === spec.type && metadata.custom === spec.custom && (!spec.items || metadata.items === spec.items))?.[0];
     let value = multiline && typeof sourceValue === 'string'
       ? text(sourceValue) : jiraName(sourceValue, text);
+    if (typed === 'stringtemplate' && markdown && isPortableStringTemplateValue(sourceValue)) value = sourceValue;
     if (sourceValue?.value != null && sourceValue.child) {
       const child = jiraName(sourceValue.child, text);
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
@@ -242,7 +244,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     if (typed === 'dropdownMultiSelect' && Array.isArray(sourceValue) && !sourceValue.length) value = [];
     if (typed === 'dropdown' && sourceValue === '') value = '';
     if (typed && sourceValue != null) {
-      const valid = typed === 'date' ? isCalendarDate(sourceValue)
+      const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)
+        : typed === 'date' ? isCalendarDate(sourceValue)
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'dropdown' ? typeof value === 'string'
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
