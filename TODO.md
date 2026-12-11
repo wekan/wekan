@@ -64,8 +64,8 @@ details; WeKan's are below.
   ppc64le and riscv64 bundles, the Linux musl x64 and arm64 bundles, the macOS x64
   and arm64 bundles, the FreeBSD and OpenBSD x64 bundles, and the
   Windows ARM64 and 32-bit bundles are published. The Bun bundles for
-  Linux, Linux musl, macOS, and Android are also published on x64 and ARM64.
-  Their
+  Linux, Linux musl, macOS, and Android are also published on x64 and ARM64,
+  along with the Bun Windows ARM64 bundle. Their
   [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
   GitHub's reported digests. The hosted SBOM job passed, and the
   published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
