@@ -414,6 +414,8 @@ ARM64 with `sha256sum` alone. All four staged executables had the expected
 Windows architectures.
 An offline regression test covers checksum selection and rejects a failed
 WinSW verification before staging.
+Windows single EXE packaging now waits for the published x64 ZIP and its
+SHA256 checksum, then verifies the ZIP before appending it to the launcher.
 
 </details>
 

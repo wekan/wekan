@@ -359,6 +359,8 @@ async function main() {
       'the ZIP must be appended by the shared packer, not by an inline copy');
     assert.match(workflow, /append-windows-payload\.mjs --verify/,
       'the built EXE must be verified before it is published');
+    assert.match(workflow, /grep -qxF "\$zip" <<< "\$assets" && grep -qxF "\$zip\.sha256sum"/);
+    assert.match(workflow, /--pattern \$zip --pattern "\$zip\.sha256sum"/);
     assert.match(workflow, /does not match its published SHA256/,
       'the payload ZIP must match the checksum published beside it');
     assert.match(workflow, /'wekan-vfs\.cjs'\)\) \{|'wekan-vfs\.cjs'/,

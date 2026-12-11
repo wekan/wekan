@@ -47,7 +47,7 @@ details; WeKan's are below.
   `sha256sum` and no working `shasum`. Retrying the original workflow
   uses the original revision, so recovering these Windows bundles requires
   a build that includes the corrected staging script. The recovery planner
-  can package the single EXE once the x64 ZIP is published.
+  can package the single EXE once the x64 ZIP and its checksum are published.
   The three source Snap jobs in the
   [hosted recovery run](https://github.com/wekan/wekan/actions/runs/48494277234)
   were cancelled before their variants could run. The armhf job was in

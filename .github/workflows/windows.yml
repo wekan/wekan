@@ -87,10 +87,11 @@ jobs:
           # v12.39 Mac apps were skipped that way, with the bundles already attached.
           assets="$(gh release view "$tag" --repo "${GITHUB_CTX_REPOSITORY}" --json assets \
                --jq '.assets[].name')"
-          if grep -qx "wekan-${version}-win64.zip" <<< "$assets"; then
+          zip="wekan-${version}-win64.zip"
+          if grep -qxF "$zip" <<< "$assets" && grep -qxF "$zip.sha256sum" <<< "$assets"; then
             available=true
           else
-            echo "::notice::wekan-${version}-win64.zip is not published; there is no Windows bundle to wrap."
+            echo "::notice::$zip and its SHA256 checksum must both be published before packaging the Windows single EXE."
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -119,25 +120,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $zip = "wekan-$($env:NEEDS_RELEASE_VERSION)-win64.zip"
-          $assets = gh release view --repo $env:GITHUB_CTX_REPOSITORY `
-            $env:NEEDS_RELEASE_TAG --json assets --jq '.assets[].name'
-          if ($assets -notcontains $zip) {
-            throw "$zip is not on $($env:NEEDS_RELEASE_TAG). The single EXE can only wrap a published win64 bundle."
-          }
           gh release download $env:NEEDS_RELEASE_TAG `
-            --repo $env:GITHUB_CTX_REPOSITORY --pattern "$zip*" --clobber
-          # The ZIP is the payload, so it is checked as a whole against the
-          # checksum published beside it rather than unpacked here.
-          if (Test-Path "$zip.sha256sum" -PathType Leaf) {
-            $published = ((Get-Content "$zip.sha256sum" -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
-            $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($actual -ne $published) {
-              throw "$zip does not match its published SHA256: expected $published, got $actual."
-            }
-            Write-Host "$zip matches its published SHA256 $actual."
-          } else {
-            Write-Host "::warning::$zip has no published .sha256sum on this release, so the payload is unverified."
+            --repo $env:GITHUB_CTX_REPOSITORY --pattern $zip --pattern "$zip.sha256sum" --clobber
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $zip -PathType Leaf) -or !(Test-Path "$zip.sha256sum" -PathType Leaf)) {
+            throw "$zip and its SHA256 checksum must both be downloaded before packaging."
           }
+          $published = ((Get-Content "$zip.sha256sum" -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $published) {
+            throw "$zip does not match its published SHA256: expected $published, got $actual."
+          }
+          Write-Host "$zip matches its published SHA256 $actual."
           # Read the archive's index only - the payload is appended whole, so
           # unpacking 700 MB here would only prove what the launcher proves.
           Add-Type -AssemblyName System.IO.Compression.FileSystem
