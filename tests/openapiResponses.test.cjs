@@ -69,3 +69,9 @@ test('board member directory documents only its public fields and access failure
   assert.deepEqual(names, ['userId', 'username', 'fullname', 'initials', 'isActive', 'role']);
   for (const code of [401, 403, 404]) assert.ok(definition.includes("'" + code + "':"));
 });
+
+test('array markers do not collapse distinct nested OpenAPI owners', () => {
+  assert.match(generator, /for part in name\.split\('\.'\)\[:-1\] if part != '\$'/);
+  assert.match(generator, /properties\.sort\(key=lambda f: tuple\(part for part in f\.name\.split\('\.'\)\[:-1\] if part != '\$'\)\)/);
+  assert.doesNotMatch(generator, /name\.index\('\$'\)/);
+});
