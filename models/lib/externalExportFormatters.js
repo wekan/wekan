@@ -1004,6 +1004,10 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(i.color ? { wekanCardColor: i.color } : {}),
+        ...(i.blocked === true ? { wekanBlocked: true,
+          ...(i.blockedReason ? { wekanBlockedReason: i.blockedReason } : {}),
+        } : {}),
         ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
         ...(list(i.jiraPastSprints).length ? { wekanPastSprints: i.jiraPastSprints } : {}),
         ...(list(i.jiraIssueHistory).length ? { changelog: {

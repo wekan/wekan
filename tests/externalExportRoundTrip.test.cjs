@@ -272,9 +272,17 @@ async function main() {
     const checklists = [...collected.items[1].checklists, {
       title: 'Closeout', items: [{ title: 'Sign off', done: false, due: '2028-01-02T03:04:05.000Z', assignee: 'reviewer' }],
     }];
-    const portable = formatters.jira({ ...collected, items: [{ ...collected.items[1], checklists }] });
+    const portable = formatters.jira({ ...collected, items: [{
+      ...collected.items[1], checklists, color: '#A0BEFF', blocked: true, blockedReason: 'Waiting for review',
+    }] });
     const [withChecklists] = portable.issues;
     assert.equal(withChecklists.fields.subtasks.length, 3);
+    const appearance = jiraIssueExtras(withChecklists, { markdown: true });
+    assert.equal(appearance.color, '#a0beff');
+    assert.equal(appearance.blocked, true);
+    assert.equal(appearance.blocked_reason, 'Waiting for review');
+    assert.equal(jiraIssueExtras(withChecklists).color, undefined);
+    assert.equal(jiraIssueExtras(withChecklists).blocked, undefined);
     assert.deepEqual(jiraIssueExtras(withChecklists, { markdown: true, includePeopleReferences: true }).checklists, checklists);
     const limited = jiraIssueExtras(withChecklists, { markdown: true, includeChecklistDates: false });
     assert.deepEqual(limited.checklists[1].items, [{ title: 'Sign off', done: false }]);

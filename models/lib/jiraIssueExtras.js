@@ -2,7 +2,8 @@ import { jiraIssueReferenceKey } from './jiraIssueDependencies.js';
 'use strict';
 
 import { adfPlainText } from './externalParsers.js';
-import { importedCustomFieldName } from './importedTaskPlan.js';
+import { importedColor, importedCustomFieldName } from './importedTaskPlan.js';
+import { ALLOWED_COLORS } from '../../config/const.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
@@ -76,6 +77,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
+  const color = markdown ? importedColor(issue?.wekanCardColor, ALLOWED_COLORS) : undefined;
   const at = `/issues/${issue && issue.key ? issue.key : '?'}`;
   const tags = [];
   const priority = fields.priority && jiraName(fields.priority);
@@ -268,6 +270,11 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     comments,
     parentKey: parentKey && importedKeys.has(parentKey) ? parentKey : undefined,
     checklists,
+    ...(color ? { color } : {}),
+    ...(markdown && issue?.wekanBlocked === true ? {
+      blocked: true,
+      ...(typeof issue.wekanBlockedReason === 'string' ? { blocked_reason: issue.wekanBlockedReason } : {}),
+    } : {}),
     custom_fields: custom,
     ...(Object.keys(customTypes).length ? { custom_field_types: customTypes } : {}),
     unsupported,

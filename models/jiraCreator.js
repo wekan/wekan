@@ -29,6 +29,7 @@ import {
   recordImportLosses,
 } from '/models/lib/importedCardChildren';
 import {
+  importedBlockedFlow,
   importedChecklists,
   importedComment,
   importedCustomFieldValues,
@@ -144,6 +145,8 @@ export class JiraCreator {
       ...(projectCategory ? { jiraProjectCategory: projectCategory } : {}),
       ...(projectIdentity ? { jiraProjectIdentity: projectIdentity } : {}),
       ...(projectStatuses.length ? { jiraProjectStatuses: projectStatuses } : {}),
+      ...(jiraTextIsMarkdown(data) && this._issues(data).some(issue => issue?.wekanBlocked === true)
+        ? { allowsBlockedOnCard: true, allowsBlockedOnMinicard: true } : {}),
       ...plannedBoardFields(this),
       ...(this.includeDescription && typeof data.board?.description === 'string' && data.board.description.trim()
         ? { description: data.board.description } : {}),
@@ -305,6 +308,9 @@ export class JiraCreator {
         userId: this._user(),
         labelIds: [],
       };
+      if (extra.color) cardToCreate.color = extra.color;
+      const blockedFlow = importedBlockedFlow(extra.blocked, extra.blocked_reason);
+      if (blockedFlow) cardToCreate.flow = blockedFlow;
       // The issue's web links (GET /issue/<key>/remotelink), under its text.
       if (this.includeDescription && extra.remoteLinks.length) {
         cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);
