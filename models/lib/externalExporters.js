@@ -1,4 +1,4 @@
-import { PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
+import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -339,7 +339,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const portableFieldDefinitions = ['jira', 'openproject'].includes(format) && want('custom-fields')
     ? definitions.flatMap(field => {
       if (field.adminOnly || !PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) ||
-          (cardSelector && (field.type !== 'stringtemplate' || !scopedCustomFieldIds.has(field._id))) ||
+          (cardSelector && (!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) || !scopedCustomFieldIds.has(field._id))) ||
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
           (format === 'openproject' && !exportNames.has(field._id)) ||
           (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];

@@ -20,7 +20,7 @@ import { scopedGithubIssues, scopedGitlabIssues, SCOPED_EXTERNAL_JSON_FORMATS } 
 import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { importedReactions } from './importedReactions.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
-import { importedBlockedFlow, importedContainerColors, importedChecklists, importedComment, importedDate, importedCustomFieldValues, importedListLimits, importedListFlow, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
+import { importedBlockedFlow, importedContainerColors, importedChecklists, importedComment, importedDate, importedCustomFieldValues, importedListLimits, importedListFlow, planImportedCustomFields, planImportedLinks, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES } from './importedTaskPlan.js';
 
 function jiraTasks(document, includeScrum, planning, estimateMapping, includePeopleReferences, includeDates) {
   const issues = document.issues;
@@ -284,7 +284,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     ? planJiraCustomFields(fieldSources, document) : planImportedCustomFields(fieldSources, parsed?.portableDropdownCatalogs, {
       allowLinkedCatalogs: sourceKey === 'openproject',
       fieldDefinitions: includeCustomFields && Array.isArray(parsed?.portableFieldDefinitions)
-        ? parsed.portableFieldDefinitions.filter(field => field?.type === 'stringtemplate') : undefined,
+        ? parsed.portableFieldDefinitions.filter(field => SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field?.type)) : undefined,
     });
   const warnings = jira ? jiraPageWarnings(document) : parsed.warnings || [];
   const links = planImportedLinks(tasks.map(task => ({

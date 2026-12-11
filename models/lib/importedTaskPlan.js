@@ -391,6 +391,7 @@ function isEmptyDropdownValue(type, value) {
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
 export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect', 'currency', 'stringtemplate'];
+export const SCOPED_PORTABLE_CUSTOM_FIELD_TYPES = ['currency', 'stringtemplate'];
 const PORTABLE_FIELD_DISPLAY_FLAGS = [
   'showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard', 'showSumAtTopOfList',
 ];

@@ -649,6 +649,18 @@ async function main() {
         { name: 'Budget', value: 0 }, { name: 'Cost', value: -12.75 },
       ]);
     }
+    for (const format of ['jira', 'openproject']) {
+      const scoped = formatters[format]({
+        ...input, scoped: true,
+        portableFieldDefinitions: [{ name: 'Budget', type: 'currency', currencyCode: 'EUR', showOnCard: true }],
+      });
+      assert.deepEqual(scoped.wekanCustomFieldDefinitions, [{ name: 'Budget', type: 'currency', currencyCode: 'EUR' }]);
+      const doc = scopedExternalDocument(scoped);
+      const field = doc.customFields.find(entry => entry.name === 'Budget');
+      assert.equal(field.type, 'currency');
+      assert.deepEqual(field.settings, { currencyCode: 'EUR' });
+      assert.deepEqual(doc.cards[0].customFields.find(entry => entry._id === field._id), { _id: field._id, value: 0 });
+    }
   }
 
   {

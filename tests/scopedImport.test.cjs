@@ -302,6 +302,12 @@ test('scoped OpenProject imports carry only declared containers and their list s
   assert.match(importer, /\['jira', 'openproject'\]\.includes\(this\._externalSource\) && list\.wipLimit \? \{ wipLimit: list\.wipLimit \}/);
 });
 
+test('scoped currency imports require a compatible destination and report skipped fields', () => {
+  assert.match(importer, /!currency \|\| fieldsCompatible\(source, field\)/);
+  assert.match(importer, /'settings\.currencyCode': source\.settings\.currencyCode/);
+  assert.match(importer, /else if \(currency && this\._externalSource\) this\._currencyFieldsSkipped\+\+/);
+});
+
 test('scoped Jira and OpenProject reactions use the destination member mapping', () => {
   const normalize = read('models/lib/scopedExternalImport.js');
   assert.match(normalize, /comments: previewReactions \? \(task\.comments \|\| \[\]\)\.map/);

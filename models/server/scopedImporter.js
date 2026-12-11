@@ -1,3 +1,4 @@
+import { fieldsCompatible } from '/models/lib/customFieldLinks';
 import cardKinds from '/models/lib/cardKinds';
 import { importedOpenProjectJournal, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity } from '/models/lib/openProjectDurations';
 import { mergeOpenProjectHierarchyChoices, openProjectChoiceResource } from '/server/lib/openProjectHierarchyChoices';
@@ -80,6 +81,7 @@ class ScopedImporter {
     this._listIdMap = {};
     this._swimlaneIdMap = {};
     this._customFieldOptionsSkipped = 0;
+    this._currencyFieldsSkipped = 0;
     this._counts = {
       swimlanes: 0, lists: 0, cards: 0, checklists: 0, comments: 0, attachments: 0,
     };
@@ -125,6 +127,9 @@ class ScopedImporter {
     });
     if (this._customFieldOptionsSkipped) unsupported.push({
       path: '/customFields', reason: `The destination board lacked ${this._customFieldOptionsSkipped} of the selected dropdown options.`,
+    });
+    if (this._currencyFieldsSkipped) unsupported.push({
+      path: '/customFields', reason: `${this._currencyFieldsSkipped} currency field(s) had no unambiguous writable destination in the same currency.`,
     });
     if (this._counts.scrumSkipped) unsupported.push({
       path: '/scrum', reason: `${this._counts.scrumSkipped} planning warning(s) or skipped item(s).`,
@@ -730,10 +735,12 @@ class ScopedImporter {
         (!source.type || field.type === source.type) && (!signature ||
           JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature) &&
         (!jiraDate || jiraDateKind(field) === dateKind));
-      const accessible = matches.filter(field => isAdmin || !(field.adminOnly || field.readOnly));
+      const currency = source.type === 'currency';
+      const accessible = matches.filter(field => (isAdmin || !(field.adminOnly || field.readOnly)) &&
+        (!currency || fieldsCompatible(source, field)));
       const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
       const stringTemplate = source.type === 'stringtemplate';
-      let destination = (openProject || jiraDropdown || jiraDate || stringTemplate) && accessible.length > 1 ? undefined : accessible[0];
+      let destination = (openProject || jiraDropdown || jiraDate || stringTemplate || currency) && accessible.length > 1 ? undefined : accessible[0];
       const exists = openProject || jiraDate ? matches.length : existing.some(field => field.name === source.name);
       if (!destination && this._externalSource && !exists) {
         if (openProjectCatalog) await assertCatalogAccess();
@@ -746,6 +753,7 @@ class ScopedImporter {
         destination = await this._mergeJiraDropdownOptions(board._id, source, destination, assertCatalogAccess);
       }
       if (destination) map.set(source._id, { source, destination });
+      else if (currency && this._externalSource) this._currencyFieldsSkipped++;
     }
     return map;
   }
@@ -793,6 +801,7 @@ class ScopedImporter {
     }
     return CustomFields.findOneAsync({
       _id: id, boardIds: boardId, name: source.name, type: source.type,
+      ...(source.type === 'currency' ? { 'settings.currencyCode': source.settings.currencyCode } : {}),
       adminOnly: { $ne: true }, readOnly: { $ne: true },
     });
   }

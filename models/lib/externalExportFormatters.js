@@ -10,6 +10,7 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
+import { SCOPED_PORTABLE_CUSTOM_FIELD_TYPES } from './importedTaskPlan.js';
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { JIRA_CREATOR_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
@@ -63,8 +64,10 @@ import { formatMattermostBulk, formatRocketChat, formatTeams } from './chatExpor
 import { formatOrgMode } from './orgModeFormat.js';
 
 function portableFieldMetadata({ scoped, portableFieldDefinitions }) {
-  const definitions = scoped ? portableFieldDefinitions?.filter(field => field.type === 'stringtemplate')
-    .map(({ name, type, stringtemplateFormat, stringtemplateSeparator }) => ({ name, type, stringtemplateFormat, stringtemplateSeparator }))
+  const definitions = scoped ? portableFieldDefinitions?.filter(field => SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type))
+    .map(({ name, type, currencyCode, stringtemplateFormat, stringtemplateSeparator }) => ({
+      name, type, ...(type === 'currency' ? { currencyCode } : { stringtemplateFormat, stringtemplateSeparator }),
+    }))
     : portableFieldDefinitions;
   return definitions?.length ? { wekanCustomFieldDefinitions: definitions } : {};
 }
