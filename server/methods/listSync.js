@@ -227,7 +227,7 @@ const boardSyncTargetPatterns = {
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i,
   teamworkapi: /^[1-9]\d{0,15}$/,
   plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
-  basecamp: /^[1-9]\d{0,19}$/,
+  basecamp: /^[1-9]\d{0,19}(?:\/[1-9]\d{0,19})?$/,
   deck: /^[1-9]\d{0,15}\/[1-9]\d{0,15}$/,
   planka: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
   kanbanflow: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
@@ -251,8 +251,11 @@ function validBoardSyncTarget(type, projectKey) {
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-function plannerTargetOverlaps(first, second) {
-  return first === second || first?.startsWith(second + '/') || second.startsWith(first + '/');
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp'];
+
+function boardSyncTargetOverlaps(first, second) {
+  return typeof first === 'string' &&
+    (first === second || first.startsWith(second + '/') || second.startsWith(first + '/'));
 }
 
 async function saveBoardSyncMappings(invocation, boardId, source, mappings, token, username, imported) {
@@ -347,9 +350,9 @@ const listSyncMethods = {
         'syncSource.type': source.type, 'syncSource.url': source.url,
         ...(boardSyncTaskListAliases[source.type]
           ? { 'syncSource.projectKey': { $in: [source.projectKey, ...boardSyncTaskListAliases[source.type]] } }
-          : source.type === 'plannerapi' && !source.projectKey.includes('/')
+          : boardSyncWholeOrPart.includes(source.type) && !source.projectKey.includes('/')
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey + '(?:/|$)' } }
-            : ['deck', 'planka', 'kanbanflow', 'plannerapi'].includes(source.type)
+            : ['deck', 'planka', 'kanbanflow', ...boardSyncWholeOrPart].includes(source.type)
               ? { 'syncSource.projectKey': { $in: [source.projectKey, source.projectKey.split('/')[0]] } }
               : boardSyncCaseInsensitiveTargets.includes(source.type)
                 ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' } }
@@ -664,7 +667,7 @@ const listSyncMethods = {
       throw new Meteor.Error('invalid-sync-source', error.message);
     }
     const keys = normalizedMappings.map(row => targetMapping ? boardSyncTargetKey(config.type, row.projectKey) : row.statusId);
-    if (new Set(keys).size !== mappings.length || (config.type === 'plannerapi' &&
+    if (new Set(keys).size !== mappings.length || (boardSyncWholeOrPart.includes(config.type) &&
         keys.some(key => key.includes('/') && keys.includes(key.split('/')[0])))) {
       throw new Meteor.Error('invalid-sync-source');
     }
@@ -677,7 +680,7 @@ const listSyncMethods = {
     if (selected.some(row => occupied.some(({ syncSource }) => targetMapping
       ? (taskListAliases
         ? syncSource.projectKey === row.projectKey || taskListAliases.includes(syncSource.projectKey)
-        : config.type === 'plannerapi' ? plannerTargetOverlaps(syncSource.projectKey, row.projectKey)
+        : boardSyncWholeOrPart.includes(config.type) ? boardSyncTargetOverlaps(syncSource.projectKey, row.projectKey)
           : ['deck', 'planka', 'kanbanflow'].includes(config.type)
             ? [row.projectKey, row.projectKey.split('/')[0]].includes(syncSource.projectKey)
             : boardSyncTargetKey(config.type, syncSource.projectKey) === boardSyncTargetKey(config.type, row.projectKey))

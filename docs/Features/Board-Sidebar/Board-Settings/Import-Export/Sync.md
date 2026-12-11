@@ -86,7 +86,10 @@ list. Whole-plan and bucket mappings for the same plan cannot overlap
 in board setup.
 For Basecamp, enter the API account URL (for example
 `https://3.basecampapi.com/123456`) and an access token to look up projects.
-Select an individual plan or project for each WeKan list.
+Enter `projectID/columnID` to Sync only one card-table column. Board
+setup rejects overlapping whole-project and column mappings. When
+write-back is enabled, Sync checks the card's current column before
+sending an update.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

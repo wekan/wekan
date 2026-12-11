@@ -16,7 +16,9 @@ function normalizeSyncSource(source) {
   if (fixed) url = fixed;
   if (source.type === 'basecamp') {
     require('./apiSyncSources').basecampSyncAccount(url);
-    if (!/^[1-9]\d{0,19}$/.test(projectKey)) throw new Error('Choose a Basecamp project ID.');
+    if (!/^[1-9]\d{0,19}(?:\/[1-9]\d{0,19})?$/.test(projectKey)) {
+      throw new Error('Choose a Basecamp project ID or project/column IDs.');
+    }
   }
   let parsed;
   try { parsed = new URL(url); } catch (error) { throw new Error('A valid Sync server URL is required.'); }

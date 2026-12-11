@@ -78,7 +78,17 @@ export async function list(credentials, request) {
     .map(project => ({ id: idOf(project.id), name: typeof project.name === 'string' && project.name.trim() ? project.name.trim() : idOf(project.id) }));
 }
 
-async function fetchProject(credentials, id, request, forSync, fields) {
+function basecampSyncTarget(id) {
+  const [project, column, extra] = String(id).split('/');
+  const projectId = idOf(project);
+  const columnId = idOf(column);
+  if (!projectId || extra !== undefined || (column !== undefined && !columnId)) {
+    throw new Error('Choose a Basecamp project or project/column IDs.');
+  }
+  return { projectId, columnId };
+}
+
+async function fetchProject(credentials, id, request, forSync, fields, columnId) {
   const root = base(credentials);
   const projectId = idOf(id);
   if (!projectId) throw new Error('Choose a Basecamp project to import');
@@ -155,6 +165,7 @@ async function fetchProject(credentials, id, request, forSync, fields) {
   };
 
   const cardTables = [];
+  let columnFound = false;
   for (const tool of tools('kanban_board')) {
     const table = await get(`${root}/card_tables/${idOf(tool.id)}.json`, credentials, request);
     const lists = [];
@@ -164,15 +175,23 @@ async function fetchProject(credentials, id, request, forSync, fields) {
     }
     for (const column of (table && Array.isArray(table.lists) ? table.lists : []).slice(0, MAX_LISTS)) {
       const listId = column && idOf(column.id);
-      if (!listId) continue;
+      if (!listId || (columnId && listId !== columnId)) continue;
+      if (columnId) {
+        if (columnFound) throw new Error('Basecamp returned a repeated card-table column.');
+        columnFound = true;
+      }
       const cards = await paged(`${root}/card_tables/lists/${listId}/cards.json`, credentials, request, MAX_ITEMS - budget.items, 'cards');
+      if (columnId && cards.some(card => idOf(card?.parent?.id) !== columnId || idOf(card?.bucket?.id) !== projectId)) {
+        throw new Error('Basecamp returned a card outside the selected column.');
+      }
       lists.push({ id: listId, title: column.title, type: column.type, color: column.color, cards: await withComments(cards) });
     }
-    cardTables.push({ id: idOf(tool.id), title: (table && table.title) || tool.title, lists });
+    if (!columnId || lists.length) cardTables.push({ id: idOf(tool.id), title: (table && table.title) || tool.title, lists });
   }
 
+  if (columnId && !columnFound) throw new Error('Basecamp did not return the selected card-table column.');
   const todolists = [];
-  for (const tool of tools('todoset')) {
+  for (const tool of columnId ? [] : tools('todoset')) {
     const lists = await paged(`${root}/todosets/${idOf(tool.id)}/todolists.json`, credentials, request, MAX_LISTS, 'to-do lists');
     for (const todolist of lists) {
       const listId = todolist && idOf(todolist.id);
@@ -202,7 +221,8 @@ export function fetch(credentials, id, request) {
 }
 
 export async function fetchForSync(credentials, id, request, fields) {
-  const data = await fetchProject(credentials, id, request, true, fields);
+  const { projectId, columnId } = basecampSyncTarget(id);
+  const data = await fetchProject(credentials, projectId, request, true, fields, columnId);
   if (fields?.includes('basecampPeople')) {
     const items = [
       ...data.cardTables.flatMap(table => table.lists.flatMap(list => list.cards)),
@@ -227,7 +247,7 @@ function confirmsRecording(row, id, projectId, type) {
 }
 
 export async function writeCardFields(credentials, project, card, before, changes, request, stillCurrent) {
-  const projectId = idOf(project);
+  const { projectId, columnId } = basecampSyncTarget(project);
   const cardId = idOf(card);
   if (!projectId || !cardId) throw new Error('Invalid Basecamp card identity.');
   const url = `${base(credentials)}/card_tables/cards/${cardId}.json`;
@@ -235,6 +255,7 @@ export async function writeCardFields(credentials, project, card, before, change
   if (!confirmsRecording(current, cardId, projectId, 'Kanban::Card')) {
     throw new Error('Basecamp did not confirm an active card in the configured project.');
   }
+  if (columnId && idOf(current.parent?.id) !== columnId) return false;
   const body = {};
   if (typeof changes.title === 'string' && changes.title.trim() && typeof current.title === 'string' &&
       current.title.trim() === before.title) body.title = changes.title.trim();
@@ -245,6 +266,7 @@ export async function writeCardFields(credentials, project, card, before, change
   if (!Object.keys(body).length || (stillCurrent && !await stillCurrent())) return false;
   const saved = await request(url, { method: 'PUT', headers: headers(credentials), body });
   if (!confirmsRecording(saved, cardId, projectId, 'Kanban::Card') ||
+      (columnId && idOf(saved.parent?.id) !== columnId) ||
       Object.entries(body).some(([field, value]) => saved[field] !== value)) {
     throw new Error('Basecamp did not confirm the requested card update.');
   }

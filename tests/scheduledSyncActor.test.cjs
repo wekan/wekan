@@ -285,6 +285,15 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await assert.rejects(basecamp('https://basecamp.example/42'), /invalid-sync-source/);
   await basecamp('https://3.basecampapi.com/42/');
   assert.equal(writes[0].projectKey, '9007199254740993');
+  const mapBasecamp = (mappings) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'basecamp', projectKey: '', url: 'https://3.basecampapi.com/42/', token: 'fixture', username: '' }, mappings);
+  writes.length = 0;
+  await assert.rejects(mapBasecamp([{ listId: 'ready', projectKey: '77' },
+    { listId: 'done', projectKey: '77/12' }]), /invalid-sync-source/);
+  await mapBasecamp([{ listId: 'ready', projectKey: '77/12' }, { listId: 'done', projectKey: '77/13' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: '77/12' }, { listId: 'done', projectKey: '77/13' },
+  ]);
 
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;

@@ -561,3 +561,42 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exit(1); });
+
+require('node:test').test('Basecamp column Sync fetches only the selected column and checks the current column before writing', async () => {
+  const { fetchForSync, writeCardFields } = await import('../models/lib/apiImport/basecamp.js');
+  const credentials = { account: '42', token: 'fixture' };
+  const writes = [];
+  let cardColumn = 32;
+  let listedColumn = 31;
+  const request = async (target, options) => {
+    const url = new URL(target);
+    const path = url.pathname;
+    if (path === '/42/projects/77.json') return { id: 77, name: 'Project', dock: [
+      { id: 300, name: 'kanban_board' }, { id: 400, name: 'todoset' },
+    ] };
+    if (path === '/42/card_tables/300.json') {
+      return { id: 300, title: 'Table', lists: [{ id: 31, title: 'Ready' }, { id: 32, title: 'Done' }] };
+    }
+    const card = { id: 501, type: 'Kanban::Card', title: 'Original', due_on: null, bucket: { id: 77 } };
+    if (path === '/42/card_tables/lists/31/cards.json') {
+      return url.searchParams.get('page') === '1' ? [{ ...card, parent: { id: listedColumn } }] : [];
+    }
+    assert.equal(path, '/42/card_tables/cards/501.json');
+    if (options.method === 'PUT') writes.push(options.body);
+    return { ...card, parent: { id: cardColumn }, ...options.body };
+  };
+  const data = await fetchForSync(credentials, '77/31', request, ['title']);
+  assert.deepEqual(data.cardTables[0].lists.map(list => list.id), ['31']);
+  assert.deepEqual(data.cardTables[0].lists[0].cards.map(card => card.id), [501]);
+  assert.deepEqual(data.todolists, []);
+  await assert.rejects(fetchForSync(credentials, '77/99', request), /selected card-table column/);
+  listedColumn = 32;
+  await assert.rejects(fetchForSync(credentials, '77/31', request), /outside the selected column/);
+  const update = () => writeCardFields(credentials, '77/31', '501',
+    { title: 'Original' }, { title: 'Edited' }, request, async () => true);
+  assert.equal(await update(), false);
+  assert.deepEqual(writes, []);
+  cardColumn = 31;
+  assert.equal(await update(), true);
+  assert.deepEqual(writes, [{ title: 'Edited' }]);
+});
