@@ -212,6 +212,12 @@ This release improves board Sync:
   synced two boards per provider with authenticated API fixtures.
   Thanks to xet7.
 
+- [Configure Taiga and Redmine mappings from Board Settings](https://github.com/wekan/wekan/commit/6af152ef311cd728d8bddac0bbd71b16550946c5).
+  Look up projects on either server and assign them to selected WeKan
+  lists with one credential. A local production bundle configured and
+  synced two projects per provider with authenticated API fixtures.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
