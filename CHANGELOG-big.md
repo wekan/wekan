@@ -135,6 +135,11 @@ This release fixes platform builds:
   The full release wraps the published amd64 and arm64 Linux bundles
   as Flatpaks and attaches them to the same release. Thanks to xet7.
 
+- [Recover missing musl bundles before rebuilding AppImages](https://github.com/wekan/wekan/commit/0d416707332b07cb37a473ab635606a92c7a0af5).
+  Release All Missing checks the musl ZIPs and their checksums. The
+  AppImage job waits while the requested musl bundles are rebuilt.
+  Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and
