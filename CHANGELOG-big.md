@@ -124,6 +124,17 @@ This release adds the following features:
   closed issues.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8c01a095663ac44234ccb7ef419278124c22bd22">Add MeisterTask API import and List Sync</a>. Thanks to xet7.</summary>
+
+Import or sync a MeisterTask project with an access token. Task IDs keep
+cards matched across renames. Imports keep sections, notes, due dates,
+completion, and logged hours. List Sync reads selected fields and retains
+cards when tasks disappear from the response. Chromium verified whole-board
+and scoped imports.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4b3a1cd7858a5eae24140b2376e1bb196e94a171">Add Quire API import and List Sync</a>. Thanks to xet7.</summary>
 
 Import Quire projects with an access token or sync them into a WeKan list.
