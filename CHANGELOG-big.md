@@ -245,6 +245,9 @@ This release adds the following features:
   Board exports preserve swimlane names, order and card placement, including
   empty swimlanes. Scoped exports carry the selected cards' swimlane names.
   Thanks to xet7.
+- [Preserve unused board labels in OpenProject JSON](https://github.com/wekan/wekan/commit/28c5dd39b3fe4baa10d438626dec1443a586e361).
+  Whole-board exports retain named labels and their colors even when no
+  card uses them. Thanks to xet7.
 - [Preserve OpenProject label colors in JSON round trips](https://github.com/wekan/wekan/commit/ea8e5c969a5def3be27ea6b690a769f2fd3924e1).
   JSON export and reimport keep palette and custom hex colors on assigned
   labels. Thanks to xet7.
