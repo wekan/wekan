@@ -1301,8 +1301,12 @@ template(name="boardSyncPopup")
                   if manualBoardSyncIsTrello
                     input(type="text" list="board-sync-source-lists" pattern="[0-9a-fA-F]{24}" maxlength="24" data-list-id=_id placeholder="{{_ 'list'}}")
                   else
-                    if manualBoardSyncUsesRepositoryLookup
+                    if manualBoardSyncIsGitLab
+                      input(type="text" list="board-sync-source-lists" maxlength="256" data-list-id=_id placeholder="group/project · group/project@7")
+                    else if manualBoardSyncIsGitHub
                       input(type="text" list="board-sync-source-lists" maxlength="201" data-list-id=_id placeholder="owner/repo · owner/repo/7")
+                    else if manualBoardSyncUsesRepositoryLookup
+                      input(type="text" list="board-sync-source-lists" maxlength="201" data-list-id=_id placeholder="owner/repo")
                     else if manualBoardSyncIsPlanner
                       input(type="text" list="board-sync-source-lists" maxlength="257" data-list-id=_id placeholder="plan/bucket")
                     else if manualBoardSyncIsBasecamp

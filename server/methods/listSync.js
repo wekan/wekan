@@ -258,7 +258,7 @@ const boardSyncTargetPatterns = {
   deck: /^[1-9]\d{0,15}\/[1-9]\d{0,15}$/,
   planka: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
   kanbanflow: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
-  gitlab: /^(?:[1-9]\d{0,19}|(?:[a-z0-9_][a-z0-9_.-]*\/)+[a-z0-9_][a-z0-9_.-]*)$/i,
+  gitlab: /^(?:[1-9]\d{0,19}|(?:[a-z0-9_][a-z0-9_.-]*\/)+[a-z0-9_][a-z0-9_.-]*)(?:@[1-9]\d{0,15})?$/i,
 };
 
 const boardSyncTaskListAliases = {
@@ -282,9 +282,9 @@ function validBoardSyncTarget(type, projectKey) {
 
 const boardSyncWholeOrPart = ['plannerapi', 'basecamp'];
 
-function boardSyncTargetOverlaps(first, second) {
+function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
-    (first === second || first.startsWith(second + '/') || second.startsWith(first + '/'));
+    (first === second || first.startsWith(second + separator) || second.startsWith(first + separator));
 }
 
 function boardSyncSourceUrls(source) {
@@ -386,7 +386,7 @@ const listSyncMethods = {
         'syncSource.type': source.type, 'syncSource.url': { $in: boardSyncSourceUrls(source) },
         ...(boardSyncTaskListAliases[source.type]
           ? { 'syncSource.projectKey': { $in: [source.projectKey, ...boardSyncTaskListAliases[source.type]] } }
-          : source.type === 'github'
+          : ['github', 'gitlab'].includes(source.type)
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' },
               ...(source.filterId ? { 'syncSource.filterId': { $in: [source.filterId, '', null] } } : {}) }
             : boardSyncWholeOrPart.includes(source.type) && !source.projectKey.includes('/')
@@ -726,6 +726,9 @@ const listSyncMethods = {
         (config.type === 'github' && keys.some(key => {
           const parts = key.split('/');
           return parts.length === 3 && keys.includes(parts.slice(0, 2).join('/'));
+        })) || (config.type === 'gitlab' && keys.some(key => {
+          const index = key.indexOf('@');
+          return index !== -1 && keys.includes(key.slice(0, index));
         }))) {
       throw new Meteor.Error('invalid-sync-source');
     }
@@ -741,6 +744,9 @@ const listSyncMethods = {
         ? syncSource.projectKey === row.projectKey || taskListAliases.includes(syncSource.projectKey)
         : config.type === 'github'
           ? boardSyncTargetOverlaps(boardSyncTargetKey('github', [syncSource.projectKey, syncSource.filterId].filter(Boolean).join('/')), row.projectKey)
+          : config.type === 'gitlab'
+            ? boardSyncTargetOverlaps(boardSyncTargetKey('gitlab', [syncSource.projectKey, syncSource.filterId].filter(Boolean).join('@')),
+              row.projectKey.toLowerCase(), '@')
           : boardSyncWholeOrPart.includes(config.type) ? boardSyncTargetOverlaps(syncSource.projectKey, row.projectKey)
           : ['deck', 'planka', 'kanbanflow'].includes(config.type)
             ? [row.projectKey, row.projectKey.split('/')[0]].includes(syncSource.projectKey)

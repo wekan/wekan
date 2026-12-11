@@ -185,3 +185,25 @@ test('GitHub milestone Sync keeps the repository identity and checks the fetched
   const mismatch = harness([{ body: { number: 7 } }, { body: [{ number: 20, milestone: { number: 8 } }] }]);
   await assert.rejects(mismatch.context.fetchGithubIssues(milestone, {}), /outside the configured milestone/);
 });
+
+test('GitLab milestone Sync uses the project milestone endpoint and validates each issue', async () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
+  const repo = { type: 'gitlab', url: 'https://tracker.example/git', projectKey: 'group/sub/project' };
+  const milestone = normalizeSyncSource({ ...repo, projectKey: 'group/sub/project@42' });
+  assert.equal(milestone.projectKey, repo.projectKey);
+  assert.equal(milestone.filterId, '42');
+  assert.equal(syncSourceKey(milestone), syncSourceKey(repo));
+  assert.equal(normalizeSyncSource({ ...repo, projectKey: '123@42' }).projectKey, '123');
+  assert.throws(() => normalizeSyncSource({ ...repo, projectKey: 'group/sub/project@02' }), /milestone ID/);
+
+  const match = harness([
+    { body: [{ iid: 10, milestone: { id: 42, iid: 7 } }], headers: { 'x-next-page': '2' } },
+    { body: [{ iid: 11, milestone: { id: 42, iid: 7 } }] },
+  ]);
+  assert.equal((await match.context.fetchGitlabIssues(milestone, credential)).length, 2);
+  assert.ok(match.calls.every(call =>
+    new URL(call.url).pathname === '/git/api/v4/projects/group%2Fsub%2Fproject/milestones/42/issues'));
+  assert.equal(match.calls[1].options.headers['PRIVATE-TOKEN'], credential.token);
+  const mismatch = harness([{ body: [{ iid: 10, milestone: { id: 43, iid: 42 } }] }]);
+  await assert.rejects(mismatch.context.fetchGitlabIssues(milestone, credential), /outside the configured milestone/);
+});

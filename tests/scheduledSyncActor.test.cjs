@@ -231,6 +231,15 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   const gitlab = (mappings, token = 'fixture') => configureBoardSync.call({ userId: 'writer' }, 'board',
     { type: 'gitlab', projectKey: '', url: 'https://gitlab.example/git/', token, username: '' }, mappings);
   await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/sub/existing' }]), /invalid-sync-source/);
+  await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/sub/existing@17' }]), /invalid-sync-source/);
+  await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/sub/new' },
+    { listId: 'done', projectKey: 'Group/Sub/New@17' }]), /invalid-sync-source/);
+  await gitlab([{ listId: 'ready', projectKey: 'group/sub/new@17' },
+    { listId: 'done', projectKey: 'group/sub/new@18' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'group/sub/new@17' }, { listId: 'done', projectKey: 'group/sub/new@18' },
+  ]);
+  writes.length = 0;
   await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/%2e%2e/project' }]), /invalid-sync-source/);
   await assert.rejects(gitlab([{ listId: 'ready', projectKey: '21' }], ''), /invalid-sync-source/);
   assert.deepEqual(writes, []);

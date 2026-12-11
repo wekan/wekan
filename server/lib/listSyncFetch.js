@@ -495,7 +495,13 @@ export async function fetchGitlabIssues(syncSource, credential) {
   const grain = inGrain();
   const query = grain && credential.token ? `&private_token=${encodeURIComponent(credential.token)}` : '';
   const headers = grain ? {} : { 'PRIVATE-TOKEN': credential.token };
-  const issues = await fetchArrayPages(`${base}/api/v4/projects/${project}/issues?per_page=100${query}`, headers);
+  const milestone = syncSource.filterId;
+  if (milestone && !/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid GitLab milestone ID.');
+  const scope = milestone ? '/milestones/' + milestone : '';
+  const issues = await fetchArrayPages(`${base}/api/v4/projects/${project}${scope}/issues?per_page=100${query}`, headers);
+  if (milestone && issues.some(issue => String(issue?.milestone?.id) !== milestone)) {
+    throw new Error('GitLab returned an issue outside the configured milestone.');
+  }
   const readProfile = async id => (await fetchJson(`${base}/api/v4/users/${id}${query ? '?' + query.slice(1) : ''}`, headers)).body;
   if (!syncSource.issueDetails) return withRepositoryMembers(syncSource, issues, readProfile);
   // GitLab has no project-wide notes list: GET .../issues/{iid}/notes, only

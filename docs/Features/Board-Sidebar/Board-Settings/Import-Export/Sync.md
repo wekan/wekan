@@ -67,10 +67,11 @@ Leave the credential blank for public repositories or enter one token
 with read access to all the selected repositories. Existing list Sync
 settings are kept.
 For GitLab, leave the URL blank for GitLab.com or enter your server URL.
-Enter one token with read access to all the selected projects, then fill
-in a numeric project ID or full namespace path beside each selected list.
-Use one identifier per project so the same project does not Sync into
-two lists.
+Enter one token with read access to all the selected projects. Enter a
+numeric project ID or full namespace path for a whole project, or append
+a project milestone's global ID, such as `group/project@42` or `123@42`.
+Use the same project identifier for all its lists. You can map distinct
+milestones in a project to separate lists.
 For Gitea or Forgejo, enter the server URL and one API token with read
 access to the selected repositories. Enter a different `owner/repo`
 beside each WeKan list you want to configure.
