@@ -314,7 +314,9 @@ This release adds the following features:
   component metadata when a component first appears on a later page. Thanks to xet7.
 - [Preserve mixed OpenProject dropdown catalogs in JSON](https://github.com/wekan/wekan/commit/8897698ea60b3dba0eedc3940d94a5a503b6c4a0).
   Board reimport keeps the order, selections and source links of dropdowns
-  that mix OpenProject-linked and WeKan-only options. Thanks to xet7.
+  that mix OpenProject-linked and WeKan-only options. The
+  [Chromium board API tests](https://github.com/wekan/wekan/commit/ce52172356d8e4297d8e6724f36853ea9feb946b)
+  verify dropdown round trips in both Jira and OpenProject. Thanks to xet7.
 - [Preserve local OpenProject JSON dropdown catalogs](https://github.com/wekan/wekan/commit/c08e83305d05fb3b8230b84b2b932a246b551387).
   Board reimport keeps the options and order of WeKan dropdowns whose choices
   have no OpenProject links, including unselected options. Thanks to xet7.
