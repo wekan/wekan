@@ -17,9 +17,17 @@ class Recovery(unittest.TestCase):
             self.assertEqual(wait.call_args.args,(1,1,'wekan/wekan'))
     def test_cancelled_full_release_is_not_restarted(self):
         rows = [{'id': 1, 'display_title': 'Release v11.92', 'status': 'completed', 'conclusion': 'cancelled'}]
-        with patch.object(r, 'gh', return_value=json.dumps({'workflow_runs': rows})), patch.object(r.subprocess, 'run') as run:
+        from io import StringIO
+        summary = StringIO()
+        with patch.object(r, 'gh', return_value=json.dumps({'workflow_runs': rows})), \
+             patch.object(r.subprocess, 'run') as run, \
+             patch.dict(r.os.environ, {'GITHUB_STEP_SUMMARY': 'summary.md'}), \
+             patch.object(r, 'open', create=True) as open_summary:
+            open_summary.return_value.__enter__.return_value = summary
             r.recover('11.92', 'wekan/wekan')
             run.assert_not_called()
+            self.assertIn('inspect the original build jobs: https://github.com/wekan/wekan/actions/runs/1',
+                          summary.getvalue())
 
     def test_rerun_survives_github_api_errors(self):
         # A release recovery died on one HTTP 502 inside `gh run watch`.

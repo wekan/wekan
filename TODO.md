@@ -48,9 +48,11 @@ details; WeKan's are below.
   uses the original revision, so recovering these Windows bundles requires
   a build that includes the corrected staging script. The recovery planner
   can package the single EXE once the x64 ZIP and its checksum are published.
-  The three source Snap jobs in the
-  [hosted recovery run](https://github.com/wekan/wekan/actions/runs/48494277234)
-  were cancelled before their variants could run. The armhf job was in
+  The three source Snap jobs were cancelled in attempt 2 of the
+  [full release run](https://github.com/wekan/wekan/actions/runs/48452107275).
+  [Release All Missing](https://github.com/wekan/wekan/actions/runs/48494277234)
+  skipped the variant jobs because the source Snaps were absent. This
+  recovery workflow leaves cancelled full runs stopped. The armhf job was in
   retry backoff after Launchpad returned HTTP 503 while setting up its
   source repository. The current workflow's Launchpad retry and variant
   planner fixtures both pass.

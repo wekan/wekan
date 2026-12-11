@@ -105,7 +105,14 @@ def recover(version, repo):
         wait_for_rerun(run['id'], run.get('run_attempt', 1) - 1, repo)
         return
     if run['conclusion'] == 'cancelled':
-        print('The full release was cancelled; checking published assets without restarting it.')
+        url = f'https://github.com/{repo}/actions/runs/{run["id"]}'
+        message = (f'Full release v{version} was cancelled. Recovery will check published assets. '
+                   f'For missing native bundles or base Snaps, inspect the original build jobs: {url}')
+        print(f'::warning::{message}')
+        summary = os.environ.get('GITHUB_STEP_SUMMARY')
+        if summary:
+            with open(summary, 'a', encoding='utf-8') as output:
+                output.write(f'{message}\n')
         return
     if run['conclusion'] == 'success':
         print('Original release jobs succeeded; checking for missing published assets.')

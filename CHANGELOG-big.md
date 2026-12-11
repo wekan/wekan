@@ -401,6 +401,8 @@ by default.
 
 Release All Missing cancels older recovery runs for the same release version
 and waits for an active full-release build before checking missing assets.
+When the full release was cancelled, the recovery summary links to that
+run for any missing native bundles or base Snaps.
 
 </details>
 
