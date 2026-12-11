@@ -4,6 +4,7 @@ const text = value => typeof value === 'string' ? value.trim() : '';
 
 export function parseQuireApi({ project, tasks: source }) {
   const columns = new Set();
+  const warnings = [];
   const tasks = source.map(item => {
     const status = text(item.status?.name) || 'Imported';
     const due = quireDate(item.due);
@@ -19,6 +20,16 @@ export function parseQuireApi({ project, tasks: source }) {
     ];
     const people = Array.isArray(item.assignees) ? item.assignees.map(person => text(person?.name)).filter(Boolean) : [];
     columns.add(status);
+    if (item.commentsUnavailable === true) {
+      warnings.push({ path: '/tasks/' + item.id + '/comments', reason: 'Quire did not allow reading the task comments.' });
+    }
+    const comments = Array.isArray(item.comments) ? item.comments.flatMap(comment =>
+      text(comment?.oid) && text(comment.description) ? [{
+        externalId: 'quire:' + comment.oid,
+        text: comment.description,
+        date: quireDate(comment.createdAt),
+        author: text(comment.createdBy?.name),
+      }] : []) : undefined;
     return {
       externalId: item.oid, ref: item.oid, parent_ref: item.parentOid,
       title: text(item.nameText) || text(item.name), column_name: status,
@@ -33,12 +44,13 @@ export function parseQuireApi({ project, tasks: source }) {
       ...(people.length ? { owner_username: people[0], assignees: people.slice(1) } : {}),
       tags: Array.isArray(item.tags) ? item.tags.map(tag => text(tag?.name)).filter(Boolean) : [],
       dependencies,
+      ...(comments ? { comments } : {}),
     };
   });
   return {
     board: { name: text(project.name) || 'Imported Quire project' },
     columns: Array.from(columns, title => ({ title })),
     swimlanes: [{ name: 'Default' }],
-    tasks,
+    tasks, warnings,
   };
 }

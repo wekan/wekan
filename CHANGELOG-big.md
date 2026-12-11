@@ -133,6 +133,7 @@ dependencies. List Sync can read these fields and keeps existing cards
 when their tasks are no longer visible to the token.
 Chromium verified hierarchy and completion through board and scoped imports.
 Quire Sync retains the time of day and offset meaning in timed dates.
+Quire API import and List Sync read task comments with stable comment IDs.
 
 </details>
 

@@ -25,7 +25,7 @@ export async function list(credentials, request) {
     .map(project => ({ id: project.oid, name: project.name.trim() }));
 }
 
-export async function fetch(credentials, projectOid, request) {
+export async function fetch(credentials, projectOid, request, fields) {
   if (!validOid(projectOid)) throw new Error('Choose a Quire project');
   const get = quireClient(credentials, request);
   const project = await get('/project/' + encodeURIComponent(projectOid));
@@ -64,6 +64,29 @@ export async function fetch(credentials, projectOid, request) {
       }
       tokens.add(cursor);
       query.set('cursor', cursor);
+    }
+  }
+  if (!fields?.length || fields.includes('comments')) {
+    const commentPath = '/comment/list/id/' + encodeURIComponent(project.id);
+    let commentCount = 0;
+    for (const task of tasks) {
+      const comments = await get(commentPath + '/' + task.id).catch(error => {
+        if (![403, 404].includes(error.status)) throw error;
+        return undefined;
+      });
+      if (comments === undefined) {
+        task.commentsUnavailable = true;
+        continue;
+      }
+      const ids = new Set();
+      if (!Array.isArray(comments) || commentCount + comments.length > MAX_TASKS || comments.some(comment => {
+        if (!validOid(comment?.oid) || ids.has(comment.oid) ||
+            (comment.owner?.oid && comment.owner.oid !== task.oid)) return true;
+        ids.add(comment.oid);
+        return false;
+      })) throw new Error('Invalid Quire task comments');
+      commentCount += comments.length;
+      task.comments = comments;
     }
   }
   return { quire: true, project, tasks };

@@ -27,7 +27,7 @@ test('reads Quire projects and paginated tasks with stable IDs and parent links'
     return [last];
   };
   assert.deepEqual(await list(credentials, request), [{ id: project.oid, name: project.name }]);
-  assert.deepEqual((await fetch(credentials, project.oid, request)).tasks,
+  assert.deepEqual((await fetch(credentials, project.oid, request, ['titles'])).tasks,
     [{ ...root, parentOid: null }, { ...last, parentOid: null }, { ...child, parentOid: root.oid }]);
   assert.equal(calls.length, 5);
 });
@@ -79,4 +79,28 @@ test('maps Quire task moves and renames without changing identity', async () => 
   assert.deepEqual(plan.toUpdate, [{ cardId: 'Card_1',
     changes: { title: 'New name', column_name: 'Review', dueDate: '', dueComplete: false },
   }]);
+});
+
+test('Quire comments are read on request, keep stable IDs, and omit unavailable discussions', async () => {
+  const { fetch } = await import('../models/lib/apiImport/quireapi.js');
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails');
+  const comment = { oid: 'Comment_1', owner: { oid: last.oid }, description: '**Reviewed**',
+    createdAt: '2028-04-04T10:00:00Z', createdBy: { name: 'Casey' } };
+  const raw = await fetch(credentials, project.oid, async address => {
+    const path = new URL(address).pathname;
+    if (path === '/api/project/Project_1') return project;
+    if (path === '/api/task/list/id/release-notes') return [last, { ...child, childCount: 0 }];
+    if (path === '/api/comment/list/id/release-notes/12') throw Object.assign(new Error('Forbidden'), { status: 403 });
+    assert.equal(path, '/api/comment/list/id/release-notes/13');
+    return [comment];
+  }, ['comments']);
+  const { tasks, warnings } = parseQuireApi(raw);
+  assert.deepEqual(tasks[0].comments, [{ externalId: 'quire:Comment_1', text: '**Reviewed**',
+    date: '2028-04-04T10:00:00.000Z', author: 'Casey' }]);
+  assert.equal(tasks[1].comments, undefined);
+  assert.equal(warnings.length, 1);
+  const plan = planIssueComments(tasks[0], [{ _id: 'Existing', syncCommentId: 'quire:Comment_1', text: 'Old' }], 'quireapi');
+  assert.equal(plan.insertComments.length, 0);
+  assert.match(plan.updateComments[0].text, /Reviewed/);
 });
