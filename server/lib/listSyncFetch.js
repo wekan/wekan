@@ -25,7 +25,7 @@ import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } fr
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
-import { sameScalarWorkValue } from '/models/lib/openProjectApiExport';
+import { sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -1535,13 +1535,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (!confirmed) warnings.push('OpenProject did not confirm the requested target versions.');
     }
   }
-  const scalarUpdates = [];
-  for (const { key, type, value } of fields.customScalarFields || []) {
-    if (!/^customField[1-9]\d{0,15}$/.test(key) || !Object.hasOwn(workPackage, key)) {
+  const customUpdates = [];
+  for (const { key, type, value, linked } of fields.openProjectCustomFields || []) {
+    if (!/^customField[1-9]\d{0,15}$/.test(key) || !Object.hasOwn((linked ? workPackage._links : workPackage) || {}, key)) {
       warnings.push('OpenProject did not report this custom field on the work package.');
       continue;
     }
-    const proposed = { ...payload, [key]: value };
+    const proposed = linked ? { ...payload, _links: { ...payload._links, [key]: value } } : { ...payload, [key]: value };
+    const clears = linked ? (Array.isArray(value) ? !value.length : value.href === null) : value === null;
+    const matches = item => linked ? sameCustomChoice(item?._links?.[key], value) : sameScalarWorkValue(item?.[key], value, type);
     const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, proposed)
       .catch(error => {
         if (![400, 403, 404, 405, 422].includes(error.status)) throw error;
@@ -1550,11 +1552,12 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (stillCurrent && !await stillCurrent()) return;
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
     const property = schema?.[key];
-    if (form?._type === 'Form' && property?.type === type && property.location == null &&
-        property.writable === true && (value !== null || property.required === false) &&
-        !Object.keys(validationErrors || {}).length && sameScalarWorkValue(preview?.[key], value, type)) {
-      payload[key] = value;
-      scalarUpdates.push({ key, type, value });
+    if (form?._type === 'Form' && property?.type === type && (property.location == null || (linked && property.location === '_links')) &&
+        property.writable === true && (!clears || property.required === false) &&
+        !Object.keys(validationErrors || {}).length && matches(preview)) {
+      if (linked) payload._links = proposed._links;
+      else payload[key] = value;
+      customUpdates.push(matches);
     } else {
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
@@ -1570,13 +1573,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
-      scalarUpdates.some(({ key, type, value }) => !sameScalarWorkValue(updated[key], value, type)) ||
+      customUpdates.some(matches => !matches(updated)) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       (Object.hasOwn(payload, 'duration') && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {
         if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
         if (field === 'sprint') return !sameSprint(updated);
         if (field === 'labels') return !sameOpenProjectLabels(updated._links?.labels, link, true);
+        if (/^customField[1-9]\d{0,15}$/.test(field)) return false; // Confirmed by the custom field matcher above.
         const confirmed = updated._links?.[field];
         if (field === 'categories') return !Array.isArray(confirmed) || confirmed.length !== link.length ||
           link.some((category, index) => confirmed[index]?.href !== category.href);

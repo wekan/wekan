@@ -2118,7 +2118,7 @@ test('OpenProject confirms scalar custom changes with the lock version before wr
     const { context, calls } = harness([editorForm(property, { [key]: previewValue }),
       { body: { id: 41, ...patch } }], { sameScalarWorkValue });
     const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
-      title: 'Independent edit', customScalarFields: [{ key, type: 'Integer', value }],
+      title: 'Independent edit', openProjectCustomFields: [{ key, type: 'Integer', value }],
     }, async () => true);
     assert.deepEqual(calls.map(call => JSON.parse(call.options.body)), [
       { lockVersion: 7, subject: 'Independent edit', [key]: value }, patch,
@@ -2128,6 +2128,35 @@ test('OpenProject confirms scalar custom changes with the lock version before wr
   }
   const stale = harness([editorForm({ type: 'Integer', writable: true }, { [key]: 0 })], { sameScalarWorkValue });
   await stale.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream,
-    { customScalarFields: [{ key, type: 'Integer', value: 0 }] }, async () => false);
+    { openProjectCustomFields: [{ key, type: 'Integer', value: 0 }] }, async () => false);
   assert.equal(stale.calls.length, 1);
+});
+
+test('OpenProject confirms linked custom changes and uses the form cardinality and optionality', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const key = 'customField14';
+  const user = { href: '/api/v3/users/9' };
+  const group = { href: '/api/v3/groups/9' };
+  const upstream = { id: 41, lockVersion: 7, _links: { [key]: [group] } };
+  for (const [value, reviewed, required, valid] of [
+    [[user, group], [group, user], true, true],
+    [[user, group], [user], false, false],
+    [[], [], false, true],
+    [[], [], true, false],
+  ]) {
+    const form = { body: { _type: 'Form', _embedded: {
+      schema: { [key]: { type: '[]User', location: '_links', writable: true, required } },
+      payload: { _links: { [key]: reviewed } },
+    } } };
+    const patch = { lockVersion: 7, subject: 'Independent edit', ...(valid ? { _links: { [key]: value } } : {}) };
+    const { context, calls } = harness([form, { body: { id: 41, ...patch } }], { sameCustomChoice });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      title: 'Independent edit', openProjectCustomFields: [{ key, type: '[]User', value, linked: true }],
+    }, async () => true);
+    assert.deepEqual(calls.map(call => JSON.parse(call.options.body)), [
+      { lockVersion: 7, subject: 'Independent edit', _links: { [key]: value } }, patch,
+    ]);
+    if (valid) assert.equal(warning, undefined);
+    else assert.match(warning, /did not confirm the requested custom field/);
+  }
 });

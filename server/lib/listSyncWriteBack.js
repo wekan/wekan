@@ -1,4 +1,4 @@
-import { planOpenProjectScalarEdits, sameOpenProjectScalarDefinitions } from '/server/lib/openProjectHierarchyChoices';
+import { planOpenProjectCustomEdits, sameOpenProjectCustomDefinitions } from '/server/lib/openProjectHierarchyChoices';
 import { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution } from '/models/lib/jiraSyncTextFields';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // #2698: List Sync writes what members changed in WeKan back to GitLab
@@ -1049,28 +1049,28 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { labels } });
     }
   }
-  const scalarEdits = assertCustomFieldAccess
-    ? await planOpenProjectScalarEdits(list.boardId, parsed.tasks, cards, byId) : new Map();
+  const customEdits = assertCustomFieldAccess
+    ? await planOpenProjectCustomEdits(list.boardId, parsed.tasks, cards, byId, sourceKey) : new Map();
   for (const card of cards) {
-    const changes = scalarEdits.get(card._id);
+    const changes = customEdits.get(card._id);
     if (!changes) continue;
-    const customScalarFields = changes.map(({ key, type, value }) => ({ key, type, value }));
+    const openProjectCustomFields = changes.map(({ field, ...change }) => change);
     const edit = edits.get(card._id);
-    if (edit) edit.body.customScalarFields = customScalarFields;
-    else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { customScalarFields } });
+    if (edit) edit.body.openProjectCustomFields = openProjectCustomFields;
+    else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { openProjectCustomFields } });
   }
   for (const { card, body } of edits.values()) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(body.customScalarFields || Object.keys(writableMappings).length ? ['customFields'] : []),
+      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(body.openProjectCustomFields || Object.keys(writableMappings).length ? ['customFields'] : []),
         ...(['targetVersions', 'sprint'].some(field => Object.hasOwn(body, field)) ? ['scrum', 'scrumRevision'] : []),
         ...(body.labels ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();
-      if (body.customScalarFields) {
+      if (body.openProjectCustomFields) {
         await assertCustomFieldAccess();
-        if (!await sameOpenProjectScalarDefinitions(list.boardId, scalarEdits.get(card._id).map(change => change.field))) return false;
+        if (!await sameOpenProjectCustomDefinitions(list.boardId, customEdits.get(card._id).map(change => change.field))) return false;
       }
       if (body.labels && !await Boards.findOneAsync({ _id: list.boardId,
         ...exactFieldSelector(labelSnapshot, ['labels']) }, { fields: { _id: 1 } })) return false;

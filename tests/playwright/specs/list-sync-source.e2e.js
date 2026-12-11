@@ -759,15 +759,23 @@ test.beforeAll(async () => {
         if (body.lockVersion !== openProjectCustomWriteVersion) return res.writeHead(409).end();
         if (req.method === 'POST') {
           return res.end(JSON.stringify({ _type: 'Form', _embedded: {
-            schema: { customField9: { name: 'External count', type: 'Integer', writable: true, required: false } },
+            schema: {
+              customField8: { name: 'Material', type: 'CustomOption', location: '_links', writable: true, required: false },
+              customField9: { name: 'External count', type: 'Integer', writable: true, required: false },
+              customField14: { name: 'Reviewers', type: '[]User', location: '_links', writable: true, required: false },
+            },
             payload: body,
           } }));
         }
         expect(req.method).toBe('PATCH');
         openProjectCustomWrites.push(body);
-        openProjectScalarValues.customField9 = body.customField9;
+        if (Object.hasOwn(body, 'customField9')) openProjectScalarValues.customField9 = body.customField9;
+        if (body._links?.customField8) openProjectListChoice = body._links.customField8.href;
+        if (body._links?.customField14) openProjectPrincipalChoices = body._links.customField14;
         openProjectCustomWriteVersion++;
-        return res.end(JSON.stringify({ id: 18, lockVersion: openProjectCustomWriteVersion, ...openProjectScalarValues }));
+        return res.end(JSON.stringify({
+          id: 18, lockVersion: openProjectCustomWriteVersion, ...openProjectScalarValues, _links: body._links,
+        }));
       });
       return;
     }
@@ -3881,6 +3889,57 @@ test('OpenProject List Sync writes scalar custom fields only while the upstream 
     expect(card().customFields).toContainEqual({ _id: fieldId, value: 8 });
   } finally {
     openProjectScalarValues = undefined;
+    openProjectCustomWriteVersion = undefined;
+    openProjectCustomWrites = undefined;
+  }
+});
+
+test('OpenProject List Sync writes and clears mapped dropdown fields by source reference', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const material = db.uid('op-writable-material');
+  const reviewers = db.uid('op-writable-reviewers');
+  const steel = '/api/v3/custom_options/30';
+  const copper = '/api/v3/custom_options/31';
+  const user = '/api/v3/users/23';
+  const group = '/api/v3/groups/23';
+  db.insertOne('customFields', { _id: material, boardIds: [board.boardId], type: 'dropdown', name: 'Material',
+    settings: { dropdownItems: [
+      { _id: 'steel', name: 'Steel', openProjectHref: steel }, { _id: 'copper', name: 'Copper', openProjectHref: copper },
+    ] } });
+  db.insertOne('customFields', { _id: reviewers, boardIds: [board.boardId], type: 'dropdownMultiSelect', name: 'Reviewers',
+    settings: { dropdownItems: [
+      { _id: 'user', name: 'Reviewer', openProjectHref: user }, { _id: 'team', name: 'Team', openProjectHref: group },
+    ] } });
+  openProjectListChoice = copper;
+  openProjectPrincipalChoices = [{ href: group, title: 'Team' }];
+  openProjectCustomWriteVersion = 7;
+  openProjectCustomWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '13',
+      token: 'fixture', fields: ['title', 'openProjectHierarchy'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, hierarchyCardsUpdated: 1 });
+    const card = () => db.findOne('cards', { listId, syncExternalId: '18' });
+    const setLocal = (option, people) => db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [
+      { _id: material, value: option }, { _id: reviewers, value: people },
+    ] } });
+    setLocal('steel', ['team', 'user']);
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectCustomWrites).toEqual([{ lockVersion: 7, _links: {
+      customField8: { href: steel }, customField14: [{ href: group }, { href: user }],
+    } }]);
+    setLocal('', []);
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectCustomWrites.at(-1)).toEqual({ lockVersion: 8, _links: {
+      customField8: { href: null }, customField14: [],
+    } });
+    setLocal('steel', []);
+    openProjectListChoice = copper;
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectCustomWrites).toHaveLength(2);
+    expect(card().customFields).toContainEqual({ _id: material, value: 'steel' });
+  } finally {
+    openProjectListChoice = undefined;
+    openProjectPrincipalChoices = undefined;
     openProjectCustomWriteVersion = undefined;
     openProjectCustomWrites = undefined;
   }

@@ -266,7 +266,7 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
   return applied;
 }
 
-function sameCustomChoice(actual, expected) {
+export function sameCustomChoice(actual, expected) {
   if (!Array.isArray(expected)) return (actual === null && expected.href === null) || actual?.href === expected.href;
   if (!Array.isArray(actual) || actual.length !== expected.length) return false;
   const hrefs = new Set(actual.map(link => link?.href));
