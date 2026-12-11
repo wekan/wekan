@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectRoles } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -565,6 +565,21 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         });
         const catalog = jiraProjectRoles(roles, projectIdentity);
         if (catalog) projectIdentity.roles = catalog;
+      }
+      if (cloud && projectIdentity.id && project.simplified !== true &&
+          (!fields?.length || fields.includes('scrum')) && !projectIdentity.issueTypeScheme) {
+        const path = '/rest/api/3/issuetypescheme/project?projectId=' + projectIdentity.id;
+        const page = await readOptionalIssueDetail(get, path).catch(error => {
+          if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+          return undefined;
+        });
+        if (page?.isLast === true && page.startAt === 0 && Array.isArray(page.values) && page.values.length === 1) {
+          const [match] = page.values;
+          if (Array.isArray(match?.projectIds) && match.projectIds.includes(projectIdentity.id)) {
+            const scheme = jiraIssueTypeScheme(match.issueTypeScheme);
+            if (scheme) projectIdentity.issueTypeScheme = scheme;
+          }
+        }
       }
       const projectCategory = jiraProjectCategory(
         Object.hasOwn(project, 'projectCategory') ? project.projectCategory : embeddedProject?.projectCategory);

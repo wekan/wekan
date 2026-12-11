@@ -49,6 +49,8 @@ template(name='homeSidebar')
         p.jira-project-issue-count {{_ 'vcs-issues'}} · {{jiraProjectIssueCount}}
       if jiraProjectLastIssueUpdate
         p.jira-project-last-issue-update {{_ 'last-modified'}} · {{jiraProjectLastIssueUpdate}}
+      if issueTypeScheme
+        p.jira-project-issue-type-scheme(title="{{issueTypeScheme.description}}") {{issueTypeScheme.name}}
       if issueTypes.length
         details.jira-project-issue-types
           summary {{_ 'scrum-issue-type'}}

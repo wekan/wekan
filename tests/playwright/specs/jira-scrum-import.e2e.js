@@ -179,6 +179,8 @@ test('Jira project identity and category survive empty project import and whole-
     name: 'Original Jira project', previousKeys: ['OLDTEAM', 'PROJECT_1'], style: 'CLASSIC', simplified: false,
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
+    issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
+      defaultIssueTypeId: '7', isDefault: false },
     roles: [{ id: '20', name: 'Reviewers' }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
       entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
@@ -208,6 +210,9 @@ test('Jira project identity and category survive empty project import and whole-
     const roles = sidebar.locator('.jira-project-roles');
     await roles.locator('summary').click();
     await expect(roles.locator('li')).toHaveText(['Reviewers']);
+    const scheme = sidebar.locator('.jira-project-issue-type-scheme');
+    await expect(scheme).toHaveText('Engineering issue types');
+    await expect(scheme).toHaveAttribute('title', 'Project scheme');
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
     await expect(issueTypes.locator('li')).toHaveText(['Initiative (Project ID · 10010)', 'Subtask']);

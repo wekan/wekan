@@ -8,6 +8,20 @@ const validJiraProjectKey = key => typeof key === 'string' && /^[A-Z][A-Z0-9_]{0
 
 const validJiraNumericId = value => typeof value === 'string' && /^[1-9]\d{0,15}$/.test(value);
 
+function jiraIssueTypeScheme(value) {
+  const name = typeof value?.name === 'string' ? value.name.trim() : '';
+  if (!validJiraNumericId(value?.id) || !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) {
+    return undefined;
+  }
+  const { id, description, defaultIssueTypeId, isDefault } = value;
+  return { id, name,
+    ...(typeof description === 'string' && description.length <= 4000 &&
+      !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
+    ...(validJiraNumericId(defaultIssueTypeId) ? { defaultIssueTypeId } : {}),
+    ...(typeof isDefault === 'boolean' ? { isDefault } : {}),
+  };
+}
+
 function jiraProjectIssueTypes(value) {
   if (!Array.isArray(value) || value.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
   const types = new Map();
@@ -102,9 +116,11 @@ function jiraProjectIdentity(project) {
   if (Object.keys(insight).length) identity.insight = insight;
   const issueTypes = jiraProjectIssueTypes(project.issueTypes);
   if (issueTypes) identity.issueTypes = issueTypes;
+  const scheme = jiraIssueTypeScheme(project.issueTypeScheme);
+  if (scheme) identity.issueTypeScheme = scheme;
   const roles = jiraProjectRoles(project.roles, identity);
   if (roles) identity.roles = roles;
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectRoles };
+module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme };

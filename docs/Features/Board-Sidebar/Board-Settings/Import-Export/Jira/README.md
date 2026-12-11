@@ -387,6 +387,15 @@ the update after exporting the cards. The Jira credential needs permission
 to administer the destination project.
 [Jira project API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/)
 
+#### Project issue type scheme
+
+With **Description** and **Scrum** selected, WeKan reads the issue type
+scheme of a company-managed Jira Cloud project when the token can
+administer Jira. The sidebar shows the scheme name. Whole-board Jira and
+WeKan JSON retain the name, description, ID, and default issue type for
+reimport.
+[Jira Cloud issue type schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-type-schemes/#api-rest-api-3-issuetypescheme-project-get)
+
 #### Project issue type scope
 
 When Jira supplies the project scope of an issue type, the board sidebar

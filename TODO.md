@@ -213,6 +213,8 @@ not have:
 - Verify dated time entry export against a live OpenProject workspace with
   both the default and an explicitly selected logging activity. Check the
   booked dates and durations and the receipt for permission or form errors.
+- Verify issue type scheme import against a live company-managed Jira Cloud
+  project with and without Jira administrator permission.
 - Verify dated worklog export against live Jira Cloud and Data Center projects
   with time tracking enabled. Check the logged day and duration, the remaining
   estimate, and the receipt when the account cannot log work.

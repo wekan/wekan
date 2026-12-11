@@ -913,3 +913,30 @@ test('Jira Scrum import reads workflow statuses in an empty project', async () =
     { id: '18', category: 'done', name: 'Released', issueTypeId: '5', issueTypeName: 'Task' },
   ]);
 });
+
+test('Jira Cloud import preserves the confirmed company-managed issue type scheme', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const expected = { id: '99', name: 'Engineering issue types', description: 'Project scheme',
+    defaultIssueTypeId: '7', isDefault: false };
+  for (const mode of ['match', 'other-project', 'denied', 'partial', 'duplicate', 'team-managed', 'not-selected']) {
+    let calls = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+      if (url.pathname.endsWith('/versions') || url.pathname.endsWith('/statuses')) return [];
+      if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
+      if (url.pathname === '/rest/api/3/project/DEMO') return {
+        key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
+      };
+      assert.equal(url.pathname, '/rest/api/3/issuetypescheme/project');
+      assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
+      calls++;
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      const row = { projectIds: [mode === 'other-project' ? '123' : '84'], issueTypeScheme: { ...expected, extra: 'ignored' } };
+      return { isLast: mode !== 'partial', startAt: 0, values: mode === 'duplicate' ? [row, row] : [row] };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'scrum']);
+    assert.equal(calls, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
+    assert.deepEqual(result.board.projectIdentity.issueTypeScheme, mode === 'match' ? expected : undefined, mode);
+  }
+});
