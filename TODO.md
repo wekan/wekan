@@ -216,6 +216,8 @@ not have:
 - Verify OpenProject API attachment export against a live workspace with
   both upload permission and permission denied. Check the actual file bytes,
   a Unicode filename, and the receipt for a file the workspace rejects.
+  The Chromium test passed against the local API fixture, including exclusion
+  of a deleted attachment and a file on another card.
 - Verify issue type scheme import against a live company-managed Jira Cloud
   project with and without Jira administrator permission.
 - Verify project role detail import on live Jira Cloud and Data Center

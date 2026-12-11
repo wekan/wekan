@@ -357,7 +357,10 @@ This release adds the following features:
   xet7.
 - [Upload selected WeKan attachments to OpenProject work packages](https://github.com/wekan/wekan/commit/c2dd6f42df800efac6c834d0bc26cb0c29e17417).
   OpenProject API export can send local card files up to 32 MiB each and
-  reports skipped and unconfirmed uploads. Thanks to xet7.
+  reports skipped and unconfirmed uploads. The
+  [Chromium API fixture](https://github.com/wekan/wekan/commit/69bcf82f98ab0c258c26a66d832fe784e294030c)
+  verifies file bytes, Unicode names, card scope and rejected uploads.
+  Thanks to xet7.
 - [Repair the failing Node regression checks](https://github.com/wekan/wekan/commit/9b59ec6e56f35f403c31691140b22785521d97f0).
   Cover date-only tooltips, Jira multi-release exports and OpenProject
   journal metadata. Record Fizzy Sync state in the email field inventory
