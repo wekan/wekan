@@ -237,6 +237,12 @@ function escapeMarkdownUrlEntities(url) {
 
 function inline(line, keep, baseUrl) {
   let out = line;
+  out = out.replace(jiraWikiLinkedImage, (all, src, options, url) => {
+    const image = wikiImageMarkdown(src, options);
+    if (!image) return all;
+    const destination = escapeMarkdownUrlEntities(url).replace(/[()]/g, character => '\\' + character);
+    return keep(`[${image}](${destination})`);
+  });
   // [text|url], [url], [~username], [mailto:x], and an anchor [#name].
   out = out.replace(/\[([^\[\]|\n]*)\|([^\[\]\n]+)\]/g, (all, label, target) => {
     const crossIssue = issueAnchorLink(target.trim(), label.trim(), baseUrl);
@@ -264,17 +270,8 @@ function inline(line, keep, baseUrl) {
   // !image.png! and !image.png|thumbnail! - the issue's attachment of that
   // name, or an address.
   out = out.replace(jiraWikiImagePattern, (all, src, options) => {
-    const name = src.trim();
-    if (!jiraWikiImageSource(name)) return all;
-    const attributes = jiraWikiImageOptions(options, name);
-    const alt = attributes?.alt;
-    const label = escapeAdfSpanText(alt ?? name.split('/').pop());
-    const escapedName = jiraWikiImageName.test(name)
-      ? wikiImageDestination(name) : escapeMarkdownUrlEntities(name);
-    const destination = /[()]/.test(escapedName) ? `<${escapedName}>` : escapedName;
-    const title = attributes && (options !== `alt=${alt}` || alt === name.split('/').pop())
-      ? ` "${JIRA_WIKI_IMAGE_OPTIONS_PREFIX}${encodeURIComponent(options)}"` : '';
-    return keep(`![${label}](${destination}${title})`);
+    const image = wikiImageMarkdown(src, options);
+    return image ? keep(image) : all;
   });
   out = inlineWikiColors(out, keep);
   out = out.replace(anchorMacro, (_all, name) => keep(`<span data-jira-anchor="${encodeURIComponent(name)}"></span>`));
@@ -313,6 +310,22 @@ function escapeTableCell(text) {
 
 const jiraWikiImagePattern = /!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!/g;
 
+const jiraWikiLinkedImage = /\[!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!\|(https?:\/\/[^\s\[\]|<>\\]+)\]/gi;
+
+function wikiImageMarkdown(src, options) {
+  const name = src.trim();
+  if (!jiraWikiImageSource(name)) return undefined;
+  const attributes = jiraWikiImageOptions(options, name);
+  const alt = attributes?.alt;
+  const label = escapeAdfSpanText(alt ?? name.split('/').pop());
+  const escapedName = jiraWikiImageName.test(name)
+    ? wikiImageDestination(name) : escapeMarkdownUrlEntities(name);
+  const destination = /[()]/.test(escapedName) ? `<${escapedName}>` : escapedName;
+  const title = attributes && (options !== `alt=${alt}` || alt === name.split('/').pop())
+    ? ` "${JIRA_WIKI_IMAGE_OPTIONS_PREFIX}${encodeURIComponent(options)}"` : '';
+  return `![${label}](${destination}${title})`;
+}
+
 function jiraWikiImageSource(source) {
   return /\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(source) || /^https?:\/\//i.test(source);
 }
@@ -320,6 +333,7 @@ function jiraWikiImageSource(source) {
 function tableRow(line, renderInline, preserveTableLiterals) {
   const header = /^\s*\|\|/.test(line);
   const protectedCells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '')
+    .replace(jiraWikiLinkedImage, renderInline)
     .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#|[A-Z][A-Z0-9_]*-\d+#)[^\[\]|\n]+\]/gi, renderInline)
     .replace(jiraWikiImagePattern, (image, name) => jiraWikiImageSource(name.trim()) ? renderInline(image) : image);
   const cells = protectedCells.split(/\|\|?/)

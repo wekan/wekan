@@ -476,7 +476,11 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
       const marks = [...active];
       if (!marks.some(mark => mark.type === 'link')) marks.push({ type: 'link', attrs: { href } });
       content.push({ type: 'text', text, marks });
-    } else if (wiki && token.type === 'image' && !active.length) {
+    } else if (wiki && token.type === 'image') {
+      const [link] = active;
+      if (active.length && (active.length !== 1 || link.type !== 'link' || link.attrs.title !== undefined ||
+          !/^https?:\/\//i.test(link.attrs.href) || /[\[\]|]/.test(link.attrs.href) ||
+          tokens[index - 1]?.type !== 'link_open' || tokens[index + 1]?.type !== 'link_close')) unsupported();
       const destination = token.attrGet('src');
       const filename = jiraWikiImageFilename(destination);
       const src = filename ?? destination;
@@ -497,7 +501,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
         const parsed = jiraWikiImageOptions(options, src);
         if (!parsed || encodeURIComponent(options) !== encoded || alt !== (parsed.alt ?? src.split('/').pop())) unsupported();
       }
-      content.push({ type: 'wikiImage', src, alt, options });
+      content.push({ type: 'wikiImage', src, alt, options, href: link?.attrs.href });
     } else if (token.type === 'text' || token.type === 'code_inline') {
       if (!token.content) continue;
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
@@ -1150,7 +1154,8 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiAnchor') return `{anchor:${node.name}}`;
     if (node.type === 'wikiImage') {
       const attributes = node.options ? `|${node.options}` : node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
-      return `!${node.src}${attributes}!`;
+      const image = `!${node.src}${attributes}!`;
+      return node.href ? `[${image}|${node.href}]` : image;
     }
     if (node.type === 'hardBreak') return '\n';
     if (node.type === 'wikiHardBreak') return '\\\\';

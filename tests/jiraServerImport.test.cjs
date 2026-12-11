@@ -1232,6 +1232,28 @@ require('node:test').test('Jira Data Center round-trips image attachment filenam
   assert.throws(() => jiraDataCenterDescription('![Image](..%2FKuva.png)', null, jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira Data Center preserves linked wiki images in descriptions and tables', async () => {
+  const { jiraWikiToMarkdown, linkImportedImages } = await import('../models/lib/jiraWikiMarkup.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const target = 'https://example.test/guide_(latest)';
+  const linked = `[!Kuva ää.png|thumbnail, alt=Build preview!|${target}]`;
+  for (const wiki of [
+    `Before [!https://example.test/diagram.png!|${target}].`,
+    `||Image||Notes||\n|${linked}|Before|`,
+  ]) {
+    const markdown = sanitizeInput(jiraWikiToMarkdown(wiki), { allowJiraTextColor: true });
+    assert.match(markdown, /\[!\[/);
+    const edited = markdown.replace('Before', 'Reviewed');
+    const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
+    assert.equal(written, wiki.replace('Before', 'Reviewed'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  }
+  assert.ok(linkImportedImages(jiraWikiToMarkdown(linked), { 'Kuva ää.png': '/files/image' })
+    .includes('[![Build preview](/files/image'));
+  assert.throws(() => jiraDataCenterDescription('[text ![diagram.png](diagram.png)](https://example.test)', null, jiraWikiToMarkdown), /formatting/);
+});
+
 require('node:test').test('Jira URL destinations retain literal entity-like query text', async () => {
   const { jiraTextToMarkdown, jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
