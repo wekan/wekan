@@ -182,6 +182,15 @@ preserved, and current card estimates still come from the issue data.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9da9c911e741644ed1a0f5bdeffafba3ff15f6c4">Keep later Jira issue values out of historical sprint snapshots</a>. Thanks to xet7.</summary>
+
+When supplied membership evidence places an issue in a sprint, a later issue
+update cannot establish the earlier estimate or status. The snapshot keeps the
+issue and uses independent evidence for historical values when available.
+
+</details>
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** Basecamp import and List Sync now carry more card and to-do
