@@ -200,8 +200,8 @@ Completed import, export and sync changes are recorded in the
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. Extend board-wide
-  setup to more API sources, including column selection in other source
-  boards and services with other project or credential formats.
+  setup to more API sources, including column selection for KanbanFlow
+  and services with other project or credential formats.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
