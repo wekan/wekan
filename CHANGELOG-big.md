@@ -355,6 +355,10 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Repair the failing Node regression checks](https://github.com/wekan/wekan/commit/9b59ec6e56f35f403c31691140b22785521d97f0).
+  Cover date-only tooltips, Jira multi-release exports and OpenProject
+  journal metadata. Record Fizzy Sync state in the email field inventory
+  and use an exact host in the Jira test fixture. Thanks to xet7.
 - [Report single-category OpenProject Sync coverage accurately](https://github.com/wekan/wekan/commit/5258982bb4535177dd8e036819afef1d8174cf79).
   The preview distinguishes mapped category values and clears from
   assignments available only as labels. Thanks to xet7.
