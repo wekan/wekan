@@ -181,6 +181,10 @@ template(name="directApiExport")
           label
             input(type="checkbox" name="updateProjectCategory" disabled=exportBusy)
             |  {{_ 'change'}} {{_ 'event-category'}}
+        if showTimeEntryActivity
+          label
+            | {{_ 'time-entries'}} · {{_ 'activity'}} #
+            input(type="text" name="timeEntryActivity" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="16" disabled=exportBusy)
         if canSubmitExport
           button.primary(type="submit" value="export" disabled=exportBusy) {{_ 'export'}}
       if exportBusy

@@ -90,6 +90,19 @@ async function prepareExportComments(boardId, records, user, enabled, readText =
   return anonymized;
 }
 
+async function prepareExportTimeEntries(boardId, records) {
+  if (!records.length) return;
+  const byId = new Map(records.map(record => [record.cardId, record]));
+  const TimeEntries = require('/models/timeEntries').default;
+  const entries = await TimeEntries.find({ boardId, cardId: { $in: [...byId.keys()] },
+    openProjectTimeRemovedAt: { $exists: false }, date: { $type: 'string' }, hours: { $gt: 0 } },
+  { fields: { cardId: 1, date: 1, hours: 1 }, sort: { date: 1, _id: 1 } }).fetchAsync();
+  for (const { cardId, date, hours } of entries) {
+    const record = byId.get(cardId);
+    (record.timeEntries ||= []).push({ date, hours });
+  }
+}
+
 async function prepareScopedApiExport(userId, service, boardId, scope, credentials) {
   if (!userId) throw new Meteor.Error('error-notAuthorized');
   if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
@@ -295,7 +308,7 @@ Meteor.methods({
     }
   },
 
-  async apiExportOpenProject(boardId, scope, credentials, projectId, fields, createVersions, preserveVersionSharing) {
+  async apiExportOpenProject(boardId, scope, credentials, projectId, fields, createVersions, preserveVersionSharing, timeEntryActivity) {
     check(boardId, String);
     check(scope, Object);
     check(credentials, Match.Any);
@@ -303,6 +316,10 @@ Meteor.methods({
     check(fields, Match.Optional([String]));
     check(createVersions, Match.Optional(Boolean));
     check(preserveVersionSharing, Match.Optional(Boolean));
+    check(timeEntryActivity, Match.Optional(String));
+    if (timeEntryActivity && !/^[1-9]\d{0,15}$/.test(timeEntryActivity)) {
+      throw new Meteor.Error('api-export-failed', 'Invalid OpenProject time entry activity ID');
+    }
     const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'openproject', boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = !fields?.length || fields.includes('dates');
@@ -336,7 +353,7 @@ Meteor.methods({
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
-        ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
+        ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1, spentTime: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeDependencies && includeWorkFields ? { syncSourceType: 1, syncSourceKey: 1, syncExternalId: 1 } : {}),
         ...(includeWorkFields || workMappings.size || peopleMappings.size ? { customFields: 1 } : {}),
@@ -359,7 +376,7 @@ Meteor.methods({
     }));
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
-      parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
+      spentTime: card.spentTime, parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
       ...(includeDependencies && includeWorkFields ? { relationSource: openProjectExportRelationSource(card, definitions) } : {}),
       ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
         choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
@@ -371,6 +388,7 @@ Meteor.methods({
         } : {}),
       } } : {}),
     }));
+    if (fields?.includes('dates')) await prepareExportTimeEntries(boardId, records);
     const anonymized = await prepareExportComments(boardId, records, user, includeComments,
       comment => openProjectActivity(comment).comment.raw);
     if (includePeople && !anonymized) {
@@ -408,6 +426,7 @@ Meteor.methods({
         ...(includeDates ? { plannedStart, plannedEnd } : {}),
       })) : [];
       return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest, {
+        timeEntryActivity,
         releaseCandidates: secureTransfer(releaseCandidates, { direction: 'export', source: 'export:openproject-api' }),
       });
     } catch (error) {
@@ -491,17 +510,7 @@ Meteor.methods({
         ? { fixVersions: cardReleaseIds(scrum).map(id => jiraVersions.get(id) ?? null) } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
-    if (includeDates && records.length) {
-      const byId = new Map(records.map(record => [record.cardId, record]));
-      const TimeEntries = require('/models/timeEntries').default;
-      const entries = await TimeEntries.find({ boardId, cardId: { $in: [...byId.keys()] },
-        openProjectTimeRemovedAt: { $exists: false }, date: { $type: 'string' }, hours: { $gt: 0 } },
-      { fields: { cardId: 1, date: 1, hours: 1 }, sort: { date: 1, _id: 1 } }).fetchAsync();
-      for (const { cardId, date, hours } of entries) {
-        const record = byId.get(cardId);
-        (record.timeEntries ||= []).push({ date, hours });
-      }
-    }
+    if (includeDates) await prepareExportTimeEntries(boardId, records);
     const anonymized = await prepareExportComments(boardId, records, user, fields?.includes('comments'));
     if (includePeople && !anonymized) {
       const peopleMappings = peopleFields.map(({ name, remote }) => [remote, fieldId(name)]).filter(([, id]) => id);

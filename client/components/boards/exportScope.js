@@ -735,6 +735,9 @@ Template.directApiExport.helpers({
   },
   exportUnknown() { return Template.instance().state.get('result')?.outcome === 'unknown'; },
   exportBuckets() { return Template.instance().state.get('buckets'); },
+  showTimeEntryActivity() {
+    return Template.currentData().directExport.timeEntryActivity && selection.get('dates');
+  },
   issueTypesOrBuckets() {
     const { directExport } = Template.currentData();
     return directExport.issueTypes || directExport.buckets;
@@ -787,7 +790,7 @@ Template.directApiExport.events({
   'change input[name="createVersions"]'(event, template) {
     template.state.set('createVersions', event.currentTarget.checked);
   },
-  'input input:not([type="checkbox"])'(event, template) {
+  'input input:not([type="checkbox"]):not([name="timeEntryActivity"])'(event, template) {
     template.state.set({ projects: [], issueTypes: [], buckets: [], createVersions: false });
   },
   async 'change select[name=project]'(event, template) {
@@ -840,6 +843,7 @@ Template.directApiExport.events({
     if (directExport.createVersions) args.push(createVersions);
     if (directExport.updateProjectCategory) args.push(Boolean(form.elements.namedItem('updateProjectCategory')?.checked));
     if (directExport.preserveVersionSharing) args.push(preserveVersionSharing);
+    if (directExport.timeEntryActivity) args.push(form.elements.namedItem('timeEntryActivity')?.value || '');
     await runDirectExportRequest(template, async () => {
       const result = await Meteor.applyAsync(directExport.writeMethod, args, {
         noRetry: true,

@@ -11,6 +11,39 @@ const cards = [
 ];
 const packageResponse = id => ({ _type: 'WorkPackage', id, _links: { project: { href: '/api/v3/workspaces/5' } } });
 
+test('exports OpenProject time entries only after the form confirms date, duration, package and activity', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const activity = { href: '/api/v3/time_entries/activities/7' };
+  const timeEntries = [1, 2, 3, 4].map(day => ({ date: '2026-03-0' + day, hours: 1.25, note: 'Local note' }));
+  for (const timeEntryActivity of ['', '7']) {
+    const posted = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'Card', spentTime: 5, timeEntries },
+    ], async (url, { method, body }) => {
+      assert.equal(method, 'POST');
+      if (url.endsWith('/work_packages')) return packageResponse(1);
+      assert.deepEqual(body._links.entity, { href: '/api/v3/work_packages/1' });
+      assert.equal(body.hours, 'PT1.25H');
+      assert.equal(body.comment, undefined);
+      if (url.endsWith('/time_entries/form')) {
+        assert.deepEqual(body._links.activity, timeEntryActivity ? activity : undefined);
+        const payload = { ...body, hours: 'PT1H15M', _links: { ...body._links, activity } };
+        if (body.spentOn.endsWith('02')) payload._links.entity = { href: '/api/v3/work_packages/999' };
+        return { _type: 'Form', _embedded: { payload, validationErrors: {} } };
+      }
+      assert.equal(url, credentials.url + '/api/v3/time_entries');
+      assert.deepEqual(body._links.activity, activity);
+      posted.push(body.spentOn);
+      if (body.spentOn.endsWith('03')) throw Object.assign(new Error(), { status: 422 });
+      if (body.spentOn.endsWith('04')) throw Object.assign(new Error(), { status: 503 });
+      return { _type: 'TimeEntry', id: 11, ...body };
+    }, { timeEntryActivity });
+    assert.deepEqual(posted, ['2026-03-01', '2026-03-03', '2026-03-04']);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
+      skippedWorklogs: 2, unknownWorklogs: 1 });
+  }
+});
+
 test('exports comments after work package creation and reports unconfirmed writes separately', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];

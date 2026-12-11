@@ -7,6 +7,8 @@ import { openProjectDestinationFieldAliases } from './openProjectFieldNames.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
+import { normalizeTimeEntry, sumHours } from './timeEntries.js';
+import { matchesOpenProjectTimeEntry } from './openProjectTimeEntryWriteBack.js';
 
 export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
 export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FIELDS.author.name;
@@ -519,6 +521,55 @@ async function exportWorkPackageComments(base, headers, id, comments, request) {
   return { skipped, unknown };
 }
 
+async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTime, activityId, request) {
+  const valid = entries.flatMap(({ date, hours }) => {
+    try {
+      const row = normalizeTimeEntry({ date, hours });
+      return row.hours > 0 ? [row] : [];
+    } catch {
+      return [];
+    }
+  });
+  if (!Number.isFinite(spentTime) || sumHours(valid) > sumHours([{ hours: spentTime }])) {
+    return { skipped: entries.length, unknown: 0 };
+  }
+  const path = '/api/v3/time_entries';
+  const activityPath = /^\/api\/v3\/time_entries\/activities\/[1-9]\d{0,15}$/;
+  let skipped = entries.length - valid.length;
+  let unknown = 0;
+  for (const { date, hours } of valid) {
+    const body = { spentOn: date, hours: `PT${hours}H`,
+      _links: { entity: { href: `/api/v3/work_packages/${id}` } } };
+    if (activityId) body._links.activity = { href: path + '/activities/' + activityId };
+    let form;
+    try {
+      form = await request(base + path + '/form', { method: 'POST', headers, body });
+    } catch {
+      skipped++;
+      continue;
+    }
+    const { validationErrors, payload } = form?._embedded || {};
+    const activity = payload?._links?.activity?.href;
+    if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
+        payload?._links?.entity?.href !== body._links.entity.href || payload.spentOn !== date ||
+        openProjectDurations.isoDurationHours(payload.hours, 10000) !== hours ||
+        typeof activity !== 'string' || !activityPath.test(activity) ||
+        (activityId && activity !== body._links.activity.href)) {
+      skipped++;
+      continue;
+    }
+    body._links.activity = { href: activity };
+    try {
+      const saved = await request(base + path, { method: 'POST', headers, body });
+      if (!matchesOpenProjectTimeEntry(saved, body)) unknown++;
+    } catch (error) {
+      if (requestFailure(error).outcome === 'rejected') skipped++;
+      else unknown++;
+    }
+  }
+  return { skipped, unknown };
+}
+
 async function addWorkPackageWatchers(base, headers, workPackage, people, request) {
   if (!people?.length) return 0;
   const path = `/api/v3/work_packages/${workPackage.id}`;
@@ -822,7 +873,7 @@ async function finalizeVersionStatus(credentials, headers, request, version, sta
 }
 
 // The selected project comes from the API import client's project listing.
-export async function createOpenProjectWorkPackages(credentials, projectId, cards, request, { releaseCandidates = [] } = {}) {
+export async function createOpenProjectWorkPackages(credentials, projectId, cards, request, { releaseCandidates = [], timeEntryActivity } = {}) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId)) {
     throw new Error('Invalid OpenProject project ID');
   }
@@ -887,6 +938,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   let skippedWatchers = 0;
   let skippedComments = 0;
   let unknownComments = 0;
+  let skippedWorklogs = 0;
+  let unknownWorklogs = 0;
   const omissions = () => ({
     ...versionResult,
     ...(pendingVersionStatuses.size ? { skippedVersionStatuses: pendingVersionStatuses.size } : {}),
@@ -896,6 +949,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     ...(skippedWatchers ? { skippedWatchers } : {}),
     ...(skippedComments ? { skippedComments } : {}),
     ...(unknownComments ? { unknownComments } : {}),
+    ...(skippedWorklogs ? { skippedWorklogs } : {}),
+    ...(unknownWorklogs ? { unknownWorklogs } : {}),
   });
   const created = [];
   const createdIds = new Map();
@@ -1259,6 +1314,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const comments = await exportWorkPackageComments(credentials.url, headers, result.id, cards[index].comments || [], request);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;
+    const { timeEntries, spentTime } = cards[index];
+    if (timeEntries?.length) {
+      const worklogs = await exportWorkPackageTimeEntries(credentials.url, headers, result.id, timeEntries, spentTime, timeEntryActivity, request);
+      skippedWorklogs += worklogs.skipped;
+      unknownWorklogs += worklogs.unknown;
+    }
     skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
   }
   const { skippedDetails = 0, ...relations } = await createRelations(credentials, headers, cards, createdIds, request);

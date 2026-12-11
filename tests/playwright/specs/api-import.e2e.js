@@ -686,6 +686,9 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   const closedStatus = { href: '/api/v3/statuses/6' };
   const commentPath = '/api/v3/work_packages/21/activities?notify=false';
   const note = '**Ready** for review';
+  const worklog = { spentOn: '2026-12-07', hours: 'PT1.25H', _links: {
+    entity: { href: '/api/v3/work_packages/21' }, activity: { href: '/api/v3/time_entries/activities/7' },
+  } };
   const watcherPath = '/api/v3/work_packages/21/watchers';
   const availableWatchersPath = '/api/v3/work_packages/21/available_watchers';
   const allowedPrincipals = '/api/v3/principals?filters=%5B%5D&pageSize=-1';
@@ -765,6 +768,18 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
+      if (request.url === '/api/v3/time_entries/form') {
+        response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+          _type: 'Form', _embedded: { validationErrors: {}, payload: JSON.parse(body) },
+        }));
+        return;
+      }
+      if (request.url === '/api/v3/time_entries') {
+        response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+          _type: 'TimeEntry', id: 31, ...JSON.parse(body),
+        }));
+        return;
+      }
       if (request.url === commentPath) {
         response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
           id: 33, comment: JSON.parse(body).comment, _links: { workPackage: { href: '/api/v3/work_packages/21' } },
@@ -784,7 +799,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       }
       if (request.url.endsWith('/form') && JSON.parse(body)._links?.targetVersions?.length > 1) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
-          _type: 'Form', _embedded: { validationErrors: {}, payload: { ...sourceTimes, storyPoints: JSON.parse(body).storyPoints, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, _links: { targetVersions: versions, status: closedStatus, customField47: JSON.parse(body)._links.customField47, customField49: JSON.parse(body)._links.customField49, customField50: JSON.parse(body)._links.customField50, author: JSON.parse(body)._links.author } } },
+          _type: 'Form', _embedded: { validationErrors: {}, payload: { ...sourceTimes, storyPoints: JSON.parse(body).storyPoints, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, _links: { targetVersions: versions, status: closedStatus, customField45: JSON.parse(body)._links.customField45, customField47: JSON.parse(body)._links.customField47, customField49: JSON.parse(body)._links.customField49, customField50: JSON.parse(body)._links.customField50, author: JSON.parse(body)._links.author } } },
         }));
         return;
       }
@@ -931,6 +946,9 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       } }),
     } });
     if (scope === 'list') {
+      db.insertOne('timeEntries', { _id: db.uid('openproject-export-time'), boardId: board.boardId,
+        cardId: card._id, date: worklog.spentOn, hours: 1.25, source: 'manual' });
+      db.updateOne('cards', { _id: card._id }, { $set: { spentTime: 1.25 } });
       const sourceField = db.uid('op-source');
       const relationsField = db.uid('op-relations');
       const from = '/api/v3/work_packages/16', to = '/api/v3/work_packages/22';
@@ -975,6 +993,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     await form.locator('[value="list"]').click();
     await form.locator('[name="project"]').selectOption({ label: 'Target project' });
     await expect.poll(() => calls).toEqual([{ method: 'GET', path: '/api/v3/projects' }]);
+    if (scope === 'list') await form.locator('[name="timeEntryActivity"]').fill('7');
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText(scope === 'list' ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
@@ -1015,7 +1034,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         { method: 'GET', path: availableWatchersPath },
         { method: 'POST', path: watcherPath, body: { user: { href: '/api/v3/users/11' } } },
       ] : []),
-      ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
+      ...(scope === 'list' ? [
+        { path: '/api/v3/time_entries/form', method: 'POST', body: worklog },
+        { path: '/api/v3/time_entries', method: 'POST', body: worklog },
+        { path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
       { path: '/api/v3/work_packages/21/relations', method: 'POST',
         body: { type: 'precedes', description: 'Queue after review', lag: 2, _links: { to: { href: '/api/v3/work_packages/22' } } } },
@@ -1042,6 +1064,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       ]);
     }
   } finally {
+    db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     await new Promise(resolve => server.close(resolve));
   }
