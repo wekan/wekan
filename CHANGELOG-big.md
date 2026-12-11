@@ -632,6 +632,21 @@ English and Finnish labels were kept, and missing translations are tracked.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8104a95a381c16b9dbc159e49ffef0ad7c1c0694">Translate the personal API card assignment permission</a>. Thanks to xet7.</summary>
+
+The permission label is available in every non-English catalog.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/493206be245b003f157a5efc9baa0f74e40dc82b">Restore the standalone Sync run report test</a>. Thanks to xet7.</summary>
+
+The test harness now supports the method's argument validator and runs
+its checks for fresh list write access and private report records.
+
+</details>
+
 and improves Jira import and export:
 
 <details>
