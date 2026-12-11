@@ -239,7 +239,10 @@ This release fixes platform builds:
 
 - [Isolate Sharp build tools during Android repacks](https://github.com/wekan/wekan/commit/a3b27f39cf276e8764f440c4f7f5e0e4b318bcd1).
   npm installs node-addon-api and node-gyp in a temporary directory, and
-  Sharp and its build subprocesses resolve them from there. The v13.52
+  Sharp and its build subprocesses resolve them from there.
+  [Use the matching Node.js headers](https://github.com/wekan/wekan/commit/dcf1cd0737d36660e6e1e039384d54d39e6adcff)
+  and remove the NDK-only include from the temporary header copy for
+  Termux's compiler. The v13.52
   ARMv7 repack in a local Termux guest loaded bcrypt and Argon2, served
   HTTP 200 with the Sharp WebAssembly fallback, and passed the bundle
   audit. The recovered ZIP passed its SHA-256 and archive checks. It
