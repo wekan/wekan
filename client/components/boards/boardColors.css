@@ -3152,10 +3152,6 @@ THEME - Clean Dark
   border-radius: 8px;
 }
 
-.board-color-cleandark .add-checklist-top {
-  display: none !important;
-}
-
 .board-color-cleandark .add-checklist {
   padding: 8px;
   width: min-content !important;
@@ -3164,10 +3160,6 @@ THEME - Clean Dark
 .board-color-cleandark .add-checklist:hover {
   background: #444455 !important;
   border-radius: 12px !important;
-}
-
-.board-color-cleandark .add-checklist:hover i {
-  color: #FFFFFF !important;
 }
 
 .board-color-cleandark .add-assignee:hover i {
@@ -3284,10 +3276,6 @@ THEME - Clean Dark
 .board-color-cleandark .add-checklist-item:hover {
   background: #444455 !important;
   border-radius: 12px !important;
-}
-
-.board-color-cleandark .add-checklist-item:hover i {
-  color: #FFFFFF !important;
 }
 
 .board-color-cleandark .add-attachment {
@@ -6210,4 +6198,25 @@ docs/Features/Theme/Change-Color.md
 .board-color-moderndark .is-selected > .minicard .minicard-title,
 .board-color-moderndark .is-selected > .minicard .minicard-title :not(pre, code, pre *, code *) {
   color: #fff;
+}
+
+/* Checklist add controls use plus icons on dark card surfaces. */
+:is(
+  .board-color-dark,
+  .board-color-exodark,
+  .board-color-cleandark,
+  .board-color-moderndark
+) .card-details :is(.add-checklist-top, .add-checklist, .add-checklist-item) > .fa-plus,
+.board-color-moderndark .minicard .add-checklist-item > .fa-plus {
+  color: #fff;
+}
+
+:is(
+  .board-color-dark,
+  .board-color-exodark,
+  .board-color-cleandark,
+  .board-color-moderndark
+) .card-details :is(.add-checklist-top, .add-checklist, .add-checklist-item).js-open-inlined-form:hover,
+.board-color-moderndark .minicard .add-checklist-item.js-open-inlined-form:hover {
+  background: #445;
 }

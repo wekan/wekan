@@ -104,4 +104,15 @@ test('a quiet button (Add custom field, Link fields) is light on the dark popups
   assert.ok(ratio(m[1], '#2e2e39') >= 7, 'on cleandark\'s popup surface');
 });
 
+test('checklist add icons are visible on dark cards before and during hover', () => {
+  assert.doesNotMatch(colors, /\.board-color-cleandark \.add-checklist-top\s*\{[^}]*display:\s*none/);
+  const icon = ruleBody(/:is\(\s*\.board-color-dark,\s*\.board-color-exodark,\s*\.board-color-cleandark,\s*\.board-color-moderndark\s*\) \.card-details :is\(\.add-checklist-top, \.add-checklist, \.add-checklist-item\) > \.fa-plus,/);
+  const foreground = /color: (#[0-9a-f]+);/.exec(icon)[1];
+  const hover = ruleBody(/\.card-details :is\(\.add-checklist-top, \.add-checklist, \.add-checklist-item\)\.js-open-inlined-form:hover,/);
+  const hoverBackground = /background: (#[0-9a-f]+);/.exec(hover)[1];
+  for (const background of ['#2c3e50', '#2b2b2b', '#23232b', '#454545', '#666', hoverBackground]) {
+    assert.ok(ratio(foreground, background) >= 4.5, `contrast on ${background}`);
+  }
+});
+
 console.log(`darkThemeContrast6863: ${passed} tests passed`);
