@@ -434,6 +434,44 @@ async function main() {
     }
   }
 
+  {
+    const url = `${ROOT}/card_tables/cards/501.json`;
+    const before = { title: 'Review', dueDate: '2028-02-29' };
+    const changes = { title: 'Reviewed', dueDate: '' };
+    for (const [mode, expected] of [
+      ['both', { title: 'Reviewed', due_on: null }],
+      ['title conflict', { due_on: null }],
+      ['date conflict', { title: 'Reviewed' }],
+      ['invalid local date', { title: 'Reviewed' }],
+      ['unconfirmed', { title: 'Reviewed', due_on: null }],
+      ['stale local', undefined],
+      ['wrong project', undefined],
+      ['wrong type', undefined],
+    ]) {
+      const current = { id: 501, type: mode === 'wrong type' ? 'Todo' : 'Kanban::Card', status: 'active',
+        bucket: { id: mode === 'wrong project' ? 78 : 77 },
+        title: mode === 'title conflict' ? 'Other title' : before.title,
+        due_on: mode === 'date conflict' ? '2028-03-01' : before.dueDate,
+        content: '<div><em>Original description</em></div>', assignees: [ana],
+      };
+      const requests = [];
+      const request = async (target, options) => {
+        assert.equal(target, url);
+        requests.push(options);
+        if (options.method === 'GET') return current;
+        assert.equal(options.method, 'PUT');
+        assert.deepEqual(options.body, expected, mode);
+        return mode === 'unconfirmed' ? current : { ...current, ...options.body };
+      };
+      const desired = mode === 'invalid local date' ? { ...changes, dueDate: '2028-02-30' } : changes;
+      const update = client.writeCardFields(credentials, '77', '501', before, desired, request, async () => mode !== 'stale local');
+      if (mode.startsWith('wrong')) await assert.rejects(update, /active card in the configured project/);
+      else if (mode === 'unconfirmed') await assert.rejects(update, /confirm the requested card update/);
+      else assert.equal(await update, Boolean(expected), mode);
+      assert.deepEqual(requests.map(call => call.method), expected ? ['GET', 'PUT'] : ['GET'], mode);
+    }
+  }
+
   console.log('basecampApiImport.test.cjs: all tests passed');
 }
 

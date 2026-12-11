@@ -1,4 +1,4 @@
-import { fetchForSync as fetchBasecamp, writeTodoCompletion as writeBasecampTodoCompletion } from '/models/lib/apiImport/basecamp';
+import { fetchForSync as fetchBasecamp, writeCardFields as writeBasecampCardFields, writeTodoCompletion as writeBasecampTodoCompletion } from '/models/lib/apiImport/basecamp';
 import { parseBasecampApi } from '/models/lib/basecampApiFormat';
 import { planOpenProjectCustomEdits, sameOpenProjectCustomDefinitions } from '/server/lib/openProjectHierarchyChoices';
 import { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution } from '/models/lib/jiraSyncTextFields';
@@ -561,25 +561,38 @@ export async function writeBackToPlanner({ list, source, sourceKey, credential, 
 }
 
 export async function writeBackToBasecamp({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
-  if (source.type !== 'basecamp' || !source.writeBack || !source.writeBackSince || !source.fields?.includes('dueComplete')) return;
+  if (source.type !== 'basecamp' || !source.writeBack || !source.writeBackSince) return;
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'dueDate', 'dueComplete'].includes(field));
+  if (!fields.length) return;
   if (isSandstormServer()) throw new Error('Basecamp List Sync is not available in Sandstorm.');
   const sign = apiSyncCredentials(source.type, source, credential);
-  const raw = await fetchBasecamp(sign, source.projectKey, request, ['dueComplete']);
-  const tasks = parseBasecampApi(raw).tasks.filter(task => task.basecampTodo && typeof task.dueComplete === 'boolean');
+  const raw = await fetchBasecamp(sign, source.projectKey, request, fields);
+  const tasks = parseBasecampApi(raw).tasks.filter(task => task.externalId).map(task => {
+    const { externalId, basecampTodo, title, dueDate, dueComplete } = task;
+    return basecampTodo ? { externalId, basecampTodo, dueComplete } : { externalId, title, dueDate };
+  });
+  const byId = new Map(tasks.map(task => [task.externalId, task]));
   const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
     deletedAt: null, ...cardScope };
-  const tracked = ['syncExternalId', 'dueComplete', 'archived', 'syncLastSource'];
+  const tracked = ['syncExternalId', 'title', 'dueAt', 'dueComplete', 'archived', 'syncLastSource'];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
     transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])),
   }).fetchAsync();
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: ['dueComplete'] })) {
-    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, tracked) };
+  const snapshots = new Map(cards.map(card => [card._id, card]));
+  const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt instanceof Date ? card.dueAt.toISOString().slice(0, 10) : '' }));
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(snapshots.get(card._id), tracked) };
     const stillCurrent = async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
-    await writeBasecampTodoCompletion(sign, source.projectKey, card.syncExternalId,
-      card.syncLastSource.dueComplete, body.dueComplete, request, stillCurrent);
+    if (byId.get(card.syncExternalId)?.basecampTodo) {
+      await writeBasecampTodoCompletion(sign, source.projectKey, card.syncExternalId,
+        card.syncLastSource.dueComplete, body.dueComplete, request, stillCurrent);
+    } else {
+      await writeBasecampCardFields(sign, source.projectKey, card.syncExternalId,
+        card.syncLastSource, body, request, stillCurrent);
+    }
   }
 }
 

@@ -32,7 +32,7 @@ const SYNC_PROVIDERS = {
   googletasks: { url: 'https://tasks.googleapis.com', sign: 'token', writeBack: ['title', 'description', 'due-date'] },
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
   teamworkapi: { url: null, sign: 'urltoken', writeBack: ['title', 'due-complete', 'estimate'] },
-  basecamp: { url: null, sign: 'accounttoken', writeBack: ['due-complete'] },
+  basecamp: { url: null, sign: 'accounttoken', writeBack: ['title', 'due-date', 'due-complete'] },
   meistertaskapi: { url: 'https://www.meistertask.com', sign: 'token', archiveMissing: false, writeBack: ['title', 'description', 'due-date', 'due-complete'] },
   businessmapapi: { url: null, sign: 'urltoken', archiveMissing: false },
   fizzyapi: { url: null, sign: 'urltoken', archiveMissing: false },

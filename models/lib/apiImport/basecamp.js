@@ -16,6 +16,7 @@
 // MAX_PAGES of them.
 
 import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
+import { isCalendarDate } from '../listSyncIssueDueDates.js';
 
 const HOST = 'https://3.basecampapi.com';
 const USER_AGENT = 'WeKan (https://wekan.fi)';
@@ -217,6 +218,36 @@ export async function fetchForSync(credentials, id, request, fields) {
   return data;
 }
 
+function confirmsRecording(row, id, projectId, type) {
+  return idOf(row?.id) === id && idOf(row?.bucket?.id) === projectId && row?.type === type &&
+    (row.status === undefined || row.status === 'active');
+}
+
+export async function writeCardFields(credentials, project, card, before, changes, request, stillCurrent) {
+  const projectId = idOf(project);
+  const cardId = idOf(card);
+  if (!projectId || !cardId) throw new Error('Invalid Basecamp card identity.');
+  const url = `${base(credentials)}/card_tables/cards/${cardId}.json`;
+  const current = await get(url, credentials, request);
+  if (!confirmsRecording(current, cardId, projectId, 'Kanban::Card')) {
+    throw new Error('Basecamp did not confirm an active card in the configured project.');
+  }
+  const body = {};
+  if (typeof changes.title === 'string' && changes.title.trim() && typeof current.title === 'string' &&
+      current.title.trim() === before.title) body.title = changes.title.trim();
+  const due = current.due_on === null ? '' : isCalendarDate(current.due_on) ? current.due_on : undefined;
+  if (due !== undefined && due === before.dueDate && (changes.dueDate === '' || isCalendarDate(changes.dueDate))) {
+    body.due_on = changes.dueDate || null;
+  }
+  if (!Object.keys(body).length || (stillCurrent && !await stillCurrent())) return false;
+  const saved = await request(url, { method: 'PUT', headers: headers(credentials), body });
+  if (!confirmsRecording(saved, cardId, projectId, 'Kanban::Card') ||
+      Object.entries(body).some(([field, value]) => saved[field] !== value)) {
+    throw new Error('Basecamp did not confirm the requested card update.');
+  }
+  return true;
+}
+
 export async function writeTodoCompletion(credentials, project, todo, before, completed, request, stillCurrent) {
   const projectId = idOf(project);
   const todoId = idOf(todo);
@@ -226,8 +257,7 @@ export async function writeTodoCompletion(credentials, project, todo, before, co
   const url = `${base(credentials)}/todos/${todoId}`;
   const read = async () => {
     const row = await get(url + '.json', credentials, request);
-    if (idOf(row?.id) !== todoId || idOf(row?.bucket?.id) !== projectId || row.type !== 'Todo' ||
-        (row.status !== undefined && row.status !== 'active') || typeof row.completed !== 'boolean') {
+    if (!confirmsRecording(row, todoId, projectId, 'Todo') || typeof row.completed !== 'boolean') {
       throw new Error('Basecamp did not confirm an active to-do in the configured project.');
     }
     return row.completed;
