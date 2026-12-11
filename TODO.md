@@ -119,9 +119,10 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
-    descriptions that already contain inline media. On Data Center, verify
-    whether Jira supports multiline quote macros nested inside other quote
-    macros before adding that combination.
+    descriptions that already contain inline media. For Data Center,
+    [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
+    Nested multiline quote macros still need a Data Center renderer test
+    before WeKan writes that combination.
 - **More Jira project records**: find independent evidence of commitments
   and completion for sprint boundaries where issue timestamps, category
   change dates, and changelogs cannot establish the historical state.
