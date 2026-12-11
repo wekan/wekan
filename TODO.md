@@ -122,8 +122,7 @@ details; WeKan's are below.
   hosted run. Build and verify the Android ARMv7 release ZIP on the
   updated x86-64 runner. The verified local Termux ZIP and checksum with
   the Sharp WebAssembly fallback are in
-  `.tools/recovery/v13.52-android-armv7-direct/`. Verify that Sharp compiles
-  and loads against the Termux libvips after the build-tool fix.
+  `.tools/recovery/v13.52-android-armv7-direct/`.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

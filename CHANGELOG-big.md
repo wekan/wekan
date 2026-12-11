@@ -242,7 +242,9 @@ This release fixes platform builds:
   Sharp and its build subprocesses resolve them from there.
   [Use the matching Node.js headers](https://github.com/wekan/wekan/commit/dcf1cd0737d36660e6e1e039384d54d39e6adcff)
   and remove the NDK-only include from the temporary header copy for
-  Termux's compiler. The v13.52
+  Termux's compiler. An ARMv7 Termux guest compiled Sharp 0.35.6 against
+  libvips 8.19.0. Android Node.js 26.15.0 loaded the native addon and
+  produced a PNG. The separately recovered v13.52
   ARMv7 repack in a local Termux guest loaded bcrypt and Argon2, served
   HTTP 200 with the Sharp WebAssembly fallback, and passed the bundle
   audit. The recovered ZIP passed its SHA-256 and archive checks. It
