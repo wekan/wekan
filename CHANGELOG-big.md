@@ -110,6 +110,11 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Write back mapped OpenProject dropdown custom fields](https://github.com/wekan/wekan/commit/259092441f38b956feb98cf8690ec1a1fd232041).
+  Board administrators can send single and multiple selections by their
+  source references. Sync checks the last agreed selection, confirms the
+  edits with the versioned form, and clears optional fields when requested.
+  Thanks to xet7.
 - [Write back mapped OpenProject scalar custom fields](https://github.com/wekan/wekan/commit/f133f6983118bb25c399af431891d56d62fb46e5).
   Board administrators can send local scalar edits through List, Card, or
   Swimlane Sync with write-back enabled. WeKan sends changes only while the
