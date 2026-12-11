@@ -1223,10 +1223,12 @@ test('OpenProject Dates import reads work package completion from the status col
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
   const paths = [];
+  let statusError;
   const statusPath = '/api/v3/statuses/6';
   const request = async address => {
     const path = new URL(address).pathname;
     paths.push(path);
+    if (path === '/api/v3/statuses' && statusError) throw statusError;
     if (path === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (path === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Closed without a due date', _links: { status: { href: statusPath, title: 'Closed' } } },
@@ -1247,6 +1249,14 @@ test('OpenProject Dates import reads work package completion from the status col
   const filtered = await fetch(credentials, '7', request, ['titles']);
   assert.equal(parseOpenProject(filtered).tasks[0].due_complete, undefined);
   assert.equal(paths.includes('/api/v3/statuses'), false);
+  for (const status of [403, 408, 429, 503]) {
+    statusError = Object.assign(new Error('Status catalog unavailable'), { status });
+    const [availableTask] = parseOpenProject(await fetch(credentials, '7', request, ['dates'])).tasks;
+    assert.equal(availableTask.title, 'Closed without a due date');
+    assert.equal(availableTask.due_complete, undefined);
+  }
+  statusError = Object.assign(new Error('Unauthorized'), { status: 401 });
+  await assert.rejects(() => fetch(credentials, '7', request, ['dates']), /Unauthorized/);
 });
 
 test('OpenProject exposes list and version selections and clear values for Custom Fields Sync', async () => {

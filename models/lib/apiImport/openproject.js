@@ -579,7 +579,8 @@ export async function readOpenProjectCompletion(get, workPackages) {
   try {
     page = await get('/api/v3/statuses');
   } catch (error) {
-    if ([403, 404, 410].includes(error.status)) return workPackages;
+    const status = error?.status;
+    if ([403, 404, 408, 410, 429].includes(status) || (status >= 500 && status < 600)) return workPackages;
     throw error;
   }
   const rows = page?._embedded?.elements;

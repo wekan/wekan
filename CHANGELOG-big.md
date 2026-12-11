@@ -257,6 +257,8 @@ Chromium verified the stored value and exported JSON through the board API.
 Scoped OpenProject imports preserve explicit completion when Dates is selected,
 including for work packages without a due date. Chromium verified JSON and API
 import data through the scoped importer.
+OpenProject API imports still import work packages during temporary status
+catalog failures and leave completion unknown for those work packages.
 Jira import preserves Markdown formatting from Atlassian Document Format
 custom fields, including fields with multiple values. Chromium, Docker
 Firefox, and WebKit verified the saved single-document value using a Jira
