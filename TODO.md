@@ -234,6 +234,9 @@ not have:
   different types and a field missing from the create screen. Verify
   single- and multi-select dropdowns in each issue type's option context,
   and multiline text with Cloud ADF and the Data Center wiki renderer.
+- Verify API attachment export on live Jira Cloud and Data Center projects.
+  Check a Unicode filename, the attachment bytes, and the receipt for an
+  account without permission to attach files.
 - Verify web link export and List Sync on live Jira Cloud and Data Center
   projects with issue linking enabled. Check the export receipt when the
   account cannot link issues and confirm that a denied Sync lookup keeps

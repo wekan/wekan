@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Upload selected WeKan attachments to Jira issues](https://github.com/wekan/wekan/commit/a70440ff1ecc6c658244274f9549bc352791e3c1).
+  Jira Cloud and Data Center API exports send local card files up to 32 MiB
+  each and report skipped and unconfirmed uploads. Thanks to xet7.
 - [Upload selected WeKan attachments to OpenProject work packages](https://github.com/wekan/wekan/commit/c2dd6f42df800efac6c834d0bc26cb0c29e17417).
   OpenProject API export can send local card files up to 32 MiB each and
   reports skipped and unconfirmed uploads. The
