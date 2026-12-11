@@ -130,3 +130,10 @@ test('OpenProject custom fields keep local edits and accept source-only changes'
   const empty = baseline([], 'dropdownMultiSelect');
   assert.deepEqual(merge(undefined, [], empty, 'dropdownMultiSelect'), { snapshot: empty, changed: true });
 });
+
+test('OpenProject remapped fields establish a new baseline only when they agree or the field is empty', () => {
+  const { openProjectCustomFieldMerge: merge } = require('../models/lib/listSyncTextMerge');
+  assert.equal(merge(2, 3, undefined, 'number', true), undefined);
+  assert.equal(merge(3, 3, undefined, 'number', true).changed, false);
+  assert.equal(merge(undefined, 3, undefined, 'number', true).changed, true);
+});

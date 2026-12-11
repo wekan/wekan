@@ -762,7 +762,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
           unsupported.push({ path: `${at}/${key}`, reason: 'Value does not match the OpenProject scalar field type.' });
           return;
         }
-        scalarSelections[resolvedFieldName(key)] = selection;
+        scalarSelections[resolvedFieldName(key)] = { ...selection, key };
         const keys = openProjectScalarFieldKeys.get(index) || new Set();
         keys.add(key);
         openProjectScalarFieldKeys.set(index, keys);

@@ -663,6 +663,7 @@ Cards.attachSchema(
     'syncLastSource.openProjectCustomFields.$': { type: Object },
     'syncLastSource.openProjectCustomFields.$._id': { type: String },
     'syncLastSource.openProjectCustomFields.$.value': { type: String },
+    'syncLastSource.openProjectCustomFields.$.mapping': { type: String, optional: true },
     // The planning Sync last applied (models/lib/listSyncPlanning.js), in this
     // board's record ids; '' is "no sprint".
     'syncLastSource.sprint': { type: String, optional: true },

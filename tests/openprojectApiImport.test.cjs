@@ -1335,14 +1335,14 @@ test('OpenProject scalar Sync data distinguishes typed values, explicit clears a
     { id: 2, customField1: 1.5, customField2: null, customField3: '2028-02-30', customField4: { html: '<b>Other</b>' }, customField5: 'https://user:password@example.test' },
   ] } });
   assert.deepEqual({ ...result.tasks[0].openProjectScalarSelections }, {
-    Count: { type: 'Integer', localType: 'number', value: 0 },
-    Approved: { type: 'Boolean', localType: 'checkbox', value: false },
-    'Review day': { type: 'Date', localType: 'date', value: '2028-02-29' },
-    Notes: { type: 'Formattable', localType: 'text', value: '**Notes**' },
-    Link: { type: 'Link', localType: 'text', value: 'https://example.test' },
+    Count: { key: 'customField1', type: 'Integer', localType: 'number', value: 0 },
+    Approved: { key: 'customField2', type: 'Boolean', localType: 'checkbox', value: false },
+    'Review day': { key: 'customField3', type: 'Date', localType: 'date', value: '2028-02-29' },
+    Notes: { key: 'customField4', type: 'Formattable', localType: 'text', value: '**Notes**' },
+    Link: { key: 'customField5', type: 'Link', localType: 'text', value: 'https://example.test' },
   });
   assert.deepEqual({ ...result.tasks[1].openProjectScalarSelections }, {
-    Approved: { type: 'Boolean', localType: 'checkbox', value: null },
+    Approved: { key: 'customField2', type: 'Boolean', localType: 'checkbox', value: null },
   });
   assert.deepEqual([...result.openProjectScalarFieldKeys.get(1)], ['customField2']);
 });

@@ -124,11 +124,12 @@ function selectSyncTextFields(tasks, fields) {
   });
 }
 // Keep a local edit until it agrees with the source or is explicitly reverted.
-function openProjectCustomFieldMerge(local, incoming, previous, type) {
+function openProjectCustomFieldMerge(local, incoming, previous, type, mappingChanged = false) {
   const multi = type === 'dropdownMultiSelect';
   const snapshot = value => descriptionDigest(JSON.stringify(multi && Array.isArray(value) ? [...value].sort() : value));
   const remote = snapshot(incoming);
   const current = snapshot(local);
+  if (mappingChanged && current !== undefined && current !== remote) return;
   const emptyChoice = multi ? snapshot([]) : type === 'dropdown' ? snapshot('') : undefined;
   const clearedChoice = current === undefined && previous === emptyChoice;
   if (previous !== undefined && current !== previous && current !== remote && !clearedChoice) return;

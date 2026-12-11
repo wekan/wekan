@@ -763,7 +763,8 @@ test.beforeAll(async () => {
               { href: '/api/v3/custom_options/30', title: 'Steel' },
             ] } } : {}),
           },
-          customField9: { name: 'External count', type: 'Integer' },
+          [Object.hasOwn(openProjectScalarValues || {}, 'customField90') ? 'customField90' : 'customField9']:
+            { name: 'External count', type: 'Integer' },
           customField10: { name: 'Externally approved', type: 'Boolean' },
           customField15: { name: 'External summary', type: 'String' },
           customField16: { name: 'Review timestamp', type: 'DateTime' },
@@ -3904,8 +3905,13 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
       { _id: countId, value: 7 }, { _id: fieldId, value: 'steel' },
     ]));
     setLocalChoices(0, options[1]._id);
-    openProjectScalarValues.customField9 = 0;
     openProjectListChoice = '/api/v3/custom_options/31';
+    delete openProjectScalarValues.customField9;
+    openProjectScalarValues.customField90 = 8;
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(card().customFields).toContainEqual({ _id: countId, value: 0 });
+    delete openProjectScalarValues.customField90;
+    openProjectScalarValues.customField9 = 0;
     db.updateOne('customFields', { _id: countId }, { $set: { 'settings.openProjectScalarType': 'Float' } });
     openProjectScalarValues = { customField9: null };
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });

@@ -201,25 +201,31 @@ function scalarFieldValue(field, selection) {
 function customCardFields(current, previous, task, definitions, scalarDefinitions) {
   const next = new Map(current.map(field => [field._id, field]));
   const baseline = new Map(previous.map(field => [field._id, field]));
-  const merge = (field, value) => {
+  const merge = (field, value, key, remoteType) => {
     const id = field._id;
-    const result = openProjectCustomFieldMerge(next.get(id)?.value, value, baseline.get(id)?.value, field.type);
+    const previous = baseline.get(id);
+    const mapping = key ? JSON.stringify([key, remoteType]) : undefined;
+    const mappingChanged = previous?.mapping !== undefined && previous.mapping !== mapping;
+    const result = openProjectCustomFieldMerge(next.get(id)?.value, value,
+      mappingChanged ? undefined : previous?.value, field.type, mappingChanged);
     if (!result) return;
     if (result.changed) next.set(id, { _id: id, value });
-    baseline.set(id, { _id: id, value: result.snapshot });
+    baseline.set(id, { _id: id, value: result.snapshot, ...(mapping ? { mapping } : {}) });
   };
   for (const [name, refs] of Object.entries(task?.openProjectHierarchySelections || {})) {
     const field = definitions.get(name);
     if (!field) continue;
+    const sourceField = task.openProjectChoiceFieldTypes?.[name];
+    const mergeChoice = value => merge(field, value, sourceField?.key, sourceField?.resource);
     if (!refs.length) {
-      merge(field, field.type === 'dropdownMultiSelect' ? [] : '');
+      mergeChoice(field.type === 'dropdownMultiSelect' ? [] : '');
       continue;
     }
     const options = field.settings.dropdownItems;
     const ids = refs.map(href => options.find(option => option.openProjectHref === href)?._id);
     if (ids.some(id => !id) || (field.type === 'dropdown' && ids.length !== 1)) continue;
     const value = field.type === 'dropdown' ? ids[0] : [...new Set(ids)];
-    merge(field, value);
+    mergeChoice(value);
   }
   for (const [name, selection] of Object.entries(task?.openProjectScalarSelections || {})) {
     const matches = (scalarDefinitions.get(name) || []).map(field => ({
@@ -227,7 +233,7 @@ function customCardFields(current, previous, task, definitions, scalarDefinition
     })).filter(({ value }) => value !== undefined);
     if (matches.length !== 1) continue;
     const [{ field, value }] = matches;
-    merge(field, value);
+    merge(field, value, selection.key, selection.type);
   }
   return { customFields: [...next.values()], baseline: [...baseline.values()] };
 }
