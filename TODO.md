@@ -213,6 +213,8 @@ not have:
   issue type without a writable Sprint field.
   Verify List Sync of a planned sprint rename, goal edit, and reschedule,
   including a conflicting local goal and a non-UTC Jira timestamp.
+  Verify manual write-back from a board administrator for a future sprint,
+  and check Jira’s behavior when clearing a sprint date.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify native label export and Sync write-back against a live OpenProject

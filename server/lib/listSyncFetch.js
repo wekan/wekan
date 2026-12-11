@@ -24,7 +24,7 @@ import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } fr
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
-import { catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
+import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -740,6 +740,33 @@ export async function moveJiraIssueSprint(source, credential, issue, fieldId, { 
     return { attempted: true, warning: `Jira did not confirm the sprint edit for issue ${issue.id}.` };
   }
   return { attempted: true, confirmed: true };
+}
+
+export async function updateJiraCatalogSprint(source, credential, row, { before, fields }, stillCurrent) {
+  if (inGrain()) throw new Error('Catalog write-back is not available in Sandstorm.');
+  const id = String(row.id);
+  if (!/^[1-9]\d{0,15}$/.test(id) || !Number.isSafeInteger(row.originBoardId) || row.originBoardId < 1 ||
+      row.state !== 'future' || !Object.keys(fields).length ||
+      Object.keys(fields).some(field => !Object.hasOwn(JIRA_SPRINT_FIELDS, field) || typeof fields[field] !== 'string')) return false;
+  const base = source.url.replace(/\/+$/, '');
+  const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
+  const url = `${base}/rest/agile/1.0/sprint/${id}`;
+  const matches = (item, expected) => {
+    if (String(item?.id) !== id || item.originBoardId !== row.originBoardId || item.state !== 'future') return false;
+    const values = jiraSprintCatalogValues(item);
+    return Object.entries(expected).every(([field, value]) => values[field] === value);
+  };
+  const { body: current } = await fetchJson(url, auth);
+  if (!matches(current, before) || !catalogDateRangeValid(jiraSprintCatalogValues(current), fields) ||
+      !await stillCurrent()) return false;
+  const payload = Object.fromEntries(Object.entries(fields).map(([field, value]) => [JIRA_SPRINT_FIELDS[field], value]));
+  const saved = await writeSyncJson(url, 'POST', auth, payload);
+  if (!matches(saved, fields)) {
+    const error = new Error('Jira did not confirm the sprint update.');
+    error.code = 'catalog-sprint-unconfirmed';
+    throw error;
+  }
+  return true;
 }
 
 export async function updateSyncCatalogVersion(source, credential, row, { before, fields }, projectId, stillCurrent) {

@@ -845,3 +845,21 @@ test('Jira project Sync tracks planned sprint goals and preserves timestamp prec
   assert.equal(plan(missingGoal, [existing]).sprintMetadataUpdates[0].changes.goal, undefined);
   assert.deepEqual(plan({ ...next, state: 'closed' }, [existing]).sprintMetadataUpdates, []);
 });
+
+test('Jira future sprint write-back plans only locally changed fields with current source baselines', () => {
+  const remote = { id: 17, name: 'Sprint', state: 'future', goal: 'Initial goal',
+    startDate: '2028-03-01T10:00:00+02:00', endDate: '2028-03-14T10:00:00+02:00' };
+  const existing = P.resolvePlanningRecords({ boardId: 'board', system: 'jira', origin: ORIGIN,
+    existing: {}, records: P.sourceProjectPlanning('jira', { jiraProjectSprints: [remote] }, ['sprint']),
+  }).create[0].document;
+  const local = { ...existing, goal: '', plannedStart: new Date('2028-03-02T08:00:00.000Z') };
+  const { before, fields } = P.planJiraCatalogSprintEdit(local, remote, ORIGIN);
+  assert.deepEqual(fields, { goal: '', plannedStart: '2028-03-02T08:00:00.000Z' });
+  assert.deepEqual(before, { goal: 'Initial goal', plannedStart: '2028-03-01T08:00:00.000Z',
+    plannedEnd: '2028-03-14T08:00:00.000Z' });
+  assert.deepEqual(P.planJiraCatalogSprintEdit(local, { ...remote, goal: 'Remote edit' }, ORIGIN).fields,
+    { plannedStart: '2028-03-02T08:00:00.000Z' });
+  assert.equal(P.planJiraCatalogSprintEdit(local, { ...remote, state: 'active' }, ORIGIN), undefined);
+  assert.equal(P.planJiraCatalogSprintEdit({ ...existing, plannedStart: null }, remote, ORIGIN), undefined);
+  assert.equal(P.planJiraCatalogSprintEdit({ ...existing, plannedStart: new Date('2028-03-20T08:00:00Z') }, remote, ORIGIN), undefined);
+});

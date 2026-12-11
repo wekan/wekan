@@ -148,6 +148,17 @@ function catalogReleaseRecord(system, record, version) {
     catalogProviderMetadata: catalogReleaseProviderMetadata(system, version) };
 }
 
+const JIRA_SPRINT_FIELDS = { name: 'name', goal: 'goal', plannedStart: 'startDate', plannedEnd: 'endDate' };
+
+function jiraSprintCatalogValues(row, sprint = parseJiraSprint(row)) {
+  return {
+    name: sprint?.name,
+    goal: typeof row?.goal === 'string' ? sprint?.goal : undefined,
+    plannedStart: row?.startDate === null ? null : sprint?.startDate?.toISOString(),
+    plannedEnd: row?.endDate === null ? null : sprint?.endDate?.toISOString(),
+  };
+}
+
 function sourceProjectPlanning(type, raw, fields) {
   if (type === 'openproject') {
     const { sprints = [], versions = [] } = raw?.openProjectPlanningCatalog || {};
@@ -187,13 +198,8 @@ function sourceProjectPlanning(type, raw, fields) {
         records.push(record);
         continue;
       }
-      records.push({ ...record, fromCatalog: true,
-        ...(typeof value?.goal === 'string' ? { catalogGoal: sprint.goal } : {}),
-        catalogDates: {
-          plannedStart: value?.startDate === null ? null : sprint.startDate?.toISOString(),
-          plannedEnd: value?.endDate === null ? null : sprint.endDate?.toISOString(),
-        },
-      });
+      const { goal: catalogGoal, plannedStart, plannedEnd } = jiraSprintCatalogValues(value, sprint);
+      records.push({ ...record, fromCatalog: true, catalogGoal, catalogDates: { plannedStart, plannedEnd } });
     }
   }
   return records;
@@ -493,6 +499,40 @@ function localSprintCatalogField(record, field, system) {
   return localCatalogField(record, field);
 }
 
+function sprintCatalogBaseline(field) {
+  return field === 'goal' ? 'syncCatalogGoalHash' : RELEASE_CATALOG_BASELINES[field];
+}
+
+function planJiraCatalogSprintEdit(sprint, remote, origin) {
+  const provenance = sprint?.provenance;
+  if (sprint?.state !== 'planned' || remote?.state !== 'future' || provenance?.system !== 'jira' ||
+      provenance.projectId !== origin || provenance.recordId !== String(remote.id)) return undefined;
+  const incoming = jiraSprintCatalogValues(remote);
+  const fields = {};
+  const before = {};
+  for (const field of Object.keys(JIRA_SPRINT_FIELDS)) {
+    const local = localSprintCatalogField(sprint, field, 'jira');
+    const remoteValue = incoming[field];
+    // Jira's partial sprint update documents date values, but does not document clears.
+    if (typeof local !== 'string' || (field === 'name' && (!local || local !== nameOf(local))) ||
+        (field === 'goal' && local.length > 10000) || remoteValue === undefined || local === remoteValue ||
+        provenance[sprintCatalogBaseline(field)] !== catalogHash(remoteValue)) continue;
+    fields[field] = local;
+    before[field] = remoteValue;
+  }
+  if (!catalogDateRangeValid(incoming, fields)) {
+    for (const field of CATALOG_DATE_FIELDS) {
+      delete fields[field];
+      delete before[field];
+    }
+  } else if (CATALOG_DATE_FIELDS.some(field => Object.hasOwn(fields, field))) {
+    for (const field of CATALOG_DATE_FIELDS) {
+      if (incoming[field] !== undefined) before[field] = incoming[field];
+    }
+  }
+  return Object.keys(fields).length ? { before, fields } : undefined;
+}
+
 function reconcileCatalogSprint(record, existing, system) {
   if (!record.fromCatalog || existing.state !== 'planned') return undefined;
   const previous = { name: existing.name, plannedStart: existing.plannedStart, plannedEnd: existing.plannedEnd,
@@ -504,7 +544,7 @@ function reconcileCatalogSprint(record, existing, system) {
     const value = incoming[field];
     const local = localSprintCatalogField(existing, field, system);
     if (value === undefined || local === undefined) continue;
-    const baseline = field === 'goal' ? 'syncCatalogGoalHash' : RELEASE_CATALOG_BASELINES[field];
+    const baseline = sprintCatalogBaseline(field);
     const hash = catalogHash(value);
     const old = existing.provenance[baseline];
     if (old === hash || (value !== local && old !== catalogHash(local))) continue;
@@ -772,6 +812,6 @@ function validatePlanningChange(step, fail) {
   }
 }
 
-module.exports = { planCatalogReleaseEdit, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata, RELEASE_CATALOG_INTERNAL_FIELDS, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
+module.exports = { planJiraCatalogSprintEdit, jiraSprintCatalogValues, JIRA_SPRINT_FIELDS, planCatalogReleaseEdit, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata, RELEASE_CATALOG_INTERNAL_FIELDS, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
   syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning, sourceProjectPlanning,
   SYNC_SCRUM_KEYS, validStepScrum, validPlanningBaseline, validatePlanningChange };

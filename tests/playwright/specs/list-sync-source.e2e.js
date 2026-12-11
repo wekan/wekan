@@ -17,6 +17,9 @@ let planeTask, planeApiVersion;
 let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
 let jiraFutureSprintMetadata;
+let jiraCatalogSprintWrites;
+const jiraFutureSprint = () => ({ id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future',
+  goal: 'Project goal', startDate: '2028-03-01T10:00:00Z', endDate: '2028-03-15T10:00:00Z', ...jiraFutureSprintMetadata });
 let openProjectAttachmentFixture;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
@@ -1155,6 +1158,18 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ startAt: 0, isLast: true, values: [{ id: 2 }] }));
       return;
     }
+    if (url.pathname === '/rest/agile/1.0/sprint/32' && jiraCatalogSprintWrites) {
+      if (req.method === 'GET') return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraFutureSprint()));
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const payload = JSON.parse(raw);
+        jiraCatalogSprintWrites.push(payload);
+        jiraFutureSprintMetadata = { ...jiraFutureSprintMetadata, ...payload };
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraFutureSprint()));
+      });
+      return;
+    }
     if (url.pathname === '/rest/agile/1.0/board/2/sprint') {
       const startAt = Number(url.searchParams.get('startAt'));
       const page = startAt === 0 ? { startAt, total: 2, isLast: false, values: [
@@ -1163,8 +1178,7 @@ test.beforeAll(async () => {
           endDate: '2028-02-14T10:00:00Z', completeDate: '2028-02-15T10:00:00Z' },
         { id: 34, originBoardId: 3, name: 'Foreign sprint', state: 'future' },
       ] } : { startAt, total: 3, isLast: true, values: [
-        { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal',
-          startDate: '2028-03-01T10:00:00Z', endDate: '2028-03-15T10:00:00Z', ...jiraFutureSprintMetadata },
+        jiraFutureSprint(),
       ] };
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(page));
       return;
@@ -6729,6 +6743,37 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     emptyProjects.add('EMPTY');
     jiraProjectReleaseArchived = true;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('scrumSprints', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira project Sprint write-back sends local metadata edits once and preserves remote conflicts', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const config = { type: 'jira', url: base, projectKey: 'EMPTY', token: 'fixture', fields: ['title', 'sprint'], writeBack: true };
+  db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: { enabled: true } } });
+  jiraCatalogSprintWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, config);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    const sprint = db.findOne('scrumSprints', { boardId: board.boardId, 'provenance.recordId': '32' });
+    expect(sprint.name).toBe('Unassigned future sprint');
+    db.updateOne('scrumSprints', { _id: sprint._id }, { $set: {
+      name: 'Renamed in WeKan', goal: '', plannedStart: new Date('2028-03-02T10:00:00Z'),
+    } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraCatalogSprintWrites).toEqual([{ name: 'Renamed in WeKan', goal: '', startDate: '2028-03-02T10:00:00.000Z' }]);
+    await call(page, 'syncListNow', listId);
+    expect(jiraCatalogSprintWrites).toHaveLength(1);
+    db.updateOne('scrumSprints', { _id: sprint._id }, { $set: { goal: 'Local goal' } });
+    jiraFutureSprintMetadata.goal = 'Jira goal';
+    await call(page, 'syncListNow', listId);
+    expect(jiraCatalogSprintWrites).toHaveLength(1);
+    expect(db.findOne('scrumSprints', { _id: sprint._id }).goal).toBe('Local goal');
+    expect(jiraFutureSprintMetadata.goal).toBe('Jira goal');
+  } finally {
+    jiraFutureSprintMetadata = undefined;
+    jiraCatalogSprintWrites = undefined;
     db.deleteMany('scrumSprints', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });
   }

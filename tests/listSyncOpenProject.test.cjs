@@ -2038,3 +2038,28 @@ test('Jira catalog write-back sends null dates and requires an explicit confirma
       async () => true), { code: 'catalog-version-unconfirmed', message: /did not confirm/ });
   }
 });
+
+test('Jira sprint write-back rechecks identity, date range and scope before sending a partial update', async () => {
+  const values = require('../models/lib/listSyncPlanning.js');
+  const row = { id: 31, originBoardId: 7, state: 'future', name: 'Sprint', goal: 'Goal',
+    startDate: '2028-03-01T10:00:00+02:00', endDate: '2028-03-14T10:00:00+02:00' };
+  const source = { type: 'jira', url: 'https://jira.example.test' };
+  const change = {
+    before: { goal: 'Goal', plannedStart: '2028-03-01T08:00:00.000Z', plannedEnd: '2028-03-14T08:00:00.000Z' },
+    fields: { goal: '', plannedStart: '2028-03-02T08:00:00.000Z' },
+  };
+  const confirmed = { ...row, goal: '', startDate: change.fields.plannedStart };
+  for (const [current, stillCurrent] of [[{ ...row, originBoardId: 8 }, true], [{ ...row, state: 'active' }, true],
+    [{ ...row, endDate: '2028-03-12T08:00:00Z' }, true], [row, false]]) {
+    const { context, calls } = harness([{ body: current }], values);
+    assert.equal(await context.updateJiraCatalogSprint(source, { token: 'fixture' }, row, change, async () => stillCurrent), false);
+    assert.equal(calls.length, 1);
+  }
+  const { context, calls } = harness([{ body: row }, { body: confirmed }], values);
+  assert.equal(await context.updateJiraCatalogSprint(source, { token: 'fixture' }, row, change, async () => true), true);
+  assert.deepEqual(calls.map(call => call.options.method), [undefined, 'POST']);
+  assert.deepEqual(JSON.parse(calls[1].options.body), { goal: '', startDate: '2028-03-02T08:00:00.000Z' });
+  const unconfirmed = harness([{ body: row }, { body: row }], values);
+  await assert.rejects(unconfirmed.context.updateJiraCatalogSprint(source, { token: 'fixture' }, row, change, async () => true),
+    { code: 'catalog-sprint-unconfirmed' });
+});
