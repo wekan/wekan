@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Repair attachment regression tests found by the full Node run](https://github.com/wekan/wekan/commit/caffdb5a5631aeb3b14844ccb85fbce3342218e0).
+  Cover authenticated downloads, restored import comment links, and exact
+  Jira export link targets. Thanks to xet7.
 - [Report attachments deferred by the Sync download limit](https://github.com/wekan/wekan/commit/264ea8ca811e91d65acc7bcfe52b03d9a05f022a).
   Sync history shows pending attachments separately from failed downloads.
   Thanks to xet7.
