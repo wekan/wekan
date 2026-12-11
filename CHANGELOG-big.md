@@ -118,6 +118,12 @@ This release improves board Sync:
   unchanged sources. Board Sync read two public repositories and created
   the matching issue card on the configured list. Thanks to xet7.
 
+- [Preserve Jira and OpenProject import mappings for Sync](https://github.com/wekan/wekan/commit/a8f982a66ead466546e1e10e59b6a36ab79335cf).
+  API imports keep source card IDs and suggest an unambiguous status when
+  opening List Sync. Local Jira and OpenProject fixtures confirmed that
+  Sync filters by the suggested status and reuses the imported cards.
+  Thanks to xet7.
+
 This release improves OpenProject integration:
 
 <details>
