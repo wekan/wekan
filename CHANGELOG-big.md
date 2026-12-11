@@ -143,6 +143,8 @@ Sync keeps the saved author and text when a comment author cannot be
 resolved from the project member list.
 MeisterTask imports save finished work intervals as individual time
 entries. Chromium verified them in whole-board and scoped imports.
+The board import people picker includes worklog-only contributors when
+Dates and People are selected. Chromium verified this for MeisterTask.
 
 </details>
 

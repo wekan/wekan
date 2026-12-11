@@ -74,6 +74,7 @@ export class KanboardCreator {
     const fields = data && Array.isArray(data.importFields)
       ? data.importFields.filter(field => typeof field === 'string') : [];
     this.wantsScrum = fields.length === 0 || fields.includes('scrum');
+    this.wantsWorklogPeople = fields.length === 0 || (fields.includes('dates') && fields.includes('people'));
     // A parser's attachments are nested in its tasks, where the pruning of
     // models/lib/importParts.js does not reach.
     this.wantsAttachments = fields.length === 0 || fields.includes('attachments');
@@ -99,6 +100,10 @@ export class KanboardCreator {
   _tasks(data) {
     if (Array.isArray(data)) return data;
     return data.tasks || [];
+  }
+
+  peopleForMapping(board) {
+    return importedPeople(this._tasks(board), { includeWorklogs: this.wantsWorklogPeople });
   }
 
   _columnNames(data) {
@@ -416,7 +421,7 @@ export class KanboardCreator {
     this.placeholderIds = [];
     if (Meteor.isServer && this.membersMode !== 'me') {
       const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
-      this.placeholderIds = await createImportPlaceholders(importedPeople(this._tasks(board)), this.members, { source: this.source });
+      this.placeholderIds = await createImportPlaceholders(this.peopleForMapping(board), this.members, { source: this.source });
     }
     const boardId = await this.createBoard(board);
     await this.createSwimlanes(board, boardId);

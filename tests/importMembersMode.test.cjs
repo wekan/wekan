@@ -74,7 +74,9 @@ async function main() {
       assert.doesNotMatch(src, /this\.members = data(?: && data)?\.membersMapping/, `${file}: negative - no creator reads the raw mapping`);
     }
     const kanboard = read('models/kanboardCreator.js');
-    assert.match(kanboard, /if \(Meteor\.isServer && this\.membersMode !== 'me'\) \{[\s\S]*?createImportPlaceholders\(importedPeople\(this\._tasks\(board\)\), this\.members/);
+    assert.match(kanboard, /wantsWorklogPeople = fields.length === 0 \|\| \(fields.includes\('dates'\) && fields.includes\('people'\)\)/);
+    assert.match(kanboard, /importedPeople\(this\._tasks\(board\), \{ includeWorklogs: this\.wantsWorklogPeople \}\)/);
+    assert.match(kanboard, /if \(Meteor\.isServer && this\.membersMode !== 'me'\) \{[\s\S]*?createImportPlaceholders\(this\.peopleForMapping\(board\), this\.members/);
     assert.match(kanboard, /for \(const userId of this\.placeholderIds \|\| \[\]\) \{\s*boardToCreate\.members\.push\(\{ userId, wekanId: userId, isActive: false, isAdmin: false,/);
     assert.match(read('models/wekanCreator.js'), /if \(boardToImport\.members && this\.membersMode !== 'me'\) \{/);
     const placeholders = read('server/lib/importPlaceholderUsers.js');
@@ -83,7 +85,7 @@ async function main() {
   });
 
   test('the mode reaches every import path, and the page asks once for every source', () => {
-    assert.match(read('models/import.js'), /if \(data\.previewPeople === true && creator instanceof KanboardCreator\) \{[\s\S]*?return importedPeople\(/);
+    assert.match(read('models/import.js'), /if \(data\.previewPeople === true && creator instanceof KanboardCreator\) \{[\s\S]*?return creator\.peopleForMapping\(/);
     assert.ok(read('models/import.js').indexOf('data.previewPeople === true') < read('models/import.js').indexOf('trackImport({ userId: this.userId, source: importSource, creator,'),
       'a preview returns before anything is created');
     assert.match(read('server/models/boards.js'), /if \(\['map', 'placeholder', 'me'\]\.includes\(body\.membersMode\)\) additionalData\.membersMode = body\.membersMode;/);

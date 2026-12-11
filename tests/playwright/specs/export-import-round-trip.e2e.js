@@ -1225,12 +1225,17 @@ test('MeisterTask API imports retain the section, due date, completion and logge
   const name = 'MeisterTask release notes';
   const data = { meistertask: true, project: { id: 8, name },
     sections: [{ id: 20, name: 'Release Review', project_id: 8 }],
-    workIntervals: [{ id: 1, task_id: 30, project_id: 8,
+    people: [{ id: 31, name: 'Taylor Example' }],
+    workIntervals: [{ id: 1, task_id: 30, project_id: 8, person_id: 31,
       started_at: '2028-04-04T23:30:00-03:00', finished_at: '2028-04-05T00:00:00-03:00' }],
     tasks: [{ id: 30, name, section_id: 20, project_id: 8, status: 2, notes: 'Review complete.',
       tracked_time: 1800, due: '2028-04-04T17:00:00+02:00',
       labels: [{ id: 8, project_id: 8, name: 'Release', color: '47cc8a' }] }],
   };
+  const preview = fields => page.evaluate(({ data, fields }) => Meteor.callAsync('importBoard', data,
+    { previewPeople: true, importFields: fields }, 'meistertaskapi', null), { data, fields });
+  expect(await preview(['dates', 'people'])).toEqual([{ key: 'Taylor Example', name: 'Taylor Example' }]);
+  expect(await preview(['dates'])).toEqual([]);
   const response = await request.post('/api/boards/import/meistertaskapi', {
     headers: headers(user.token), data: { board: data },
   });

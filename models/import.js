@@ -731,8 +731,7 @@ Meteor.methods({
     // the same parser that imports it - nothing is created
     // (models/lib/importMembersMode.js importedPeople).
     if (data.previewPeople === true && creator instanceof KanboardCreator) {
-      const { importedPeople } = require('./lib/importMembersMode');
-      return importedPeople(Array.isArray(importedBoard) ? importedBoard : importedBoard.tasks);
+      return creator.peopleForMapping(importedBoard);
     }
     const createWithProfile = async (target, input, replaceId) => {
       const { featureProfileBoardTemplate, applyProfileDefaultsToExternalImport } = require('/server/lib/featureProfileBoardTemplate');
