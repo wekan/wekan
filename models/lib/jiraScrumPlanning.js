@@ -292,7 +292,7 @@ function jiraSprintBoardColumns(values) {
   return boundaries;
 }
 
-function jiraDataLakeSprintHistory(data, issues) {
+function jiraDataLakeSprintHistory(data, issues, estimateFieldId) {
   const members = new Map();
   const statuses = new Map();
   const byKey = new Map(issues.filter(issue => issue.fields?.security === null).map(issue => [issue.key, issue]));
@@ -330,7 +330,20 @@ function jiraDataLakeSprintHistory(data, issues) {
       statuses.get(issue).push({ start, end, category, name, id: jiraEvidenceId(row.statusId) });
     }
   }
-  return { members, statuses };
+  const estimates = new Map();
+  if (estimateFieldId && Array.isArray(data?.estimates) && data.estimates.length <= 20000) {
+    for (const row of data.estimates) {
+      const issue = byKey.get(row?.issueKey);
+      const start = jiraEvidenceTimestamp(row?.start);
+      const end = row?.end === null ? Infinity : jiraEvidenceTimestamp(row?.end);
+      const value = row?.value;
+      if (!issue || row.fieldId !== estimateFieldId || !Number.isFinite(start) || !(end > start) ||
+          (value !== null && (!Number.isFinite(value) || value < 0 || value > 1e12))) continue;
+      if (!estimates.has(issue)) estimates.set(issue, []);
+      estimates.get(issue).push({ start, end, value });
+    }
+  }
+  return { members, statuses, estimates };
 }
 
 // `estimate` is { sourceId, unit } when the import maps an estimate field
@@ -510,7 +523,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const metadataOnly = new Set([...snapshots].filter(([, row]) => row?.metadataOnly === true &&
     !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
   const active = new Map([...sprints].filter(([, sprint]) => sprint?.state === 'active' && !closed.has(sprint.id)));
-  const dataLake = jiraDataLakeSprintHistory(dataLakeInput, issues);
+  const dataLake = jiraDataLakeSprintHistory(dataLakeInput, issues, estimate?.mapping?.estimateFieldId);
   const boardColumns = jiraSprintBoardColumns(includeProjectPlanning ? data?.jiraSprintBoardColumns : undefined);
   const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly, dataLake, boardColumns,
     projectStatuses: data?.jiraProjectStatuses, projectIssueTypes: data?.board?.projectIdentity?.issueTypes,
@@ -636,7 +649,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map(), dataLake = { members: new Map(), statuses: new Map() }, boardColumns = new Map() }) {
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map(), dataLake = { members: new Map(), statuses: new Map(), estimates: new Map() }, boardColumns = new Map() }) {
   if (!closed.size && !active.size) return [];
   const sprintByName = jiraSprintIdsByName(closed.values());
   jiraSprintIdsByName(sprints.values(), sprintByName);
@@ -754,7 +767,10 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     collectList(id, status?.name);
   }
   const estimateOf = (issue, at) => {
-    if (!estimate?.mapping || membershipOnly.has(issue)) return null;
+    if (!estimate?.mapping) return null;
+    const observed = dataLake.estimates.get(issue)?.filter(row => row.start <= at && at < row.end);
+    if (observed?.length && observed.every(row => row.value === observed[0].value)) return observed[0].value;
+    if (membershipOnly.has(issue)) return null;
     const field = estimate.mapping.estimateFieldId;
     const current = jiraEstimateValue(issue.fields, estimate.mapping);
     const previous = valueAt(issue, field, at, Object.hasOwn(issue.fields, field) ? { name: current } : undefined, numericNames);

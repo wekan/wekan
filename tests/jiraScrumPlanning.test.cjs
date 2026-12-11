@@ -1015,3 +1015,34 @@ test('Jira Cloud Data Lake dates supply actual boundaries without overriding Jir
   assert.equal(rows.has('99'), false);
   assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
 });
+
+test('Jira Data Lake estimate intervals use the mapped field and preserve zero and explicit clears', () => {
+  const started = '2028-04-04T00:00:00Z';
+  const completed = '2028-04-09T00:00:00Z';
+  const earlier = '2028-04-03T00:00:00Z';
+  const changed = '2028-04-06T00:00:00Z';
+  const fieldId = 'customfield_10';
+  const sprint = { id: 21, name: 'Estimates', state: 'closed', activatedDate: started, completeDate: completed };
+  const makeIssue = (key, security = null) => ({ key, fields: {
+    security, sprint, [fieldId]: 7, status: { name: 'Doing' },
+  }, changelog: { histories: [] } });
+  const interval = (issueKey, value, start = earlier, end = null) => ({ issueKey, fieldId, value, start, end });
+  const doc = { jiraProjectSprints: [sprint], issues: [
+    makeIssue('EST-1'), makeIssue('EST-2'), makeIssue('EST-3'), makeIssue('EST-4', { id: 'secret' }),
+    { key: 'EST-5', jiraHistoryUnavailable: true, fields: { security: null, [fieldId]: 17 } },
+  ], jiraDataLakeSprintHistory: {
+    membership: [{ issueKey: 'EST-5', sprintId: 21, action: 'added', at: earlier }],
+    estimates: [interval('EST-1', 0, earlier, changed), interval('EST-1', 3.5, changed),
+      interval('EST-2', null), { ...interval('EST-2', 12), fieldId: 'customfield_11' },
+      interval('EST-3', 1), interval('EST-3', 2), interval('EST-4', 9), interval('EST-5', 2, earlier, changed),
+      interval('EST-5', -3, changed)],
+  } };
+  const estimate = { sourceId: 'jira-estimate', unit: 'points', mapping: { estimateFieldId: fieldId } };
+  const { startSnapshot, closeSnapshot } = P.jiraScrumPlanning(doc, { estimate }).transfer.sprints[0];
+  const values = snapshot => Object.fromEntries(snapshot.cards.map(row => [row.cardId, row.estimate]));
+  assert.deepEqual(values(startSnapshot), { 'EST-1': 0, 'EST-2': null, 'EST-3': 7, 'EST-4': 7, 'EST-5': 2 });
+  assert.deepEqual(values(closeSnapshot), { 'EST-1': 3.5, 'EST-2': null, 'EST-3': 7, 'EST-4': 7, 'EST-5': null });
+  assert.equal(startSnapshot.totalEstimate, 16);
+  assert.equal(closeSnapshot.totalEstimate, 17.5);
+  assert.equal(closeSnapshot.missingEstimates, 2);
+});

@@ -919,3 +919,45 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
     db.cleanup({ boardIds: [boardId, restored].filter(Boolean) });
   }
 });
+
+test('Jira Data Lake historical estimates survive board JSON export and import', async ({ loggedInPage: page, request, user }) => {
+  const started = '2028-04-04T00:00:00.000Z';
+  const completed = '2028-04-09T00:00:00.000Z';
+  const earlier = '2028-04-03T00:00:00.000Z';
+  const changed = '2028-04-05T00:00:00.000Z';
+  const sprint = { id: 21, name: 'Historical estimates', state: 'closed', activatedDate: started, completeDate: completed };
+  const doc = { board: { name: 'Jira Data Lake estimates' }, names: { customfield_10: 'Story Points' },
+    schema: { customfield_10: { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' } },
+    jiraProjectSprints: [sprint], issues: [{
+      key: 'EST-1', jiraHistoryUnavailable: true, fields: {
+        summary: 'Estimated issue', security: null, status: { name: 'Doing' }, customfield_10: 7,
+      },
+    }], jiraDataLakeSprintHistory: {
+      membership: [{ issueKey: 'EST-1', sprintId: 21, action: 'added', at: earlier }],
+      estimates: [
+        { issueKey: 'EST-1', fieldId: 'customfield_10', start: earlier, end: changed, value: 0 },
+        { issueKey: 'EST-1', fieldId: 'customfield_10', start: changed, end: null, value: 3.5 },
+      ],
+    } };
+  const importBoard = data => page.evaluate(input => Meteor.callAsync('importBoard', input,
+    { importFields: ['scrum', 'custom-fields'] }, 'jira'), data);
+  const boardId = await importBoard(doc);
+  let restored;
+  try {
+    const response = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum,custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported).not.toHaveProperty('jiraDataLakeSprintHistory');
+    expect(exported.wekanSprintSnapshots).toMatchObject([{ id: '21',
+      startSnapshot: { partial: true, totalEstimate: 0, missingEstimates: 0, cards: [{ estimate: 0 }] },
+      closeSnapshot: { partial: true, totalEstimate: 3.5, cards: [{ estimate: 3.5 }] },
+    }]);
+    restored = await importBoard(exported);
+    expect(db.findOne('scrumSprints', { boardId: restored, name: sprint.name })).toMatchObject({
+      startSnapshot: { partial: true, totalEstimate: 0, rowCount: 1 },
+      closeSnapshot: { partial: true, totalEstimate: 3.5, rowCount: 1 },
+    });
+  } finally {
+    db.cleanup({ boardIds: [boardId, restored].filter(Boolean) });
+  }
+});

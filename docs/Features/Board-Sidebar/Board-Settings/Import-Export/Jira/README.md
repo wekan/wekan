@@ -605,8 +605,8 @@ precedence. Raw audit entries remain outside the exported board. Recovered
 dates and any partial snapshots are included in whole-board Scrum exports.
 
 For a Jira Cloud JSON import with Scrum selected, a top-level
-`jiraDataLakeSprintHistory` object accepts `sprints`, `membership`, and
-`statuses` arrays. Join the Data Lake tables within one workspace and use
+`jiraDataLakeSprintHistory` object accepts `sprints`, `membership`,
+`statuses`, and `estimates` arrays. Join the Data Lake tables within one workspace and use
 the issue key and numeric sprint reference from that workspace's Jira
 export alongside the timestamps. Only export evidence for issues and sprints in the import.
 For example:
@@ -641,6 +641,27 @@ matching membership event supplies the state from that event time. An
 unambiguous status interval supplies the status at the boundary. The import
 ignores conflicting events and intervals, keeps the snapshots partial, and
 exports the resulting snapshots without the source history rows.
+
+To supply historical numeric estimates, join Data Lake work item field
+history to the issue key and identify the same Jira custom field selected
+as the WeKan estimate mapping. Use the field history's `started_at` and
+`ended_at` as `start` and `end`. Use a numeric estimate for `value`, or
+`null` if the estimate was explicitly cleared. For example:
+
+```json
+{
+  "jiraDataLakeSprintHistory": {
+    "estimates": [
+      { "issueKey": "DEMO-1", "fieldId": "customfield_10", "start": "2028-04-04T10:00:00Z", "end": null, "value": 3.5 }
+    ]
+  }
+}
+```
+
+Select both Scrum and Custom Fields. These rows affect sprint snapshot
+totals and leave the card's current estimate intact. An interval supplies
+an estimate only when it covers the boundary and any overlapping intervals
+agree. [Jira work item field history schema](https://support.atlassian.com/analytics/docs/schema-for-jira-family-of-products/).
 
 Atlassian Insights counts completion using the Done status category. Jira's
 Sprint Report uses the last board column with statuses mapped to it. When you
