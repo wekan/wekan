@@ -213,6 +213,9 @@ not have:
 - Verify dated time entry export against a live OpenProject workspace with
   both the default and an explicitly selected logging activity. Check the
   booked dates and durations and the receipt for permission or form errors.
+- Verify OpenProject API attachment export against a live workspace with
+  both upload permission and permission denied. Check the actual file bytes,
+  a Unicode filename, and the receipt for a file the workspace rejects.
 - Verify issue type scheme import against a live company-managed Jira Cloud
   project with and without Jira administrator permission.
 - Verify project role detail import on live Jira Cloud and Data Center
