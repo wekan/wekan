@@ -103,7 +103,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
   if ((!fields?.length || fields.includes('dates') || fields.includes('dueComplete')) &&
       issues.some(issue => validId(issue.status?.id))) {
     const { issue_statuses: statuses } = await get(credentials, request, 'issue_statuses').catch(error => {
-      if ([403, 404].includes(error?.status)) return {};
+      const status = error?.status;
+      // The status catalog is optional. Keep the issue data and let Sync
+      // retain the previous completion flag until the catalog is available.
+      if ([403, 404, 408, 429].includes(status) || (status >= 500 && status < 600)) return {};
       throw error;
     }) || {};
     if (Array.isArray(statuses) && statuses.length <= 1000 &&

@@ -114,6 +114,8 @@ This release adds the following features:
   Chromium verified changes against a local Redmine API fixture.
   Redmine List Sync also mirrors completion using the status catalog,
   including when an issue is reopened.
+  A temporary status catalog outage leaves completion as it was while
+  import and Sync can still apply the other issue data.
   Redmine API imports carry completion with Dates, even on issues without
   a due date.
   Chromium verified that a scoped import saves the completed card without

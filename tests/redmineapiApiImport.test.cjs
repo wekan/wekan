@@ -167,6 +167,7 @@ test('Redmine completion resolves status IDs and keeps unknown statuses undefine
   for (const [mode, fields, expected] of [
     ['available', ['dueComplete'], [false, true, undefined]],
     ['forbidden', ['dueComplete'], [undefined, undefined, undefined]],
+    ['unavailable', ['dueComplete'], [undefined, undefined, undefined]],
     ['duplicate', ['dueComplete'], [undefined, undefined, undefined]],
     ['unselected', ['title'], [undefined, undefined, undefined]],
   ]) {
@@ -178,11 +179,14 @@ test('Redmine completion resolves status IDs and keeps unknown statuses undefine
         case '/issue_statuses.json':
           assert.notEqual(mode, 'unselected');
           if (mode === 'forbidden') throw Object.assign(new Error('Forbidden'), { status: 403 });
+          if (mode === 'unavailable') throw Object.assign(new Error('Service unavailable'), { status: 503 });
           return { issue_statuses: mode === 'duplicate' ? [...statuses, { id: 2, is_closed: false }] : statuses };
         default: assert.fail('Unexpected Redmine endpoint');
       }
     }, fields);
-    assert.deepEqual(parseRedmineApi(raw).tasks.map(task => task.dueComplete), expected);
+    const tasks = parseRedmineApi(raw).tasks;
+    assert.deepEqual(tasks.map(task => task.dueComplete), expected);
+    assert.deepEqual(tasks.map(task => task.title), ['Issue 1', 'Issue 2', 'Issue 3']);
   }
 });
 
