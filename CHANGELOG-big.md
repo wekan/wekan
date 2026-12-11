@@ -165,6 +165,8 @@ This release adds the following features:
   API export matches options within each destination field and verifies the saved selections. Thanks to xet7.
 - [Export formatted Jira multiline custom fields](https://github.com/wekan/wekan/commit/007efbb480bc36d61c022ec5bda4820e0a03ef6d).
   API export uses ADF on Cloud and wiki markup on Data Center, then checks the saved text. Thanks to xet7.
+- [Preserve Jira Data Center horizontal rules beside prose](https://github.com/wekan/wekan/commit/cfb20711f2974b9df55c78cfff57e4c6371ef31d).
+  Rules stay separate from the surrounding text and keep their line breaks when written back, including inside quotes. Thanks to xet7.
 - [Preserve compact Jira Data Center headings in write-back](https://github.com/wekan/wekan/commit/88f61dab04cc4107bf7569c273395a944f1f3b40).
   Headings keep their wiki prefix spacing and line breaks around adjacent prose, including inside quotes. Thanks to xet7.
 - [Preserve Jira Data Center wiki dashes in write-back](https://github.com/wekan/wekan/commit/7b20da831c52fe9d675d0cdc7e3dec4c259a24c1).
