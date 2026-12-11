@@ -600,3 +600,45 @@ require('node:test').test('Basecamp column Sync fetches only the selected column
   assert.equal(await update(), true);
   assert.deepEqual(writes, [{ title: 'Edited' }]);
 });
+
+require('node:test').test('Basecamp to-do list Sync isolates tasks and checks their current list before completion', async () => {
+  const { fetchForSync, writeTodoCompletion } = await import('../models/lib/apiImport/basecamp.js');
+  const credentials = { account: '42', token: 'fixture' };
+  const writes = [];
+  let listingParent = 41;
+  let currentParent = 42;
+  let completed = false;
+  const request = async (target, options) => {
+    const url = new URL(target);
+    const path = url.pathname;
+    if (path === '/42/projects/77.json') return { id: 77, name: 'Project', dock: [
+      { id: 300, name: 'kanban_board' }, { id: 400, name: 'todoset' },
+    ] };
+    if (path === '/42/todosets/400/todolists.json') {
+      return url.searchParams.get('page') === '1' ? [{ id: 41, title: 'Ready' }, { id: 42, title: 'Later' }] : [];
+    }
+    const todo = { id: 501, type: 'Todo', title: 'Original', completed, bucket: { id: 77 } };
+    if (path === '/42/todolists/41/todos.json') {
+      return url.searchParams.get('page') === '1' && !url.searchParams.has('completed')
+        ? [{ ...todo, parent: { id: listingParent } }] : [];
+    }
+    if (path === '/42/todos/501.json') return { ...todo, parent: { id: currentParent } };
+    assert.equal(path, '/42/todos/501/completion.json');
+    writes.push(options.method);
+    completed = options.method === 'POST';
+  };
+  const target = '77/todos/41';
+  const data = await fetchForSync(credentials, target, request, ['title']);
+  assert.deepEqual(data.todolists.map(list => list.id), ['41']);
+  assert.deepEqual(data.todolists[0].todos.map(todo => todo.id), [501]);
+  assert.deepEqual(data.cardTables, []);
+  await assert.rejects(fetchForSync(credentials, '77/todos/99', request), /selected to-do list/);
+  listingParent = 42;
+  await assert.rejects(fetchForSync(credentials, target, request), /outside the selected list/);
+  const update = () => writeTodoCompletion(credentials, target, '501', false, true, request);
+  assert.equal(await update(), false);
+  assert.deepEqual(writes, []);
+  currentParent = 41;
+  assert.equal(await update(), true);
+  assert.deepEqual(writes, ['POST']);
+});

@@ -16,8 +16,8 @@ function normalizeSyncSource(source) {
   if (fixed) url = fixed;
   if (source.type === 'basecamp') {
     require('./apiSyncSources').basecampSyncAccount(url);
-    if (!/^[1-9]\d{0,19}(?:\/[1-9]\d{0,19})?$/.test(projectKey)) {
-      throw new Error('Choose a Basecamp project ID or project/column IDs.');
+    if (!/^[1-9]\d{0,19}(?:\/(?:todos\/)?[1-9]\d{0,19})?$/.test(projectKey)) {
+      throw new Error('Choose a Basecamp project ID, project/column, or project/todos/list.');
     }
   }
   let parsed;

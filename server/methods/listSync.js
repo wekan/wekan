@@ -227,7 +227,7 @@ const boardSyncTargetPatterns = {
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i,
   teamworkapi: /^[1-9]\d{0,15}$/,
   plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
-  basecamp: /^[1-9]\d{0,19}(?:\/[1-9]\d{0,19})?$/,
+  basecamp: /^[1-9]\d{0,19}(?:\/(?:todos\/)?[1-9]\d{0,19})?$/,
   deck: /^[1-9]\d{0,15}\/[1-9]\d{0,15}$/,
   planka: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
   kanbanflow: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,

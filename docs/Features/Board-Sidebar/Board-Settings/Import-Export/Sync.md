@@ -86,9 +86,10 @@ list. Whole-plan and bucket mappings for the same plan cannot overlap
 in board setup.
 For Basecamp, enter the API account URL (for example
 `https://3.basecampapi.com/123456`) and an access token to look up projects.
-Enter `projectID/columnID` to Sync only one card-table column. Board
-setup rejects overlapping whole-project and column mappings. When
-write-back is enabled, Sync checks the card's current column before
+Enter `projectID/columnID` for one card-table column or
+`projectID/todos/listID` for one to-do list. Board setup rejects
+overlapping whole-project and scoped mappings. When write-back is
+enabled, Sync checks the card's current column or to-do list before
 sending an update.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources

@@ -294,6 +294,13 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: '77/12' }, { listId: 'done', projectKey: '77/13' },
   ]);
+  writes.length = 0;
+  await assert.rejects(mapBasecamp([{ listId: 'ready', projectKey: '77' },
+    { listId: 'done', projectKey: '77/todos/12' }]), /invalid-sync-source/);
+  await mapBasecamp([{ listId: 'ready', projectKey: '77/todos/12' }, { listId: 'done', projectKey: '77/12' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: '77/todos/12' }, { listId: 'done', projectKey: '77/12' },
+  ]);
 
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
