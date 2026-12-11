@@ -311,10 +311,7 @@ not have:
 - Verify hierarchy choice export on a live OpenProject workspace with duplicate
   leaf labels in different branches and destination IDs that differ from the
   source. The local API fixture confirmed that the selected branch is retained.
-- Verify native label export and Sync write-back against a live OpenProject
-  workspace. Check existing labels, new labels, explicit clears, concurrent
-  source edits, and the receipt when the account cannot create labels.
-  Verify observed version and category label write-back with workspace
+- Verify observed version and category label write-back with workspace
   choices, explicit clears, and conflicting remote assignments. Check both
   single-category and multiple-category work packages.
   Verify priority and phase label write-back with required priority and

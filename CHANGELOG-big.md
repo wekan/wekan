@@ -148,6 +148,15 @@ when identical names cannot be distinguished by their hierarchy branch.
   attachment warning. An unauthenticated inventory read produced a failed
   run and preserved the mirrored file. Thanks to xet7.
 
+- [Reuse existing OpenProject labels and recheck remote assignments before writing](https://github.com/wekan/wekan/commit/27c1e966a781d1d2222f1f314e415cb0cc9a891e).
+  Sync accepts a catalog label that OpenProject resolves by name during
+  validation. It rechecks remote labels before writing because OpenProject
+  can change them without incrementing the work package's lock version.
+  OpenProject 18.0.2 confirmed label creation, reuse, and clearing,
+  preservation of an intervening label edit, and the export receipt when
+  the account could assign existing labels but could not create new ones.
+  Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).
