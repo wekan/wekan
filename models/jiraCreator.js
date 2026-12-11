@@ -356,7 +356,7 @@ export class JiraCreator {
       }
 
       // Labels.
-      for (const labelName of this.includeLabels ? [...(fields.labels || []), ...extra.tags] : []) {
+      for (const labelName of this.includeLabels ? new Set([...(fields.labels || []), ...extra.tags]) : []) {
         const label = board.getLabel(labelName, 'black');
         if (label) cardToCreate.labelIds.push(label._id);
       }

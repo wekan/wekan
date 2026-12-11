@@ -850,6 +850,24 @@ export const formatters = {
       const id = matches.length === 1 ? matches[0].id : undefined;
       return { name, ...(id ? { id } : {}) };
     };
+    const componentPrefix = 'component:';
+    const componentsOf = labels => {
+      const names = new Set(list(labels));
+      const components = [];
+      const representedLabels = new Set();
+      for (const label of names) {
+        if (!label.startsWith(componentPrefix)) continue;
+        const name = label.slice(componentPrefix.length);
+        // Jira import generates both labels for each component.
+        if (!name.trim() || !names.has(name)) continue;
+        const matches = list(jiraProjectComponents).filter(component => component.name === name);
+        const id = matches.length === 1 ? matches[0].id : undefined;
+        components.push({ name, ...(id ? { id } : {}) });
+        representedLabels.add(label);
+        representedLabels.add(name);
+      }
+      return { components, representedLabels };
+    };
     const estimateKey = jiraEstimateMapping?.estimateFieldId;
     const usedFieldKeys = new Set([estimateKey]);
     const fieldKeys = new Map();
@@ -884,6 +902,7 @@ export const formatters = {
     }
     const webLinks = new Map(items.map(item => [item.cardId, jiraRemoteLinkRecords(item.jiraRemoteLinks)]));
     const priorities = new Map(items.map(item => [item.cardId, priorityOf(item.labels)]));
+    const issueComponents = new Map(items.map(item => [item.cardId, componentsOf(item.labels)]));
     return {
       board: { name: board.title, ...(jiraBoardLabels?.length ? { labels: jiraBoardLabels } : {}),
         ...(jiraProjectCategory ? { projectCategory: jiraProjectCategory } : {}),
@@ -929,7 +948,8 @@ export const formatters = {
           ...(i.jiraSprint ? { [sprintKey]: [i.jiraSprint] } : {}),
           ...(i.jiraEstimate || {}),
           ...(priorities.get(i.cardId) ? { priority: priorities.get(i.cardId) } : {}),
-          labels: list(i.labels).filter(label => !versionLabel(label) &&
+          ...(issueComponents.get(i.cardId).components.length ? { components: issueComponents.get(i.cardId).components } : {}),
+          labels: list(i.labels).filter(label => !versionLabel(label) && !issueComponents.get(i.cardId).representedLabels.has(label) &&
             (!priorities.get(i.cardId) || label !== `priority:${priorities.get(i.cardId).name}`)),
           versions: list(i.labels).filter(versionLabel).map(label => ({ name: label.slice(JIRA_AFFECTED_VERSION_PREFIX.length) })),
           ...(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD]) || list(i.voters).length

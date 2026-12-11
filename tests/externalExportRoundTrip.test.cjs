@@ -151,6 +151,20 @@ async function main() {
     assert.deepEqual(ambiguous.fields.labels, ['priority:High', 'urgent', 'priority:Low']);
   }
 
+  {
+    const input = {
+      ...collected,
+      jiraProjectComponents: [{ id: '42', name: 'Platform' }, { id: '43', name: 'Frontend' }],
+      items: [{ ...collected.items[0], labels: [
+        'Platform', 'component:Platform', 'component:UI', 'Legacy', 'component:Legacy', 'Frontend',
+      ] }],
+    };
+    const [issue] = formatters.jira(input).issues;
+    assert.deepEqual(issue.fields.components, [{ name: 'Platform', id: '42' }, { name: 'Legacy' }]);
+    assert.deepEqual(issue.fields.labels, ['component:UI', 'Frontend']);
+    assert.deepEqual(jiraIssueExtras(issue).tags, ['Platform', 'component:Platform', 'Legacy', 'component:Legacy']);
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {
