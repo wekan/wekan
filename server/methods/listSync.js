@@ -223,6 +223,8 @@ const boardSyncTargetPatterns = {
   mstodo: /^[A-Za-z0-9_+/=-]+$/,
   clickupapi: /^\d{1,32}$/,
   asana: /^\d{1,32}$/,
+  quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/,
+  meistertaskapi: /^[1-9]\d{0,15}$/,
   todoistapi: /^[A-Za-z0-9]+$/,
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i,
   teamworkapi: /^[1-9]\d{0,15}$/,
@@ -247,6 +249,7 @@ function boardSyncTargetKey(type, projectKey) {
 
 function validBoardSyncTarget(type, projectKey) {
   if (boardSyncTaskListAliases[type]?.includes(projectKey)) return false;
+  if (type === 'meistertaskapi' && !Number.isSafeInteger(Number(projectKey))) return false;
   return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : type === 'plannerapi' ? 257 : 255) && !/^\.{1,2}$/.test(projectKey.split('/').at(-1)) &&
     boardSyncTargetPatterns[type].test(projectKey);
 }
@@ -622,7 +625,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), projectKey: Match.Optional(String) }]);
     const board = await assertWriteAccess(this.userId, boardId);
