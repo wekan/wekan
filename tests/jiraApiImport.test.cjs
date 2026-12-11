@@ -944,6 +944,7 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
       };
+      if (url.pathname === '/rest/api/3/project/84/hierarchy') return undefined;
       if (url.pathname === '/rest/api/3/issuetypescheme/mapping') {
         assert.equal(url.searchParams.get('issueTypeSchemeId'), expected.id);
         const startAt = Number(url.searchParams.get('startAt'));
@@ -1295,6 +1296,42 @@ test('Jira project import preserves assigned permission schemes and redacts gran
       { id: '1', permission: 'BROWSE_PROJECTS', holderType: 'projectRole' },
       { id: '2', permission: 'EDIT_ISSUES', holderType: 'user' },
     ] } : mode === 'duplicate' ? header : undefined, mode);
+    assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
+  }
+});
+
+test('Jira Cloud imports the verified hierarchy of a team-managed project', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const expected = [
+    { level: 1, name: 'Epic', issueTypes: [{ id: '7', name: 'Delivery epic' }] },
+    { level: 0, name: 'Base', issueTypes: [{ id: '9', name: 'Story' }] },
+    { level: -1, name: 'Subtask', issueTypes: [] },
+  ];
+  for (const mode of ['matched', 'style', 'wrong-project', 'duplicate', 'denied', 'classic', 'not-selected']) {
+    let calls = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+      if (url.pathname.endsWith('/versions') || url.pathname.endsWith('/statuses')) return [];
+      if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
+      if (url.pathname === '/rest/api/3/project/DEMO') return {
+        key: 'DEMO', id: '84',
+        ...(mode === 'style' ? { style: 'NEXT_GEN' } : { simplified: mode !== 'classic' }),
+      };
+      if (url.pathname !== '/rest/api/3/project/84/hierarchy') return undefined;
+      calls++;
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { projectId: mode === 'wrong-project' ? 85 : 84, hierarchy: [
+        { ...expected[0], issueTypes: [{ name: 'Delivery epic', id: 7, avatarId: 10324 }] },
+        { ...expected[1], issueTypes: [{ name: 'Story', id: mode === 'duplicate' ? 7 : 9 }] },
+        expected[2],
+      ] };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'scrum']);
+    assert.equal(calls, ['classic', 'not-selected'].includes(mode) ? 0 : 1, mode);
+    const identity = result.board.projectIdentity;
+    assert.deepEqual(identity.hierarchy, ['matched', 'style'].includes(mode) ? expected : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });

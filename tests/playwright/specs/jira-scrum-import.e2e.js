@@ -203,6 +203,8 @@ test('Jira project identity and category survive empty project import and whole-
       events: [{ id: '1', name: 'Issue created', recipientTypes: ['CurrentAssignee', 'ProjectRole'] }] },
     roles: [{ id: '20', name: 'Reviewers', description: 'Reviews changes',
       type: 'DEFAULT', admin: false, default: true, roleConfigurable: true }],
+    hierarchy: [{ level: 1, name: 'Epic', issueTypes: [{ id: '12', name: 'Delivery epic' }] },
+      { level: 0, name: 'Base', issueTypes: [{ id: '16', name: 'Story' }] }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
       entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
@@ -275,6 +277,10 @@ test('Jira project identity and category survive empty project import and whole-
     await general.locator('summary').click();
     await expect(general.getByText('Overview')).toBeVisible();
     await expect(general.locator('li')).toHaveText(['Summary', 'Risk']);
+    const hierarchy = sidebar.locator('.jira-project-hierarchy');
+    await hierarchy.locator('summary').click();
+    await expect(hierarchy.getByText('Epic · 1')).toBeVisible();
+    await expect(hierarchy.getByText('Delivery epic', { exact: true })).toBeVisible();
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
     await expect(issueTypes.locator('li')).toHaveText(['Initiative (Project ID · 10010)', 'Subtask']);

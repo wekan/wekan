@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -605,17 +605,30 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           }
         }
       }
-      if (cloud && projectIdentity.id && project.simplified !== true &&
+      const teamManaged = projectIdentity.simplified === true || projectIdentity.style === 'NEXT_GEN';
+      if (cloud && projectIdentity.id && teamManaged &&
+          (!fields?.length || fields.includes('scrum')) && !projectIdentity.hierarchy) {
+        const path = '/rest/api/3/project/' + projectIdentity.id + '/hierarchy';
+        const source = await readOptionalIssueDetail(get, path).catch(error => {
+          if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+          return undefined;
+        });
+        if (jiraScreenId(source?.projectId) === projectIdentity.id) {
+          const hierarchy = jiraProjectHierarchy(source.hierarchy);
+          if (hierarchy) projectIdentity.hierarchy = hierarchy;
+        }
+      }
+      if (cloud && projectIdentity.id && !teamManaged &&
           (!fields?.length || fields.includes('scrum')) && !projectIdentity.issueTypeScheme) {
         const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id);
         if (scheme) projectIdentity.issueTypeScheme = scheme;
       }
-      if (cloud && projectIdentity.id && project.simplified !== true &&
+      if (cloud && projectIdentity.id && !teamManaged &&
           (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.issueTypeScreenScheme) {
         const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id, true);
         if (scheme) projectIdentity.issueTypeScreenScheme = await readJiraCloudScreens(get, scheme, projectIdentity.key);
       }
-      if (cloud && projectIdentity.id && project.simplified !== true &&
+      if (cloud && projectIdentity.id && !teamManaged &&
           (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.fieldScheme) {
         const scheme = await readJiraCloudFieldScheme(get, projectIdentity.id);
         if (scheme) projectIdentity.fieldScheme = scheme;
