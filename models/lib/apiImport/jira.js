@@ -198,6 +198,37 @@ export function completeJiraDataCenterHistories(issues) {
   });
 }
 
+// Data Center can return only part of the expanded changelog in search.
+// The individual issue endpoint can supply it without changing the search snapshot.
+async function readJiraDataCenterIssueHistories(get, projectKey, issues) {
+  const validated = completeJiraDataCenterHistories(issues);
+  const project = projectKey.toUpperCase();
+  const prefix = project + '-';
+  for (const [index, issue] of issues.entries()) {
+    const { changelog, fields } = issue;
+    if (validated[index].jiraHistoryUnavailable !== true || fields?.security !== null ||
+        !Array.isArray(changelog?.histories) || !Number.isSafeInteger(changelog.total) ||
+        changelog.total <= changelog.histories.length || changelog.total > MAX_ISSUES ||
+        typeof fields.updated !== 'string' || !fields.updated ||
+        !/^[1-9]\d{0,19}$/.test(String(issue.id))) continue;
+    const key = issue.key.toUpperCase();
+    if (!key.startsWith(prefix) || !/^[1-9]\d*$/.test(key.slice(prefix.length))) continue;
+    const detail = await readOptionalIssueDetail(get,
+      `/rest/api/2/issue/${encodeURIComponent(issue.key)}?fields=security,updated,project&expand=changelog`)
+      .catch(error => {
+        const status = error?.status;
+        if (status !== 408 && !(status >= 500 && status < 600)) throw error;
+        return undefined;
+      });
+    const detailProjectKey = detail?.fields?.project?.key;
+    if (String(detail?.id) !== String(issue.id) || typeof detail?.key !== 'string' || detail.key.toUpperCase() !== key ||
+        detail.fields?.security !== null || detail.fields.updated !== fields.updated ||
+        typeof detailProjectKey !== 'string' || detailProjectKey.toUpperCase() !== project) continue;
+    validated[index] = completeJiraDataCenterHistories([{ ...issue, changelog: detail.changelog }])[0];
+  }
+  return validated;
+}
+
 async function readJiraServiceRequestComments(get, issueKey) {
   const path = `/rest/servicedeskapi/request/${issueKey}/comment`;
   const comments = [];
@@ -417,7 +448,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     }
   }
   let historyIssues = includeComments || includeScrumHistory(fields)
-    ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : completeJiraDataCenterHistories(issues)
+    ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : await readJiraDataCenterIssueHistories(get, projectKey, issues)
     : issues;
   if (!includeComments && includeScrumHistory(fields)) {
     const numericFields = new Set(Object.keys(schema || {}).filter(id =>

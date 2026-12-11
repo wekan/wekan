@@ -347,6 +347,38 @@ test('Jira API import includes complete history in all-fields and Comments impor
   }
 });
 
+test('Jira Data Center import recovers truncated history from the same issue snapshot', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.example.test', token: 'fixture' };
+  const fields = { security: null, updated: '2026-09-10T10:00:00Z', project: { key: 'DEMO' } };
+  const histories = [{ id: '1' }, { id: '2' }];
+  const issue = { id: '10', key: 'DEMO-1', fields, changelog: { startAt: 0, total: 2, histories: histories.slice(0, 1) } };
+  const detail = { ...issue, changelog: { ...issue.changelog, histories } };
+  for (const [reply, expected] of [
+    [detail, true],
+    [{ ...detail, fields: { ...fields, updated: '2026-09-11T00:00:00Z' } }, false],
+    [{ ...detail, fields: { ...fields, security: { id: 'private' } } }, false],
+    [{ ...detail, fields: { ...fields, project: { key: 'OTHER' } } }, false],
+    [{ ...detail, changelog: issue.changelog }, false],
+    [403, false],
+    [503, false],
+  ]) {
+    let detailsRead = 0;
+    const result = await fetch(credentials, 'DEMO', async url => {
+      const { pathname, searchParams } = new URL(url);
+      if (pathname.endsWith('/search')) return { issues: [issue], startAt: 0, total: 1 };
+      assert.equal(pathname, '/rest/api/2/issue/DEMO-1');
+      assert.equal(searchParams.get('expand'), 'changelog');
+      detailsRead += 1;
+      if (typeof reply === 'number') throw Object.assign(new Error('History unavailable'), { status: reply });
+      return reply;
+    }, ['comments']);
+    assert.equal(detailsRead, 1);
+    assert.deepEqual(result.issues[0].changelog?.histories, expected ? histories : undefined);
+    assert.equal(result.issues[0].jiraHistoryUnavailable, expected ? undefined : true);
+  }
+});
+
 test('Jira Cloud component import follows a paginated Compass catalog', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://jira.atlassian.net', username: 'name@example.com', token: 'test' };
