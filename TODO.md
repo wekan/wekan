@@ -120,8 +120,8 @@ details; WeKan's are below.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Verify the native ARM64 packer and QEMU AppImage smoke check in a
-  hosted run. Rerun the Windows Bun single-file jobs for x64 and ARM64
-  with the Python verification fix. Both published input ZIPs passed
+  hosted run. Use Release All Missing to run the Windows Bun single-file
+  jobs for x64 and ARM64 with the Python verification fix. Both input ZIPs passed
   local verification, but the
   [hosted x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150078298698)
   and
