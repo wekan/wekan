@@ -314,7 +314,9 @@ This release adds the following features:
   component metadata when a component first appears on a later page. Thanks to xet7.
 - [Preserve Jira JSON board themes and announcements](https://github.com/wekan/wekan/commit/09076b759de4a766fc5da9e5480b85714c8b6b1f).
   Whole-board exports retain the theme and valid custom colors. They also
-  retain the board announcement when Description is selected. Thanks to xet7.
+  retain the board announcement when Description is selected. The
+  [Chromium round-trip test](https://github.com/wekan/wekan/commit/3c2cb40eeeb8386b9a4301e0df5ea305aff3e3b4)
+  verifies these settings, list limits and split-list Done markers. Thanks to xet7.
 - [Preserve the Jira JSON commitment point and per-person WIP limit](https://github.com/wekan/wekan/commit/5e82da9b7d8108040687e1a4b97b48836b8d8577).
   Board reimport restores the commitment point on its matching list and
   the per-person work-in-progress limit. Thanks to xet7.
