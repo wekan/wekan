@@ -113,6 +113,12 @@ This release improves board Sync:
   Sync settings. [Sync now runs enabled sources across writable lists](https://github.com/wekan/wekan/commit/05f257df4beb4495a45ce99b0a655e1823aa3f93)
   on the board and shows each list's outcome. Thanks to xet7.
 
+- [Configure Sync across an imported Jira or OpenProject board](https://github.com/wekan/wekan/commit/e7d84495b58b3cf527bf0e19efd5ec4616aaebdc).
+  Use one project credential to configure writable lists with unambiguous
+  imported status IDs. The setup preserves existing Sync settings and
+  skips those lists on retry. Local DDP checks verified both providers
+  with saved and newly entered credentials. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
