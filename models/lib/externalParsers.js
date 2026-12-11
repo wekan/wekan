@@ -587,7 +587,7 @@ function openProjectScalarSelection(type, value) {
 }
 
 export function parseOpenProject(data, importFields, { forSync = false } = {}) {
-  const validLaneName = name => typeof name === 'string' && name.trim().length > 0;
+  const validContainerName = name => typeof name === 'string' && name.trim().length > 0;
   const includeLabels = !importFields?.length || importFields.includes('labels');
   const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference']);
   const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
@@ -955,7 +955,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       description: wp.description?.raw ?? wp.description?.html ?? '',
       column_name: (typeof wp.wekanListName === 'string' && wp.wekanListName.trim() && wp.wekanListName) ||
         openProjectTextValue(wp, 'status') || 'Imported',
-      swimlane_name: !forSync && validLaneName(wp.wekanSwimlane) ? wp.wekanSwimlane : 'Default',
+      swimlane_name: !forSync && validContainerName(wp.wekanSwimlane) ? wp.wekanSwimlane : 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       ...(typeof closed === 'boolean' ? { dueComplete: closed, due_complete: closed } : {}),
       date_started: wp.startDate,
@@ -982,8 +982,12 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       comments: openProjectActivityNotes(journal),
     };
   });
+  const listNames = uniq([
+    ...(!forSync && Array.isArray(data.wekanLists) ? data.wekanLists.filter(validContainerName) : []),
+    ...tasks.map(task => task.column_name),
+  ]);
   const laneNames = uniq([
-    ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validLaneName) : []),
+    ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validContainerName) : []),
     ...tasks.map(task => task.swimlane_name),
   ]);
   const emptyBoardCatalogs = tasks.length ? {} : catalogChoicesFor(fallbackSchema);
@@ -996,7 +1000,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   return {
     board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject',
       ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}) },
-    columns: uniq(tasks.map(t => t.column_name)).map(title => ({ title })),
+    columns: listNames.map(title => ({ title })),
     swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({ name })),
     tasks,
     ...(openProjectHierarchyLinkKeys.size ? { openProjectHierarchyLinkKeys } : {}),

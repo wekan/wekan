@@ -63,7 +63,7 @@ export class KanboardCreator {
     // person importing - the same for every source (models/lib/importMembersMode.js).
     this.membersMode = membersMode(data);
     this.members = membersMappingFor(data, () => Meteor.userId());
-    this.lists = {};
+    this.lists = Object.create(null);
     this.listIdsByColumn = [];
     this.swimlanes = Object.create(null);
     this.cardIds = [];

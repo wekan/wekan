@@ -590,6 +590,8 @@ export const formatters = {
     return {
       ...(has(collected.board?.title) ? { _links: { self: { title: collected.board.title } } } : {}),
       ...(has(collected.projectDescription) ? { description: { raw: collected.projectDescription } } : {}),
+      ...(!collected.scoped && collected.lists?.length
+        ? { wekanLists: collected.lists.map(list => list.title) } : {}),
       ...(!collected.scoped && collected.swimlanes?.length
         ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
       _embedded: {

@@ -83,6 +83,7 @@ async function main() {
   {
     const input = {
       ...collected,
+      lists: [{ title: 'Done' }, { title: 'Empty list' }, { title: 'Doing' }],
       swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({
         ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations',
@@ -90,12 +91,18 @@ async function main() {
     };
     const output = formatters.openproject(input);
     const parsed = parsers.parseOpenProject(output);
+    assert.deepEqual(parsed.columns.map(list => list.title), ['Done', 'Empty list', 'Doing']);
+    assert.deepEqual(parsed.tasks.map(task => task.column_name), ['Doing', 'Done']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
     assert.deepEqual(parsed.tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     const scoped = formatters.openproject({ ...input, scoped: true, items: [input.items[1]] });
+    assert.equal(scoped.wekanLists, undefined);
+    assert.deepEqual(parsers.parseOpenProject(scoped).columns, [{ title: 'Done' }]);
     assert.equal(scoped.wekanSwimlanes, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).swimlanes, [{ name: 'Operations' }]);
-    assert.deepEqual(parsers.parseOpenProject(output, [], { forSync: true }).swimlanes, [{ name: 'Default' }]);
+    const synced = parsers.parseOpenProject(output, [], { forSync: true });
+    assert.deepEqual(synced.columns.map(list => list.title), ['Doing', 'Done']);
+    assert.deepEqual(synced.swimlanes, [{ name: 'Default' }]);
   }
   {
     for (const estimate of [0, 5, 2.5, '5']) {
