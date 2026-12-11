@@ -110,6 +110,11 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Import inline Basecamp files on cards and to-dos](https://github.com/wekan/wekan/commit/1e3a01efc879c255652245d21a1a6eb3ff7ce09a).
+  Basecamp API import copies files named in card and to-do descriptions and
+  comments, once per attachment ID. The downloader checks the file size and
+  drops API credentials when Basecamp redirects to the download.
+  Thanks to xet7.
 - [Write back Basecamp card titles and due dates](https://github.com/wekan/wekan/commit/290062518d984dc7a829ced2212555f5860a9406).
   Sync verifies the card and project, and sends a partial update for the
   selected title or due date whose source value still matches the agreed
