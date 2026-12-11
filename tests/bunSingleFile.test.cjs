@@ -35,11 +35,13 @@ function makeZip(entries, { zip64 = false } = {}) {
     const raw = Buffer.from(e.data || '');
     const body = e.deflate ? zlib.deflateRawSync(raw) : raw;
     const method = e.deflate ? 8 : 0;
+    const crc = zlib.crc32(raw);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(zip64 ? 45 : 20, 4);
     local.writeUInt16LE(0x800, 6);
     local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(zip64 ? 0xffffffff : body.length, 18);
     local.writeUInt32LE(zip64 ? 0xffffffff : raw.length, 22);
     local.writeUInt16LE(name.length, 26);
@@ -64,6 +66,7 @@ function makeZip(entries, { zip64 = false } = {}) {
     central.writeUInt16LE(45, 6);
     central.writeUInt16LE(0x800, 8);
     central.writeUInt16LE(method, 10);
+    central.writeUInt32LE(crc, 16);
     central.writeUInt32LE(zip64 ? 0xffffffff : body.length, 20);
     central.writeUInt32LE(zip64 ? 0xffffffff : raw.length, 24);
     central.writeUInt16LE(name.length, 28);
@@ -181,10 +184,55 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   assert.match(wf, /runs-on: \$\{\{ matrix\.runner \}\}/);
   assert.match(wf, /t\["kind"\] in \("native", "musl"\)/);
   assert.match(wf, /alpine:3\.23/, 'musl in Alpine, as bun.yml builds it');
-  assert.match(wf, /sha256sum -c "\$zip\.sha256sum"/, 'never from an unverified bundle');
-  assert.match(wf, /unzip -q -j "\$zip" "bundle\/\$bun" -d builder/);
+  assert.match(wf, /uses: actions\/setup-python@/);
+  assert.match(wf, /python - "\$zip" "\$bun" <<'PYTHON'/);
   assert.match(read('releases/single-file/bun/build-and-check.sh'), /env -u MONGO_URL -u ROOT_URL "\$exe"/);
   assert.match(read('.github/workflows/release-all.yml'), /uses: \.\/\.github\/workflows\/bun-single-file\.yml/);
+});
+
+test('the workflow verifies a Windows ZIP before copying only its Bun runtime', () => {
+  const { createHash } = require('node:crypto');
+  const { spawnSync } = require('node:child_process');
+  const wf = read('.github/workflows/bun-single-file.yml');
+  const script = wf.match(/<<'PYTHON'\n([\s\S]*?)^ {10}PYTHON$/m)[1].replace(/^ {10}/gm, '');
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'bun-workflow-'));
+  const zip = 'wekan-13.52-bun-windows-x64.zip';
+  const zipPath = path.join(dir, zip);
+  const checksum = path.join(dir, zip + '.sha256sum');
+  const runtime = path.join(dir, 'builder', 'bun.exe');
+  const contents = makeZip([
+    { name: 'bundle/bun.exe', data: 'BUN' },
+    { name: 'bundle/unrelated', data: 'unrelated' },
+  ]);
+  const run = () => spawnSync('python3', ['-B', '-', zip, 'bun.exe'], {
+    cwd: dir, input: script, encoding: 'utf8',
+  });
+  const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+  try {
+    fs.writeFileSync(zipPath, contents);
+    fs.writeFileSync(checksum, `${'0'.repeat(64)}  ${zip}\r\n`);
+    const invalid = run();
+    assert.notStrictEqual(invalid.status, 0);
+    assert.match(invalid.stderr, /checksum mismatch/);
+    assert.ok(!fs.existsSync(runtime));
+
+    fs.writeFileSync(checksum, `${sha256(contents)}  ${zip}\r\n`);
+    const valid = run();
+    assert.strictEqual(valid.status, 0, valid.stderr);
+    assert.strictEqual(fs.readFileSync(runtime, 'utf8'), 'BUN');
+    assert.deepStrictEqual(fs.readdirSync(path.dirname(runtime)), ['bun.exe']);
+
+    fs.rmSync(runtime);
+    const duplicate = makeZip([{ name: 'bundle/bun.exe', data: 'A' }, { name: 'bundle/bun.exe', data: 'B' }]);
+    fs.writeFileSync(zipPath, duplicate);
+    fs.writeFileSync(checksum, `${sha256(duplicate)}  ${zip}\n`);
+    const rejected = run();
+    assert.notStrictEqual(rejected.status, 0);
+    assert.match(rejected.stderr, /expected one nonempty bundle\/bun\.exe/);
+    assert.ok(!fs.existsSync(runtime));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 console.log(`bunSingleFile: ${passed} tests passed`);
