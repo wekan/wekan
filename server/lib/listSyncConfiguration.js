@@ -60,7 +60,7 @@ async function commitSyncConfiguration({ lists, credentials, list, source,
     await credentials.insertAsync({ _id: revision, configurationId: revision,
       listId: list._id, sourceKey: credential.sourceKey, generation,
       incarnation,
-      token: credential.token, username: credential.username || '',
+      ...(credential.token ? { token: credential.token } : {}), username: credential.username || '',
       ...(credential.runAsUserId ? { runAsUserId: credential.runAsUserId } : {}) });
   }
   await assertCurrent();

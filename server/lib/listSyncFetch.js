@@ -406,7 +406,8 @@ export async function fetchJiraIssues(syncSource, credential) {
 // GET /repos/{owner}/{repo}/issues?state=all
 // A public repository or organization needs no token: none is sent then.
 function githubHeaders(token) {
-  return { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `token ${token}` } : {}) };
+  return { Accept: 'application/vnd.github+json', 'User-Agent': 'WeKan',
+    ...(token ? { Authorization: `token ${token}` } : {}) };
 }
 
 // The GitHub REST API for the GitHub organization import

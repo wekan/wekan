@@ -30,6 +30,12 @@ test('GitHub, Gitea and GitLab follow Link pagination even with short pages',asy
   assert.equal(calls[1].options.maxRedirects,0);
  }
 });
+test('public GitHub Sync sends the required User-Agent without an authorization header', async () => {
+  const { context, calls } = harness([{ body: [{ id: 1 }] }]);
+  assert.equal((await context.fetchGithubIssues(config, {})).length, 1);
+  assert.equal(calls[0].options.headers['User-Agent'], 'WeKan');
+  assert.equal(Object.hasOwn(calls[0].options.headers, 'Authorization'), false);
+});
 test('GitLab supports X-Next-Page and later fetch failures return no partial result',async()=>{
  const {context,calls}=harness([{body:[{id:1}],headers:{'x-next-page':'2'}},{body:[{id:2}]}]);
  assert.equal((await context.fetchGitlabIssues(config,credential)).length,2);assert.match(calls[1].url,/page=2/);

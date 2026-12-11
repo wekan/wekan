@@ -47,6 +47,20 @@ test('Sync configuration selects immutable credentials atomically in a real data
     assert.equal(await db.collection('credentials').countDocuments({ listId: 'normal' }), 1);
     assert.ok(!JSON.stringify(list).includes('token'));
   });
+  await t.test('public GitHub Sync selects a tokenless record with the scheduled account', async () => {
+    const input = await seed('public-github');
+    const source = { type: 'github', projectKey: 'example/public' };
+    const credential = { sourceKey: 'github-public', runAsUserId: 'saving-user' };
+    assert.deepEqual(await commitSyncConfiguration({ ...contexts[0], ...input, source, credential }), { ok: true });
+    const list = await current('public-github');
+    const selected = await read(list);
+    assert.deepEqual(list.syncSource, source);
+    assert.equal(selected.sourceKey, credential.sourceKey);
+    assert.equal(selected.runAsUserId, credential.runAsUserId);
+    assert.equal(Object.hasOwn(selected, 'token'), false);
+    assert.equal(await db.collection('credentials').countDocuments({ listId: list._id }), 1);
+  });
+
   await t.test('saving a list from before list lifetimes gives it an incarnation with its credential', async () => {
     const input = await seed('legacy-save');
     assert.equal(input.list.syncCredentialIncarnation, undefined);

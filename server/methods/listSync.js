@@ -316,6 +316,10 @@ Meteor.methods({
         // In a grain Jira's sign-in is kept in the Powerbox grant, not here
         // (imports/sandstorm/egress.mjs syncApiRoot); the fetcher sends none.
         credential = { token: SANDSTORM_GRANT_HOLDS_SIGN_IN, username: '', sourceKey };
+      } else if (source?.type === 'github') {
+        // Public GitHub reads need no token, but the scheduled run still
+        // belongs to the account that saved this source.
+        credential = { sourceKey };
       }
       const activity = config?.openProjectTimeActivityId?.trim();
       const timeActivityId = activity ? Number(activity) : null;
@@ -414,7 +418,7 @@ Meteor.methods({
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
     await assertListWriteAccess(this.userId, list);
     const credential = await readSyncCredential(ListSyncCredentials, list);
-    if (!credential || !list.syncSource) return false;
+    if (!credential?.token || !list.syncSource) return false;
     try { return credential.sourceKey === syncSourceKey(list.syncSource); } catch (error) { return false; }
   },
 

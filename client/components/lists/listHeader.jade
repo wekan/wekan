@@ -559,7 +559,7 @@ template(name="listSyncPopup")
       label {{_ 'list-sync-credential'}}
       p.quiet.list-sync-credential-status {{ listSyncCredentialStatusText }}
       p
-        input.list-sync-token.js-list-sync-token(type="password" value="" autocomplete="new-password" placeholder="{{_ 'list-sync-credential-placeholder'}}")
+        input.list-sync-token.js-list-sync-token(type="password" value="" autocomplete="new-password" placeholder=listSyncTokenPlaceholder)
       p
         input.list-sync-username.js-list-sync-username(type="text" value="{{currentSyncUsername}}" placeholder="{{_ 'list-sync-username-placeholder'}}")
       p

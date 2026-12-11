@@ -313,7 +313,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   try {
     sourceKey = syncSourceKey(source);
     if (scoped && scoped.sourceKey !== sourceKey) return { error: 'Sync settings changed. Run Sync again.' };
-    if (!credential || credential.sourceKey !== sourceKey) {
+    if (!credential || credential.sourceKey !== sourceKey || (!credential.token && source.type !== 'github')) {
       throw new Error('Save Sync settings with a credential for this server and project before syncing.');
     }
     const mapping = syncEstimateMapping(source, source.estimateCustomFieldId &&

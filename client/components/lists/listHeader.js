@@ -1329,6 +1329,10 @@ Template.listSyncPopup.helpers({
   currentSyncEnabled() {
     return Template.instance().selectedSyncEnabled.get();
   },
+  listSyncTokenPlaceholder() {
+    return TAPi18n.__(Template.instance().selectedSyncType.get() === 'github'
+      ? 'github-org-import-token' : 'list-sync-credential-placeholder');
+  },
   listSyncCredentialStatusText() {
     return Template.instance().hasCredential.get()
       ? TAPi18n.__('list-sync-credential-status-set')

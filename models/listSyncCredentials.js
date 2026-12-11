@@ -29,11 +29,9 @@ ListSyncCredentials.attachSchema(
     incarnation: { type: String, optional: true },
     configurationId: { type: String, optional: true },
     generation: { type: Number, optional: true, min: 0, max: Number.MAX_SAFE_INTEGER },
-    // Free-form: a Jira API token, a GitHub/GitLab personal access token, a
-    // Gitea access token... whatever the source type's fetcher expects.
-    token: {
-      type: String,
-    },
+    // Public GitHub Sync has a source binding and scheduled account but
+    // requires no authentication token.
+    token: { type: String, optional: true },
     // For Jira Cloud, Basic auth is "email:token" - the email half is not a
     // secret, but it travels with the token so the fetcher has both without a
     // second lookup.
