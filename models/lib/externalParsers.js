@@ -1,5 +1,6 @@
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
-import { MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { importedColor, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
@@ -945,6 +946,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const tags = includeLabels
       ? [...new Set([openProjectTextValue(wp, 'type'), ...sourceLabels, ...portableLabels].filter(Boolean))] : [];
     const journal = openProjectJournal(wp);
+    const color = forSync ? undefined : importedColor(wp.wekanCardColor, ALLOWED_COLORS);
     const closed = typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
       ...(files.length ? { attachments: files } : {}),
@@ -960,6 +962,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       swimlane_name: !forSync && validContainerName(wp.wekanSwimlane) ? wp.wekanSwimlane : 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       ...(typeof closed === 'boolean' ? { dueComplete: closed, due_complete: closed } : {}),
+      ...(color ? { color } : {}),
       ...(!forSync && includesField('dates') && RECURRENCES.includes(wp.wekanRecurrence)
         ? { recurrence: wp.wekanRecurrence } : {}),
       ...(!forSync && wp.wekanBlocked === true ? {

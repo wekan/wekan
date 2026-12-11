@@ -73,7 +73,7 @@ async function main() {
     const input = {
       ...collected,
       items: [{ ...collected.items[0], labels: ['urgent', 'OpenProject label: External', 'urgent'],
-        blocked: true, blockedReason: 'Waiting for review', recurrence: 'weekly' }],
+        blocked: true, blockedReason: 'Waiting for review', recurrence: 'weekly', color: '#A0BEFF' }],
     };
     const output = formatters.openproject(input);
     assert.deepEqual(output._embedded.elements[0]._links.labels, [{ title: 'External' }]);
@@ -85,6 +85,10 @@ async function main() {
     const [synced] = parsers.parseOpenProject(output, [], { forSync: true }).tasks;
     assert.equal(imported.blocked_reason, 'Waiting for review');
     assert.equal(imported.recurrence, 'weekly');
+    assert.equal(imported.color, '#a0beff');
+    assert.equal(synced.color, undefined);
+    output._embedded.elements[0].wekanCardColor = 'unknown';
+    assert.equal(parsers.parseOpenProject(output).tasks[0].color, undefined);
     assert.equal(synced.recurrence, undefined);
     assert.equal(parsers.parseOpenProject(output, ['labels']).tasks[0].recurrence, undefined);
     output._embedded.elements[0].wekanRecurrence = 'yearly';

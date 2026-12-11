@@ -674,6 +674,7 @@ export const formatters = {
             ...(typeof i.dueComplete === 'boolean'
               ? { wekanDueComplete: i.dueComplete } : {}),
             ...(i.recurrence ? { wekanRecurrence: i.recurrence } : {}),
+            ...(i.color ? { wekanCardColor: i.color } : {}),
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
             ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
             ...(i.blocked === true ? { wekanBlocked: true,
