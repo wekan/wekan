@@ -621,6 +621,36 @@ async function main() {
     }
   }
 
+  {
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+    const input = {
+      ...collected, items: [{ ...collected.items[0], customFields: { Budget: 0, Cost: -12.75, Invalid: 40 },
+        customFieldTypes: { Budget: 'currency', Cost: 'currency' } }],
+      portableFieldDefinitions: [
+        { name: 'Budget', type: 'currency', currencyCode: 'EUR', showOnCard: true },
+        { name: 'Cost', type: 'currency', currencyCode: 'USD' },
+        { name: 'Unused currency', type: 'currency', currencyCode: 'JPY' },
+        { name: 'Invalid', type: 'currency', currencyCode: 'bad code' },
+      ],
+    };
+    const jira = formatters.jira(input);
+    const issue = jiraIssueExtras(jira.issues[0], jira);
+    const project = parsers.parseOpenProject(formatters.openproject(input));
+    const plans = [[issue, planJiraCustomFields([issue], jira)],
+      [project.tasks[0], planImportedCustomFields(project.tasks, undefined, { fieldDefinitions: project.portableFieldDefinitions })]];
+    for (const [task, { fields }] of plans) {
+      assert.deepEqual(fields.find(field => field.name === 'Budget'), {
+        name: 'Budget', type: 'currency', settings: { currencyCode: 'EUR' }, display: { showOnCard: true },
+      });
+      assert.equal(fields.find(field => field.name === 'Invalid').type, 'number');
+      assert.deepEqual(fields.find(field => field.name === 'Unused currency').settings, { currencyCode: 'JPY' });
+      assert.deepEqual(importedCustomFieldValues(task, fields).filter(field => ['Budget', 'Cost'].includes(field.name)), [
+        { name: 'Budget', value: 0 }, { name: 'Cost', value: -12.75 },
+      ]);
+    }
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {

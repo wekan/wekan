@@ -1,4 +1,4 @@
-import { PORTABLE_CUSTOM_FIELD_TYPES, portableCustomFieldDisplay } from './importedTaskPlan.js';
+import { PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay } from './importedTaskPlan.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -342,8 +342,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
           (format === 'openproject' && !exportNames.has(field._id)) ||
           (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
-      const display = portableCustomFieldDisplay(field);
-      return [{ name: exportNames.get(field._id) ?? field.name, type: field.type, ...display }];
+      const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
+      if (field.type === 'currency' && !currencyCode) return [];
+      return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
+        ...portableCustomFieldDisplay(field), ...(currencyCode ? { currencyCode } : {}) }];
     }) : [];
 
   const voterUsername = id => {
@@ -454,6 +456,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       }
       if (format === 'openproject') {
         if (scalarType) customFieldTypes[name] = scalarType;
+        else if (type === 'currency') customFieldTypes[name] = type;
         else if (['dropdown', 'dropdownMultiSelect'].includes(type)) customFieldTypes[name] = type;
       }
       if (format === 'openproject' && settings?.openProjectCommentKey) {

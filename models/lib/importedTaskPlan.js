@@ -390,10 +390,14 @@ function isEmptyDropdownValue(type, value) {
 
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
-export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect'];
+export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect', 'currency'];
 const PORTABLE_FIELD_DISPLAY_FLAGS = [
   'showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard', 'showSumAtTopOfList',
 ];
+
+export function portableCurrencyCode(value) {
+  return typeof value === 'string' && /^[A-Z]{3}$/.test(value) ? value : undefined;
+}
 
 export function portableCustomFieldDisplay(field) {
   const display = Object.fromEntries(PORTABLE_FIELD_DISPLAY_FLAGS.filter(key => typeof field[key] === 'boolean')
@@ -520,12 +524,18 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
   for (const entry of Array.isArray(fieldDefinitions) ? fieldDefinitions : []) {
     const name = importedCustomFieldName(entry?.name);
     if (!name || !PORTABLE_CUSTOM_FIELD_TYPES.includes(entry.type)) continue;
+    const currencyCode = entry.type === 'currency' ? portableCurrencyCode(entry.currencyCode) : undefined;
+    if (entry.type === 'currency' && !currencyCode) continue;
     let field = definitions.get(name);
     if (!field && plan.fields.length < MAX_IMPORTED_CUSTOM_FIELDS) {
       field = { name, type: entry.type,
         ...(['dropdown', 'dropdownMultiSelect'].includes(entry.type) ? { settings: { dropdownItems: [] } } : {}) };
       plan.fields.push(field);
       definitions.set(name, field);
+    }
+    if (currencyCode && field && ['number', 'currency'].includes(field.type)) {
+      field.type = 'currency';
+      field.settings = { currencyCode };
     }
     if (!field || field.type !== entry.type) continue;
     const display = portableCustomFieldDisplay(entry);
@@ -602,6 +612,7 @@ export function importedCustomFieldValues(task, fields) {
       continue;
     }
     if (value === undefined) continue;
+    if (field.type === 'currency' && !Number.isFinite(value)) continue;
     if (field.type === 'text') value = String(value);
     if (field.type === 'date') value = importedDate(rawValue);
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {
