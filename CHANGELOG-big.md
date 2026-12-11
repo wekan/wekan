@@ -216,7 +216,10 @@ This release adds the following features:
   still restores WeKan list names and completion. Thanks to xet7.
 - [Verify OpenProject JSON round trips through the board API](https://github.com/wekan/wekan/commit/fa66d5727e983ebab1c2de2b17720a6ec518af43).
   The Chromium test covers list and swimlane order, labels, blocked cards,
-  checklist details and export field selection. Thanks to xet7.
+  checklist details and export field selection. The
+  [expanded board API test](https://github.com/wekan/wekan/commit/75db172fe475a5ea62c3d6b6b7f28f2c4a750a07)
+  also covers list limits, colors, unused labels, recurrence, card dates and
+  empty-list exports. Thanks to xet7.
 - [Preserve WeKan card dates in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/8a7c14ff9f731c70350bbf0d2502001ad11ff863).
   JSON export and reimport keep received dates, end dates and reminders
   when Dates are selected. Thanks to xet7.
