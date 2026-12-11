@@ -82,6 +82,8 @@ Select **Attachments** in import or List Sync to copy header images
 and files embedded in the card description or comments. WeKan downloads
 the signed blobs without the API token. Sync copies each blob once per
 card and keeps previously copied files when Fizzy omits them.
+Self-hosted Fizzy instances on an administrator-allowlisted private host can
+serve these files through a signed Active Storage disk redirect.
 [Fizzy API documentation](https://github.com/basecamp/fizzy/blob/main/docs/api/README.md)
 
 ### How to export

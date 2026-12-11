@@ -235,3 +235,15 @@ test('Fizzy Sync deduplicates immutable blobs without persisting their signed pa
   assert.equal(plan(saved, 'other source').length, 1);
   assert.deepEqual(planFizzyAttachments({}, saved, 'source', credentials.url), []);
 });
+
+test('Fizzy resolves only signed disk redirects within the configured account and origin', () => {
+  const { fizzyDiskRedirect } = require('../models/lib/fizzyAttachmentPath');
+  const disk = '/42/rails/active_storage/disk/DiskSigned/inspection.txt';
+  assert.equal(fizzyDiskRedirect(disk, credentials.url), origin + disk);
+  assert.equal(fizzyDiskRedirect(origin + disk, credentials.url), origin + disk);
+  assert.equal(fizzyDiskRedirect(disk.replace('/42', ''), credentials.url), origin + disk.replace('/42', ''));
+  for (const invalid of [
+    null, '/42/cards/7', disk.replace('/42', '/43'), disk + '?preview=1',
+    'https://other.example.test' + disk, disk.replace('/inspection.txt', '/a%2fb.txt'),
+  ]) assert.equal(fizzyDiskRedirect(invalid, credentials.url), undefined);
+});

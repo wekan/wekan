@@ -19,4 +19,22 @@ function fizzyAttachmentPath(value, accountUrl) {
   }
 }
 
-module.exports = { fizzyAttachmentPath };
+function fizzyDiskRedirect(location, accountUrl) {
+  if (typeof location !== 'string' || location.length > 4096 || /[\x00-\x20\\]/.test(location)) return undefined;
+  try {
+    const account = new URL(accountUrl);
+    if (!/^https?:$/.test(account.protocol) || !/^\/[0-9]+\/?$/.test(account.pathname)) return undefined;
+    const target = new URL(location, account.origin);
+    if (target.origin !== account.origin || target.username || target.password || target.search || target.hash) return undefined;
+    const prefix = account.pathname.replace(/\/$/, '');
+    const disk = target.pathname.startsWith(prefix + '/') ? target.pathname.slice(prefix.length) : target.pathname;
+    if (!/^\/rails\/active_storage\/disk\/[A-Za-z0-9_=-]+\/[^/]+$/.test(disk)) return undefined;
+    const name = decodeURIComponent(disk.split('/').at(-1));
+    if (!name || name === '.' || name === '..' || /[\x00-\x1f\x7f/\\]/.test(name)) return undefined;
+    return target.href;
+  } catch {
+    return undefined;
+  }
+}
+
+module.exports = { fizzyAttachmentPath, fizzyDiskRedirect };

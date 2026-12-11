@@ -18,16 +18,17 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false } = {}) {
   const origin = new URL(url).origin;
   const form = body instanceof URLSearchParams;
   const payload = form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
   const contentType = form ? 'application/x-www-form-urlencoded'
     : jsonPatch ? 'application/json-patch+json' : 'application/json';
   let response;
+  const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && operatorAllowedImportHost(url);
   try {
     if (operatorAllowedImportHost(url)) {
-      response = await fetch(url, { method, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
+      response = await fetch(url, { method, redirect: inspectRedirect ? 'manual' : 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { Accept: binary ? '*/*' : 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': contentType }) },
         ...(payload === undefined ? {} : { body: payload }) });
       const length = Number(response.headers.get('content-length'));
@@ -43,6 +44,10 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
     const failed = new Error(/^SSRF_GUARD:/.test(error && error.message) ? `${origin} is not an address WeKan may reach` : `${origin} could not be reached`);
     failed.status = 0;
     throw failed;
+  }
+  if (inspectRedirect && [301, 302, 303, 307, 308].includes(response.status)) {
+    await response.body?.cancel();
+    return { location: response.headers.get('location') };
   }
   if (!response.ok) {
     const error = new Error(`${origin} answered HTTP ${response.status}`);

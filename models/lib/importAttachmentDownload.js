@@ -99,10 +99,25 @@ export async function downloadImportAttachment(source, attachment, auth) {
   if (request.then === 'fizzy') {
     try {
       const { apiImportRequest, operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
-      const file = operatorAllowedImportHost(request.url)
-        ? await apiImportRequest(request.url, { binary: true })
-        : await fetchImportedAttachment(request.url);
-      if (file.blocked || file.type === 'text/html') return { lost: 'not downloaded: invalid Fizzy file response' };
+      let file;
+      if (operatorAllowedImportHost(request.url)) {
+        file = await apiImportRequest(request.url, { binary: true, inspectBinaryRedirect: true });
+        if (Object.hasOwn(file || {}, 'location')) {
+          const { fizzyDiskRedirect } = require('./fizzyAttachmentPath');
+          if (!file.location) return { lost: 'not downloaded: missing Fizzy download address' };
+          const target = new URL(file.location, request.url);
+          if (target.origin === new URL(request.url).origin) {
+            const disk = fizzyDiskRedirect(file.location, auth.url);
+            if (!disk) return { lost: 'not downloaded: invalid Fizzy disk redirect' };
+            file = await apiImportRequest(disk, { binary: true });
+          } else {
+            file = await fetchImportedAttachment(target.href);
+          }
+        }
+      } else {
+        file = await fetchImportedAttachment(request.url);
+      }
+      if (!file?.buffer?.length || file.type === 'text/html') return { lost: 'not downloaded: invalid Fizzy file response' };
       return file;
     } catch {
       return { lost: 'not downloaded: Fizzy attachment request failed' };

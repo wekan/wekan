@@ -1828,6 +1828,7 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   const columns = [{ id: 'colabc', name: 'Review' }, { id: 'colxyz', name: 'Empty column' }];
   const token = 'fizzy-fixture-token';
   const attachmentPath = account + '/rails/active_storage/blobs/redirect/SignedBlob/inspection.txt';
+  const diskPath = account + '/rails/active_storage/disk/DiskSigned/inspection.txt';
   let downloads = 0;
   const email = 'fizzy-member@example.test';
   const assignee = { id: 'person1', name: 'Fizzy member', email_address: email, active: true };
@@ -1843,6 +1844,10 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     body: { plain_text: 'Ready to review' }, created_at: '2026-10-01T10:00:00Z' }];
   const server = http.createServer((req, res) => {
     if (req.url === attachmentPath) {
+      if (req.headers.authorization) return res.writeHead(400).end();
+      return res.writeHead(302, { Location: diskPath }).end();
+    }
+    if (req.url === diskPath) {
       if (req.headers.authorization) return res.writeHead(400).end();
       downloads += 1;
       return res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Inspection notes');

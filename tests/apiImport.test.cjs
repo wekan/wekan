@@ -69,7 +69,8 @@ const PARSERS = { planeapi: 'parsePlaneApi', vikunjaapi: 'parseVikunjaApi', kanb
   const request = read('server/lib/apiImportRequest.js');
   assert.match(request, /fetchSafe\(url, \{/);
   assert.match(request, /maxRedirects: 0, maxResponseBytes: MAX_RESPONSE_BYTES/);
-  assert.match(request, /redirect: 'error'/, 'an allowed private host is still fetched without redirects');
+  assert.match(request, /redirect: inspectRedirect \? 'manual' : 'error'/,
+    'an allowed private host may return a binary redirect for inspection only');
   assert.match(request, /API_IMPORT_ALLOWED_PRIVATE_HOSTS/);
   // Negative: an error says only the origin and the status, never the answer.
   // A successful answer may be text (2026-11-21: a OneNote page's HTML, asked
