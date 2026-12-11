@@ -110,7 +110,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? new Map((await require('/models/scrumReleases').default.find({ boardId }, { fields: { _id: 1, boardId: 1, name: 1,
       state: 1, plannedStart: 1, plannedEnd: 1, releasedAt: 1, notes: 1, provenance: 1 } }).fetchAsync()).map(release => [release._id, release]))
     : null;
-  const jiraProjectVersions = releases && !cardSelector ? [...releases.values()]
+  const jiraVersionCatalog = releases ? [...releases.values()]
     .filter(release => typeof release.name === 'string' && release.name.trim())
     .map(jiraFixVersion) : [];
   const jiraSprints = format === 'jira' && want('scrum')
@@ -540,7 +540,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         (!scopedLabelIds || scopedLabelIds.has(label._id)))
         .map(({ name, jiraComponent }) => ({ name, ...jiraComponentMetadata(jiraComponent) })),
     } : {}),
-    ...(jiraProjectVersions.length ? { jiraProjectVersions } : {}),
+    ...(jiraVersionCatalog.length ? { jiraVersionCatalog,
+      ...(!cardSelector ? { jiraProjectVersions: jiraVersionCatalog } : {}),
+    } : {}),
     ...(!cardSelector && jiraSprintsById.size ? { jiraProjectSprints: [...jiraSprintsById.values()] } : {}),
     ...(planning ? { scrumSprints: planning.sprints, scrumReleases: planning.releases } : {}),
     ...(workflowRules ? { workflowRules } : {}),

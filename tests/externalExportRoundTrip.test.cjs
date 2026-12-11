@@ -183,6 +183,32 @@ async function main() {
     assert.deepEqual(assigned.fields.labels, ['version:2.0']);
   }
 
+  {
+    const input = {
+      ...collected,
+      scoped: true,
+      jiraVersionCatalog: [
+        { name: '1.0', id: '42' },
+        { name: 'Shared', id: '43' },
+        { name: 'Shared', id: '44' },
+        { name: 'Local', id: 'wekan-release' },
+      ],
+      items: [{ ...collected.items[0], labels: [
+        'affects:1.0', 'affects:1.0', 'affects:Shared', 'affects:Local', 'affects:Unknown', 'affects:',
+      ] }],
+    };
+    const output = formatters.jira(input);
+    assert.equal(output.jiraProjectVersions, undefined);
+    const [issue] = output.issues;
+    assert.deepEqual(issue.fields.versions, [
+      { name: '1.0', id: '42' }, { name: 'Shared' }, { name: 'Local' }, { name: 'Unknown' },
+    ]);
+    assert.deepEqual(issue.fields.labels, ['affects:']);
+    assert.deepEqual(jiraIssueExtras(issue).tags, [
+      'affects:1.0', 'affects:Shared', 'affects:Local', 'affects:Unknown',
+    ]);
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {

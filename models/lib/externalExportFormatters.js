@@ -840,7 +840,18 @@ export const formatters = {
       }
     }
     const fieldNames = [...typesByName.keys()];
-    const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
+    const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) &&
+      label.slice(JIRA_AFFECTED_VERSION_PREFIX.length).trim();
+    const versionIdsByName = new Map();
+    for (const { id, name } of list(collected.jiraVersionCatalog ?? jiraProjectVersions)) {
+      if (versionIdsByName.has(name)) versionIdsByName.set(name, undefined);
+      else versionIdsByName.set(name, /^[1-9]\d{0,15}$/.test(id) ? id : undefined);
+    }
+    const affectedVersionsOf = labels => [...new Set(list(labels).filter(versionLabel))].map(label => {
+      const name = label.slice(JIRA_AFFECTED_VERSION_PREFIX.length);
+      const id = versionIdsByName.get(name);
+      return { name, ...(id ? { id } : {}) };
+    });
     const priorityOf = labels => {
       const priorities = [...new Set(list(labels).filter(label => /^priority:\S/.test(label)))];
       if (priorities.length !== 1) return undefined;
@@ -962,7 +973,7 @@ export const formatters = {
           labels: list(i.labels).filter(label => !versionLabel(label) && !issueComponents.get(i.cardId).representedLabels.has(label) &&
             (!priorities.get(i.cardId) || label !== `priority:${priorities.get(i.cardId).name}`) &&
             !issueFixVersions.get(i.cardId).some(version => label === fixVersionPrefix + version.name)),
-          versions: list(i.labels).filter(versionLabel).map(label => ({ name: label.slice(JIRA_AFFECTED_VERSION_PREFIX.length) })),
+          versions: affectedVersionsOf(i.labels),
           ...(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD]) || list(i.voters).length
             ? { votes: {
               votes: Math.max(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD])
