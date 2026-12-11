@@ -1629,6 +1629,15 @@ for List Sync and export.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/aff48b7b0b835595acb11cbc927dcdd33d2e1af5">Show OpenProject hierarchy branches in List Sync conflicts</a>. Thanks to xet7.</summary>
+
+When different hierarchy choices share a label, conflict previews show their
+branch names so users can distinguish the local and source values. Resolving
+the conflict still uses the selected option's stable ID.
+
+</details>
+
 # v13.51 2026-12-10 WeKan ® release
 
 **In short:** WeKan release bundles use **Node.js 26.15.0** with
