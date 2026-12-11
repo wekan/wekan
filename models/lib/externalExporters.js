@@ -446,7 +446,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         customFields[name] = value;
       }
     }
-    const dueComplete = format === 'openproject'
+    const dueComplete = ['jira', 'openproject'].includes(format)
       ? (want('dates') && typeof c.dueComplete === 'boolean' ? c.dueComplete : undefined)
       : (c.dueAt && c.dueComplete ? true : undefined);
     return {

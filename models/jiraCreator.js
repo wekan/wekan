@@ -346,6 +346,7 @@ export class JiraCreator {
         else if (extra.worklogs.length) cardToCreate.spentTime = extra.worklogs.reduce((sum, w) => sum + w.seconds, 0) / 3600;
         if (fields.created) cardToCreate.createdAt = this._now(fields.created);
         if (fields.duedate) cardToCreate.dueAt = this._now(fields.duedate);
+        if (typeof extra.dueComplete === 'boolean') cardToCreate.dueComplete = extra.dueComplete;
         if (fields.updated) cardToCreate.modifiedAt = this._now(fields.updated);
       }
       cardToCreate.customFields = JIRA_ESTIMATE_FIELDS

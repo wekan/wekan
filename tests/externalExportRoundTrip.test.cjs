@@ -274,6 +274,7 @@ async function main() {
     }];
     const portable = formatters.jira({ ...collected, items: [{
       ...collected.items[1], checklists, color: '#A0BEFF', blocked: true, blockedReason: 'Waiting for review',
+      dueComplete: false,
       receivedAt: '2028-01-03T03:04:05.000Z', reminderAt: '2028-02-31T03:04:05.000Z', recurrence: 'weekly',
     }] });
     const [withChecklists] = portable.issues;
@@ -286,6 +287,12 @@ async function main() {
       startAt: collected.items[1].startAt, endAt: collected.items[1].endAt, receivedAt: '2028-01-03T03:04:05.000Z',
     });
     assert.equal(appearance.recurrence, 'weekly');
+    assert.equal(appearance.dueComplete, false);
+    assert.equal(jiraIssueExtras(withChecklists, { markdown: true, includeDates: false }).dueComplete, undefined);
+    assert.equal(jiraIssueExtras(withChecklists).dueComplete, undefined);
+    const [withoutDueDate] = formatters.jira({ ...collected, items: [{ ...collected.items[0], dueComplete: true }] }).issues;
+    assert.equal(withoutDueDate.fields.duedate, undefined);
+    assert.equal(jiraIssueExtras(withoutDueDate, { markdown: true }).dueComplete, true);
     assert.equal(jiraIssueExtras(withChecklists, { markdown: true, includeDates: false }).cardDates, undefined);
     assert.equal(jiraIssueExtras(withChecklists).recurrence, undefined);
     assert.equal(jiraIssueExtras(withChecklists).color, undefined);

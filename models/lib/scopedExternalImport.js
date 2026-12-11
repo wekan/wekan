@@ -50,6 +50,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
       date_end: extra.cardDates?.endAt,
       date_reminder: extra.cardDates?.reminderAt,
       recurrence: extra.recurrence,
+      due_complete: extra.dueComplete,
       comments: extra.comments,
       attachments: extra.attachments,
       watchers: extra.watchers,
@@ -322,7 +323,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
     const openProjectAssignee = sourceKey === 'openproject' && task.owner_username
       ? resolve(task.owner_username) : undefined;
-    const statusCompletion = ['openproject', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(sourceKey);
+    const statusCompletion = ['jira', 'openproject', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(sourceKey);
     const dueComplete = statusCompletion ? (includeDates ? task.due_complete : undefined) : task.due_complete === true;
     cards.push({
       _id: cardId, title: task.title, description: task.description, labelIds,

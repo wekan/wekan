@@ -278,6 +278,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     checklists,
     ...(color ? { color } : {}),
     ...(Object.keys(cardDates).length ? { cardDates } : {}),
+    ...(markdown && includeDates && typeof issue?.wekanDueComplete === 'boolean'
+      ? { dueComplete: issue.wekanDueComplete } : {}),
     ...(recurrence ? { recurrence } : {}),
     ...(markdown && issue?.wekanBlocked === true ? {
       blocked: true,

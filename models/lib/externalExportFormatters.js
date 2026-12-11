@@ -1004,6 +1004,7 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(typeof i.dueComplete === 'boolean' ? { wekanDueComplete: i.dueComplete } : {}),
         ...(i.startAt || i.receivedAt || i.endAt || i.reminderAt || i.recurrence ? {
           wekanCardDates: { startAt: i.startAt, receivedAt: i.receivedAt, endAt: i.endAt,
             reminderAt: i.reminderAt, recurrence: i.recurrence },
