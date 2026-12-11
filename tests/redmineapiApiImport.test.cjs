@@ -136,3 +136,21 @@ test('Redmine Sync uses only visible profiles for recognized public issue assign
   ]));
   assert.deepEqual(result.issues, issues);
 });
+
+test('Redmine tracker labels follow the Labels selection and preserve assignments on omission', async () => {
+  const { parseRedmineApi } = await import('../models/lib/redmineApiFormat.js');
+  const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails');
+  const { listSyncFields } = require('../models/lib/apiSyncSources');
+  const parse = (tracker, fields) => parseRedmineApi({
+    project: { name: 'Demo' }, issues: [{ id: 1, subject: 'Issue', tracker }],
+  }, fields).tasks[0];
+  assert.ok(listSyncFields('redmineapi').includes('labels'));
+  assert.deepEqual(parse({ name: 'Feature' }).tags, ['Feature']);
+  assert.equal(selectedIssueLabelNames(parse({ name: 'Feature' }, ['title']), 'redmineapi'), undefined);
+  assert.equal(selectedIssueLabelNames(parse(undefined, ['labels']), 'redmineapi'), undefined);
+  const names = selectedIssueLabelNames(parse({ name: ' Bug ' }, ['labels']), 'redmineapi');
+  assert.deepEqual(names, ['Bug']);
+  const card = { labelIds: ['local', 'feature'], syncLabelIds: ['feature'] };
+  assert.deepEqual(planIssueLabels(card, names, new Map([['Bug', 'bug']]), true),
+    { labelIds: ['local', 'bug'], syncLabelIds: ['bug'] });
+});

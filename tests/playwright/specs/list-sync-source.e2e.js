@@ -1326,6 +1326,42 @@ test('List Sync matches Redmine assignees to verified board members', async ({ b
   }
 });
 
+test('Redmine List Sync mirrors the tracker label and keeps local labels', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const local = { _id: db.uid('redmine-local-label'), name: 'Local label', color: 'blue' };
+  const read = () => db.findOne('cards', { listId, syncExternalId: '42' });
+  const labelId = name => db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === name)?._id;
+  redmineIssue = { id: 42, subject: 'Redmine issue', is_private: false, tracker: { id: 1, name: 'Feature' } };
+  try {
+    db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
+    await call(page, 'setListSyncSource', listId, {
+      type: 'redmineapi', url: base + '/redmine', projectKey: '7',
+      token: 'redmine-fixture', fields: ['title', 'labels'],
+    });
+    await openSync(page, listId);
+    await expect(page.locator('.js-toggle-sync-field[data-field="labels"]')).toBeVisible();
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1, details: { labels: 1 } });
+    const feature = labelId('Feature');
+    expect(feature).toBeTruthy();
+    expect(read()).toMatchObject({ labelIds: [feature], syncLabelIds: [feature] });
+    db.updateOne('cards', { _id: read()._id }, { $push: { labelIds: local._id } });
+
+    delete redmineIssue.tracker;
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ details: { labels: 0 } });
+    expect(read().labelIds).toEqual(expect.arrayContaining([feature, local._id]));
+    redmineIssue.tracker = { id: 2, name: 'Bug' };
+    const { preview } = await call(page, 'previewListSync', listId);
+    expect(preview.items).toContainEqual(expect.objectContaining({ action: 'update', fields: expect.arrayContaining(['labels']) }));
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ details: { labels: 1 } });
+    const bug = labelId('Bug');
+    expect(bug).toBeTruthy();
+    expect(read()).toMatchObject({ labelIds: [local._id, bug], syncLabelIds: [bug] });
+  } finally {
+    redmineIssue = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 for (const provider of ['taiga', 'kanboard']) {
   test(`List Sync matches ${provider} assignees to verified board members`, async ({ boardPage: page, user, board }) => {
     const taiga = provider === 'taiga';

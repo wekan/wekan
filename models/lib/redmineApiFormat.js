@@ -41,6 +41,7 @@ export function parseRedmineApi({ project, issues }, fields) {
   const columns = new Set();
   const tasks = issues.map(issue => {
     const status = issue.status?.name || 'Issues';
+    const tracker = typeof issue.tracker?.name === 'string' ? issue.tracker.name.trim() : '';
     columns.add(status);
     const customFields = include('custom-fields') ? Object.fromEntries([
       ['Priority', issue.priority?.name],
@@ -60,7 +61,8 @@ export function parseRedmineApi({ project, issues }, fields) {
       title: issue.subject,
       description: (include('description') && issue.description) || '',
       column_name: status,
-      tags: include('labels') && issue.tracker?.name ? [issue.tracker.name] : [],
+      tags: include('labels') && tracker ? [tracker] : [],
+      ...(include('labels') && tracker ? { redmineTrackerLabels: [tracker] } : {}),
       ...(include('subtasks') && parentRef !== undefined ? { parent_ref: parentRef } : {}),
       ...(include('people') && issue.assigned_to?.name ? { owner_username: issue.assigned_to.name } : {}),
       ...(include('people') && issue.author?.name ? { requested_by: issue.author.name } : {}),

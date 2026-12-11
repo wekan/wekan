@@ -816,6 +816,10 @@ synced copies that are no longer public. If the fetch fails, WeKan keeps the
 last synced copies.
 Redmine also supports **Comments**. It mirrors public journal notes and
 removes synced copies that disappear from the public journal.
+Select **Labels** to mirror the Redmine issue's tracker name as a card
+label. A tracker change replaces the previous synced label and keeps local
+labels. Sync leaves the existing label in place if Redmine omits the tracker
+name.
 
 For Jira, Linear and OpenProject, select **Due Date** to mirror the issue or work
 package's calendar date, including OpenProject milestone dates. WeKan stores
