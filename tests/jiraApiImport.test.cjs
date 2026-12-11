@@ -1442,7 +1442,8 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
     guidelineADF: JSON.stringify({ type: 'doc', version: 1, content: [{ type: 'paragraph',
       content: [{ type: 'text', text: 'Use only for project work.', marks: [{ type: 'strong' }] }] }] }) };
   const orgLevel = { id: 'ari:cloud:platform::classification-tag/a82d653e-1035-4aa2-b9de-4265511fd487', name: 'Confidential' };
-  for (const mode of ['available', 'denied', 'duplicate', 'not-selected', 'fallback', 'unset']) {
+  for (const mode of ['available', 'denied', 'duplicate', 'not-selected', 'fallback', 'unset',
+    'partial', 'partial-invalid', 'partial-denied', 'partial-unset']) {
     let calls = 0;
     let fallbackCalls = 0;
     const result = await fetch(credentials, 'DEMO', async address => {
@@ -1452,7 +1453,7 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
       if (pathname === '/rest/api/3/project/DEMO') return { id: '84', key: 'DEMO' };
       if (pathname === '/rest/api/3/project/84/classification-level/default') {
         fallbackCalls++;
-        if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+        if (['denied', 'partial-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
         return { classification: { ...level, extra: true } };
       }
       if (pathname !== '/rest/api/3/project/84/classification-config') return undefined;
@@ -1460,17 +1461,23 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
       if (mode === 'fallback') throw Object.assign(new Error('Unavailable'), { status: 404 });
       if (mode === 'unset') return { defaultClassificationLevel: null };
+      if (mode.startsWith('partial')) return {
+        classificationLevels: [level], organizationClassificationLevel: orgLevel, containerOverride: 'ANY',
+        ...(mode === 'partial-invalid' ? { defaultClassificationLevel: { id: 'invalid' } } : {}),
+        ...(mode === 'partial-unset' ? { defaultClassificationLevel: null } : {}),
+      };
       return { classificationLevels: [{ ...level, extra: true }, ...(mode === 'duplicate' ? [level] : [])],
         containerOverride: 'ANY', defaultClassificationLevel: level,
         organizationClassificationLevel: { ...orgLevel, guidelineADF: 'invalid JSON' } };
     }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
     assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
-    assert.equal(fallbackCalls, ['fallback', 'denied'].includes(mode) ? 1 : 0, mode);
+    assert.equal(fallbackCalls, ['fallback', 'denied', 'partial', 'partial-invalid', 'partial-denied'].includes(mode) ? 1 : 0, mode);
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1']);
     const { projectIdentity } = result.board;
-    assert.deepEqual(projectIdentity.classification, ['available', 'duplicate'].includes(mode) ? {
-      ...(mode === 'available' ? { classificationLevels: [level] } : {}),
-      containerOverride: 'ANY', defaultClassificationLevel: level, organizationClassificationLevel: orgLevel,
+    assert.deepEqual(projectIdentity.classification, (['available', 'duplicate'].includes(mode) || mode.startsWith('partial')) ? {
+      ...(mode === 'duplicate' ? {} : { classificationLevels: [level] }),
+      ...(['partial-denied', 'partial-unset'].includes(mode) ? {} : { defaultClassificationLevel: level }),
+      containerOverride: 'ANY', organizationClassificationLevel: orgLevel,
     } : mode === 'fallback' ? { defaultClassificationLevel: level } : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(projectIdentity))), projectIdentity, mode);
   }
