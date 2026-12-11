@@ -591,19 +591,23 @@ export function openProjectExportRelationSource(card, definitions) {
     const entries = (card.customFields || []).filter(entry => entry._id === matching[0]._id);
     return entries.length === 1 && valid(entries[0].value) ? entries[0].value : undefined;
   }
-  const reference = read('self');
-  if (!reference) return undefined;
-  const records = openProjectDurations.readOpenProjectRelationRecords(read('relationRecords'));
-  let server;
+  let reference, server;
   if (card.syncSourceType === 'openproject' && typeof card.syncSourceKey === 'string') {
     try {
       const [type, url] = JSON.parse(card.syncSourceKey);
       if (type !== 'openproject' || typeof url !== 'string' || !url) return undefined;
       server = url;
+      if (typeof card.syncExternalId === 'string') {
+        const path = '/api/v3/work_packages/' + card.syncExternalId;
+        if (OPENPROJECT_TEXT_FIELDS.self.valid(path)) reference = path;
+      }
     } catch {
       return undefined;
     }
   }
+  reference ??= read('self');
+  if (!reference) return undefined;
+  const records = openProjectDurations.readOpenProjectRelationRecords(read('relationRecords'));
   return { reference, server, records: records && JSON.parse(records) };
 }
 

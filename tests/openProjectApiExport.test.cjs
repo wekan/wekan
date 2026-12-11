@@ -1653,17 +1653,17 @@ test('OpenProject API export restores an unambiguous source relation on a select
   const from = '/api/v3/work_packages/16', to = '/api/v3/work_packages/22';
   const record = { id: 33, type: 'precedes', description: 'Queue after review', lag: -2,
     _links: { from: { href: from }, to: { href: to } } };
-  const sourceCard = (server, customFields) => ({
-    customFields, syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', server, '7']),
+  const sourceCard = (server, syncExternalId, customFields) => ({
+    customFields, syncExternalId, syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', server, '7']),
   });
   const primary = 'https://tracker.example';
   const makeCards = (duplicate, sameServer) => [
     { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'related-to' }],
-      relationSource: openProjectExportRelationSource(sourceCard(primary, [
-        { _id: 'source', value: from },
+      relationSource: openProjectExportRelationSource(sourceCard(primary, '16', [
+        { _id: 'source', value: '/api/v3/work_packages/9' },
         { _id: 'records', value: JSON.stringify(duplicate ? [record, { ...record, id: 34 }] : [record]) },
       ]), definitions) },
-    { ...cards[1], relationSource: openProjectExportRelationSource(sourceCard(sameServer ? primary : 'https://other.example', [{ _id: 'source', value: to }]), definitions) },
+    { ...cards[1], relationSource: openProjectExportRelationSource(sourceCard(sameServer ? primary : 'https://other.example', '22', []), definitions) },
   ];
   for (const [duplicate, sameServer] of [[false, true], [true, true], [false, false]]) {
     const useSource = !duplicate && sameServer;
