@@ -267,6 +267,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   }
   const userIds = new Set();
   if (want('people')) cards.forEach(c => [c.userId, ...(c.assignees || []), ...(c.members || [])].forEach(id => id && userIds.add(id)));
+  if (wantsOpenProjectPeople) {
+    for (const item of checklistItems) if (item.assigneeId) userIds.add(item.assigneeId);
+  }
   for (const watchers of watchersByCard.values()) watchers.forEach(id => userIds.add(id));
   for (const voters of votersByCard.values()) voters.forEach(id => userIds.add(id));
   comments.forEach(c => c.userId && userIds.add(c.userId));
@@ -336,7 +339,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     const people = want('people') ? [...(c.assignees || []), ...(c.members || [])].map(username).filter(Boolean) : [];
     const cardChecklists = checklists.filter(cl => cl.cardId === c._id).map(cl => ({
       title: cl.title,
-      items: checklistItems.filter(it => it.checklistId === cl._id).map(it => ({ title: it.title, done: Boolean(it.isFinished) })),
+      items: checklistItems.filter(it => it.checklistId === cl._id).map(it => {
+        const assignee = wantsOpenProjectPeople ? username(it.assigneeId) : undefined;
+        const due = format === 'openproject' && want('dates') ? iso(it.dueAt) : undefined;
+        return { title: it.title, done: Boolean(it.isFinished), ...(due ? { due } : {}), ...(assignee ? { assignee } : {}) };
+      }),
     }));
     const customFields = Object.create(null);
     for (const [remote, fieldId] of openProjectClearableFields) {

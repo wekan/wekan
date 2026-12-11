@@ -66,11 +66,11 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
   });
 }
 
-function openProjectTasks(document) {
+function openProjectTasks(document, importFields) {
   const rows = document._embedded?.elements ?? document.elements;
   if (!Array.isArray(rows) || !rows.every(row => row && (Number.isSafeInteger(row.id) || typeof row.id === 'string') &&
       typeof row.subject === 'string')) throw new Error('Invalid OpenProject work package collection');
-  return parseOpenProject(document);
+  return parseOpenProject(document, importFields);
 }
 
 function deckTasks(document) {
@@ -174,7 +174,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
   const parser = scopedParsers[sourceKey] || (apiSource && EXTERNAL_PARSERS[sourceKey]);
   const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text)
-    : parser(document, ['meistertaskapi', 'businessmapapi', 'plannerapi', 'fizzyapi'].includes(sourceKey) ? importFields : undefined);
+    : parser(document, ['openproject', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'fizzyapi'].includes(sourceKey) ? importFields : undefined);
   if (apiSource && !(jira ? document.issues.length : parsed.tasks.length)) throw new Error('API import contains no cards');
   if (!apiSource && (parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping, includePeople && !anonymizePeople) : parsed.tasks;

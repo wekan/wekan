@@ -99,6 +99,16 @@ async function main() {
     assert.deepEqual(child(parsers.parseOpenProject(output, ['checklists']).tasks).checklists, input.items[1].checklists);
     assert.equal(child(parsers.parseOpenProject(output, ['labels']).tasks).checklists, undefined);
     assert.equal(child(parsers.parseOpenProject(output, [], { forSync: true }).tasks).checklists, undefined);
+    const checklists = [{ title: 'Steps', items: [{ title: 'Verify', done: true, due: '2026-10-10T00:00:00.000Z', assignee: 'alice' }] }];
+    const detailed = formatters.openproject({ ...input, items: [{ ...input.items[1], checklists }] });
+    const [full] = parsers.parseOpenProject(detailed).tasks;
+    const [selected] = parsers.parseOpenProject(detailed, ['checklists', 'dates']).tasks;
+    assert.deepEqual(full.checklists, checklists);
+    assert.deepEqual(selected.checklists[0].items, [{ title: 'Verify', done: true, due: '2026-10-10T00:00:00.000Z' }]);
+    const { importedChecklists } = await import('../models/lib/importedTaskPlan.js');
+    assert.deepEqual(importedChecklists(full.checklists, { alice: 'member-id' })[0].items, [{
+      title: 'Verify', isFinished: true, dueAt: new Date('2026-10-10T00:00:00.000Z'), assigneeId: 'member-id', sort: 0,
+    }]);
     const scoped = formatters.openproject({ ...input, scoped: true, items: [input.items[1]] });
     assert.equal(scoped.wekanLists, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).columns, [{ title: 'Done' }]);

@@ -588,6 +588,7 @@ function openProjectScalarSelection(type, value) {
 
 export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const validContainerName = name => typeof name === 'string' && name.trim().length > 0;
+  const includeChecklistDetails = field => !importFields?.length || importFields.includes(field);
   const includeLabels = !importFields?.length || importFields.includes('labels');
   const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference']);
   const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
@@ -980,7 +981,15 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(Object.keys(choiceLinks).length ? { custom_field_choice_links: choiceLinks } : {}),
       ...(watchers.length ? { watchers } : {}),
       ...(!forSync && (!importFields?.length || importFields.includes('checklists')) &&
-        Array.isArray(wp.wekanChecklists) ? { checklists: wp.wekanChecklists } : {}),
+        Array.isArray(wp.wekanChecklists) ? { checklists: wp.wekanChecklists.filter(Boolean).map(checklist => ({
+          title: checklist.title,
+          items: (Array.isArray(checklist.items) ? checklist.items : []).filter(Boolean).map(item => ({
+            title: item.title,
+            done: item.done,
+            ...(includeChecklistDetails('dates') && item.due ? { due: item.due } : {}),
+            ...(includeChecklistDetails('people') && item.assignee ? { assignee: item.assignee } : {}),
+          })),
+        })) } : {}),
       comments: openProjectActivityNotes(journal),
     };
   });
