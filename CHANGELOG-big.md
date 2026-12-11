@@ -287,6 +287,10 @@ This release improves board Sync:
   In Board Settings Sync, choose a named filter or query for each list or
   enter its ID directly. Thanks to xet7.
 
+- [Sync GitLab project milestones into separate WeKan lists](https://github.com/wekan/wekan/commit/05b2f42cc5bc15ea8523a446b3bb00c2206b9d3f).
+  Append the milestone ID to the project path or ID to map each list to
+  one milestone. Thanks to xet7.
+
 - [Sync GitHub milestones into separate WeKan lists](https://github.com/wekan/wekan/commit/5b876c15cb12053aa022046cd88e276ba872079f).
   Enter an owner, repository and milestone number to map a list to that
   milestone. Board Settings rejects overlapping whole-repository and
