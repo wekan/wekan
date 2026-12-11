@@ -732,7 +732,8 @@ class ScopedImporter {
         (!jiraDate || jiraDateKind(field) === dateKind));
       const accessible = matches.filter(field => isAdmin || !(field.adminOnly || field.readOnly));
       const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
-      let destination = (openProject || jiraDropdown || jiraDate) && accessible.length > 1 ? undefined : accessible[0];
+      const stringTemplate = source.type === 'stringtemplate';
+      let destination = (openProject || jiraDropdown || jiraDate || stringTemplate) && accessible.length > 1 ? undefined : accessible[0];
       const exists = openProject || jiraDate ? matches.length : existing.some(field => field.name === source.name);
       if (!destination && this._externalSource && !exists) {
         if (openProjectCatalog) await assertCatalogAccess();

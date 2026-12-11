@@ -676,6 +676,21 @@ async function main() {
         { name: 'Links', value: parts }, { name: 'Empty', value: [] },
       ]);
     }
+    for (const format of ['jira', 'openproject']) {
+      const scoped = formatters[format]({
+        ...input, scoped: true,
+        portableFieldDefinitions: [{ name: 'Links', type: 'stringtemplate', ...settings, showOnCard: true },
+          { name: 'Unused scalar', type: 'number' }],
+      });
+      assert.deepEqual(scoped.wekanCustomFieldDefinitions, [{ name: 'Links', type: 'stringtemplate', ...settings }]);
+      const doc = scopedExternalDocument(scoped);
+      const field = doc.customFields.find(entry => entry.name === 'Links');
+      assert.equal(field.type, 'stringtemplate');
+      assert.deepEqual(field.settings, settings);
+      assert.deepEqual(doc.cards[0].customFields.find(entry => entry._id === field._id).value, parts);
+      const datesOnly = scopedExternalDocument(scoped, { includeCustomFields: false, importFields: ['dates'] });
+      assert.equal(datesOnly.customFields.some(entry => entry.type === 'stringtemplate'), false);
+    }
   }
 
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {

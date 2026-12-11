@@ -303,11 +303,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const exportNames = format === 'openproject' ? openProjectJsonFieldNames(
     definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field)),
   ) : new Map();
-  const scopedChoiceFieldIds = ['jira', 'openproject'].includes(format) && want('custom-fields') && cardSelector
+  const scopedCustomFieldIds = ['jira', 'openproject'].includes(format) && want('custom-fields') && cardSelector
     ? new Set(cards.flatMap(card => (card.customFields || []).map(field => field?._id))) : null;
   const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields')
     ? definitions.flatMap(field => {
-      if (field.adminOnly || !exportNames.has(field._id) || (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
+      if (field.adminOnly || !exportNames.has(field._id) || (scopedCustomFieldIds && !scopedCustomFieldIds.has(field._id)) ||
           !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
       const options = field.settings?.dropdownItems || [];
       const choices = options.flatMap(option => {
@@ -323,7 +323,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const portableDropdownCatalogs = ['jira', 'openproject'].includes(format) && want('custom-fields') ? definitions.flatMap(field => {
     if (!['dropdown', 'dropdownMultiSelect'].includes(field.type) || field.adminOnly ||
         ((anonymized || !want('people')) && isImportedPersonField(field)) ||
-        (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
+        (scopedCustomFieldIds && !scopedCustomFieldIds.has(field._id)) ||
         (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
     const items = field.settings?.dropdownItems || [];
     if (format === 'openproject' && (!exportNames.has(field._id) ||
@@ -336,16 +336,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     return options.length ? [{ name: exportNames.get(field._id) ?? field.name, type: field.type, options }] : [];
   }) : [];
 
-  const portableFieldDefinitions = ['jira', 'openproject'].includes(format) && !cardSelector && want('custom-fields')
+  const portableFieldDefinitions = ['jira', 'openproject'].includes(format) && want('custom-fields')
     ? definitions.flatMap(field => {
       if (field.adminOnly || !PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) ||
+          (cardSelector && (field.type !== 'stringtemplate' || !scopedCustomFieldIds.has(field._id))) ||
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
           (format === 'openproject' && !exportNames.has(field._id)) ||
           (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
       if (field.type === 'currency' && !currencyCode) return [];
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
-        ...portableCustomFieldDisplay(field), ...(currencyCode ? { currencyCode } : {}),
+        ...(!cardSelector ? portableCustomFieldDisplay(field) : {}), ...(currencyCode ? { currencyCode } : {}),
         ...(field.type === 'stringtemplate' ? portableStringTemplateSettings(field.settings) : {}) }];
     }) : [];
 
@@ -655,6 +656,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   let jiraArchivedSnapshotLists;
   let jiraLabelColors;
   let portableDropdownCatalogs;
+  let portableFieldDefinitions;
   let jiraProjectComponents;
   let openProjectChoiceCatalogs;
   let ids;
@@ -676,6 +678,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     jiraSprintSnapshots = light.jiraSprintSnapshots;
     jiraLabelColors = light.jiraLabelColors;
     portableDropdownCatalogs = light.portableDropdownCatalogs;
+    portableFieldDefinitions = light.portableFieldDefinitions;
     jiraProjectComponents = light.jiraProjectComponents;
     jiraArchivedSnapshotLists = light.jiraArchivedSnapshotLists?.map(safeTitle);
     openProjectChoiceCatalogs = light.openProjectChoiceCatalogs;
@@ -708,8 +711,8 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     const items = secureTransfer(collected.items, context).sort((a, b) => rank.get(a.cardId) - rank.get(b.cardId));
     yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined,
       jiraArchivedSnapshotLists: n === 0 ? jiraArchivedSnapshotLists : undefined, scoped: Boolean(options.cardSelector),
-      ...(format === 'openproject' && all ? { openProjectChoiceCatalogs, portableDropdownCatalogs } : {}),
-      ...(format === 'jira' && all ? { jiraLabelColors, jiraProjectComponents, portableDropdownCatalogs } : {}),
+      ...(format === 'openproject' && all ? { openProjectChoiceCatalogs, portableDropdownCatalogs, portableFieldDefinitions } : {}),
+      ...(format === 'jira' && all ? { jiraLabelColors, jiraProjectComponents, portableDropdownCatalogs, portableFieldDefinitions } : {}),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }
 }

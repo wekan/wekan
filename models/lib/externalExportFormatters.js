@@ -62,6 +62,13 @@ import { formatWxr, formatWordPressJson, formatGhost, formatBlogger, markdownSit
 import { formatMattermostBulk, formatRocketChat, formatTeams } from './chatExportFormats.js';
 import { formatOrgMode } from './orgModeFormat.js';
 
+function portableFieldMetadata({ scoped, portableFieldDefinitions }) {
+  const definitions = scoped ? portableFieldDefinitions?.filter(field => field.type === 'stringtemplate')
+    .map(({ name, type, stringtemplateFormat, stringtemplateSeparator }) => ({ name, type, stringtemplateFormat, stringtemplateSeparator }))
+    : portableFieldDefinitions;
+  return definitions?.length ? { wekanCustomFieldDefinitions: definitions } : {};
+}
+
 // A WeKan list maps to a "closed" issue state when its name looks terminal.
 function isClosed(listTitle) {
   return /done|closed|complete|archiv|finished/i.test(listTitle || '');
@@ -667,8 +674,7 @@ export const formatters = {
 
       ...portableBoardAppearance(collected),
       ...(collected.portableDropdownCatalogs?.length ? { wekanDropdownCatalogs: collected.portableDropdownCatalogs } : {}),
-      ...(!collected.scoped && collected.portableFieldDefinitions?.length
-        ? { wekanCustomFieldDefinitions: collected.portableFieldDefinitions } : {}),
+      ...portableFieldMetadata(collected),
       ...portableBoardFlow(collected),
       ...(!collected.scoped || lists.length ? {
         ...(typeof collected.board?.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: collected.board.allowsListPolicies } : {}),
@@ -1064,8 +1070,7 @@ export const formatters = {
       ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),
       ...(collected.jiraLabelColors?.length ? { wekanLabelColors: collected.jiraLabelColors } : {}),
       ...(collected.portableDropdownCatalogs?.length ? { wekanDropdownCatalogs: collected.portableDropdownCatalogs } : {}),
-      ...(!collected.scoped && collected.portableFieldDefinitions?.length
-        ? { wekanCustomFieldDefinitions: collected.portableFieldDefinitions } : {}),
+      ...portableFieldMetadata(collected),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },
       } : {}),
