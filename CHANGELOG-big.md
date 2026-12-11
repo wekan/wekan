@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Write back OpenProject category labels](https://github.com/wekan/wekan/commit/536fb708901bdade4493fe7c08160797e782864b).
+  List Sync resolves category labels through the workspace's allowed values
+  and validates additions and clears on the work package form. It supports
+  category collections and the older single-category field. Thanks to xet7.
+
 - [Write back OpenProject observed version labels](https://github.com/wekan/wekan/commit/9d41df9eeadc06c8afa048560346848104bec6dd).
   On unfiltered sources with Labels and write-back enabled, List Sync
   validates additions and clears through the work package form and uses
