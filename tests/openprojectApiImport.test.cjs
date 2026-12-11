@@ -1752,11 +1752,51 @@ test('OpenProject reads advertised repository issue pages and preserves permissi
   }, [detail], ['repositoryIssueRecords'], options);
   assert.equal(unavailable._embedded.repositoryIssues, undefined);
   const parsed = parseOpenProject([unavailable]);
-  assert.match(parsed.warnings[0].reason, /did not provide the repository issue collection/);
+  assert.match(parsed.warnings[0].reason, /did not provide the repository collection/);
   const [foreign] = await readOpenProjectWorkPackageDetails(() => assert.fail('followed an unrelated path'), [{
     ...detail, _links: { repositoryIssues: { href: 'https://other.invalid' + path } },
   }], ['repositoryIssueRecords'], options);
   assert.equal(foreign._embedded.repositoryIssues, undefined);
+});
+
+test('OpenProject repository merge requests, branches and commits round-trip independently', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const fixtures = [
+    { key: 'repositoryMergeRequests', resource: 'repository_merge_requests', name: 'merge requests',
+      row: { _type: 'RepositoryMergeRequest', id: 21, displayId: '51', title: 'Update tests',
+        description: { format: 'markdown', raw: 'Test notes' },
+        _links: { pipelines: { href: '/api/v3/repository_merge_requests/21/repository_pipelines' } } } },
+    { key: 'repositoryBranches', resource: 'repository_branches', name: 'branches',
+      row: { _type: 'RepositoryBranch', id: 21, name: 'update/tests',
+        _links: { workPackage: { href: '/api/v3/work_packages/16' } } } },
+    { key: 'repositoryCommits', resource: 'repository_commits', name: 'commits',
+      row: { _type: 'RepositoryCommit', id: 21, sha: '1234567890abcdef1234567890abcdef12345678', authorName: 'Example Author',
+        authoredAt: '2026-10-01T12:00:00Z', message: { format: 'plain', raw: 'Update tests' } } },
+  ].map(item => ({ ...item, path: '/api/v3/work_packages/16/' + item.resource }));
+  const workspace = { id: 16, subject: 'Issue links', _links: Object.fromEntries(fixtures.map(({ key, path }) => [key, { href: path }])) };
+  const get = async address => {
+    const path = new URL(address, 'https://tracker.example').pathname;
+    const fixture = fixtures.find(item => item.path === path);
+    assert.ok(fixture, path);
+    return { total: 1, count: 1, _embedded: { elements: [fixture.row] } };
+  };
+  const [detail] = await readOpenProjectWorkPackageDetails(get, [workspace], ['custom-fields']);
+  const customFields = parseOpenProject([detail]).tasks[0].custom_fields;
+  const exported = formatters.openproject({ items: [{ cardId: 'card', title: workspace.subject, customFields }] });
+  for (const { key, name, row } of fixtures) {
+    const field = 'OpenProject source repository ' + name;
+    assert.deepEqual(JSON.parse(customFields[field]), [row]);
+    assert.deepEqual(exported._embedded.elements[0]._embedded[key], [row]);
+    assert.equal(parseOpenProject(exported).tasks[0].custom_fields[field], customFields[field]);
+  }
+  const [wrongBranch] = await readOpenProjectWorkPackageDetails(async () => ({
+    total: 1, count: 1, _embedded: { elements: [{ ...fixtures[1].row,
+      _links: { workPackage: { href: '/api/v3/work_packages/17' } } }] },
+  }), [workspace], ['repositoryBranchRecords'], { requireComplete: true });
+  assert.equal(wrongBranch._embedded.repositoryBranches, undefined);
+  assert.equal(wrongBranch._embedded.repositoryBranchesUnavailable, true);
 });
 
 test('OpenProject attachment Sync requires complete and correctly scoped attachment metadata', async () => {

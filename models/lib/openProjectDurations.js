@@ -188,7 +188,26 @@ function readOpenProjectRevisionRecords(value) {
   }
 }
 
-function repositoryIssueUrl(value) {
+const OPENPROJECT_REPOSITORY_FIELDS = {
+  repositoryIssueRecords: {
+    key: 'repositoryIssues', resource: 'repository_issues', type: 'RepositoryIssue', name: 'OpenProject source repository issues',
+    identity: ['displayId', 'title'], text: 'description',
+  },
+  repositoryMergeRequestRecords: {
+    key: 'repositoryMergeRequests', resource: 'repository_merge_requests', type: 'RepositoryMergeRequest',
+    name: 'OpenProject source repository merge requests', identity: ['displayId', 'title'], text: 'description',
+  },
+  repositoryBranchRecords: {
+    key: 'repositoryBranches', resource: 'repository_branches', type: 'RepositoryBranch',
+    name: 'OpenProject source repository branches', identity: ['name'],
+  },
+  repositoryCommitRecords: {
+    key: 'repositoryCommits', resource: 'repository_commits', type: 'RepositoryCommit',
+    name: 'OpenProject source repository commits', identity: ['sha'], text: 'message',
+  },
+};
+
+function repositoryResourceUrl(value) {
   if (typeof value !== 'string' || value.length > 2048 || !/^https?:\/\//i.test(value) ||
       /[\s<>\x00-\x1f\x7f\\]/.test(value)) return undefined;
   try {
@@ -199,27 +218,27 @@ function repositoryIssueUrl(value) {
   }
 }
 
-function normalizeOpenProjectRepositoryIssues(rows) {
+function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity, text }) {
   if (!Array.isArray(rows)) return undefined;
   const records = [];
   const ids = new Set();
   for (const row of rows) {
-    if (row?._type !== 'RepositoryIssue' || !Number.isSafeInteger(row.id) || row.id < 1 ||
-        ids.has(row.id) || !validLinkTitle(row.displayId) || !validLinkTitle(row.title)) return undefined;
+    if (row?._type !== type || !Number.isSafeInteger(row.id) || row.id < 1 ||
+        ids.has(row.id) || identity.some(key => !validLinkTitle(row[key]))) return undefined;
     ids.add(row.id);
-    const record = { _type: row._type, id: row.id, displayId: row.displayId, title: row.title };
-    for (const key of ['state', 'projectName']) {
+    const record = { _type: type, id: row.id };
+    for (const key of [...identity, 'state', 'projectName', 'authorName']) {
       if (validLinkTitle(row[key])) record[key] = row[key];
     }
-    for (const key of ['externalUpdatedAt', 'createdAt', 'updatedAt']) {
+    for (const key of ['externalUpdatedAt', 'createdAt', 'updatedAt', 'authoredAt']) {
       if (validOpenProjectTimestamp(row[key])) record[key] = row[key];
     }
-    const webUrl = repositoryIssueUrl(row.webUrl);
+    const webUrl = repositoryResourceUrl(row.webUrl);
     if (webUrl) record.webUrl = webUrl;
-    const raw = row.description?.raw;
+    const raw = text && row[text]?.raw;
     if (typeof raw === 'string') {
       if (raw.length > openProjectRevisionTextLimit || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(raw)) return undefined;
-      record.description = { format: row.description.format === 'plain' ? 'plain' : 'markdown', raw };
+      record[text] = { format: row[text].format === 'plain' ? 'plain' : 'markdown', raw };
     }
     if (Array.isArray(row.labels)) {
       record.labels = row.labels.filter(label => validLinkTitle(label?.title)).map(({ title, color }) =>
@@ -227,26 +246,40 @@ function normalizeOpenProjectRepositoryIssues(rows) {
     }
     const author = row.author;
     if (validLinkTitle(author?.name) || validLinkTitle(author?.username)) {
-      const avatarUrl = repositoryIssueUrl(author.avatarUrl);
+      const avatarUrl = repositoryResourceUrl(author.avatarUrl);
       record.author = {
         ...(validLinkTitle(author.name) ? { name: author.name } : {}),
         ...(validLinkTitle(author.username) ? { username: author.username } : {}),
         ...(avatarUrl ? { avatarUrl } : {}),
       };
     }
-    if (row._links?.self?.href === `/api/v3/repository_issues/${row.id}`) {
-      record._links = { self: { href: row._links.self.href, title: row.title } };
+    const links = {};
+    const resourcePath = `/api/v3/${resource}/${row.id}`;
+    const copyLink = (key, title) => {
+      const href = row._links[key].href;
+      links[key] = { href, ...(validLinkTitle(title) ? { title } : {}) };
+    };
+    if (row._links?.self?.href === resourcePath) copyLink('self', row.title ?? row.name ?? row._links.self.title);
+    if (type === 'RepositoryBranch' && OPENPROJECT_PACKAGE_PATH.test(row._links?.workPackage?.href || '')) {
+      copyLink('workPackage', row._links.workPackage.title);
     }
+    if (type === 'RepositoryMergeRequest') {
+      if (row._links?.pipelines?.href === resourcePath + '/repository_pipelines') copyLink('pipelines');
+      if (/^\/api\/v3\/repository_pipelines\/[1-9]\d{0,15}$/.test(row._links?.latestPipeline?.href || '')) {
+        copyLink('latestPipeline', row._links.latestPipeline.title);
+      }
+    }
+    if (Object.keys(links).length) record._links = links;
     records.push(record);
   }
   records.sort((first, second) => first.id - second.id);
   return JSON.stringify(records).length <= openProjectRevisionTextLimit ? records : undefined;
 }
 
-function readOpenProjectRepositoryIssues(value) {
+function readOpenProjectRepositoryRecords(value, field) {
   if (typeof value !== 'string' || value.length > openProjectRevisionTextLimit) return undefined;
   try {
-    return normalizeOpenProjectRepositoryIssues(JSON.parse(value));
+    return normalizeOpenProjectRepositoryRecords(JSON.parse(value), OPENPROJECT_REPOSITORY_FIELDS[field]);
   } catch {
     return undefined;
   }
@@ -373,7 +406,8 @@ const OPENPROJECT_TEXT_FIELDS = {
     sourceHrefProperty: 'wekanSourceAvailableWatchers', sourceLink: 'availableWatchers', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/available_watchers$/.test(value) },
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
-  repositoryIssueRecords: { name: 'OpenProject source repository issues', valid: value => Boolean(readOpenProjectRepositoryIssues(value)) },
+  ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { name }]) =>
+    [field, { name, valid: value => Boolean(readOpenProjectRepositoryRecords(value, field)) }])),
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
   fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/file_links$/.test(value) },
@@ -438,11 +472,12 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     if (!Array.isArray(rows) || (!Array.isArray(collection) && collection.total !== rows.length)) return undefined;
     return openProjectRelationRecords(rows, workPackage.id);
   }
-  if (field === 'fileLinkRecords' || field === 'repositoryIssueRecords') {
-    const source = workPackage?._embedded?.[field === 'fileLinkRecords' ? 'fileLinks' : 'repositoryIssues'];
+  const repositoryField = OPENPROJECT_REPOSITORY_FIELDS[field];
+  if (field === 'fileLinkRecords' || repositoryField) {
+    const source = workPackage?._embedded?.[repositoryField?.key ?? 'fileLinks'];
     const rows = Array.isArray(source) ? source : source?._embedded?.elements ?? source?.elements;
     if (!Array.isArray(rows) || (!Array.isArray(source) && source.total !== rows.length)) return undefined;
-    const records = field === 'fileLinkRecords' ? normalizeOpenProjectFileLinks(rows) : normalizeOpenProjectRepositoryIssues(rows);
+    const records = repositoryField ? normalizeOpenProjectRepositoryRecords(rows, repositoryField) : normalizeOpenProjectFileLinks(rows);
     return records ? JSON.stringify(records) : undefined;
   }
   if (field === 'revisionRecords') {
@@ -585,4 +620,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectFileLinks, readOpenProjectRepositoryIssues, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectFileLinks, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

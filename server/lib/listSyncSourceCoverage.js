@@ -7,10 +7,13 @@ const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/j
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
 const { jiraIssueHistory } = require('../../models/lib/jiraIssueHistory');
 const { openProjectSyncAttachmentSnapshot } = require('../../models/lib/apiImport/openproject.js');
-const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
+const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
-const openProjectEmbeddedText = { revisions: 'revisionRecords', fileLinks: 'fileLinkRecords', repositoryIssues: 'repositoryIssueRecords' };
+const openProjectEmbeddedText = {
+  revisions: 'revisionRecords', fileLinks: 'fileLinkRecords',
+  ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { key }]) => [key, field])),
+};
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',

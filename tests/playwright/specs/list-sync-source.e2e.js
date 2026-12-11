@@ -46,7 +46,7 @@ let openProjectCatalogRequests = 0;
 let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage, rejectFirstOpenProjectPatch, ignoreOpenProjectPatchAt;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let openProjectHierarchyLinks, openProjectRevisionRows, openProjectFileLinkRows;
-let openProjectRepositoryIssueRows;
+let openProjectRepositoryRows;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectCustomWriteVersion, openProjectCustomWrites;
 let openProjectChoiceSchemasWithoutCatalogs;
@@ -544,13 +544,13 @@ test.beforeAll(async () => {
         _embedded: { elements: openProjectRevisionRows } }));
       return;
     }
-    if (url.pathname === '/api/v3/work_packages/1/repository_issues' && openProjectRepositoryIssueRows !== undefined) {
-      if (openProjectRepositoryIssueRows === null) {
+    if (openProjectRepositoryRows && Object.hasOwn(openProjectRepositoryRows, url.pathname)) {
+      const rows = openProjectRepositoryRows[url.pathname];
+      if (rows === null) {
         res.statusCode = 403;
         return res.end(JSON.stringify({ message: 'Repository access denied' }));
       }
-      return res.end(JSON.stringify({ total: openProjectRepositoryIssueRows.length, count: openProjectRepositoryIssueRows.length,
-        _embedded: { elements: openProjectRepositoryIssueRows } }));
+      return res.end(JSON.stringify({ total: rows.length, count: rows.length, _embedded: { elements: rows } }));
     }
     if (url.pathname === '/api/v3/work_packages/1/file_links' && openProjectFileLinkRows !== undefined) {
       if (openProjectFileLinkRows === null) {
@@ -4236,7 +4236,21 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
   const selfField = db.uid('op-self');
   const revisionsField = db.uid('op-revisions');
   const revisionRecordsField = db.uid('op-revision-records');
-  const repositoryIssuesField = db.uid('op-repository-issues');
+  const repositoryCollections = [
+    { field: 'repositoryIssueRecords', key: 'repositoryIssues', resource: 'repository_issues',
+      name: 'issues', row: { _type: 'RepositoryIssue', id: 33, displayId: '4', title: 'Linked issue', state: 'opened' } },
+    { field: 'repositoryMergeRequestRecords', key: 'repositoryMergeRequests', resource: 'repository_merge_requests',
+      name: 'merge requests', row: { _type: 'RepositoryMergeRequest', id: 34, displayId: '7', title: 'Repair issue',
+        _links: { latestPipeline: { href: '/api/v3/repository_pipelines/12', title: 'success' } } } },
+    { field: 'repositoryBranchRecords', key: 'repositoryBranches', resource: 'repository_branches',
+      name: 'branches', row: { _type: 'RepositoryBranch', id: 35, name: 'bug/repair',
+        _links: { workPackage: { href: '/api/v3/work_packages/1' } } } },
+    { field: 'repositoryCommitRecords', key: 'repositoryCommits', resource: 'repository_commits',
+      name: 'commits', row: { _type: 'RepositoryCommit', id: 36, sha: '1234567890abcdef1234567890abcdef12345678',
+        message: { format: 'plain', raw: 'Repair issue' } } },
+  ].map(item => ({ ...item, id: db.uid('op-' + item.resource), path: '/api/v3/work_packages/1/' + item.resource }));
+  const repositoryLinks = Object.fromEntries(repositoryCollections.map(({ key, path }) => [key, { href: path }]));
+  const repositoryRows = rows => Object.fromEntries(repositoryCollections.map(({ path, row }) => [path, rows(row)]));
   const fileLinkRecordsField = db.uid('op-file-link-records');
   const fileLinksField = db.uid('op-file-links');
   const markdownField = db.uid('op-markdown');
@@ -4250,7 +4264,9 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     { _id: selfField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source work package' },
     { _id: revisionsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source revisions path' },
     { _id: revisionRecordsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source revisions' },
-    { _id: repositoryIssuesField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source repository issues' },
+    ...repositoryCollections.map(({ id, name }) => ({
+      _id: id, boardIds: [board.boardId], type: 'text', name: 'OpenProject source repository ' + name,
+    })),
     { _id: fileLinkRecordsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source file link records' },
     { _id: fileLinksField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source file links path' },
     { _id: markdownField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source Markdown path' },
@@ -4278,29 +4294,29 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const fileLinks = { href: '/api/v3/work_packages/1/file_links' };
     const fileLink = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 } };
     openProjectFileLinkRows = [fileLink];
-    const repositoryIssues = { href: '/api/v3/work_packages/1/repository_issues' };
-    const repositoryIssue = { _type: 'RepositoryIssue', id: 33, displayId: '4', title: 'Linked issue', state: 'opened' };
-    openProjectRepositoryIssueRows = [repositoryIssue];
+    openProjectRepositoryRows = repositoryRows(row => [row]);
     const markdown = { href: '/work_packages/1.md' };
     const customActions = [{ href: '/api/v3/custom_actions/4', title: 'Send for review' }];
     const parent = { href: '/api/v3/work_packages/9', displayId: 'SOURCE-9' };
-    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, revisions, fileLinks, repositoryIssues, markdown, customActions, parent };
+    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, revisions, fileLinks, ...repositoryLinks, markdown, customActions, parent };
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', 'repositoryIssueRecords', 'markdown', 'customActions', 'parentDisplayId'] });
+      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', ...repositoryCollections.map(({ field }) => field), 'markdown', 'customActions', 'parentDisplayId'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().syncLastSource.revisions).toBe(revisions.href);
     expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: JSON.stringify([fileLink]) });
-    expect(card().customFields).toContainEqual({ _id: repositoryIssuesField, value: JSON.stringify([repositoryIssue]) });
-    expect(card().syncLastSource.repositoryIssueRecords).toBe(JSON.stringify([repositoryIssue]));
+    for (const { id, field, row } of repositoryCollections) {
+      expect(card().customFields).toContainEqual({ _id: id, value: JSON.stringify([row]) });
+      expect(card().syncLastSource[field]).toBe(JSON.stringify([row]));
+    }
     expect(card().syncLastSource.fileLinks).toBe(fileLinks.href);
     expect(card().syncLastSource.fileLinkRecords).toBe(JSON.stringify([fileLink]));
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children),
       allocatedPrincipals: JSON.stringify(allocatedPrincipals), self: self.href, schema: schema.href, markdown: markdown.href, customActions: JSON.stringify(customActions), parentDisplayId: parent.displayId });
 
-    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], customActions: [], schema: { href: null }, revisions, fileLinks, repositoryIssues };
+    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], customActions: [], schema: { href: null }, revisions, fileLinks, ...repositoryLinks };
     openProjectRevisionRows = null;
     openProjectFileLinkRows = null;
-    openProjectRepositoryIssueRows = null;
+    openProjectRepositoryRows = repositoryRows(() => null);
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: ancestorField, value: JSON.stringify(ancestors) },
@@ -4310,7 +4326,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       { _id: selfField, value: self.href },
       { _id: revisionsField, value: revisions.href },
       { _id: revisionRecordsField, value: JSON.stringify([revision]) },
-      { _id: repositoryIssuesField, value: JSON.stringify([repositoryIssue]) },
+      ...repositoryCollections.map(({ id, row }) => ({ _id: id, value: JSON.stringify([row]) })),
       { _id: fileLinkRecordsField, value: JSON.stringify([fileLink]) },
       { _id: markdownField, value: markdown.href },
       { _id: actionsField, value: '[]' },
@@ -4329,25 +4345,25 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const item = (await exported.json())._embedded.elements.find(row => row.subject === 'Dates');
     expect(item.wekanSourceRevisions).toBe(revisions.href);
     expect(item._embedded.revisions).toEqual([revision]);
-    expect(item._embedded.repositoryIssues).toEqual([repositoryIssue]);
+    for (const { key, row } of repositoryCollections) expect(item._embedded[key]).toEqual([row]);
     expect(item._embedded.fileLinks).toEqual([fileLink]);
     expect(item.parentDisplayId).toBeNull();
     expect(item._links.parent).toBeUndefined();
 
-    openProjectHierarchyLinks = { revisions, fileLinks, repositoryIssues };
+    openProjectHierarchyLinks = { revisions, fileLinks, ...repositoryLinks };
     openProjectRevisionRows = [];
     openProjectFileLinkRows = [];
-    openProjectRepositoryIssueRows = [];
+    openProjectRepositoryRows = repositoryRows(() => []);
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
     expect(card().customFields).toContainEqual({ _id: revisionRecordsField, value: '[]' });
     expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: '[]' });
-    expect(card().customFields).toContainEqual({ _id: repositoryIssuesField, value: '[]' });
+    for (const { id } of repositoryCollections) expect(card().customFields).toContainEqual({ _id: id, value: '[]' });
   } finally {
     openProjectHierarchyLinks = undefined;
     openProjectRevisionRows = undefined;
     openProjectFileLinkRows = undefined;
-    openProjectRepositoryIssueRows = undefined;
-    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, selfField, schemaField, revisionsField, revisionRecordsField, fileLinkRecordsField, repositoryIssuesField, fileLinksField, markdownField, actionsField, parentDisplayField] } });
+    openProjectRepositoryRows = undefined;
+    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, selfField, schemaField, revisionsField, revisionRecordsField, fileLinkRecordsField, ...repositoryCollections.map(({ id }) => id), fileLinksField, markdownField, actionsField, parentDisplayField] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

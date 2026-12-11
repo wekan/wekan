@@ -1,6 +1,8 @@
 import openProjectDurations from '../openProjectDurations.js';
+
 import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
+const { OPENPROJECT_REPOSITORY_FIELDS } = openProjectDurations;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
@@ -484,18 +486,23 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       }
     } else if (requireComplete) delete embedded.fileLinks;
   }
-  if (!fields?.length || fields.includes(requireComplete ? 'repositoryIssueRecords' : 'custom-fields')) {
-    const endpoint = path + '/repository_issues';
-    if ([endpoint, servicePath + endpoint].includes(workPackage._links?.repositoryIssues?.href)) {
+  for (const [field, { key, resource }] of Object.entries(OPENPROJECT_REPOSITORY_FIELDS)) {
+    if (fields?.length && !fields.includes(requireComplete ? field : 'custom-fields')) continue;
+    const endpoint = path + '/' + resource;
+    if ([endpoint, servicePath + endpoint].includes(workPackage._links?.[key]?.href)) {
       const rows = await optionalCollection(get, endpoint);
-      if (rows) {
-        embedded.repositoryIssues = rows;
-        delete embedded.repositoryIssuesUnavailable;
+      const wrongBranch = resource === 'repository_branches' && rows?.some(row => {
+        const owner = row._links?.workPackage?.href;
+        return owner !== undefined && owner !== path && owner !== servicePath + path;
+      });
+      if (rows && !wrongBranch) {
+        embedded[key] = rows;
+        delete embedded[key + 'Unavailable'];
       } else {
-        delete embedded.repositoryIssues;
-        embedded.repositoryIssuesUnavailable = true;
+        delete embedded[key];
+        embedded[key + 'Unavailable'] = true;
       }
-    } else if (requireComplete) delete embedded.repositoryIssues;
+    } else if (requireComplete) delete embedded[key];
   }
   return { ...workPackage, _embedded: embedded };
 }

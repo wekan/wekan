@@ -16,7 +16,7 @@
 // creators read `board.cards`, `board.checklists` and so on directly, and an
 // undefined array is a crash where an empty one is "there were none".
 
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, openProjectTextValue } from './openProjectDurations.js';
 const OPENPROJECT_CUSTOM_PROPERTIES = [
   ...OPENPROJECT_WORK_FIELDS.map(({ remote }) => remote),
   ...Object.keys(OPENPROJECT_DERIVED_DATES),
@@ -92,8 +92,10 @@ function pruneOpenProject(doc, wanted) {
         delete details.revisions;
         delete details.fileLinks;
         delete details.fileLinksUnavailable;
-        delete details.repositoryIssues;
-        delete details.repositoryIssuesUnavailable;
+        for (const { key } of Object.values(OPENPROJECT_REPOSITORY_FIELDS)) {
+          delete details[key];
+          delete details[key + 'Unavailable'];
+        }
       }
       for (const values of [row, row._links]) {
         for (const key of Object.keys(values || {})) if (/^custom(?:Field|Comment)\d+$/.test(key)) delete values[key];
@@ -124,7 +126,7 @@ function pruneOpenProject(doc, wanted) {
         delete row._links.self;
         delete row._links.markdown;
         delete row._links.fileLinks;
-        delete row._links.repositoryIssues;
+        for (const { key } of Object.values(OPENPROJECT_REPOSITORY_FIELDS)) delete row._links[key];
         delete row._links.relations;
         delete row._links.watchers;
         delete row._links.timeEntries;

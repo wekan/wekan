@@ -27,7 +27,7 @@ import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudg
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
-import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
+import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
 import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
@@ -1723,7 +1723,8 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
         readLookup(),
       ]);
-      const detailFields = fields.filter(field => ['comments', 'attachments', 'revisionRecords', 'fileLinkRecords', 'repositoryIssueRecords'].includes(field));
+      const detailFields = fields.filter(field => ['comments', 'attachments', 'revisionRecords', 'fileLinkRecords'].includes(field) ||
+        Object.hasOwn(OPENPROJECT_REPOSITORY_FIELDS, field));
       const withDetails = detailFields.length
         ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, {
           requireComplete: true,
