@@ -163,15 +163,20 @@ async function fetchProject(credentials, projectId, request, fields, syncPeople 
   }
   const send = transport(credentials.token, request);
   const get = client(send);
-  const project = (await get('/projects')).find(row => String(row.id) === projectId && validName(row.name));
-  if (!project) throw new Error('MeisterTask did not confirm the project');
-  const sections = (await get('/sections')).filter(section => section.project_id === project.id && validName(section.name));
+  const projectPath = '/projects/' + projectId;
+  const project = await optional(send(projectPath));
+  if (!validId(project?.id) || String(project.id) !== projectId || !validName(project.name)) {
+    throw new Error('MeisterTask did not confirm the project');
+  }
+  const sections = await get(projectPath + '/sections');
+  if (sections.some(section => section.project_id !== project.id || !validName(section.name))) {
+    throw new Error('Invalid MeisterTask project section');
+  }
   const tasks = [];
   const seen = new Set();
   for (const [status, code] of [['open', 1], ['completed', 2], ['completed_archived', 18]]) {
-    for (const row of await get('/tasks', status)) {
-      if (row.project_id !== project.id) continue;
-      if (row.status !== code || !validName(row.name) || seen.has(row.id)) throw new Error('Invalid MeisterTask project task');
+    for (const row of await get(projectPath + '/tasks', status)) {
+      if (row.project_id !== project.id || row.status !== code || !validName(row.name) || seen.has(row.id)) throw new Error('Invalid MeisterTask project task');
       tasks.push(row);
       seen.add(row.id);
     }

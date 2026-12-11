@@ -124,10 +124,10 @@ describe('List Sync provider assignees', function () {
         meistertaskapi: () => fetchMeisterTask(sign, projectKey, async address => {
           const { pathname, searchParams } = new URL(address);
           if (pathname === '/api/projects/20/persons') return [{ id: 30, firstname: 'Source', email: person?.email }];
+          if (pathname === '/api/projects/20') return { id: 20, name: 'Pumps' };
           if (searchParams.get('page') !== '1') return [];
-          if (pathname === '/api/projects') return [{ id: 20, name: 'Pumps' }];
-          if (pathname === '/api/sections') return [];
-          assert.equal(pathname, '/api/tasks');
+          if (pathname === '/api/projects/20/sections') return [];
+          assert.equal(pathname, '/api/projects/20/tasks');
           return searchParams.get('status') === 'open' ? [task] : [];
         }, ['title', field]),
         mondayapi: () => fetchMonday(sign, projectKey, async (_address, { body }) => {

@@ -17,14 +17,16 @@ test('MeisterTask reads paginated projects and only tasks from the chosen projec
     const url = new URL(address);
     assert.equal(url.origin, 'https://www.meistertask.com');
     assert.equal(options.headers.Authorization, 'Bearer fixture');
-    assert.equal(url.searchParams.get('sort'), 'id');
     requests.push(url);
+    if (url.pathname === '/api/projects/8') return project;
+    if (url.pathname === '/api/projects/7') return { ...project, id: 9 };
+    assert.equal(url.searchParams.get('sort'), 'id');
     if (url.searchParams.get('page') !== '1') return [];
     if (url.pathname === '/api/projects') return [project, { id: 9, name: 'Other' }];
-    if (url.pathname === '/api/sections') return [section, { ...section, id: 21, project_id: 9 }];
-    assert.equal(url.pathname, '/api/tasks');
+    if (url.pathname === '/api/projects/8/sections') return [section];
+    assert.equal(url.pathname, '/api/projects/8/tasks');
     switch (url.searchParams.get('status')) {
-      case 'open': return [open, { ...open, id: 40, project_id: 9 }];
+      case 'open': return [open];
       case 'completed': return [completed];
       case 'completed_archived': return [{ ...completed, id: 32, status: 18 }];
       default: assert.fail('Missing status');
@@ -36,6 +38,13 @@ test('MeisterTask reads paginated projects and only tasks from the chosen projec
   assert.deepEqual(raw.tasks.map(task => task.id), [30, 31, 32]);
   assert.ok(requests.some(url => url.searchParams.get('page') === '2'));
   await assert.rejects(() => fetch(credentials, '7', request), /did not confirm/);
+  await assert.rejects(() => fetch(credentials, '8', async (address, options) => {
+    const url = new URL(address);
+    if (url.pathname === '/api/projects/8/tasks' && url.searchParams.get('page') === '1') {
+      return [{ ...open, project_id: 9 }];
+    }
+    return request(address, options);
+  }, ['title']), /Invalid MeisterTask project task/);
   await assert.rejects(() => fetch(credentials, '../8', request), /Choose/);
   await assert.rejects(() => list(credentials, async () => [project]), /repeated/);
 });
@@ -69,9 +78,9 @@ test('MeisterTask discovers nested subtasks and distinguishes complete from part
         return cyclic ? [open] : [];
       default: break;
     }
+    if (url.pathname === '/api/projects/8') return project;
     if (url.searchParams.get('page') !== '1') return [];
-    if (url.pathname === '/api/projects') return [project];
-    if (url.pathname === '/api/sections') return [section];
+    if (url.pathname === '/api/projects/8/sections') return [section];
     return url.searchParams.get('status') === 'open' ? [open] : [];
   };
   for (const blocked of [false, true]) {
@@ -94,13 +103,13 @@ test('MeisterTask preserves direct labels and stable comments while distinguishi
     if (url.pathname === '/api/tasks/30/labels') return [{ id: 8, project_id: 8, name: 'Release', color: '47CC8A' }];
     if (url.pathname === '/api/tasks/31/labels') return [];
     if (url.pathname === '/api/tasks/31/comments') throw Object.assign(new Error('Forbidden'), { status: 403 });
+    if (url.pathname === '/api/projects/8') return project;
     if (url.searchParams.get('page') !== '1') return [];
-    if (url.pathname === '/api/projects') return [project];
-    if (url.pathname === '/api/sections') return [section];
+    if (url.pathname === '/api/projects/8/sections') return [section];
     if (url.pathname === '/api/tasks/30/comments') {
       return [{ id: 9, task_id: 30, text: '**Reviewed**', created_at: '2028-04-04T10:00:00Z' }];
     }
-    assert.equal(url.pathname, '/api/tasks');
+    assert.equal(url.pathname, '/api/projects/8/tasks');
     const status = url.searchParams.get('status');
     return status === 'open' ? [open] : status === 'completed' ? [completed] : [];
   };
@@ -132,9 +141,9 @@ test('MeisterTask uses project member names for assignments and comments without
         { id: 10, firstname: 'Unrelated' },
       ];
     }
+    if (url.pathname === '/api/projects/8') return project;
     if (url.searchParams.get('page') !== '1') return [];
-    if (url.pathname === '/api/projects') return [project];
-    if (url.pathname === '/api/sections') return [section];
+    if (url.pathname === '/api/projects/8/sections') return [section];
     if (url.pathname === '/api/tasks/30/comments') return [{ id: 42, task_id: 30, person_id: 9, text: 'Ready.' }];
     return url.searchParams.get('status') === 'open' ? [{ ...open, assigned_to_id: 7 }] : [];
   }, ['people', 'comments']);
@@ -176,9 +185,9 @@ test('MeisterTask imports finished intervals as entries on their local calendar 
       return [interval, { ...interval, id: 9, task_id: 99 }, { ...interval, id: 10, finished_at: null }];
     }
     if (url.pathname === '/api/projects/8/persons') return [{ id: 7, firstname: 'Casey' }];
+    if (url.pathname === '/api/projects/8') return project;
     if (url.searchParams.get('page') !== '1') return [];
-    if (url.pathname === '/api/projects') return [project];
-    if (url.pathname === '/api/sections') return [section];
+    if (url.pathname === '/api/projects/8/sections') return [section];
     return url.searchParams.get('status') === 'open' ? [open] : [];
   }, ['dates', 'people']);
   const [task] = parseMeisterTaskApi(raw).tasks;
@@ -197,9 +206,9 @@ test('MeisterTask member Sync matches verified email and retains assignments whe
     if (url.pathname === '/api/projects/8/persons') {
       return [{ id: 7, firstname: 'Casey', email: exposeEmail ? 'CASEY@example.test' : 'c***@example.test' }];
     }
+    if (url.pathname === '/api/projects/8') return project;
     if (url.searchParams.get('page') !== '1') return [];
-    if (url.pathname === '/api/projects') return [project];
-    if (url.pathname === '/api/sections') return [section];
+    if (url.pathname === '/api/projects/8/sections') return [section];
     return url.searchParams.get('status') === 'open' ? [
       { ...open, assigned_to_id: 7 }, { ...open, id: 31, assigned_to_id: 0 }, { ...open, id: 32 },
     ] : [];

@@ -149,6 +149,8 @@ MeisterTask List Sync matches assignees to active board members by
 verified email. Hidden addresses keep existing assignments.
 A full-app test verified assignment, preview, and clear behavior while
 preserving members assigned in WeKan.
+Import and Sync read sections and tasks from the selected project’s
+endpoints.
 
 </details>
 
