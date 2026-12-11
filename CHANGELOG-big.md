@@ -389,6 +389,8 @@ Older macOS hosts can still verify downloads using `shasum`.
 Local staging verified the pinned WinSW and Caddy archives for x64 and
 ARM64 with `sha256sum` alone. All four staged executables had the expected
 Windows architectures.
+An offline regression test covers checksum selection and rejects a failed
+WinSW verification before staging.
 
 </details>
 
