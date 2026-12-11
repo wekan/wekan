@@ -145,7 +145,9 @@ export class KanboardCreator {
         ...(data.board?.personWipLimit ? { personWipLimit: data.board.personWipLimit } : {}),
       } : {}),
       archived: false,
-      color: 'belize',
+      color: this.source === 'openproject' && data.board?.color ? data.board.color : 'belize',
+      ...(this.source === 'openproject' && data.board?.customThemeColors
+        ? { customThemeColors: data.board.customThemeColors } : {}),
       createdAt: this._now(),
       labels: [],
       members: [

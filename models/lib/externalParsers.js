@@ -1,6 +1,7 @@
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { importedColor, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
-import { ALLOWED_COLORS } from '../../config/const.js';
+import { ALLOWED_BOARD_COLORS, ALLOWED_COLORS } from '../../config/const.js';
+import { isValidCustomColors } from './themeCategories.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { normalizePolicy } from './boardFlowPolicies.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
@@ -1071,6 +1072,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       boardLabels.set(label.name, importedColor(label.color, ALLOWED_COLORS) || 'black');
     }
   }
+  const theme = !forSync && ALLOWED_BOARD_COLORS.includes(data.wekanBoardTheme?.color)
+    ? data.wekanBoardTheme : undefined;
   const emptyBoardCatalogs = tasks.length ? {} : catalogChoicesFor(fallbackSchema);
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);
   // Versions as releases, sprints, backlog position and story points.
@@ -1085,6 +1088,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(!forSync && Number.isInteger(data.wekanPersonWipLimit) && data.wekanPersonWipLimit >= 1 && data.wekanPersonWipLimit <= 99
         ? { personWipLimit: data.wekanPersonWipLimit } : {}),
       ...(!forSync && listNames.includes(data.wekanCommitmentList) ? { commitmentList: data.wekanCommitmentList } : {}),
+      ...(theme ? { color: theme.color,
+        ...(isValidCustomColors(theme.color, theme.customColors) ? { customThemeColors: theme.customColors } : {}),
+      } : {}),
       ...(!forSync && typeof data.wekanAllowsSplitLists === 'boolean' ? { allowsSplitLists: data.wekanAllowsSplitLists } : {}),
     },
     columns: listNames.map(title => ({

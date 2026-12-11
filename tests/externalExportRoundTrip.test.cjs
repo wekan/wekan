@@ -187,6 +187,7 @@ async function main() {
     const input = {
       ...collected, items: [],
       openProjectBoardLabels: [{ name: 'Unused', color: '#A0BEFF' }, { name: 'Review', color: 'green' }],
+      board: { ...collected.board, color: 'clearblue', customThemeColors: ['#a0beff', '#112233'] },
     };
     const output = formatters.openproject(input);
     assert.deepEqual(parsers.parseOpenProject(output).boardLabels,
@@ -194,6 +195,15 @@ async function main() {
     assert.equal(parsers.parseOpenProject(output, ['dates']).boardLabels, undefined);
     assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).boardLabels, undefined);
     assert.equal(formatters.openproject({ ...input, scoped: true }).wekanBoardLabels, undefined);
+    assert.deepEqual(parsers.parseOpenProject(output).board, {
+      name: 'Plant', color: 'clearblue', customThemeColors: ['#a0beff', '#112233'],
+    });
+    assert.equal(formatters.openproject({ ...input, scoped: true }).wekanBoardTheme, undefined);
+    assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).board.color, undefined);
+    output.wekanBoardTheme.customColors = ['#a0beff', 'invalid'];
+    assert.equal(parsers.parseOpenProject(output).board.customThemeColors, undefined);
+    output.wekanBoardTheme.color = 'invalid';
+    assert.equal(parsers.parseOpenProject(output).board.color, undefined);
   }
   {
     for (const estimate of [0, 5, 2.5, '5']) {

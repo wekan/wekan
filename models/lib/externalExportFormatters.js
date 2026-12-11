@@ -612,6 +612,11 @@ export const formatters = {
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
       ...(listColors.length ? { wekanListColors: listColors } : {}),
       ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
+      ...(!collected.scoped && collected.board?.color ? {
+        wekanBoardTheme: { color: collected.board.color,
+          ...(collected.board.customThemeColors?.length ? { customColors: collected.board.customThemeColors } : {}),
+        },
+      } : {}),
       ...(commitmentTitle ? { wekanCommitmentList: commitmentTitle } : {}),
       ...(Number.isInteger(personWipLimit) && personWipLimit >= 1 && personWipLimit <= 99
         ? { wekanPersonWipLimit: personWipLimit } : {}),
