@@ -211,6 +211,10 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Preserve swimlanes in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/adcaeaed9f77a7e4b61ba1ec04f2ce0e298bfcb1).
+  Board exports preserve swimlane names, order and card placement, including
+  empty swimlanes. Scoped exports carry the selected cards' swimlane names.
+  Thanks to xet7.
 - [Keep WeKan card labels in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/651c1fb112497521ed3cdea51d4b4a0a32c6d38b).
   OpenProject JSON exports carry WeKan labels for reimport alongside native
   OpenProject label links. Thanks to xet7.
