@@ -203,6 +203,22 @@ static int unpack_real_files(const wchar_t *system_dir, const wchar_t *zip_path,
   return 0;
 }
 
+static int real_files_present(const wchar_t *app_dir) {
+  wchar_t file[PATHBUF];
+  size_t i;
+  for (i = 0; i < WEKAN_REAL_FILE_COUNT; i++) {
+    // The generated member names include the bundle/ archive prefix.
+    const wchar_t *relative = WEKAN_REAL_FILES[i] + wcslen(L"bundle/");
+    DWORD attrs;
+    if (_snwprintf_s(file, PATHBUF, _TRUNCATE, L"%ls\\%ls", app_dir, relative) < 0) {
+      return 0;
+    }
+    attrs = GetFileAttributesW(file);
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY)) return 0;
+  }
+  return 1;
+}
+
 /*
  * wekan-app/.wekan-version records which WeKan the directory was unpacked
  * from, so a newer EXE beside an older unpacked tree replaces it and an
@@ -318,8 +334,7 @@ int wmain(void) {
   _snwprintf_s(bat_path, PATHBUF, _TRUNCATE, L"%ls\\start-wekan.bat", app_dir);
   _snwprintf_s(zip_path, PATHBUF, _TRUNCATE, L"%ls\\wekan-bundle.zip", dir);
 
-  if (!(stamp_matches(app_dir, version) &&
-        GetFileAttributesW(bat_path) != INVALID_FILE_ATTRIBUTES)) {
+  if (!(stamp_matches(app_dir, version) && real_files_present(app_dir))) {
     /*
      * Unpack. Only wekan-app is replaced: wekan-files, which holds the
      * database, attachments and avatars, is a sibling and is never touched.
@@ -386,8 +401,8 @@ int wmain(void) {
     CreateDirectoryW(command, NULL);
     _snwprintf_s(command, _countof(command), _TRUNCATE, L"%ls\\programs\\server", app_dir);
     CreateDirectoryW(command, NULL);
-    if (GetFileAttributesW(bat_path) == INVALID_FILE_ATTRIBUTES) {
-      fwprintf(stderr, L"WeKan: %ls is missing after unpacking.\n", bat_path);
+    if (!real_files_present(app_dir)) {
+      fwprintf(stderr, L"WeKan: a required file is missing after unpacking into %ls.\n", app_dir);
       return 1;
     }
     write_stamp(app_dir, version);

@@ -173,6 +173,8 @@ async function main() {
     'bundle/mongodump.cmd',
     'bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt/prebuilds/win32-x64/bcrypt.node',
     'bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/argon2/prebuilds/win32-x64/argon2.glibc.node',
+    'bundle/programs/server/npm/node_modules/@img/sharp-win32-x64/lib/libvips-42.dll',
+    'bundle/programs/server/npm/node_modules/example/runtime/helper.DLL',
     'bundle/programs/server/boot.js',
     'bundle/programs/server/packages/webapp.js',
     'bundle/programs/web.browser/app/app.js',
@@ -187,6 +189,8 @@ async function main() {
     const members = payload.realFileMembers(SAMPLE);
     for (const must of [
       'bundle/main.js', 'bundle/start-wekan.bat', 'bundle/wekan-vfs.cjs',
+      'bundle/programs/server/npm/node_modules/@img/sharp-win32-x64/lib/libvips-42.dll',
+      'bundle/programs/server/npm/node_modules/example/runtime/helper.DLL',
       'bundle/node.exe', 'bundle/ferretdb.exe', 'bundle/mongodump.exe',
       'bundle/mongo-tools.exe', 'bundle/mongodump.cmd',
       'bundle/programs/server/npm/node_modules/meteor/accounts-password/node_modules/bcrypt/prebuilds/win32-x64/bcrypt.node',
@@ -222,6 +226,12 @@ async function main() {
     const realOfMany = payload.realFileMembers(bundleShaped);
     assert.ok(realOfMany.length < bundleShaped.length / 100,
       `only ${realOfMany.length} of ${bundleShaped.length} may be unpacked`);
+  });
+
+  check('a same-version extraction missing a required file is repaired', () => {
+    assert.match(launcher, /stamp_matches\(app_dir, version\) && real_files_present\(app_dir\)/);
+    assert.match(launcher, /if \(!real_files_present\(app_dir\)\)/,
+      'the launcher verifies the files again before stamping a fresh extraction');
   });
 
   check('the generated header is valid C the launcher can include', () => {

@@ -125,7 +125,7 @@ export function pack({ launcher, payload, version }) {
  *
  *   *.exe            node.exe, ferretdb.exe and the MongoDB Database Tools are
  *                    separate processes; Windows needs a real path to start one
- *   *.node           native addons are loaded with LoadLibrary, same reason
+ *   *.node, *.dll    native addons and their libraries are loaded by Windows
  *   main.js          Node resolves the entry before the VFS hooks could see it
  *   start-wekan.bat  cmd.exe reads it
  *   *.cmd            the MongoDB Database Tools' launchers (mongodump.cmd runs
@@ -142,7 +142,7 @@ export function realFileMembers(names, strip = 'bundle/') {
     const rel = name.slice(strip.length);
     const base = path.posix.basename(rel);
     const top = !rel.includes('/');
-    if (rel.endsWith('.node') ||
+    if (rel.endsWith('.node') || /\.dll$/i.test(rel) ||
         (top && (rel.endsWith('.exe') || rel.endsWith('.cmd'))) ||
         (top && (base === 'main.js' || base === 'start-wekan.bat' ||
                  base === 'wekan-vfs.cjs' || base === 'run-wekan.cjs' ||
