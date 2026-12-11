@@ -1923,7 +1923,7 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
     },
   });
   const href = '/api/v3/sprints/31';
-  for (const mode of ['named', 'renamed', 'ambiguous', 'denied', 'unconfirmed']) {
+  for (const mode of ['named', 'renamed', 'shared', 'ambiguous', 'denied', 'forbidden-catalog', 'unconfirmed']) {
     const reference = mode === 'renamed' ? { id: '31' } : { name: 'Sprint A' };
     const catalog = [
       sprint(31, mode === 'renamed' ? 'Renamed' : 'Sprint A'),
@@ -1933,12 +1933,18 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
     ];
     let createdBody;
     let formCalls = 0;
+    let legacyReads = 0;
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', sprint: reference },
     ], async (target, { method, body }) => {
       if (method === 'GET') {
         const url = new URL(target);
+        if (url.pathname === '/subpath/api/v3/projects/5/sprints') {
+          if (mode === 'shared') return { total: 1, _embedded: { elements: [sprint(31, 'Sprint A', 9)] } };
+          throw Object.assign(new Error(), { status: mode === 'forbidden-catalog' ? 403 : 404 });
+        }
         assert.equal(url.pathname, '/subpath/api/v3/sprints');
+        legacyReads++;
         assert.deepEqual(JSON.parse(url.searchParams.get('filters')), [
           { definingWorkspace: { operator: '=', values: ['5'] } },
         ]);
@@ -1957,11 +1963,12 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
       if (mode !== 'unconfirmed' && body._links?.sprint) response._links.sprint = body._links.sprint;
       return response;
     });
-    assert.equal(formCalls, mode === 'ambiguous' ? 0 : 1);
-    const assigned = !['ambiguous', 'denied'].includes(mode);
+    assert.equal(legacyReads, ['shared', 'forbidden-catalog'].includes(mode) ? 0 : 1);
+    assert.equal(formCalls, ['ambiguous', 'forbidden-catalog'].includes(mode) ? 0 : 1);
+    const assigned = !['ambiguous', 'denied', 'forbidden-catalog'].includes(mode);
     assert.deepEqual(createdBody, { subject: 'First', ...(assigned ? { _links: { sprint: { href } } } : {}) });
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
-      ...(['named', 'renamed'].includes(mode) ? {} : { skippedSprints: 1 }),
+      ...(['named', 'renamed', 'shared'].includes(mode) ? {} : { skippedSprints: 1 }),
     });
   }
 });

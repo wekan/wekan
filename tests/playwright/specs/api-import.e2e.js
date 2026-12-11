@@ -1784,7 +1784,7 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
   }
 });
 
-test('OpenProject API exports the selected card sprint after the destination form confirms it', async ({ boardPage: page, board }) => {
+test('OpenProject API exports the selected card sprint shared with the destination project', async ({ boardPage: page, board }) => {
   const sprintId = db.uid('export-sprint');
   const sprintPath = '/api/v3/sprints/31';
   const createPath = '/api/v3/projects/7/work_packages';
@@ -1797,9 +1797,9 @@ test('OpenProject API exports the selected card sprint after the destination for
     if (path === '/api/v3/projects') return reply(200, {
       _type: 'Collection', total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
     });
-    if (path === '/api/v3/sprints') return reply(200, { total: 1, _embedded: { elements: [{
+    if (path === '/api/v3/projects/7/sprints') return reply(200, { total: 1, _embedded: { elements: [{
       _type: 'Sprint', id: 31, name: 'Sprint A', _links: {
-        self: { href: sprintPath }, definingWorkspace: { href: '/api/v3/projects/7' },
+        self: { href: sprintPath }, definingWorkspace: { href: '/api/v3/projects/9' },
         status: { href: 'urn:openproject-org:api:v3:sprints:status:active' },
       },
     }] } });

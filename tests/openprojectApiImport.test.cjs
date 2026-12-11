@@ -1759,3 +1759,15 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
     assert.equal(parse(rows), undefined);
   }
 });
+
+test('OpenProject shared sprint listings do not fall back after a partial response', async () => {
+  const { readOpenProjectAssignableSprints } = await import('../models/lib/apiImport/openproject.js');
+  const called = [];
+  await assert.rejects(readOpenProjectAssignableSprints(async path => {
+    const url = new URL(path, 'https://projects.example.test');
+    called.push(url.pathname);
+    if (url.searchParams.get('offset') === '1') return { total: 2, _embedded: { elements: [{ id: 1 }] } };
+    throw Object.assign(new Error('Unavailable'), { status: 404 });
+  }, '7'), { status: 404 });
+  assert.deepEqual(called, ['/api/v3/projects/7/sprints', '/api/v3/projects/7/sprints']);
+});

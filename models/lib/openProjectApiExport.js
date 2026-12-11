@@ -1,6 +1,6 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
-import { openProjectApiHeaders, readOpenProjectPlanningCatalog, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -916,13 +916,11 @@ async function finalizeVersionStatus(credentials, headers, request, version, sta
 }
 
 // The selected project comes from the API import client's project listing.
-function openProjectSprintLink(reference, catalog, projectId) {
-  const matches = (catalog?.sprints || []).filter(sprint => {
+function openProjectSprintLink(reference, catalog) {
+  const matches = (catalog || []).filter(sprint => {
     const href = `/api/v3/sprints/${sprint.id}`;
-    const workspace = sprint._links?.definingWorkspace?.href;
     const status = sprint._links?.status?.href;
     return sprint._type === 'Sprint' && sprint._links?.self?.href === href &&
-      [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`].includes(workspace) &&
       ['urn:openproject-org:api:v3:sprints:status:in_planning', 'urn:openproject-org:api:v3:sprints:status:active'].includes(status) &&
       (reference.id ? reference.id === String(sprint.id) : typeof reference.name === 'string' && reference.name === sprint.name);
   });
@@ -1357,8 +1355,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     let sprintLink;
     if (sprint?.id || sprint?.name) {
       const get = path => request(credentials.url + path, { method: 'GET', headers });
-      sprintCatalog ??= readOpenProjectPlanningCatalog(get, projectId, ['sprint']).catch(() => undefined);
-      const link = openProjectSprintLink(sprint, await sprintCatalog, projectId);
+      sprintCatalog ??= readOpenProjectAssignableSprints(get, projectId).catch(() => undefined);
+      const link = openProjectSprintLink(sprint, await sprintCatalog);
       if (link) {
         const proposed = { ...body, _links: { ...body._links, sprint: link } };
         const preview = await postToCollection('/form', proposed).catch(() => undefined);

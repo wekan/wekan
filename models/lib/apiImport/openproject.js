@@ -723,6 +723,20 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
   };
 }
 
+export async function readOpenProjectAssignableSprints(get, projectId) {
+  if (!/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject sprint project ID');
+  let receivedPage = false;
+  try {
+    return await collection(get, `/api/v3/projects/${projectId}/sprints`, [], () => { receivedPage = true; });
+  } catch (error) {
+    if (receivedPage || ![404, 410].includes(error.status)) throw error;
+  }
+  // Older instances list sprints by their defining project only.
+  const { sprints } = await readOpenProjectPlanningCatalog(get, projectId, ['sprint']);
+  const workspaces = [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`];
+  return sprints.filter(sprint => workspaces.includes(sprint._links?.definingWorkspace?.href));
+}
+
 export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false } = {}) {
   const records = new Map();
   const fallbackVersions = new Map();
