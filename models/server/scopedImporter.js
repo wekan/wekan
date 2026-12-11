@@ -487,7 +487,7 @@ class ScopedImporter {
 
     await this._importCardLinks(cards, importedCardIds);
     await this._importChecklists(board);
-    await this._importComments();
+    await this._importComments(board);
     await this._importAttachments();
   }
 
@@ -860,8 +860,10 @@ class ScopedImporter {
     }
   }
 
-  async _importComments() {
+  async _importComments(board) {
     if (!this.hasField('comments')) return;
+    const includeReactions = this.hasField('people') && ['jira', 'openproject'].includes(this._externalSource);
+    const canMapOtherMembers = includeReactions && board.hasAdmin(this._userId);
     const byCard = new Map();
     for (const comment of this._rows('comments')) {
       const cardId = this._cardIdMap[comment.cardId];
@@ -873,6 +875,13 @@ class ScopedImporter {
         ref: this._externalSource ? comment.ref : comment._id,
         replyTo: this._externalSource ? comment.replyTo : comment.parentId,
         ...importedOpenProjectJournal(comment, { includeAuthor: this.hasField('people') }),
+        ...(includeReactions && Array.isArray(comment.reactions) ? {
+          reactions: comment.reactions.flatMap(reaction => {
+            const userIds = (reaction.userIds || []).filter(id =>
+              (id === this._userId || canMapOtherMembers) && board.isActiveMember(id));
+            return userIds.length ? [{ reactionCodepoint: reaction.reactionCodepoint, userIds }] : [];
+          }),
+        } : {}),
       });
     }
     for (const [cardId, comments] of byCard) {

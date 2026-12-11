@@ -298,4 +298,12 @@ test('scoped OpenProject imports carry only declared containers and their list s
   assert.match(importer, /this\._externalSource === 'openproject' \? \{\s+\.\.\.\(list\.wipLimit \? \{ wipLimit: list\.wipLimit \}/);
 });
 
+test('scoped Jira and OpenProject reactions use the destination member mapping', () => {
+  const normalize = read('models/lib/scopedExternalImport.js');
+  assert.match(normalize, /comments: previewReactions \? \(task\.comments \|\| \[\]\)\.map/);
+  assert.match(normalize, /importedReactions\(comment\?\.reactions, checklistMembers\)/);
+  assert.match(importer, /this\.hasField\('people'\) && \['jira', 'openproject'\]\.includes/);
+  assert.match(importer, /\(id === this\._userId \|\| canMapOtherMembers\) && board\.isActiveMember\(id\)/);
+});
+
 console.log(`\nscopedImport: ${passed} tests passed`);

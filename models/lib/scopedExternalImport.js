@@ -17,6 +17,7 @@ import { taskCardId } from './externalScrumPlanning.js';
 import { normalizeScrumTransfer } from './scrumTransfer.js';
 import { scopedGithubIssues, scopedGitlabIssues, SCOPED_EXTERNAL_JSON_FORMATS } from './exportFields.js';
 import { importedPeople, membersMappingFor } from './importMembersMode.js';
+import { importedReactions } from './importedReactions.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedBlockedFlow, importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
@@ -200,7 +201,11 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   }
   if (previewPeople) {
     if (!includePeople) return { people: [] };
-    const people = new Map(importedPeople(tasks.map(task => ({ ...task, comments: [] })), { includeWorklogs: includeDates })
+    const previewReactions = ['jira', 'openproject'].includes(sourceKey) && !anonymizePeople &&
+      (!importFields?.length || importFields.includes('comments'));
+    const people = new Map(importedPeople(tasks.map(task => ({
+      ...task, comments: previewReactions ? (task.comments || []).map(comment => ({ reactions: comment?.reactions })) : [],
+    })), { includeWorklogs: includeDates })
       .map(person => [person.key, person]));
     for (const roles of componentPeople.values()) {
       for (const [, person] of roles) {
@@ -369,8 +374,13 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     });
     for (const attachment of task.attachments || []) attachments.push({ ...attachment, cardId });
     for (const comment of task.comments || []) {
-      const note = importedComment(includePeople ? comment : { ...comment, author: undefined, authorName: undefined }, members);
-      if (note) comments.push({ ...note, cardId });
+      const note = importedComment({ ...comment, reactions: undefined,
+        ...(!includePeople ? { author: undefined, authorName: undefined } : {}),
+      }, members);
+      if (!note) continue;
+      const reactions = includePeople && !anonymizePeople && ['jira', 'openproject'].includes(sourceKey)
+        ? importedReactions(comment?.reactions, checklistMembers).reactions : [];
+      comments.push({ ...note, ...(reactions.length ? { reactions } : {}), cardId });
     }
     for (const checklist of importedChecklists(task.checklists, checklistMembers)) {
       const checklistId = `checklist-${checklists.length + 1}`;
