@@ -223,6 +223,9 @@ This release adds the following features:
 - [Preserve Jira project activity snapshots during import and export](https://github.com/wekan/wekan/commit/2ba6fa935c5c7d6465614ac472eb90c1072416dd).
   The board sidebar shows the issue count and latest issue update reported by
   Jira. Whole-board Jira and WeKan JSON exports preserve both. Thanks to xet7.
+- [Preserve Jira Cloud project role definitions](https://github.com/wekan/wekan/commit/861128770a18226daa28139a48f0b7595be33aa3).
+  The sidebar shows imported role descriptions. Jira and WeKan board JSON
+  retain the definitions and configuration flags. Thanks to xet7.
 - [Preserve Jira project role catalogs during import and export](https://github.com/wekan/wekan/commit/154d2456b93647448009956f64959109f39cbf25).
   The board sidebar lists Jira role names, and whole-board Jira and WeKan JSON exports retain their IDs and names. Thanks to xet7.
 - [Keep Jira project metadata when importing through former keys](https://github.com/wekan/wekan/commit/f3d4d5955b156d897b31100187d73aec6efe7cce).
