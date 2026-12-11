@@ -31,6 +31,14 @@ export function parseFizzyApi({ board, columns, tasks: source }, fields) {
       ...(steps ? { fizzySteps: steps } : {}),
       ...(steps?.length ? { checklists: [{ title: 'Steps',
         items: steps.map(step => ({ title: step.title, done: step.isFinished })) }] } : {}),
+      ...((!fields?.length || fields.includes('comments')) && Array.isArray(card.comments) ? {
+        comments: card.comments.map(comment => ({
+          externalId: 'fizzy:' + comment.id,
+          text: plainDescription(comment.text),
+          date: fizzyDate(comment.created_at),
+          ...(typeof comment.author === 'string' ? { author: comment.author.trim() } : {}),
+        })),
+      } : {}),
       date_creation: fizzyDate(card.created_at),
       date_modified: fizzyDate(card.last_active_at),
     };

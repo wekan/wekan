@@ -64,6 +64,24 @@ export async function list(credentials, request) {
   return namedRecords(await fizzyClient(credentials, request).collection('/boards'));
 }
 
+async function readComments(client, card) {
+  const comments = await client.collection('/cards/' + card.number + '/comments').catch(error => {
+    if (![403, 404].includes(error.status)) throw error;
+    return undefined;
+  });
+  if (!comments) return undefined;
+  const ids = new Set();
+  const result = [];
+  for (const comment of comments) {
+    if (!validId(comment?.id) || ids.has(comment.id) || comment.card?.id !== card.id ||
+        typeof comment.body?.plain_text !== 'string') return undefined;
+    ids.add(comment.id);
+    result.push({ id: comment.id, text: comment.body.plain_text,
+      created_at: comment.created_at, author: comment.creator?.name });
+  }
+  return result;
+}
+
 export async function fetch(credentials, boardId, request, fields) {
   if (!validId(boardId)) throw new Error('Choose a Fizzy board');
   const client = fizzyClient(credentials, request);
@@ -114,6 +132,17 @@ export async function fetch(credentials, boardId, request, fields) {
         steps.push({ id: step.id, content: step.content, completed: step.completed });
       }
       if (steps.length === detail.steps.length) tasks[index].steps = steps;
+    }
+  }
+  if (!fields?.length || fields.includes('comments')) {
+    let count = 0;
+    for (const [index, card] of cards.entries()) {
+      if (!Number.isSafeInteger(card.number) || card.number < 1) continue;
+      const comments = await readComments(client, card);
+      if (!comments) continue;
+      count += comments.length;
+      if (count > MAX_ROWS) throw new Error('Fizzy comment limit exceeded');
+      tasks[index].comments = comments;
     }
   }
   return { fizzyApi: true, board: { id: boardId, name: sourceBoard.name.trim() }, columns, tasks };

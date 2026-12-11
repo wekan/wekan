@@ -66,6 +66,11 @@ Select **Checklists** to import or mirror Fizzy card steps, including their
 order and completion. Sync uses the source step IDs and preserves local
 edits when Fizzy changes or removes a step. An unavailable step snapshot
 leaves the existing checklist in place.
+
+Select **Comments** to import plain-text comments with their author names
+and creation times. List Sync uses Fizzy comment IDs to apply updates and
+removals from a complete response. WeKan comments and comments from an
+unavailable source response stay in place.
 [Fizzy API documentation](https://github.com/basecamp/fizzy/blob/main/docs/api/README.md)
 
 ### How to export

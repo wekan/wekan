@@ -113,3 +113,42 @@ test('Fizzy reads step snapshots only when selected and distinguishes empty from
   steps = [];
   assert.deepEqual((await read()).fizzySteps, []);
 });
+
+test('Fizzy mirrors only complete comment snapshots from the intended card', async () => {
+  const { fetch } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { parseFizzyApi } = await import('../models/lib/fizzyApiFormat.js');
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails.js');
+  const { request } = requestFixture();
+  const card = { id: 'cardA', title: 'Review', board, number: 7 };
+  const comment = { id: 'comment1', card: { id: card.id }, creator: { name: 'Author', email_address: 'private' },
+    created_at: '2026-10-01T10:00:00Z', body: { plain_text: 'Reviewed', html: '<b>Reviewed</b>' } };
+  let comments = [comment];
+  let reads = 0;
+  const get = async (target, options) => {
+    const url = new URL(target);
+    if (url.pathname === '/42/cards') return { data: url.searchParams.get('indexed_by') === 'all' ? [card] : [] };
+    if (url.pathname === '/42/cards/7/comments') {
+      reads += 1;
+      if (!comments) throw Object.assign(new Error('Unavailable'), { status: 403 });
+      return { data: comments };
+    }
+    return request(target, options);
+  };
+  await fetch(credentials, board.id, get, ['description']);
+  assert.equal(reads, 0);
+  const read = async () => parseFizzyApi(await fetch(credentials, board.id, get, ['comments'])).tasks[0];
+  const mirrored = { _id: 'W1', text: 'Old', syncCommentId: 'fizzy:comment1' };
+  const local = { _id: 'W2', text: 'Local' };
+  assert.deepEqual((await read()).comments, [
+    { externalId: 'fizzy:comment1', text: 'Reviewed', date: comment.created_at, author: 'Author' },
+  ]);
+  assert.deepEqual(planIssueComments(await read(), [mirrored, local], 'fizzyapi').updateComments,
+    [{ _id: mirrored._id, text: 'Author: Reviewed' }]);
+  for (const unreadable of [undefined, [comment, comment], [{ ...comment, card: { id: 'other' } }]]) {
+    comments = unreadable;
+    assert.equal((await read()).comments, undefined);
+    assert.deepEqual(planIssueComments(await read(), [mirrored, local], 'fizzyapi').removeComments, []);
+  }
+  comments = [];
+  assert.deepEqual(planIssueComments(await read(), [mirrored, local], 'fizzyapi').removeComments, [mirrored]);
+});
