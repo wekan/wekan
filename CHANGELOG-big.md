@@ -201,6 +201,11 @@ This release improves board Sync:
   lists. Tests verified that completion write-back skips items it finds
   outside the selected list. Thanks to xet7.
 
+- [Configure Quire and MeisterTask mappings from Board Settings](https://github.com/wekan/wekan/commit/a129a465d9efd84009496338c5af3841fb27f5a6).
+  Look up projects with one access token and map each project to a
+  selected WeKan list. A local production bundle configured and synced
+  two projects per provider with authenticated API fixtures. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
