@@ -77,7 +77,7 @@ export async function list(credentials, request) {
     .map(project => ({ id: idOf(project.id), name: typeof project.name === 'string' && project.name.trim() ? project.name.trim() : idOf(project.id) }));
 }
 
-async function fetchProject(credentials, id, request, forSync) {
+async function fetchProject(credentials, id, request, forSync, fields) {
   const root = base(credentials);
   const projectId = idOf(id);
   if (!projectId) throw new Error('Choose a Basecamp project to import');
@@ -107,6 +107,26 @@ async function fetchProject(credentials, id, request, forSync) {
     budget.comments += comments.length;
     return comments;
   };
+  const includeSyncComments = forSync && fields?.includes('comments');
+  const syncCommentsOf = async recording => {
+    const count = recording.comments_count ?? recording.comment_count;
+    const id = idOf(recording.id);
+    const url = ownUrl(recording.comments_url, root);
+    if (!Number.isSafeInteger(count) || count < 0 || ![
+      `${root}/recordings/${id}/comments.json`,
+      `${root}/buckets/${projectId}/recordings/${id}/comments.json`,
+    ].includes(url)) return undefined;
+    if (count === 0) return [];
+    try {
+      const comments = await paged(url, credentials, request, MAX_COMMENTS - budget.comments, 'comments');
+      budget.comments += comments.length;
+      const ids = comments.map(comment => idOf(comment?.id));
+      return comments.length === count && ids.every(Boolean) && new Set(ids).size === ids.length ? comments : undefined;
+    } catch (error) {
+      if (![403, 404, 410].includes(error.status)) throw error;
+      return undefined;
+    }
+  };
   const seen = new Set();
   const withComments = async (items) => {
     budget.items += items.length;
@@ -119,7 +139,15 @@ async function fetchProject(credentials, id, request, forSync) {
         seen.add(itemId);
       }
       if (!item || typeof item !== 'object') continue;
-      out.push({ ...item, comments: forSync ? [] : await commentsOf(item) });
+      const row = { ...item, comments: forSync ? [] : await commentsOf(item) };
+      if (includeSyncComments) {
+        const comments = await syncCommentsOf(item);
+        if (comments) row.syncComments = comments;
+        else if (item.comments_url != null || item.comments_count != null || item.comment_count != null) {
+          row.syncCommentsUnavailable = true;
+        }
+      }
+      out.push(row);
     }
     return out;
   };
@@ -168,7 +196,7 @@ export function fetch(credentials, id, request) {
 }
 
 export async function fetchForSync(credentials, id, request, fields) {
-  const data = await fetchProject(credentials, id, request, true);
+  const data = await fetchProject(credentials, id, request, true, fields);
   if (fields?.includes('basecampPeople')) {
     const items = [
       ...data.cardTables.flatMap(table => table.lists.flatMap(list => list.cards)),

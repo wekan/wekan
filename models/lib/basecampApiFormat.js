@@ -122,6 +122,22 @@ export function parseBasecampApi(input) {
       })
       .filter(comment => comment.text);
     if (comments.length) task.comments = comments;
+    if (Array.isArray(item.syncComments)) {
+      const mirrored = item.syncComments.map(comment => {
+        const id = text(comment?.id);
+        const body = basecampText(comment?.content);
+        if (!/^[1-9]\d{0,19}$/.test(id) || (typeof comment.id === 'number' && !Number.isSafeInteger(comment.id)) || !body) return undefined;
+        return { externalId: 'basecamp:' + id, text: body, author: text(comment.creator?.name).trim(),
+          date: isoDate(comment.created_at) || undefined };
+      });
+      if (mirrored.every(Boolean) && new Set(mirrored.map(comment => comment.externalId)).size === mirrored.length) {
+        task.comments = mirrored;
+      } else {
+        unsupported.push({ path: `${at}/comments`, reason: 'Basecamp returned comments without complete IDs or text.' });
+      }
+    } else if (item.syncCommentsUnavailable === true) {
+      unsupported.push({ path: `${at}/comments`, reason: 'Basecamp did not provide a complete comment list.' });
+    }
     return task;
   };
 

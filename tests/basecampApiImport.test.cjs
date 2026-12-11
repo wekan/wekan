@@ -235,6 +235,51 @@ async function main() {
     assert.equal(planned.items[0].dueAt.toISOString(), '2026-12-01T00:00:00.000Z');
   }
 
+  {
+    const { planIssueComments } = require('../models/lib/listSyncIssueDetails');
+    const cardPath = `${ROOT}/buckets/77/recordings/501/comments.json`;
+    const todoPath = `${ROOT}/recordings/601/comments.json`;
+    const cardPage = `${ROOT}/card_tables/lists/31/cards.json?page=1`;
+    const todoPage = `${ROOT}/todolists/41/todos.json?page=1`;
+    const saved = [{ _id: 'edited', syncCommentId: 'basecamp:1', text: 'Old' },
+      { _id: 'removed', syncCommentId: 'basecamp:42', text: 'Removed upstream' },
+      { _id: 'local', text: 'Local note' }];
+    const table = routes();
+    table[todoPage] = [{ ...table[todoPage][0], comments_count: 1, comments_url: todoPath }];
+    table[todoPath + '?page=1'] = [{ id: 8, content: '<p>To-do note</p>', creator: { email_address: 'private@example.test' } }];
+    table[todoPath + '?page=2'] = [];
+    const fixture = fakeRequest(table);
+    const parsed = parseBasecampApi(await client.fetchForSync(credentials, '77', fixture.request, ['comments']));
+    const [card, empty, todo, unconfirmed] = parsed.tasks;
+    assert.deepEqual(card.comments.map(row => row.externalId), ['basecamp:1', 'basecamp:2']);
+    assert.deepEqual(empty.comments, []);
+    assert.deepEqual(todo.comments, [{ externalId: 'basecamp:8', text: 'To-do note', author: '', date: undefined }]);
+    assert.equal(unconfirmed.comments, undefined);
+    assert.ok(fixture.calls.every(({ url }) => url.startsWith(ROOT + '/')));
+    assert.deepEqual(planIssueComments(card, saved, 'basecamp'), {
+      insertComments: [{ syncCommentId: 'basecamp:2', text: 'Ana Smith: Thanks', date: '2026-10-02T11:00:00.000Z' }],
+      updateComments: [{ _id: 'edited', text: 'Ben Jones: Looks good' }],
+      removeComments: [saved[1]],
+    });
+    assert.deepEqual(planIssueComments(empty, saved, 'basecamp').removeComments, saved.slice(0, 2));
+    for (const mode of ['unavailable', 'partial', 'duplicate', 'mismatched recording', 'missing text']) {
+      const bad = { ...table };
+      if (mode === 'unavailable') delete bad[cardPath + '?page=1'];
+      if (mode === 'partial') bad[cardPath + '?page=2'] = [];
+      if (mode === 'duplicate') bad[cardPath + '?page=2'] = bad[cardPath + '?page=1'];
+      if (mode === 'mismatched recording') {
+        bad[cardPage] = [{ ...bad[cardPage][0], comments_url: cardPath.replace('/501/', '/502/') }];
+      }
+      if (mode === 'missing text') bad[cardPath + '?page=2'] = [{ id: 2, content: '<div></div>' }];
+      const invalid = fakeRequest(bad);
+      const result = parseBasecampApi(await client.fetchForSync(credentials, '77', invalid.request, ['comments']));
+      assert.equal(result.tasks[0].comments, undefined, mode);
+      assert.deepEqual(planIssueComments(result.tasks[0], saved, 'basecamp').removeComments, [], mode);
+      assert.ok(result.unsupported.some(row => row.path === '/cardTables/0/lists/0/cards/0/comments'), mode);
+      assert.ok(!invalid.calls.some(({ url }) => url.includes('/502/comments.json')), mode);
+    }
+  }
+
   console.log('basecampApiImport.test.cjs: all tests passed');
 }
 

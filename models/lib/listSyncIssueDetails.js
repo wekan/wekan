@@ -148,6 +148,7 @@ function planIssueLabels(card, names, labelIdByName, preserveLocalOwnership = fa
 }
 
 const MIRRORED_COMMENT_IDS = {
+  basecamp: /^basecamp:[1-9]\d{0,19}$/,
   fizzyapi: /^fizzy:[a-z0-9]{1,64}$/i,
   businessmapapi: /^businessmap:[1-9]\d{0,15}$/,
   meistertaskapi: /^meistertask:[1-9]\d{0,15}$/,

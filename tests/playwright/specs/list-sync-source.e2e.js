@@ -1982,7 +1982,7 @@ test('Basecamp List Sync offers project lookup and validates the account address
   await page.locator('.js-list-sync-type').selectOption({ label: 'Basecamp' });
   const url = page.locator('.js-list-sync-url');
   await expect(url).toHaveAttribute('placeholder', 'https://3.basecampapi.com/123456');
-  for (const field of ['title', 'description', 'startDate', 'dueDate']) {
+  for (const field of ['title', 'description', 'startDate', 'dueDate', 'comments']) {
     await expect(page.locator('[data-field="' + field + '"]')).toBeVisible();
   }
   await url.fill('https://3.basecampapi.com.invalid/123456');
