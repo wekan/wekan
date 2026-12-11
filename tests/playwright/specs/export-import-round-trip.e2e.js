@@ -191,10 +191,16 @@ test('OpenProject WeKan fields survive board JSON export and reimport', async ({
   const source = {
     wekanLists: ['Empty list', 'Doing'],
     wekanSwimlanes: ['Empty lane', 'Operations'],
+    wekanListLimits: [{ title: 'Empty list', value: 7, enabled: false, soft: true }],
+    wekanListColors: [{ title: 'Empty list', color: '#a0beff', cardsUseListColor: true }],
+    wekanSwimlaneColors: [{ title: 'Empty lane', color: 'green' }],
+    wekanBoardLabels: [{ name: 'Urgent', color: 'red' }, { name: 'Unused', color: '#a0beff' }],
     _embedded: { elements: [{
       id: 1, subject: title, _links: { status: { title: 'Doing' } },
       wekanSwimlane: 'Operations', wekanLabels: ['Urgent'],
       wekanBlocked: true, wekanBlockedReason: 'Waiting for review',
+      wekanCardColor: 'plum', wekanRecurrence: 'weekly',
+      wekanReceivedAt: date, wekanEndAt: date, wekanReminderAt: date,
       wekanChecklists: [{ title: 'Review', items: [{ title: 'Check terms', done: true, due: date, assignee: 'reviewer' }] }],
     }] },
   };
@@ -221,11 +227,18 @@ test('OpenProject WeKan fields survive board JSON export and reimport', async ({
     const card = db.findOne('cards', { boardId: restored, title });
     expect(db.findOne('swimlanes', { _id: card.swimlaneId }).title).toBe('Operations');
     expect(db.findOne('lists', { _id: card.listId }).title).toBe('Doing');
-    expect(db.findOne('swimlanes', { boardId: restored, title: 'Empty lane' })).toBeTruthy();
-    expect(db.findOne('lists', { boardId: restored, title: 'Empty list' })).toBeTruthy();
+    expect(db.findOne('swimlanes', { boardId: restored, title: 'Empty lane' })).toMatchObject({ color: 'green' });
+    expect(db.findOne('lists', { boardId: restored, title: 'Empty list' })).toMatchObject({
+      color: '#a0beff', cardsUseListColor: true, wipLimit: { value: 7, enabled: false, soft: true },
+    });
     const board = db.findOne('boards', { _id: restored });
-    expect(board.labels.find(label => label.name === 'Urgent')?._id).toBeTruthy();
-    expect(card.labelIds).toContain(board.labels.find(label => label.name === 'Urgent')._id);
+    const urgent = board.labels.find(label => label.name === 'Urgent');
+    expect(urgent).toMatchObject({ color: 'red' });
+    expect(card.labelIds).toEqual([urgent._id]);
+    expect(board.labels.find(label => label.name === 'Unused')).toMatchObject({ color: '#a0beff' });
+    expect(card).toMatchObject({
+      color: 'plum', recurrenceInterval: 'weekly', receivedAt: date, endAt: date, reminderAt: date,
+    });
     expect(card.flow).toMatchObject({ blocked: true, blockedReason: 'Waiting for review' });
     expect(db.findOne('checklistItems', { cardId: card._id, title: 'Check terms' })).toMatchObject({
       isFinished: true, dueAt: date, assigneeId: user.id,
@@ -233,9 +246,23 @@ test('OpenProject WeKan fields survive board JSON export and reimport', async ({
 
     const limited = await request.get(`${url}&fields=checklists`);
     expect(limited.status()).toBe(200);
-    const [row] = (await limited.json())._embedded.elements;
+    const limitedDocument = await limited.json();
+    expect(limitedDocument.wekanBoardLabels).toBeUndefined();
+    const [row] = limitedDocument._embedded.elements;
+    expect(row.wekanRecurrence).toBeUndefined();
+    expect(row.wekanReminderAt).toBeUndefined();
     expect(row.wekanLabels).toBeUndefined();
     expect(row.wekanChecklists).toEqual([{ title: 'Review', items: [{ title: 'Check terms', done: true }] }]);
+
+    const emptyList = db.findOne('lists', { boardId, title: 'Empty list' });
+    const scoped = await request.get(`${url}&listId=${encodeURIComponent(emptyList._id)}`);
+    expect(scoped.status()).toBe(200);
+    const scopedDocument = await scoped.json();
+    expect(scopedDocument._embedded.elements).toEqual([]);
+    expect(scopedDocument.wekanLists).toEqual(['Empty list']);
+    expect(scopedDocument.wekanListColors).toEqual(source.wekanListColors);
+    expect(scopedDocument.wekanListLimits).toEqual(source.wekanListLimits);
+    expect(scopedDocument.wekanBoardLabels).toBeUndefined();
   } finally {
     db.cleanup({ boardIds });
   }
