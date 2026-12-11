@@ -105,11 +105,16 @@ if ! (
     # Like Termux's common.gypi patch, omit the NDK-only cpufeatures include.
     sed -i "s|, '-I<(android_ndk_path)/sources/android/cpufeatures'||" \
       "$node_headers/include/node/common.gypi" &&
-    cd "$appmods/sharp" &&
+    # node-addon-api's gyp paths are relative to the build directory. Build
+    # outside the bundle so that generated makefiles and objects stay in scratch.
+    cp -R "$appmods/sharp" "$sharp_tools/sharp" &&
+    cd "$sharp_tools/sharp" &&
     PATH="$root/android-tools:$sharp_tools/node_modules/.bin:$PATH" \
-      NODE_PATH="$sharp_tools/node_modules${NODE_PATH:+:$NODE_PATH}" \
+      NODE_PATH="$sharp_tools/node_modules:$appmods${NODE_PATH:+:$NODE_PATH}" \
       npm_package_config_node_gyp_nodedir="$node_headers" \
-      "$node" install/build.js
+      "$node" install/build.js &&
+    mkdir -p "$appmods/sharp/src/build/Release" &&
+    cp src/build/Release/sharp-android-"$arch"-*.node "$appmods/sharp/src/build/Release/"
 ); then
   echo "::warning::sharp could not be built against Termux's libvips here; it runs as WebAssembly (@img/sharp-wasm32)."
 fi
