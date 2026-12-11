@@ -1162,8 +1162,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
           resolution: { required: true, operations: ['set'], allowedValues: [{ id: '18', name: 'Fixed' }] },
         } }] });
       }
-      if (url.pathname === '/rest/api/2/issue/PROJ-9' && url.searchParams.get('fields') === 'project,customfield_10700') {
-        return json(200, { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10700: 'PO-42' } });
+      if (url.pathname === '/rest/api/2/issue/PROJ-9' && url.searchParams.get('fields') === 'project,customfield_10700,customfield_10800') {
+        return json(200, { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10700: 'PO-42', customfield_10800: [{ id: '90' }] } });
       }
       if (url.pathname === '/rest/api/2/issue/PROJ-9' && url.searchParams.get('fields') === 'fixVersions') {
         return json(200, { key: 'PROJ-9', fields: { fixVersions: [{ id: '4' }, { id: '41' }] } });
@@ -1185,6 +1185,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
             { fieldId: 'description', operations: ['set'] },
             { fieldId: 'customfield_10700', name: 'Purchase reference', operations: ['set'],
               schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } },
+            { fieldId: 'customfield_10800', name: 'Targets', operations: ['set'], allowedValues: [{ id: '90', value: 'Desktop' }],
+              schema: { type: 'array', items: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:multiselect' } },
             { fieldId: 'assignee', operations: ['set'] },
             { fieldId: 'reporter', operations: ['set'], allowedValues: [{ name: 'jira-reporter', active: true }] },
           ] : []),
@@ -1268,6 +1270,9 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     });
     const purchaseReference = db.uid('purchase-reference');
     db.insertOne('customFields', { _id: purchaseReference, boardIds: [board.boardId], name: 'Purchase reference', type: 'text' });
+    const targets = db.uid('jira-targets');
+    db.insertOne('customFields', { _id: targets, boardIds: [board.boardId], name: 'Targets', type: 'dropdownMultiSelect',
+      settings: { dropdownItems: [{ _id: 'local-desktop', name: 'Desktop' }] } });
     const resolutionId = db.uid('resolution');
     const sourceStatusId = db.uid('jira-source-status');
     db.insertOne('customFields', { _id: sourceStatusId, boardIds: [board.boardId], name: 'Jira source status', type: 'text' });
@@ -1283,6 +1288,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       customFields: [{ _id: estimateId, value: 1.5 }, { _id: resolutionId, value: 'Fixed' },
         { _id: jiraAssignee, value: 'jira-assignee' }, { _id: jiraReporter, value: 'jira-reporter' },
         ...(includeDescription ? [{ _id: pointsId, value: 0 }, { _id: purchaseReference, value: 'PO-42' }] : []),
+        ...(['included', 'deselected'].includes(exportMode) ? [{ _id: targets, value: ['local-desktop'] }] : []),
         ...(['included', 'deselected'].includes(exportMode) ? [{ _id: sourceStatusId, value: 'Review' }] : [])],
       description: '<!-- jira-panel:title%3DReview -->\n\n<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>. <u class="discard">Underline</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>\n\n<!-- /jira-panel -->', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release', 'component'],
     } });
@@ -1363,10 +1369,10 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
-          ...(includeDescription ? { customfield_10700: 'PO-42', assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
+          ...(includeDescription ? { customfield_10700: 'PO-42', customfield_10800: [{ id: '90' }], assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], customfield_10600: 0, timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(includeDescription ? [
-        { path: '/rest/api/2/issue/PROJ-9?fields=project,customfield_10700', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/issue/PROJ-9?fields=project,customfield_10700,customfield_10800', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/PROJ-9/comment', method: 'POST', auth: 'Bearer test-token', body: { body: 'Ready to +review+' } },
       ] : []),
       ...(includeDates ? [{ path: '/rest/api/2/issue/PROJ-9/worklog?adjustEstimate=leave', method: 'POST', auth: 'Bearer test-token',

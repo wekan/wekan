@@ -139,7 +139,7 @@ test('exports formatted Jira comments only after creating issues in verified pro
 });
 
 test('Jira export matches board-visible scalar fields by name and verifies the saved values', async () => {
-  const { createJiraIssues, jiraExportScalarFields } = await import('../models/lib/jiraApiExport.js');
+  const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const definitions = new Map([
     ['cost', { name: 'Cost', type: 'number' }],
     ['reference', { name: 'Reference', type: 'text' }],
@@ -150,8 +150,8 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
   ]);
   const values = [['cost', 0], ['reference', 'PO-1'], ['review', new Date('2026-03-01T22:00:00Z')],
     ['duplicate', 9], ['secret', 2], ['wrong', 'Text']];
-  const scalarFields = jiraExportScalarFields({ customFields: values.map(([_id, value]) => ({ _id, value })) }, definitions);
-  assert.equal(scalarFields.some(field => field.name === 'Secret'), false);
+  const customFieldValues = jiraExportCustomFields({ customFields: values.map(([_id, value]) => ({ _id, value })) }, definitions);
+  assert.equal(customFieldValues.some(field => field.name === 'Secret'), false);
   const field = (id, name, type, plugin) => ({ fieldId: 'customfield_' + id, name, operations: ['set'],
     schema: { type, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin } });
   const metadata = [
@@ -166,7 +166,7 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const submitted = { customfield_10: 0, customfield_11: 'PO-1', customfield_12: '2026-03-01' };
     const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
-      [{ cardId: 'one', title: 'Card', scalarFields }], async (target, options) => {
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
         if (target.includes('/createmeta/')) {
           return { startAt: 0, total: metadata.length, [version === '3' ? 'fields' : 'values']: metadata };
         }
@@ -179,6 +179,54 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
         return { id: '101', key: 'PROJ-9', fields: { ...submitted, customfield_11: null, project: { key: 'PROJ' } } };
       });
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorkFields: 3 });
+  }
+});
+
+test('Jira export uses destination IDs for dropdowns and keeps multi-select assignments whole', async () => {
+  const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const definitions = new Map([
+    ['one', { name: 'Release channel', type: 'dropdown', settings: { dropdownItems: [{ _id: 'local', name: 'Beta' }] } }],
+    ['many', { name: 'Targets', type: 'dropdownMultiSelect', settings: {
+      dropdownItems: [{ _id: 'one', name: 'Desktop' }, { _id: 'two', name: 'Mobile' }],
+    } }],
+    ['missing', { name: 'Regions', type: 'dropdownMultiSelect', settings: {
+      dropdownItems: [{ _id: 'one', name: 'West' }, { _id: 'two', name: 'East' }],
+    } }],
+    ['disabled', { name: 'Previous channel', type: 'dropdown', settings: { dropdownItems: [{ _id: 'local', name: 'Beta' }] } }],
+    ['clear', { name: 'Optional channel', type: 'dropdown' }],
+  ]);
+  const customFieldValues = jiraExportCustomFields({ customFields: [
+    { _id: 'one', value: 'local' }, { _id: 'many', value: ['one', 'two'] }, { _id: 'missing', value: ['one', 'two'] },
+    { _id: 'disabled', value: 'local' }, { _id: 'clear', value: '' },
+  ] }, definitions);
+  const option = (id, value, disabled = false) => ({ id, value, disabled });
+  const field = (id, name, multi, allowedValues) => ({ fieldId: 'customfield_' + id, name, operations: ['set'],
+    required: false, allowedValues, schema: { type: multi ? 'array' : 'option', ...(multi ? { items: 'option' } : {}),
+      custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + (multi ? 'multiselect' : 'select') } });
+  const metadata = [
+    field(10, 'Release channel', false, [option('20', 'Beta')]),
+    field(11, 'Targets', true, [option('21', 'Desktop'), option('22', 'Mobile')]),
+    field(12, 'Regions', true, [option('23', 'West')]),
+    field(13, 'Previous channel', false, [option('24', 'Beta', true)]),
+    field(14, 'Optional channel', false, [option('25', 'Stable')]),
+  ];
+  const expected = { customfield_10: { id: '20' }, customfield_11: [{ id: '21' }, { id: '22' }], customfield_14: null };
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) {
+          return { startAt: 0, total: metadata.length, [version === '3' ? 'fields' : 'values']: metadata };
+        }
+        if (options.method === 'POST') {
+          const sent = Object.fromEntries(Object.entries(options.body.fields).filter(([id]) => id.startsWith('customfield_')));
+          assert.deepEqual(sent, expected);
+          return { id: '101', key: 'PROJ-9' };
+        }
+        assert.equal(target, url + `/rest/api/${version}/issue/PROJ-9?fields=project,customfield_10,customfield_11,customfield_14`);
+        return { id: '101', key: 'PROJ-9', fields: { ...expected, customfield_11: [{ id: '22' }, { id: '21' }],
+          project: { key: 'PROJ' } } };
+      });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorkFields: 2 });
   }
 });
 

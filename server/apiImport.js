@@ -21,7 +21,7 @@ import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText }
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportClearableSourceFields, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, openProjectExportRelationSource, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
 import { createPlannerTasks, MAX_PLANNER_EXPORT_CARDS } from '/models/lib/plannerApiExport';
-import { createJiraIssues, jiraExportScalarFields } from '/models/lib/jiraApiExport';
+import { createJiraIssues, jiraExportCustomFields } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
@@ -455,11 +455,11 @@ Meteor.methods({
     const includePeople = fields?.includes('people');
     const peopleFields = includePeople ? Object.values(JIRA_SYNC_PEOPLE_FIELDS) : [];
     const { jiraTimeTrackingExport } = require('/models/lib/jiraTimeTracking');
-    const scalarDefinitions = includeCustomFields ? await ReactiveCache.getCustomFields({
-      boardIds: boardId, type: { $in: ['number', 'text', 'date'] }, adminOnly: { $ne: true },
+    const jiraCustomDefinitions = includeCustomFields ? await ReactiveCache.getCustomFields({
+      boardIds: boardId, type: { $in: ['number', 'text', 'date', 'dropdown', 'dropdownMultiSelect'] }, adminOnly: { $ne: true },
     }) : [];
-    const scalarDefinitionsById = new Map(scalarDefinitions.map(field => [field._id, field]));
-    const timeFields = scalarDefinitions.filter(field => field.type === 'number');
+    const jiraCustomDefinitionsById = new Map(jiraCustomDefinitions.map(field => [field._id, field]));
+    const timeFields = jiraCustomDefinitions.filter(field => field.type === 'number');
     const textNames = [
       ...(includeCustomFields ? [JIRA_ENVIRONMENT_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD] : []),
       ...peopleFields.map(field => field.name),
@@ -506,7 +506,7 @@ Meteor.methods({
       cardId: _id, title, description, startAt, dueAt, spentTime, cardDependencies, parentId, parentIds,
       ...(includeCustomFields ? {
         timetracking: jiraTimeTrackingExport({ customFields }, timeFields, estimateSelection),
-        scalarFields: jiraExportScalarFields({ customFields }, scalarDefinitionsById, estimateMapping?.estimateFieldId),
+        customFieldValues: jiraExportCustomFields({ customFields }, jiraCustomDefinitionsById, estimateMapping?.estimateFieldId),
       } : {}),
       ...(estimateMapping?.estimateUnit === 'points'
         ? { storyPoints: jiraEstimateExportValue({ customFields }, estimateMapping)[estimateMapping.estimateFieldId] } : {}),
