@@ -278,6 +278,15 @@ Imported journal changes remain available through JSON export. The API
 export reports rejected or unconfirmed notes and submits them with
 notifications disabled.
 
+With **Dates** selected in OpenProject API export, dated positive time
+entries can be booked on the new work packages. Enter the destination
+activity ID or leave it blank to use the activity supplied by OpenProject's
+create form. WeKan only submits a time entry after OpenProject confirms its
+activity, date, duration, and work package in that form. OpenProject books
+time under the exporting account. Original authors and notes stay in WeKan.
+If the positive entries would exceed the card's corrected time, the export
+skips them. The receipt counts skipped and unconfirmed bookings.
+
 Select **OpenProject source ancestors** and **OpenProject source children**
 to refresh visible work package references in the corresponding text
 fields. A missing link array leaves the field alone. An empty array records
