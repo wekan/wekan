@@ -639,6 +639,14 @@ run for any missing native bundles or base Snaps.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d567ffa8db7c2f2f3915774c42ff7bf2f253f6da">Handle cancellation while waiting for a full release</a>. Thanks to xet7.</summary>
+
+When the original build is cancelled while Release All Missing is waiting,
+recovery records a warning with the build link and checks published assets.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e33e487b4bec298807aeecc85d01b989155dd581">Fix Windows launcher checksum verification</a>. Thanks to xet7.</summary>
 
 Windows release jobs verify WinSW and Caddy using the runner's `sha256sum`.
