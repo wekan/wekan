@@ -202,7 +202,8 @@ not have:
   and Sync of parent cards and dependencies.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
-  Check comment pages, edits, removals and restricted discussions.
+  Check comment pages, edits, removals and restricted discussions. Check card
+  step reordering, due-date clears, and preservation of local checklist edits.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible

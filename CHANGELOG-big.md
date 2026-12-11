@@ -110,6 +110,10 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Mirror Basecamp card steps as WeKan checklists](https://github.com/wekan/wekan/commit/296055a7ea20e68487cc5bd5281c3a9b56c9b4ef).
+  Select Checklists to sync step titles, order, completion, and due dates.
+  Sync preserves local edits and retains existing steps when Basecamp cannot
+  provide a complete list. Thanks to xet7.
 - [Mirror Basecamp card and to-do comments during Sync](https://github.com/wekan/wekan/commit/ce1235782137564bef425b5b123554f2e1c0a98a).
   Select Comments to mirror additions, edits and removals by Basecamp
   comment ID. Sync keeps existing comments when Basecamp cannot provide a
