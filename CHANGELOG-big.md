@@ -240,7 +240,11 @@ This release fixes platform builds:
 - [Verify and extract Bun single-file inputs with Python](https://github.com/wekan/wekan/commit/d8abd7ea9a43d62048fcb8a467742ce2588f4c08).
   The build checks the published SHA-256 and copies only the bundle's
   Bun executable. The published v13.52 Windows x64 and ARM64 ZIPs passed
-  verification and contained the expected Windows runtimes. Thanks to xet7.
+  verification and contained the expected Windows runtimes. The build
+  [writes output checksums with Bun](https://github.com/wekan/wekan/commit/1d785c0f65c33fd5273a8d31d1e592a97578826c)
+  and uses the updated build tools for older release ZIPs. A local
+  v13.52 macOS ARM64 rebuild passed extraction, cache reuse, native addon
+  checks and independent SHA-256 verification. Thanks to xet7.
 
 - [Isolate Sharp build tools during Android repacks](https://github.com/wekan/wekan/commit/a3b27f39cf276e8764f440c4f7f5e0e4b318bcd1).
   npm installs node-addon-api and node-gyp in a temporary directory, and

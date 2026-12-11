@@ -128,7 +128,9 @@ details; WeKan's are below.
   [hosted ARM64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150078298635)
   exited 127 during staging and did not publish the executables.
   Build and verify the Android ARMv7 release ZIP on the
-  updated x86-64 runner. The verified local recovery ZIP with native Sharp
+  updated x86-64 runner. The local x86-64 reproduction stopped after
+  Docker disconnected, before it produced a ZIP. The verified local
+  ARMv7 recovery ZIP with native Sharp
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   Attach both to the GitHub release.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
