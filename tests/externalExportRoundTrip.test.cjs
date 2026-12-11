@@ -269,6 +269,13 @@ async function main() {
       Pressure: 42, Room: 'B12', 'Jira source creation time': '2026-09-01T00:00:00.000Z', 'Jira source status': 'Done',
     });
     assert.deepEqual(extras.checklists[0].items, [{ title: 'Check valve', done: true }, { title: 'Test pump', done: false }]);
+    const checklists = [...collected.items[1].checklists, { title: 'Closeout', items: [{ title: 'Sign off', done: false }] }];
+    const [withChecklists] = formatters.jira({ ...collected, items: [{ ...collected.items[1], checklists }] }).issues;
+    assert.equal(withChecklists.fields.subtasks.length, 3);
+    assert.deepEqual(jiraIssueExtras(withChecklists, { markdown: true }).checklists, checklists);
+    assert.equal(jiraIssueExtras(withChecklists).checklists[0].title, 'Sub-tasks');
+    withChecklists.wekanChecklists = [null];
+    assert.equal(jiraIssueExtras(withChecklists, { markdown: true }).checklists[0].title, 'Sub-tasks');
     assert.deepEqual(extras.comments.map(c => [c.text, c.author, c.date]), [['Looks good', 'bob', '2026-09-02T00:00:00.000Z']]);
     assert.deepEqual([issue.fields.created, issue.fields.assignee.name, issue.fields.reporter.displayName],
       ['2026-09-01T00:00:00.000Z', 'alice', 'Dave']);

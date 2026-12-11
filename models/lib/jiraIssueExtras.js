@@ -148,6 +148,19 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     })
     .filter(sub => sub.title);
 
+  // WeKan JSON also includes Jira-shaped subtasks for readers that do not
+  // understand its checklist structure.
+  const portableChecklists = markdown && Array.isArray(issue?.wekanChecklists)
+    ? issue.wekanChecklists.filter(checklist => typeof checklist?.title === 'string' && Array.isArray(checklist.items))
+      .map(checklist => ({
+        title: checklist.title,
+        items: checklist.items.filter(item => typeof item?.title === 'string' && item.title.trim())
+          .map(({ title, done }) => ({ title, done: done === true })),
+      })).filter(checklist => checklist.items.length)
+    : [];
+  const checklists = portableChecklists.length ? portableChecklists
+    : subtasks.length ? [{ title: 'Sub-tasks', items: subtasks }] : [];
+
   const custom = {};
   const customTypes = {};
   const peopleNames = new Set([JIRA_CREATOR_FIELD, ...Object.values(JIRA_SYNC_PEOPLE_FIELDS).map(field => field.name)]);
@@ -250,7 +263,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     tags,
     comments,
     parentKey: parentKey && importedKeys.has(parentKey) ? parentKey : undefined,
-    checklists: subtasks.length ? [{ title: 'Sub-tasks', items: subtasks }] : [],
+    checklists,
     custom_fields: custom,
     ...(Object.keys(customTypes).length ? { custom_field_types: customTypes } : {}),
     unsupported,

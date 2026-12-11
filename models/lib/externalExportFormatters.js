@@ -1004,6 +1004,7 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
         ...(list(i.jiraPastSprints).length ? { wekanPastSprints: i.jiraPastSprints } : {}),
         ...(list(i.jiraIssueHistory).length ? { changelog: {
           histories: i.jiraIssueHistory.map(({ id, created, author, changes }) => ({
