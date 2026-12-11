@@ -225,6 +225,16 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 </details>
 
+This release fixes build reporting:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/20e708aff1a10ff08e01cf71c3506429225ffea1">Show the newest active runs in security build reports</a>. Thanks to xet7.</summary>
+
+The Builds table shows queued and in-progress runs and includes failed
+or cancelled jobs from the current run when GitHub returns them.
+
+</details>
+
 This release fixes platform builds:
 
 - [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
