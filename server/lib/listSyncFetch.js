@@ -1598,11 +1598,16 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const proposed = linked ? { ...payload, _links: { ...payload._links, [key]: value } } : { ...payload, [key]: value };
     const clears = linked ? (Array.isArray(value) ? !value.length : value.href === null) : value === null;
     const matches = item => linked ? sameCustomChoice(item?._links?.[key], value) : sameScalarWorkValue(item?.[key], value, type);
-    const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, proposed)
-      .catch(error => {
-        if (![400, 403, 404, 405, 422].includes(error.status)) throw error;
-        return undefined;
-      });
+    let form;
+    try {
+      form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, proposed);
+    } catch (error) {
+      if (error.status === 409) {
+        warnings.push(`OpenProject refused the update for work package ${id} with HTTP 409.`);
+        return warnings.join(' ');
+      }
+      if (![400, 403, 404, 405, 422].includes(error.status)) throw error;
+    }
     if (stillCurrent && !await stillCurrent()) return;
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
     const property = schema?.[key];

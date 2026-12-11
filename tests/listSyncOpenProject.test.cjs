@@ -2245,6 +2245,13 @@ test('OpenProject confirms scalar custom changes with the lock version before wr
   await stale.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream,
     { openProjectCustomFields: [{ key, type: 'Integer', value: 0 }] }, async () => false);
   assert.equal(stale.calls.length, 1);
+
+  const conflict = harness([{ status: 409 }], { sameScalarWorkValue });
+  const warning = await conflict.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+    title: 'Independent edit', openProjectCustomFields: [{ key, type: 'Integer', value: 0 }],
+  }, async () => true);
+  assert.match(warning, /work package 41 with HTTP 409/);
+  assert.deepEqual(conflict.calls.map(call => call.options.method), ['POST']);
 });
 
 test('OpenProject confirms linked custom changes and uses the form cardinality and optionality', async () => {
