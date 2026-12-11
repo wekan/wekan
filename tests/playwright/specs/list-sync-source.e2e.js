@@ -707,7 +707,7 @@ test.beforeAll(async () => {
         if (body._links?.labels) {
           const priorLabels = writablePackage._links.labels;
           writablePackage._links.labels = body._links.labels.map(link => link.href === null
-            ? { href: '/api/v3/labels/2', title: link.title }
+            ? { href: '/api/v3/labels/2', title: link.title.toLowerCase() }
             : priorLabels.find(prior => prior.href === link.href));
         }
         if (body.description !== undefined) writablePackage.description = body.description;
@@ -6852,6 +6852,8 @@ test('OpenProject scoped label write-back respects concurrent upstream assignmen
       { lockVersion: 7, _links: { labels: [{ href: original.href }, { href: null, title: 'Release' }] } },
     ]);
     expect(card().syncLabelIds).toEqual(expect.arrayContaining([originalId, added._id]));
+    expect(db.findOne('boards', { _id: board.boardId }).labels.filter(label =>
+      label.name.toLowerCase() === 'openproject label: release')).toEqual([added]);
 
     writablePackage._links.labels.push({ href: '/api/v3/labels/3', title: 'Concurrent' });
     writablePackage.lockVersion++;

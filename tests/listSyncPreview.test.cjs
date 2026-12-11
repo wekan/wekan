@@ -104,3 +104,18 @@ test('OpenProject label preview keeps previously synced labels on partial respon
     }
   }
 });
+
+test('OpenProject preview uses existing native label IDs across capitalization changes', () => {
+  const { previewIssueLabels } = require('../server/lib/listSyncPreview');
+  const boardLabels = [{ _id: 'stored', name: 'OpenProject label: Release' }];
+  const cards = [{ _id: 'card', syncExternalId: '1', labelIds: ['stored'], syncLabelIds: ['stored'] }];
+  const tasks = [
+    { externalId: '1', openProjectLabels: ['OpenProject label: release'] },
+    { externalId: '2', openProjectLabels: ['OpenProject label: Urgent', 'OpenProject label: urgent'] },
+  ];
+  const issueLabels = previewIssueLabels(tasks, 'openproject', boardLabels, cards);
+  assert.equal(issueLabels.byName.get('OpenProject label: release'), 'stored');
+  assert.equal(issueLabels.byName.get('OpenProject label: Urgent'), issueLabels.byName.get('OpenProject label: urgent'));
+  const preview = describeSyncPreview({ plan: { toCreate: [], toUpdate: [], toArchive: [] }, cards, issueLabels });
+  assert.equal(preview.updated, 0);
+});

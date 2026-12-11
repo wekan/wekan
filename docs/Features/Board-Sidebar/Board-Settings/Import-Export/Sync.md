@@ -443,7 +443,8 @@ select labels to export its imported phase or category labels.
 When OpenProject returns only some label or category names, List Sync
 adds the names it can resolve and keeps the existing synced assignments.
 A complete response replaces the synced assignments, and an empty collection
-clears them.
+clears them. Sync reuses native board labels when OpenProject changes only
+the capitalization of their names.
 
 On an unfiltered OpenProject list, enable write-back and select **Labels**.
 Run Sync to load the source assignments. Adding or removing a board label

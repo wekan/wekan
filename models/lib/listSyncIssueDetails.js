@@ -1,5 +1,5 @@
 'use strict';
-const { OPENPROJECT_LABEL_COLLECTIONS } = require('./openProjectVersions');
+const { OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX } = require('./openProjectVersions');
 const { assigneeEmailSnapshots } = require('./notionSyncMembers');
 
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
@@ -82,6 +82,24 @@ function selectedIssueLabelNames(task, type, previous = []) {
   }
   if (type === 'notionapi' || type === 'quireapi' || type === 'plannerapi') return Array.isArray(task.tags) ? task.tags : undefined;
   return jiraIssueLabelNames(task);
+}
+
+function openProjectLabelAliases(names, boardLabelsByName) {
+  const preferred = new Map();
+  for (const name of boardLabelsByName.keys()) {
+    if (name.startsWith(OPENPROJECT_LABEL_PREFIX) && !preferred.has(name.toLowerCase())) {
+      preferred.set(name.toLowerCase(), name);
+    }
+  }
+  const aliases = new Map();
+  for (const name of names) {
+    if (!name.startsWith(OPENPROJECT_LABEL_PREFIX) || boardLabelsByName.has(name)) continue;
+    const key = name.toLowerCase();
+    if (!preferred.has(key)) preferred.set(key, name);
+    const canonical = preferred.get(key);
+    if (name !== canonical) aliases.set(name, canonical);
+  }
+  return aliases;
 }
 
 function boardLabelIdsByName(labels) {
@@ -312,6 +330,7 @@ module.exports = {
   jiraIssueLabelNames,
   selectedIssueLabelNames,
   boardLabelIdsByName,
+  openProjectLabelAliases,
   labelColor,
   issueStateOf,
   commentText,

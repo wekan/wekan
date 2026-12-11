@@ -2,7 +2,7 @@ const { RELEASE_CATALOG_INTERNAL_FIELDS } = require('../../models/lib/listSyncPl
 const { OPENPROJECT_LABEL_COLLECTIONS } = require('../../models/lib/openProjectVersions');
 const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
-const { boardLabelIdsByName, selectedIssueLabelNames, planIssueLabels, planIssueComments } = require('../../models/lib/listSyncIssueDetails');
+const { boardLabelIdsByName, openProjectLabelAliases, selectedIssueLabelNames, planIssueLabels, planIssueComments } = require('../../models/lib/listSyncIssueDetails');
 
 function previewIssueLabels(tasks, type, boardLabels, cards = []) {
   const tasksByIssue = new Map(tasks.map(task => [String(task.externalId), task]));
@@ -16,13 +16,13 @@ function previewIssueLabels(tasks, type, boardLabels, cards = []) {
     byCard.set(card._id, selectedIssueLabelNames(task, type, previous));
   }
   const byName = boardLabelIdsByName(boardLabels);
+  const requested = [...byIssue.values(), ...byCard.values()].flatMap(names => names || []);
+  const aliases = type === 'openproject' ? openProjectLabelAliases(requested, byName) : new Map();
   // Give not-yet-created labels distinct IDs for this comparison only.
-  for (const labels of [byIssue, byCard]) {
-    for (const names of labels.values()) {
-      for (const name of names || []) {
-        if (!byName.has(name)) byName.set(name, Symbol());
-      }
-    }
+  for (const name of requested) {
+    const canonical = aliases.get(name) || name;
+    if (!byName.has(canonical)) byName.set(canonical, Symbol());
+    if (canonical !== name) byName.set(name, byName.get(canonical));
   }
   return { byIssue, byCard, byName };
 }

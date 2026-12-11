@@ -20,15 +20,16 @@ import { softDeleteAttachment } from '/server/attachmentSoftDelete';
 
 const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
-  planTaigaAttachments, ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
+  planTaigaAttachments, ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, openProjectLabelAliases, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
 } = require('/models/lib/listSyncIssueDetails');
 
 // The board's label ids by name, making the labels the issues use and the
 // board lacks.
-async function ensureLabels(boardId, names, components, assertCurrent, sourceColors) {
+async function ensureLabels(boardId, names, components, assertCurrent, sourceColors, sourceType) {
   let board = await Boards.findOneAsync(boardId);
   const byName = boardLabelIdsByName(board?.labels);
-  const missing = [...new Set(names)].filter(name => !byName.has(name));
+  const aliases = sourceType === 'openproject' ? openProjectLabelAliases(names, byName) : new Map();
+  const missing = [...new Set(names.map(name => aliases.get(name) || name))].filter(name => !byName.has(name));
   if (missing.length && board) {
     for (const name of missing) {
       // eslint-disable-next-line no-await-in-loop
@@ -38,6 +39,7 @@ async function ensureLabels(boardId, names, components, assertCurrent, sourceCol
     board = await Boards.findOneAsync(boardId);
     for (const l of (board.labels || [])) if (l && l.name && !byName.has(l.name)) byName.set(l.name, l._id);
   }
+  for (const [name, canonical] of aliases) if (byName.has(canonical)) byName.set(name, byName.get(canonical));
   return byName;
 }
 
@@ -95,7 +97,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         typeof tag?.color === 'string' && /^#[0-9a-f]{6}$/.test(tag.color) ? [[tag.name, tag.color]] : [])),
     ) : undefined;
     labelIdByName = await ensureLabels(list.boardId, cardScope ? cardLabelNames : [...components.keys(), ...cardLabelNames],
-      components, cardScope ? assertCurrent : undefined, sourceColors);
+      components, cardScope ? assertCurrent : undefined, sourceColors, source.type);
   }
   if (!cards.length) return counts;
   const labelNameById = new Map([...labelIdByName].map(([name, id]) => [id, name]));
