@@ -138,6 +138,44 @@ test('exports formatted Jira comments only after creating issues in verified pro
   }
 });
 
+test('Jira Cloud and Data Center export attachments to the created issue', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const bytes = Buffer.from([0x00, 0x80, 0xff]);
+  const names = ['Résumé.txt', 'Denied.bin', 'Unconfirmed.bin', 'Missing.bin'];
+  const cards = [{ cardId: 'one', title: 'Card', attachments: names.map((name, id) => ({ id, name, type: 'text/plain' })) }];
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const sent = [];
+    let created = false;
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000', cards,
+      async (target, { method, headers, body, multipartBoundary }) => {
+        if (target === `${url}/rest/api/${version}/issue`) {
+          created = true;
+          return { key: 'PROJ-9', id: '10003' };
+        }
+        assert.equal(target, `${url}/rest/api/${version}/issue/PROJ-9/attachments`);
+        assert.equal(method, 'POST');
+        assert.equal(headers['X-Atlassian-Token'], 'no-check');
+        assert.match(headers.Authorization, /^Basic /);
+        const separator = Buffer.from('\r\n\r\n');
+        const offset = body.indexOf(separator) + separator.length;
+        const name = /; filename="([^"]+)"/.exec(body.toString('utf8', 0, offset))[1];
+        assert.equal(body.toString('utf8', 0, offset),
+          `--${multipartBoundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: text/plain\r\n\r\n`);
+        assert.deepEqual(body.subarray(offset, offset + bytes.length), bytes);
+        sent.push(name);
+        if (name === 'Denied.bin') throw Object.assign(new Error(), { status: 403 });
+        return name === 'Unconfirmed.bin' ? [] : [{ id: '81', filename: name, size: bytes.length }];
+      }, undefined, { readAttachment: async (cardId, id) => {
+        assert.equal(created, true);
+        assert.equal(cardId, 'one');
+        return id === 3 ? null : bytes;
+      } });
+    assert.deepEqual(sent, names.slice(0, -1));
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      skippedAttachments: 2, unknownAttachments: 1 });
+  }
+});
+
 test('Jira export matches board-visible scalar fields by name and verifies the saved values', async () => {
   const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const definitions = new Map([

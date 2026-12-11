@@ -1,3 +1,4 @@
+import { exportCardAttachments } from './apiAttachmentExport.js';
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
@@ -556,7 +557,7 @@ export async function assignJiraProjectCategory(credentials, projectKey, categor
 }
 
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId,
-  { releaseCandidates = [], getProjectCategory } = {}) {
+  { releaseCandidates = [], getProjectCategory, readAttachment } = {}) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
   if (subtaskTypeId && (subtaskTypeId === issueTypeId || !/^[1-9]\d{0,15}$/.test(subtaskTypeId))) {
@@ -662,6 +663,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedPeople = 0;
   let skippedComments = 0;
   let unknownComments = 0;
+  let skippedAttachments = 0;
+  let unknownAttachments = 0;
   let skippedWebLinks = 0;
   let unknownWebLinks = 0;
   let skippedWorklogs = 0;
@@ -680,6 +683,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     ...(skippedPeople ? { skippedPeople } : {}),
     ...(skippedComments ? { skippedComments } : {}),
     ...(unknownComments ? { unknownComments } : {}),
+    ...(skippedAttachments ? { skippedAttachments } : {}),
+    ...(unknownAttachments ? { unknownAttachments } : {}),
     ...(skippedWebLinks ? { skippedWebLinks } : {}),
     ...(unknownWebLinks ? { unknownWebLinks } : {}),
     ...(skippedWorklogs ? { skippedWorklogs } : {}),
@@ -774,6 +779,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const comments = await exportIssueComments(client, base, key, cards[index].comments || [], eligibleCommentProject);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;
+    if (readAttachment && cards[index].attachments?.length) {
+      const files = await exportCardAttachments(cards[index], {
+        readAttachment,
+        send: (body, boundary) => client.uploadAttachment(`${base}/issue/${key}/attachments`, body, boundary),
+        confirmed: (result, { fileName, size }) => Array.isArray(result) && result.length === 1 &&
+          /^[1-9]\d{0,19}$/.test(String(result[0]?.id)) && result[0].filename === fileName && result[0].size === size,
+      });
+      skippedAttachments += files.skipped;
+      unknownAttachments += files.unknown;
+    }
     if (cards[index].jiraRemoteLinks?.length) {
       const links = await exportIssueWebLinks(client, base, key, cards[index].jiraRemoteLinks);
       skippedWebLinks += links.skipped;

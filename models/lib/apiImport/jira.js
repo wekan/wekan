@@ -22,6 +22,9 @@ export function jiraApiClient({ url, username, token }, request) {
     get: path => request(url + path, { method: 'GET', headers }),
     post: (path, body, emptyStatus) => request(url + path, { method: 'POST', headers, body, emptyStatus }),
     put: (path, body) => request(url + path, { method: 'PUT', headers, body }),
+    uploadAttachment: (path, body, multipartBoundary) => request(url + path, {
+      method: 'POST', headers: { ...headers, 'X-Atlassian-Token': 'no-check' }, body, multipartBoundary,
+    }),
   };
 }
 

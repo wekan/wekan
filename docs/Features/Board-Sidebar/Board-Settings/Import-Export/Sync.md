@@ -297,6 +297,13 @@ wiki markup on Data Center. Jira Service Management comments require
 a separate customer or internal visibility choice and are skipped.
 The export lists skipped comments and posts whose result is unknown.
 
+With **Attachments** selected in Jira API export, WeKan uploads files from
+the selected cards after creating their issues. It sends one file at a time,
+up to 32 MiB per file. The receipt counts files that were skipped or whose
+upload could not be confirmed. WeKan skips missing files, files over this
+limit, and uploads Jira rejects. Unconfirmed uploads are never retried
+automatically. [Jira attachment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/).
+
 With **Dates** selected in Jira API export, dated positive time entries
 become Jira worklogs. Jira records them under the exporting account and
 keeps the existing remaining estimate. Each worklog starts at midnight UTC
