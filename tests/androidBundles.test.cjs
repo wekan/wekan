@@ -84,7 +84,7 @@ test('the checkout is OWNED by Termux\'s user, not only writable, and handed bac
   // it: a+rwX alone ended every Android build of v12.51 with EPERM.
   const wf = read('.github/workflows/android.yml');
   const run = wf.slice(wf.indexOf('- name: Rebuild and start it in Termux'), wf.indexOf('- name: Package'));
-  assert.match(run, /owner="\$\(docker run --rm "termux\/termux-docker:\$TERMUX_ARCH" sh -c 'echo "\$\(id -u\):\$\(id -g\)"'/);
+  assert.match(run, /owner="\$\(docker run --rm --security-opt seccomp=unconfined "termux\/termux-docker:\$TERMUX_ARCH" sh -c 'echo "\$\(id -u\):\$\(id -g\)"'/);
   assert.match(run, /sudo chown -R "\$owner" \./);
   assert(run.indexOf('sudo chown -R "$owner"') < run.indexOf('bash releases/android/build-bundle.sh'), 'owned before npm runs');
   const pkg = wf.slice(wf.indexOf('- name: Package'));
@@ -114,6 +114,8 @@ test('negative: an LD_PRELOAD already set is not replaced', () => {
 });
 
 test('Android ARMv7 registers QEMU before starting Termux and reports Docker errors', () => {
+  const targets = JSON.parse(read('releases/android/targets.json'));
+  assert.equal(targets.find(target => target.target === 'android-armv7').runner, 'ubuntu-24.04');
   const wf = read('.github/workflows/android.yml');
   const qemu = wf.indexOf('- name: Set up QEMU for 32-bit ARM Termux');
   const termux = wf.indexOf('- name: Rebuild and start it in Termux');

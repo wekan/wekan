@@ -1,8 +1,8 @@
 name: Android bundles
 
 # WeKan on Android, for Termux: the published Linux bundle of each CPU,
-# rebuilt inside Termux's own image (real Bionic and Android clang, the ARM
-# ones on ARM runners) by releases/android/build-bundle.sh with wekan/
+# rebuilt inside Termux's own image (real Bionic and Android clang) by
+# releases/android/build-bundle.sh with wekan/
 # node-patches' node-android-<cpu> of the same version, then started and
 # required to answer HTTP 200. The same pattern as the musl and BSD bundles.
 # A target whose Linux bundle, or whose Android Node.js, is not published yet
@@ -75,8 +75,8 @@ jobs:
     needs: plan
     name: Android ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
-    # 32-bit ARM runs on the arm64 runner only when its kernel can; a target
-    # that cannot run there must not fail the others.
+    # ARMv7 uses an x86-64 runner with QEMU. Bionic requests PER_LINUX32,
+    # which an ARM64 kernel can reject even when QEMU runs the ARM binary.
     continue-on-error: ${{ matrix.tolerate_failure || false }}
     timeout-minutes: 150
     strategy:
@@ -159,7 +159,7 @@ jobs:
           # bundle back.
           chmod -R a+rwX .
           set -o pipefail
-          if ! owner="$(docker run --rm "termux/termux-docker:$TERMUX_ARCH" sh -c 'echo "$(id -u):$(id -g)"' | tr -d '\r' | tail -n1)"; then
+          if ! owner="$(docker run --rm --security-opt seccomp=unconfined "termux/termux-docker:$TERMUX_ARCH" sh -c 'echo "$(id -u):$(id -g)"' | tr -d '\r' | tail -n1)"; then
             echo "::error::Failed to start the $TERMUX_ARCH Termux container to read its user."
             exit 1
           fi
