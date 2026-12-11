@@ -5237,9 +5237,16 @@ test('Jira List Sync displays web links and clears them only after a complete re
     await expect(links).toHaveText('Build result');
     await expect(links).toHaveAttribute('href', object.url);
 
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraWebLinks'] });
+    const legacyDescription = 'Editable text\n\n**Links**\n\n- [Build result](https://ci.invalid/build/9)';
+    db.updateOne('cards', { _id: card()._id }, { $set: { description: legacyDescription } });
+    await expect(links).toHaveCount(0);
+
     writableJiraIssue.webLinkStatus = 403;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraWebLinksUpdated: 0 });
     expect(card().jiraRemoteLinks).toEqual([expected]);
+    expect(card().description).toBe(legacyDescription);
 
     writableJiraIssue.webLinkStatus = 200;
     writableJiraIssue.webLinks = [];

@@ -1,4 +1,5 @@
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
+import { jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraRemoteLinks';
 import '/server/notifications/storedRulePlans';
 import '/server/notifications/storedWebhooks';
 import '/server/notifications/storedDelivery';
@@ -1011,17 +1012,26 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         if (!rows.size) return 0;
         const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
           syncSourceType: 'jira', archived: false, deletedAt: null, ...scopedCards };
+        const webLinks = collection.field === 'jiraWebLinks';
         const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...rows.keys()] } }, {
-          fields: { syncExternalId: 1, [cardField]: 1 },
+          fields: { syncExternalId: 1, [cardField]: 1, ...(webLinks ? { description: 1 } : {}) },
         }).fetchAsync();
         let updated = 0;
         for (const card of cards) {
           if (!jiraCollectionChanged(collection, card)) continue;
           const values = rows.get(card.syncExternalId);
+          const selector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId };
+          const modifier = values.length ? { $set: { [cardField]: values } } : { $unset: { [cardField]: '' } };
+          if (webLinks) {
+            const description = jiraDescriptionWithoutLinks(card.description, jiraRemoteLinkRecords(card[cardField]));
+            if (description !== card.description) {
+              // Strip only the exact old generated footer, and retry if the description changed concurrently.
+              selector.description = card.description;
+              modifier.$set = { ...modifier.$set, description };
+            }
+          }
           await assertCurrent();
-          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId },
-            values.length ? { $set: { [cardField]: values } } : { $unset: { [cardField]: '' } },
-            SYNC_TEXT_WRITE_OPTIONS);
+          const modified = await Cards.updateAsync(selector, modifier, SYNC_TEXT_WRITE_OPTIONS);
           if (!modified) throw new Error('The synced card moved.');
           scopedUpdates?.add(card._id);
           updated += 1;

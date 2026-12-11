@@ -274,7 +274,9 @@ Description section. List, card, and swimlane Sync can preview and apply
 link changes. The links are read-only and stored separately from editable
 description text. A complete empty response clears the synced links. If
 Jira returns an error or an incomplete response, Sync keeps the saved
-links. WeKan requests the link records from Jira.
+links. When synced links change, Sync removes an older import's generated
+link list if it still exactly matches the previously saved links. The
+rest of the description stays as entered.
 
 With **Description** selected, Jira API export recreates saved Jira web
 links on the new issue. The export checks their titles, URLs, summaries,
