@@ -227,15 +227,21 @@ This release fixes platform builds:
   non-empty, then read the archive contents before writing the checksum.
   The published v13.52 Windows ARM64 and x86 ZIPs passed this check and
   matched their published SHA-256 files. The locally recovered v13.51
-  Windows x64 and ARM64 ZIPs passed the audit and started under Wine
-  with FerretDB SQLite. Thanks to xet7.
+  Windows x64 and ARM64 ZIPs with Node.js 26.13.1 passed the audit and
+  started under Wine with FerretDB SQLite. Thanks to xet7.
 
 - [Extract native DLLs from the Windows single-file release](https://github.com/wekan/wekan/commit/f04fdf2eb19f9d86f9ff7b2acf138d69c0b43f0c).
   The launcher extracts DLLs alongside native addons such as Sharp. The
-  recovered v13.51 and v13.52 EXEs passed first launch and relaunch under
-  Wine with Windows bsdtar. Sharp generated a PNG through the v13.51
+  recovered v13.51 and v13.52 EXEs with Node.js 26.13.1 passed first launch
+  and relaunch under Wine with Windows bsdtar. Sharp generated a PNG through the
+  v13.51
   mounted archive. The v13.52 launcher restored a removed DLL and
   preserved the existing data directory. Thanks to xet7.
+
+- [Read repack Node.js versions from their binaries](https://github.com/wekan/wekan/commit/4b053715b07a2ad0de501ecbaa02e955dc179ea3).
+  Android, musl, and single-file builds use the version embedded in the
+  packaged Node.js executable. Repeated matches are accepted when they
+  agree. Missing or conflicting versions stop the build. Thanks to xet7.
 
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
