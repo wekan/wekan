@@ -295,7 +295,7 @@ test('scoped OpenProject imports carry only declared containers and their list s
   assert.match(normalize, /sourceKey === 'openproject' && includeLists && Array\.isArray\(document\.wekanLists\)/);
   assert.match(normalize, /if \(!exportedListNames\.has\(column\.title\)\) continue/);
   assert.match(normalize, /if \(!exportedLaneNames\.has\(name\)\) continue/);
-  assert.match(importer, /this\._externalSource === 'openproject' \? \{\s+\.\.\.\(list\.wipLimit \? \{ wipLimit: list\.wipLimit \}/);
+  assert.match(importer, /\['jira', 'openproject'\]\.includes\(this\._externalSource\) && list\.wipLimit \? \{ wipLimit: list\.wipLimit \}/);
 });
 
 test('scoped Jira and OpenProject reactions use the destination member mapping', () => {

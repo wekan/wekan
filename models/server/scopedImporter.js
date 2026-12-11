@@ -299,8 +299,8 @@ class ScopedImporter {
         ...(typeof list.collapsed === 'boolean' ? { collapsed: list.collapsed } : {}),
         ...(this._externalSource === 'kanboard' && list.wipLimit
           ? { wipLimit: { value: list.wipLimit, enabled: true, soft: false } } : {}),
+        ...(['jira', 'openproject'].includes(this._externalSource) && list.wipLimit ? { wipLimit: list.wipLimit } : {}),
         ...(this._externalSource === 'openproject' ? {
-          ...(list.wipLimit ? { wipLimit: list.wipLimit } : {}),
           ...(list.policy ? { policy: list.policy } : {}),
           ...(typeof list.split === 'boolean' ? { split: list.split } : {}),
         } : {}),

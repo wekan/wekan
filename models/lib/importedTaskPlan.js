@@ -61,6 +61,17 @@ export function importedColor(value, allowedColors = []) {
   return hex ? `#${hex[1].toLowerCase()}` : undefined;
 }
 
+export function importedListLimits(entries) {
+  const limits = new Map();
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (typeof entry?.title !== 'string' || !entry.title.trim() ||
+        !Number.isSafeInteger(entry.value) || entry.value < 1 ||
+        typeof entry.enabled !== 'boolean' || typeof entry.soft !== 'boolean') continue;
+    limits.set(entry.title, { wipLimit: { value: entry.value, enabled: entry.enabled, soft: entry.soft } });
+  }
+  return limits;
+}
+
 export function importedContainerColors(entries, allowedColors, includeInheritance = false) {
   const settings = new Map();
   for (const entry of Array.isArray(entries) ? entries : []) {

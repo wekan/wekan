@@ -20,7 +20,7 @@ import { scopedGithubIssues, scopedGitlabIssues, SCOPED_EXTERNAL_JSON_FORMATS } 
 import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { importedReactions } from './importedReactions.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
-import { importedBlockedFlow, importedContainerColors, importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
+import { importedBlockedFlow, importedContainerColors, importedChecklists, importedComment, importedDate, importedCustomFieldValues, importedListLimits, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
 function jiraTasks(document, includeScrum, planning, estimateMapping, includePeopleReferences, includeDates) {
   const issues = document.issues;
@@ -243,10 +243,11 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   }
   if (jira && includeLists && jiraTextIsMarkdown(document) && Array.isArray(document.wekanLists)) {
     const colors = importedContainerColors(document.wekanListColors, ALLOWED_COLORS, true);
+    const limits = importedListLimits(document.wekanListLimits);
     for (const title of document.wekanLists) {
       if (typeof title !== 'string' || !title.trim() || lists.has(title)) continue;
       const category = categories.get(title);
-      lists.set(title, { _id: `list-${lists.size + 1}`, title, ...colors.get(title), ...(category ? { scrum: { category } } : {}) });
+      lists.set(title, { _id: `list-${lists.size + 1}`, title, ...colors.get(title), ...limits.get(title), ...(category ? { scrum: { category } } : {}) });
     }
   }
   const swimlanes = new Map();

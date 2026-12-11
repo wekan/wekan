@@ -115,12 +115,16 @@ function openProjectTimeEntries(item) {
   }));
 }
 
-function portableContainerColors(lists, swimlanes) {
+function portableContainerSettings(lists, swimlanes) {
   const listColors = lists.flatMap(({ title, color, cardsUseListColor }) => color || typeof cardsUseListColor === 'boolean'
     ? [{ title, ...(color ? { color } : {}), ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}) }] : []);
   const swimlaneColors = swimlanes.filter(lane => lane.color).map(({ title, color }) => ({ title, color }));
+  const listLimits = lists.flatMap(({ title, wipLimit }) =>
+    Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
+      ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
   return {
     ...(listColors.length ? { wekanListColors: listColors } : {}),
+    ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
     ...(swimlaneColors.length ? { wekanSwimlaneColors: swimlaneColors } : {}),
   };
 }
@@ -501,9 +505,7 @@ export const formatters = {
     const personWipLimit = !collected.scoped ? collected.board?.personWipLimit : undefined;
     const listFlow = lists.flatMap(({ title, policy, split }) => has(policy) || typeof split === 'boolean'
       ? [{ title, ...(has(policy) ? { policy } : {}), ...(typeof split === 'boolean' ? { split } : {}) }] : []);
-    const listLimits = lists.flatMap(({ title, wipLimit }) =>
-      Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
-        ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
+
     if (collected.scoped) {
       const sprintIds = new Set(all.map(item => item.scrum?.sprintId).filter(Boolean));
       const releaseIds = new Set(all.flatMap(itemReleaseIds));
@@ -641,8 +643,8 @@ export const formatters = {
       ...(lists.length ? { wekanLists: lists.map(list => list.title) } : {}),
       ...(!collected.scoped && collected.openProjectBoardLabels?.length
         ? { wekanBoardLabels: collected.openProjectBoardLabels } : {}),
-      ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
-      ...portableContainerColors(lists, swimlanes),
+
+      ...portableContainerSettings(lists, swimlanes),
       ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
       ...(!collected.scoped && collected.openProjectAnnouncement
         ? { wekanAnnouncement: collected.openProjectAnnouncement } : {}),
@@ -1021,7 +1023,7 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
-      ...portableContainerColors(
+      ...portableContainerSettings(
         collected.scoped ? [collected.scopedList].filter(Boolean) : list(collected.lists),
         collected.scoped ? [collected.scopedSwimlane].filter(Boolean) : list(collected.swimlanes),
       ),

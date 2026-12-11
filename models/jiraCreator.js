@@ -33,6 +33,7 @@ import {
   importedBlockedFlow,
   importedChecklists,
   importedContainerColors,
+  importedListLimits,
   importedComment,
   threadImportedComments,
   importedCustomFieldValues,
@@ -248,6 +249,7 @@ export class JiraCreator {
     for (const name of this.planning?.historicalListNames || []) statusNames.add(name);
     for (const name of this.planning?.reconstructedHistoricalListNames || []) archived.add(name);
     const colors = importedContainerColors(portable && data.wekanListColors, LIST_COLORS, true);
+    const limits = importedListLimits(portable && data.wekanListLimits);
     for (const statusName of statusNames) {
       const listId = await Lists.direct.insertAsync({
         archived: archived.has(statusName),
@@ -255,6 +257,7 @@ export class JiraCreator {
         createdAt: this._now(),
         title: statusName,
         ...colors.get(statusName),
+        ...limits.get(statusName),
         ...(categories.has(statusName) ? { scrum: { category: categories.get(statusName) }, scrumRevision: 1 } : {}),
         sort,
       });

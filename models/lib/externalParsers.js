@@ -1,7 +1,7 @@
 import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
-import { importedColor, importedContainerColors, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { importedColor, importedContainerColors, importedListLimits, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { ALLOWED_BOARD_COLORS, ALLOWED_COLORS } from '../../config/const.js';
 import { isValidCustomColors } from './themeCategories.js';
 import { RECURRENCES } from './recurrenceMap.js';
@@ -1032,14 +1032,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     ...(!forSync && Array.isArray(data.wekanLists) ? data.wekanLists.filter(validContainerName) : []),
     ...tasks.map(task => task.column_name),
   ]);
-  const listLimits = new Map();
-  if (!forSync && Array.isArray(data.wekanListLimits)) {
-    for (const limit of data.wekanListLimits) {
-      if (!validContainerName(limit?.title) || !Number.isSafeInteger(limit.value) || limit.value < 1 ||
-          typeof limit.enabled !== 'boolean' || typeof limit.soft !== 'boolean') continue;
-      listLimits.set(limit.title, { value: limit.value, enabled: limit.enabled, soft: limit.soft });
-    }
-  }
+  const listLimits = importedListLimits(!forSync && data.wekanListLimits);
   const listColors = importedContainerColors(!forSync && data.wekanListColors, ALLOWED_COLORS, true);
   const listFlow = new Map();
   if (!forSync && Array.isArray(data.wekanListFlow)) {
@@ -1095,7 +1088,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(!forSync && typeof data.wekanAllowsSplitLists === 'boolean' ? { allowsSplitLists: data.wekanAllowsSplitLists } : {}),
     },
     columns: listNames.map(title => ({
-      title, ...listColors.get(title), ...listFlow.get(title), ...(listLimits.has(title) ? { wipLimit: listLimits.get(title) } : {}),
+      title, ...listColors.get(title), ...listFlow.get(title), ...listLimits.get(title),
     })),
     swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({
       name, ...laneColors.get(name),
