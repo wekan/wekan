@@ -169,6 +169,14 @@ when identical names cannot be distinguished by their hierarchy branch.
   cleared the phase and preserved the required priority on the work
   package. Thanks to xet7.
 
+- Verified [shared sprint export](https://github.com/wekan/wekan/commit/2ba8f87ee777b89a5202ab8184a368f569c0a9fa)
+  and [shared sprint import and Sync](https://github.com/wekan/wekan/commit/c4c1720d973ff0f3cc1d0c497f393fb29e185b72)
+  against OpenProject 18.0.2 with Backlogs enabled. Export assigned
+  planned, active, and shared sprints and reported skips for ambiguous
+  names and denied assignment. Import found unassigned shared sprints.
+  Chromium confirmed that Sync applied a shared sprint rename and
+  reschedule and preserved a conflicting local edit. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).

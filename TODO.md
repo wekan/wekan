@@ -318,13 +318,9 @@ not have:
   that returns a paginated version catalog. The API fixture covers this
   response shape. OpenProject 18.0.2 returned all 127 versions at once,
   even when asked for pages of 50.
-- Verify direct sprint export on a live OpenProject project with Backlogs
-  enabled. Check a planned sprint, an active sprint, a shared sprint, an
-  ambiguous name, and a create form that does not allow assigning the sprint.
-  The Chromium fixture verified shared sprint assignment and the skipped receipt.
-  Verify import and List Sync on a project that receives shared sprints,
-  including an unassigned sprint and an issue that names its sprint by title.
-  Check a renamed or rescheduled sprint and a conflicting local change.
+- Verify shared-sprint List Sync against a live OpenProject response that
+  identifies the sprint by title alone. The Chromium fixture covers that
+  response shape. OpenProject 18.0.2 returned both the title and ID link.
 - Verify import and Sync of linked issues, merge requests, branches, commits,
   and CI pipelines against a live OpenProject workspace with repository
   integration and both granted and denied access.
