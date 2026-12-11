@@ -689,7 +689,7 @@ test('Jira imports project descriptions and categories only when selected and fr
     name: 'Jira project', style: 'CLASSIC', simplified: false,
     assigneeType: 'UNASSIGNED', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
-    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
+    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2, avatarId: '10324',
       entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
@@ -703,8 +703,8 @@ test('Jira imports project descriptions and categories only when selected and fr
       const { leadDisplayName, ...details } = projectIdentity;
       return { ...details, insight: { ...details.insight, extra: true }, lead: { displayName: leadDisplayName, emailAddress: 'private@example.test', accountId: 'private-key' }, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
         issueTypes: [
-          { ...projectIdentity.issueTypes[0], scope: { type: 'PROJECT', project: { id: 10010, self: 'ignored' } } },
-          { ...projectIdentity.issueTypes[1], entityId: 'invalid', scope: { type: 'PROJECT', project: { id: -1 } } },
+          { ...projectIdentity.issueTypes[0], avatarId: 10324, iconUrl: 'https://example.test/secure/viewavatar', scope: { type: 'PROJECT', project: { id: 10010, self: 'ignored' } } },
+          { ...projectIdentity.issueTypes[1], avatarId: -1, entityId: 'invalid', scope: { type: 'PROJECT', project: { id: -1 } } },
           { id: '7', name: 'Duplicate' }, { id: 'unsafe', name: 'Invalid' },
         ],
         projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
@@ -1307,7 +1307,7 @@ test('Jira Cloud imports the verified hierarchy of a team-managed project', asyn
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
   const expected = [
-    { level: 1, name: 'Epic', issueTypes: [{ id: '7', name: 'Delivery epic' }] },
+    { level: 1, name: 'Epic', issueTypes: [{ id: '7', name: 'Delivery epic', avatarId: '10324' }] },
     { level: 0, name: 'Base', issueTypes: [{ id: '9', name: 'Story' }] },
     { level: -1, name: 'Subtask', issueTypes: [] },
   ];

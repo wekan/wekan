@@ -244,12 +244,14 @@ function jiraProjectIssueTypes(value) {
     if (!validJiraNumericId(id) || types.has(id) ||
         !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) continue;
     const { description, subtask, hierarchyLevel, entityId, scope } = row;
+    const avatarId = jiraScreenId(row.avatarId);
     const scopedId = scope?.project?.id;
     const projectId = Number.isSafeInteger(scopedId) ? String(scopedId) : scopedId;
     types.set(id, { id, name,
       ...(typeof description === 'string' && description.length <= 4000 &&
         !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
       ...(typeof subtask === 'boolean' ? { subtask } : {}),
+      ...(avatarId ? { avatarId } : {}),
       ...(typeof entityId === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(entityId)
         ? { entityId } : {}),
       ...(scope?.type === 'PROJECT' && validJiraNumericId(projectId)
@@ -273,8 +275,8 @@ function jiraProjectHierarchy(value) {
     const types = jiraProjectIssueTypes(row.issueTypes);
     if (types.length !== row.issueTypes.length || types.some(type => ids.has(type.id))) return undefined;
     for (const type of types) ids.add(type.id);
-    levels.set(level, { level, name, issueTypes: types.map(({ id, name, entityId }) =>
-      ({ id, name, ...(entityId ? { entityId } : {}) })) });
+    levels.set(level, { level, name, issueTypes: types.map(({ id, name, entityId, avatarId }) =>
+      ({ id, name, ...(entityId ? { entityId } : {}), ...(avatarId ? { avatarId } : {}) })) });
   }
   return [...levels.values()];
 }

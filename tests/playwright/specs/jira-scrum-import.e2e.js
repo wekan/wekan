@@ -207,9 +207,9 @@ test('Jira project identity and category survive empty project import and whole-
       type: 'DEFAULT', admin: false, default: true, roleConfigurable: true }],
     features: [{ id: 'jsw.classic.backlog', name: 'Backlog', state: 'ENABLED',
       description: 'Plan and prioritize work', toggleLocked: true, prerequisites: [] }],
-    hierarchy: [{ level: 1, name: 'Epic', issueTypes: [{ id: '12', name: 'Delivery epic' }] },
+    hierarchy: [{ level: 1, name: 'Epic', issueTypes: [{ id: '12', name: 'Delivery epic', avatarId: '10324' }] },
       { level: 0, name: 'Base', issueTypes: [{ id: '16', name: 'Story' }] }],
-    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
+    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2, avatarId: '10325',
       entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   const { leadDisplayName, ...sourceIdentity } = projectIdentity;
