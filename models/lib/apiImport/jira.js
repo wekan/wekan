@@ -1,3 +1,4 @@
+import { jiraRemoteLinkRecord } from '../jiraRemoteLinks.js';
 import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMapping.js';
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
@@ -276,6 +277,20 @@ async function readJiraServiceRequestComments(get, issueKey) {
     start += rows.length;
   }
   throw new Error('Jira service request comment pagination did not finish');
+}
+
+export async function readJiraSyncWebLinks(get, version, result) {
+  const issues = [];
+  for (const issue of result.issues) {
+    // The issue key is taken from the authorized search and used only on the Jira origin.
+    const raw = typeof issue?.key === 'string' && /^[A-Z][A-Z0-9_]{0,99}-[1-9]\d{0,19}$/i.test(issue.key)
+      ? await get(`/rest/api/${version}/issue/${issue.key}/remotelink`).catch(() => undefined) : undefined;
+    const records = Array.isArray(raw) ? raw.map(link => jiraRemoteLinkRecord(link?.object, link?.relationship)) : undefined;
+    const { jiraRemoteLinks, jiraWebLinksUnavailable, ...row } = issue;
+    issues.push(records && records.every(Boolean)
+      ? { ...row, jiraRemoteLinks: records } : { ...row, jiraWebLinksUnavailable: true });
+  }
+  return { ...result, issues };
 }
 
 export async function readJiraSyncComments(get, version, projectKey, result, expandProperties = false) {

@@ -23,6 +23,8 @@ function harness(responses, extras = {}) {
   const context = { URL, Buffer, AbortController, setTimeout, clearTimeout, process: { env: {} },
     ...require('../models/lib/listSyncIssueDetails.js'),
     ...require('../models/lib/jiraDescriptionWriteBack.js'),
+    readJiraSyncWebLinks: async (...args) =>
+      (await import('../models/lib/apiImport/jira.js')).readJiraSyncWebLinks(...args),
     ...require('../models/lib/openProjectDurations.js'),
     readOpenProjectProject: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectProject(...args),
@@ -42,6 +44,26 @@ function harness(responses, extras = {}) {
     .replace(/^import .*$/gm, '').replace(/export /g, ''), context);
   return { context, calls };
 }
+
+test('Jira web link Sync distinguishes a complete empty list from unavailable records', async () => {
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const row = key => ({ key, fields: { summary: key } });
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test', '2']]) {
+    const issues = ['PROJ-1', 'PROJ-2', 'PROJ-3', 'PROJ-4'].map(row);
+    const page = version === '3' ? { issues, isLast: true } : { issues, total: 4, startAt: 0 };
+    const { context, calls } = harness([{ body: page },
+      { body: [{ object: { title: 'Build', url: 'https://ci.invalid/build' } }] },
+      { body: [] }, { status: 403 }, { body: [{ object: { url: 'file:///etc/hosts' } }] },
+    ]);
+    const result = await context.fetchJiraIssues({ url, projectKey: 'PROJ', fields: ['jiraWebLinks'] }, { token: 'fixture' });
+    assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname),
+      issues.map(issue => `/rest/api/${version}/issue/${issue.key}/remotelink`));
+    const tasks = parseJira(result, { forSync: true }).tasks;
+    assert.deepEqual(tasks.map(task => task.jiraRemoteLinks), [
+      [{ title: 'Build', url: 'https://ci.invalid/build' }], [], undefined, undefined,
+    ]);
+  }
+});
 
 test('Jira Cloud and Data Center search request the creator when selected', async () => {
   for (const url of ['https://example.atlassian.net', 'https://jira.example.test']) {

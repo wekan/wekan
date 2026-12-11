@@ -14,7 +14,7 @@ const openProjectEmbeddedText = { revisions: 'revisionRecords', fileLinks: 'file
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.values(openProjectEmbeddedText), ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
-  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
+  'sprint', 'releases', 'jiraHistory', 'jiraWebLinks', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -153,7 +153,9 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       timeRules[mapping.flat] = Object.hasOwn(fields.timetracking || {}, mapping.nested) ? unusedFallback : mapped(field, true);
       trackingRules[mapping.nested] = mapped(field, true);
     }
-    return { key: mapped('externalId'), syncComments: mapped('comments', true), fields: {
+    return { key: mapped('externalId'), syncComments: mapped('comments', true),
+      jiraRemoteLinks: { ...mapped('jiraWebLinks', true), includeEmpty: true },
+      jiraWebLinksUnavailable: mapped('externalId'), fields: {
       ...(estimateMapping ? { [estimateMapping.estimateFieldId]: mapped('estimate') } : {}),
       summary: mapped('title'), issuelinks: mapped('dependencies', true), parent: mapped('subtasks', true),
       // ADF (Cloud v3) and wiki markup (Server, Data Center, v2) are both
@@ -295,6 +297,9 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     }
     const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown, raw.jiraStartDateFieldId);
     if (type === 'jira') {
+      if (selected.has('jiraWebLinks') && !Array.isArray(issue.jiraRemoteLinks)) {
+        add(issuePath + '/jiraRemoteLinks', 'unmapped', 'jiraWebLinks');
+      }
       rules.jiraHistoryUnavailable = mapped('externalId');
       if (selected.has('jiraHistory') && jiraIssueHistory(issue, { forSync: true }) === undefined) {
         add(issuePath + '/changelog', 'unmapped', 'jiraHistory');

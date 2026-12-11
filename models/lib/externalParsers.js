@@ -1719,6 +1719,7 @@ export function parseJira(data, { forSync = false } = {}) {
     const history = jiraIssueHistory(issue, { forSync });
     return {
       ...(history !== undefined ? { jiraHistory: history } : {}),
+      ...(forSync && Array.isArray(issue.jiraRemoteLinks) ? { jiraRemoteLinks: issue.jiraRemoteLinks } : {}),
       ...(time.spent !== undefined ? { spentTime: time.spent } : {}),
       externalId: issue.key,
       ...(Array.isArray(issue.syncComments) ? { comments: issue.syncComments.map(comment => {

@@ -256,6 +256,22 @@ test('Jira history coverage reports unavailable changelogs without source detail
   assert.equal(row(excluded, path, 'unmapped'), undefined);
 });
 
+test('Jira web link coverage distinguishes complete replies from unavailable links', () => {
+  const raw = { issues: [
+    { jiraWebLinksUnavailable: true },
+    { jiraRemoteLinks: [] },
+    { jiraRemoteLinks: [{ title: 'Private link', url: 'https://private.invalid' }] },
+  ] };
+  const path = '/issues/*/jiraRemoteLinks';
+  const selected = report('jira', raw, ['jiraWebLinks']);
+  assert.deepEqual(row(selected, path, 'unmapped'), { path, target: 'jiraWebLinks', count: 1, reason: 'unmapped' });
+  assert.equal(row(selected, path, 'converted').count, 2);
+  assert.doesNotMatch(JSON.stringify(selected), /jiraWebLinksUnavailable|Private link|private.invalid/);
+  const excluded = report('jira', raw, ['title']);
+  assert.equal(row(excluded, path, 'excluded').count, 2);
+  assert.equal(row(excluded, path, 'unmapped'), undefined);
+});
+
 test('Jira coverage counts the component catalog and valid option labels without exposing values', () => {
   const raw = {
     issues: [{ fields: {

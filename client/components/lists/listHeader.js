@@ -948,6 +948,7 @@ function syncFieldText(field) {
   if (field === 'reminderDate') return 'Microsoft To Do · Reminder';
   if (Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field)) return JIRA_SYNC_TEXT_FIELDS[field].name;
   if (Object.hasOwn(JIRA_COUNT_FIELDS, field)) return JIRA_COUNT_FIELDS[field].name;
+  if (field === 'jiraWebLinks') return `Jira · ${TAPi18n.__('link')}`;
   if (field === 'jiraHistory') return `Jira · ${TAPi18n.__('history')}`;
   if (field === 'jiraVoterIdentities') return `Jira · ${TAPi18n.__('vote-public')}`;
   return openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));

@@ -1031,6 +1031,14 @@ template(name="cardFieldSectionDescription")
             +viewer
               = getDescription
 
+      if currentBoard.allowsDescriptionText
+        if isSectionOpen "description"
+          if jiraSourceWebLinks.length
+            ul.jira-source-web-links
+              each jiraSourceWebLinks
+                li
+                  a(href=url target="_blank" rel="noopener noreferrer") {{title}}
+
 //- Checklists: the heading (its row "Checklists: Title" can turn it off, and
   then the section is always open), the count of finished items and the
   checklists, in the order of their rows.

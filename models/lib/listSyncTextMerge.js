@@ -112,7 +112,7 @@ function canApplyScopedSync(source) {
       (source.type === 'taiga' && field === 'attachments') ||
       (source.type === 'openproject' && field === 'openProjectHierarchy') ||
       (field === 'dependencies' && DEPENDENCY_SYNC_SOURCES.includes(source.type)) ||
-      (source.type === 'jira' && ['jiraHistory', 'jiraVoterIdentities'].includes(field))));
+      (source.type === 'jira' && ['jiraHistory', 'jiraVoterIdentities', 'jiraWebLinks'].includes(field))));
 }
 
 function selectSyncTextFields(tasks, fields) {

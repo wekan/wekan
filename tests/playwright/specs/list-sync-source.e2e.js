@@ -921,6 +921,11 @@ test.beforeAll(async () => {
         return;
       }
     }
+    if (url.pathname === '/rest/api/2/issue/JIRAWB-1/remotelink' && writableJiraIssue) {
+      res.writeHead(writableJiraIssue.webLinkStatus || 200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify(writableJiraIssue.webLinks || []));
+      return;
+    }
     if (url.pathname === '/rest/api/2/project/JIRAWB/versions' && writableJiraIssue?.fixVersionOptions) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writableJiraIssue.fixVersionOptions));
       return;
@@ -5210,6 +5215,43 @@ test('Jira List Sync writes a workflow status and resolution through the allowed
     writableJiraIssue = undefined;
     jiraWrites = undefined;
     db.deleteMany('customFields', { _id: { $in: [fieldId, resolutionId] } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync displays web links and clears them only after a complete response', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const object = { title: 'Build result', url: 'https://ci.invalid/build/9', summary: 'Receipt' };
+  const expected = { ...object, relationship: 'builds' };
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Linked issue', description: 'Editable text' },
+    webLinks: [{ object, relationship: 'builds' }] };
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'description', 'jiraWebLinks'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, jiraWebLinksUpdated: 1 });
+    expect(card().jiraRemoteLinks).toEqual([expected]);
+    expect(card().description).toBe('Editable text');
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${card()._id}`);
+    const links = page.locator('.jira-source-web-links a');
+    await expect(links).toHaveText('Build result');
+    await expect(links).toHaveAttribute('href', object.url);
+
+    writableJiraIssue.webLinkStatus = 403;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraWebLinksUpdated: 0 });
+    expect(card().jiraRemoteLinks).toEqual([expected]);
+
+    writableJiraIssue.webLinkStatus = 200;
+    writableJiraIssue.webLinks = [];
+    expect(await call(page, 'previewCardListSync', card()._id)).toMatchObject({
+      canApply: true, preview: { items: [{ externalId: 'JIRAWB-1', fields: ['jiraWebLinks'] }] },
+    });
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ jiraWebLinksUpdated: 1 });
+    expect(card().jiraRemoteLinks).toBeUndefined();
+    expect(card().description).toBe('Editable text');
+    await expect(links).toHaveCount(0);
+  } finally {
+    writableJiraIssue = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

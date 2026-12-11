@@ -1,3 +1,4 @@
+import { jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraRemoteLinks';
 import { filterSubtasksOf } from '/client/lib/filterSubtasks';
 import { backIfOwnPopup } from '/client/lib/popupBack';
 import { canEditCardDependenciesHere } from '/client/lib/dependencyLayers';
@@ -3860,5 +3861,12 @@ Template.cardKindPopup.events({
       try { await card.setCardKind(event.currentTarget.dataset.kind || null); } catch (error) { console.error(error); }
     }
     backIfOwnPopup(event, 'cardKindPopup');
+  },
+});
+
+Template.cardFieldSectionDescription.helpers({
+  jiraSourceWebLinks() {
+    const links = jiraRemoteLinkRecords(this.jiraRemoteLinks);
+    return jiraDescriptionWithoutLinks(this.description, links) === this.description ? links : [];
   },
 });

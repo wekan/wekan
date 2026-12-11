@@ -27,7 +27,7 @@ import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudg
 import { catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
-import { readJiraSyncComments, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
+import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
 import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
 import { applyJiraStatusTransition } from '/models/lib/jiraStatusTransition';
@@ -345,6 +345,8 @@ export async function fetchJiraIssues(syncSource, credential) {
     const withHistory = history && cloud
       ? { ...withComments, issues: await readJiraCloudIssueHistories(get, syncSource.projectKey, withComments.issues) }
       : withComments;
+    const withWebLinks = fields.includes('jiraWebLinks')
+      ? await readJiraSyncWebLinks(get, apiVersion, withHistory) : withHistory;
     const catalogEligible = !scoped && /^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey);
     const projectCatalogs = {};
     if (catalogEligible && fields.includes('releases')) {
@@ -358,7 +360,7 @@ export async function fetchJiraIssues(syncSource, credential) {
       else projectCatalogs.jiraProjectComponents = jiraProjectComponents(components);
     }
     return {
-      ...withHistory,
+      ...withWebLinks,
       ...projectCatalogs,
       ...(startDateField ? { jiraStartDateFieldId: startDateField } : {}),
       ...(fields.includes('sprint') && catalogEligible ? await readJiraProjectSprints(get, syncSource.projectKey) : {}),
