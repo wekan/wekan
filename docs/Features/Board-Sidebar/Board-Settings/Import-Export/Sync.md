@@ -50,6 +50,11 @@ For GitHub, fill in a different `owner/repo` beside each selected list.
 Leave the credential blank for public repositories or enter one token
 with read access to all the selected repositories. Existing list Sync
 settings are kept.
+For GitLab, leave the URL blank for GitLab.com or enter your server URL.
+Enter one token with read access to all the selected projects, then fill
+in a numeric project ID or full namespace path beside each selected list.
+Use one identifier per project so the same project does not Sync into
+two lists.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

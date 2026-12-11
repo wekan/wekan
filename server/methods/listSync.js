@@ -216,7 +216,15 @@ async function scopedSettingsLists(userId, type, id) {
   return settings;
 }
 
-const githubBoardSyncRepository = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i;
+const boardSyncRepositoryPatterns = {
+  github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i,
+  gitlab: /^(?:[1-9]\d{0,19}|(?:[a-z0-9_][a-z0-9_.-]*\/)+[a-z0-9_][a-z0-9_.-]*)$/i,
+};
+
+function validBoardSyncRepository(type, projectKey) {
+  return projectKey.length <= 255 && !/^\.{1,2}$/.test(projectKey.split('/').at(-1)) &&
+    boardSyncRepositoryPatterns[type].test(projectKey);
+}
 
 async function saveBoardSyncMappings(invocation, boardId, source, mappings, token, username, imported) {
   if (!mappings.length) return [];
@@ -292,7 +300,8 @@ const listSyncMethods = {
       } catch (error) {
         throw new Meteor.Error('invalid-sync-source', error.message);
       }
-      if (config?.setupBoardId && (!source || (source.type !== 'github' && !source.statusId) || list.boardId !== config.setupBoardId || list.archived ||
+      const repositoryMapping = source && Object.hasOwn(boardSyncRepositoryPatterns, source.type);
+      if (config?.setupBoardId && (!source || (!repositoryMapping && !source.statusId) || list.boardId !== config.setupBoardId || list.archived ||
           list.syncSource?.type || assignedOnlyCardScope(board, this.userId))) {
         throw new Meteor.Error('sync-config-changed');
       }
@@ -301,13 +310,13 @@ const listSyncMethods = {
           list.importSyncStatus.statusId !== source.statusId)) {
         throw new Meteor.Error('sync-config-changed');
       }
-      if (config?.setupBoardId && source.type === 'github' && !githubBoardSyncRepository.test(source.projectKey)) {
+      if (config?.setupBoardId && repositoryMapping && !validBoardSyncRepository(source.type, source.projectKey)) {
         throw new Meteor.Error('invalid-sync-source');
       }
       if (config?.setupBoardId && await Lists.findOneAsync({
         _id: { $ne: list._id }, boardId: list.boardId, archived: { $ne: true },
         'syncSource.type': source.type, 'syncSource.url': source.url,
-        ...(source.type === 'github'
+        ...(repositoryMapping
           ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' } }
           : { 'syncSource.projectKey': source.projectKey, 'syncSource.statusId': { $in: [source.statusId, '', null] } }),
       })) throw new Meteor.Error('sync-config-changed');
@@ -574,27 +583,27 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), projectKey: Match.Optional(String) }]);
     const board = await assertWriteAccess(this.userId, boardId);
     if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
-    const github = config.type === 'github';
-    if ((!github && !config.token.trim()) || config.token.length > 16384 || config.username.length > 1024 ||
+    const repositoryMapping = Object.hasOwn(boardSyncRepositoryPatterns, config.type);
+    if ((config.type !== 'github' && !config.token.trim()) || config.token.length > 16384 || config.username.length > 1024 ||
         !mappings.length || new Set(mappings.map(row => row.listId)).size !== mappings.length) {
       throw new Meteor.Error('invalid-sync-source');
     }
     let source;
     let normalizedMappings;
     try {
-      source = normalizeSyncSource(github ? { type: 'github', projectKey: mappings[0].projectKey } : config);
+      source = normalizeSyncSource(repositoryMapping ? { ...config, projectKey: mappings[0].projectKey } : config);
       normalizedMappings = mappings.map(({ listId, statusId, projectKey }) => {
-        if (github) {
-          const repository = (projectKey || '').trim().toLowerCase();
-          if (statusId || !githubBoardSyncRepository.test(repository) || /\/\.{1,2}$/.test(repository)) {
-            throw new Error('Use owner/repo for each GitHub repository.');
+        if (repositoryMapping) {
+          const repository = (projectKey || '').trim();
+          if (statusId || !validBoardSyncRepository(config.type, repository)) {
+            throw new Error('Enter a valid repository path or project ID for this source.');
           }
-          return { listId, projectKey: repository };
+          return { listId, projectKey: config.type === 'github' ? repository.toLowerCase() : repository };
         }
         const status = normalizeSyncSource({ ...source, statusId }).statusId;
         if (projectKey || !status) throw new Error('Enter a status ID for each list.');
@@ -603,7 +612,7 @@ const listSyncMethods = {
     } catch (error) {
       throw new Meteor.Error('invalid-sync-source', error.message);
     }
-    const keys = normalizedMappings.map(row => github ? row.projectKey : row.statusId);
+    const keys = normalizedMappings.map(row => repositoryMapping ? row.projectKey.toLowerCase() : row.statusId);
     if (new Set(keys).size !== mappings.length) throw new Meteor.Error('invalid-sync-source');
     const lists = await Lists.find({ boardId, archived: { $ne: true } }).fetchAsync();
     const eligible = new Set(lists.filter(list => !list.syncSource?.type &&
@@ -611,8 +620,8 @@ const listSyncMethods = {
     const selected = normalizedMappings.filter(row => eligible.has(row.listId));
     const occupied = lists.filter(list => list.syncSource?.type === source.type &&
       list.syncSource.url === source.url);
-    if (selected.some(row => occupied.some(({ syncSource }) => github
-      ? syncSource.projectKey?.toLowerCase() === row.projectKey
+    if (selected.some(row => occupied.some(({ syncSource }) => repositoryMapping
+      ? syncSource.projectKey?.toLowerCase() === row.projectKey.toLowerCase()
       : syncSource.projectKey === source.projectKey && (!syncSource.statusId || syncSource.statusId === row.statusId)))) {
       throw new Meteor.Error('invalid-sync-source');
     }

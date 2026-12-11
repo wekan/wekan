@@ -150,7 +150,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   const end = text.indexOf('  async syncRecoveryReport(', start);
   const config = { type: 'jira', projectKey: 'TEAM', url: 'https://tracker.example', token: 'fixture', username: '' };
   const writes = [];
-  const validation = text.slice(text.indexOf('const githubBoardSyncRepository'), text.indexOf('async function saveBoardSyncMappings'));
+  const validation = text.slice(text.indexOf('const boardSyncRepositoryPatterns'), text.indexOf('async function saveBoardSyncMappings'));
   const { configureBoardSync } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
     check() {},
     Match: { OneOf() {}, Optional() {} },
@@ -163,6 +163,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
       { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
       { _id: 'github-configured', syncSource: { type: 'github', url: 'https://api.github.com',
         projectKey: 'WeKan/Existing', enabled: false } },
+      { _id: 'gitlab-configured', syncSource: { type: 'gitlab', url: 'https://gitlab.example/git',
+        projectKey: 'group/Sub/Existing', enabled: false } },
     ] }) },
     listCan: () => true,
     saveBoardSyncMappings: async (_invocation, _boardId, _source, mappings) => writes.push(...mappings),
@@ -186,6 +188,18 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await github([{ listId: 'ready', projectKey: 'WeKan/First' }, { listId: 'done', projectKey: 'wekan/second' }]);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: 'wekan/first' }, { listId: 'done', projectKey: 'wekan/second' },
+  ]);
+
+  writes.length = 0;
+  const gitlab = (mappings, token = 'fixture') => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'gitlab', projectKey: '', url: 'https://gitlab.example/git/', token, username: '' }, mappings);
+  await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/sub/existing' }]), /invalid-sync-source/);
+  await assert.rejects(gitlab([{ listId: 'ready', projectKey: 'group/%2e%2e/project' }]), /invalid-sync-source/);
+  await assert.rejects(gitlab([{ listId: 'ready', projectKey: '21' }], ''), /invalid-sync-source/);
+  assert.deepEqual(writes, []);
+  await gitlab([{ listId: 'ready', projectKey: 'Group/Sub/New' }, { listId: 'done', projectKey: '21' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'Group/Sub/New' }, { listId: 'done', projectKey: '21' },
   ]);
 });
 

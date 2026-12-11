@@ -1151,6 +1151,10 @@ Template.boardSyncPopup.onCreated(function () {
 Template.boardSyncPopup.helpers({
   boardSyncLists,
   manualBoardSyncIsGitHub() { return Template.instance().boardSyncSource.get() === 'github'; },
+  manualBoardSyncIsGitLab() { return Template.instance().boardSyncSource.get() === 'gitlab'; },
+  manualBoardSyncUsesStatus() {
+    return ['jira', 'openproject'].includes(Template.instance().boardSyncSource.get());
+  },
   manualBoardSyncLists() {
     const board = Utils.getCurrentBoard();
     return assignedOnlyCardScope(board, Meteor.userId()) ? []
@@ -1218,7 +1222,7 @@ Template.boardSyncPopup.events({
       .filter(field => field.value.trim())
       .map(field => ({
         listId: field.dataset.listId,
-        [config.type === 'github' ? 'projectKey' : 'statusId']: field.value.trim(),
+        [['jira', 'openproject'].includes(config.type) ? 'statusId' : 'projectKey']: field.value.trim(),
       }));
     form.elements.token.value = '';
     return runBoardSyncOperation(tpl, 'configureBoardSync', config, mappings);
