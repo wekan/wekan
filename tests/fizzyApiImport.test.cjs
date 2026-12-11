@@ -82,3 +82,34 @@ test('Fizzy rejects cards from another board and repeated IDs before import or S
       new URL(url).searchParams.has('page') ? { data: [card] } : request(url, options)), /out-of-board Fizzy card/);
   }
 });
+
+test('Fizzy reads step snapshots only when selected and distinguishes empty from unavailable', async () => {
+  const { fetch } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { parseFizzyApi } = await import('../models/lib/fizzyApiFormat.js');
+  const { request } = requestFixture();
+  let detailReads = 0;
+  let steps = [{ id: 'step1', content: 'Inspect', completed: false }];
+  const card = { id: 'cardA', title: 'Review', board, number: 7 };
+  const get = async (target, options) => {
+    const url = new URL(target);
+    if (url.pathname === '/42/cards') return { data: url.searchParams.get('indexed_by') === 'all' ? [card] : [] };
+    if (url.pathname === '/42/cards/7') {
+      detailReads += 1;
+      if (steps === null) throw Object.assign(new Error('Unavailable'), { status: 403 });
+      return { ...card, steps };
+    }
+    return request(target, options);
+  };
+  assert.equal(parseFizzyApi(await fetch(credentials, board.id, get, ['description'])).tasks[0].fizzySteps, undefined);
+  assert.equal(detailReads, 0);
+  const read = async () => parseFizzyApi(await fetch(credentials, board.id, get, ['checklists'])).tasks[0];
+  const initial = await read();
+  assert.deepEqual(initial.fizzySteps, [{ externalId: 'step1', title: 'Inspect', sort: 0, isFinished: false }]);
+  assert.deepEqual(initial.checklists, [{ title: 'Steps', items: [{ title: 'Inspect', done: false }] }]);
+  for (const bad of [undefined, null, [...steps, ...steps], [{ ...steps[0], completed: 'false' }]]) {
+    steps = bad;
+    assert.equal((await read()).fizzySteps, undefined);
+  }
+  steps = [];
+  assert.deepEqual((await read()).fizzySteps, []);
+});

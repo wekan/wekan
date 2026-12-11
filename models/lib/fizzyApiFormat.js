@@ -10,13 +10,17 @@ function plainDescription(text) {
     .replace(/[\\`*_{}\[\]#|~]/g, '\\$&');
 }
 
-export function parseFizzyApi({ board, columns, tasks: source }) {
+export function parseFizzyApi({ board, columns, tasks: source }, fields) {
   const byId = new Map(columns.map(column => [column.id, column.name]));
   const used = new Set();
+  const includeSteps = !fields?.length || fields.includes('checklists');
   const tasks = source.map(card => {
     const column = card.closed === true ? FIZZY_DONE : card.postponed === true ? FIZZY_NOT_NOW
       : byId.get(card.column?.id) || card.column?.name || FIZZY_TRIAGE;
     used.add(column);
+    const steps = includeSteps && Array.isArray(card.steps) ? card.steps.map((step, sort) => ({
+      externalId: step.id, title: step.content, sort, isFinished: step.completed,
+    })) : undefined;
     return {
       externalId: card.id, ref: card.id, title: card.title.trim(),
       column_name: column, swimlane_name: 'Default',
@@ -24,6 +28,9 @@ export function parseFizzyApi({ board, columns, tasks: source }) {
       ...(typeof card.closed === 'boolean' ? { dueComplete: card.closed, due_complete: card.closed } : {}),
       ...(Array.isArray(card.tags) && card.tags.every(tag => typeof tag === 'string' && tag.trim())
         ? { tags: card.tags.map(tag => tag.trim()) } : {}),
+      ...(steps ? { fizzySteps: steps } : {}),
+      ...(steps?.length ? { checklists: [{ title: 'Steps',
+        items: steps.map(step => ({ title: step.title, done: step.isFinished })) }] } : {}),
       date_creation: fizzyDate(card.created_at),
       date_modified: fizzyDate(card.last_active_at),
     };

@@ -15,6 +15,10 @@ export function syncBusinessmapChecklists(options) {
   return syncSourceChecklist(options, options.task?.businessmapSubtasks, 'businessmap', 'Subtasks');
 }
 
+export function syncFizzyChecklists(options) {
+  return syncSourceChecklist(options, options.task?.fizzySteps, 'fizzy', 'Steps');
+}
+
 export function syncPlannerChecklists(options) {
   return syncSourceChecklist(options, options.task?.plannerChecklist, 'planner', 'Checklist');
 }

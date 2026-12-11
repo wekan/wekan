@@ -61,6 +61,11 @@ Cards carry their titles, plain-text descriptions, tags, creation times,
 last activity times, and completion state. List Sync uses stable Fizzy card
 IDs to mirror selected titles, descriptions, labels, and completion into
 one WeKan list. Omitted Fizzy cards stay in WeKan.
+
+Select **Checklists** to import or mirror Fizzy card steps, including their
+order and completion. Sync uses the source step IDs and preserves local
+edits when Fizzy changes or removes a step. An unavailable step snapshot
+leaves the existing checklist in place.
 [Fizzy API documentation](https://github.com/basecamp/fizzy/blob/main/docs/api/README.md)
 
 ### How to export

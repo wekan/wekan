@@ -84,8 +84,9 @@ task. See the [Quire guide](./Quire/README.md#how-to-import-or-sync-through-the-
 
 For Fizzy, enter the account URL including its numeric account path, enter
 an access token, and choose a board. List Sync mirrors titles, descriptions,
-labels, and completion by Fizzy card ID. Cards stay in place when Fizzy
-omits them.
+labels, and completion by Fizzy card ID. Select **Checklists** to mirror
+steps by their source IDs, leaving local edits in place. Cards stay in
+place when Fizzy omits them.
 [Fizzy guide](./Fizzy/README.md#how-to-import-or-sync-through-the-fizzy-api)
 
 For ClickUp, Asana, Linear and Planka, select **Members** to match task

@@ -64,7 +64,7 @@ export async function list(credentials, request) {
   return namedRecords(await fizzyClient(credentials, request).collection('/boards'));
 }
 
-export async function fetch(credentials, boardId, request) {
+export async function fetch(credentials, boardId, request, fields) {
   if (!validId(boardId)) throw new Error('Choose a Fizzy board');
   const client = fizzyClient(credentials, request);
   const path = '/boards/' + boardId;
@@ -91,5 +91,30 @@ export async function fetch(credentials, boardId, request) {
       } : {}),
     };
   });
+  if (!fields?.length || fields.includes('checklists')) {
+    let stepsRead = 0;
+    for (const [index, card] of cards.entries()) {
+      if (!Number.isSafeInteger(card.number) || card.number < 1) continue;
+      const detail = await client.detail('/cards/' + card.number).catch(error => {
+        if (![403, 404].includes(error.status)) throw error;
+        return undefined;
+      });
+      if (!detail) continue;
+      if (detail.id !== card.id || detail.number !== card.number || detail.board?.id !== boardId) {
+        throw new Error('Fizzy did not confirm the card when reading steps');
+      }
+      if (!Array.isArray(detail.steps)) continue;
+      stepsRead += detail.steps.length;
+      if (stepsRead > MAX_ROWS) throw new Error('Fizzy step limit exceeded');
+      const stepIds = new Set();
+      const steps = [];
+      for (const step of detail.steps) {
+        if (!validId(step?.id) || !validName(step.content) || typeof step.completed !== 'boolean' || stepIds.has(step.id)) break;
+        stepIds.add(step.id);
+        steps.push({ id: step.id, content: step.content, completed: step.completed });
+      }
+      if (steps.length === detail.steps.length) tasks[index].steps = steps;
+    }
+  }
   return { fizzyApi: true, board: { id: boardId, name: sourceBoard.name.trim() }, columns, tasks };
 }

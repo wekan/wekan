@@ -163,8 +163,8 @@ color, Blocked), and a WeKan board's every field by
 not have:
 
 - Verify Fizzy API import and List Sync against an account with published,
-  closed, and postponed cards. Live attachment, checklist, comment, and
-  member handling for the API path remains open.
+  closed, and postponed cards, including their checklist steps. API support
+  for attachments, comments, and members remains open.
 - Verify Teamwork project import, assignee and subtask Sync, and title and
   completion write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text

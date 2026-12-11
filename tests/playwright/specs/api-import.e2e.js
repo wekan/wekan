@@ -1827,10 +1827,12 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   const anotherBoard = { id: 'boardxyz', name: 'Another Fizzy board' };
   const columns = [{ id: 'colabc', name: 'Review' }, { id: 'colxyz', name: 'Empty column' }];
   const token = 'fizzy-fixture-token';
-  let open = { id: 'cardabc', title: 'Review checklist', description: 'Initial notes', closed: false,
+  let open = { id: 'cardabc', number: 7, title: 'Review checklist', description: 'Initial notes', closed: false,
     tags: ['QA'], column: columns[0], board: sourceBoard };
   const closed = { id: 'cardxyz', title: 'Finished', closed: true, description: '', tags: [], board: sourceBoard };
   let hideClosed = false;
+  let steps = [{ id: 'stepone', content: 'Inspect', completed: false },
+    { id: 'steptwo', content: 'Record', completed: false }];
   const server = http.createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${token}`) return res.writeHead(401).end();
     const url = new URL(req.url, 'http://localhost');
@@ -1840,6 +1842,7 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
       [account + '/boards']: [url.searchParams.has('page') ? anotherBoard : sourceBoard],
       [boardPath]: sourceBoard,
       [boardPath + '/columns']: columns,
+      [cardPath + '/7']: { ...open, steps },
     };
     if (url.pathname === cardPath && url.searchParams.get('board_ids[]') === sourceBoard.id) {
       const mode = url.searchParams.get('indexed_by');
@@ -1862,16 +1865,19 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   let importedBoardId;
   try {
     expect(await call('apiImportList', 'fizzyapi', { url, token })).toEqual([sourceBoard, anotherBoard]);
-    const importFields = ['description', 'labels', 'dates'];
+    const importFields = ['description', 'labels', 'dates', 'checklists'];
     const document = await call('apiImportFetch', 'fizzyapi', { url, token }, sourceBoard.id, importFields);
     importedBoardId = await call('importBoard', document, { importFields, membersMode: 'me' }, 'fizzyapi');
     expect(db.findOne('boards', { _id: importedBoardId })?.title).toBe(sourceBoard.name);
     expect(db.find('lists', { boardId: importedBoardId }).map(list => list.title))
       .toEqual(expect.arrayContaining(['Review', 'Empty column', 'Done']));
     expect(db.findOne('cards', { boardId: importedBoardId, title: closed.title }).dueComplete).toBe(true);
-    expect(db.findOne('cards', { boardId: importedBoardId, title: open.title }).description).toBe('Initial notes');
+    const imported = db.findOne('cards', { boardId: importedBoardId, title: open.title });
+    expect(imported.description).toBe('Initial notes');
+    expect(db.find('checklistItems', { cardId: imported._id }).map(item => item.title))
+      .toEqual(expect.arrayContaining(['Inspect', 'Record']));
 
-    const fields = ['title', 'description', 'dueComplete', 'labels'];
+    const fields = ['title', 'description', 'dueComplete', 'labels', 'checklists'];
     await call('setListSyncSource', listId, { type: 'fizzyapi', url, token, projectKey: sourceBoard.id, fields });
     expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
     const first = db.findOne('cards', { listId, syncExternalId: open.id });
@@ -1879,6 +1885,10 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     expect(first.labelIds).toHaveLength(1);
     expect(db.findOne('cards', { listId, syncExternalId: closed.id }).dueComplete).toBe(true);
 
+    const item = db.findOne('checklistItems', { cardId: first._id, title: 'Inspect' });
+    expect(item.isFinished).toBe(false);
+    db.updateOne('checklistItems', { _id: item._id }, { $set: { title: 'Local note' } });
+    steps = [{ id: 'stepone', content: 'Inspected', completed: true }];
     open = { ...open, title: 'Reviewed checklist', description: 'Updated notes', closed: true, tags: [] };
     hideClosed = true;
     expect(await call('syncListNow', listId)).toMatchObject({ created: 0 });
@@ -1886,6 +1896,12 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
       title: open.title, description: open.description, dueComplete: true, labelIds: [],
     });
     expect(db.findOne('cards', { listId, syncExternalId: closed.id }).archived).not.toBe(true);
+    expect(db.find('checklistItems', { cardId: first._id })).toMatchObject([
+      { _id: item._id, title: 'Local note', isFinished: true },
+    ]);
+    steps = undefined;
+    expect(await call('syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(db.findOne('checklistItems', { _id: item._id })).toBeTruthy();
   } finally {
     server.close();
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
