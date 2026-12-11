@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Export current Scrum sprint assignments to OpenProject](https://github.com/wekan/wekan/commit/326e4950bfe6a75c47730f6636a3cdc8cd3df779).
+  Direct export assigns an existing sprint in the destination project when
+  the create form confirms it. Thanks to xet7.
 - [Repair attachment regression tests found by the full Node run](https://github.com/wekan/wekan/commit/caffdb5a5631aeb3b14844ccb85fbce3342218e0).
   Cover authenticated downloads, restored import comment links, and exact
   Jira export link targets. Thanks to xet7.
