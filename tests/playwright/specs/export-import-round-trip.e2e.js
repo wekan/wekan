@@ -211,6 +211,9 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
       key: 'DEMO', id: '10010', priorities: [{ id: '1', name: 'Urgent' }],
     } },
     wekanTextFormat: 'markdown',
+    names: { customfield_11000: 'Team' },
+    schema: { customfield_11000: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' } },
+    wekanDropdownCatalogs: [{ name: 'Team', type: 'dropdown', options: ['Future', 'Active'] }],
     wekanBoardTheme: { color: 'clearblue', customColors: ['#a0beff', '#112233'] },
     wekanAnnouncement: { body: 'Review at noon', enabled: false, updatedAt: date },
     wekanCommitmentList: 'Doing', wekanPersonWipLimit: 3,
@@ -232,7 +235,7 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
         { title: 'Review', items: [{ title: 'Check terms', due: date, assignee: 'reviewer', done: true }] },
         { title: 'Closeout', items: [{ title: 'File notes', done: false }] },
       ],
-      fields: { summary: title, status: { name: 'In review' }, labels: ['Review'],
+      fields: { summary: title, status: { name: 'In review' }, labels: ['Review'], customfield_11000: { value: 'Active' },
         priority: { id: '1', name: 'Urgent' }, comment: { comments: [
           { body: 'Original note', wekanCommentId: '1' },
           { body: 'Reply note', wekanCommentId: '2', wekanParentId: '1',
@@ -258,12 +261,16 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
     expect(response.status()).toBe(200);
     const document = await response.json();
     expect(document.wekanLists).toEqual(source.wekanLists);
+    expect(document.wekanDropdownCatalogs).toEqual(source.wekanDropdownCatalogs);
     expect(document.wekanSwimlanes).toEqual(source.wekanSwimlanes);
     const [issue] = document.issues;
     expect(issue.fields).toMatchObject({ summary: title, status: { name: 'In review' }, priority: { id: '1', name: 'Urgent' } });
     expect(issue.fields.duedate).toBeUndefined();
     const restored = await importBoard(document);
     const card = db.findOne('cards', { boardId: restored, title });
+    const team = db.findOne('customFields', { boardIds: restored, name: 'Team' });
+    expect(team.settings.dropdownItems.map(item => item.name)).toEqual(['Future', 'Active']);
+    expect(card.customFields).toContainEqual({ _id: team._id, value: team.settings.dropdownItems[1]._id });
     expect(card).toMatchObject({
       color: 'plum', flow: { blocked: true, blockedReason: 'Waiting for review' },
       dueComplete: true, startAt: date, reminderAt: date, recurrenceInterval: 'weekly',
@@ -300,6 +307,7 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
     expect(scopedDocument.wekanListColors).toEqual(source.wekanListColors);
     expect(scopedDocument.wekanListLimits).toEqual(source.wekanListLimits);
     expect(scopedDocument.wekanBoardTheme).toBeUndefined();
+    expect(scopedDocument.wekanDropdownCatalogs).toBeUndefined();
     await verifyCommentThread(page, document, restored, card, user);
   } finally {
     db.cleanup({ boardIds });
@@ -311,13 +319,24 @@ test('OpenProject WeKan fields survive board JSON export and reimport', async ({
   const date = '2028-03-01T12:00:00.000Z';
   const source = {
     wekanLists: ['Empty list', 'Doing'],
+    wekanDropdownCatalogs: [
+      { name: 'Team', type: 'dropdown', options: ['Future', 'Active'] },
+      { name: 'Mixed', type: 'dropdownMultiSelect', options: [
+        'Local', { title: 'Linked', href: '/api/v3/custom_options/10' },
+        { title: 'Unused linked', href: '/api/v3/custom_options/11' },
+      ] },
+    ],
     wekanSwimlanes: ['Empty lane', 'Operations'],
     wekanListLimits: [{ title: 'Empty list', value: 7, enabled: false, soft: true }],
     wekanListColors: [{ title: 'Empty list', color: '#a0beff', cardsUseListColor: true }],
     wekanSwimlaneColors: [{ title: 'Empty lane', color: 'green' }],
     wekanBoardLabels: [{ name: 'Urgent', color: 'red' }, { name: 'Unused', color: '#a0beff' }],
-    _embedded: { elements: [{
-      id: 1, subject: title, _links: { status: { title: 'Doing' } },
+    _embedded: { schemas: [{ customField1: { name: 'Team', type: 'CustomOption' },
+      customField2: { name: 'Mixed', type: '[]CustomOption' } }], elements: [{
+      id: 1, subject: title, _links: {
+        status: { title: 'Doing' }, customField1: { title: 'Active' },
+        customField2: [{ title: 'Linked', href: '/api/v3/custom_options/10' }, { title: 'Local' }],
+      },
       wekanSwimlane: 'Operations', wekanLabels: ['Urgent'],
       wekanBlocked: true, wekanBlockedReason: 'Waiting for review',
       wekanCardColor: 'plum', wekanRecurrence: 'weekly',
@@ -348,9 +367,18 @@ test('OpenProject WeKan fields survive board JSON export and reimport', async ({
     expect(response.status()).toBe(200);
     const document = await response.json();
     expect(document.wekanLists).toEqual(source.wekanLists);
+    expect(document.wekanDropdownCatalogs).toEqual(expect.arrayContaining(source.wekanDropdownCatalogs));
     expect(document.wekanSwimlanes).toEqual(source.wekanSwimlanes);
     const restored = await importBoard(document);
     const card = db.findOne('cards', { boardId: restored, title });
+    const team = db.findOne('customFields', { boardIds: restored, name: 'Team' });
+    const mixed = db.findOne('customFields', { boardIds: restored, name: 'Mixed' });
+    expect(team.settings.dropdownItems.map(item => item.name)).toEqual(['Future', 'Active']);
+    expect(mixed.settings.dropdownItems.map(item => [item.name, item.openProjectHref])).toEqual([
+      ['Local', undefined], ['Linked', '/api/v3/custom_options/10'], ['Unused linked', '/api/v3/custom_options/11'],
+    ]);
+    expect(card.customFields).toContainEqual({ _id: team._id, value: team.settings.dropdownItems[1]._id });
+    expect(card.customFields).toContainEqual({ _id: mixed._id, value: [mixed.settings.dropdownItems[1]._id, mixed.settings.dropdownItems[0]._id] });
     expect(db.findOne('swimlanes', { _id: card.swimlaneId }).title).toBe('Operations');
     expect(db.findOne('lists', { _id: card.listId }).title).toBe('Doing');
     expect(db.findOne('swimlanes', { boardId: restored, title: 'Empty lane' })).toMatchObject({ color: 'green' });
