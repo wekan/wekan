@@ -131,6 +131,10 @@ This release fixes platform builds:
   missing targets, and waits for Android before building single files.
   Thanks to xet7.
 
+- [Build Flatpaks as part of Release All](https://github.com/wekan/wekan/commit/b2ebc1a9c9782370a343f959a3b518164d9062ad).
+  The full release wraps the published amd64 and arm64 Linux bundles
+  as Flatpaks and attaches them to the same release. Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and

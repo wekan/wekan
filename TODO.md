@@ -91,7 +91,8 @@ details; WeKan's are below.
   succeeded and attached 19 executables. All 19 published checksums
   match GitHub's digests. Verify the Bun FreeBSD ARM64 bundle and the
   remaining Snaps once the FreeBSD VM and Launchpad jobs finish.
-  The two Flatpaks are absent and can be built by Release All Missing.
+  The two Flatpaks are absent from v13.52 and can be built by Release
+  All Missing. The new Flatpak job in Release All needs a hosted run.
   The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
