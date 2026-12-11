@@ -63,8 +63,8 @@ details; WeKan's are below.
   finishes. The Linux amd64, arm64, i386, armhf, armv7, armv6, s390x and
   ppc64le, riscv64 and loong64 bundles, the Linux musl x64 and arm64 bundles, the macOS x64
   and arm64 bundles, the FreeBSD, NetBSD and OpenBSD x64 bundles, the
-  Windows ARM64 and 32-bit bundles, and the Android x64 and ARM64
-  bundles are published. The Bun bundles for
+  Windows ARM64 and 32-bit bundles, and the Android x64, ARM64 and
+  x86 bundles are published. The Bun bundles for
   Linux, Linux musl, macOS, Android, and Windows are also published
   on x64 and ARM64, along with the Bun FreeBSD x64 bundle. Their
   [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
