@@ -528,9 +528,11 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       project.key.toUpperCase() === projectKey.toUpperCase();
     const embeddedProjects = issues.map(issue => issue.fields?.project).filter(matchesProject);
     const embeddedProject = embeddedProjects.find(project => typeof project.description === 'string') || embeddedProjects[0];
+    const projectPath = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`;
     const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory') &&
-      Array.isArray(embeddedProject.issueTypes) && Object.hasOwn(embeddedProject, 'lead')
-      ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`)
+      Array.isArray(embeddedProject.issueTypes) && Object.hasOwn(embeddedProject, 'lead') &&
+      (cloud || Array.isArray(embeddedProject.projectKeys))
+      ? embeddedProject : await readOptionalIssueDetail(get, projectPath + (cloud ? '' : '?expand=projectKeys'))
         .catch(error => {
           if (!temporaryJiraReadFailure(error)) throw error;
           jiraProjectDetailsUnavailable = true;

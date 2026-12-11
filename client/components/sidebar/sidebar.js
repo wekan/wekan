@@ -431,6 +431,9 @@ Template.homeSidebar.helpers({
   jiraProjectIdentity() {
     return Utils.getCurrentBoard()?.jiraProjectIdentity;
   },
+  jiraPreviousProjectKeys() {
+    return this.previousKeys?.join(', ');
+  },
   jiraProjectCategory() {
     return Utils.getCurrentBoard()?.jiraProjectCategory;
   },

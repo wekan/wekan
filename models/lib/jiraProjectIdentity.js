@@ -1,6 +1,8 @@
 'use strict';
 
 const MAX_JIRA_PROJECT_ISSUE_TYPES = 1000;
+const MAX_JIRA_PROJECT_KEYS = 1000;
+const validJiraProjectKey = key => typeof key === 'string' && /^[A-Z][A-Z0-9_]{0,99}$/i.test(key);
 
 function jiraProjectIssueTypes(value) {
   if (!Array.isArray(value) || value.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
@@ -23,8 +25,15 @@ function jiraProjectIssueTypes(value) {
 
 function jiraProjectIdentity(project) {
   const key = project?.key;
-  if (typeof key !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(key)) return undefined;
+  if (!validJiraProjectKey(key)) return undefined;
   const identity = { key };
+  const projectKeys = project.projectKeys ?? project.previousKeys;
+  if (Array.isArray(projectKeys) && projectKeys.length <= MAX_JIRA_PROJECT_KEYS) {
+    const current = key.toUpperCase();
+    const previousKeys = [...new Set(projectKeys.filter(validJiraProjectKey).map(value => value.toUpperCase()))]
+      .filter(value => value !== current);
+    identity.previousKeys = previousKeys;
+  }
   const id = typeof project.id === 'number' && Number.isSafeInteger(project.id) ? String(project.id) : project.id;
   if (typeof id === 'string' && /^[1-9]\d{0,15}$/.test(id)) identity.id = id;
   if (typeof project.projectTypeKey === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(project.projectTypeKey)) {

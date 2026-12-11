@@ -176,7 +176,7 @@ test('Jira selective import separates checklists, parent cards and dependencies'
 test('Jira project identity and category survive empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
-    name: 'Original Jira project', style: 'CLASSIC', simplified: false,
+    name: 'Original Jira project', previousKeys: ['OLDTEAM', 'PROJECT_1'], style: 'CLASSIC', simplified: false,
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
@@ -197,7 +197,7 @@ test('Jira project identity and category survive empty project import and whole-
       const BoardPage = require('../pages/BoardPage');
       await new BoardPage(page).openSidebar();
     }
-    await expect(sidebar.locator('.jira-project-identity')).toHaveText('Jira · DEMO');
+    await expect(sidebar.locator('.jira-project-identity')).toHaveText('Jira · DEMO (OLDTEAM, PROJECT_1)');
     await expect(sidebar.locator('.jira-project-lead')).toHaveText('Casey Patel');
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
@@ -213,6 +213,7 @@ test('Jira project identity and category survive empty project import and whole-
     expect(exported.board.projectIdentity).toEqual(projectIdentity);
     restored = await importBoard(exported);
     expect(db.findOne('boards', { _id: restored }).jiraProjectCategory).toEqual(category);
+    expect(db.findOne('boards', { _id: restored }).jiraProjectIdentity).toEqual(projectIdentity);
     const nativeResponse = await request.get(`/api/boards/${boardId}/export?authToken=${encodeURIComponent(user.token)}`);
     expect(nativeResponse.status()).toBe(200);
     const native = await nativeResponse.json();

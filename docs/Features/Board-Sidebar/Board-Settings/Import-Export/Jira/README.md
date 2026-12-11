@@ -387,6 +387,13 @@ the update after exporting the cards. The Jira credential needs permission
 to administer the destination project.
 [Jira project API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/)
 
+#### Previous project keys
+
+With **Description** selected, Jira Data Center API import asks Jira for
+previous project keys. WeKan shows the keys beside the current key in the
+board sidebar. Whole-board Jira and native WeKan JSON exports keep them for
+reimport. [Jira Data Center project API](https://developer.atlassian.com/server/jira/platform/rest/v10007/api-group-project/)
+
 #### Sprints, fix versions, rank and epics
 
 Search with `expand=names,schema` so the export says which custom fields are

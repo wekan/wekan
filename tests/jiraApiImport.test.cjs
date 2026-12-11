@@ -788,6 +788,21 @@ test('Jira reads a project lead when search returns other project metadata only'
   assert.equal(board.projectIdentity.leadDisplayName, 'Casey Patel');
 });
 
+test('Jira Data Center imports previous project keys from the project expansion', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const project = { key: 'DEMO', id: '84', description: 'Overview', projectCategory: null, issueTypes: [], lead: null };
+  const board = (await fetch(credentials, 'DEMO', async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/search')) return { total: 1, startAt: 0,
+      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project } }] };
+    assert.equal(pathname, '/rest/api/2/project/DEMO');
+    assert.equal(searchParams.get('expand'), 'projectKeys');
+    return { ...project, projectKeys: ['DEMO', 'older', 'OLDER', 'OLD_2', ' A ', 42] };
+  }, ['description'])).board;
+  assert.deepEqual(board.projectIdentity.previousKeys, ['OLDER', 'OLD_2']);
+});
+
 test('Jira project identity keeps valid management settings and ignores invalid values', async () => {
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' }),
