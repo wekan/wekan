@@ -282,4 +282,12 @@ test('an uploaded attachment lands in the Admin Panel default storage', () => {
     'which is where the configured storage is applied');
 });
 
+test('OpenProject scoped import restores Done only in the resolved destination split list', () => {
+  const normalize = read('models/lib/scopedExternalImport.js');
+  assert.match(normalize, /sourceKey === 'openproject' && task\.splitDone === true/);
+  assert.match(importer, /boardId: board\._id, _id: \{ \$in: splitDoneListIds \}, split: true/);
+  assert.match(importer, /card\.splitDone === true && splitLists\.has\(listId\)/);
+  assert.match(importer, /flow = \{ \.\.\.toCreate\.flow, splitDoneListId: listId \}/);
+});
+
 console.log(`\nscopedImport: ${passed} tests passed`);

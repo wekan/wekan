@@ -317,6 +317,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),
       flow: importedBlockedFlow(task.blocked, task.blocked_reason),
+      ...(sourceKey === 'openproject' && task.splitDone === true ? { splitDone: true } : {}),
       color: task.color, recurrenceInterval: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
       assignedBy: task.assigned_by, isOvertime: task.isOvertime,
       members: [...new Set(assignees.map(resolve).filter(Boolean))],

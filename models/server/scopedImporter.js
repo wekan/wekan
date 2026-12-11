@@ -357,6 +357,13 @@ class ScopedImporter {
     await require('/server/lib/listPermissionGate').assertListsWritable(this._userId, board,
       cards.map(card => this._listIdMap[card.listId] || fallbackListId));
 
+    const splitDoneListIds = this._externalSource === 'openproject'
+      ? [...new Set(cards.filter(card => card.splitDone === true)
+        .map(card => this._listIdMap[card.listId] || fallbackListId).filter(Boolean))]
+      : [];
+    const splitLists = new Set(splitDoneListIds.length
+      ? (await ReactiveCache.getLists({ boardId: board._id, _id: { $in: splitDoneListIds }, split: true })).map(list => list._id)
+      : []);
     const customFieldMap = await this._customFieldMap(board, cards);
     const importedCardIds = [];
     const labelBySource = await this._labelMap(board, cards);
@@ -389,6 +396,9 @@ class ScopedImporter {
       if (toCreate.archived) toCreate.archivedAt = this._now();
       const blockedFlow = importedBlockedFlow(card.flow?.blocked, card.flow?.blockedReason);
       if (blockedFlow) toCreate.flow = blockedFlow;
+      if (card.splitDone === true && splitLists.has(listId)) {
+        toCreate.flow = { ...toCreate.flow, splitDoneListId: listId };
+      }
       if (this._externalSource && (CARD_COLORS.includes(card.color) || isHexColor(card.color))) toCreate.color = card.color;
       if (this.hasField('description') && card.description) {
         toCreate.description = card.description;
