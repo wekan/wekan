@@ -56,7 +56,7 @@ const KEEPS = {
   jira: ['description', 'checklist', 'comment', 'dependency', 'label', 'due'],
   kanboard: ['description', 'checklist', 'comment', 'dependency', 'label', 'due'],
   deck: ['description', 'comment', 'label', 'due'],
-  openproject: ['description', 'comment', 'dependency', 'due'],
+  openproject: ['description', 'checklist', 'comment', 'dependency', 'label', 'due'],
   github: ['description', 'comment', 'label', 'due'],
   gitlab: ['description', 'comment', 'label', 'due'],
   gitea: ['description', 'comment', 'label', 'due'],
@@ -183,6 +183,62 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
     return JSON.stringify(keeps) === JSON.stringify(KEEPS[format]) ? null : `${format}: keeps ${keeps.join(', ') || 'nothing'} - KEEPS says ${KEEPS[format].join(', ') || 'nothing'}`;
   }).filter(Boolean);
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
+});
+
+test('OpenProject WeKan fields survive board JSON export and reimport', async ({ request, user }) => {
+  const title = 'Portable work package';
+  const date = '2028-03-01T12:00:00.000Z';
+  const source = {
+    wekanLists: ['Empty list', 'Doing'],
+    wekanSwimlanes: ['Empty lane', 'Operations'],
+    _embedded: { elements: [{
+      id: 1, subject: title, _links: { status: { title: 'Doing' } },
+      wekanSwimlane: 'Operations', wekanLabels: ['Urgent'],
+      wekanBlocked: true, wekanBlockedReason: 'Waiting for review',
+      wekanChecklists: [{ title: 'Review', items: [{ title: 'Check terms', done: true, due: date, assignee: 'reviewer' }] }],
+    }] },
+  };
+  const boardIds = [];
+  const importBoard = async board => {
+    const response = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id } = await response.json();
+    expect(_id).toBeTruthy();
+    boardIds.push(_id);
+    return _id;
+  };
+  try {
+    const boardId = await importBoard(source);
+    const url = `/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`;
+    const response = await request.get(url);
+    expect(response.status()).toBe(200);
+    const document = await response.json();
+    expect(document.wekanLists).toEqual(source.wekanLists);
+    expect(document.wekanSwimlanes).toEqual(source.wekanSwimlanes);
+    const restored = await importBoard(document);
+    const card = db.findOne('cards', { boardId: restored, title });
+    expect(db.findOne('swimlanes', { _id: card.swimlaneId }).title).toBe('Operations');
+    expect(db.findOne('lists', { _id: card.listId }).title).toBe('Doing');
+    expect(db.findOne('swimlanes', { boardId: restored, title: 'Empty lane' })).toBeTruthy();
+    expect(db.findOne('lists', { boardId: restored, title: 'Empty list' })).toBeTruthy();
+    const board = db.findOne('boards', { _id: restored });
+    expect(board.labels.find(label => label.name === 'Urgent')?._id).toBeTruthy();
+    expect(card.labelIds).toContain(board.labels.find(label => label.name === 'Urgent')._id);
+    expect(card.flow).toMatchObject({ blocked: true, blockedReason: 'Waiting for review' });
+    expect(db.findOne('checklistItems', { cardId: card._id, title: 'Check terms' })).toMatchObject({
+      isFinished: true, dueAt: date, assigneeId: user.id,
+    });
+
+    const limited = await request.get(`${url}&fields=checklists`);
+    expect(limited.status()).toBe(200);
+    const [row] = (await limited.json())._embedded.elements;
+    expect(row.wekanLabels).toBeUndefined();
+    expect(row.wekanChecklists).toEqual([{ title: 'Review', items: [{ title: 'Check terms', done: true }] }]);
+  } finally {
+    db.cleanup({ boardIds });
+  }
 });
 
 test('OpenProject cleared scalar fields survive board JSON round trip', async ({ request, user }) => {
