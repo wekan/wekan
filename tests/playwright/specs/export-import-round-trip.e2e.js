@@ -185,7 +185,24 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
 });
 
-test('Jira WeKan fields survive board JSON export and reimport', async ({ request, user }) => {
+async function verifyCommentThread(page, document, boardId, card, user) {
+  const expectThread = cardId => {
+    const original = db.findOne('card_comments', { cardId, text: 'Original note' });
+    const reply = db.findOne('card_comments', { cardId, text: 'Reply note' });
+    expect(reply.parentId).toBe(original._id);
+    expect(db.findOne('card_comment_reactions', { cardCommentId: reply._id }).reactions)
+      .toEqual([{ reactionCodepoint: '&#128077;', userIds: [user.id] }]);
+  };
+  expectThread(card._id);
+  const target = { boardId, cardId: card._id };
+  expect(await page.evaluate(({ target, document }) =>
+    Meteor.callAsync('importScoped', target, document, ['comments', 'people'], null, true), { target, document }))
+    .toMatchObject({ cards: 1, comments: 2 });
+  const added = db.findOne('cards', { boardId, title: card.title, _id: { $ne: card._id } });
+  expectThread(added._id);
+}
+
+test('Jira WeKan fields survive board JSON export and reimport', async ({ request, user, loggedInPage: page }) => {
   const title = 'Portable Jira issue';
   const date = '2028-03-01T12:00:00.000Z';
   const source = {
@@ -207,7 +224,11 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
         { title: 'Closeout', items: [{ title: 'File notes', done: false }] },
       ],
       fields: { summary: title, status: { name: 'In review' }, labels: ['Review'],
-        priority: { id: '1', name: 'Urgent' } },
+        priority: { id: '1', name: 'Urgent' }, comment: { comments: [
+          { body: 'Original note', wekanCommentId: '1' },
+          { body: 'Reply note', wekanCommentId: '2', wekanParentId: '1',
+            wekanReactions: [{ emoji: '👍', authors: ['reviewer'] }] },
+        ] } },
     }],
   };
   const boardIds = [];
@@ -257,12 +278,13 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
     expect(scopedDocument.wekanLists).toEqual(['Empty list']);
     expect(scopedDocument.wekanListCategories).toEqual([{ title: 'Empty list', category: 'todo' }]);
     expect(scopedDocument.wekanLabelColors).toBeUndefined();
+    await verifyCommentThread(page, document, restored, card, user);
   } finally {
     db.cleanup({ boardIds });
   }
 });
 
-test('OpenProject WeKan fields survive board JSON export and reimport', async ({ request, user }) => {
+test('OpenProject WeKan fields survive board JSON export and reimport', async ({ request, user, loggedInPage: page }) => {
   const title = 'Portable work package';
   const date = '2028-03-01T12:00:00.000Z';
   const source = {
@@ -279,6 +301,11 @@ test('OpenProject WeKan fields survive board JSON export and reimport', async ({
       wekanCardColor: 'plum', wekanRecurrence: 'weekly',
       wekanReceivedAt: date, wekanEndAt: date, wekanReminderAt: date,
       wekanChecklists: [{ title: 'Review', items: [{ title: 'Check terms', done: true, due: date, assignee: 'reviewer' }] }],
+      _embedded: { activities: [
+        { comment: { raw: 'Original note' }, wekanCommentId: '1' },
+        { comment: { raw: 'Reply note' }, wekanCommentId: '2', wekanParentId: '1',
+          wekanReactions: [{ emoji: '👍', authors: ['reviewer'] }] },
+      ] },
     }] },
   };
   const boardIds = [];
@@ -340,6 +367,7 @@ test('OpenProject WeKan fields survive board JSON export and reimport', async ({
     expect(scopedDocument.wekanListColors).toEqual(source.wekanListColors);
     expect(scopedDocument.wekanListLimits).toEqual(source.wekanListLimits);
     expect(scopedDocument.wekanBoardLabels).toBeUndefined();
+    await verifyCommentThread(page, document, restored, card, user);
   } finally {
     db.cleanup({ boardIds });
   }
