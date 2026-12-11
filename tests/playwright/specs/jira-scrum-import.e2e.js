@@ -178,6 +178,7 @@ test('Jira project identity and category survive empty project import and whole-
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Original Jira project', previousKeys: ['OLDTEAM', 'PROJECT_1'], style: 'CLASSIC', simplified: false,
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
+    roles: [{ id: '20', name: 'Reviewers' }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   const { leadDisplayName, ...sourceIdentity } = projectIdentity;
@@ -199,6 +200,9 @@ test('Jira project identity and category survive empty project import and whole-
     }
     await expect(sidebar.locator('.jira-project-identity')).toHaveText('Jira · DEMO (OLDTEAM, PROJECT_1)');
     await expect(sidebar.locator('.jira-project-lead')).toHaveText('Casey Patel');
+    const roles = sidebar.locator('.jira-project-roles');
+    await roles.locator('summary').click();
+    await expect(roles.locator('li')).toHaveText(['Reviewers']);
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
     await expect(issueTypes.locator('li')).toHaveText(['Initiative', 'Subtask']);

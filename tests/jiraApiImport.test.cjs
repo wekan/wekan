@@ -826,6 +826,33 @@ test('Jira import through a former project key uses only verified current projec
   assert.equal((await readBoard([current], { ...details, projectKeys: ['NEW'] }))?.projectIdentity, undefined);
 });
 
+test('Jira import preserves project role names without following their URLs', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const roles = {
+    Reviewers: 'https://example.test/jira/rest/api/2/project/84/role/11',
+    Builders: '/rest/api/2/project/DEMO/role/12',
+    Other: '/rest/api/2/project/OTHER/role/13',
+    AbsoluteWithCredentials: 'https://user:pass@example.test/rest/api/2/project/84/role/14',
+  };
+  for (const available of [true, false]) {
+    const calls = [];
+    const result = await fetch(credentials, 'DEMO', async url => {
+      const { pathname } = new URL(url);
+      calls.push(pathname);
+      if (pathname.endsWith('/search')) return { total: 0, startAt: 0, issues: [] };
+      if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84' };
+      assert.equal(pathname, '/rest/api/2/project/84/role');
+      if (!available) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return roles;
+    }, ['description', 'people']);
+    assert.equal(calls.length, 3);
+    assert.deepEqual(result.board.projectIdentity.roles, available ? [
+      { id: '11', name: 'Reviewers' }, { id: '12', name: 'Builders' },
+    ] : undefined);
+  }
+});
+
 test('Jira project identity keeps valid management settings and ignores invalid values', async () => {
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' }),

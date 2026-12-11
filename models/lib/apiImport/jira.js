@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectRoles } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -557,6 +557,15 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     const projectIdentity = matchingDetails ? { ...embeddedIdentity, ...detailsIdentity } : embeddedIdentity;
     if (projectIdentity) {
       if (project.lead === null) delete projectIdentity.leadDisplayName;
+      if (fields?.includes('people') && !projectIdentity.roles) {
+        const path = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectIdentity.id || projectIdentity.key)}/role`;
+        const roles = await readOptionalIssueDetail(get, path).catch(error => {
+          if (!temporaryJiraReadFailure(error)) throw error;
+          return undefined;
+        });
+        const catalog = jiraProjectRoles(roles, projectIdentity);
+        if (catalog) projectIdentity.roles = catalog;
+      }
       const projectCategory = jiraProjectCategory(
         Object.hasOwn(project, 'projectCategory') ? project.projectCategory : embeddedProject?.projectCategory);
       const description = typeof project.description === 'string' ? project.description : embeddedProject?.description;

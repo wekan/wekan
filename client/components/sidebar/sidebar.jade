@@ -51,6 +51,12 @@ template(name='homeSidebar')
           ul
             each issueTypes
               li(title="{{description}}") {{name}}
+      if roles.length
+        details.jira-project-roles
+          summary {{_ 'roles'}}
+          ul
+            each roles
+              li {{name}}
   if jiraProjectCategory
     with jiraProjectCategory
       p.jira-project-category(title="{{description}}") Jira · {{name}}
