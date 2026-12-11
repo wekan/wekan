@@ -1829,46 +1829,51 @@ test('OpenProject export creates opted-in sharing only when the version form con
 
 test('OpenProject API export resolves bare destination option links before confirming selections', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
-  const first = '/api/v3/custom_options/1';
-  const second = '/api/v3/custom_options/2';
-  const schema = {
-    customField7: { name: 'Material', type: 'CustomOption', writable: true, location: '_links',
-      _links: { allowedValues: [{ href: first }, { href: second }] } },
-  };
-  const makeCard = cardId => ({ cardId, title: 'Review', choiceFields: [
-    { name: 'Material', multi: false, choices: [{ title: 'Copper', path: '/api/v3/custom_options/900' }] },
-  ] });
-  for (const mode of ['unique', 'duplicate', 'unavailable', 'wrong-id']) {
-    const reads = [];
-    const saves = [];
-    const forms = [];
-    const result = await createOpenProjectWorkPackages(credentials, '5', [makeCard('a'), makeCard('b')],
-      async (address, { method, body }) => {
-        const { pathname: requestedPath } = new URL(address);
-        assert.ok(requestedPath.startsWith('/subpath/'));
-        const pathname = requestedPath.slice('/subpath'.length);
-        if (method === 'GET') {
-          assert.ok([first, second].includes(pathname));
-          reads.push(pathname);
-          if (pathname === second && mode === 'unavailable') throw Object.assign(new Error('Unavailable'), { status: 404 });
-          return { _type: 'CustomOption', id: pathname === first || mode === 'wrong-id' ? 1 : 2,
-            value: pathname === first || mode === 'duplicate' ? 'Copper' : 'Steel',
-            _links: { self: { href: pathname } },
-          };
-        }
-        if (pathname.endsWith('/form')) {
-          forms.push(structuredClone(body));
-          return { _type: 'Form', _embedded: { schema, payload: body } };
-        }
-        saves.push(structuredClone(body));
-        const created = packageResponse(saves.length);
-        return { ...created, _links: { ...created._links, ...body._links } };
-      });
-    assert.deepEqual(reads, [first, second], mode);
-    const expected = { subject: 'Review', ...(mode === 'unique' ? { _links: { customField7: { href: first } } } : {}) };
-    assert.deepEqual(saves, [expected, expected], mode);
-    if (mode === 'unique') assert.deepEqual(forms.filter(body => body._links), [expected, expected]);
-    assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 2, mode);
+  for (const [type, resource, nameField] of [
+    ['CustomOption', 'custom_options', 'value'],
+    ['Version', 'versions', 'name'],
+  ]) {
+    const first = `/api/v3/${resource}/1`;
+    const second = `/api/v3/${resource}/2`;
+    const schema = {
+      customField7: { name: 'Material', type, writable: true, location: '_links',
+        _links: { allowedValues: [{ href: first }, { href: second }] } },
+    };
+    const makeCard = cardId => ({ cardId, title: 'Review', choiceFields: [
+      { name: 'Material', multi: false, choices: [{ title: 'Copper', path: `/api/v3/${resource}/900` }] },
+    ] });
+    for (const mode of ['unique', 'duplicate', 'unavailable', 'wrong-id']) {
+      const reads = [];
+      const saves = [];
+      const forms = [];
+      const result = await createOpenProjectWorkPackages(credentials, '5', [makeCard('a'), makeCard('b')],
+        async (address, { method, body }) => {
+          const { pathname: requestedPath } = new URL(address);
+          assert.ok(requestedPath.startsWith('/subpath/'));
+          const pathname = requestedPath.slice('/subpath'.length);
+          if (method === 'GET') {
+            assert.ok([first, second].includes(pathname));
+            reads.push(pathname);
+            if (pathname === second && mode === 'unavailable') throw Object.assign(new Error('Unavailable'), { status: 404 });
+            return { _type: type, id: pathname === first || mode === 'wrong-id' ? 1 : 2,
+              [nameField]: pathname === first || mode === 'duplicate' ? 'Copper' : 'Steel',
+              _links: { self: { href: pathname } },
+            };
+          }
+          if (pathname.endsWith('/form')) {
+            forms.push(structuredClone(body));
+            return { _type: 'Form', _embedded: { schema, payload: body } };
+          }
+          saves.push(structuredClone(body));
+          const created = packageResponse(saves.length);
+          return { ...created, _links: { ...created._links, ...body._links } };
+        });
+      assert.deepEqual(reads, [first, second], mode);
+      const expected = { subject: 'Review', ...(mode === 'unique' ? { _links: { customField7: { href: first } } } : {}) };
+      assert.deepEqual(saves, [expected, expected], mode);
+      if (mode === 'unique') assert.deepEqual(forms.filter(body => body._links), [expected, expected]);
+      assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 2, mode);
+    }
   }
 });
 

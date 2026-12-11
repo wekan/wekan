@@ -229,6 +229,11 @@ export async function readOpenProjectCustomOption(get, path) {
   return ref?.[1] === 'custom_options' ? readOpenProjectCustomChoice(get, path, ref) : undefined;
 }
 
+export async function readOpenProjectCustomVersion(get, path) {
+  const ref = typeof path === 'string' && customChoicePath.exec(path);
+  return ref?.[1] === 'versions' ? readOpenProjectCustomChoice(get, path, ref) : undefined;
+}
+
 async function readSelectedCustomOptions(get, workPackages, schemas, versionCatalogs) {
   const availableByField = new WeakMap();
   const catalogChoices = field => {

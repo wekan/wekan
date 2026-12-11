@@ -1,6 +1,6 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
-import { openProjectApiHeaders, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -1065,7 +1065,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     return allowedValues ? { ...property, _embedded: { ...property._embedded, allowedValues } } : property;
   };
   const customChoiceCollections = new Map();
-  const customOptionNames = new Map();
+  const customChoiceNames = new Map();
   const loadChoices = async (key, type, property, path) => {
     const allowed = property._links?.allowedValues;
     let embedded = property._embedded?.allowedValues;
@@ -1100,7 +1100,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       })) : []),
     ];
     const eligible = candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
-    if (type !== 'CustomOption') return eligible;
+    if (type !== 'CustomOption' && type !== 'Version') return eligible;
+    const readName = type === 'Version' ? readOpenProjectCustomVersion : readOpenProjectCustomOption;
     const named = new Set(eligible.filter(candidate => candidate.titles.some(title =>
       typeof title === 'string' && title.trim())).map(candidate => candidate.href));
     const unresolved = [...new Set(eligible.map(candidate => candidate.href).filter(href => !named.has(href)))];
@@ -1108,10 +1109,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const read = path => request(credentials.url + path, { method: 'GET', headers });
     for (let offset = 0; offset < unresolved.length; offset += 4) {
       const rows = await Promise.all(unresolved.slice(offset, offset + 4).map(async href => {
-        if (!customOptionNames.has(href)) {
-          customOptionNames.set(href, readOpenProjectCustomOption(read, href).catch(() => undefined));
+        if (!customChoiceNames.has(href)) {
+          customChoiceNames.set(href, readName(read, href).catch(() => undefined));
         }
-        const title = await customOptionNames.get(href);
+        const title = await customChoiceNames.get(href);
         return title ? { href, titles: [title] } : undefined;
       }));
       // A missing label may hide a second choice with the same name.
