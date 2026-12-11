@@ -612,8 +612,10 @@ test('Jira project import fills sparse details from matching issue records', asy
   assert.equal((await readBoard({ id: 84, projectCategory: null })).projectCategory, undefined);
   assert.equal((await readBoard({ id: 84, lead: null })).projectIdentity.leadDisplayName, undefined);
   assert.equal((await readBoard({ id: 84, lead: { displayName: 'Current lead' } })).projectIdentity.leadDisplayName, 'Current lead');
-  assert.deepEqual(await readBoard({ id: 92, description: '' }), {
-    description: '', projectIdentity: { key: 'DEMO', id: '92' },
+  assert.deepEqual(await readBoard({ id: 92, description: 'Unrelated project', lead: { displayName: 'Unrelated lead' } }), {
+    name: 'Search name', projectCategory: { name: 'Research' },
+    projectIdentity: { key: 'DEMO', id: '84', name: 'Search name', projectTypeKey: 'software',
+      leadDisplayName: 'Earlier lead' },
   });
 });
 

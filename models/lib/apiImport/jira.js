@@ -467,17 +467,17 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory') &&
       Array.isArray(embeddedProject.issueTypes) && Object.hasOwn(embeddedProject, 'lead')
       ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
-    const project = matchesProject(projectDetails) ? projectDetails : embeddedProject;
-    const identity = jiraProjectIdentity(project);
-    if (identity) {
-      const embeddedIdentity = jiraProjectIdentity(embeddedProject);
-      const sameProject = !identity.id || !embeddedIdentity?.id || identity.id === embeddedIdentity.id;
-      const fallback = sameProject ? embeddedProject : undefined;
-      const projectIdentity = { ...(sameProject ? embeddedIdentity : undefined), ...identity };
+    const embeddedIdentity = jiraProjectIdentity(embeddedProject);
+    const detailsIdentity = matchesProject(projectDetails) ? jiraProjectIdentity(projectDetails) : undefined;
+    const matchingDetails = detailsIdentity &&
+      (!detailsIdentity.id || !embeddedIdentity?.id || detailsIdentity.id === embeddedIdentity.id);
+    const project = matchingDetails ? projectDetails : embeddedProject;
+    const projectIdentity = matchingDetails ? { ...embeddedIdentity, ...detailsIdentity } : embeddedIdentity;
+    if (projectIdentity) {
       if (project.lead === null) delete projectIdentity.leadDisplayName;
       const projectCategory = jiraProjectCategory(
-        Object.hasOwn(project, 'projectCategory') ? project.projectCategory : fallback?.projectCategory);
-      const description = typeof project.description === 'string' ? project.description : fallback?.description;
+        Object.hasOwn(project, 'projectCategory') ? project.projectCategory : embeddedProject?.projectCategory);
+      const description = typeof project.description === 'string' ? project.description : embeddedProject?.description;
       projectBoard = {
         ...(projectCategory ? { projectCategory } : {}),
         projectIdentity,
