@@ -58,8 +58,8 @@ details; WeKan's are below.
   planner fixtures both pass.
 - Verify the published v13.52 release assets when the
   [corrected hosted run](https://github.com/wekan/wekan/actions/runs/48802125238)
-  finishes. The Linux amd64, arm64, i386, armhf, armv7, armv6 and s390x
-  bundles, the Linux musl x64 and arm64 bundles, the macOS x64 and arm64
+  finishes. The Linux amd64, arm64, i386, armhf, armv7, armv6, s390x and
+  ppc64le bundles, the Linux musl x64 and arm64 bundles, the macOS x64 and arm64
   bundles, and the Windows ARM64 and 32-bit bundles are published. Their
   [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
   GitHub's reported digests. The hosted SBOM job passed, and the
