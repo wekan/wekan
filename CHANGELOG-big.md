@@ -186,6 +186,8 @@ API export restores these details for an unambiguous source relation
 when both linked cards and their dependency are included in the export.
 Chromium verified the relation type, description, and lag in the API
 request sent by list export.
+OpenProject relation exports retain negative scheduling lag and recognize
+the equivalent reversed relation returned by OpenProject.
 OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
 API import and List Sync reuse embedded observed-in version names and fetch

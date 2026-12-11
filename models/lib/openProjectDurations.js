@@ -266,7 +266,7 @@ function openProjectRelationRecords(rows, workPackageId) {
       id, type,
       ...(OPENPROJECT_RELATION_TYPES.has(reverseType) ? { reverseType } : {}),
       ...(description === null || (typeof description === 'string' && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description)) ? { description } : {}),
-      ...(lag === null || (Number.isSafeInteger(lag) && lag >= 0) ? { lag } : {}),
+      ...(lag === null || Number.isSafeInteger(lag) ? { lag } : {}),
       _links: { from: { href: from }, to: { href: to } },
     });
   }

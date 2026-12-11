@@ -1651,7 +1651,7 @@ test('OpenProject API export restores an unambiguous source relation on a select
     { _id: 'records', name: 'OpenProject source relation records', type: 'text' },
   ];
   const from = '/api/v3/work_packages/16', to = '/api/v3/work_packages/22';
-  const record = { id: 33, type: 'precedes', description: 'Queue after review', lag: 2,
+  const record = { id: 33, type: 'precedes', description: 'Queue after review', lag: -2,
     _links: { from: { href: from }, to: { href: to } } };
   const makeCards = duplicate => [
     { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'related-to' }],
@@ -1667,12 +1667,13 @@ test('OpenProject API export restores an unambiguous source relation on a select
     const result = await createOpenProjectWorkPackages(credentials, '5', makeCards(duplicate), async (url, { body }) => {
       if (!url.endsWith('/relations')) return packageResponse(++count);
       writes.push(body);
-      return { _type: 'Relation', id: 1, ...body,
-        _links: { ...body._links, from: { href: '/api/v3/work_packages/1' } } };
+      return duplicate ? { _type: 'Relation', id: 1 } : { _type: 'Relation', id: 1,
+        type: 'follows', description: body.description, lag: body.lag,
+        _links: { from: body._links.to, to: { href: '/api/v3/work_packages/1' } } };
     });
     assert.equal(result.createdDependencies, 1);
     assert.deepEqual(writes, [{
-      ...(duplicate ? { type: 'relates' } : { type: 'precedes', description: 'Queue after review', lag: 2 }),
+      ...(duplicate ? { type: 'relates' } : { type: 'precedes', description: 'Queue after review', lag: -2 }),
       _links: { to: { href: '/api/v3/work_packages/2' } },
     }]);
   }

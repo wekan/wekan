@@ -628,6 +628,23 @@ function sourceRelationDetails(cards, createdByCard) {
   return matches;
 }
 
+const canonicalRelationTypes = new Map([
+  ['precedes', 'follows'], ['blocked', 'blocks'], ['duplicated', 'duplicates'],
+  ['partof', 'includes'], ['required', 'requires'],
+]);
+
+function confirmsSourceRelation(result, { from, to, type, description, lag }) {
+  const responseFrom = result._links?.from?.href;
+  const responseTo = result._links?.to?.href;
+  const fromPath = `/api/v3/work_packages/${from}`;
+  const toPath = `/api/v3/work_packages/${to}`;
+  const same = result.type === type && responseFrom === fromPath && responseTo === toPath;
+  const reversed = result.type === canonicalRelationTypes.get(type) && canonicalRelationTypes.has(type) &&
+    responseFrom === toPath && responseTo === fromPath;
+  return (same || reversed) && (description === undefined || result.description === description) &&
+    (lag === undefined || result.lag === lag);
+}
+
 async function createRelations(credentials, headers, cards, createdIds, request) {
   const byCard = new Map(cards.map((card, index) => [card.cardId, createdIds.get(index)]));
   const { links, skippedDependencies } = planExportDependencies(cards, byCard);
@@ -652,10 +669,7 @@ async function createRelations(credentials, headers, cards, createdIds, request)
         dependencyFailure: { ...requestFailure(error), remaining: links.size - createdDependencies - 1 } };
     }
     if (result?._type !== 'Relation' || !Number.isSafeInteger(result.id) || result.id < 1 ||
-        (source && (result.type !== type || result._links?.from?.href !== `/api/v3/work_packages/${from}` ||
-          result._links?.to?.href !== `/api/v3/work_packages/${to}` ||
-          (description !== undefined && result.description !== description) ||
-          (lag !== undefined && result.lag !== lag)))) {
+        (source && !confirmsSourceRelation(result, source))) {
       return { createdDependencies, skippedDependencies,
         dependencyFailure: { ...requestFailure(), remaining: links.size - createdDependencies - 1 } };
     }
