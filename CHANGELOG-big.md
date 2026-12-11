@@ -195,6 +195,12 @@ This release improves board Sync:
   verified that write-back skips cards found outside the mapped column.
   Thanks to xet7.
 
+- [Sync individual Basecamp to-do lists from Board Settings](https://github.com/wekan/wekan/commit/99401581e13ce2f7583f701f0b6796819b042b4e).
+  Use a project and to-do list ID to map each selected WeKan list.
+  A local production bundle synced pending and completed tasks from two
+  lists. Tests verified that completion write-back skips items it finds
+  outside the selected list. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
