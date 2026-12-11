@@ -159,6 +159,8 @@ This release adds the following features:
 - [Preserve archived Businessmap cards during API import](https://github.com/wekan/wekan/commit/0994ab4572abec7251beb785b4012d9f14698f54).
   Archived cards keep their last column and swimlane when available. List Sync continues to read the active set. Thanks to xet7.
 
+- [Preserve OpenProject relation, watcher, and booked-time paths](https://github.com/wekan/wekan/commit/585c46ccacd3441272cf0eae0010d601afa1c241).
+  Import and JSON export preserve these source references, and List Sync can refresh their card fields. Thanks to xet7.
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
   Thanks to xet7.

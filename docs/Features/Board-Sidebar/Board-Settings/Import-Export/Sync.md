@@ -275,6 +275,13 @@ fields. A missing link array leaves the field alone. An empty array records
 that the source returned no links. OpenProject JSON export restores these
 arrays while the card's WeKan parent relationship is managed separately.
 
+OpenProject import and JSON export preserve the source paths for relations,
+watchers, and the booked-time page in board-visible text fields. Select
+**OpenProject source relations path**, **OpenProject source watchers path**,
+or **OpenProject source time entries path** in List Sync to refresh those
+fields. A missing path keeps the saved value. These fields retain the
+references without requesting the linked pages.
+
 Select **OpenProject source revisions path** to mirror the work package's
 read-only revisions link in a board-visible text field of that name. JSON
 import and export preserve the source path. Sync keeps the existing value
