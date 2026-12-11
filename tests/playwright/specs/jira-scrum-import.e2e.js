@@ -197,6 +197,8 @@ test('Jira project identity and category survive empty project import and whole-
       screens: [{ id: '101', name: 'General', tabs: [{ id: '9', name: 'Overview',
         fields: [{ id: 'summary', name: 'Summary' }, { id: 'customfield_51', name: 'Risk' }] }] },
         { id: '102', name: 'Review' }] },
+    notificationScheme: { id: '45', name: 'Engineering notifications', description: 'Project notifications',
+      events: [{ id: '1', name: 'Issue created', recipientTypes: ['CurrentAssignee', 'ProjectRole'] }] },
     roles: [{ id: '20', name: 'Reviewers', description: 'Reviews changes',
       type: 'DEFAULT', admin: false, default: true, roleConfigurable: true }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
@@ -232,6 +234,12 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(priorities.locator('summary')).toHaveText('Engineering priorities');
     await priorities.locator('summary').click();
     await expect(priorities.locator('li')).toHaveText(['Urgent', 'Normal (Default)']);
+    const notifications = sidebar.locator('.jira-project-notification-scheme');
+    await expect(notifications).toHaveText('Engineering notifications');
+    await notifications.click();
+    const notificationDetails = sidebar.locator('.jira-project-notification-scheme-details');
+    await expect(notificationDetails.getByText('Issue created')).toBeVisible();
+    await expect(notificationDetails.getByText('CurrentAssignee')).toBeVisible();
     const workflow = sidebar.locator('.jira-project-workflow-scheme');
     await expect(workflow.locator('summary')).toHaveText('Engineering workflow scheme');
     await workflow.locator('summary').click();

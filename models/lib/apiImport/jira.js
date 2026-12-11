@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -566,6 +566,15 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           if (error.status !== 401 && !temporaryJiraReadFailure(error)) throw error;
           return undefined;
         });
+        if (!projectIdentity.notificationScheme) {
+          const source = await read('/notificationscheme' + (cloud ? '?expand=notificationSchemeEvents' : ''));
+          const events = Array.isArray(source?.notificationSchemeEvents) && source.notificationSchemeEvents.map(row => ({
+            ...row?.event,
+            recipientTypes: Array.isArray(row?.notifications) ? row.notifications.map(rule => rule?.notificationType) : undefined,
+          }));
+          const scheme = jiraNotificationScheme({ ...source, events });
+          if (scheme) projectIdentity.notificationScheme = scheme;
+        }
         if (cloud) {
           const details = await read('/roledetails');
           const detailedRoles = Array.isArray(details) ? jiraProjectRoles(details, projectIdentity) : undefined;

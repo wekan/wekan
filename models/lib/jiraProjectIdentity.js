@@ -39,6 +39,21 @@ function jiraScreenRecord(value) {
     !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}) };
 }
 
+function jiraNotificationScheme(value) {
+  const scheme = jiraScreenRecord(value);
+  if (!scheme) return undefined;
+  const events = jiraScreenRecords(value.events, row => {
+    const event = jiraScreenRecord(row);
+    if (!event) return undefined;
+    if (Array.isArray(row.recipientTypes)) {
+      event.recipientTypes = [...new Set(row.recipientTypes.filter(type =>
+        typeof type === 'string' && /^[a-z][a-z0-9_-]{0,63}$/i.test(type)))].slice(0, 100);
+    }
+    return event;
+  });
+  return events ? { ...scheme, events } : scheme;
+}
+
 function jiraFieldParameters(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const { description, isRequired, rendererType } = value;
@@ -297,9 +312,11 @@ function jiraProjectIdentity(project) {
       !/[\x00-\x1f\x7f]/.test(schemeName)) identity.priorityCatalogName = schemeName.trim();
   const workflow = jiraWorkflowScheme(project.workflowScheme);
   if (workflow) identity.workflowScheme = workflow;
+  const notifications = jiraNotificationScheme(project.notificationScheme);
+  if (notifications) identity.notificationScheme = notifications;
   const roles = jiraProjectRoles(project.roles, identity);
   if (roles) identity.roles = roles;
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };

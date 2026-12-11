@@ -852,6 +852,7 @@ test('Jira Data Center imports role details through confirmed project and role I
       calls.push(pathname);
       if (pathname.endsWith('/search')) return { total: 0, startAt: 0, issues: [] };
       if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84' };
+      if (pathname === '/rest/api/2/project/84/notificationscheme') return undefined;
       if (pathname === '/rest/api/2/project/84/role') {
         if (!available) throw Object.assign(new Error('Forbidden'), { status: 403 });
         return roles;
@@ -866,7 +867,7 @@ test('Jira Data Center imports role details through confirmed project and role I
       assert.equal(pathname, '/rest/api/2/project/84/role/12');
       return { id: 12, name: 'Builders', description: 'Wrong project', self: '/rest/api/2/project/OTHER/role/12' };
     }, ['description', 'people']);
-    assert.equal(calls.length, available ? 6 : 3);
+    assert.equal(calls.length, available ? 7 : 4);
     assert.deepEqual(result.board.projectIdentity.roles, available ? [
       { id: '11', name: 'Reviewers', description: 'Reviews changes' }, { id: '12', name: 'Builders' },
       { id: '15', name: 'Maintainers' },
@@ -1067,6 +1068,7 @@ test('Jira Cloud imports project role definitions and falls back when details ar
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async address => {
       const { pathname } = new URL(address);
+      if (pathname === '/rest/api/3/project/84/notificationscheme') return undefined;
       if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', ...(mode === 'embedded' ? { roles: { Reviewers: base + '/role/20' } } : {}),
@@ -1215,6 +1217,46 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
     ];
     assert.deepEqual(identity.fieldScheme, mode === 'matched' ? { ...expected, fields: expectedFields }
       : header ? expected : undefined, mode);
+    assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
+  }
+});
+
+test('Jira project import preserves notification events without recipient identities', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  for (const mode of ['cloud', 'data-center', 'denied', 'not-selected']) {
+    const cloud = mode !== 'data-center';
+    const root = '/rest/api/' + (cloud ? '3' : '2');
+    const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
+      username: 'admin@example.test', token: 'fixture' };
+    let calls = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname === root + '/search/jql') return { issues: [], isLast: true };
+      if (url.pathname === root + '/search') return { issues: [], startAt: 0, total: 0 };
+      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84' };
+      if (url.pathname !== root + '/project/84/notificationscheme') return undefined;
+      calls++;
+      assert.equal(url.searchParams.get('expand'), cloud ? 'notificationSchemeEvents' : null);
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { id: 45, name: 'Engineering notifications', description: 'Project notifications',
+        ...(cloud ? { notificationSchemeEvents: [{
+          event: { id: 1, name: 'Issue created', description: 'New issue' },
+          notifications: [
+            { notificationType: 'EmailAddress', emailAddress: 'private@example.test' },
+            { notificationType: 'User', recipient: 'private-account' },
+            { notificationType: 'User', recipient: 'another-account' },
+            { notificationType: 'ProjectRole', projectRole: { actors: [{ name: 'private actor' }] } },
+          ],
+        }] } : {}) };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
+    const header = { id: '45', name: 'Engineering notifications', description: 'Project notifications' };
+    const identity = result.board.projectIdentity;
+    assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
+    assert.deepEqual(identity.notificationScheme, mode === 'cloud' ? { ...header, events: [
+      { id: '1', name: 'Issue created', description: 'New issue',
+        recipientTypes: ['EmailAddress', 'User', 'ProjectRole'] },
+    ] } : mode === 'data-center' ? header : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });

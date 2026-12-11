@@ -65,6 +65,20 @@ template(name='homeSidebar')
                   | {{id}}
                 if isDefault
                   |  ({{_ 'default'}})
+      if notificationScheme
+        if notificationScheme.events.length
+          details.jira-project-notification-scheme-details
+            summary.jira-project-notification-scheme(title="{{notificationScheme.description}}") {{notificationScheme.name}}
+            ul
+              each notificationScheme.events
+                li(title="{{description}}")
+                  | {{name}}
+                  if recipientTypes.length
+                    ul
+                      each recipientTypes
+                        li {{this}}
+        else
+          p.jira-project-notification-scheme(title="{{notificationScheme.description}}") {{notificationScheme.name}}
       if workflowScheme
         details.jira-project-workflow-scheme
           summary(title="{{workflowScheme.description}}") {{workflowScheme.name}}
