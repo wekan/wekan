@@ -1242,6 +1242,27 @@ test('Jira Cloud confirms regrouped text with reordered marks and requires the o
   }
 });
 
+test('Jira Cloud rich-text write-back keeps the conflict check across equivalent text runs', async () => {
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const source = { url: 'https://fixture.atlassian.net', projectKey: 'DEMO' };
+  const document = (...runs) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph',
+    content: runs.map(text => ({ type: 'text', text })),
+  }] });
+  for (const field of ['description', 'environment']) {
+    const issue = { id: '10', key: 'DEMO-1', fields: { [field]: document('Original'), project: { key: 'DEMO' } } };
+    const metadata = field === 'environment' ? [{ body: { fields: { environment: { operations: ['set'] } } } }] : [];
+    const next = jiraCloudDescription('Updated', issue.fields[field]);
+    for (const [currentValue, expected] of [[document('Orig', 'inal'), true], [document('Remote edit'), false]]) {
+      const current = { ...issue, fields: { ...issue.fields, [field]: currentValue } };
+      const saved = { ...issue, fields: { ...issue.fields, [field]: next } };
+      const { context, calls } = harness([...metadata, { body: current }, { status: 204 }, { body: saved }], { require });
+      const result = await context.updateJiraIssue(source, { token: 'fixture' }, issue, { [field]: next }, async () => true);
+      assert.equal(result.updated, expected);
+      assert.equal(calls.length, metadata.length + (expected ? 3 : 1));
+    }
+  }
+});
+
 test('Jira Cloud comment edits accept regrouped text and still detect remote changes', async () => {
   const source = { url: 'https://fixture.atlassian.net', projectKey: 'DEMO' };
   const credential = { token: 'fixture' };

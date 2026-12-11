@@ -659,10 +659,17 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(skippedEstimates ? { skippedEstimates } : {}) });
   if (!Object.keys(fields).length && !timetracking) return result(false);
   const selected = Object.keys(fields);
+  const sameRichText = (actual, expected) => sameJiraRichText(actual, expected, version === 3, isDeepStrictEqual);
   const requested = timetracking ? [...selected, 'timetracking'] : selected;
   const { body: current } = await fetchJson(`${url}?fields=${requested.join(',')}`, { ...auth, Accept: 'application/json' });
+  const sameCurrentValue = field => {
+    const actual = current.fields[field];
+    const expected = issue.fields?.[field];
+    return field === 'description' || field === 'environment'
+      ? sameRichText(actual, expected) : isDeepStrictEqual(actual, expected);
+  };
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
-      selected.some(field => !Object.hasOwn(current.fields || {}, field) || !isDeepStrictEqual(current.fields[field], issue.fields[field]))) return result(false);
+      selected.some(field => !Object.hasOwn(current.fields || {}, field) || !sameCurrentValue(field))) return result(false);
   if (timetracking) {
     const previous = issue.fields?.timetracking;
     const latest = current.fields?.timetracking;
@@ -705,7 +712,6 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (Object.hasOwn(fields, 'summary') && (!sameIssue || saved.fields?.summary !== fields.summary)) {
       skippedTitle = true;
     }
-    const sameRichText = (actual, expected) => sameJiraRichText(actual, expected, version === 3, isDeepStrictEqual);
     if (Object.hasOwn(fields, 'description') && (!sameIssue || !sameRichText(saved.fields?.description, fields.description))) {
       skippedDescription = true;
     }
