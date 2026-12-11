@@ -641,6 +641,8 @@ template(name="listSyncPopup")
                   strong {{_ actionLabel}} — {{_ 'scrum-sprint'}}: {{title}}
                   if sprintName
                     |  → {{sprintName}}
+                  if sprintGoalChanged
+                    |  · {{_ 'scrum-sprint-goal'}}
                   if sprintStartChanged
                     |  · {{_ 'start'}}
                   if sprintEndChanged

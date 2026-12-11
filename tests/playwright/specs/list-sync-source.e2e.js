@@ -16,6 +16,7 @@ let planeTask, planeApiVersion;
 
 let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
+let jiraFutureSprintMetadata;
 let openProjectAttachmentFixture;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
@@ -1162,7 +1163,8 @@ test.beforeAll(async () => {
           endDate: '2028-02-14T10:00:00Z', completeDate: '2028-02-15T10:00:00Z' },
         { id: 34, originBoardId: 3, name: 'Foreign sprint', state: 'future' },
       ] } : { startAt, total: 3, isLast: true, values: [
-        { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal' },
+        { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal',
+          startDate: '2028-03-01T10:00:00Z', endDate: '2028-03-15T10:00:00Z', ...jiraFutureSprintMetadata },
       ] };
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(page));
       return;
@@ -6677,6 +6679,20 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
       .toEqual(sprints.map(row => row._id).sort());
+    const sprintId = sprints.find(row => row.provenance.recordId === '32')._id;
+    const futureSprint = () => db.findOne('scrumSprints', { _id: sprintId });
+    jiraFutureSprintMetadata = { name: 'Sprint from Jira', goal: 'New goal',
+      startDate: '2028-03-02T11:30:00+02:00', endDate: '2028-03-16T11:30:00+02:00' };
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-preview').click();
+    await expect(page.locator('.sync-preview-sprint-metadata')).toContainText('Sprint from Jira');
+    await page.evaluate(() => Popup.close());
+    await call(page, 'syncListNow', listId);
+    expect(futureSprint()).toMatchObject({ name: 'Sprint from Jira', goal: 'New goal', plannedStart: '2028-03-02T09:30:00.000Z' });
+    db.updateOne('scrumSprints', { _id: sprintId }, { $set: { goal: 'Local goal' } });
+    jiraFutureSprintMetadata.goal = 'Conflicting Jira goal';
+    await call(page, 'syncListNow', listId);
+    expect(futureSprint().goal).toBe('Local goal');
     emptyProjects.delete('EMPTY');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     const linkedCard = () => db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
@@ -6709,6 +6725,7 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     await page.locator('.pop-over .js-open-sprints-view').click();
     await expect(page.locator('.scrum-view h4', { hasText: 'Unassigned Jira release' })).toContainText('Archived');
   } finally {
+    jiraFutureSprintMetadata = undefined;
     emptyProjects.add('EMPTY');
     jiraProjectReleaseArchived = true;
     db.deleteMany('scrumReleases', { boardId: board.boardId });

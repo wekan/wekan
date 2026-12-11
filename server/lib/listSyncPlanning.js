@@ -16,7 +16,7 @@ const { normalizeScrumRecord } = require('/models/lib/scrum');
 
 const LIMIT = 10000;
 const collections = { sprint: ScrumSprints, release: ScrumReleases };
-const projection = { _id: 1, boardId: 1, name: 1, notes: 1, plannedStart: 1, plannedEnd: 1, state: 1, provenance: 1 };
+const projection = { _id: 1, boardId: 1, name: 1, goal: 1, notes: 1, plannedStart: 1, plannedEnd: 1, state: 1, provenance: 1 };
 
 // Whether a run may write planning to this board now: Scrum is enabled, and
 // no Scrum import, History restore or sprint rollover is unfinished - the

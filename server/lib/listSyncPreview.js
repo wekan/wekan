@@ -200,7 +200,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   for (const { previous, changes } of sprintMetadataUpdates) {
     const fields = Object.keys(changes);
     if (fields.length) append({ action: 'update', sprintMetadata: true, title: previous.name,
-      sprintName: changes.name, sprintStartChanged: fields.includes('plannedStart'),
+      sprintName: changes.name, sprintGoalChanged: fields.includes('goal'), sprintStartChanged: fields.includes('plannedStart'),
       sprintEndChanged: fields.includes('plannedEnd'), fields });
   }
   for (const { name, metadata, rename, notes, dates, state } of releaseMetadataUpdates) {

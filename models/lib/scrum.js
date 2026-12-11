@@ -80,6 +80,7 @@ function provenance(value) {
     ...PROVIDER_RELEASE_FIELDS,
     syncCatalogEdits: normalizeCatalogEdits,
     syncCatalogNameHash: catalogHash,
+    syncCatalogGoalHash: catalogHash,
     syncCatalogNotesHash: catalogHash,
     syncCatalogStateHash: catalogHash,
     syncCatalogStartHash: catalogHash,

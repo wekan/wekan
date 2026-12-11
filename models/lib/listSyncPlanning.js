@@ -181,7 +181,19 @@ function sourceProjectPlanning(type, raw, fields) {
   if (fields.includes('sprint') && Array.isArray(raw?.jiraProjectSprints)) {
     for (const value of raw.jiraProjectSprints) {
       const sprint = parseJiraSprint(value);
-      if (sprint) records.push(jiraSprintPlanningRecord(sprint));
+      if (!sprint) continue;
+      const record = jiraSprintPlanningRecord(sprint);
+      if (sprint.state === 'closed') {
+        records.push(record);
+        continue;
+      }
+      records.push({ ...record, fromCatalog: true,
+        ...(typeof value?.goal === 'string' ? { catalogGoal: sprint.goal } : {}),
+        catalogDates: {
+          plannedStart: value?.startDate === null ? null : sprint.startDate?.toISOString(),
+          plannedEnd: value?.endDate === null ? null : sprint.endDate?.toISOString(),
+        },
+      });
     }
   }
   return records;
@@ -471,24 +483,35 @@ function reconcileCatalogRelease(record, existing, metadata) {
   return changes;
 }
 
-function reconcileOpenProjectSprint(record, existing) {
+function localSprintCatalogField(record, field, system) {
+  if (field === 'goal') return record.goal ?? '';
+  if (system === 'jira' && CATALOG_DATE_FIELDS.includes(field)) {
+    const value = record[field];
+    if (value == null) return null;
+    return value instanceof Date && Number.isFinite(value.getTime()) ? value.toISOString() : undefined;
+  }
+  return localCatalogField(record, field);
+}
+
+function reconcileCatalogSprint(record, existing, system) {
   if (!record.fromCatalog || existing.state !== 'planned') return undefined;
-  const previous = { name: existing.name, plannedStart: existing.plannedStart, plannedEnd: existing.plannedEnd };
-  const incoming = { name: record.name, ...record.catalogDates };
+  const previous = { name: existing.name, plannedStart: existing.plannedStart, plannedEnd: existing.plannedEnd,
+    ...(record.catalogGoal === undefined ? {} : { goal: existing.goal }) };
+  const incoming = { name: record.name, goal: record.catalogGoal, ...record.catalogDates };
   const metadata = {};
   const changes = {};
   for (const field of Object.keys(previous)) {
     const value = incoming[field];
-    const local = localCatalogField(existing, field);
+    const local = localSprintCatalogField(existing, field, system);
     if (value === undefined || local === undefined) continue;
-    const baseline = RELEASE_CATALOG_BASELINES[field];
+    const baseline = field === 'goal' ? 'syncCatalogGoalHash' : RELEASE_CATALOG_BASELINES[field];
     const hash = catalogHash(value);
     const old = existing.provenance[baseline];
     if (old === hash || (value !== local && old !== catalogHash(local))) continue;
     metadata[baseline] = hash;
     if (value !== local) changes[field] = value;
   }
-  const localDates = Object.fromEntries(CATALOG_DATE_FIELDS.map(field => [field, localCatalogField(existing, field)]));
+  const localDates = Object.fromEntries(CATALOG_DATE_FIELDS.map(field => [field, localSprintCatalogField(existing, field, system)]));
   if (!catalogDateRangeValid(localDates, changes)) {
     for (const field of CATALOG_DATE_FIELDS) {
       delete changes[field];
@@ -545,8 +568,8 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
         .filter(field => record[field] !== undefined)
         .map(field => [field, record[field]]));
     if (found) {
-      if (byId && origin && byId.provenance.projectId === origin && record.kind === 'sprint' && system === 'openproject') {
-        const update = reconcileOpenProjectSprint(record, byId);
+      if (byId && origin && byId.provenance.projectId === origin && record.kind === 'sprint') {
+        const update = reconcileCatalogSprint(record, byId, system);
         if (update) sprintMetadataUpdates.push(update);
       } else if (byId && origin && byId.provenance.projectId === origin && record.kind === 'release') {
         const changes = Object.fromEntries(Object.entries(metadata)
@@ -571,9 +594,10 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     const provenance = { system, projectId: origin, recordId: record.recordId, ...metadata,
       ...(record.fromCatalog ? { syncCatalogNameHash: catalogHash(record.name),
         ...(record.catalogState === undefined ? {} : { syncCatalogStateHash: catalogHash(record.catalogState) }),
+        ...(record.catalogGoal === undefined ? {} : { syncCatalogGoalHash: catalogHash(record.catalogGoal) }),
         ...(record.catalogNotes === undefined ? {} : { syncCatalogNotesHash: catalogHash(record.catalogNotes) }),
         ...Object.fromEntries(CATALOG_DATE_FIELDS.filter(field => record.catalogDates?.[field] !== undefined &&
-          localCatalogField(record, field) === record.catalogDates[field])
+          (record.kind === 'sprint' ? localSprintCatalogField(record, field, system) : localCatalogField(record, field)) === record.catalogDates[field])
           .map(field => [RELEASE_CATALOG_BASELINES[field], catalogHash(record.catalogDates[field])])) } : {}) };
     const document = record.kind === 'sprint'
       ? { _id, boardId, name: record.name, goal: record.goal || '', state: record.open === false ? 'closed' : 'planned', provenance,

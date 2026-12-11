@@ -825,3 +825,23 @@ test('OpenProject project Sync updates planned sprint names and dates without ov
   assert.deepEqual(baseline.changes, {});
   assert.equal(Object.keys(baseline.metadata).length, 3);
 });
+
+test('Jira project Sync tracks planned sprint goals and preserves timestamp precision', () => {
+  const plan = (sprint, sprints = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'jira', origin: ORIGIN, existing: { sprints },
+    records: P.sourceProjectPlanning('jira', { jiraProjectSprints: [sprint] }, ['sprint']),
+  });
+  const first = { id: 17, name: 'First', state: 'future', goal: 'Initial goal',
+    startDate: '2026-12-01T12:15:00+02:00', endDate: '2026-12-15T12:15:00+02:00' };
+  const existing = plan(first).create[0].document;
+  const next = { ...first, name: 'Renamed', goal: '', startDate: '2026-12-02T12:15:00+02:00' };
+  const changes = { name: 'Renamed', goal: '', plannedStart: '2026-12-02T10:15:00.000Z' };
+  assert.deepEqual(plan(next, [existing]).sprintMetadataUpdates[0].changes, changes);
+  const localGoal = plan(next, [{ ...existing, goal: 'Local change' }]).sprintMetadataUpdates[0];
+  assert.deepEqual(localGoal.changes, { name: 'Renamed', plannedStart: '2026-12-02T10:15:00.000Z' });
+  assert.equal(localGoal.metadata.syncCatalogGoalHash, undefined);
+  const missingGoal = { ...next };
+  delete missingGoal.goal;
+  assert.equal(plan(missingGoal, [existing]).sprintMetadataUpdates[0].changes.goal, undefined);
+  assert.deepEqual(plan({ ...next, state: 'closed' }, [existing]).sprintMetadataUpdates, []);
+});
