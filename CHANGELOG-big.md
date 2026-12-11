@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira Cloud project features](https://github.com/wekan/wekan/commit/bb4098f13e0fff98968a5d1e0db52175ca3c0f9c).
+  Jira Software Cloud import records project feature states, prerequisites,
+  and locked toggles. The board sidebar shows feature states, and whole-board
+  JSON export preserves the configuration. Thanks to xet7.
+
 - [Preserve Jira Cloud team-managed project hierarchy](https://github.com/wekan/wekan/commit/da8b3203ce93e88ebfb76c00ba1a743d794179fd).
   Project import retains the level names and assigned issue types returned by
   Jira. The board sidebar displays the levels, and whole-board JSON export
