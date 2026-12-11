@@ -1,6 +1,6 @@
 // Shape validation before creating a board. Unknown/empty objects must not
 // report a successful import which silently contains no source records.
-export function validateImportSourceShape(source, value) {
+export function validateImportSourceShape(source, value, { uploadedFile } = {}) {
   const arrayAt = (object, key) => object && Array.isArray(object[key]);
   let valid = false;
   switch (source) {
@@ -100,8 +100,14 @@ export function validateImportSourceShape(source, value) {
     case 'sandstormgogs':
     case 'sandstormwordpress': valid = (typeof value?.zipBase64 === 'string' && value.zipBase64.length > 0) || typeof value?.zipFile === 'string'; break;
     case 'evernote': valid = typeof value === 'string' && /<en-export[\s>]/.test(value); break;
-    case 'telegram': valid = arrayAt(value, 'messages') || arrayAt(value?.chats, 'list'); break;
-    case 'discord': valid = (Array.isArray(value) ? value : [value]).every(e => e && e.channel && Array.isArray(e.messages)); break;
+    case 'telegram': case 'discord':
+      // A local path must match this user's upload for the chosen source.
+      if (typeof value?.zipFile === 'string') valid = value.zipFile === uploadedFile;
+      else if (typeof value?.zipBase64 === 'string') {
+        valid = !uploadedFile && value.zipBase64.length > 0 && Object.keys(value).length === 1;
+      } else if (source === 'telegram') valid = arrayAt(value, 'messages') || arrayAt(value?.chats, 'list');
+      else valid = (Array.isArray(value) ? value : [value]).every(e => e && e.channel && Array.isArray(e.messages));
+      break;
     // A .zip sent in the call, or one streamed to the local disk (zipFile).
     case 'slack': case 'googletakeout': valid = (typeof value?.zipBase64 === 'string' && value.zipBase64.length > 0)
       || typeof value?.zipFile === 'string'; break;

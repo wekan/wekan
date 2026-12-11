@@ -1276,7 +1276,6 @@ WebApp.handlers.post('/api/boards/import/:source', async function(req, res) {
     Authentication.checkLoggedIn(req.userId);
     const source = req.params.source;
     const body = req.body || {};
-    const board = body.board !== undefined ? body.board : body;
     const additionalData = {};
     if (body.membersMapping && typeof body.membersMapping === 'object') {
       additionalData.membersMapping = body.membersMapping;
@@ -1300,6 +1299,15 @@ WebApp.handlers.post('/api/boards/import/:source', async function(req, res) {
         throw new Meteor.Error('invalid-import-format', 'attachmentAuth is { url, username, token } strings');
       }
       additionalData.attachmentAuth = body.attachmentAuth;
+    }
+    let board = body.board !== undefined ? body.board : body;
+    if (board === body && (typeof body.uploadId === 'string' || typeof body.zipBase64 === 'string')) {
+      // In the direct form, REST options sit beside the archive data.
+      board = { ...body };
+      for (const key of Object.keys(additionalData)) delete board[key];
+    }
+    if (board && typeof board.uploadId === 'string' && Object.keys(board).length === 1) {
+      additionalData.uploadId = board.uploadId;
     }
     const boardId = await DDP._CurrentMethodInvocation.withValue(
       { userId: req.userId },

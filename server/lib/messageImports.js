@@ -53,7 +53,14 @@ export async function parseMessageImport(source, value) {
       // The export folder zipped: its JSON and the message files beside it.
       if (value && (typeof value.zipFile === 'string' || typeof value.zipBase64 === 'string')) {
         const archives = require('./chatArchives');
-        return EXTERNAL_PARSERS[source](await (source === 'telegram' ? archives.readTelegramExport(value) : archives.readDiscordExport(value)));
+        let inlineLimit = 0;
+        if (typeof value.zipBase64 === 'string') {
+          const Settings = require('/models/settings').default;
+          const setting = await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } });
+          inlineLimit = require('./importDiskSpace').importLimitBytes(setting);
+        }
+        const readArchive = source === 'telegram' ? archives.readTelegramExport : archives.readDiscordExport;
+        return EXTERNAL_PARSERS[source](await readArchive(value, inlineLimit));
       }
       return EXTERNAL_PARSERS[source](value);
     default:
