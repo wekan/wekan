@@ -273,6 +273,11 @@ This release improves board Sync:
   and assign them to WeKan lists. An authenticated fixture verified
   two mappings per provider. Thanks to xet7.
 
+- [Configure Google Keep from Board Settings Sync](https://github.com/wekan/wekan/commit/4b3c41597234ad6f021c3b2e5ebce36d5b0247e4).
+  Assign the notes visible to one access token to a WeKan list. Board
+  Settings now offers all 34 List Sync source types. An authenticated
+  API fixture verified Google Keep setup and Sync. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
