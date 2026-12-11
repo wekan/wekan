@@ -419,7 +419,11 @@ class ScopedImporter {
         const reminderAt = importedDate(card.reminderAt);
         if (reminderAt) toCreate.reminderAt = reminderAt;
         if (typeof card.spentTime === 'number') toCreate.spentTime = card.spentTime;
-        if (this._externalSource && card.dueComplete && toCreate.dueAt) toCreate.dueComplete = true;
+        if (this._externalSource === 'redmineapi' && typeof card.dueComplete === 'boolean') {
+          toCreate.dueComplete = card.dueComplete;
+        } else if (this._externalSource && card.dueComplete && toCreate.dueAt) {
+          toCreate.dueComplete = true;
+        }
         if (RECURRENCES.includes(card.recurrenceInterval)) {
           toCreate.recurrenceInterval = card.recurrenceInterval;
           toCreate.lastRecurrenceAt = this._now();

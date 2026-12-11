@@ -67,10 +67,12 @@ const FETCHED = {
     { gid: '22', name: 'Open valve', parent: { gid: '21' } },
     { gid: '23', name: 'Inspect seal', parent: { gid: '22' } },
   ] },
-  redmineapi: { project: { id: 4, name: 'Pumps' }, issues: [
-    { id: 12, subject: 'Inspect pump', status: { name: 'Open' } },
-    { id: 13, subject: 'Replace valve', status: { name: 'Resolved' }, parent: { id: 12 } },
-  ] },
+  redmineapi: { project: { id: 4, name: 'Pumps' },
+    issueStatuses: [{ id: 1, is_closed: false }, { id: 2, is_closed: true }],
+    issues: [
+      { id: 12, subject: 'Inspect pump', status: { id: 1, name: 'Open' } },
+      { id: 13, subject: 'Replace valve', status: { id: 2, name: 'Resolved' }, parent: { id: 12 } },
+    ] },
   todoistapi: { project: { id: 'P1', name: 'Errands' },
     projectComments: [{ id: 'N1', content: 'Project kickoff', posted_at: '2026-11-30T10:00:00Z' }],
     sections: [{ id: 'S1', name: 'Shopping' }], tasks: [
@@ -629,6 +631,10 @@ for (const [service, title] of [
   await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
     .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
   const imported = db.findOne('cards', { boardId: board.boardId, title });
+  if (service === 'redmineapi') {
+    expect(imported.dueComplete).toBe(true);
+    expect(imported.dueAt).toBeFalsy();
+  }
   if (service === 'notionapi') {
     expect(imported.description).toBe('Second body');
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'))).toBeNull();

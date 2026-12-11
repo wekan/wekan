@@ -116,6 +116,8 @@ This release adds the following features:
   including when an issue is reopened.
   Redmine API imports carry completion with Dates, even on issues without
   a due date.
+  Chromium verified that a scoped import saves the completed card without
+  adding a due date.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1f86d83c67">Improve OpenProject and Jira imports, exports and Sync</a>. Thanks to xet7.</summary>

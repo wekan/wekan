@@ -213,7 +213,9 @@ test('Redmine API imports completion with Dates even on issues without a due dat
   assert.deepEqual(parseRedmineApi(raw, ['title']).tasks.map(task => task.dueComplete), [undefined, undefined]);
   const wrapped = { scopedApiSource: 'redmineapi', scopedApiDocument: raw };
   assert.deepEqual(scopedExternalDocument(wrapped).cards.map(card => card.dueComplete), [true, false]);
-  assert.ok(scopedExternalDocument(wrapped, { includeDates: false }).cards.every(card => !card.dueComplete));
+  assert.ok(scopedExternalDocument(wrapped, { includeDates: false }).cards.every(card => !Object.hasOwn(card, 'dueComplete')));
+  const unknown = { ...wrapped, scopedApiDocument: { ...raw, issueStatuses: [] } };
+  assert.ok(scopedExternalDocument(unknown).cards.every(card => !Object.hasOwn(card, 'dueComplete')));
   await fetch(credentials, '7', request, ['title']);
   assert.equal(statusReads, 1);
 });
