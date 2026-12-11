@@ -105,7 +105,7 @@ Sync still resolves each choice by its stored ID. Windows bundle staging
 uses Python to extract Caddy. ARMHF AppImage packing uses a native ARM64
 packer, and the Android ARMv7 build uses QEMU to start Termux.
 
-This release improves OpenProject List Sync:
+This release improves OpenProject integration:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0e164e4001bdf2563a1d3402d4196afc9e144b2c">Distinguish same-name OpenProject choices in Sync conflicts</a>. Thanks to xet7.</summary>
@@ -114,6 +114,12 @@ Card values and conflict previews use the same local numbering as the picker
 when identical names cannot be distinguished by their hierarchy branch.
 
 </details>
+
+- [Use the default logging activity from the OpenProject form schema](https://github.com/wekan/wekan/commit/9205c6ef8096b8de0bd44040deff7f79d74be73d).
+  Dated time entry export validates the declared default before booking time
+  when the form payload leaves the activity blank. OpenProject 18.0.2
+  confirmed the saved dates and durations with default and explicit
+  activities, and the skip receipt for a rejected activity. Thanks to xet7.
 
 This release improves Jira project import and export:
 

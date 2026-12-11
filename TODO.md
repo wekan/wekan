@@ -329,9 +329,6 @@ not have:
   Verify import and List Sync on a project that receives shared sprints,
   including an unassigned sprint and an issue that names its sprint by title.
   Check a renamed or rescheduled sprint and a conflicting local change.
-- Verify dated time entry export against a live OpenProject workspace with
-  both the default and an explicitly selected logging activity. Check the
-  booked dates and durations and the receipt for permission or form errors.
 - Verify import and Sync of linked issues, merge requests, branches, commits,
   and CI pipelines against a live OpenProject workspace with repository
   integration and both granted and denied access.
