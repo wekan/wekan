@@ -287,6 +287,11 @@ This release improves board Sync:
   In Board Settings Sync, choose a named filter or query for each list or
   enter its ID directly. Thanks to xet7.
 
+- [Import and sync TickTick projects through the Open API](https://github.com/wekan/wekan/commit/ea592ab415b77a6cfdd5e9e9b0f4c92d7b14fd3e).
+  Import visible tasks, columns, and checklists with a TickTick OAuth token.
+  List Sync uses stable task IDs and retains cards for tasks that disappear
+  from the API results. Thanks to xet7.
+
 - [Preserve OpenProject activity reaction summaries](https://github.com/wekan/wekan/commit/58cde433cc9325ea3a728f30e48d3dd522fe468c).
   Import, JSON export, and List Sync preserve the emoji, count, activity
   reference, and first reaction time. An unavailable source collection
