@@ -885,7 +885,7 @@ async function writeCatalogPlanningFields({ kind, list, source, credential, raw,
   if (sprint && raw.jiraProjectSprintsUnavailable) return;
   if (!Array.isArray(catalog) || !catalog.length) return;
   const { normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
-  const { planCatalogReleaseEdit, planJiraCatalogSprintEdit } = require('/models/lib/listSyncPlanning');
+  const { planCatalogReleaseEdit, planJiraCatalogSprintEdits } = require('/models/lib/listSyncPlanning');
   const origin = normalizeSyncSource(source).url;
   const byId = new Map(catalog.map(row => [String(row.id), row]));
   if (byId.size !== catalog.length) return;
@@ -900,15 +900,17 @@ async function writeCatalogPlanningFields({ kind, list, source, credential, raw,
     const id = record.provenance.recordId;
     counts.set(id, (counts.get(id) || 0) + 1);
   }
+  const edits = sprint ? planJiraCatalogSprintEdits(raw, records, origin) : records.flatMap(record => {
+    const id = record.provenance.recordId;
+    if (counts.get(id) !== 1) return [];
+    const row = byId.get(id);
+    const change = planCatalogReleaseEdit(record, row, source.type, origin);
+    return change ? [{ record, row, change }] : [];
+  });
   let attempted = 0;
-  for (const record of records) {
+  for (const { record, row, change } of edits) {
     if (attempted >= MAX_WRITES_PER_RUN) break;
     const id = record.provenance.recordId;
-    if (counts.get(id) !== 1) continue;
-    const row = byId.get(id);
-    const change = sprint ? planJiraCatalogSprintEdit(record, row, origin)
-      : planCatalogReleaseEdit(record, row, source.type, origin);
-    if (!change) continue;
     const stillCurrent = async () => {
       await assertCurrent();
       const board = await Boards.findOneAsync(list.boardId);

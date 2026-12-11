@@ -111,7 +111,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [], sprintMetadataUpdates = [] }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [], sprintMetadataUpdates = [], sprintWriteBack = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -201,6 +201,12 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
     const fields = Object.keys(changes);
     if (fields.length) append({ action: 'update', sprintMetadata: true, title: previous.name,
       sprintName: changes.name, sprintGoalChanged: fields.includes('goal'), sprintStartChanged: fields.includes('plannedStart'),
+      sprintEndChanged: fields.includes('plannedEnd'), fields });
+  }
+  for (const { record, change: { before, fields: changed } } of sprintWriteBack) {
+    const fields = Object.keys(changed);
+    append({ action: 'update', sprintMetadata: true, jiraSprintWriteBack: true, title: before.name || record.name,
+      sprintName: changed.name, sprintGoalChanged: fields.includes('goal'), sprintStartChanged: fields.includes('plannedStart'),
       sprintEndChanged: fields.includes('plannedEnd'), fields });
   }
   for (const { name, metadata, rename, notes, dates, state } of releaseMetadataUpdates) {

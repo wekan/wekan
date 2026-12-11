@@ -647,6 +647,8 @@ template(name="listSyncPopup")
                     |  · {{_ 'start'}}
                   if sprintEndChanged
                     |  · {{_ 'card-end'}}
+                  if jiraSprintWriteBack
+                    span.quiet  · WeKan → Jira
               else if releaseMetadata
                 p.sync-preview-release-metadata
                   strong {{_ actionLabel}} — {{_ 'scrum-release'}}: {{title}}

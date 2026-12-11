@@ -53,7 +53,7 @@ const { withSyncRunReport } = require('/server/lib/syncRunReport');
 const { canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
 const { syncSourceKey, normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
 const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
-  planCardPlanning } = require('/models/lib/listSyncPlanning');
+  planCardPlanning, planJiraCatalogSprintEdits } = require('/models/lib/listSyncPlanning');
 import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, recordPlanningHistory } from '/server/lib/listSyncPlanning';
 const { readSyncCredential, sweepSyncCredentials } = require('/server/lib/listSyncConfiguration');
 const { describeSyncConflict, planSyncConflictResolution } = require('/server/lib/listSyncConflict');
@@ -257,6 +257,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // Planning (models/lib/listSyncPlanning.js): the selected fields, and the
   // issues' sprints and releases when the board can take them this run.
   let planningFields = [], planningByIssue = new Map(), projectPlanning = [], planningSkipped = null;
+  let jiraSprintCatalog;
   let timeMappings = {};
   const readTimeMappings = async () => syncTimeMappings(source,
     source.fields?.some(field => MAPPED_FIELDS.includes(field))
@@ -452,6 +453,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       if (!planningSkipped) {
         planningByIssue = sourcePlanning(source.type, raw, planningFields, { includeJiraHistory: source.fields?.includes('jiraHistory') });
         projectPlanning = sourceProjectPlanning(source.type, raw, planningFields);
+        if (dryRun && !scoped && source.type === 'jira' && source.enabled !== false && source.writeBack &&
+            source.writeBackSince && planningFields.includes('sprint') && !source.statusId && !source.filterId &&
+            !raw.jiraProjectSprintsUnavailable) {
+          jiraSprintCatalog = raw.jiraProjectSprints;
+        }
       }
     }
     const planningActive = planningFields.length > 0 && !planningSkipped;
@@ -770,11 +776,17 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // card's planning merged against its baseline. An explicitly selected project
   // catalog can also supply records independently of card assignments.
   const creationPlanning = new Map();
-  let planningCreate = [], releaseMetadataUpdates = [], sprintMetadataUpdates = [];
+  let planningCreate = [], releaseMetadataUpdates = [], sprintMetadataUpdates = [], sprintWriteBack = [];
   if (plan && !conflicts.length && planningFields.length) {
-    const { resolved, create, releaseMetadataUpdates: releaseUpdates, sprintMetadataUpdates: sprintUpdates } = resolvePlanningRecords({ boardId: list.boardId, system: source.type,
-      origin: normalizeSyncSource(source).url, records: [...projectPlanning, ...planningRecords(planningByIssue)],
-      existing: await readBoardPlanningRecords(list.boardId) });
+    const origin = normalizeSyncSource(source).url;
+    const existing = await readBoardPlanningRecords(list.boardId);
+    const { resolved, create, releaseMetadataUpdates: releaseUpdates, sprintMetadataUpdates: sprintUpdates } = resolvePlanningRecords({
+      boardId: list.boardId, system: source.type, origin,
+      records: [...projectPlanning, ...planningRecords(planningByIssue)], existing,
+    });
+    if (jiraSprintCatalog?.length && (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor())) {
+      sprintWriteBack = planJiraCatalogSprintEdits({ jiraProjectSprints: jiraSprintCatalog }, existing.sprints, origin);
+    }
     const named = new Set(projectPlanning.map(record => resolved.get(`${record.kind}:${record.recordId}`)._id));
     const nameRecords = scrum => {
       if (scrum.sprintId) named.add(scrum.sprintId);
@@ -929,7 +941,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates, sprintWriteBack,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }

@@ -6761,12 +6761,23 @@ test('Jira project Sprint write-back sends local metadata edits once and preserv
     db.updateOne('scrumSprints', { _id: sprint._id }, { $set: {
       name: 'Renamed in WeKan', goal: '', plannedStart: new Date('2028-03-02T10:00:00Z'),
     } });
+    const preview = (await call(page, 'previewListSync', listId)).preview;
+    expect(preview.items).toContainEqual(expect.objectContaining({ jiraSprintWriteBack: true, sprintName: 'Renamed in WeKan',
+      fields: ['name', 'goal', 'plannedStart'] }));
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-preview').click();
+    const row = page.locator('.sync-preview-sprint-metadata');
+    await expect(row).toContainText('Renamed in WeKan');
+    await expect(row).toContainText('WeKan → Jira');
+    expect(jiraCatalogSprintWrites).toEqual([]);
+    await page.evaluate(() => Popup.close());
     await call(page, 'syncListNow', listId);
     expect(jiraCatalogSprintWrites).toEqual([{ name: 'Renamed in WeKan', goal: '', startDate: '2028-03-02T10:00:00.000Z' }]);
     await call(page, 'syncListNow', listId);
     expect(jiraCatalogSprintWrites).toHaveLength(1);
     db.updateOne('scrumSprints', { _id: sprint._id }, { $set: { goal: 'Local goal' } });
     jiraFutureSprintMetadata.goal = 'Jira goal';
+    expect((await call(page, 'previewListSync', listId)).preview.items.some(row => row.jiraSprintWriteBack)).toBe(false);
     await call(page, 'syncListNow', listId);
     expect(jiraCatalogSprintWrites).toHaveLength(1);
     expect(db.findOne('scrumSprints', { _id: sprint._id }).goal).toBe('Local goal');

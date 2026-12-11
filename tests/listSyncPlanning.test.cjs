@@ -855,6 +855,12 @@ test('Jira future sprint write-back plans only locally changed fields with curre
   const local = { ...existing, goal: '', plannedStart: new Date('2028-03-02T08:00:00.000Z') };
   const { before, fields } = P.planJiraCatalogSprintEdit(local, remote, ORIGIN);
   assert.deepEqual(fields, { goal: '', plannedStart: '2028-03-02T08:00:00.000Z' });
+  assert.deepEqual(P.planJiraCatalogSprintEdits({ jiraProjectSprints: [remote] }, [local], ORIGIN)
+    .map(edit => edit.change.fields), [fields]);
+  assert.deepEqual(P.planJiraCatalogSprintEdits({ jiraProjectSprints: [remote] },
+    [local, { ...local, _id: 'duplicate' }], ORIGIN), []);
+  assert.deepEqual(P.planJiraCatalogSprintEdits({ jiraProjectSprints: [remote], jiraProjectSprintsUnavailable: true },
+    [local], ORIGIN), []);
   assert.deepEqual(before, { goal: 'Initial goal', plannedStart: '2028-03-01T08:00:00.000Z',
     plannedEnd: '2028-03-14T08:00:00.000Z' });
   assert.deepEqual(P.planJiraCatalogSprintEdit(local, { ...remote, goal: 'Remote edit' }, ORIGIN).fields,

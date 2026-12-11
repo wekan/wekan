@@ -533,6 +533,27 @@ function planJiraCatalogSprintEdit(sprint, remote, origin) {
   return Object.keys(fields).length ? { before, fields } : undefined;
 }
 
+function planJiraCatalogSprintEdits(raw, sprints, origin) {
+  const catalog = raw?.jiraProjectSprints;
+  if (raw?.jiraProjectSprintsUnavailable || !Array.isArray(catalog)) return [];
+  const byId = new Map(catalog.map(row => [String(row.id), row]));
+  if (byId.size !== catalog.length) return [];
+  const linked = sprints.filter(sprint => sprint.provenance?.system === 'jira' &&
+    sprint.provenance.projectId === origin && byId.has(sprint.provenance.recordId));
+  const counts = new Map();
+  for (const sprint of linked) {
+    const id = sprint.provenance.recordId;
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  return linked.flatMap(record => {
+    const id = record.provenance.recordId;
+    if (counts.get(id) !== 1) return [];
+    const row = byId.get(id);
+    const change = planJiraCatalogSprintEdit(record, row, origin);
+    return change ? [{ record, row, change }] : [];
+  });
+}
+
 function reconcileCatalogSprint(record, existing, system) {
   if (!record.fromCatalog || existing.state !== 'planned') return undefined;
   const previous = { name: existing.name, plannedStart: existing.plannedStart, plannedEnd: existing.plannedEnd,
@@ -812,6 +833,6 @@ function validatePlanningChange(step, fail) {
   }
 }
 
-module.exports = { planJiraCatalogSprintEdit, jiraSprintCatalogValues, JIRA_SPRINT_FIELDS, planCatalogReleaseEdit, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata, RELEASE_CATALOG_INTERNAL_FIELDS, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
+module.exports = { planJiraCatalogSprintEdits, planJiraCatalogSprintEdit, jiraSprintCatalogValues, JIRA_SPRINT_FIELDS, planCatalogReleaseEdit, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata, RELEASE_CATALOG_INTERNAL_FIELDS, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
   syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning, sourceProjectPlanning,
   SYNC_SCRUM_KEYS, validStepScrum, validPlanningBaseline, validatePlanningChange };
