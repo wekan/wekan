@@ -82,6 +82,10 @@ Linear teams and assign them to the selected WeKan lists. For Teamwork,
 enter the site URL and API key to look up projects.
 For Quire and MeisterTask, enter one access token to look up projects
 and choose a different project for each selected WeKan list.
+For Fizzy, enter the account URL with its numeric account path and an
+access token. For Businessmap, enter the HTTPS address of your account
+on kanbanize.com and an API key. Look up boards and assign one to each
+selected WeKan list.
 For Microsoft Planner, use an access token to look up basic plans.
 To Sync one bucket, enter `planID/bucketID` beside each selected WeKan
 list. Whole-plan and bucket mappings for the same plan cannot overlap

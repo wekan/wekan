@@ -151,6 +151,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   const config = { type: 'jira', projectKey: 'TEAM', url: 'https://tracker.example', token: 'fixture', username: '' };
   const writes = [];
   const validation = text.slice(text.indexOf('const boardSyncTargetPatterns'), text.indexOf('async function saveBoardSyncMappings'));
+  const { businessmapOrigin } = await import('../models/lib/apiImport/businessmapapi.js');
   const { configureBoardSync } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
     check() {},
     Match: { OneOf() {}, Optional() {} },
@@ -158,6 +159,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     assignedOnlyCardScope: () => null,
     Meteor: { Error },
     URL,
+    businessmapOrigin,
     normalizeSyncSource,
     Lists: { find: () => ({ fetchAsync: async () => [
       { _id: 'ready' }, { _id: 'done' },
@@ -313,6 +315,18 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: '71' }, { listId: 'done', projectKey: '72' },
   ]);
+
+  for (const [type, invalid, valid, projectKey] of [
+    ['fizzyapi', 'https://fizzy.example/boards', 'https://fizzy.example/42/', 'FizzyABC'],
+    ['businessmapapi', 'https://elsewhere.example', 'https://board.kanbanize.com/', '42'],
+  ]) {
+    writes.length = 0;
+    const run = url => configureBoardSync.call({ userId: 'writer' }, 'board',
+      { type, url, projectKey: '', token: 'fixture', username: '' }, [{ listId: 'ready', projectKey }]);
+    await assert.rejects(run(invalid), /invalid-sync-source/);
+    await run(valid);
+    assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', projectKey }]);
+  }
 
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;

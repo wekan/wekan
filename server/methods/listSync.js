@@ -13,6 +13,7 @@ import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
+import { businessmapOrigin } from '/models/lib/apiImport/businessmapapi';
 import CustomFields from '/models/customFields';
 const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
 const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
@@ -223,6 +224,8 @@ const boardSyncTargetPatterns = {
   mstodo: /^[A-Za-z0-9_+/=-]+$/,
   clickupapi: /^\d{1,32}$/,
   asana: /^\d{1,32}$/,
+  fizzyapi: /^[a-z0-9]{1,64}$/i,
+  businessmapapi: /^[1-9]\d{0,14}$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/,
   meistertaskapi: /^[1-9]\d{0,15}$/,
   todoistapi: /^[A-Za-z0-9]+$/,
@@ -625,7 +628,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), projectKey: Match.Optional(String) }]);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -647,6 +650,12 @@ const listSyncMethods = {
     let normalizedMappings;
     try {
       source = normalizeSyncSource(targetMapping ? { ...config, projectKey: mappings[0].projectKey } : config);
+      if (config.type === 'businessmapapi' && !businessmapOrigin(source.url)) {
+        throw new Error('Enter the HTTPS address of your Businessmap account on kanbanize.com');
+      }
+      if (config.type === 'fizzyapi' && !/^\/[0-9]+$/.test(new URL(source.url).pathname)) {
+        throw new Error('Enter the Fizzy account URL, including its numeric account path');
+      }
       if (config.type === 'teamworkapi') {
         const { protocol, hostname, pathname } = new URL(source.url);
         const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
