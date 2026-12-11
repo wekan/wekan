@@ -162,6 +162,7 @@ test('Fizzy exposes assignee names to import and keeps matching addresses on the
   const get = async (target, options) => {
     const url = new URL(target);
     if (url.pathname === '/42/cards') return { data: url.searchParams.get('indexed_by') === 'all' ? [card] : [] };
+    if (url.pathname === '/42/boards/board1/accesses') throw Object.assign(new Error('Unavailable'), { status: 404 });
     return request(target, options);
   };
   const imported = await fetch(credentials, board.id, get, ['people']);
@@ -246,4 +247,40 @@ test('Fizzy resolves only signed disk redirects within the configured account an
     null, '/42/cards/7', disk.replace('/42', '/43'), disk + '?preview=1',
     'https://other.example.test' + disk, disk.replace('/inspection.txt', '/a%2fb.txt'),
   ]) assert.equal(fizzyDiskRedirect(invalid, credentials.url), undefined);
+});
+
+test('Fizzy recovers capped assignees through individual board-scoped card filters', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { request } = requestFixture();
+  const first = { id: 'visible', name: 'Visible', active: true, has_access: true };
+  const hidden = { id: 'hidden', name: 'Hidden', email_address: 'hidden@example.test', active: true, has_access: true };
+  const unrelated = { id: 'other', name: 'Other', active: true, has_access: false };
+  const card = { id: 'cardA', title: 'Review', board, assignees: [first], has_more_assignees: true };
+  const path = '/42/boards/board1/accesses';
+  let wrongBoard = false;
+  const get = async (target, options) => {
+    const url = new URL(target);
+    if (url.pathname === path) {
+      return url.searchParams.has('page')
+        ? { data: { board_id: board.id, users: [hidden, unrelated] } }
+        : { data: { board_id: board.id, users: [first] }, link: `<${path}?page=2>; rel="next"` };
+    }
+    if (url.pathname === '/42/cards') {
+      if (!url.searchParams.has('assignee_ids[]')) return { data: url.searchParams.get('indexed_by') === 'all' ? [card] : [] };
+      assert.deepEqual(url.searchParams.getAll('assignee_ids[]'), [hidden.id]);
+      assert.deepEqual(url.searchParams.getAll('card_ids[]'), [card.id]);
+      assert.deepEqual(url.searchParams.getAll('board_ids[]'), [board.id]);
+      return { data: [{ ...card, ...(wrongBoard ? { board: { id: 'wrong' } } : {}) }] };
+    }
+    return request(target, options);
+  };
+  const imported = await fetch(credentials, board.id, get, ['people']);
+  assert.deepEqual(imported.tasks[0].assignees, [
+    { id: first.id, name: first.name }, { id: hidden.id, name: hidden.name },
+  ]);
+  assert.doesNotMatch(JSON.stringify(imported), /hidden@example/);
+  const synced = await fetchForSync(credentials, board.id, get, ['fizzyPeople']);
+  assert.deepEqual(synced.memberSnapshots.get(card.id), { emails: [hidden.email_address], complete: false });
+  wrongBoard = true;
+  await assert.rejects(() => fetchForSync(credentials, board.id, get, ['fizzyPeople']), /filtered assignee response/);
 });

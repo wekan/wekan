@@ -1832,10 +1832,12 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   let downloads = 0;
   const email = 'fizzy-member@example.test';
   const assignee = { id: 'person1', name: 'Fizzy member', email_address: email, active: true };
+  const visible = { id: 'person2', name: 'Initially visible', active: true };
+  let revealAssignee = true;
   db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
   let open = { id: 'cardabc', number: 7, title: 'Review checklist', description: 'Initial notes', closed: false,
     description_html: `<a class="attachment__link" href="${attachmentPath}">Download</a>`,
-    tags: ['QA'], column: columns[0], board: sourceBoard, assignees: [assignee], has_more_assignees: false };
+    tags: ['QA'], column: columns[0], board: sourceBoard, assignees: [visible], has_more_assignees: true };
   const closed = { id: 'cardxyz', title: 'Finished', closed: true, description: '', tags: [], board: sourceBoard };
   let hideClosed = false;
   let steps = [{ id: 'stepone', content: 'Inspect', completed: false },
@@ -1860,14 +1862,20 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
       [account + '/boards']: [url.searchParams.has('page') ? anotherBoard : sourceBoard],
       [boardPath]: sourceBoard,
       [boardPath + '/columns']: columns,
+      [boardPath + '/accesses']: { board_id: sourceBoard.id,
+        users: [{ ...assignee, has_access: true }, { ...visible, has_access: true }] },
       [cardPath + '/7']: { ...open, steps },
       [cardPath + '/7/comments']: comments,
     };
     if (url.pathname === cardPath && url.searchParams.get('board_ids[]') === sourceBoard.id) {
       const mode = url.searchParams.get('indexed_by');
+      const assigneeId = url.searchParams.get('assignee_ids[]');
       const visible = hideClosed ? [open] : [open, closed];
       documents[cardPath] = mode === 'all' ? visible.filter(card => !card.closed)
         : mode === 'closed' ? visible.filter(card => card.closed) : [];
+      if (assigneeId && url.searchParams.getAll('card_ids[]').includes(open.id)) {
+        documents[cardPath] = revealAssignee && assigneeId === assignee.id ? [open] : [];
+      }
     }
     if (url.pathname === account + '/boards' && !url.searchParams.has('page')) {
       res.setHeader('Link', `<${account}/boards?page=2>; rel="next"`);
@@ -1886,7 +1894,9 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     expect(await call('apiImportList', 'fizzyapi', { url, token })).toEqual([sourceBoard, anotherBoard]);
     const importFields = ['description', 'labels', 'dates', 'checklists', 'comments', 'people', 'attachments'];
     const document = await call('apiImportFetch', 'fizzyapi', { url, token }, sourceBoard.id, importFields);
-    expect(document.tasks[0].assignees).toEqual([{ id: assignee.id, name: assignee.name }]);
+    expect(document.tasks[0].assignees).toEqual([
+      { id: visible.id, name: visible.name }, { id: assignee.id, name: assignee.name },
+    ]);
     expect(JSON.stringify(document)).not.toContain(email);
     importedBoardId = await call('importBoard', document, {
       importFields, membersMode: 'me', attachmentAuth: { url, token },
@@ -1916,6 +1926,7 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     expect(JSON.stringify(syncedFiles())).not.toContain('SignedBlob');
     expect(downloads).toBe(2);
     expect(first).toMatchObject({ members: [user.id], fizzySyncedMemberIds: [user.id] });
+    revealAssignee = false;
     open = { ...open, assignees: [], has_more_assignees: true };
     const remark = db.findOne('card_comments', { cardId: first._id, syncCommentId: 'fizzy:remarkone' });
     expect(remark.text).toBe('Fizzy author: Ready to review');

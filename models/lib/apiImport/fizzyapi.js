@@ -4,6 +4,8 @@ import { fizzyAttachmentPath } from '../fizzyAttachmentPath.js';
 
 const MAX_PAGES = 200;
 const MAX_ROWS = 20000;
+const MAX_ASSIGNEE_QUERIES = 200;
+const ASSIGNEE_CARD_BATCH = 10;
 
 const validId = value => typeof value === 'string' && /^[a-z0-9]{1,64}$/i.test(value);
 const validName = value => typeof value === 'string' && Boolean(value.trim());
@@ -19,22 +21,25 @@ function fizzyClient({ url, token }, request) {
   const get = (endpoint, pagination) => request(endpoint, { method: 'GET', headers, pagination });
   return {
     detail: path => get(base + path),
-    async collection(path, filters = {}) {
+    async collection(path, filters = {}, rowsFrom = data => data) {
       const endpoint = new URL(base + path);
-      for (const [key, value] of Object.entries(filters)) endpoint.searchParams.set(key, value);
+      for (const [key, value] of Object.entries(filters)) {
+        for (const item of Array.isArray(value) ? value : [value]) endpoint.searchParams.append(key, item);
+      }
       const rows = [];
       const current = new URL(endpoint);
       for (let page = 1; page <= MAX_PAGES; page++) {
         const { data, link } = await get(current.href, 'link');
-        if (!Array.isArray(data) || rows.length + data.length > MAX_ROWS) {
+        const items = rowsFrom(data);
+        if (!Array.isArray(items) || rows.length + items.length > MAX_ROWS) {
           throw new Error('Invalid or oversized Fizzy collection');
         }
-        rows.push(...data);
+        rows.push(...items);
         if (!link) return rows;
         // Fizzy returns a single Link with the next page. Keep the request on
         // this account and collection, with exactly the original filters.
         const match = /^<([^<>]+)>;\s*rel="next"$/.exec(link.trim());
-        if (!match || !data.length) throw new Error('Invalid Fizzy pagination link');
+        if (!match || !items.length) throw new Error('Invalid Fizzy pagination link');
         const next = new URL(match[1], current);
         if (next.origin !== endpoint.origin || next.pathname !== endpoint.pathname ||
             next.username || next.password || next.hash ||
@@ -102,6 +107,53 @@ async function readComments(client, card) {
   return result;
 }
 
+async function expandCardAssignees(client, boardId, cards) {
+  // Board access lists omit some users. Filter results can confirm extra
+  // assignments but cannot turn a capped card into a complete snapshot.
+  const capped = cards.filter(card => card.has_more_assignees === true);
+  if (!capped.length) return;
+  for (const card of capped) if (!Array.isArray(card.assignees)) card.assignees = [];
+  const directory = await client.collection('/boards/' + boardId + '/accesses', {}, document => {
+    if (document?.board_id !== boardId || !Array.isArray(document.users)) return undefined;
+    return document.all_access === true
+      ? document.users.map(user => user && { ...user, has_access: true }) : document.users;
+  }).catch(error => {
+    if (![403, 404].includes(error.status)) throw error;
+    return undefined;
+  });
+  const users = new Map((directory || []).filter(user => validId(user?.id) && user.active === true &&
+    user.has_access === true).map(user => [user.id, user]));
+  let queries = 0;
+  for (const person of users.values()) {
+    const pending = capped.filter(card => !card.assignees.some(assignee => assignee?.id === person.id));
+    for (let offset = 0; offset < pending.length; offset += ASSIGNEE_CARD_BATCH) {
+      if (++queries > MAX_ASSIGNEE_QUERIES) return;
+      const batch = new Map(pending.slice(offset, offset + ASSIGNEE_CARD_BATCH).map(card => [card.id, card]));
+      const matches = await client.collection('/cards', {
+        'board_ids[]': boardId, 'card_ids[]': [...batch.keys()], 'assignee_ids[]': person.id,
+      }).catch(error => {
+        if (![403, 404].includes(error.status)) throw error;
+        return undefined;
+      });
+      if (!matches) return;
+      const hit = new Set();
+      for (const row of matches) {
+        const card = batch.get(row?.id);
+        if (!card || row.board?.id !== boardId || hit.has(row.id) ||
+            (row.has_more_assignees !== true && (!Array.isArray(row.assignees) ||
+              !row.assignees.some(assignee => assignee?.id === person.id)))) {
+          throw new Error('Invalid Fizzy filtered assignee response');
+        }
+        hit.add(row.id);
+      }
+      for (const id of hit) {
+        const card = batch.get(id);
+        card.assignees = [...card.assignees, person];
+      }
+    }
+  }
+}
+
 export function fetch(credentials, boardId, request, fields) {
   return fetchBoard(credentials, boardId, request, fields);
 }
@@ -122,16 +174,19 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
   for (const indexed_by of ['all', 'closed', 'not_now']) {
     const group = await client.collection('/cards', { 'board_ids[]': boardId, indexed_by, sorted_by: 'oldest' });
     if (cards.length + group.length > MAX_ROWS) throw new Error('Fizzy card limit exceeded');
-    cards.push(...group);
+    cards.push(...group.map(card => card && { ...card }));
   }
   const ids = new Set();
-  const memberSnapshots = new Map();
-  const importPeople = !fields?.length || fields.includes('people');
-  const tasks = cards.map(card => {
+  for (const card of cards) {
     if (!validId(card?.id) || card.board?.id !== boardId || !validName(card.title) || ids.has(card.id)) {
       throw new Error('Invalid, repeated or out-of-board Fizzy card');
     }
     ids.add(card.id);
+  }
+  const memberSnapshots = new Map();
+  const importPeople = !fields?.length || fields.includes('people');
+  if (importPeople || syncPeople) await expandCardAssignees(client, boardId, cards);
+  const tasks = cards.map(card => {
     const { id, title, description, tags, closed, postponed, created_at, last_active_at } = card;
     let assignees;
     if ((importPeople || syncPeople) && Array.isArray(card.assignees)) {

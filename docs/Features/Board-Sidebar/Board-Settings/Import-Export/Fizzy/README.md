@@ -74,9 +74,11 @@ unavailable source response stay in place.
 
 Select **Members** to map Fizzy assignees on import. List Sync uses
 verified email addresses to match visible assignees to active WeKan board
-members. Fizzy currently returns up to five assignees per card. When the
-source list is incomplete or an address is unavailable, Sync keeps
-existing assignments and adds any verified matches it can make.
+members. When Fizzy caps the card's assignee list, WeKan queries the
+board access directory and checks visible users with filtered card
+requests. Large boards may reach the lookup limit. Sync adds the
+verified matches it finds and keeps existing assignments when the
+source list is incomplete or an address is unavailable.
 
 Select **Attachments** in import or List Sync to copy header images
 and files embedded in the card description or comments. WeKan downloads
