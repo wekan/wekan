@@ -140,4 +140,21 @@ test('the attached-files check asks only after what its own run builds', () => {
   assert.doesNotMatch(pub, /for want in x86_64 aarch64/, 'negative: no fixed list of all six');
 });
 
+test('recovery plans missing musl ZIPs before rebuilding AppImages', () => {
+  const { execFileSync } = require('node:child_process');
+  const expected = version => execFileSync('bash', ['releases/expected-assets.sh', version],
+    { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(line => line.startsWith('musl '));
+  assert.deepEqual(expected('12.40'), []);
+  assert.deepEqual(expected('13.52'), JSON.parse(read('releases/musl/targets.json'))
+    .map(({ target }) => `musl ${target} wekan-13.52-${target}.zip sums`));
+
+  const recovery = read('.github/workflows/release-all-missing.yml');
+  assert.match(recovery, /for kind in .*\bmusl\b/);
+  const job = recovery.match(/^  musl:\n([\s\S]*?)(?=^  \S)/m)[1];
+  assert.match(job, /uses: \.\/\.github\/workflows\/musl\.yml/);
+  assert.match(job, /only: \$\{\{ needs\.plan\.outputs\.musl \}\}/);
+  assert.match(recovery, /appimage:\n[^\n]+\n    needs: \[plan, extra-arches, musl\]/);
+  assert.match(recovery, /name: what is still missing\n    needs: \[[^\n]+\bmusl\b/);
+});
+
 console.log(`muslBundles: ${passed} tests passed`);

@@ -139,6 +139,7 @@ jobs:
       extra: ${{ steps.plan.outputs.extra }}
       appimage: ${{ steps.plan.outputs.appimage }}
       android: ${{ steps.plan.outputs.android }}
+      musl: ${{ steps.plan.outputs.musl }}
       bun: ${{ steps.plan.outputs.bun }}
       mac: ${{ steps.plan.outputs.mac }}
       flatpak: ${{ steps.plan.outputs.flatpak }}
@@ -200,7 +201,7 @@ jobs:
 
           total="$(wc -l < missing.txt | tr -d ' ')"
 
-          for kind in extra appimage android mac flatpak windows bun variant snap; do
+          for kind in extra appimage android musl mac flatpak windows bun variant snap; do
             sels="$(awk -v k="$kind" '$1 == k { print $2 }' missing.txt)"
             if [ "$kind" = variant ]; then
               ready=""
@@ -402,9 +403,21 @@ jobs:
       only: ${{ needs.plan.outputs.bun }}
       missing_only: true
 
+  musl:
+    name: musl bundles
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.musl != '[]' }}
+    uses: ./.github/workflows/musl.yml
+    permissions:
+      contents: write
+    with:
+      tag: v${{ needs.plan.outputs.version }}
+      publish: true
+      only: ${{ needs.plan.outputs.musl }}
+
   appimage:
     name: AppImages
-    needs: [plan, extra-arches]
+    needs: [plan, extra-arches, musl]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.appimage != '[]' }}
     uses: ./.github/workflows/AppImage.yml
     permissions:
@@ -658,7 +671,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, extra-arches, appimage, android, mac, flatpak, windows-exe, charts, bun, variants, snap-store]
+    needs: [plan, extra-arches, appimage, android, musl, mac, flatpak, windows-exe, charts, bun, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:

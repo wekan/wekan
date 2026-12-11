@@ -17,6 +17,7 @@
 #              QEMU by releases/repack-bundle-for-arch.sh.
 #   appimage   AppImage.yml
 #   android    android.yml
+#   musl       musl.yml
 #   mac        mac.yml
 #   windows    windows.yml
 #   flatpak    Flatpak.yml
@@ -131,13 +132,16 @@ for item in json.load(open(sys.argv[2])):
     print(f'bun {target} wekan-{sys.argv[1]}-bun-{target}.zip sums')
 PYBUN
 
-# Termux bundles use the same target catalog as android.yml.
+# Termux and musl bundles use the same target catalogs as their workflows.
 if version_at_least 12.41; then
-    python3 - "$v" "$(dirname "$0")/android/targets.json" <<'PYANDROID'
+    for kind in android musl; do
+        python3 - "$v" "$kind" "$(dirname "$0")/$kind/targets.json" <<'PYTARGETS'
 import json, sys
-with open(sys.argv[2]) as catalog:
+version, kind, path = sys.argv[1:]
+with open(path) as catalog:
     for item in json.load(catalog):
         target = item['target']
-        print(f'android {target} wekan-{sys.argv[1]}-{target}.zip sums')
-PYANDROID
+        print(f'{kind} {target} wekan-{version}-{target}.zip sums')
+PYTARGETS
+    done
 fi
