@@ -584,6 +584,7 @@ Meteor.methods({
       case 'basecamp':
       case 'plannerapi':
       case 'businessmapapi':
+      case 'fizzyapi':
       case 'quireapi':
       case 'meistertaskapi':
       case 'googletasks':

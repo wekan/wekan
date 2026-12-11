@@ -16,6 +16,7 @@ const FIELDS = {
   mstodo: ['token'],
   kanbanflow: ['token'],
   basecamp: ['account', 'token'],
+  fizzyapi: ['url', 'token'],
   googletasks: ['token'],
   googlekeep: ['token'],
   todoistapi: ['token'],
@@ -1818,4 +1819,75 @@ test('Planner API export submits the selected card and destination bucket', asyn
     ['apiExportPlanner', board.boardId, { cardId: card._id, listId: card.listId }, { token: 'fixture' }, 'Plan_1', 'Bucket_1',
       expect.arrayContaining(['title', 'checklists']), true],
   ]);
+});
+
+test('Fizzy API imports a board and List Sync updates its cards by stable ID', async ({ boardPage: page, board }) => {
+  const account = '/42';
+  const sourceBoard = { id: 'boardabc', name: 'Fizzy fixture board' };
+  const anotherBoard = { id: 'boardxyz', name: 'Another Fizzy board' };
+  const columns = [{ id: 'colabc', name: 'Review' }, { id: 'colxyz', name: 'Empty column' }];
+  const token = 'fizzy-fixture-token';
+  let open = { id: 'cardabc', title: 'Review checklist', description: 'Initial notes', closed: false,
+    tags: ['QA'], column: columns[0], board: sourceBoard };
+  const closed = { id: 'cardxyz', title: 'Finished', closed: true, description: '', tags: [], board: sourceBoard };
+  let hideClosed = false;
+  const server = http.createServer((req, res) => {
+    if (req.headers.authorization !== `Bearer ${token}`) return res.writeHead(401).end();
+    const url = new URL(req.url, 'http://localhost');
+    const cardPath = account + '/cards';
+    const boardPath = account + '/boards/' + sourceBoard.id;
+    const documents = {
+      [account + '/boards']: [url.searchParams.has('page') ? anotherBoard : sourceBoard],
+      [boardPath]: sourceBoard,
+      [boardPath + '/columns']: columns,
+    };
+    if (url.pathname === cardPath && url.searchParams.get('board_ids[]') === sourceBoard.id) {
+      const mode = url.searchParams.get('indexed_by');
+      const visible = hideClosed ? [open] : [open, closed];
+      documents[cardPath] = mode === 'all' ? visible.filter(card => !card.closed)
+        : mode === 'closed' ? visible.filter(card => card.closed) : [];
+    }
+    if (url.pathname === account + '/boards' && !url.searchParams.has('page')) {
+      res.setHeader('Link', `<${account}/boards?page=2>; rel="next"`);
+    }
+    const result = documents[url.pathname];
+    res.writeHead(result ? 200 : 404, { 'Content-Type': 'application/json' }).end(JSON.stringify(result || {}));
+  });
+  const url = await listenReachable(server) + account;
+  const listId = board.listIds[0];
+  const call = (name, ...args) => page.evaluate(async ({ name, args }) => {
+    try { return await Meteor.callAsync(name, ...args); }
+    catch (error) { throw new Error(error.reason || error.message); }
+  }, { name, args });
+  let importedBoardId;
+  try {
+    expect(await call('apiImportList', 'fizzyapi', { url, token })).toEqual([sourceBoard, anotherBoard]);
+    const importFields = ['description', 'labels', 'dates'];
+    const document = await call('apiImportFetch', 'fizzyapi', { url, token }, sourceBoard.id, importFields);
+    importedBoardId = await call('importBoard', document, { importFields, membersMode: 'me' }, 'fizzyapi');
+    expect(db.findOne('boards', { _id: importedBoardId })?.title).toBe(sourceBoard.name);
+    expect(db.find('lists', { boardId: importedBoardId }).map(list => list.title))
+      .toEqual(expect.arrayContaining(['Review', 'Empty column', 'Done']));
+    expect(db.findOne('cards', { boardId: importedBoardId, title: closed.title }).dueComplete).toBe(true);
+    expect(db.findOne('cards', { boardId: importedBoardId, title: open.title }).description).toBe('Initial notes');
+
+    const fields = ['title', 'description', 'dueComplete', 'labels'];
+    await call('setListSyncSource', listId, { type: 'fizzyapi', url, token, projectKey: sourceBoard.id, fields });
+    expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = db.findOne('cards', { listId, syncExternalId: open.id });
+    expect(first).toMatchObject({ title: open.title, description: open.description, dueComplete: false });
+    expect(first.labelIds).toHaveLength(1);
+    expect(db.findOne('cards', { listId, syncExternalId: closed.id }).dueComplete).toBe(true);
+
+    open = { ...open, title: 'Reviewed checklist', description: 'Updated notes', closed: true, tags: [] };
+    hideClosed = true;
+    expect(await call('syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(db.findOne('cards', { _id: first._id })).toMatchObject({
+      title: open.title, description: open.description, dueComplete: true, labelIds: [],
+    });
+    expect(db.findOne('cards', { listId, syncExternalId: closed.id }).archived).not.toBe(true);
+  } finally {
+    server.close();
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+  }
 });

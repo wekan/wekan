@@ -39,6 +39,8 @@ const documents = {
     tasks: [{ card_id: 1, board_id: 8, title: 'One' }, { card_id: 2, board_id: 8, title: 'Two' }] },
   meistertaskapi: { meistertask: true, project: { id: 8, name: 'Errands' }, sections: [],
     tasks: [{ id: 1, name: 'One', status: 1 }, { id: 2, name: 'Two', status: 2 }] },
+  fizzyapi: { fizzyApi: true, board: { id: 'B1', name: 'Fizzy' }, columns: [],
+    tasks: [{ id: 'Card1', title: 'One' }, { id: 'Card2', title: 'Two', closed: true }] },
   quireapi: { quire: true, project: { oid: 'Project_1', name: 'Errands' }, tasks: [
     { oid: 'Task_1', id: 1, name: 'Buy milk', parentOid: null },
     { oid: 'Task_2', id: 2, name: 'Post a letter', parentOid: 'Task_1' },

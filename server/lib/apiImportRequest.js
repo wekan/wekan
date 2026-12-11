@@ -74,6 +74,7 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   try {
     const data = await response.json();
     if (!pagination) return data;
+    if (pagination === 'link') return { data, link: response.headers.get('link') };
     const numberHeader = name => {
       const value = response.headers.get(name);
       return value !== null && /^\d+$/.test(value) ? Number(value) : undefined;

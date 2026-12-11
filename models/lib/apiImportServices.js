@@ -81,6 +81,10 @@ const API_IMPORT_SERVICES = [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'fizzyapi', name: 'Fizzy', fields: [
+    { name: 'url', label: 'api-import-url', required: true },
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'quireapi', name: 'Quire', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },

@@ -49,6 +49,20 @@ From a script:
 python3 api.py importboardsfrom fizzy FILE_OR_DIR ...
 ```
 
+### How to import or sync through the Fizzy API
+
+In **Import from API** or a list's **Sync** settings, choose **Fizzy**.
+Enter the account URL, including its numeric account path, and a Fizzy
+access token. Choose the board you want to import or sync.
+
+API import creates lists from the board's columns and imports the
+published cards the token can read, including closed and postponed cards.
+Cards carry their titles, plain-text descriptions, tags, creation times,
+last activity times, and completion state. List Sync uses stable Fizzy card
+IDs to mirror selected titles, descriptions, labels, and completion into
+one WeKan list. Omitted Fizzy cards stay in WeKan.
+[Fizzy API documentation](https://github.com/basecamp/fizzy/blob/main/docs/api/README.md)
+
 ### How to export
 
 1. Open the board, then **Board Settings → Export**, and choose **Fizzy**. The

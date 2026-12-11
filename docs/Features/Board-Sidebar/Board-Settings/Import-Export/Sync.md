@@ -82,6 +82,12 @@ mirror discussions, and **Spent time** to update the logged-hour total
 when Quire supplies time logs. Cards stay in place when Quire omits a
 task. See the [Quire guide](./Quire/README.md#how-to-import-or-sync-through-the-quire-api).
 
+For Fizzy, enter the account URL including its numeric account path, enter
+an access token, and choose a board. List Sync mirrors titles, descriptions,
+labels, and completion by Fizzy card ID. Cards stay in place when Fizzy
+omits them.
+[Fizzy guide](./Fizzy/README.md#how-to-import-or-sync-through-the-fizzy-api)
+
 For ClickUp, Asana, Linear and Planka, select **Members** to match task
 assignees or Planka card members to active WeKan board members by verified
 email. ClickUp and Planka can match multiple people on a card. Hidden or

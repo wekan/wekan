@@ -48,6 +48,7 @@ import * as basecampClient from '/models/lib/apiImport/basecamp';
 import * as meistertaskapiClient from '/models/lib/apiImport/meistertaskapi';
 import * as plannerapiClient from '/models/lib/apiImport/plannerapi';
 import * as businessmapapiClient from '/models/lib/apiImport/businessmapapi';
+import * as fizzyapiClient from '/models/lib/apiImport/fizzyapi';
 import * as quireapiClient from '/models/lib/apiImport/quireapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as kanboardClient from '/models/lib/apiImport/kanboard';
@@ -1713,6 +1714,7 @@ export const LIST_SYNC_FETCHERS = {
   meistertaskapi: apiSyncFetcher('meistertaskapi', () => meistertaskapiClient),
   plannerapi: apiSyncFetcher('plannerapi', () => plannerapiClient),
   businessmapapi: apiSyncFetcher('businessmapapi', () => businessmapapiClient),
+  fizzyapi: apiSyncFetcher('fizzyapi', () => fizzyapiClient),
   quireapi: apiSyncFetcher('quireapi', () => quireapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   kanboard: apiSyncFetcher('kanboard', () => kanboardClient),

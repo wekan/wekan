@@ -42,6 +42,7 @@ import { parseSuperProductivity } from './superProductivityFormat.js';
 import { parseNotionApi } from './notionApiFormat.js';
 import { parseTaiga } from './taigaFormat.js';
 import { parseVikunjaExport, parseVikunjaApi } from './vikunjaFormat.js';
+import { parseFizzyApi } from './fizzyApiFormat.js';
 import { parseFizzyExport } from './fizzyFormat.js';
 import { parseWrikeApi } from './wrikeApiFormat.js';
 import { parseWrikeRows } from './wrikeFormat.js';
@@ -1819,6 +1820,7 @@ export const EXTERNAL_PARSERS = {
   planeapi: parsePlaneApi,
   vikunjaapi: parseVikunjaApi,
   fizzy: parseFizzyExport,
+  fizzyapi: parseFizzyApi,
   // Wrike's Excel import template, as rows of its Tasks sheet (server/lib/wrikeWorkbook.js).
   wrike: parseWrikeRows,
   // Teamwork.com's Excel task import template, as a sheet of rows (server/lib/teamworkWorkbook.js).

@@ -84,6 +84,7 @@ sources of the format.
 | [MeisterTask](./MeisterTask/README.md) | Project CSV | MeisterTask CSV |
 | [MeisterTask (API)](./MeisterTask/README.md) | Choose a project with an access token | — |
 | [Quire](./Quire/README.md) | Export CSV, or its Import CSV shape | Quire Import CSV |
+| [Fizzy (API)](./Fizzy/README.md#how-to-import-or-sync-through-the-fizzy-api) | Choose a board using its account URL and access token | — |
 | [Quire (API)](./Quire/README.md#how-to-import-or-sync-through-the-quire-api) | Choose a project with an access token | — |
 | [Todoist](./Todoist/README.md) | Project template CSV | Todoist CSV |
 | [Todoist (API)](./Todoist/README.md) | Choose a project with an API token | — |

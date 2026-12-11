@@ -87,7 +87,7 @@ function board(name, swimlanes, columns, tasks, unsupported) {
 
 // The lists in the order Fizzy shows them: Maybe? first, the columns, then
 // Not now and Done.
-function orderedColumns(columnNames, used) {
+export function orderedColumns(columnNames, used) {
   const special = [FIZZY_TRIAGE, FIZZY_NOT_NOW, FIZZY_DONE];
   const middle = [];
   for (const name of [...columnNames, ...used]) if (name && !middle.includes(name) && !special.includes(name)) middle.push(name);

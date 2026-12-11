@@ -80,7 +80,7 @@ function selectedIssueLabelNames(task, type, previous = []) {
   if (['meistertaskapi', 'businessmapapi'].includes(type)) {
     return Array.isArray(task.tags) ? task.tags.map(tag => typeof tag === 'string' ? tag : tag.name) : undefined;
   }
-  if (type === 'notionapi' || type === 'quireapi' || type === 'plannerapi') return Array.isArray(task.tags) ? task.tags : undefined;
+  if (['notionapi', 'quireapi', 'plannerapi', 'fizzyapi'].includes(type)) return Array.isArray(task.tags) ? task.tags : undefined;
   return jiraIssueLabelNames(task);
 }
 

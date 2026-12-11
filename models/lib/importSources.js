@@ -161,6 +161,7 @@ export const IMPORT_SOURCES = [
   { key: 'kanbanflow', name: 'KanbanFlow', ...JSON_SOURCE },
   { key: 'basecamp', name: 'Basecamp', ...JSON_SOURCE },
   { key: 'meistertaskapi', name: 'MeisterTask (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
+  { key: 'fizzyapi', name: 'Fizzy (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'quireapi', name: 'Quire (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'googletasks', name: 'Google Tasks', ...JSON_SOURCE },
   { key: 'googlekeep', name: 'Google Keep', ...JSON_SOURCE },

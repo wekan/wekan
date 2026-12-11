@@ -300,7 +300,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
     const openProjectAssignee = sourceKey === 'openproject' && task.owner_username
       ? resolve(task.owner_username) : undefined;
-    const statusCompletion = ['openproject', 'redmineapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(sourceKey);
+    const statusCompletion = ['openproject', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(sourceKey);
     const dueComplete = statusCompletion ? (includeDates ? task.due_complete : undefined) : task.due_complete === true;
     cards.push({
       _id: cardId, title: task.title, description: task.description, labelIds,
