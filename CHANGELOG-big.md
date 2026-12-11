@@ -106,6 +106,12 @@ uses Python to extract Caddy. ARMHF AppImage packing uses a native ARM64
 packer, and the Android ARMv7 build uses QEMU to start Termux.
 Keycloak group sync works on repeat sign-ins.
 
+This release improves board Sync navigation:
+
+- [Open list Sync from Board Settings](https://github.com/wekan/wekan/commit/449f907c568a13e5b738d9751faa626caa6cca0c).
+  Choose a writable, active list on the current board to open its existing
+  Sync settings. Thanks to xet7.
+
 This release improves OpenProject integration:
 
 <details>

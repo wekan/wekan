@@ -199,8 +199,9 @@ Completed import, export and sync changes are recorded in the
 - **One Import / Export / Sync in every hamburger menu** (asked 2026-11-28):
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
-  typing its API key, token or password in the popup. Extend the shared
-  capability definitions to new API providers and additional Sync targets.
+  typing its API key, token or password in the popup. Board Settings → Sync
+  opens the settings for a selected list. A board-wide Sync source and more
+  shared provider capabilities remain open.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
