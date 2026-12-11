@@ -186,7 +186,10 @@ test('Jira project identity and category survive empty project import and whole-
       defaultWorkflow: 'Default workflow', issueTypeMappings: [{ issueTypeId: '7', workflow: 'Delivery workflow' }] },
     issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
       defaultIssueTypeId: '7', isDefault: false, issueTypeIds: ['7', '9', '16'] },
-    fieldScheme: { id: '77', name: 'Engineering fields', description: 'Project fields', fieldsCount: 3, isDefault: false },
+    fieldScheme: { id: '77', name: 'Engineering fields', description: 'Project fields', fieldsCount: 2, isDefault: false,
+      fields: [{ id: 'customfield_51', restrictedToWorkTypes: ['7'],
+        parameters: { description: 'Project risk', isRequired: false, rendererType: 'jira-text-renderer' },
+        workTypeParameters: [{ workTypeId: '7', isRequired: true }] }, { id: 'summary' }] },
     issueTypeScreenScheme: { id: '98', name: 'Engineering screens', description: 'Project screens',
       issueTypeMappings: [{ issueTypeId: 'default', screenSchemeId: '10' }, { issueTypeId: '7', screenSchemeId: '11' }],
       screenSchemes: [{ id: '10', name: 'Default scheme', screens: { default: '101' } },
@@ -242,6 +245,11 @@ test('Jira project identity and category survive empty project import and whole-
     const fields = sidebar.locator('.jira-project-field-scheme');
     await expect(fields).toHaveText('Engineering fields');
     await expect(fields).toHaveAttribute('title', 'Project fields');
+    await fields.click();
+    const fieldDetails = sidebar.locator('.jira-project-field-scheme-details');
+    await expect(fieldDetails.getByText('Project risk')).toBeVisible();
+    await expect(fieldDetails.getByText('customfield_51 (Initiative)', { exact: false })).toBeVisible();
+    await expect(fieldDetails.getByText('Initiative *', { exact: true })).toBeVisible();
     const screens = sidebar.locator('.jira-project-screen-scheme');
     await expect(screens.locator('summary')).toHaveText('Engineering screens');
     await screens.locator('summary').click();

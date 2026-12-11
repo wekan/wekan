@@ -39,12 +39,48 @@ function jiraScreenRecord(value) {
     !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}) };
 }
 
+function jiraFieldParameters(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const { description, isRequired, rendererType } = value;
+  return {
+    ...(typeof description === 'string' && description.length <= 4000 &&
+      !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
+    ...(typeof isRequired === 'boolean' ? { isRequired } : {}),
+    ...(typeof rendererType === 'string' && /^[a-z0-9._:-]{1,128}$/i.test(rendererType) ? { rendererType } : {}),
+  };
+}
+
+function jiraFieldSchemeField(value) {
+  const { fieldId, restrictedToWorkTypes, workTypeParameters } = value || {};
+  if (typeof fieldId !== 'string' || !/^[a-z0-9._:-]{1,128}$/i.test(fieldId)) return undefined;
+  const field = { id: fieldId };
+  if (restrictedToWorkTypes !== undefined) {
+    if (!Array.isArray(restrictedToWorkTypes) || restrictedToWorkTypes.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
+    const ids = restrictedToWorkTypes.map(jiraScreenId);
+    if (ids.some(id => !id) || new Set(ids).size !== ids.length) return undefined;
+    field.restrictedToWorkTypes = ids;
+  }
+  const parameters = jiraFieldParameters(value.parameters);
+  if (parameters) field.parameters = parameters;
+  if (workTypeParameters !== undefined) {
+    const overrides = jiraScreenRecords(workTypeParameters, row => {
+      const id = jiraScreenId(row?.workTypeId);
+      return id ? { id, ...jiraFieldParameters(row) } : undefined;
+    });
+    if (!overrides) return undefined;
+    field.workTypeParameters = overrides.map(({ id, ...settings }) => ({ workTypeId: id, ...settings }));
+  }
+  return field;
+}
+
 function jiraFieldScheme(value) {
   const scheme = jiraScreenRecord(value);
   if (!scheme) return undefined;
   const { fieldsCount, isDefault } = value;
   if (Number.isSafeInteger(fieldsCount) && fieldsCount >= 0) scheme.fieldsCount = fieldsCount;
   if (typeof isDefault === 'boolean') scheme.isDefault = isDefault;
+  const fields = jiraScreenRecords(value.fields, row => jiraFieldSchemeField({ ...row, fieldId: row?.id }));
+  if (fields && (scheme.fieldsCount === undefined || fields.length === scheme.fieldsCount)) scheme.fields = fields;
   return scheme;
 }
 
@@ -266,4 +302,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraFieldScheme, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };

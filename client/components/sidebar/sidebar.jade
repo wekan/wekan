@@ -84,7 +84,24 @@ template(name='homeSidebar')
         else
           p.jira-project-issue-type-scheme(title="{{issueTypeScheme.description}}") {{issueTypeScheme.name}}
       if fieldScheme
-        p.jira-project-field-scheme(title="{{fieldScheme.description}}") {{fieldScheme.name}}
+        if fieldScheme.fields.length
+          details.jira-project-field-scheme-details
+            summary.jira-project-field-scheme(title="{{fieldScheme.description}}") {{fieldScheme.name}}
+            ul
+              each jiraSchemeFields
+                li
+                  | {{id}}
+                  if workTypes
+                    |  ({{workTypes}})
+                  +jiraFieldSchemeParameters(parameters)
+                  if overrides.length
+                    ul
+                      each overrides
+                        li
+                          | {{name}}
+                          +jiraFieldSchemeParameters(settings)
+        else
+          p.jira-project-field-scheme(title="{{fieldScheme.description}}") {{fieldScheme.name}}
       if issueTypeScreenScheme
         if issueTypeScreenScheme.issueTypeMappings.length
           details.jira-project-screen-scheme
@@ -1438,3 +1455,12 @@ template(name="changePermissionsPopup")
   if isLastAdmin
     hr
     p.quiet.bottom {{_ 'last-admin-desc'}}
+
+
+template(name="jiraFieldSchemeParameters")
+  if isRequired
+    |  *
+  if rendererType
+    |  · {{rendererType}}
+  if description
+    p {{description}}

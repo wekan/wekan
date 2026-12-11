@@ -1172,15 +1172,29 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
-  const expected = { id: '98', name: 'Engineering fields', description: 'Project fields', fieldsCount: 0, isDefault: false };
-  for (const mode of ['matched', 'denied', 'wrong-project', 'incomplete', 'team-managed', 'not-selected']) {
+  const expected = { id: '98', name: 'Engineering fields', description: 'Project fields', fieldsCount: 2, isDefault: false };
+  const fields = [
+    { fieldId: 'customfield_51', parameters: { description: 'Risk', isRequired: false, rendererType: 'jira-text-renderer' },
+      restrictedToWorkTypes: [7], workTypeParameters: [{ workTypeId: '7', isRequired: true }] },
+    { fieldId: 'summary' },
+  ];
+  for (const mode of ['matched', 'denied', 'wrong-project', 'incomplete', 'team-managed', 'not-selected',
+    'denied-details', 'duplicate-field', 'count-mismatch']) {
     let calls = 0;
+    const offsets = [];
     const result = await fetch(credentials, 'DEMO', async address => {
       const url = new URL(address);
       if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
       };
+      if (url.pathname === '/rest/api/3/config/fieldschemes/98/fields') {
+        const offset = Number(url.searchParams.get('startAt'));
+        offsets.push(offset);
+        if (mode === 'denied-details') throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return { isLast: offset === 1, startAt: offset, total: mode === 'count-mismatch' ? 3 : 2,
+          values: [fields[mode === 'duplicate-field' ? 0 : offset]] };
+      }
       if (url.pathname !== '/rest/api/3/config/fieldschemes') return undefined;
       calls++;
       assert.equal(url.searchParams.get('projectId'), '84');
@@ -1192,7 +1206,15 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
     }, mode === 'not-selected' ? ['description'] : ['description', 'custom-fields']);
     assert.equal(calls, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
     const identity = result.board.projectIdentity;
-    assert.deepEqual(identity.fieldScheme, mode === 'matched' ? expected : undefined, mode);
+    const header = ['matched', 'denied-details', 'duplicate-field', 'count-mismatch'].includes(mode);
+    assert.deepEqual(offsets, header ? (['matched', 'duplicate-field'].includes(mode) ? [0, 1] : [0]) : [], mode);
+    const expectedFields = [
+      { id: 'customfield_51', restrictedToWorkTypes: ['7'], parameters: fields[0].parameters,
+        workTypeParameters: fields[0].workTypeParameters },
+      { id: 'summary' },
+    ];
+    assert.deepEqual(identity.fieldScheme, mode === 'matched' ? { ...expected, fields: expectedFields }
+      : header ? expected : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });

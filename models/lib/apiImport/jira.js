@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraFieldScheme, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -629,18 +629,42 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
 }
 
 async function readJiraCloudFieldScheme(get, projectId) {
-  const page = await readOptionalIssueDetail(get, '/rest/api/3/config/fieldschemes?projectId=' + projectId)
-    .catch(error => {
-      if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
-      return undefined;
-    });
+  const root = '/rest/api/3/config/fieldschemes';
+  const read = path => readOptionalIssueDetail(get, path).catch(error => {
+    if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+    return undefined;
+  });
+  const page = await read(root + '?projectId=' + projectId);
   if (page?.isLast !== true || page.startAt !== 0 ||
       (page.total !== undefined && page.total !== 1) ||
       !Array.isArray(page.values) || page.values.length !== 1) return undefined;
-  const [scheme] = page.values;
-  const projects = scheme?.matchedFilters?.projectIds;
+  const [record] = page.values;
+  const projects = record?.matchedFilters?.projectIds;
   if (!Array.isArray(projects) || !projects.some(id => jiraScreenId(id) === projectId)) return undefined;
-  return jiraFieldScheme(scheme);
+  const scheme = jiraFieldScheme(record);
+  if (!scheme || scheme.fieldsCount > 1000) return scheme;
+  const fields = [];
+  let total = scheme.fieldsCount;
+  for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber++) {
+    const query = new URLSearchParams({ startAt: String(fields.length), maxResults: '100' });
+    const details = await read(root + '/' + scheme.id + '/fields?' + query);
+    if (!Array.isArray(details?.values) || details.startAt !== fields.length ||
+        typeof details.isLast !== 'boolean' || fields.length + details.values.length > 1000) return scheme;
+    if (details.total !== undefined) {
+      if (!Number.isSafeInteger(details.total) || details.total < fields.length + details.values.length ||
+          details.total > 1000 || (total !== undefined && total !== details.total)) return scheme;
+      total = details.total;
+    }
+    const records = details.values.map(jiraFieldSchemeField);
+    if (records.some(row => !row)) return scheme;
+    fields.push(...records);
+    if (details.isLast) {
+      if (total !== undefined && total !== fields.length) return scheme;
+      return jiraFieldScheme({ ...scheme, fields });
+    }
+    if (!records.length) return scheme;
+  }
+  return scheme;
 }
 
 async function readJiraCloudProjectScheme(get, projectId, screenScheme = false) {
