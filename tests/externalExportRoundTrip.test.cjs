@@ -345,6 +345,20 @@ async function main() {
     assert.deepEqual(emptyScope.wekanListCategories, [{ title: 'Empty list', category: 'todo' }]);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.title), ['Parent', 'Child']);
+    const dropdownExport = formatters.jira({ ...input,
+      jiraDropdownCatalogs: [{ name: 'Team', type: 'dropdown', options: ['Future', 'Active'] }],
+      items: [{ ...input.items[0], customFields: { Team: 'Active' }, customFieldTypes: { Team: 'dropdown' } }],
+    });
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const dropdownTask = jiraIssueExtras(dropdownExport.issues[0], dropdownExport);
+    const planned = planJiraCustomFields([dropdownTask], dropdownExport);
+    assert.deepEqual(planned.fields.find(field => field.name === 'Team').settings.dropdownItems,
+      [{ _id: '1', name: 'Future' }, { _id: '2', name: 'Active' }]);
+    const unusedCatalog = planJiraCustomFields([], dropdownExport);
+    assert.equal(unusedCatalog.fields[0].name, 'Team');
+    const { importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+    assert.deepEqual(importedCustomFieldValues(dropdownTask, planned.fields).find(field => field.name === 'Team'),
+      { name: 'Team', value: '2' });
     const linked = formatters.jira({ ...input, items: [
       { ...input.items[0], dependencies: [{ cardId: 'C', type: 'fixes' }] },
       { ...input.items[1], dependencies: [{ cardId: 'P', type: 'is-fixed-by' }, { cardId: 'outside', type: 'fixes' }] },

@@ -42,7 +42,7 @@ import {
   importedCustomFieldValues,
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
-import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraImportTitle, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors, jiraPortableSwimlane } from '/models/lib/jiraIssueExtras';
+import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraImportTitle, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors, jiraPortableSwimlane, planJiraCustomFields } from '/models/lib/jiraIssueExtras';
 import { getImportExportSecuritySettings } from '/models/lib/importExportSecurity';
 import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -310,7 +310,7 @@ export class JiraCreator {
     const board = await ReactiveCache.getBoard(boardId);
     const issues = this._issues(data);
     const extras = issues.map(issue => this._extras(data, issue));
-    const fieldPlan = this.includeCustomFields ? planImportedCustomFields(extras).fields : [];
+    const fieldPlan = this.includeCustomFields ? planJiraCustomFields(extras, data).fields : [];
     const fieldIds = {};
     for (const field of fieldPlan) {
       fieldIds[field.name] = await writeImportedEntity(CustomFields, {

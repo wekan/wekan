@@ -1059,6 +1059,7 @@ export const formatters = {
       ...(archivedHistoryNames.size ? { wekanArchivedSprintSnapshotLists: [...archivedHistoryNames] } : {}),
       ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),
       ...(collected.jiraLabelColors?.length ? { wekanLabelColors: collected.jiraLabelColors } : {}),
+      ...(collected.jiraDropdownCatalogs?.length ? { wekanDropdownCatalogs: collected.jiraDropdownCatalogs } : {}),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },
       } : {}),

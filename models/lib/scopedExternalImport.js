@@ -9,7 +9,7 @@ import { parseOrgMode } from './orgModeFormat.js';
 import { parseTaskwarrior } from './taskwarriorFormat.js';
 import { parseTaiga } from './taigaFormat.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
-import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors } from './jiraIssueExtras.js';
+import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors, planJiraCustomFields } from './jiraIssueExtras.js';
 import { jiraIssueDependency, jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.js';
@@ -279,7 +279,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const fieldSources = parsed?.openProjectChoiceCatalogs
     ? [...tasks, { custom_fields: {}, openProjectChoiceCatalogs: parsed.openProjectChoiceCatalogs }]
     : tasks;
-  const { fields, unsupported: fieldLosses } = planImportedCustomFields(fieldSources);
+  const { fields, unsupported: fieldLosses } = jira && includeCustomFields
+    ? planJiraCustomFields(fieldSources, document) : planImportedCustomFields(fieldSources);
   const warnings = jira ? jiraPageWarnings(document) : parsed.warnings || [];
   const links = planImportedLinks(tasks.map(task => ({
     ref: task.ref,

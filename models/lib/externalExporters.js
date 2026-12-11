@@ -302,7 +302,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const exportNames = format === 'openproject' ? openProjectJsonFieldNames(
     definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field)),
   ) : new Map();
-  const scopedChoiceFieldIds = format === 'openproject' && want('custom-fields') && cardSelector
+  const scopedChoiceFieldIds = ['jira', 'openproject'].includes(format) && want('custom-fields') && cardSelector
     ? new Set(cards.flatMap(card => (card.customFields || []).map(field => field?._id))) : null;
   const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields')
     ? definitions.flatMap(field => {
@@ -318,6 +318,15 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         choices.every(choice => choice.href.split('/')[3] === choices[0].href.split('/')[3])
         ? [{ name: exportNames.get(field._id), type: field.type, choices }] : [];
     }) : [];
+
+  const jiraDropdownCatalogs = format === 'jira' && want('custom-fields') ? definitions.flatMap(field => {
+    if (!['dropdown', 'dropdownMultiSelect'].includes(field.type) || field.adminOnly ||
+        ((anonymized || !want('people')) && isImportedPersonField(field)) ||
+        (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
+        definitions.some(other => other._id !== field._id && other.name === field.name)) return [];
+    const options = (field.settings?.dropdownItems || []).map(option => option.name).filter(Boolean);
+    return options.length ? [{ name: field.name, type: field.type, options }] : [];
+  }) : [];
 
   const voterUsername = id => {
     const voter = usersById.get(id);
@@ -572,6 +581,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
+    ...(jiraDropdownCatalogs.length ? { jiraDropdownCatalogs } : {}),
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.announcement?.body === 'string'
       ? { portableAnnouncement: {
         enabled: board.announcement.enabled === true,
@@ -613,6 +623,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   let jiraSprintSnapshots;
   let jiraArchivedSnapshotLists;
   let jiraLabelColors;
+  let jiraDropdownCatalogs;
   let jiraProjectComponents;
   let openProjectChoiceCatalogs;
   let ids;
@@ -633,6 +644,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     }
     jiraSprintSnapshots = light.jiraSprintSnapshots;
     jiraLabelColors = light.jiraLabelColors;
+    jiraDropdownCatalogs = light.jiraDropdownCatalogs;
     jiraProjectComponents = light.jiraProjectComponents;
     jiraArchivedSnapshotLists = light.jiraArchivedSnapshotLists?.map(safeTitle);
     openProjectChoiceCatalogs = light.openProjectChoiceCatalogs;
@@ -666,7 +678,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined,
       jiraArchivedSnapshotLists: n === 0 ? jiraArchivedSnapshotLists : undefined, scoped: Boolean(options.cardSelector),
       ...(format === 'openproject' && all ? { openProjectChoiceCatalogs } : {}),
-      ...(format === 'jira' && all ? { jiraLabelColors, jiraProjectComponents } : {}),
+      ...(format === 'jira' && all ? { jiraLabelColors, jiraProjectComponents, jiraDropdownCatalogs } : {}),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }
 }
