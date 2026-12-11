@@ -1153,6 +1153,24 @@ test('exports mapped budget and category clears only for writable optional desti
   }
 });
 
+test('clears a writable categories collection only when the create form permits an empty list', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const workFields = { category: null };
+  for (const required of [true, false]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], workFields }],
+      async (url, { method, body }) => {
+        assert.equal(method, 'POST');
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          categories: { writable: true, required },
+        } } };
+        assert.deepEqual(body._links, required ? undefined : { categories: [] });
+        return { ...packageResponse(1), _links: body._links };
+      });
+    assert.equal(result.created.length, 1);
+    assert.equal(result.skippedWorkFields, required ? 1 : undefined);
+  }
+});
+
 test('exports completed cards only to a unique closed status confirmed by the create form', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const status = (id, isClosed) => ({

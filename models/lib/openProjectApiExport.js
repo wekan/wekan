@@ -397,8 +397,9 @@ function applyWorkField(body, field, value, schema) {
   if (collection) {
     const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
     const single = collection.single || target !== field;
-    if (['categories', 'projectPhase'].includes(field) && !value.length && schema?.[target]?.writable === true &&
-        schema[target].required !== true) {
+    if (!value.length) {
+      if (!['categories', 'projectPhase'].includes(field) || schema?.[target]?.writable !== true ||
+          schema[target].required === true) return false;
       (body._links ||= {})[target] = single ? { href: null } : [];
       return true;
     }
