@@ -1,8 +1,20 @@
 import { quireDate as parseDate } from './quireCsvFormat.js';
 
-export function parseMeisterTaskApi({ project, sections, tasks: source, subtasksIncomplete, detailsIncomplete }) {
+export function parseMeisterTaskApi({ project, sections, tasks: source, subtasksIncomplete, detailsIncomplete, people = [] }) {
   const names = new Map(sections.map(section => [section.id, section.name.trim()]));
   const columns = new Set(names.values());
+  const peopleNames = new Map();
+  const personCounts = new Map();
+  for (const person of Array.isArray(people) ? people : []) {
+    if (!Number.isSafeInteger(person?.id) || typeof person?.name !== 'string' || !person.name.trim()) continue;
+    const name = person.name.trim();
+    peopleNames.set(person.id, name);
+    personCounts.set(name, (personCounts.get(name) || 0) + 1);
+  }
+  const memberKey = id => {
+    const name = peopleNames.get(id);
+    return personCounts.get(name) > 1 ? name + ' (MeisterTask #' + id + ')' : name;
+  };
   const tasks = source.map(item => {
     const column = names.get(item.section_id) || (typeof item.section_name === 'string' && item.section_name.trim()) || 'Imported';
     columns.add(column);
@@ -12,7 +24,11 @@ export function parseMeisterTaskApi({ project, sections, tasks: source, subtasks
     const spent = Number.isSafeInteger(item.tracked_time) && item.tracked_time >= 0 ? item.tracked_time / 3600 : undefined;
     const comments = Array.isArray(item.comments) ? item.comments.flatMap(comment =>
       Number.isSafeInteger(comment?.id) && comment.id > 0 && typeof comment.text === 'string' && comment.text.trim()
-        ? [{ externalId: 'meistertask:' + comment.id, text: comment.text, date: parseDate(comment.created_at) }] : []) : undefined;
+        ? [{ externalId: 'meistertask:' + comment.id, text: comment.text, date: parseDate(comment.created_at),
+          ...(peopleNames.has(comment.person_id) ? {
+            author: memberKey(comment.person_id), authorName: peopleNames.get(comment.person_id),
+          } : {}),
+        }] : []) : undefined;
     const tags = Array.isArray(item.labels) && item.labels.every(label => typeof label?.name === 'string' && label.name.trim())
       ? item.labels.map(label => label.name.trim()) : undefined;
     return {
@@ -22,6 +38,7 @@ export function parseMeisterTaskApi({ project, sections, tasks: source, subtasks
       date_creation: parseDate(item.created_at), date_due: due,
       ...(due || item.due === null ? { dueDate: due || '' } : {}),
       dueComplete: complete, due_complete: complete,
+      ...(peopleNames.has(item.assigned_to_id) ? { owner_username: memberKey(item.assigned_to_id) } : {}),
       ...(comments ? { comments } : {}),
       ...(tags ? { tags } : {}),
       ...(spent === undefined ? {} : { spentTime: spent, spent_hours: spent }),

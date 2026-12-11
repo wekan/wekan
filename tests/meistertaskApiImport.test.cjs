@@ -117,3 +117,28 @@ test('MeisterTask preserves direct labels and stable comments while distinguishi
   assert.equal(plan.insertComments.length, 0);
   assert.equal(plan.updateComments[0].text, '**Reviewed**');
 });
+
+test('MeisterTask uses project member names for assignments and comments without copying email', async () => {
+  const { fetch } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const raw = await fetch(credentials, '8', async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/projects/8/persons') {
+      return [
+        { id: 7, firstname: 'Casey', lastname: 'Smith', email: 'private@example.test' },
+        { id: 9, firstname: 'Casey', lastname: 'Smith', email: 'private2@example.test' },
+        { id: 10, firstname: 'Unrelated' },
+      ];
+    }
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects') return [project];
+    if (url.pathname === '/api/sections') return [section];
+    if (url.pathname === '/api/tasks/30/comments') return [{ id: 42, task_id: 30, person_id: 9, text: 'Ready.' }];
+    return url.searchParams.get('status') === 'open' ? [{ ...open, assigned_to_id: 7 }] : [];
+  }, ['people', 'comments']);
+  assert.doesNotMatch(JSON.stringify(raw), /private|Unrelated/);
+  const [task] = parseMeisterTaskApi(raw).tasks;
+  assert.equal(task.owner_username, 'Casey Smith (MeisterTask #7)');
+  assert.equal(task.comments[0].author, 'Casey Smith (MeisterTask #9)');
+  assert.equal(task.comments[0].authorName, 'Casey Smith');
+});

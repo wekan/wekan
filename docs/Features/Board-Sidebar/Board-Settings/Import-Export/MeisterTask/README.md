@@ -34,7 +34,9 @@ A task that is absent from a later response stays in the WeKan list. Select
 **Subtasks** to preserve nested task relationships. When part of the task
 hierarchy is unavailable, existing parent links are kept where the source
 relationship is unknown. Select **Comments** and **Labels** to carry discussions and
-task tags. Unavailable source data keeps existing comments and labels.
+task tags. Unavailable source data keeps existing comments and labels. When
+MeisterTask supplies project member names, imports can map assignees and
+comment authors to WeKan users. List Sync displays source comment authors.
 
 See [MeisterTask API authentication](https://developers.meistertask.com/reference/authentication).
 

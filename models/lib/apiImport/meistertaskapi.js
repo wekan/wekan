@@ -116,6 +116,26 @@ async function readTaskDetails(project, tasks, send, get, fields) {
   return incomplete;
 }
 
+async function readNames(projectId, tasks, send, fields) {
+  const wants = field => !fields?.length || fields.includes(field);
+  const ids = new Set(tasks.flatMap(task => [
+    ...(wants('people') && validId(task.assigned_to_id) ? [task.assigned_to_id] : []),
+    ...(wants('comments') ? (task.comments || []).map(comment => comment.person_id).filter(validId) : []),
+  ]));
+  if (!ids.size) return [];
+  const people = await optional(send('/projects/' + projectId + '/persons'));
+  if (!people) return [];
+  if (!Array.isArray(people) || people.length > PAGE_SIZE * MAX_PAGES) throw new Error('Invalid MeisterTask project members');
+  const names = new Map();
+  for (const person of people) {
+    if (!ids.has(person?.id)) continue;
+    if (names.has(person.id)) throw new Error('Repeated MeisterTask project member');
+    const name = [person.firstname, person.lastname].filter(validName).map(part => part.trim()).join(' ');
+    names.set(person.id, { id: person.id, name });
+  }
+  return [...names.values()].filter(person => person.name);
+}
+
 export async function fetch(credentials, projectId, request, fields) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId) || !validId(Number(projectId))) {
     throw new Error('Choose a MeisterTask project');
@@ -138,5 +158,7 @@ export async function fetch(credentials, projectId, request, fields) {
   const hierarchy = !fields?.length || fields.includes('subtasks')
     ? await readSubtasks(project, tasks, send) : { tasks };
   const detailsIncomplete = await readTaskDetails(project, hierarchy.tasks, send, get, fields);
-  return { meistertask: true, project, sections, ...hierarchy, ...(detailsIncomplete ? { detailsIncomplete } : {}) };
+  const people = await readNames(projectId, hierarchy.tasks, send, fields);
+  return { meistertask: true, project, sections, ...hierarchy,
+    ...(detailsIncomplete ? { detailsIncomplete } : {}), ...(people.length ? { people } : {}) };
 }

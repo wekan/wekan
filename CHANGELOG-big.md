@@ -135,6 +135,8 @@ Import and List Sync also preserve nested subtasks. A partial response
 keeps existing parent links when their source relationship is unknown.
 MeisterTask imports and List Sync also carry labels and comments. Sync
 uses the MeisterTask comment ID to update an existing copy.
+Import can map assignees and comment authors from the project member
+list, and Sync displays comment authors when their names are available.
 
 </details>
 
