@@ -99,9 +99,9 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Jira imports keep workflow status descriptions and category names.
-You can inspect the imported statuses in the board sidebar and carry them
-forward in a whole-board JSON export.
+**In short:** Jira imports keep workflow status descriptions and category names
+for the board sidebar and whole-board JSON export. Sprint imports also recover
+commitments from changelogs when Jira omits the current Sprint field.
 
 This release improves Jira import and export:
 
@@ -111,6 +111,16 @@ This release improves Jira import and export:
 Scrum import keeps the status descriptions and category names provided by Jira.
 The board sidebar displays the source status catalog by issue type, and Jira
 and WeKan whole-board JSON exports preserve it.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/53c24c508b746e20dec6eedcef5c66a1de8bbe84">Recover Jira sprint commitments when the current Sprint field is omitted</a>. Thanks to xet7.</summary>
+
+When Jira returns past sprint assignments without the current Sprint field,
+WeKan uses recorded membership changes to reconstruct partial sprint snapshots.
+Issues added after the sprint started and issues removed before it started are
+excluded from the initial commitment.
 
 </details>
 

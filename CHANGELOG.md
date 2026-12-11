@@ -7,9 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Jira imports keep workflow status descriptions and category names.
-You can inspect the imported statuses in the board sidebar and carry them
-forward in a whole-board JSON export.
+Jira imports keep workflow status descriptions and category names
+for the board sidebar and whole-board JSON export. Sprint imports also recover
+commitments from changelogs when Jira omits the current Sprint field.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
