@@ -168,6 +168,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
         projectKey: 'WeKan/Existing', enabled: false } },
       { _id: 'gitlab-configured', syncSource: { type: 'gitlab', url: 'https://gitlab.example/git',
         projectKey: 'group/Sub/Existing', enabled: false } },
+      { _id: 'taiga-configured', syncSource: { type: 'taiga', url: 'https://taiga.example/api/v1',
+        projectKey: '77', enabled: false } },
       { _id: 'todo-configured', syncSource: { type: 'mstodo', url: 'https://graph.microsoft.com',
         projectKey: 'all', enabled: false } },
       { _id: 'deck-configured', syncSource: { type: 'deck', url: 'https://deck.example/cloud',
@@ -326,6 +328,16 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     await assert.rejects(run(invalid), /invalid-sync-source/);
     await run(valid);
     assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', projectKey }]);
+  }
+
+  for (const [type, url] of [['taiga', 'https://taiga.example'], ['redmineapi', 'https://redmine.example/projects-root']]) {
+    writes.length = 0;
+    const run = projectKey => configureBoardSync.call({ userId: 'writer' }, 'board',
+      { type, url, projectKey: '', token: 'fixture', username: '' }, [{ listId: 'ready', projectKey }]);
+    await assert.rejects(run('project/path'), /invalid-sync-source/);
+    if (type === 'taiga') await assert.rejects(run('77'), /invalid-sync-source/);
+    await run('78');
+    assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', projectKey: '78' }]);
   }
 
   for (const type of ['clickupapi', 'asana']) {

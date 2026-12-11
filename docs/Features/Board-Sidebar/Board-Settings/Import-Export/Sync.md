@@ -86,6 +86,9 @@ For Fizzy, enter the account URL with its numeric account path and an
 access token. For Businessmap, enter the HTTPS address of your account
 on kanbanize.com and an API key. Look up boards and assign one to each
 selected WeKan list.
+For Taiga and Redmine, enter the server URL and a Taiga access token or
+Redmine API key. Use the lookup to assign individual projects to WeKan
+lists. You can also enter their numeric project IDs directly.
 For Microsoft Planner, use an access token to look up basic plans.
 To Sync one bucket, enter `planID/bucketID` beside each selected WeKan
 list. Whole-plan and bucket mappings for the same plan cannot overlap

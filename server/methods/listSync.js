@@ -224,6 +224,8 @@ const boardSyncTargetPatterns = {
   mstodo: /^[A-Za-z0-9_+/=-]+$/,
   clickupapi: /^\d{1,32}$/,
   asana: /^\d{1,32}$/,
+  taiga: /^[1-9]\d{0,15}$/,
+  redmineapi: /^[1-9]\d{0,14}$/,
   fizzyapi: /^[a-z0-9]{1,64}$/i,
   businessmapapi: /^[1-9]\d{0,14}$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/,
@@ -262,6 +264,12 @@ const boardSyncWholeOrPart = ['plannerapi', 'basecamp'];
 function boardSyncTargetOverlaps(first, second) {
   return typeof first === 'string' &&
     (first === second || first.startsWith(second + '/') || second.startsWith(first + '/'));
+}
+
+function boardSyncSourceUrls(source) {
+  if (source.type !== 'taiga') return [source.url];
+  const base = source.url.replace(/\/api\/v1$/, '');
+  return [base, base + '/api/v1'];
 }
 
 async function saveBoardSyncMappings(invocation, boardId, source, mappings, token, username, imported) {
@@ -353,7 +361,7 @@ const listSyncMethods = {
       }
       if (config?.setupBoardId && await Lists.findOneAsync({
         _id: { $ne: list._id }, boardId: list.boardId, archived: { $ne: true },
-        'syncSource.type': source.type, 'syncSource.url': source.url,
+        'syncSource.type': source.type, 'syncSource.url': { $in: boardSyncSourceUrls(source) },
         ...(boardSyncTaskListAliases[source.type]
           ? { 'syncSource.projectKey': { $in: [source.projectKey, ...boardSyncTaskListAliases[source.type]] } }
           : boardSyncWholeOrPart.includes(source.type) && !source.projectKey.includes('/')
@@ -628,7 +636,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), projectKey: Match.Optional(String) }]);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -687,8 +695,9 @@ const listSyncMethods = {
     const eligible = new Set(lists.filter(list => !list.syncSource?.type &&
       listCan(board, list, this.userId, 'write')).map(list => list._id));
     const selected = normalizedMappings.filter(row => eligible.has(row.listId));
+    const sourceUrls = boardSyncSourceUrls(source);
     const occupied = lists.filter(list => list.syncSource?.type === source.type &&
-      list.syncSource.url === source.url);
+      sourceUrls.includes(list.syncSource.url));
     if (selected.some(row => occupied.some(({ syncSource }) => targetMapping
       ? (taskListAliases
         ? syncSource.projectKey === row.projectKey || taskListAliases.includes(syncSource.projectKey)
