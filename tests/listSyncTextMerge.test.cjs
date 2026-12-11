@@ -113,3 +113,20 @@ test('Jira start date baselines cannot be reused for a different date field', ()
   assert.equal(aligned.conflicts.length, 0);
   assert.equal(aligned.baselines.get('c').startDateMapping, 'customfield_106');
 });
+
+test('OpenProject custom fields keep local edits and accept source-only changes', () => {
+  const { openProjectCustomFieldMerge: merge } = require('../models/lib/listSyncTextMerge');
+  const baseline = (value, type) => merge(undefined, value, undefined, type).snapshot;
+  assert.match(baseline(false, 'checkbox'), /^[0-9a-f]{64}$/);
+  assert.equal(merge(true, false, baseline(false, 'checkbox'), 'checkbox'), undefined);
+  assert.equal(merge(2, 3, baseline(1, 'number'), 'number'), undefined);
+  assert.deepEqual(merge(1, null, baseline(1, 'number'), 'number'),
+    { snapshot: baseline(null, 'number'), changed: true });
+  assert.deepEqual(merge(3, 3, baseline(1, 'number'), 'number'),
+    { snapshot: baseline(3, 'number'), changed: false });
+  const choices = baseline(['a', 'b'], 'dropdownMultiSelect');
+  assert.deepEqual(merge(['b', 'a'], ['a', 'b'], choices, 'dropdownMultiSelect'),
+    { snapshot: choices, changed: false });
+  const empty = baseline([], 'dropdownMultiSelect');
+  assert.deepEqual(merge(undefined, [], empty, 'dropdownMultiSelect'), { snapshot: empty, changed: true });
+});

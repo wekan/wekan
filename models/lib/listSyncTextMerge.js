@@ -123,4 +123,16 @@ function selectSyncTextFields(tasks, fields) {
     return selected;
   });
 }
-module.exports = { SCOPED_WRITE_BACK_SOURCES, canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline };
+// Keep a local edit until it agrees with the source or is explicitly reverted.
+function openProjectCustomFieldMerge(local, incoming, previous, type) {
+  const multi = type === 'dropdownMultiSelect';
+  const snapshot = value => descriptionDigest(JSON.stringify(multi && Array.isArray(value) ? [...value].sort() : value));
+  const remote = snapshot(incoming);
+  const current = snapshot(local);
+  const emptyChoice = multi ? snapshot([]) : type === 'dropdown' ? snapshot('') : undefined;
+  const clearedChoice = current === undefined && previous === emptyChoice;
+  if (previous !== undefined && current !== previous && current !== remote && !clearedChoice) return;
+  return { snapshot: remote, changed: current !== remote };
+}
+
+module.exports = { SCOPED_WRITE_BACK_SOURCES, canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline, openProjectCustomFieldMerge };

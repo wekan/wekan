@@ -3891,6 +3891,21 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
       { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
       { _id: linkId, value: reviewUrl },
     ]));
+    const setLocalChoices = (count, material) => db.updateOne('cards', { _id: card()._id }, { $set: {
+      customFields: card().customFields.map(field => field._id === countId ? { ...field, value: count }
+        : field._id === fieldId ? { ...field, value: material } : field),
+    } });
+    setLocalChoices(7, 'steel');
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    openProjectScalarValues.customField9 = 8;
+    openProjectListChoice = null;
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(card().customFields).toEqual(expect.arrayContaining([
+      { _id: countId, value: 7 }, { _id: fieldId, value: 'steel' },
+    ]));
+    setLocalChoices(0, options[1]._id);
+    openProjectScalarValues.customField9 = 0;
+    openProjectListChoice = '/api/v3/custom_options/31';
     db.updateOne('customFields', { _id: countId }, { $set: { 'settings.openProjectScalarType': 'Float' } });
     openProjectScalarValues = { customField9: null };
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });

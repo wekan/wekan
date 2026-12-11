@@ -659,6 +659,10 @@ Cards.attachSchema(
     'syncLastSource.remainingEstimateMapping': { type: String, optional: true },
     'syncLastSource.estimateMapping': { type: String, optional: true },
     'syncLastSource.spentTime': { type: Number, optional: true, min: 0 },
+    'syncLastSource.openProjectCustomFields': { type: Array, optional: true },
+    'syncLastSource.openProjectCustomFields.$': { type: Object },
+    'syncLastSource.openProjectCustomFields.$._id': { type: String },
+    'syncLastSource.openProjectCustomFields.$.value': { type: String },
     // The planning Sync last applied (models/lib/listSyncPlanning.js), in this
     // board's record ids; '' is "no sprint".
     'syncLastSource.sprint': { type: String, optional: true },
