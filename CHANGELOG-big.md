@@ -110,6 +110,10 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Mirror Basecamp card and to-do comments during Sync](https://github.com/wekan/wekan/commit/ce1235782137564bef425b5b123554f2e1c0a98a).
+  Select Comments to mirror additions, edits and removals by Basecamp
+  comment ID. Sync keeps existing comments when Basecamp cannot provide a
+  complete discussion. Thanks to xet7.
 - [Resolve field conflicts from Card and Swimlane Sync](https://github.com/wekan/wekan/commit/075a77e906de5893fb754d40be97093cde0af22f).
   Card and Swimlane previews can resolve conflicts in titles, descriptions,
   dates, and other supported fields using the source configured for that
