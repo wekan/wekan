@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Preview planned Jira sprint write-back](https://github.com/wekan/wekan/commit/5597fdf493200a50e79a8926a1362d2359412a46).
+  Sync Preview shows the intended edits and their direction before a
+  manual project-wide run sends them. Thanks to xet7.
 - [Write back planned sprint names, goals and dates to Jira](https://github.com/wekan/wekan/commit/af1e791218465c9e19147c5c584e9ab848abec1a).
   A board administrator can send local edits to a future sprint through
   manual project-wide List Sync with write-back enabled. WeKan checks the
