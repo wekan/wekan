@@ -516,6 +516,20 @@ test('OpenProject Sync distinguishes inaccessible time entries from an empty col
   }
 });
 
+test('OpenProject Sync uses remote status and completion instead of JSON round-trip fields', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const raw = { _embedded: { elements: [{
+    ...wp(1, 'Work package'), _links: { status: { title: 'Closed' } },
+    openProjectStatusClosed: true, wekanDueComplete: false, wekanListName: 'Waiting',
+  }] } };
+  const [synced] = parseOpenProject(raw, undefined, { forSync: true }).tasks;
+  assert.equal(synced.column_name, 'Closed');
+  assert.equal(synced.dueComplete, true);
+  const [imported] = parseOpenProject(raw).tasks;
+  assert.equal(imported.column_name, 'Waiting');
+  assert.equal(imported.dueComplete, false);
+});
+
 test('OpenProject Sync mirrors booked totals independently of visible time entries', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { selectSyncTextFields } = require('../models/lib/listSyncTextMerge.js');

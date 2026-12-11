@@ -955,7 +955,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         .map(name => labelColors.has(name) ? { name, color: labelColors.get(name) } : name) : [];
     const journal = openProjectJournal(wp);
     const color = forSync ? undefined : importedColor(wp.wekanCardColor, ALLOWED_COLORS);
-    const closed = typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
+    const closed = !forSync && typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
       ...(files.length ? { attachments: files } : {}),
       // The work package's id: what List Sync matches a card by.
@@ -965,7 +965,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       dependencies,
       title: wp.subject || wp.name || 'Imported work package',
       description: wp.description?.raw ?? wp.description?.html ?? '',
-      column_name: (typeof wp.wekanListName === 'string' && wp.wekanListName.trim() && wp.wekanListName) ||
+      column_name: (!forSync && validContainerName(wp.wekanListName) && wp.wekanListName) ||
         openProjectTextValue(wp, 'status') || 'Imported',
       swimlane_name: !forSync && validContainerName(wp.wekanSwimlane) ? wp.wekanSwimlane : 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,

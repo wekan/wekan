@@ -1003,7 +1003,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
   const { addSyncTimeEstimates, cardSyncTimes } = require('/models/lib/listSyncTimeEstimates');
   const { addSyncEstimates } = require('/models/lib/listSyncEstimate');
-  let tasks = addSyncTimeEstimates(addSyncEstimates(parseOpenProject(raw).tasks, raw, writableEstimate), raw, writableTimeMappings);
+  const parsed = parseOpenProject(raw, undefined, { forSync: true });
+  let tasks = addSyncTimeEstimates(addSyncEstimates(parsed.tasks, raw, writableEstimate), raw, writableTimeMappings);
   for (const field of ['startDate', 'dueDate']) {
     if (fields.includes(field)) tasks = addIssueDueDates('openproject', raw, tasks, field);
   }

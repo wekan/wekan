@@ -62,7 +62,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       parentDisplayId: parentIdentifier === null || OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier)
         ? parentDisplayId : { reason: 'unmapped' },
       ...sourceReferences,
-      wekanListName: mapped('column_name'), openProjectStatusClosed: mapped('dueComplete', true),
+      openProjectStatusClosed: mapped('dueComplete', true),
       ...Object.fromEntries(['status', 'type'].map(field => {
         const { valid } = OPENPROJECT_TEXT_FIELDS[field];
         const link = issue._links?.[field];
