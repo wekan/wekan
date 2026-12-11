@@ -23,7 +23,7 @@ const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdent
 import ListSyncCredentials from '/models/listSyncCredentials';
 import { readImportSyncCredential } from '/server/lib/importSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
-import { assertSyncUrlAllowed, fetchOpenProjectCardTimeEntries } from '/server/lib/listSyncFetch';
+import { assertSyncUrlAllowed, fetchOpenProjectCardTimeEntries, fetchSyncRepositoryChoices } from '/server/lib/listSyncFetch';
 const { reportScope } = require('/server/lib/syncRunReport');
 const { syncRunReportPage, recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -722,6 +722,40 @@ const listSyncMethods = {
     return saveBoardSyncMappings(this, boardId, source, selected, config.token.trim(), config.username.trim(), false);
   },
 
+  async listBoardSyncRepositories(boardId, type, url, token) {
+    check(boardId, String);
+    check(type, Match.OneOf('github', 'gitlab', 'gitea', 'forgejo'));
+    check(url, String);
+    check(token, String);
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    token = token.trim();
+    if (!token || token.length > 16384) {
+      throw new Meteor.Error('invalid-sync-source', 'Enter a repository access token.');
+    }
+    let names;
+    try {
+      const source = normalizeSyncSource({ type, url, projectKey: 'unused' });
+      await assertSyncUrlAllowed(source.url, { userId: this.userId });
+      names = await fetchSyncRepositoryChoices(source, token);
+    } catch (error) {
+      throw new Meteor.Error('sync-report-failed', error.message);
+    }
+    const currentBoard = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(currentBoard, this.userId)) throw new Meteor.Error('not-authorized');
+    const seen = new Set();
+    const choices = [];
+    for (const id of names) {
+      if (typeof id !== 'string' || !validBoardSyncTarget(type, id)) continue;
+      const key = boardSyncTargetKey(type, id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      choices.push({ id, name: id });
+      if (choices.length === 1000) break;
+    }
+    return choices;
+  },
+
   async syncRecoveryReport(query) {
     check(query, { search: String, status: String, page: Number });
     const assertAdmin = async () => {
@@ -1006,6 +1040,9 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 's
 
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'listBoardSyncRepositories',
+  userId: id => Boolean(id) }, 3, 30000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',
   connectionId: () => true }, 10, 60000);

@@ -427,3 +427,45 @@ test('GitHub board setup saves each repository without a status or saved import 
   assert.deepEqual(calls, [['ready', 'org/ready'], ['done', 'org/done']]);
   assert.deepEqual(Array.from(result, row => row.status), ['list-sync-enabled', 'list-sync-enabled']);
 });
+
+test('board repository lookup authorizes before fetching and lists only unique valid paths', async () => {
+  const { runInNewContext } = require('node:vm');
+  const { normalizeSyncSource } = require('../models/lib/listSyncSourceIdentity');
+  const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
+  const start = text.indexOf('  async listBoardSyncRepositories(');
+  const end = text.indexOf('  async syncRecoveryReport(', start);
+  const validation = text.slice(text.indexOf('const boardSyncTargetPatterns'), text.indexOf('async function saveBoardSyncMappings'));
+  const calls = [];
+  let allowed = true;
+  let revokeDuringFetch = false;
+  const { listBoardSyncRepositories } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
+    check() {},
+    Match: { OneOf() {} },
+    Meteor: { Error },
+    assertWriteAccess: async userId => {
+      if (!allowed || userId !== 'writer') throw new Error('not-authorized');
+      return { _id: 'board' };
+    },
+    assignedOnlyCardScope: () => false,
+    normalizeSyncSource,
+    assertSyncUrlAllowed: async url => calls.push(url),
+    fetchSyncRepositoryChoices: async (source, token) => {
+      assert.equal(source.type, 'gitlab');
+      assert.equal(token, 'fixture');
+      if (revokeDuringFetch) allowed = false;
+      return ['Owner/Repo', 'owner/repo', 'group/sub/another', '../escape', null];
+    },
+  });
+  const call = (userId, token) => listBoardSyncRepositories.call({ userId }, 'board', 'gitlab', 'https://gitlab.example/git/', token);
+  await assert.rejects(call('outsider', 'fixture'), /not-authorized/);
+  await assert.rejects(call('writer', ''), /invalid-sync-source/);
+  assert.deepEqual(calls, []);
+  const records = await call('writer', ' fixture ');
+  assert.deepEqual(calls, ['https://gitlab.example/git']);
+  assert.deepEqual(JSON.parse(JSON.stringify(records)), [
+    { id: 'Owner/Repo', name: 'Owner/Repo' }, { id: 'group/sub/another', name: 'group/sub/another' },
+  ]);
+  revokeDuringFetch = true;
+  await assert.rejects(call('writer', 'fixture'), /not-authorized/);
+  assert.equal(calls.length, 2);
+});

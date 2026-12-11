@@ -420,10 +420,22 @@ export async function fetchGithubApiPages(pathAndQuery, token) {
   return fetchArrayPages(`https://api.github.com${pathAndQuery}`, githubHeaders(token));
 }
 
-// With "Comments, labels, state and files" (syncSource.issueDetails), also
-// GET /repos/{owner}/{repo}/issues/comments - every comment of the repository
-// in one paged list, each naming its issue - rather than one call per issue
-// (models/lib/listSyncIssueDetails.js).
+export async function fetchSyncRepositoryChoices(source, token) {
+  if (inGrain()) throw new Error('Repository lookup is not available in Sandstorm.');
+  if (source.type === 'github') {
+    return (await fetchGithubApiPages('/user/repos?per_page=100', token)).map(row => row?.full_name);
+  }
+  if (source.type === 'gitlab') {
+    return (await fetchArrayPages(source.url + '/api/v4/projects?membership=true&per_page=100',
+      { 'PRIVATE-TOKEN': token })).map(row => row?.path_with_namespace);
+  }
+  if (source.type === 'gitea' || source.type === 'forgejo') {
+    return (await fetchArrayPages(source.url + '/api/v1/user/repos?limit=50',
+      { Authorization: 'token ' + token })).map(row => row?.full_name);
+  }
+  throw new Error('Unsupported repository source.');
+}
+
 async function withRepositoryMembers(source, issues, readProfile) {
   if (source.fields?.includes('repositoryPeople')) {
     // Keep the issue array shape the import parsers and write-back paths use.
@@ -432,6 +444,10 @@ async function withRepositoryMembers(source, issues, readProfile) {
   return issues;
 }
 
+// With "Comments, labels, state and files" (syncSource.issueDetails), also
+// GET /repos/{owner}/{repo}/issues/comments - every comment of the repository
+// in one paged list, each naming its issue - rather than one call per issue
+// (models/lib/listSyncIssueDetails.js).
 export async function fetchGithubIssues(syncSource, credential) {
   const url = `https://api.github.com/repos/${syncSource.projectKey}/issues?state=all&per_page=100`;
   const headers = githubHeaders(credential.token);

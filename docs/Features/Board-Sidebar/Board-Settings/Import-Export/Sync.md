@@ -58,6 +58,11 @@ two lists.
 For Gitea or Forgejo, enter the server URL and one API token with read
 access to the selected repositories. Enter a different `owner/repo`
 beside each WeKan list you want to configure.
+For GitHub, GitLab, Gitea and Forgejo, enter a token and use
+**List what can be imported** to display repositories the token can
+list. GitLab lookup lists projects the account belongs to. You can
+still paste a repository path directly, including public GitHub
+repositories without a token.
 For Trello, enter the API key and token once. Use **List what can be
 imported** to look up open Trello lists, then fill in one Trello list
 beside each WeKan list you want to configure. You can also enter a
