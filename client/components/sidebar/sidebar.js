@@ -435,6 +435,12 @@ Template.homeSidebar.helpers({
     const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
     return this.issueTypeScheme?.issueTypeIds?.map(id => names.get(id) || id);
   },
+  jiraScreenSchemeMappings() {
+    const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
+    return this.issueTypeScreenScheme?.issueTypeMappings?.map(({ issueTypeId, screenSchemeId }) => ({
+      name: names.get(issueTypeId) || issueTypeId, isDefault: issueTypeId === 'default', screenSchemeId,
+    }));
+  },
   jiraWorkflowMappings() {
     const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
     return this.workflowScheme?.issueTypeMappings?.map(({ issueTypeId, workflow }) => ({

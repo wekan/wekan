@@ -968,6 +968,48 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
   }
 });
 
+test('Jira Cloud imports the project screen scheme and complete issue type mappings', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const expected = { id: '98', name: 'Engineering screens', description: 'Project screens' };
+  const first = { issueTypeId: 'default', screenSchemeId: '10' };
+  const second = { issueTypeId: '7', screenSchemeId: '11' };
+  const root = '/rest/api/3/issuetypescreenscheme';
+  for (const mode of ['complete', 'denied', 'wrong-project', 'mapping-denied', 'wrong-scheme', 'duplicate', 'team-managed', 'not-selected']) {
+    const offsets = [];
+    let associations = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+      if (url.pathname === '/rest/api/3/project/DEMO') return {
+        key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
+      };
+      if (url.pathname === root + '/project') {
+        associations++;
+        assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
+        if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return { isLast: true, startAt: 0, total: 1, values: [{
+          projectIds: [mode === 'wrong-project' ? '85' : '84'], issueTypeScreenScheme: { ...expected, extra: 'ignored' },
+        }] };
+      }
+      assert.equal(url.pathname, root + '/mapping');
+      assert.deepEqual(url.searchParams.getAll('issueTypeScreenSchemeId'), ['98']);
+      const offset = Number(url.searchParams.get('startAt'));
+      offsets.push(offset);
+      if (offset && mode === 'mapping-denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { isLast: offset === 1, startAt: offset, total: 2, values: [{
+        ...(offset && mode !== 'duplicate' ? second : first),
+        issueTypeScreenSchemeId: offset && mode === 'wrong-scheme' ? '99' : '98',
+      }] };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'custom-fields']);
+    assert.equal(associations, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
+    assert.deepEqual(offsets, ['complete', 'mapping-denied', 'wrong-scheme', 'duplicate'].includes(mode) ? [0, 1] : [], mode);
+    const scheme = mode === 'complete' ? { ...expected, issueTypeMappings: [first, second] }
+      : ['mapping-denied', 'wrong-scheme', 'duplicate'].includes(mode) ? expected : undefined;
+    assert.deepEqual(result.board.projectIdentity.issueTypeScreenScheme, scheme, mode);
+  }
+});
+
 test('Jira project scheme JSON preserves only distinct valid issue type IDs', () => {
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   const scheme = { id: '99', name: 'Engineering' };

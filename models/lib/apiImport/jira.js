@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -590,8 +590,13 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       }
       if (cloud && projectIdentity.id && project.simplified !== true &&
           (!fields?.length || fields.includes('scrum')) && !projectIdentity.issueTypeScheme) {
-        const scheme = await readJiraCloudIssueTypeScheme(get, projectIdentity.id);
+        const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id);
         if (scheme) projectIdentity.issueTypeScheme = scheme;
+      }
+      if (cloud && projectIdentity.id && project.simplified !== true &&
+          (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.issueTypeScreenScheme) {
+        const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id, true);
+        if (scheme) projectIdentity.issueTypeScreenScheme = scheme;
       }
       if (fields?.includes('scrum') && !projectIdentity.workflowScheme) {
         const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
@@ -618,36 +623,45 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   };
 }
 
-async function readJiraCloudIssueTypeScheme(get, projectId) {
+async function readJiraCloudProjectScheme(get, projectId, screenScheme = false) {
   const read = path => readOptionalIssueDetail(get, path).catch(error => {
     if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
     return undefined;
   });
-  const page = await read('/rest/api/3/issuetypescheme/project?projectId=' + projectId);
+  const property = screenScheme ? 'issueTypeScreenScheme' : 'issueTypeScheme';
+  const parameter = property + 'Id';
+  const root = '/rest/api/3/' + property.toLowerCase();
+  const page = await read(root + '/project?projectId=' + projectId);
   if (page?.isLast !== true || page.startAt !== 0 || !Array.isArray(page.values) || page.values.length !== 1) return undefined;
   const [match] = page.values;
   if (!Array.isArray(match?.projectIds) || !match.projectIds.includes(projectId)) return undefined;
-  const scheme = jiraIssueTypeScheme(match.issueTypeScheme);
-  if (!scheme || scheme.issueTypeIds) return scheme;
-  const issueTypeIds = new Set();
+  const normalize = screenScheme ? jiraIssueTypeScreenScheme : jiraIssueTypeScheme;
+  const scheme = normalize(match[property]);
+  if (!scheme || scheme.issueTypeIds || scheme.issueTypeMappings) return scheme;
+  const entries = new Map();
   let total;
   for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber++) {
-    const query = new URLSearchParams({ issueTypeSchemeId: scheme.id, startAt: String(issueTypeIds.size), maxResults: '100' });
-    const mappings = await read('/rest/api/3/issuetypescheme/mapping?' + query);
-    if (!Array.isArray(mappings?.values) || mappings.startAt !== issueTypeIds.size ||
-        typeof mappings.isLast !== 'boolean' || issueTypeIds.size + mappings.values.length > 1000) return scheme;
+    const query = new URLSearchParams({ [parameter]: scheme.id, startAt: String(entries.size), maxResults: '100' });
+    const mappings = await read(root + '/mapping?' + query);
+    if (!Array.isArray(mappings?.values) || mappings.startAt !== entries.size ||
+        typeof mappings.isLast !== 'boolean' || entries.size + mappings.values.length > 1000) return scheme;
     if (mappings.total !== undefined) {
-      if (!Number.isSafeInteger(mappings.total) || mappings.total < issueTypeIds.size + mappings.values.length ||
+      if (!Number.isSafeInteger(mappings.total) || mappings.total < entries.size + mappings.values.length ||
           mappings.total > 1000 || (total !== undefined && total !== mappings.total)) return scheme;
       total = mappings.total;
     }
     for (const row of mappings.values) {
-      if (row?.issueTypeSchemeId !== scheme.id || typeof row.issueTypeId !== 'string' ||
-          !/^[1-9]\d{0,15}$/.test(row.issueTypeId) || issueTypeIds.has(row.issueTypeId)) return scheme;
-      issueTypeIds.add(row.issueTypeId);
+      const issueTypeId = row?.issueTypeId;
+      if (row?.[parameter] !== scheme.id || typeof issueTypeId !== 'string' ||
+          (!/^[1-9]\d{0,15}$/.test(issueTypeId) && !(screenScheme && issueTypeId === 'default')) ||
+          entries.has(issueTypeId)) return scheme;
+      entries.set(issueTypeId, row.screenSchemeId);
     }
-    if (mappings.isLast) return total === undefined || total === issueTypeIds.size
-      ? { ...scheme, issueTypeIds: [...issueTypeIds] } : scheme;
+    if (mappings.isLast) {
+      if (total !== undefined && total !== entries.size) return scheme;
+      return normalize(screenScheme ? { ...scheme, issueTypeMappings: [...entries].map(([issueTypeId, screenSchemeId]) =>
+        ({ issueTypeId, screenSchemeId })) } : { ...scheme, issueTypeIds: [...entries.keys()] });
+    }
     if (!mappings.values.length) break;
   }
   return scheme;

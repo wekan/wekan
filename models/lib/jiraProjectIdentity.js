@@ -25,6 +25,17 @@ function jiraIssueTypeScheme(value) {
   };
 }
 
+function jiraIssueTypeScreenScheme(value) {
+  const scheme = jiraIssueTypeScheme(value && { id: value.id, name: value.name, description: value.description });
+  if (!scheme) return undefined;
+  const mappings = value.issueTypeMappings;
+  const validMappings = Array.isArray(mappings) && mappings.length <= MAX_JIRA_PROJECT_ISSUE_TYPES &&
+    mappings.every(row => (row?.issueTypeId === 'default' || validJiraNumericId(row?.issueTypeId)) &&
+      validJiraNumericId(row.screenSchemeId)) && new Set(mappings.map(row => row.issueTypeId)).size === mappings.length;
+  return validMappings ? { ...scheme, issueTypeMappings: mappings.map(({ issueTypeId, screenSchemeId }) =>
+    ({ issueTypeId, screenSchemeId })) } : scheme;
+}
+
 function jiraWorkflowScheme(value) {
   const validName = text => typeof text === 'string' && text.trim() && text.length <= 256 && !/[\x00-\x1f\x7f]/.test(text);
   if (!validName(value?.name) || value.draft === true) return undefined;
@@ -174,6 +185,8 @@ function jiraProjectIdentity(project) {
   if (issueTypes) identity.issueTypes = issueTypes;
   const scheme = jiraIssueTypeScheme(project.issueTypeScheme);
   if (scheme) identity.issueTypeScheme = scheme;
+  const screenScheme = jiraIssueTypeScreenScheme(project.issueTypeScreenScheme);
+  if (screenScheme) identity.issueTypeScreenScheme = screenScheme;
   const priorities = jiraProjectPriorities(project.priorities);
   if (priorities) identity.priorities = priorities;
   if (validJiraNumericId(project.prioritySchemeId)) identity.prioritySchemeId = project.prioritySchemeId;
@@ -187,4 +200,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraWorkflowScheme, jiraProjectPriorities };

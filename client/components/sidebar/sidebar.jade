@@ -83,6 +83,18 @@ template(name='homeSidebar')
                 li {{this}}
         else
           p.jira-project-issue-type-scheme(title="{{issueTypeScheme.description}}") {{issueTypeScheme.name}}
+      if issueTypeScreenScheme
+        if issueTypeScreenScheme.issueTypeMappings.length
+          details.jira-project-screen-scheme
+            summary(title="{{issueTypeScreenScheme.description}}") {{issueTypeScreenScheme.name}}
+            ul
+              each jiraScreenSchemeMappings
+                if isDefault
+                  li {{_ 'default'}} · {{screenSchemeId}}
+                else
+                  li {{name}} · {{screenSchemeId}}
+        else
+          p.jira-project-screen-scheme(title="{{issueTypeScreenScheme.description}}") {{issueTypeScreenScheme.name}}
       if issueTypes.length
         details.jira-project-issue-types
           summary {{_ 'scrum-issue-type'}}

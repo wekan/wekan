@@ -186,6 +186,8 @@ test('Jira project identity and category survive empty project import and whole-
       defaultWorkflow: 'Default workflow', issueTypeMappings: [{ issueTypeId: '7', workflow: 'Delivery workflow' }] },
     issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
       defaultIssueTypeId: '7', isDefault: false, issueTypeIds: ['7', '9', '16'] },
+    issueTypeScreenScheme: { id: '98', name: 'Engineering screens', description: 'Project screens',
+      issueTypeMappings: [{ issueTypeId: 'default', screenSchemeId: '10' }, { issueTypeId: '7', screenSchemeId: '11' }] },
     roles: [{ id: '20', name: 'Reviewers', description: 'Reviews changes',
       type: 'DEFAULT', admin: false, default: true, roleConfigurable: true }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
@@ -231,6 +233,10 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(scheme).toHaveAttribute('title', 'Project scheme');
     await scheme.click();
     await expect(sidebar.locator('.jira-project-scheme-details li')).toHaveText(['Initiative', 'Subtask', '16']);
+    const screens = sidebar.locator('.jira-project-screen-scheme');
+    await expect(screens.locator('summary')).toHaveText('Engineering screens');
+    await screens.locator('summary').click();
+    await expect(screens.locator('li')).toHaveText(['Default · 10', 'Initiative · 11']);
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
     await expect(issueTypes.locator('li')).toHaveText(['Initiative (Project ID · 10010)', 'Subtask']);
