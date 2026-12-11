@@ -41,6 +41,30 @@ function plannerLabels(applied, descriptions) {
   return [...labels];
 }
 
+function plannerReferenceLinks(references, path, warnings) {
+  if (!references || typeof references !== 'object' || Array.isArray(references)) return [];
+  const links = new Map();
+  let skipped = 0;
+  for (const [encoded, reference] of Object.entries(references)) {
+    if (encoded === '@odata.type' || reference === null) continue;
+    try {
+      const target = decodeURIComponent(encoded);
+      if (target.length > 4096 || !/^https?:\/\//i.test(target) || /[\s<>\\\x00-\x1f\x7f]/.test(target)) throw new Error();
+      const url = new URL(target);
+      if (url.username || url.password) throw new Error();
+      const alias = typeof reference?.alias === 'string'
+        ? reference.alias.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 250) : '';
+      const name = (alias || 'Planner attachment').replace(/[\\`*_[\]~<>&]/g, '\\$&');
+      const destination = url.href.replace(/&/g, '&amp;');
+      if (!links.has(destination)) links.set(destination, '- [' + name + '](<' + destination + '>)');
+    } catch {
+      skipped++;
+    }
+  }
+  if (skipped) warnings.push({ path, reason: 'One or more Planner attachment links were invalid.' });
+  return [...links.values()];
+}
+
 export function parsePlannerApi(document, fields) {
   const { plan, buckets, tasks: rows } = document || {};
   if (document?.plannerApi !== true || !validPlannerId(plan?.id) || typeof plan.title !== 'string' ||
@@ -62,6 +86,8 @@ export function parsePlannerApi(document, fields) {
       path: '/tasks/' + row.id + '/appliedCategories', reason: 'Planner categories were unavailable or only partly read.',
     });
     const details = row.details;
+    const files = wants('attachments') && wants('description')
+      ? plannerReferenceLinks(details?.references, '/tasks/' + row.id + '/details/references', warnings) : [];
     const desc = details?.description;
     const description = wants('description') && (typeof desc === 'string' || desc === null || row.hasDescription === false)
       ? (desc || '').replace(/[\\`*_[\]~<>]/g, '\\$&') : undefined;
@@ -77,7 +103,9 @@ export function parsePlannerApi(document, fields) {
     return {
       externalId: row.id, ref: row.id, title: row.title.trim(), column_name: columns.get(row.bucketId) || 'Imported',
       ...(tags ? { tags } : {}),
-      ...(description !== undefined ? { description } : {}),
+      ...(description !== undefined || files.length ? {
+        description: files.length ? [description, files.join('\n')].filter(Boolean).join('\n\n') : description,
+      } : {}),
       ...(items.length ? { checklists: [{ title: 'Checklist', items }] } : {}),
       ...(due ? { date_due: due, dueDate: due } : row.dueDateTime === null ? { dueDate: '' } : {}),
       ...(start ? { date_started: start, startDate: start } : row.startDateTime === null ? { startDate: '' } : {}),

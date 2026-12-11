@@ -31,7 +31,8 @@ export async function list(credentials, request) {
 }
 
 export function fetchForSync(credentials, planId, request, fields) {
-  return fetch(credentials, planId, request, fields?.length ? fields : ['title', 'description']);
+  const selected = (fields?.length ? fields : ['title', 'description']).filter(field => field !== 'attachments');
+  return fetch(credentials, planId, request, selected.length ? selected : ['title']);
 }
 
 export async function fetch(credentials, planId, request, fields) {
@@ -60,9 +61,9 @@ export async function fetch(credentials, planId, request, fields) {
     }
     taskIds.add(task.id);
     const { id, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount, appliedCategories } = task;
+      createdDateTime, hasDescription, checklistItemCount, referenceCount, appliedCategories } = task;
     return { id, planId, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount, ...(labels ? { appliedCategories } : {}) };
+      createdDateTime, hasDescription, checklistItemCount, referenceCount, ...(labels ? { appliedCategories } : {}) };
   });
   let categoryDescriptions;
   if (labels && tasks.some(task => task.appliedCategories && Object.values(task.appliedCategories).includes(true))) {
@@ -74,11 +75,13 @@ export async function fetch(credentials, planId, request, fields) {
     categoryDescriptions = details?.categoryDescriptions;
   }
   const descriptions = wants('description');
+  const references = descriptions && wants('attachments');
   const checklists = wants('checklists');
   let detailReads = 0;
   if (descriptions || checklists) {
     for (const task of tasks) {
-      if ((!descriptions || task.hasDescription === false) && (!checklists || task.checklistItemCount === 0)) continue;
+      if ((!descriptions || task.hasDescription === false) && (!checklists || task.checklistItemCount === 0) &&
+          (!references || task.referenceCount === 0)) continue;
       const details = detailReads < MAX_DETAILS ? await get('/planner/tasks/' + task.id + '/details').catch(error => {
         if (![403, 404].includes(error.status)) throw error;
         return undefined;
@@ -86,7 +89,8 @@ export async function fetch(credentials, planId, request, fields) {
       detailReads++;
       if (details && details.id !== task.id) throw new Error('Planner did not confirm the task details');
       if (details) task.details = { ...(descriptions ? { description: details.description } : {}),
-        ...(checklists ? { checklist: details.checklist } : {}) };
+        ...(checklists ? { checklist: details.checklist } : {}),
+        ...(references ? { references: details.references } : {}) };
       else task.detailsUnavailable = true;
     }
   }

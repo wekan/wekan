@@ -103,3 +103,36 @@ test('Planner imports and mirrors categories without clearing labels when plan d
   assert.equal(titleOnly.tasks[0].appliedCategories, undefined);
   assert.equal(catalogReads, 2);
 });
+
+test('Planner imports Graph reference links without sending a request to their destinations', async () => {
+  const client = await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const fields = ['description', 'attachments'];
+  let detailsRead = 0;
+  const request = async address => {
+    const endpoint = new URL(address);
+    assert.equal(endpoint.origin, 'https://graph.microsoft.com');
+    if (address.endsWith('/Plan_1')) return plan;
+    if (address.endsWith('/buckets')) return { value: [] };
+    if (address.endsWith('/tasks')) return { value: [{ ...task, hasDescription: false, referenceCount: 1 }] };
+    assert.ok(address.endsWith('/Task_1/details'));
+    detailsRead++;
+    return { id: 'Task_1', references: {
+      'https%3A//docs%2Eexample%2Etest/Design%2520draft%2Epdf?x=1&y=2': { alias: 'Design [draft]' },
+      'javascript%3Aalert(1)': { alias: 'Invalid' },
+      'https%3A//person%40docs%2Eexample%2Etest/secret': { alias: 'Credentials' },
+    } };
+  };
+  const raw = await client.fetch(credentials, plan.id, request, fields);
+  const parsed = parsePlannerApi(raw, fields);
+  const expected = '- [Design \\[draft\\]](<https://docs.example.test/Design%20draft.pdf?x=1&amp;y=2>)';
+  assert.equal(parsed.tasks[0].description, expected);
+  assert.match(parsed.warnings[0].reason, /links were invalid/);
+  const scope = { scopedApiSource: 'plannerapi', scopedApiDocument: raw };
+  assert.equal(scopedExternalDocument(scope, { importFields: fields }).cards[0].description, expected);
+  assert.equal(scopedExternalDocument(scope, { importFields: ['description'] }).cards[0].description, '');
+  const synced = await client.fetchForSync(credentials, plan.id, request, fields);
+  assert.equal(parsePlannerApi(synced).tasks[0].description, '');
+  assert.equal(detailsRead, 1);
+});

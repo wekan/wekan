@@ -51,6 +51,10 @@ Select **Labels** to import or mirror Planner categories. Sync keeps local
 labels and preserves earlier synced labels if a category name cannot be
 read. An explicit empty category list clears the labels that Sync owns.
 
+Select **Attachments** and **Description** to append Planner file and
+web references as links in the card description. The links retain their
+source access requirements.
+
 ### How to import
 
 1. In Planner, open the plan, open the **...** menu next to the plan's name
