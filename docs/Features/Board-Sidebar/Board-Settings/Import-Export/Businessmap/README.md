@@ -316,8 +316,10 @@ on kanbanize.com and an API key, then choose a board accessible to the key.
 
 Import reads active cards and uses the board structure to place them in
 lists and swimlanes. It carries titles, plain-text descriptions, deadlines,
-creation times, and completion from the Done and Ready to Archive sections.
+creation times, tag names and colors, and completion from the Done and Ready to Archive sections.
 List Sync mirrors the selected title, description, deadline and completion
-fields by stable card ID. Missing source cards stay in WeKan.
+fields by stable card ID. Select **Labels** to mirror tags. If a tag detail
+is unavailable, Sync keeps the card's previous labels. Missing source cards
+stay in WeKan.
 
 See the [Businessmap v2 API specification](https://demo.kanbanize.com/openapi/json).

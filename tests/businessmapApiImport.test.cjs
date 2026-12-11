@@ -59,3 +59,37 @@ test('Businessmap API rejects unexpected board IDs and malformed page snapshots'
   await assert.rejects(fetchWith(page([card], 1, 2)), /pagination/);
   assert.deepEqual((await fetchWith(page([], 1, 0))).tasks, []);
 });
+
+test('Businessmap imports tag colors and preserves prior labels when tag details are missing', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
+  const second = { ...card, card_id: 202 };
+  for (const fields of [['labels'], ['title']]) {
+    const paths = [];
+    const raw = await client.fetch(credentials, '12', async target => {
+      const endpoint = new URL(target);
+      paths.push(endpoint.pathname);
+      if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+      if (endpoint.pathname.endsWith('/cards')) {
+        const labels = fields.includes('labels');
+        assert.equal(endpoint.searchParams.get('expand'), labels ? 'tag_ids' : null);
+        return labels ? page([{ ...card, tag_ids: [29] }, { ...second, tag_ids: [] },
+          { ...card, card_id: 203, tag_ids: [29, 30] }]) : page([card, second]);
+      }
+      assert.equal(endpoint.pathname, '/api/v2/tags');
+      assert.equal(endpoint.searchParams.get('tag_ids'), '29,30');
+      return { data: [{ tag_id: 29, label: 'Customer', color: '12AB34' }] };
+    }, fields);
+    const parsed = parseBusinessmapApi(raw);
+    if (fields.includes('labels')) {
+      assert.deepEqual(parsed.tasks[0].tags, [{ name: 'Customer', color: '#12ab34' }]);
+      assert.deepEqual(parsed.tasks.map(task => selectedIssueLabelNames(task, 'businessmapapi')),
+        [['Customer'], [], undefined]);
+      assert.match(parsed.warnings[0].reason, /tags were unavailable/);
+    } else {
+      assert.deepEqual(parsed.tasks.map(task => task.tags), [undefined, undefined]);
+      assert.equal(paths.includes('/api/v2/tags'), false);
+    }
+  }
+});

@@ -19,15 +19,37 @@ export async function list(credentials, request) {
     .map(board => ({ id: String(board.board_id), name: board.name.trim() }));
 }
 
-export async function fetch(credentials, boardId, request) {
+async function readTags(get, tasks) {
+  const ids = [...new Set(tasks.flatMap(card => Array.isArray(card.tag_ids) ? card.tag_ids.filter(id) : []))];
+  if (ids.length > MAX_CARDS) throw new Error('Businessmap tag limit exceeded');
+  const tags = [];
+  for (let offset = 0; offset < ids.length; offset += PAGE_SIZE) {
+    const batch = ids.slice(offset, offset + PAGE_SIZE);
+    const requested = new Set(batch);
+    const query = new URLSearchParams({ tag_ids: batch.join(',') });
+    const rows = await get('/tags?' + query).catch(error => {
+      if (![403, 404].includes(error.status)) throw error;
+      return [];
+    });
+    if (!Array.isArray(rows) || rows.some(tag => !requested.delete(tag?.tag_id) || !title(tag.label))) {
+      throw new Error('Invalid Businessmap tag catalog');
+    }
+    tags.push(...rows);
+  }
+  return tags;
+}
+
+export async function fetch(credentials, boardId, request, fields) {
   if (!/^[1-9]\d{0,14}$/.test(boardId)) throw new Error('Choose a Businessmap board');
   const get = businessmapClient(credentials, request);
   const board = await get('/boards/' + boardId + '/currentStructure');
   if (String(board?.board_id) !== boardId || !title(board.name)) throw new Error('Businessmap did not confirm the board');
   const tasks = [];
   const seen = new Set();
-  const fields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at';
-  const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields, per_page: String(PAGE_SIZE) });
+  const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at';
+  const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
+  const includeTags = !fields?.length || fields.includes('labels');
+  if (includeTags) query.set('expand', 'tag_ids');
   let pages;
   for (let page = 1; page <= MAX_CARDS / PAGE_SIZE; page++) {
     query.set('page', String(page));
@@ -47,7 +69,10 @@ export async function fetch(credentials, boardId, request) {
       seen.add(card.card_id);
       tasks.push(card);
     }
-    if (page >= pages) return { businessmapApi: true, board, tasks };
+    if (page >= pages) {
+      const tags = includeTags ? await readTags(get, tasks) : undefined;
+      return { businessmapApi: true, board, tasks, ...(tags ? { tags } : {}) };
+    }
   }
   throw new Error('Businessmap card pagination did not finish');
 }

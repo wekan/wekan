@@ -30,6 +30,11 @@ export function parseBusinessmapApi(document) {
       typeof board.name !== 'string' || !Array.isArray(rows)) throw new Error('Invalid Businessmap document');
   const columns = placementNames(board.columns);
   const lanes = placementNames(board.lanes);
+  const tags = new Map((Array.isArray(document.tags) ? document.tags : []).flatMap(tag =>
+    Number.isSafeInteger(tag?.tag_id) && typeof tag.label === 'string' && tag.label.trim()
+      ? [[tag.tag_id, { name: tag.label.trim(), ...(/^[a-f0-9]{6}$/i.test(tag.color) ? { color: '#' + tag.color.toLowerCase() } : {}) }]]
+      : []));
+  const warnings = [];
   const ids = new Set();
   const tasks = rows.map(row => {
     if (!Number.isSafeInteger(row?.card_id) || row.card_id <= 0 || ids.has(row.card_id) ||
@@ -41,12 +46,17 @@ export function parseBusinessmapApi(document) {
     const due = businessmapDate(row.deadline);
     const created = businessmapDate(row.created_at);
     const complete = [4, 5].includes(row.section);
+    const cardTags = Array.isArray(row.tag_ids) ? [...new Set(row.tag_ids)].map(id => tags.get(id)) : undefined;
+    if (cardTags?.some(tag => !tag)) warnings.push({
+      path: '/tasks/' + id + '/tag_ids', reason: 'One or more Businessmap tags were unavailable.',
+    });
     const description = typeof row.description === 'string'
       ? htmlToText(row.description).replace(/[\\`*_[\]~<>]/g, '\\$&') : undefined;
     return {
       externalId: id, ref: id, title: row.title.trim(),
       column_name: columns.get(String(row.column_id)) || 'Imported',
       swimlane_name: lanes.get(String(row.lane_id)) || 'Default',
+      ...(cardTags?.every(Boolean) ? { tags: cardTags } : {}),
       ...(description !== undefined ? { description } : {}),
       ...(due ? { date_due: due, dueDate: due } : row.deadline === null ? { dueDate: '' } : {}),
       ...(created ? { date_creation: created } : {}),
@@ -55,5 +65,5 @@ export function parseBusinessmapApi(document) {
   });
   return { board: { name: board.name.trim() },
     columns: [...new Set([...columns.values(), ...tasks.map(task => task.column_name)])].map(title => ({ title })),
-    swimlanes: [...new Set([...lanes.values(), ...tasks.map(task => task.swimlane_name)])].map(name => ({ name })), tasks };
+    swimlanes: [...new Set([...lanes.values(), ...tasks.map(task => task.swimlane_name)])].map(name => ({ name })), tasks, warnings };
 }

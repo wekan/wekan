@@ -77,7 +77,7 @@ function selectedIssueLabelNames(task, type, previous = []) {
   if (type === 'planka') return task.plankaLabels;
   if (type === 'teamworkapi') return task.teamworkLabels;
   if (type === 'redmineapi') return task.redmineTrackerLabels;
-  if (type === 'meistertaskapi') {
+  if (['meistertaskapi', 'businessmapapi'].includes(type)) {
     return Array.isArray(task.tags) ? task.tags.map(tag => typeof tag === 'string' ? tag : tag.name) : undefined;
   }
   if (type === 'notionapi' || type === 'quireapi') return Array.isArray(task.tags) ? task.tags : undefined;
