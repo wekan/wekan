@@ -183,6 +183,12 @@ when identical names cannot be distinguished by their hierarchy branch.
   rejected a version from another workspace, and returned HTTP 409 for
   a stale edit. The newer choice remained intact. Thanks to xet7.
 
+- Verified [repository record import and List Sync](https://github.com/wekan/wekan/commit/ce61969a163fe5c7c264f6b3c51c769fbc687b5f)
+  against OpenProject 18.0.2 with linked issues, merge requests, branches,
+  commits, and CI pipelines. Import omitted the records for a restricted
+  account. Chromium confirmed that List Sync kept all five saved collections
+  after switching to that account. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).

@@ -320,9 +320,6 @@ not have:
 - Verify shared-sprint List Sync against a live OpenProject response that
   identifies the sprint by title alone. The Chromium fixture covers that
   response shape. OpenProject 18.0.2 returned both the title and ID link.
-- Verify import and Sync of linked issues, merge requests, branches, commits,
-  and CI pipelines against a live OpenProject workspace with repository
-  integration and both granted and denied access.
 - Jira attachment List Sync still needs a way to identify files restricted to
   private comments before copying them into a shared WeKan board. Jira's
   [attachment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/)
