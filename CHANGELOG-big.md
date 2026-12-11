@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira project permission schemes](https://github.com/wekan/wekan/commit/25c2dbda79de7d57b60e303f90b07de3939d065e).
+  Jira Cloud and Data Center import can retain the assigned permission scheme
+  and available grant keys and holder types. The board sidebar and whole-board
+  JSON preserve these records without holder identities. Thanks to xet7.
+
 - [Preserve Jira project notification schemes](https://github.com/wekan/wekan/commit/23795c3096c310db22496bd1228e0a1ef30f6ba2).
   Jira Cloud and Data Center API imports can retain the project's notification
   scheme. Jira Cloud import includes available events and recipient types.
