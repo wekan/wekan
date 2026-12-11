@@ -49,6 +49,15 @@ template(name='homeSidebar')
         p.jira-project-issue-count {{_ 'vcs-issues'}} · {{jiraProjectIssueCount}}
       if jiraProjectLastIssueUpdate
         p.jira-project-last-issue-update {{_ 'last-modified'}} · {{jiraProjectLastIssueUpdate}}
+      if workflowScheme
+        details.jira-project-workflow-scheme
+          summary(title="{{workflowScheme.description}}") {{workflowScheme.name}}
+          if workflowScheme.defaultWorkflow
+            p {{_ 'default'}} · {{workflowScheme.defaultWorkflow}}
+          if workflowScheme.issueTypeMappings.length
+            ul
+              each jiraWorkflowMappings
+                li {{name}} · {{workflow}}
       if issueTypeScheme
         if issueTypeScheme.issueTypeIds.length
           details.jira-project-scheme-details

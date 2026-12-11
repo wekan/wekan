@@ -217,6 +217,8 @@ not have:
   project with and without Jira administrator permission.
 - Verify project role detail import on live Jira Cloud and Data Center
   projects using credentials with and without access to role details.
+- Verify workflow scheme import against live Jira Cloud and Data Center
+  projects using a default scheme and a project-specific scheme.
 - Verify dated worklog export against live Jira Cloud and Data Center projects
   with time tracking enabled. Check the logged day and duration, the remaining
   estimate, and the receipt when the account cannot log work.

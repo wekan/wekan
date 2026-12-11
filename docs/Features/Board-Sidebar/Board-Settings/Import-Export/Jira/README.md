@@ -396,6 +396,15 @@ it contains. Whole-board Jira and WeKan JSON retain the scheme details,
 default issue type, and member type IDs for reimport.
 [Jira Cloud issue type schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-type-schemes/#api-rest-api-3-issuetypescheme-project-get)
 
+#### Project workflow scheme
+
+With **Description** and **Scrum** selected, WeKan reads the workflow scheme
+assigned to the project when the Jira credential has access. Expand the
+scheme in the sidebar to see the default workflow and issue type mappings.
+Whole-board Jira and WeKan JSON exports retain this project metadata.
+[Jira Cloud workflow scheme API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-workflow-scheme-project-associations/)
+[Jira Data Center project API](https://developer.atlassian.com/server/jira/platform/rest/v11003/api-group-project/)
+
 #### Project issue type scope
 
 When Jira supplies the project scope of an issue type, the board sidebar

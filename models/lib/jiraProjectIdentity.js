@@ -25,6 +25,28 @@ function jiraIssueTypeScheme(value) {
   };
 }
 
+function jiraWorkflowScheme(value) {
+  const validName = text => typeof text === 'string' && text.trim() && text.length <= 256 && !/[\x00-\x1f\x7f]/.test(text);
+  if (!validName(value?.name) || value.draft === true) return undefined;
+  const { description, defaultWorkflow, issueTypeMappings } = value;
+  const id = Number.isSafeInteger(value.id) ? String(value.id) : value.id;
+  const pairs = Array.isArray(issueTypeMappings) ? issueTypeMappings : issueTypeMappings &&
+    typeof issueTypeMappings === 'object'
+    ? Object.entries(issueTypeMappings).map(([issueTypeId, workflow]) => ({ issueTypeId, workflow })) : undefined;
+  const validMappings = pairs && pairs.length <= MAX_JIRA_PROJECT_ISSUE_TYPES &&
+    pairs.every(pair => validJiraNumericId(pair?.issueTypeId) && validName(pair.workflow)) &&
+    new Set(pairs.map(pair => pair.issueTypeId)).size === pairs.length;
+  return { name: value.name.trim(),
+    ...(validJiraNumericId(id) ? { id } : {}),
+    ...(typeof description === 'string' && description.length <= 4000 &&
+      !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
+    ...(validName(defaultWorkflow) ? { defaultWorkflow: defaultWorkflow.trim() } : {}),
+    ...(validMappings ? { issueTypeMappings: pairs.map(({ issueTypeId, workflow }) => ({
+      issueTypeId, workflow: workflow.trim(),
+    })) } : {}),
+  };
+}
+
 function jiraProjectIssueTypes(value) {
   if (!Array.isArray(value) || value.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
   const types = new Map();
@@ -133,9 +155,11 @@ function jiraProjectIdentity(project) {
   if (issueTypes) identity.issueTypes = issueTypes;
   const scheme = jiraIssueTypeScheme(project.issueTypeScheme);
   if (scheme) identity.issueTypeScheme = scheme;
+  const workflow = jiraWorkflowScheme(project.workflowScheme);
+  if (workflow) identity.workflowScheme = workflow;
   const roles = jiraProjectRoles(project.roles, identity);
   if (roles) identity.roles = roles;
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme };
+module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme };

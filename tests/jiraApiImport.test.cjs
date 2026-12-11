@@ -952,6 +952,7 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
           issueTypeId: startAt && mode !== 'mapping-repeat' ? '9' : '7',
         }] };
       }
+      if (url.pathname === '/rest/api/3/workflowscheme/project') return { values: [] };
       assert.equal(url.pathname, '/rest/api/3/issuetypescheme/project');
       assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
       calls++;
@@ -1003,5 +1004,41 @@ test('Jira Cloud imports project role definitions and falls back when details ar
     }, ['description', 'people']);
     assert.deepEqual(result.board.projectIdentity.roles, [mode === 'details' ? expected : { id: '20', name: 'Reviewers' }], mode);
     assert.deepEqual(calls, [base + '/roledetails', ...(['details', 'embedded'].includes(mode) ? [] : [base + '/role'])]);
+  }
+});
+
+test('Jira Cloud and Data Center import only the requested project’s active workflow scheme', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const scheme = { name: 'Engineering workflow', description: 'Project configuration', defaultWorkflow: 'Default workflow',
+    issueTypeMappings: { 7: 'Delivery workflow' }, lastModifiedUser: { name: 'private' } };
+  for (const [cloud, mode] of [[true, 'match'], [true, 'other'], [true, 'default'],
+    [false, 'match'], [false, 'draft'], [false, 'denied']]) {
+    const version = cloud ? 3 : 2;
+    const base = `/rest/api/${version}`;
+    const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
+      username: 'admin@example.test', token: 'fixture' };
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname === base + '/search/jql') return { issues: [], isLast: true };
+      if (url.pathname === base + '/search') return { issues: [], startAt: 0, total: 0 };
+      if (url.pathname.endsWith('/versions') || url.pathname.endsWith('/statuses')) return [];
+      if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
+      if (url.pathname === base + '/project/DEMO') return { key: 'DEMO', id: '84', name: 'Engineering' };
+      if (url.pathname === base + '/issuetypescheme/project') return { values: [], startAt: 0, isLast: true };
+      const data = { ...scheme, ...(mode !== 'default' ? { id: 42 } : {}), draft: mode === 'draft' };
+      if (cloud) {
+        assert.equal(url.pathname, base + '/workflowscheme/project');
+        assert.equal(url.searchParams.get('projectId'), '84');
+        return { values: [{ projectIds: [mode === 'other' ? '123' : '84'], workflowScheme: data }] };
+      }
+      assert.equal(url.pathname, base + '/project/84/workflowscheme');
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return data;
+    }, ['description', 'scrum']);
+    const { lastModifiedUser, ...fields } = scheme;
+    assert.deepEqual(result.board.projectIdentity.workflowScheme, ['match', 'default'].includes(mode) ? {
+      ...fields, ...(mode === 'default' ? {} : { id: '42' }),
+      issueTypeMappings: [{ issueTypeId: '7', workflow: 'Delivery workflow' }],
+    } : undefined);
   }
 });

@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -590,6 +590,10 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         const scheme = await readJiraCloudIssueTypeScheme(get, projectIdentity.id);
         if (scheme) projectIdentity.issueTypeScheme = scheme;
       }
+      if (fields?.includes('scrum') && !projectIdentity.workflowScheme) {
+        const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
+        if (scheme) projectIdentity.workflowScheme = scheme;
+      }
       const projectCategory = jiraProjectCategory(
         Object.hasOwn(project, 'projectCategory') ? project.projectCategory : embeddedProject?.projectCategory);
       const description = typeof project.description === 'string' ? project.description : embeddedProject?.description;
@@ -640,6 +644,21 @@ async function readJiraCloudIssueTypeScheme(get, projectId) {
     if (!mappings.values.length) break;
   }
   return scheme;
+}
+
+async function readJiraWorkflowScheme(get, cloud, project, simplified) {
+  if (cloud && (!project.id || simplified === true)) return undefined;
+  const path = cloud ? '/rest/api/3/workflowscheme/project?projectId=' + project.id
+    : '/rest/api/2/project/' + encodeURIComponent(project.id || project.key) + '/workflowscheme';
+  const data = await readOptionalIssueDetail(get, path).catch(error => {
+    if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+    return undefined;
+  });
+  if (!cloud) return jiraWorkflowScheme(data);
+  if (!Array.isArray(data?.values) || data.values.length !== 1) return undefined;
+  const [association] = data.values;
+  if (!Array.isArray(association?.projectIds) || !association.projectIds.includes(project.id)) return undefined;
+  return jiraWorkflowScheme(association.workflowScheme);
 }
 
 async function readOptionalIssueDetail(get, path) {
