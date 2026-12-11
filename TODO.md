@@ -70,7 +70,10 @@ details; WeKan's are below.
   SQLite workspace. Wena's current source prepares AROS SDL with AHI
   disabled and uses a reservation and rename for workspace creation on
   Haiku. The prepared i386 source and both SQLite workspace test paths
-  passed on macOS. The two targets still need a clean hosted run.
+  passed on macOS. On December 11, the current recovery planner returned
+  exactly these two targets from the published v0.09 asset list. The AROS
+  source preparation and both SQLite workspace paths passed again with the
+  release’s cached sources. The two targets still need a clean hosted run.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
