@@ -83,6 +83,8 @@ export function jiraWikiImageFilename(destination) {
 export const JIRA_WIKI_IMAGE_OPTIONS_PREFIX = 'jira-image-options:';
 const jiraWikiImageOptionPatterns = {
   alt: jiraWikiImageAlt,
+  title: jiraWikiImageAlt,
+  border: /^\d{1,4}$/,
   width: /^[1-9]\d{0,3}$/,
   height: /^[1-9]\d{0,3}$/,
   align: /^(?:left|right|center|top|middle|bottom)$/,
@@ -100,6 +102,8 @@ export function jiraWikiImageOptions(options, src) {
     if (seen.has(key) || extra !== undefined) return undefined;
     if (key === 'thumbnail') {
       if (value !== undefined || !jiraWikiImageName.test(src)) return undefined;
+    } else if (key === 'bordercolor') {
+      if (!jiraWikiColor(value)) return undefined;
     } else if (!Object.hasOwn(jiraWikiImageOptionPatterns, key) ||
         value === undefined || !jiraWikiImageOptionPatterns[key].test(value)) return undefined;
     if (key === 'alt') alt = value;

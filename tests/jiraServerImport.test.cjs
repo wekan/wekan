@@ -1180,7 +1180,7 @@ require('node:test').test('Jira Data Center preserves alternate dash list marker
 require('node:test').test('Jira Data Center preserves image options in wiki table cells', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription } = await import('../models/lib/jiraDescriptionWriteBack.js');
-  const wiki = '||Diagram||Notes||\n|!diagram.png|thumbnail, alt=Build diagram!|Before|';
+  const wiki = '||Diagram||Notes||\n|!diagram.png|thumbnail, alt=Build diagram, border=2, bordercolor=navy, title=Build preview!|Before|';
   const markdown = jiraWikiToMarkdown(wiki);
   assert.match(markdown, /!\[Build diagram\]\(diagram\.png "jira-image-options:/);
   assert.equal(jiraDataCenterDescription(markdown.replace('Before', 'After'), wiki, jiraWikiToMarkdown),
@@ -1193,7 +1193,7 @@ require('node:test').test('Jira Data Center preserves supported image attributes
   const { jiraWikiToMarkdown, linkImportedImages } = await import('../models/lib/jiraWikiMarkup.js');
   const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
-  const wiki = 'Review !diagram.png|thumbnail, align=right, vspace=4, width=320, height=240, alt=Build diagram! today.';
+  const wiki = 'Review !diagram.png|thumbnail, align=right, vspace=4, width=320, height=240, alt=Build diagram, border=0, bordercolor=#0af, title=Build preview! today.';
   const markdown = sanitizeInput(jiraWikiToMarkdown(wiki), { allowJiraTextColor: true });
   const edited = markdown.replace('Review', 'Inspect');
   const updated = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
@@ -1201,7 +1201,7 @@ require('node:test').test('Jira Data Center preserves supported image attributes
   assertEquivalentDescription(edited, jiraWikiToMarkdown(updated));
   assert.match(linkImportedImages(markdown, { 'diagram.png': '/files/diagram' }), /\(\/files\/diagram "jira-image-options:/);
   assert.throws(() => jiraDataCenterDescription(edited.replace(/ "jira-image-options:[^"]+"/, ''), wiki, jiraWikiToMarkdown), /formatting/);
-  for (const options of ['width=0', 'height=20,height=40', 'align=unknown', 'onload=x', 'thumbnail=true']) {
+  for (const options of ['width=0', 'height=20,height=40', 'align=unknown', 'onload=x', 'thumbnail=true', 'border=-1', 'bordercolor=inherit', 'title=<b>unsafe</b>']) {
     const invalid = `![diagram.png](diagram.png "jira-image-options:${encodeURIComponent(options)}")`;
     assert.throws(() => jiraDataCenterDescription(invalid, null, jiraWikiToMarkdown), /formatting/);
   }
