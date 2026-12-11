@@ -100,9 +100,15 @@ if ! (
     bash "$root/releases/npm-retry.sh" "$node" "$npm_cli" install \
       --prefix "$sharp_tools" --no-save --omit=dev --ignore-scripts \
       node-addon-api@8.9.2 node-gyp@13.2.0 &&
+    "$node" "$sharp_tools/node_modules/.bin/node-gyp" install --devdir "$sharp_tools/headers" &&
+    node_headers="$sharp_tools/headers/$("$node" -p process.versions.node)" &&
+    # Like Termux's common.gypi patch, omit the NDK-only cpufeatures include.
+    sed -i "s|, '-I<(android_ndk_path)/sources/android/cpufeatures'||" \
+      "$node_headers/include/node/common.gypi" &&
     cd "$appmods/sharp" &&
     PATH="$root/android-tools:$sharp_tools/node_modules/.bin:$PATH" \
       NODE_PATH="$sharp_tools/node_modules${NODE_PATH:+:$NODE_PATH}" \
+      npm_package_config_node_gyp_nodedir="$node_headers" \
       "$node" install/build.js
 ); then
   echo "::warning::sharp could not be built against Termux's libvips here; it runs as WebAssembly (@img/sharp-wasm32)."

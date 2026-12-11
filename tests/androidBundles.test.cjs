@@ -40,7 +40,10 @@ test('the bundle is rebuilt by the Android Node.js itself, checked and started',
   assert.match(build, /mktemp -d "\$TMPDIR\/android-sharp\.XXXXXX"/);
   assert.match(build, /trap 'rm -rf "\$sharp_tools"' EXIT/);
   assert.match(build, /--prefix "\$sharp_tools" --no-save --omit=dev --ignore-scripts/);
-  assert.match(build, /cd "\$appmods\/sharp" &&\s+PATH="\$root\/android-tools:\$sharp_tools\/node_modules\/\.bin:\$PATH"[^\n]*\n\s+NODE_PATH="\$sharp_tools\/node_modules[^\n]*\n\s+"\$node" install\/build\.js/);
+  assert.match(build, /"\$sharp_tools\/node_modules\/\.bin\/node-gyp" install --devdir "\$sharp_tools\/headers"/);
+  assert.match(build, /node_headers="\$sharp_tools\/headers\/\$\("\$node" -p process\.versions\.node\)"/);
+  assert.match(build, /android_ndk_path\)\/sources\/android\/cpufeatures[^\n]*\n\s+"\$node_headers\/include\/node\/common\.gypi"/);
+  assert.match(build, /cd "\$appmods\/sharp" &&\s+PATH="\$root\/android-tools:\$sharp_tools\/node_modules\/\.bin:\$PATH"[^\n]*\n\s+NODE_PATH="\$sharp_tools\/node_modules[^\n]*\n\s+npm_package_config_node_gyp_nodedir="\$node_headers"[^\n]*\n\s+"\$node" install\/build\.js/);
   assert.match(build, /::warning::sharp could not be built[^\n]*WebAssembly/);
   // Termux's user does not own the bind mount: chmod only what is not
   // already executable (v12.43-v12.44 stopped at "Operation not permitted").
