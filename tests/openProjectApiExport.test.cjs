@@ -1653,27 +1653,32 @@ test('OpenProject API export restores an unambiguous source relation on a select
   const from = '/api/v3/work_packages/16', to = '/api/v3/work_packages/22';
   const record = { id: 33, type: 'precedes', description: 'Queue after review', lag: -2,
     _links: { from: { href: from }, to: { href: to } } };
-  const makeCards = duplicate => [
+  const sourceCard = (server, customFields) => ({
+    customFields, syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', server, '7']),
+  });
+  const primary = 'https://tracker.example';
+  const makeCards = (duplicate, sameServer) => [
     { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'related-to' }],
-      relationSource: openProjectExportRelationSource({ customFields: [
+      relationSource: openProjectExportRelationSource(sourceCard(primary, [
         { _id: 'source', value: from },
         { _id: 'records', value: JSON.stringify(duplicate ? [record, { ...record, id: 34 }] : [record]) },
-      ] }, definitions) },
-    { ...cards[1], relationSource: openProjectExportRelationSource({ customFields: [{ _id: 'source', value: to }] }, definitions) },
+      ]), definitions) },
+    { ...cards[1], relationSource: openProjectExportRelationSource(sourceCard(sameServer ? primary : 'https://other.example', [{ _id: 'source', value: to }]), definitions) },
   ];
-  for (const duplicate of [false, true]) {
+  for (const [duplicate, sameServer] of [[false, true], [true, true], [false, false]]) {
+    const useSource = !duplicate && sameServer;
     let count = 0;
     const writes = [];
-    const result = await createOpenProjectWorkPackages(credentials, '5', makeCards(duplicate), async (url, { body }) => {
+    const result = await createOpenProjectWorkPackages(credentials, '5', makeCards(duplicate, sameServer), async (url, { body }) => {
       if (!url.endsWith('/relations')) return packageResponse(++count);
       writes.push(body);
-      return duplicate ? { _type: 'Relation', id: 1 } : { _type: 'Relation', id: 1,
+      return !useSource ? { _type: 'Relation', id: 1 } : { _type: 'Relation', id: 1,
         type: 'follows', description: body.description, lag: body.lag,
         _links: { from: body._links.to, to: { href: '/api/v3/work_packages/1' } } };
     });
     assert.equal(result.createdDependencies, 1);
     assert.deepEqual(writes, [{
-      ...(duplicate ? { type: 'relates' } : { type: 'precedes', description: 'Queue after review', lag: -2 }),
+      ...(!useSource ? { type: 'relates' } : { type: 'precedes', description: 'Queue after review', lag: -2 }),
       _links: { to: { href: '/api/v3/work_packages/2' } },
     }]);
   }

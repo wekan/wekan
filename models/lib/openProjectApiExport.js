@@ -594,24 +594,37 @@ export function openProjectExportRelationSource(card, definitions) {
   const reference = read('self');
   if (!reference) return undefined;
   const records = openProjectDurations.readOpenProjectRelationRecords(read('relationRecords'));
-  return { reference, records: records && JSON.parse(records) };
+  let server;
+  if (card.syncSourceType === 'openproject' && typeof card.syncSourceKey === 'string') {
+    try {
+      const [type, url] = JSON.parse(card.syncSourceKey);
+      if (type !== 'openproject' || typeof url !== 'string' || !url) return undefined;
+      server = url;
+    } catch {
+      return undefined;
+    }
+  }
+  return { reference, server, records: records && JSON.parse(records) };
 }
 
 function sourceRelationDetails(cards, createdByCard) {
   const destinations = new Map();
+  const identity = (server, reference) => JSON.stringify([server, reference]);
   for (const card of cards) {
     const source = card.relationSource;
     const id = createdByCard.get(card.cardId);
     if (!source?.reference || !id) continue;
-    destinations.set(source.reference, destinations.has(source.reference) ? null : id);
+    const key = identity(source.server, source.reference);
+    destinations.set(key, destinations.has(key) ? null : id);
   }
   const matches = new Map();
   for (const card of cards) {
     for (const record of card.relationSource?.records || []) {
       const sourceFrom = record._links.from.href;
       if (sourceFrom !== card.relationSource.reference) continue;
-      const from = destinations.get(sourceFrom);
-      const to = destinations.get(record._links.to.href);
+      const { server } = card.relationSource;
+      const from = destinations.get(identity(server, sourceFrom));
+      const to = destinations.get(identity(server, record._links.to.href));
       if (!from || !to || from === to) continue;
       let key;
       if (record.type === 'blocks' || record.type === 'duplicates') key = `${from}:${to}:${record.type}`;

@@ -249,6 +249,7 @@ Meteor.methods({
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
+        ...(includeDependencies && includeWorkFields ? { syncSourceType: 1, syncSourceKey: 1 } : {}),
         ...(includeWorkFields || workMappings.size || peopleMappings.size ? { customFields: 1 } : {}),
         ...(clearableWorkFields.length ? { syncSourceType: 1, ...clearableSourceFields } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}),
