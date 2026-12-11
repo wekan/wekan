@@ -112,6 +112,12 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve OpenProject repository issues in import, export and Sync](https://github.com/wekan/wekan/commit/d06cd825acdbbf2bec53a5d2199967a35ba796b9).
+  Work packages retain linked repository issues in a card custom field and
+  in OpenProject JSON export. List Sync keeps the saved collection when
+  OpenProject denies access and clears it when the source returns an empty
+  collection. Thanks to xet7.
+
 - [Allow admins to opt in to personal token card assignments](https://github.com/wekan/wekan/commit/0402d19f82bd9825ba95f90f7ceedbd55ea40228).
   The option is off by default. When enabled, write-scoped personal API
   tokens can set card members and assignees when creating or editing a

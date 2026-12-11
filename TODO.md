@@ -156,6 +156,8 @@ Completed import, export and sync changes are recorded in the
   Preserve each remaining record in import, card or board display, JSON
   export, and Sync. Add API export and write-back for fields the source
   permits clients to set.
+  Repository merge requests, branches, and commits still need import, JSON
+  export, and Sync support.
 
 ## Need accounts on the tools, or a running copy of one
 
@@ -252,6 +254,8 @@ not have:
 - Verify dated time entry export against a live OpenProject workspace with
   both the default and an explicitly selected logging activity. Check the
   booked dates and durations and the receipt for permission or form errors.
+- Verify linked repository issue import and Sync against a live OpenProject
+  workspace with repository integration and both granted and denied access.
 - Verify OpenProject attachment List Sync with a live workspace using local
   or external file storage, including an installation under a URL prefix.
   Check repeated Sync, replacement, remote removal, and read and download
