@@ -4254,6 +4254,22 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     expect(card().labelIds).toContain(newlyResolved._id);
     expect(card().labelIds).not.toContain(remote._id);
 
+    openProjectLabels = [{ title: 'Release' }, { href: '/api/v3/labels/901' }];
+    openProjectCategories = [{ title: 'Support' }, { href: '/api/v3/categories/902' }];
+    expect(await labelUpdates()).toHaveLength(1);
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
+    const newIds = db.findOne('boards', { _id: board.boardId }).labels
+      .filter(label => ['OpenProject label: Release', 'OpenProject category: Support'].includes(label.name))
+      .map(label => label._id);
+    expect(newIds).toHaveLength(2);
+    expect(new Set(card().labelIds)).toEqual(new Set([upstream._id, local._id, newlyResolved._id, ...categoryIds, ...newIds]));
+    expect(await labelUpdates()).toHaveLength(0);
+
+    openProjectLabels = [{ title: 'Urgent', href: '/api/v3/labels/1' }];
+    openProjectCategories = [{ title: 'Docs' }, { title: 'Platform' }];
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
+    expect(new Set(card().labelIds)).toEqual(new Set([upstream._id, local._id, newlyResolved._id, ...categoryIds]));
+
     openProjectCategories = undefined;
     openProjectObservedVersions = [];
     openProjectLabels = undefined;
