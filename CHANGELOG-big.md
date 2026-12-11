@@ -245,6 +245,12 @@ This release fixes platform builds:
   packaged Node.js executable. Repeated matches are accepted when they
   agree. Missing or conflicting versions stop the build. Thanks to xet7.
 
+- Rebuilt the v13.51 WeKan and Ondra ARMHF Snaps from the
+  [v13.51 release bundle](https://github.com/wekan/wekan/releases/tag/v13.51).
+  Both archives carry the expected version and architecture. The recovered
+  payload started with SQLite FerretDB under QEMU and served the health and
+  sign-in pages. Thanks to xet7.
+
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
   and the Android ARMv7 build registers QEMU before launching Termux.

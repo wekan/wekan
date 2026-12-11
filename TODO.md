@@ -55,7 +55,10 @@ details; WeKan's are below.
   [armhf retry](https://github.com/wekan/wekan/actions/runs/48452107275/job/148901320771)
   was cancelled during backoff after repeated Launchpad HTTP 503 errors
   while setting up the source repository. Its log contains no submitted
-  build URL. The
+  build URL. The locally recovered WeKan and Ondra ARMHF Snaps are staged
+  in `.tools/recovery/v13.51-armhf/`. A confined snapd startup check and
+  GitHub release attachment remain. Keep v13.52 in the ARMHF Store channels.
+  The
   [s390x Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-4aeeb24d906f0a1a7a80b3aeb0dcef36/+build/3381578)
   succeeded. Its original Snap and a locally repacked Ondra Snap are
   staged in `.tools/recovery/v13.51-s390x/`. Attach both to the GitHub
