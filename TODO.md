@@ -142,11 +142,11 @@ Completed import, export and sync changes are recorded in the
 - **More Jira project records**: find independent evidence of commitments
   and completion for sprint boundaries where issue timestamps, category
   change dates, and changelogs cannot establish the historical state.
-  Preserve other project-wide records, including field schemes and field
-  settings. Jira Cloud's [Field schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)
-  currently requires a beta opt-in and global Jira administration permission.
-  Verify which scheme, field associations, and parameters are returned for
-  the imported project on a tenant with the beta enabled.
+  Preserve other project-wide records, including field-to-work-type
+  associations and field parameters. Verify field scheme import and which
+  associations and parameters the [Field Schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)
+  returns for the imported project on a tenant with the beta enabled and
+  global Jira administration permission.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
   Jira issue descriptions link back to the original WeKan files. Linking

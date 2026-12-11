@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira Cloud project field schemes](https://github.com/wekan/wekan/commit/788e3c891ceddcc827c226f7b1d2e4d9af31cb11).
+  Company-managed project imports retain the field scheme confirmed by
+  Jira Cloud's Field Schemes beta API. The board sidebar shows the scheme,
+  and whole-board JSON export keeps its details. Thanks to xet7.
+
 - [Preserve Jira Cloud screens, tabs, and fields](https://github.com/wekan/wekan/commit/6e143ceaa3aec21d6d0002b849bf6277fc91dcf5).
   Company-managed project imports retain the operation screens behind the
   issue type screen scheme, including tab and field order. The board sidebar
