@@ -205,6 +205,9 @@ not have:
 - Verify dated worklog export against live Jira Cloud and Data Center projects
   with time tracking enabled. Check the logged day and duration, the remaining
   estimate, and the receipt when the account cannot log work.
+- Verify numeric, single-line text, and date custom field export on live Jira
+  Cloud and Data Center create screens, including same-name fields of
+  different types and a field missing from the create screen.
 - Verify that live Jira Cloud and Data Center projects accept release date
   clears through the version API and explicitly confirm both fields.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira

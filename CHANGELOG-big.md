@@ -159,6 +159,8 @@ This release adds the following features:
 - [Preserve archived Businessmap cards during API import](https://github.com/wekan/wekan/commit/0994ab4572abec7251beb785b4012d9f14698f54).
   Archived cards keep their last column and swimlane when available. List Sync continues to read the active set. Thanks to xet7.
 
+- [Export Jira numeric, text, and date custom fields](https://github.com/wekan/wekan/commit/606a1543b3587496ead05ec0f37f1d428b62d84b).
+  API export matches board-visible fields to unique writable Jira fields by name and type, then checks the saved values. Thanks to xet7.
 - [Export dated WeKan time entries as Jira worklogs](https://github.com/wekan/wekan/commit/ba820d5d9299acb48a93288f48d3d6d913526b8c).
   Jira API export sends dated worklogs when Dates is selected, preserves the remaining estimate and reports skipped or unconfirmed posts. Thanks to xet7.
 - [Export dated WeKan time entries to OpenProject](https://github.com/wekan/wekan/commit/26ea693259f7b143b56790ba7c7db6e25fdf8bd0).

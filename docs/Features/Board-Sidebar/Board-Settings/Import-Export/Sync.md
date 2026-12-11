@@ -251,6 +251,12 @@ status change, it reads the issue back to confirm the new resolution.
 Sync also reads Jira description and Environment edits back in their source
 format. It reports either field as unconfirmed if the saved value differs.
 
+With **Custom Fields** selected, Jira API export matches board-visible
+numbers, single-line text, and calendar dates to writable Jira custom
+fields of the same name and type. Each match must be unique. The exporter
+reads the created issue to check the saved values and reports omitted or
+unconfirmed fields in the receipt.
+
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It
 converts supported formatting to Atlassian Document Format on Cloud and
