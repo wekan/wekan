@@ -5744,12 +5744,27 @@ test('OpenProject List Sync mirrors verified attachments and preserves files on 
     expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ details: { files: 0, failedFiles: 1 } });
     expect(live().map(file => file._id).sort()).toEqual([localId, original._id].sort());
 
+    expect((await call(page, 'scopedSyncRunReports', 'card', card._id))[0])
+      .toMatchObject({ status: 'completed-with-warnings', attachmentFailures: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { files: 0, failedFiles: 1 } });
+    expect((await call(page, 'listSyncRunReports', listId))[0])
+      .toMatchObject({ status: 'completed-with-warnings', attachmentFailures: 1 });
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-reports').click();
+    await page.locator('.list-sync-run-reports summary').first().click();
+    await expect(page.locator('.sync-attachments-skipped').first()).toHaveText('Skipped — Attachments (1)');
+    await page.evaluate(() => Popup.close());
+
     fixture.staleDownload = false;
     expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ details: { files: 1 } });
     expect(live().map(file => file.name).sort()).toEqual(['Local.txt', 'Revised.txt']);
     fixture.unavailable = true;
     await call(page, 'syncListNow', listId);
     expect(live().map(file => file.name).sort()).toEqual(['Local.txt', 'Revised.txt']);
+    const [report] = await call(page, 'listSyncRunReports', listId);
+    expect(report.coverage.source.rows).toContainEqual({
+      path: '/_embedded/elements/*/_embedded/attachments', target: 'attachments', reason: 'unmapped', count: 1,
+    });
 
     fixture.unavailable = false;
     fixture.files = [];

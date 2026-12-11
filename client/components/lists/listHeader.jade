@@ -603,6 +603,8 @@ template(name="listSyncPopup")
                 p {{_ 'sync-preview-archive'}}: {{archived}}
               if hasTimeEntryCount
                 p.sync-time-entries-updated {{_ 'sync-preview-update'}} — {{_ 'time-entries'}} ({{timeEntriesUpdated}})
+              if attachmentFailures
+                p.sync-attachments-skipped {{_ 'sync-report-skipped'}} — {{_ 'attachments'}} ({{attachmentFailures}})
               each sourceRows
                 p {{path}}: {{count}} — {{_ reasonLabel}}
               if coverage.source.truncated
@@ -784,6 +786,8 @@ template(name="scopedSyncHistoryPopup")
             if hasCounts
               p {{_ 'sync-preview-update'}}: {{updated}}
               p {{_ 'sync-preview-archive'}}: {{archived}}
+            if attachmentFailures
+              p.sync-attachments-skipped {{_ 'sync-report-skipped'}} — {{_ 'attachments'}} ({{attachmentFailures}})
         else
           p {{_ 'sync-report-empty'}}
   else

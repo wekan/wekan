@@ -484,7 +484,7 @@ Meteor.methods({
       ...recentSyncRunSelector() }, {
       sort: { startedAt: -1, _id: -1 }, limit: 20,
       fields: { startedAt: 1, finishedAt: 1, status: 1, created: 1,
-        updated: 1, archived: 1, timeEntriesUpdated: 1, coverage: 1 },
+        updated: 1, archived: 1, timeEntriesUpdated: 1, attachmentFailures: 1, coverage: 1 },
     }).fetchAsync();
     await access();
     return reports;
@@ -647,7 +647,7 @@ Meteor.methods({
       'target.id': id, ...recentSyncRunSelector(), $or: [...allowed.values()].map(list => ({
         listId: list._id, incarnation: reportScope(list).incarnation,
       })) }, { sort: { startedAt: -1, _id: -1 }, limit: 20,
-      fields: { listId: 1, startedAt: 1, status: 1, updated: 1, archived: 1 },
+      fields: { listId: 1, startedAt: 1, status: 1, updated: 1, archived: 1, attachmentFailures: 1 },
     }).fetchAsync();
     await authorize();
     for (const listId of new Set(reports.map(report => report.listId))) {

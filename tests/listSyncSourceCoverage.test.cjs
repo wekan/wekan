@@ -417,3 +417,16 @@ test('OpenProject source coverage reports phase names and references independent
   assert.equal(row(result, path + '/href', 'converted').count, 2);
   assert.equal(row(result, path, 'converted').target, 'projectPhaseReference');
 });
+
+test('OpenProject attachment coverage distinguishes an empty collection from an unavailable one', () => {
+  const raw = { _embedded: { elements: [
+    { id: 1, _embedded: { attachments: [] } },
+    { id: 2 },
+  ] } };
+  const path = '/_embedded/elements/*/_embedded/attachments';
+  const selected = report('openproject', raw, ['attachments']);
+  assert.equal(row(selected, path, 'unmapped').count, 1);
+  assert.equal(row(selected, path, 'converted').count, 1);
+  const excluded = report('openproject', raw, ['title']);
+  assert.equal(row(excluded, path, 'unmapped'), undefined);
+});

@@ -368,6 +368,9 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
         rules._links[key] = mapped('openProjectHierarchy', true);
       }
     }
+    if (workPackages && selected.has('attachments') && !Object.hasOwn(issue._embedded || {}, 'attachments')) {
+      add(issuePath + '/_embedded/attachments', 'unmapped', 'attachments');
+    }
     if (workPackages && commentCounts) {
       const activities = issue._embedded?.activities;
       const rows = Array.isArray(activities) ? activities : activities?.elements;
