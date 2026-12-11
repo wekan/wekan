@@ -77,6 +77,9 @@ For KanbanFlow, enter one board's API token and use `boardID/columnID`
 beside each WeKan list. Each mapping reads one column across its
 swimlanes. A whole-board mapping for the same source blocks new column
 mappings.
+For Todoist or Linear, use one API token to look up Todoist projects or
+Linear teams and assign them to the selected WeKan lists. For Teamwork,
+enter the site URL and API key to look up projects.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

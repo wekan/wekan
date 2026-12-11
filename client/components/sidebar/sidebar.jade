@@ -1201,6 +1201,13 @@ template(name="boardSyncPopup")
               option(value="deck") Nextcloud Deck
               option(value="planka") Planka
               option(value="kanbanflow") KanbanFlow
+              option(value="todoistapi") Todoist
+              option(value="linearapi") Linear
+              option(value="teamworkapi") Teamwork
+          if manualBoardSyncIsTeamwork
+            label
+              | {{_ 'list-sync-url'}}
+              input.js-board-sync-lookup-credential(type="url" name="url" required)
           if manualBoardSyncNeedsServerLogin
             label
               | {{_ 'list-sync-url'}}

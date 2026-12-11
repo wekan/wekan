@@ -157,6 +157,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     assertWriteAccess: async () => ({ _id: 'board' }),
     assignedOnlyCardScope: () => null,
     Meteor: { Error },
+    URL,
     normalizeSyncSource,
     Lists: { find: () => ({ fetchAsync: async () => [
       { _id: 'ready' }, { _id: 'done' },
@@ -245,6 +246,24 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: '8/12' }, { listId: 'done', projectKey: '8/13' },
   ]);
+
+  writes.length = 0;
+  await taskList('todoistapi', [{ listId: 'ready', projectKey: 'PrJ1' }, { listId: 'done', projectKey: 'prj1' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'PrJ1' }, { listId: 'done', projectKey: 'prj1' },
+  ]);
+  writes.length = 0;
+  await assert.rejects(taskList('linearapi', [{ listId: 'ready', projectKey: 'TEAM' }]), /invalid-sync-source/);
+  const teamId = 'c0d0e0f0-1234-5678-9012-a0b0c0d0e0f0';
+  await taskList('linearapi', [{ listId: 'ready', projectKey: teamId }]);
+  assert.equal(writes[0].projectKey, teamId);
+  writes.length = 0;
+  const teamwork = (url, token = 'fixture') => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'teamworkapi', projectKey: '', url, token, username: '' }, [{ listId: 'ready', projectKey: '42' }]);
+  await assert.rejects(teamwork('https://teamwork.example/project'), /invalid-sync-source/);
+  await assert.rejects(teamwork('https://teamwork.example', 'foo:bar'), /invalid-sync-source/);
+  await teamwork('https://teamwork.example/');
+  assert.equal(writes[0].projectKey, '42');
 
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;

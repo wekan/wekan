@@ -1141,7 +1141,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
   }
 }
 
-const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana'];
+const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi'];
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
@@ -1158,6 +1158,7 @@ Template.boardSyncPopup.helpers({
   manualBoardSyncIsDeck() { return Template.instance().boardSyncSource.get() === 'deck'; },
   manualBoardSyncIsPlanka() { return Template.instance().boardSyncSource.get() === 'planka'; },
   manualBoardSyncIsKanbanFlow() { return Template.instance().boardSyncSource.get() === 'kanbanflow'; },
+  manualBoardSyncIsTeamwork() { return Template.instance().boardSyncSource.get() === 'teamworkapi'; },
   manualBoardSyncNeedsServerLogin() {
     return ['deck', 'planka'].includes(Template.instance().boardSyncSource.get());
   },
@@ -1230,14 +1231,15 @@ Template.boardSyncPopup.events({
     event.preventDefault();
     const type = tpl.boardSyncSource.get();
     if (tpl.syncBusy.get() || !boardSyncLookupTypes.includes(type)) return;
-    const { username, token } = event.currentTarget.form.elements;
-    if ((username && !username.reportValidity()) || !token.reportValidity()) return;
+    const { username, token, url } = event.currentTarget.form.elements;
+    if ((username && !username.reportValidity()) || (url && !url.reportValidity()) || !token.reportValidity()) return;
     tpl.syncBusy.set('loading');
     tpl.syncError.set('');
     tpl.boardSyncTargetChoices.set([]);
     try {
       const choices = await Meteor.callAsync('apiImportList', type, {
-        ...(username ? { key: username.value.trim() } : {}), token: token.value.trim(),
+        ...(username ? { key: username.value.trim() } : {}),
+        ...(url ? { url: url.value.trim() } : {}), token: token.value.trim(),
       });
       if (!tpl.view.isDestroyed) {
         tpl.boardSyncTargetChoices.set(choices.filter(({ id }) => id !== 'all' && id !== '@default'));
