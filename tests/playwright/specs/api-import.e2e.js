@@ -828,7 +828,9 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         }));
         return;
       }
-      const result = request.url.endsWith('/relations') ? { _type: 'Relation', id: 101 } : {
+      const relationBody = request.url.endsWith('/relations') ? JSON.parse(body) : undefined;
+      const result = relationBody ? { _type: 'Relation', id: 101, ...relationBody,
+        _links: { ...relationBody._links, from: { href: request.url.slice(0, -'/relations'.length) } } } : {
         _type: 'WorkPackage', ...sourceTimes, storyPoints: JSON.parse(body).storyPoints, customField46: JSON.parse(body).customField46, customField48: JSON.parse(body).customField48, id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
           project: { href: '/api/v3/projects/7' }, author: JSON.parse(body)._links?.author, status: JSON.parse(body)._links?.status, customField47: JSON.parse(body)._links?.customField47,
           budget: JSON.parse(body)._links?.budget, categories: JSON.parse(body)._links?.categories, projectPhase: JSON.parse(body)._links?.projectPhase,
@@ -929,9 +931,21 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       } }),
     } });
     if (scope === 'list') {
+      const sourceField = db.uid('op-source');
+      const relationsField = db.uid('op-relations');
+      const from = '/api/v3/work_packages/16', to = '/api/v3/work_packages/22';
+      db.insertMany('customFields', [
+        { _id: sourceField, boardIds: [board.boardId], name: 'OpenProject source work package', type: 'text' },
+        { _id: relationsField, boardIds: [board.boardId], name: 'OpenProject source relation records', type: 'text' },
+      ]);
+      db.updateOne('cards', { _id: card._id }, { $push: { customFields: { $each: [
+        { _id: sourceField, value: from },
+        { _id: relationsField, value: JSON.stringify([{ id: 33, type: 'precedes', description: 'Queue after review', lag: 2,
+          _links: { from: { href: from }, to: { href: to } } }]) },
+      ] } } });
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
         $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: 'outside-selection', parentIds: ['outside-selection', card._id], sort: -1,
-          cardDependencies: [{ cardId: card._id, type: 'is-blocked-by' }] },
+          cardDependencies: [{ cardId: card._id, type: 'related-to' }], customFields: [{ _id: sourceField, value: to }] },
       });
     }
     const source = scope === 'list' ? db.findOne('lists', { _id: card.listId }) : card;
@@ -967,7 +981,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     if (scope === 'card') await expect(form.getByText('Watching — Skipped 1', { exact: true })).toBeVisible();
     if (scope === 'list') {
       await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
-      await expect(form.getByText('Custom Fields — Skipped 1')).toBeVisible();
+      await expect(form.getByText('Custom Fields — Skipped 2')).toBeVisible();
       await expect(form.getByText(/Subtasks.*Skipped 1/i)).toBeVisible();
     }
     await expect(form.locator('li')).toHaveText(scope === 'list' ? ['21', '22'] : ['21']);
@@ -1004,7 +1018,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
       { path: '/api/v3/work_packages/21/relations', method: 'POST',
-        body: { type: 'blocks', _links: { to: { href: '/api/v3/work_packages/22' } } } },
+        body: { type: 'precedes', description: 'Queue after review', lag: 2, _links: { to: { href: '/api/v3/work_packages/22' } } } },
       { path: '/api/v3/work_packages/21', method: 'GET' },
       { path: '/api/v3/work_packages/21/form', method: 'POST', body: { lockVersion: 4, scheduleManually: false } },
       { path: '/api/v3/work_packages/21', method: 'PATCH', body: { lockVersion: 4, scheduleManually: false } }] : []),
