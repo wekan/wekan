@@ -31,6 +31,12 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const link = target => mapped(target, true);
     const hasTargets = Object.hasOwn(issue._links || {}, 'targetVersions');
     const versions = planning('releases', link('tags'));
+    const categories = timeMappings.category
+      ? openProjectTextValue(issue, 'category', { allowSingleCategoryCollection: true })
+      : undefined;
+    const categoryCollection = timeMappings.category
+      ? { ...(categories === undefined ? { reason: 'unmapped' } : link('category')), includeEmpty: true }
+      : planning('labels', link('tags'));
     const customProperties = Object.fromEntries(Object.keys(issue)
       .filter(key => /^custom(?:Field|Comment)\d+$/.test(key))
       .map(key => [key, mapped('custom_fields')]));
@@ -131,7 +137,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
           : timeMappings.category ? linkedText.category : planning('labels', link('tags')),
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
-        projectPhase: timeMappings.projectPhase ? linkedText.projectPhase : planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: planning('labels', link('tags')),
+        projectPhase: timeMappings.projectPhase ? linkedText.projectPhase : planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: categoryCollection,
         sprint: planning('sprint', undefined), parent: Object.hasOwn(issue._links?.parent || {}, 'displayId') ? {
           href: parentHref,
           displayId: Object.hasOwn(issue, 'parentDisplayId') ? unusedFallback
@@ -330,6 +336,9 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
           ...(!selected.has('releases') ? [[target, 'openProjectTargetVersionLabels']] : []),
         ]) {
           if (!Object.hasOwn(links, key)) continue;
+          if (key === 'categories' && timeMappings.category && selected.has('category')) {
+            add(issuePath + '/_links/categories', rules._links.categories.reason || 'converted', 'category');
+          }
           if (Array.isArray(task[field])) {
             rules._links[key] = { ...mapped('labels', true), includeEmpty: true };
           } else {

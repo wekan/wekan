@@ -431,10 +431,13 @@ saved-query filter limits this field to inbound Sync. The editable
 **OpenProject work package priority** field can write back a priority on
 an unfiltered list in the same way. JSON exports use the priority field
 when present and otherwise use an unambiguous priority label.
-For work packages with a single category, **OpenProject work package category**
-can set the link when the form marks it writable. A category name must match
-exactly one allowed category. Work packages with multiple categories continue
-to import them as labels. On an unfiltered list with write-back enabled,
+**OpenProject work package category** reads the category from the source's
+single link or a collection with one entry. An empty collection clears the
+mapped field. On an unfiltered list, write-back can set the category if the
+form marks it writable and the name matches exactly one allowed category.
+For work packages with multiple categories, use **Labels** to mirror the
+assignments. Sync leaves those assignments intact when you edit the mapped
+single-category field. On an unfiltered list with write-back enabled,
 **OpenProject budget name** and **OpenProject project phase** can also set
 their links. Enter a name that matches exactly one choice allowed by the
 work package edit form. Sync clears a budget, single category, or project

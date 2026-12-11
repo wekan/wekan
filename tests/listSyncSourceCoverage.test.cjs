@@ -186,6 +186,26 @@ test('OpenProject linked text coverage distinguishes titled links, unavailable t
   assert.equal(row(excluded, path + 'project', 'excluded').count, 2);
 });
 
+test('OpenProject category coverage follows the single-category mapping and reports both targets when selected', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const category = { href: '/api/v3/categories/12', title: 'Private category' };
+  const raw = { _embedded: { elements: [
+    { id: 1, subject: 'Single', _links: { categories: [category] } },
+    { id: 2, subject: 'Clear', _links: { categories: [] } },
+    { id: 3, subject: 'Multiple', _links: { categories: [category, { href: '/api/v3/categories/13', title: 'Second' }] } },
+    { id: 4, subject: 'Omitted' },
+  ] } };
+  const path = '/_embedded/elements/*/_links/categories';
+  const single = report('openproject', raw, ['category'], null, { category: {} });
+  assert.equal(row(single, path, 'converted').target, 'category');
+  assert.equal(row(single, path, 'converted').count, 2);
+  assert.equal(row(single, path, 'unmapped').count, 1);
+  const both = report('openproject', raw, ['category', 'labels'], null, { category: {} }, { tasks: parseOpenProject(raw).tasks });
+  assert.equal(both.rows.find(entry => entry.path === path && entry.target === 'labels').count, 3);
+  assert.equal(both.rows.find(entry => entry.path === path && entry.target === 'category' && entry.reason === 'converted').count, 2);
+  assert.doesNotMatch(JSON.stringify(both), /Private category|categories\/12/);
+});
+
 test('OpenProject source coverage uses local status and type names when their links lack titles', () => {
   const raw = { _embedded: { elements: [
     { id: 1, status: 'Private legacy status' },
