@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e7a8546328f0f02dfb9ce99f0d8945b07d091c51">Resolve bare OpenProject edit form choices during write-back</a>. Thanks to xet7.</summary>
+
+List Sync resolves missing names on allowed references for work package
+metadata such as priority. A choice is written only if it resolves uniquely,
+and independent edits can still be saved when a reference cannot be verified.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6e10eaa0eeb104fd734c5ba51d0ed5e3d08599cd">Resolve untitled destination user choices in OpenProject export</a>. Thanks to xet7.</summary>
 
 Direct API export looks up display names when a writable custom user field
