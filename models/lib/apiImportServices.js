@@ -45,6 +45,9 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'password', label: 'api-import-password', secret: true, required: true },
   ] },
+  { key: 'plannerapi', name: 'Microsoft Planner', fields: [
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'mstodo', name: 'Microsoft To Do', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },

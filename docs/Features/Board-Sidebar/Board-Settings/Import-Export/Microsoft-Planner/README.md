@@ -33,6 +33,20 @@ Each task has its own steps below: importing one board, importing many
 boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.
 
+### API import and List Sync
+
+Choose **Microsoft Planner (API)** in Import or **Microsoft Planner** in
+List Sync. Enter a delegated Microsoft Graph token for a work or school
+account with `Tasks.Read` and choose a shared basic plan. See the
+[Microsoft Graph plan discovery documentation](https://learn.microsoft.com/graph/api/planneruser-list-plans).
+
+Import keeps buckets as lists and copies task titles, descriptions, start
+and due dates, completion and checklist items. List Sync uses stable
+Planner task IDs and mirrors selected titles, descriptions, dates and
+completion. Missing tasks stay in WeKan. If task details are inaccessible,
+Sync leaves the previously saved description in place. Each run reads
+details for up to 900 tasks and reports any additional unread details.
+
 ### How to import
 
 1. In Planner, open the plan, open the **...** menu next to the plan's name

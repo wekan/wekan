@@ -45,6 +45,7 @@ import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as basecampClient from '/models/lib/apiImport/basecamp';
 import * as meistertaskapiClient from '/models/lib/apiImport/meistertaskapi';
+import * as plannerapiClient from '/models/lib/apiImport/plannerapi';
 import * as businessmapapiClient from '/models/lib/apiImport/businessmapapi';
 import * as quireapiClient from '/models/lib/apiImport/quireapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
@@ -1702,7 +1703,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
     const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
     try {
       const api = client();
-      const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi', 'planka', 'kanboard', 'basecamp', 'deck', 'kanbanflow', 'trellolist', 'teams', 'businessmapapi'].includes(type)
+      const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi', 'planka', 'kanboard', 'basecamp', 'deck', 'kanbanflow', 'trellolist', 'teams', 'businessmapapi', 'plannerapi'].includes(type)
         ? [syncSource.fields] : [];
       if (type === 'notionapi') fields.push(syncSource.notionBodyAfter, notionBodyResume, notionRollupResume);
       return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...fields);
@@ -1728,6 +1729,7 @@ export const LIST_SYNC_FETCHERS = {
   teamworkapi: apiSyncFetcher('teamworkapi', () => teamworkapiClient),
   basecamp: apiSyncFetcher('basecamp', () => basecampClient),
   meistertaskapi: apiSyncFetcher('meistertaskapi', () => meistertaskapiClient),
+  plannerapi: apiSyncFetcher('plannerapi', () => plannerapiClient),
   businessmapapi: apiSyncFetcher('businessmapapi', () => businessmapapiClient),
   quireapi: apiSyncFetcher('quireapi', () => quireapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),

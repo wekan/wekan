@@ -22,6 +22,7 @@ const SYNC_PROVIDERS = {
   forgejo: { name: 'Forgejo' },
   openproject: { writeBack: ['title', 'description', 'card-start', 'due-date', 'due-complete',
     'sync-original-time', 'sync-remaining-time', 'scrum-estimate', 'type', 'billing-budget', 'scrum-releases', 'scrum-sprint'] },
+  plannerapi: { url: 'https://graph.microsoft.com', sign: 'token', archiveMissing: false },
   mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
   onenote: { url: 'https://graph.microsoft.com', sign: 'token' },
   // Keep lists the notes visible to the token. Losing access is not a deletion.
@@ -69,8 +70,8 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi'];
 const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp', 'teamworkapi'];
-const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi', 'quireapi'];
-const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi', 'quireapi', 'meistertaskapi', 'businessmapapi'];
+const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi', 'quireapi', 'plannerapi'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 
@@ -123,7 +124,7 @@ function apiSyncItemCount(type, raw) {
   if (type === 'onenote') return (raw.notebooks || []).reduce((total, notebook) =>
     total + (notebook.sections || []).reduce((count, section) => count + (section.pages || []).length, 0), 0);
   if (type === 'teamworkapi') return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
-  if (['kanboard', 'vikunjaapi', 'planeapi', 'quireapi', 'meistertaskapi', 'businessmapapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
+  if (['kanboard', 'vikunjaapi', 'planeapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   if (type === 'deck') return (raw.stacks || []).reduce((count, stack) =>
     count + (stack.cards || []).length, 0);
   if (type === 'basecamp') {
@@ -173,6 +174,7 @@ function listSyncFields(type) {
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'onenote') return ['title', 'description', 'subtasks'];
   if (type === 'meistertaskapi') return ['title', 'description', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'comments', 'labels', 'meistertaskPeople'];
+  if (type === 'plannerapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
   if (type === 'businessmapapi') return ['title', 'description', 'dueDate', 'dueComplete', 'labels', 'comments', 'checklists', 'businessmapPeople', 'subtasks', 'dependencies'];
   if (type === 'quireapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'dependencies', 'labels', 'comments'];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];

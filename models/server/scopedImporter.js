@@ -419,7 +419,7 @@ class ScopedImporter {
         const reminderAt = importedDate(card.reminderAt);
         if (reminderAt) toCreate.reminderAt = reminderAt;
         if (typeof card.spentTime === 'number') toCreate.spentTime = card.spentTime;
-        if (['openproject', 'redmineapi', 'quireapi', 'meistertaskapi', 'businessmapapi'].includes(this._externalSource) && typeof card.dueComplete === 'boolean') {
+        if (['openproject', 'redmineapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(this._externalSource) && typeof card.dueComplete === 'boolean') {
           toCreate.dueComplete = card.dueComplete;
         } else if (this._externalSource && card.dueComplete && toCreate.dueAt) {
           toCreate.dueComplete = true;

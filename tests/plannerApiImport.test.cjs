@@ -1,0 +1,69 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const credentials = { token: 'fixture' };
+const plan = { id: 'Plan_1', title: 'Release' };
+const task = { id: 'Task_1', planId: plan.id, title: 'First', bucketId: 'Bucket_1', percentComplete: 100,
+  startDateTime: null, dueDateTime: '2026-12-11T09:00:00+02:00', hasDescription: true, checklistItemCount: 1 };
+
+test('Planner imports plan tasks, buckets and details and retains stable IDs for Sync', async () => {
+  const client = await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const { selectSyncTextFields } = require('../models/lib/listSyncTextMerge.js');
+  const request = async (target, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    const endpoint = new URL(target);
+    assert.equal(endpoint.origin, 'https://graph.microsoft.com');
+    switch (endpoint.pathname) {
+      case '/v1.0/me/planner/plans': return { value: [plan] };
+      case '/v1.0/planner/plans/Plan_1': return plan;
+      case '/v1.0/planner/plans/Plan_1/buckets': return { value: [{ id: 'Bucket_1', planId: plan.id, name: 'Review' }] };
+      case '/v1.0/planner/plans/Plan_1/tasks':
+        return endpoint.search ? { value: [{ ...task, id: 'Task_2', dueDateTime: null, percentComplete: 0,
+          hasDescription: false, checklistItemCount: 0 }] } : { value: [task],
+          '@odata.nextLink': target + '?$skiptoken=next' };
+      case '/v1.0/planner/tasks/Task_1/details':
+        return { id: 'Task_1', description: 'Review [draft]', checklist: { item: { title: 'Read', isChecked: true } } };
+      default: assert.fail(endpoint.pathname);
+    }
+  };
+  assert.deepEqual(await client.list(credentials, request), [{ id: 'Plan_1', name: 'Release' }]);
+  const raw = await client.fetch(credentials, plan.id, request, ['description', 'dates', 'checklists']);
+  const parsed = parsePlannerApi(raw);
+  assert.deepEqual(parsed.columns, [{ title: 'Review' }]);
+  assert.deepEqual(parsed.tasks.map(task => task.externalId), ['Task_1', 'Task_2']);
+  assert.equal(parsed.tasks[0].description, 'Review \\[draft\\]');
+  assert.equal(parsed.tasks[1].description, '');
+  assert.deepEqual(parsed.tasks[0].checklists, [{ title: 'Checklist', items: [{ title: 'Read', done: true }] }]);
+  assert.equal(parsed.tasks[0].dueComplete, true);
+  assert.equal(parsed.tasks[0].startDate, '');
+  assert.equal(parsed.tasks[1].dueComplete, false);
+  assert.equal(parsed.tasks[1].dueDate, '');
+  const scope = scopedExternalDocument({ scopedApiSource: 'plannerapi', scopedApiDocument: raw });
+  assert.equal(scope.cards[0].dueAt.toISOString(), '2026-12-11T07:00:00.000Z');
+  assert.equal(scope.checklistItems[0].isFinished, true);
+  const titleOnly = parsePlannerApi(await client.fetchForSync(credentials, plan.id, request, ['title']));
+  assert.equal(titleOnly.tasks[0].description, undefined);
+  assert.equal(selectSyncTextFields(titleOnly.tasks, ['title'])[0].dueComplete, undefined);
+});
+
+test('Planner rejects unscoped pagination and keeps inaccessible descriptions unavailable', async () => {
+  const client = await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  await assert.rejects(client.list(credentials, async () => ({
+    value: [plan], '@odata.nextLink': 'https://graph.microsoft.com/v1.0/me/planner/tasks',
+  })), /unexpected page address/);
+  const request = async address => {
+    if (address.endsWith('/Plan_1')) return plan;
+    if (address.endsWith('/buckets')) return { value: [] };
+    if (address.endsWith('/tasks')) return { value: [task] };
+    throw Object.assign(new Error('Denied'), { status: 403 });
+  };
+  const raw = await client.fetchForSync(credentials, plan.id, request, ['description']);
+  assert.equal(parsePlannerApi(raw).tasks[0].description, undefined);
+  assert.match(parsePlannerApi(raw).warnings[0].reason, /unavailable/);
+  await assert.rejects(client.fetch(credentials, plan.id, address =>
+    address.endsWith('/tasks') ? { value: [{ ...task, planId: 'Other' }] } : request(address), ['title']), /Invalid or repeated/);
+});

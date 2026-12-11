@@ -35,6 +35,7 @@ export function validateImportSourceShape(source, value) {
     case 'kanbanflow': valid = Boolean(value?.board) && arrayAt(value, 'tasks'); break;
     case 'basecamp': valid = Boolean(value?.project) && (arrayAt(value, 'cardTables') || arrayAt(value, 'todolists')); break;
     case 'meistertaskapi': valid = value?.meistertask === true && typeof value.project?.name === 'string' && arrayAt(value, 'sections') && arrayAt(value, 'tasks'); break;
+    case 'plannerapi': valid = value?.plannerApi === true && typeof value.plan?.title === 'string' && arrayAt(value, 'buckets') && arrayAt(value, 'tasks'); break;
     case 'businessmapapi': valid = value?.businessmapApi === true && typeof value.board?.name === 'string' && arrayAt(value, 'tasks'); break;
     case 'quireapi': valid = value?.quire === true && typeof value.project?.name === 'string' && arrayAt(value, 'tasks'); break;
     case 'googlekeep': valid = arrayAt(value, 'notes'); break;

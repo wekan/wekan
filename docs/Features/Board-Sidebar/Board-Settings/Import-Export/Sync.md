@@ -1560,6 +1560,11 @@ subitems you want synchronized. Dates and completion use uniquely named
 Start Date, Due Date and Status columns. Changes flow from monday.com to
 WeKan.
 
+For **Microsoft Planner**, use a delegated Microsoft Graph token with
+`Tasks.Read` and choose a basic plan. Select the title, description,
+start date, deadline and completion fields to mirror by Planner task ID.
+See [Microsoft Planner API import and List Sync](./Microsoft-Planner/README.md#api-import-and-list-sync).
+
 For **Businessmap**, enter the HTTPS address of your account on kanbanize.com
 and an API key, then choose a board. Sync reads active cards and mirrors
 selected titles, plain-text descriptions, deadlines and completion. Cards

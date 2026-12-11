@@ -582,6 +582,7 @@ Meteor.methods({
       case 'kanbanflow':
       case 'teamworkapi':
       case 'basecamp':
+      case 'plannerapi':
       case 'businessmapapi':
       case 'quireapi':
       case 'meistertaskapi':

@@ -33,6 +33,8 @@ const documents = {
     { id: 101, stackId: 12, title: 'Buy milk', duedate: '2026-12-01T10:00:00+02:00', done: true },
     { id: 102, stackId: 12, title: 'Post a letter', duedate: null, done: false },
   ] }] },
+  plannerapi: { plannerApi: true, plan: { id: 'Plan_1', title: 'Errands' }, buckets: [],
+    tasks: [{ id: 'Task_1', planId: 'Plan_1', title: 'One' }, { id: 'Task_2', planId: 'Plan_1', title: 'Two' }] },
   businessmapapi: { businessmapApi: true, board: { board_id: 8, name: 'Errands' },
     tasks: [{ card_id: 1, board_id: 8, title: 'One' }, { card_id: 2, board_id: 8, title: 'Two' }] },
   meistertaskapi: { meistertask: true, project: { id: 8, name: 'Errands' }, sections: [],

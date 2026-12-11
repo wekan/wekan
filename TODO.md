@@ -172,6 +172,9 @@ not have:
   clears a due date before enabling clear write-back.
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses.
+- Verify Microsoft Planner API import and List Sync against a live basic
+  plan shared with a work or school account. Check paginated buckets and
+  tasks, details permissions, due-date clears and completed tasks.
 - Verify Businessmap API import and List Sync against a live board with
   multiple card pages, workflows, lanes, tags, plain comments, subtasks, and
   completed, reopened and archived cards. Verify card and subtask owner mapping,

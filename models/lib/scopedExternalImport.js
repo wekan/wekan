@@ -171,7 +171,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
   const parser = scopedParsers[sourceKey] || (apiSource && EXTERNAL_PARSERS[sourceKey]);
   const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text)
-    : parser(document, ['meistertaskapi', 'businessmapapi'].includes(sourceKey) ? importFields : undefined);
+    : parser(document, ['meistertaskapi', 'businessmapapi', 'plannerapi'].includes(sourceKey) ? importFields : undefined);
   if (apiSource && !(jira ? document.issues.length : parsed.tasks.length)) throw new Error('API import contains no cards');
   if (!apiSource && (parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping, includePeople && !anonymizePeople) : parsed.tasks;
@@ -297,7 +297,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
     const openProjectAssignee = sourceKey === 'openproject' && task.owner_username
       ? resolve(task.owner_username) : undefined;
-    const statusCompletion = ['openproject', 'redmineapi', 'quireapi', 'meistertaskapi', 'businessmapapi'].includes(sourceKey);
+    const statusCompletion = ['openproject', 'redmineapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(sourceKey);
     const dueComplete = statusCompletion ? (includeDates ? task.due_complete : undefined) : task.due_complete === true;
     cards.push({
       _id: cardId, title: task.title, description: task.description, labelIds,
