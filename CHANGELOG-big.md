@@ -211,6 +211,9 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Preserve Jira Cloud issue type scheme membership](https://github.com/wekan/wekan/commit/db3e297bc52dda1ebe54f9df7bad1a2dbff5aeb8).
+  The board sidebar lists types in the scheme. Jira and WeKan board JSON
+  retain the member type IDs for reimport. Thanks to xet7.
 - [Preserve Jira Cloud project issue type schemes](https://github.com/wekan/wekan/commit/d04a74c24ceb65072207fde9a02936338769928d).
   The sidebar shows the imported scheme, and Jira and WeKan board JSON
   retain its name, ID, and default issue type. Thanks to xet7.
