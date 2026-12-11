@@ -80,8 +80,10 @@ details; WeKan's are below.
   architectures in stable, candidate, beta and edge. Docker Hub, GHCR
   and Quay serve the same multi-architecture v13.52 manifest for
   Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
-  Verify the remaining platform assets once
-  the downstream jobs finish. The
+  The published Helm chart 13.52.0 declares app version 13.52 and
+  matches the [chart index](https://wekan.github.io/charts/index.yaml)
+  digest. Verify the remaining platform assets once the downstream
+  jobs finish. The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
   was unavailable. The single EXE job was skipped. A hosted x64 build
