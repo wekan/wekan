@@ -200,7 +200,8 @@ function fence(body, lang, { preserveBlankLines = false } = {}) {
 function inlineCode(body) {
   const ticks = (body.match(/`+/g) || []).reduce((n, run) => Math.max(n, run.length), 0) + 1;
   const tick = '`'.repeat(ticks);
-  const pad = /^`|`$/.test(body) ? ' ' : '';
+  // CommonMark removes one space from each edge of a nonblank span.
+  const pad = /^`|`$/.test(body) || (/^ .* $/.test(body) && /[^ ]/.test(body)) ? ' ' : '';
   return `${tick}${pad}${body}${pad}${tick}`;
 }
 
@@ -554,7 +555,7 @@ function adfMarkedText(text, marks, wrapLink = true, htmlEmphasis = false) {
   const color = hexColor('textColor');
   const background = hexColor('backgroundColor');
   const scriptTag = ['sub', 'sup'].includes(script) ? script : null;
-  const body = text.trim();
+  const body = types.has('code') ? text : text.trim();
   if (!body) return text;
   const safeLink = adfLink(marks);
   let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>#&!]/g, '\\$&')

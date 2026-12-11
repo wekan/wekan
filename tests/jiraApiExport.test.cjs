@@ -239,6 +239,36 @@ test('exports imported Jira Smart Links and ordinary links as distinct ADF nodes
   assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
 });
 
+test('exports Jira Cloud code spans with their original spaces and link', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const code = { type: 'code' };
+  const link = { type: 'link', attrs: { href: 'https://example.test/guide' } };
+  const original = { version: 1, type: 'doc', content: [
+    { type: 'paragraph', content: [
+      { type: 'text', text: ' padded ', marks: [code] },
+      { type: 'text', text: ' and ' },
+      { type: 'text', text: ' `linked` ', marks: [link, code] },
+      { type: 'text', text: ' then ' },
+      { type: 'text', text: '   ', marks: [code] },
+    ] },
+  ] };
+  const description = jiraTextToMarkdown(original, adfPlainText);
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack.js');
+  const edited = structuredClone(original);
+  edited.content.push({ type: 'paragraph', content: [{ type: 'text', text: 'Follow-up' }] });
+  assert.deepEqual(jiraCloudDescription(description + '\n\nFollow-up', original), edited);
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description }], async (_endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.deepEqual(body.fields.description, original);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports the optional Jira Cloud hard break text attribute', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
