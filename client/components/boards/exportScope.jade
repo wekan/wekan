@@ -224,6 +224,10 @@ template(name="directApiExport")
           p(role="status") {{_ 'comments'}} — {{_ 'sync-report-skipped'}} {{skippedComments}}
         if unknownComments
           p(role="status") {{_ 'comments'}} — {{_ 'flow-unknown'}} {{unknownComments}}
+        if skippedWebLinks
+          p(role="status") {{_ 'link'}} — {{_ 'sync-report-skipped'}} {{skippedWebLinks}}
+        if unknownWebLinks
+          p(role="status") {{_ 'link'}} — {{_ 'flow-unknown'}} {{unknownWebLinks}}
         if skippedWorklogs
           p(role="status") {{_ 'time-entries'}} — {{_ 'sync-report-skipped'}} {{skippedWorklogs}}
         if unknownWorklogs

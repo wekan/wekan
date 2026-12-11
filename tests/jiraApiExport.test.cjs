@@ -263,6 +263,38 @@ test('Jira export uses destination IDs for dropdowns and keeps multi-select assi
   }
 });
 
+test('Jira export creates and verifies web links only through the destination issue API', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const links = [
+    { title: 'Build', url: 'https://ci.invalid/build/9', summary: 'Receipt', relationship: 'builds' },
+    { title: 'Rejected', url: 'https://ci.invalid/rejected' },
+    { title: 'Unknown', url: 'https://ci.invalid/unknown' },
+    { title: 'Invalid', url: 'https://name:password@ci.invalid/private' },
+  ];
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const calls = [];
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', jiraRemoteLinks: links }], async (target, options) => {
+        if (target.endsWith('/issue')) return { id: '101', key: 'PROJ-9' };
+        calls.push(target);
+        const path = url + `/rest/api/${version}/issue/PROJ-9/remotelink`;
+        const { relationship, ...object } = links[0];
+        if (options.method === 'GET') {
+          assert.equal(target, path + '/36');
+          return { id: 36, object, relationship };
+        }
+        assert.equal(target, path);
+        if (options.body.object.title === 'Rejected') throw Object.assign(new Error(), { status: 403 });
+        if (options.body.object.title === 'Unknown') throw Object.assign(new Error(), { status: 503 });
+        assert.deepEqual(options.body, { object, relationship });
+        return { id: 36, self: 'https://example.invalid/do-not-follow' };
+      });
+    assert.equal(calls.length, 4);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      skippedWebLinks: 2, unknownWebLinks: 1 });
+  }
+});
+
 test('exports dated Jira worklogs without adjusting estimates or retrying uncertain posts', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const timeEntries = [

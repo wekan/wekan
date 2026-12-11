@@ -22,7 +22,7 @@ import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProject
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
 import { createPlannerTasks, MAX_PLANNER_EXPORT_CARDS } from '/models/lib/plannerApiExport';
 import { createJiraIssues, jiraExportCustomFields } from '/models/lib/jiraApiExport';
-import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
+import { JIRA_ENVIRONMENT_FIELD, jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as kanboard from '/models/lib/apiImport/kanboard';
@@ -484,7 +484,7 @@ Meteor.methods({
     const board = includeLabels ? await ReactiveCache.getBoard(boardId) : null;
     const labelsById = new Map((board?.labels || []).map(({ _id, name }) => [_id, name]));
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
-      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
+      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1, jiraRemoteLinks: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1, spentTime: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
         ...(textNames.length || includeCustomFields ? { customFields: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
@@ -525,6 +525,13 @@ Meteor.methods({
           if (field.type === 'text') field.value = rewriteMentionsInText(field.value, anonymized.byUsername);
         }
       }
+    }
+    if (includeDescription && !anonymized) {
+      cards.forEach((card, index) => {
+        if (!card.jiraRemoteLinks?.length) return;
+        records[index].jiraRemoteLinks = card.jiraRemoteLinks;
+        records[index].description = jiraDescriptionWithoutLinks(records[index].description, jiraRemoteLinkRecords(card.jiraRemoteLinks));
+      });
     }
     if (includePeople && !anonymized) {
       const peopleMappings = peopleFields.map(({ name, remote }) => [remote, fieldId(name)]).filter(([, id]) => id);

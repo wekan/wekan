@@ -1141,6 +1141,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   const dueDateAvailable = exportMode === 'included';
   const includeDescription = exportMode === 'included';
   const calls = [];
+  const webLink = { object: { title: 'Build result', url: 'https://ci.invalid/build/9', summary: 'Receipt' },
+    relationship: 'builds' };
   let status = { id: '1', name: 'Open' };
   let resolution;
   const versions = [{ id: '4', name: 'Next' }, { id: '40', name: 'Next' }];
@@ -1152,6 +1154,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       if (url.pathname === '/rest/api/2/project') {
         return json(200, [{ key: 'FIRST', name: 'First project' }, { key: 'PROJ', name: 'Target project' }]);
       }
+      if (url.pathname === '/rest/api/2/issue/PROJ-9/remotelink/36') return json(200, { id: 36, ...webLink });
       if (url.pathname === '/rest/api/2/project/PROJ/versions') return json(200, versions);
       if (url.pathname === '/rest/api/2/project/PROJ') return json(200, { key: 'PROJ', id: '7', projectTypeKey: 'software' });
       if (url.pathname === '/rest/api/2/issue/101' && ['status,project', 'status,project,resolution'].includes(url.searchParams.get('fields'))) {
@@ -1217,6 +1220,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       if (url.pathname === '/rest/api/2/issue/PROJ-9/worklog') {
         return includeDescription ? json(201, { ...JSON.parse(body), id: '39', issueId: '101' }) : json(403, {});
       }
+      if (url.pathname === '/rest/api/2/issue/PROJ-9/remotelink') return json(201, { id: 36 });
       if (url.pathname === '/rest/api/2/issue/PROJ-9/comment') return json(201, { id: '36' });
       if (url.pathname === '/rest/api/2/issue/101/transitions') {
         status = { id: '2', name: 'Review' };
@@ -1288,13 +1292,14 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     db.insertOne('customFields', { _id: estimateId, boardIds: [board.boardId], name: 'Estimate', type: 'number',
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
+      jiraRemoteLinks: [{ ...webLink.object, relationship: webLink.relationship }],
       ...(includeDescription ? { scrum: { releaseId: scrumRelease, releaseIds: [scrumRelease, missingRelease] } } : {}),
       customFields: [{ _id: estimateId, value: 1.5 }, { _id: resolutionId, value: 'Fixed' },
         { _id: jiraAssignee, value: 'jira-assignee' }, { _id: jiraReporter, value: 'jira-reporter' },
         ...(includeDescription ? [{ _id: pointsId, value: 0 }, { _id: purchaseReference, value: 'PO-42' }] : []),
         ...(['included', 'deselected'].includes(exportMode) ? [{ _id: targets, value: ['local-desktop'] }, { _id: acceptanceNotes, value: '<u>Ready</u>\n\nSecond line' }] : []),
         ...(['included', 'deselected'].includes(exportMode) ? [{ _id: sourceStatusId, value: 'Review' }] : [])],
-      description: '<!-- jira-panel:title%3DReview -->\n\n<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>. <u class="discard">Underline</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>\n\n<!-- /jira-panel -->', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release', 'component'],
+      description: '<!-- jira-panel:title%3DReview -->\n\n<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>. <u class="discard">Underline</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>\n\n<!-- /jira-panel -->\n\n**Links**\n\n- [Build result](https://ci.invalid/build/9)', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release', 'component'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
       $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: 'outside-selection', parentIds: ['outside-selection', card._id],
@@ -1378,6 +1383,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       ...(includeDescription ? [
         { path: '/rest/api/2/issue/PROJ-9?fields=project,customfield_10700,customfield_10800,customfield_10900', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/PROJ-9/comment', method: 'POST', auth: 'Bearer test-token', body: { body: 'Ready to +review+' } },
+        { path: '/rest/api/2/issue/PROJ-9/remotelink', method: 'POST', auth: 'Bearer test-token', body: webLink },
+        { path: '/rest/api/2/issue/PROJ-9/remotelink/36', method: 'GET', auth: 'Bearer test-token' },
       ] : []),
       ...(includeDates ? [{ path: '/rest/api/2/issue/PROJ-9/worklog?adjustEstimate=leave', method: 'POST', auth: 'Bearer test-token',
         body: { started: '2026-12-07T00:00:00.000+0000', timeSpentSeconds: 4500 } }] : []),

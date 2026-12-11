@@ -11,7 +11,7 @@ import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
-import { reservedJiraCustomFieldNames } from './jiraIssueExtras.js';
+import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames } from './jiraIssueExtras.js';
 
 const jiraCustomFieldId = /^customfield_[1-9]\d{0,15}$/;
 const jiraCustomFieldTypes = {
@@ -466,6 +466,29 @@ async function exportIssueComments(client, base, key, comments, eligibleProject)
   return { skipped, unknown };
 }
 
+async function exportIssueWebLinks(client, base, key, records) {
+  const links = jiraRemoteLinkRecords(records);
+  const path = `${base}/issue/${key}/remotelink`;
+  let skipped = records.length - links.length;
+  let unknown = 0;
+  for (const { relationship, ...object } of links) {
+    let created;
+    try {
+      created = await client.post(path, { object, ...(relationship ? { relationship } : {}) });
+    } catch (error) {
+      if (error?.status >= 400 && error.status < 500 && error.status !== 408) skipped++;
+      else unknown++;
+      continue;
+    }
+    const id = created?.id;
+    const saved = Number.isSafeInteger(id) && id > 0
+      ? await client.get(`${path}/${id}`).catch(() => undefined) : undefined;
+    if (!saved || saved.id !== id || Object.entries(object).some(([field, value]) => saved.object?.[field] !== value) ||
+        (relationship && relationship !== saved.relationship)) unknown++;
+  }
+  return { skipped, unknown };
+}
+
 async function exportIssueWorklogs(client, base, key, issueId, entries, spentTime) {
   const worklogs = entries.flatMap(({ date, hours }) => {
     const timeSpentSeconds = Math.round(hours * 3600);
@@ -639,6 +662,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedPeople = 0;
   let skippedComments = 0;
   let unknownComments = 0;
+  let skippedWebLinks = 0;
+  let unknownWebLinks = 0;
   let skippedWorklogs = 0;
   let unknownWorklogs = 0;
   // Service Management comments need an explicit customer/internal visibility policy.
@@ -655,6 +680,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     ...(skippedPeople ? { skippedPeople } : {}),
     ...(skippedComments ? { skippedComments } : {}),
     ...(unknownComments ? { unknownComments } : {}),
+    ...(skippedWebLinks ? { skippedWebLinks } : {}),
+    ...(unknownWebLinks ? { unknownWebLinks } : {}),
     ...(skippedWorklogs ? { skippedWorklogs } : {}),
     ...(unknownWorklogs ? { unknownWorklogs } : {}),
     ...(skippedParents ? { skippedParents } : {}),
@@ -747,6 +774,11 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const comments = await exportIssueComments(client, base, key, cards[index].comments || [], eligibleCommentProject);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;
+    if (cards[index].jiraRemoteLinks?.length) {
+      const links = await exportIssueWebLinks(client, base, key, cards[index].jiraRemoteLinks);
+      skippedWebLinks += links.skipped;
+      unknownWebLinks += links.unknown;
+    }
     const { timeEntries, spentTime } = cards[index];
     if (timeEntries?.length) {
       if (typeof result.id === 'string' && /^[1-9]\d{0,19}$/.test(result.id)) {
