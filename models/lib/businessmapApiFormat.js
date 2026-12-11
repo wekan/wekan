@@ -1,5 +1,6 @@
 import issueDates from './listSyncIssueDueDates.js';
 import emailToCard from './emailToCard.js';
+import { importedColor } from './importedTaskPlan.js';
 import { businessmapOrigin } from './apiImport/businessmapapi.js';
 
 const { isCalendarDate } = issueDates;
@@ -75,6 +76,17 @@ function businessmapSubtaskFileLinks(row, origin, warnings) {
   return [...links.values()];
 }
 
+function businessmapCardFields(row) {
+  const values = {};
+  if (typeof row.custom_id === 'string' && row.custom_id.trim()) values['Businessmap card ID'] = row.custom_id.trim();
+  if (Number.isFinite(row.size)) values['Businessmap size'] = row.size;
+  if (row.priority === null) values['Businessmap priority'] = 'Average';
+  else if (Number.isSafeInteger(row.priority) && row.priority >= 1 && row.priority <= 250) {
+    values['Businessmap priority'] = ['Critical', 'High', 'Average', 'Low'][Math.min(row.priority - 1, 3)];
+  }
+  return values;
+}
+
 export function parseBusinessmapApi(document, fields) {
   const { board, tasks: rows } = document || {};
   if (document?.businessmapApi !== true || !Number.isSafeInteger(board?.board_id) ||
@@ -92,6 +104,7 @@ export function parseBusinessmapApi(document, fields) {
       : []));
   const warnings = [];
   const ids = new Set();
+  const positions = new Map();
   const tasks = rows.map(row => {
     if (!Number.isSafeInteger(row?.card_id) || row.card_id <= 0 || ids.has(row.card_id) ||
         row.board_id !== board.board_id || typeof row.title !== 'string' || !row.title.trim()) {
@@ -99,6 +112,16 @@ export function parseBusinessmapApi(document, fields) {
     }
     ids.add(row.card_id);
     const id = String(row.card_id);
+    const column = columns.get(String(row.column_id)) || 'Imported';
+    const lane = lanes.get(String(row.lane_id)) || 'Default';
+    if (!positions.has(column)) positions.set(column, new Map());
+    const lanesInColumn = positions.get(column);
+    if (!lanesInColumn.has(lane)) lanesInColumn.set(lane, new Map());
+    lanesInColumn.get(lane).set(id, Number.isSafeInteger(row.position) && row.position >= 0
+      ? row.position : Number.MAX_SAFE_INTEGER);
+    const color = importedColor(row.color);
+    const blocked = row.is_blocked === 1;
+    const customFields = !fields?.length || fields.includes('custom-fields') ? businessmapCardFields(row) : {};
     const due = businessmapDate(row.deadline);
     const created = businessmapDate(row.created_at);
     const subtasks = includeChecklists ? businessmapChecklist(row, warnings, people) : undefined;
@@ -128,8 +151,10 @@ export function parseBusinessmapApi(document, fields) {
       }] : []) : undefined;
     return {
       externalId: id, ref: id, title: row.title.trim(),
-      column_name: columns.get(String(row.column_id)) || 'Imported',
-      swimlane_name: lanes.get(String(row.lane_id)) || 'Default',
+      column_name: column, swimlane_name: lane,
+      ...(color ? { color } : {}),
+      ...(blocked ? { blocked, blocked_reason: row.block_reason?.comment } : {}),
+      ...(Object.keys(customFields).length ? { custom_fields: customFields } : {}),
       ...(comments ? { comments } : {}),
       ...(subtasks?.length ? { checklists: [{ title: 'Subtasks', items: subtasks.map(({ item }) => item) }] } : {}),
       ...(completeSubtasks ? { businessmapSubtasks: subtasks.map(({ externalId, item, hasDue, hasFinished }, sort) => ({
@@ -146,7 +171,13 @@ export function parseBusinessmapApi(document, fields) {
       ...([1, 2, 3, 4, 5].includes(row.section) ? { due_complete: complete, dueComplete: complete } : {}),
     };
   });
-  return { board: { name: board.name.trim() },
+  const byId = new Map(tasks.map(task => [task.externalId, task]));
+  const orderedTasks = [...positions.values()].flatMap(lanesInColumn =>
+    [...lanesInColumn.values()].flatMap(items =>
+      [...items].sort((a, b) => a[1] - b[1]).map(([id]) => byId.get(id))));
+  const description = (!fields?.length || fields.includes('description')) && typeof board.description === 'string'
+    ? plainMarkdown(board.description) : undefined;
+  return { board: { name: board.name.trim(), ...(description ? { description } : {}) },
     columns: [...new Set([...columns.values(), ...tasks.map(task => task.column_name)])].map(title => ({ title })),
-    swimlanes: [...new Set([...lanes.values(), ...tasks.map(task => task.swimlane_name)])].map(name => ({ name })), tasks, warnings };
+    swimlanes: [...new Set([...lanes.values(), ...tasks.map(task => task.swimlane_name)])].map(name => ({ name })), tasks: orderedTasks, warnings };
 }

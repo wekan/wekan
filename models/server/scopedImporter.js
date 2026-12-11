@@ -387,7 +387,7 @@ class ScopedImporter {
       if (toCreate.archived) toCreate.archivedAt = this._now();
       const blockedFlow = importedBlockedFlow(card.flow?.blocked, card.flow?.blockedReason);
       if (blockedFlow) toCreate.flow = blockedFlow;
-      if (this._externalSource && CARD_COLORS.includes(card.color)) toCreate.color = card.color;
+      if (this._externalSource && (CARD_COLORS.includes(card.color) || isHexColor(card.color))) toCreate.color = card.color;
       if (this.hasField('description') && card.description) {
         toCreate.description = card.description;
       }

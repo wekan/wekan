@@ -322,6 +322,11 @@ fields by stable card ID. Select **Labels** to mirror tags. If a tag detail
 is unavailable, Sync keeps the card's previous labels. Missing source cards
 stay in WeKan.
 
+Import keeps the source card order within each column and swimlane, along
+with card colors and blocked status. Select **Custom Fields** to bring over
+the Businessmap card ID, size and priority. A new board also keeps the
+source description when **Description** is selected.
+
 Select **Checklists** to import Businessmap subtasks into a card's
 **Subtasks** checklist. WeKan keeps their order, titles, completion and
 due dates. Select **People** as well to map subtask owners. In a scoped

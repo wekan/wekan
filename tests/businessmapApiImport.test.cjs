@@ -300,3 +300,39 @@ test('Businessmap checklist Sync previews and applies complete snapshots while p
   assert.equal(ChecklistItems.rows.get(items[2]._id).assigneeId, 'local-member');
   assert.equal(await apply(from([])), false);
 });
+
+test('Businessmap import preserves card order, color, blocking and selected custom fields', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const fields = ['description', 'custom-fields'];
+  const raw = await client.fetch(credentials, '12', async target => {
+    const endpoint = new URL(target);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: { ...board, description: '<p>Release board</p>' } };
+    const selected = endpoint.searchParams.get('fields').split(',');
+    for (const field of ['position', 'color', 'is_blocked', 'block_reason', 'custom_id', 'priority', 'size']) {
+      assert.ok(selected.includes(field), field);
+    }
+    return page([
+      { ...card, position: 2, priority: 8, size: 2.5 },
+      { ...card, card_id: 205, title: 'First', position: 0, color: '34a97b', is_blocked: 1,
+        block_reason: { comment: 'Waiting for review' }, custom_id: 'CASE-1', size: 0, priority: null },
+    ]);
+  }, fields);
+  const parsed = parseBusinessmapApi(raw, fields);
+  assert.deepEqual(parsed.board, { name: 'Development', description: 'Release board' });
+  assert.deepEqual(parsed.tasks.map(task => task.externalId), ['205', '201']);
+  assert.deepEqual(parsed.tasks[0].custom_fields, {
+    'Businessmap card ID': 'CASE-1', 'Businessmap size': 0, 'Businessmap priority': 'Average',
+  });
+  assert.deepEqual(parsed.tasks[1].custom_fields, { 'Businessmap size': 2.5, 'Businessmap priority': 'Low' });
+  const planned = planImportedTask(parsed.tasks[0], { source: 'businessmapapi' }).card;
+  assert.equal(planned.color, '#34a97b');
+  assert.deepEqual(planned.flow, { blocked: true, blockedReason: 'Waiting for review' });
+  const scope = { scopedApiSource: 'businessmapapi', scopedApiDocument: raw };
+  const imported = scopedExternalDocument(scope, { importFields: fields });
+  assert.equal(imported.cards[0].color, planned.color);
+  assert.deepEqual(imported.cards[0].flow, planned.flow);
+  assert.equal(parseBusinessmapApi(raw, ['description']).tasks[0].custom_fields, undefined);
+});

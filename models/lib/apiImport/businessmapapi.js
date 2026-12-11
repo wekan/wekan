@@ -113,7 +113,8 @@ export async function fetch(credentials, boardId, request, fields) {
   const seen = new Set();
   const includeComments = !fields?.length || fields.includes('comments');
   const includeChecklists = !fields?.length || fields.includes('checklists');
-  const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at' +
+  const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at,position,color,is_blocked,block_reason' +
+    ((!fields?.length || fields.includes('custom-fields')) ? ',custom_id,priority,size' : '') +
     (includeChecklists ? ',finished_subtask_count,unfinished_subtask_count' : '') +
     (includeComments ? ',comment_count' : '');
   const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
