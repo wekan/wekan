@@ -6,6 +6,7 @@
 const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/jiraLabelWriteBack');
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
 const { jiraIssueHistory } = require('../../models/lib/jiraIssueHistory');
+const { openProjectSyncAttachmentSnapshot } = require('../../models/lib/apiImport/openproject.js');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
@@ -13,7 +14,7 @@ const openProjectEmbeddedText = { revisions: 'revisionRecords', fileLinks: 'file
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',
-  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.values(openProjectEmbeddedText), ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
+  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', 'attachments', ...openProjectLinkedText, ...Object.values(openProjectEmbeddedText), ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
   'sprint', 'releases', 'jiraHistory', 'jiraWebLinks', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
@@ -130,6 +131,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         includeEmpty: estimateMapping?.provider === 'openproject' && issue.storyPoints === null },
       relationRecords: timeMappings.relationRecords ? mapped('relationRecords', true) : mapped('custom_fields'),
       _embedded: {
+        attachments: openProjectSyncAttachmentSnapshot(issue._embedded?.attachments, issue.id) === undefined
+          ? { reason: 'unmapped' } : { ...mapped('attachments', true), includeEmpty: true },
         relations: timeMappings.relationRecords && selected.has('relationRecords') &&
             !selected.has('dependencies') && openProjectTextValue(issue, 'relationRecords') !== undefined
           ? { ...mapped('relationRecords', true), includeEmpty: true } : mapped('dependencies', true),

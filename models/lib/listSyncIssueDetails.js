@@ -307,24 +307,26 @@ function rateLimitWait(status, headers, nowMs = Date.now()) {
   return status === 429 ? 60 * 1000 : null;
 }
 
-function planTaigaAttachments(task, files, sourceKey) {
+function planMirroredAttachments(task, files, sourceKey, provider = 'taiga') {
+  const sourceKeyField = provider + 'SyncSourceKey';
+  const revisionField = provider + 'SyncRevision';
   const attachments = Array.isArray(task?.attachments) ? task.attachments : [];
   const paths = new Set(attachments.map(file => file.path));
-  const owned = files.filter(({ meta }) => meta?.taigaSyncSourceKey === sourceKey ||
-    (!meta?.taigaSyncSourceKey && meta?.source === 'import' && paths.has(meta.syncUrl)));
+  const owned = files.filter(({ meta }) => meta?.[sourceKeyField] === sourceKey ||
+    (provider === 'taiga' && !meta?.[sourceKeyField] && meta?.source === 'import' && paths.has(meta.syncUrl)));
   const transfers = attachments.map(file => {
     const prior = owned.filter(old => old.meta.syncUrl === file.path);
-    const revision = JSON.stringify([file.name, file.sha1 || '', file.modified || '']);
-    return { file, prior, revision, current: prior.find(old => old.meta.taigaSyncRevision === revision) };
+    const revision = provider === 'openProject' ? file.revision : JSON.stringify([file.name, file.sha1 || '', file.modified || '']);
+    return { file, prior, revision, current: prior.find(old => old.meta[revisionField] === revision) };
   });
   const retained = new Set(transfers.map(({ current }) => current?._id));
   const changed = Array.isArray(task?.attachments) &&
     (transfers.some(transfer => !transfer.current) || owned.some(old => !retained.has(old._id)));
-  return { owned, transfers, changed };
+  return { owned, transfers, changed, sourceKeyField, revisionField };
 }
 
 module.exports = {
-  planTaigaAttachments,
+  planMirroredAttachments,
   ISSUE_DETAIL_SOURCES,
   MAX_DOWNLOADS_PER_RUN,
   issueLabelNames,

@@ -15,6 +15,7 @@ let planeTask, planeApiVersion;
 
 let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
+let openProjectAttachmentFixture;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
 let secondaryJiraIssue, rejectFirstJiraPut, ignoreFirstJiraTransition;
@@ -802,6 +803,26 @@ test.beforeAll(async () => {
         _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements },
       }));
       return;
+    }
+    if (openProjectAttachmentFixture && url.pathname === '/api/v3/work_packages/1/attachments') {
+      const fixture = openProjectAttachmentFixture;
+      if (fixture.unavailable) return res.writeHead(403).end();
+      const elements = fixture.files.map(({ id, name, contents }) => ({
+        _type: 'Attachment', id, fileName: name, fileSize: Buffer.byteLength(contents), status: 'uploaded',
+        _links: { container: { href: '/api/v3/work_packages/1' } },
+      }));
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(
+        JSON.stringify({ total: elements.length, _embedded: { elements } }));
+    }
+    if (openProjectAttachmentFixture && url.pathname.startsWith('/api/v3/attachments/')) {
+      const fixture = openProjectAttachmentFixture;
+      const file = fixture.files.find(({ id }) => url.pathname === `/api/v3/attachments/${id}/content`);
+      if (req.headers.authorization !== 'Basic ' + Buffer.from('apikey:fixture').toString('base64')) {
+        return res.writeHead(401).end();
+      }
+      fixture.downloads++;
+      if (!file || fixture.failDownload) return res.writeHead(403).end();
+      return res.writeHead(200, { 'Content-Type': 'text/plain' }).end(file.contents);
     }
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
       const date = {
@@ -5683,6 +5704,48 @@ test('Jira Service Management sends new comments only after public opt-in', asyn
     jiraServicePosts = undefined;
     jiraServiceEdits = undefined;
     jiraServiceComments = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync mirrors verified attachments and preserves files on denied reads', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fixture = { files: [{ id: 17, name: 'Report.txt', contents: 'first version' }], downloads: 0 };
+  openProjectAttachmentFixture = fixture;
+  try {
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'dates', token: 'fixture', fields: ['title', 'attachments'],
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { files: 1 } });
+    const card = db.findOne('cards', { listId, syncExternalId: '1' });
+    const live = () => db.find('attachments', { 'meta.cardId': card._id, deletedAt: null });
+    const [original] = live();
+    expect(original.name).toBe('Report.txt');
+    const localId = db.uid('local-attachment');
+    db.insertOne('attachments', { _id: localId, name: 'Local.txt', meta: { cardId: card._id, boardId: board.boardId } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { files: 0 } });
+    expect(fixture.downloads).toBe(1);
+
+    fixture.files = [{ id: 17, name: 'Revised.txt', contents: 'a revised version' }];
+    fixture.failDownload = true;
+    const preview = (await call(page, 'previewCardListSync', card._id)).preview;
+    expect(preview.items).toContainEqual(expect.objectContaining({ action: 'update', fields: ['attachments'] }));
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ details: { files: 0, failedFiles: 1 } });
+    expect(live().map(file => file._id).sort()).toEqual([localId, original._id].sort());
+
+    fixture.failDownload = false;
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ details: { files: 1 } });
+    expect(live().map(file => file.name).sort()).toEqual(['Local.txt', 'Revised.txt']);
+    fixture.unavailable = true;
+    await call(page, 'syncListNow', listId);
+    expect(live().map(file => file.name).sort()).toEqual(['Local.txt', 'Revised.txt']);
+
+    fixture.unavailable = false;
+    fixture.files = [];
+    await call(page, 'syncListNow', listId);
+    expect(live().map(file => file._id)).toEqual([localId]);
+  } finally {
+    openProjectAttachmentFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

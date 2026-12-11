@@ -78,7 +78,7 @@ function syncCoverage(parsed, source) {
         : START_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_started' ? 'startDate' : field;
       const supported = SYNC_FIELDS.includes(part) || parent || sourceLabels || hierarchy ||
         (COMMENT_SYNC_SOURCES.includes(source.type) && field === 'comments') ||
-        (source.type === 'taiga' && field === 'attachments') ||
+        (['taiga', 'openproject'].includes(source.type) && field === 'attachments') ||
         (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
       if (supported && selected.has(part)) continue;
       const reason = supported ? 'excluded' : 'unmapped';

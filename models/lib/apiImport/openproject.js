@@ -377,6 +377,25 @@ export async function readOpenProjectTimeEntries(get, projectId, workPackageIds)
   return [...entries.values()];
 }
 
+export function openProjectSyncAttachmentSnapshot(rows, workPackageId) {
+  if (!Array.isArray(rows)) return undefined;
+  const seen = new Set();
+  const files = [];
+  for (const row of rows) {
+    const { id, fileName, fileSize, digest, status, _links: links } = row || {};
+    const path = `/api/v3/attachments/${id}/content`;
+    if (row?._type !== 'Attachment' || !Number.isSafeInteger(id) || id < 1 || seen.has(id) ||
+        typeof fileName !== 'string' || !fileName.trim() || fileName.length > 255 ||
+        !Number.isSafeInteger(fileSize) || fileSize < 0 ||
+        links?.container?.href !== `/api/v3/work_packages/${workPackageId}` ||
+        (status !== undefined && status !== 'uploaded')) return undefined;
+    seen.add(id);
+    const hash = typeof digest?.hash === 'string' && /^[a-f0-9]{32,128}$/i.test(digest.hash) ? digest.hash.toLowerCase() : '';
+    files.push({ name: fileName, path, size: fileSize, revision: JSON.stringify([fileName, fileSize, hash]) });
+  }
+  return files;
+}
+
 async function readWorkPackageDetails(get, workPackage, fields, requireComplete) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
@@ -395,10 +414,10 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
     }
     if (!requireComplete && (Array.isArray(initial) ||
         (Array.isArray(initial?.elements) && initial.total === initial.elements.length))) continue;
-    const read = requireComplete && key !== 'revisions' ? collection : optionalCollection;
+    const read = requireComplete && !['revisions', 'attachments'].includes(key) ? collection : optionalCollection;
     const rows = await read(get, `${path}/${key}`);
     if (rows) embedded[key] = rows;
-    else if (key === 'revisions') delete embedded.revisions;
+    else if (key === 'revisions' || (requireComplete && key === 'attachments')) delete embedded[key];
   }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
     const endpoint = path + '/file_links';

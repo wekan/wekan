@@ -18,7 +18,7 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, multipartBoundary } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
   const origin = new URL(url).origin;
   const multipart = multipartBoundary !== undefined;
   if (multipart && (typeof multipartBoundary !== 'string' || !/^[a-zA-Z0-9-]{1,70}$/.test(multipartBoundary) ||
@@ -28,9 +28,10 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   const contentType = multipart ? `multipart/form-data; boundary=${multipartBoundary}` : form ? 'application/x-www-form-urlencoded'
     : jsonPatch ? 'application/json-patch+json' : 'application/json';
   let response;
-  const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && operatorAllowedImportHost(url);
+  const privateHost = allowPrivateHost(url);
+  const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && privateHost;
   try {
-    if (operatorAllowedImportHost(url)) {
+    if (privateHost) {
       response = await fetch(url, { method, redirect: inspectRedirect ? 'manual' : 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { Accept: binary ? '*/*' : 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': contentType }) },
         ...(payload === undefined ? {} : { body: payload }) });

@@ -1728,3 +1728,24 @@ test('OpenProject reads advertised file link records for import and Sync', async
   assert.match(parsed.warnings[0].reason, /did not provide the file link collection/);
   assert.equal(parsed.tasks[0].custom_fields['OpenProject source file link records'], undefined);
 });
+
+test('OpenProject attachment Sync requires complete and correctly scoped attachment metadata', async () => {
+  const { openProjectSyncAttachmentSnapshot } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const file = {
+    _type: 'Attachment', id: 12, fileName: 'Report.txt', fileSize: 10, status: 'uploaded',
+    _links: { container: { href: '/api/v3/work_packages/9' }, downloadLocation: { href: 'https://other.invalid/private' } },
+  };
+  const expected = [{
+    name: 'Report.txt', size: 10, path: '/api/v3/attachments/12/content', revision: '["Report.txt",10,""]',
+  }];
+  assert.deepEqual(openProjectSyncAttachmentSnapshot([file], 9), expected);
+  const parse = attachments => parseOpenProject([{ id: 9, subject: 'Package', _embedded: { attachments } }],
+    undefined, { forSync: true }).tasks[0].attachments;
+  assert.deepEqual(parse([file]), expected);
+  assert.deepEqual(parse([]), []);
+  for (const rows of [undefined, [file, file], [{ ...file, status: 'prepared' }],
+    [{ ...file, _links: { container: { href: '/api/v3/work_packages/91' } } }]]) {
+    assert.equal(parse(rows), undefined);
+  }
+});

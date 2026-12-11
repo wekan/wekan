@@ -9,7 +9,7 @@ import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
-import { openProjectSchemaPath, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectSchemaPath, openProjectSyncAttachmentSnapshot, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraSyncFieldLabels } from './jiraLabelWriteBack.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
@@ -910,6 +910,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     // The files are downloaded from each one's documented downloadLocation,
     // relative to the instance, with the API key the import page asks for
     // (models/lib/importAttachmentAuth.js); without it, they are reported.
+    const syncAttachments = forSync && includesField('attachments')
+      ? openProjectSyncAttachmentSnapshot(wp._embedded?.attachments, wp.id) : undefined;
     const files = embeddedElements(wp, 'attachments').map(file => {
       const fileLinks = (file && file._links) || {};
       const href = (fileLinks.downloadLocation && fileLinks.downloadLocation.href)
@@ -984,7 +986,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const cardKind = !forSync && cardKinds.cleanCardKind(wp.wekanCardKind);
     const closed = !forSync && typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
-      ...(files.length ? { attachments: files } : {}),
+      ...(forSync ? (syncAttachments ? { attachments: syncAttachments } : {})
+        : files.length ? { attachments: files } : {}),
       // The work package's id: what List Sync matches a card by.
       ...(id !== undefined ? { externalId: id } : {}),
       ref: id,

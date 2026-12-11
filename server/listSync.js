@@ -872,8 +872,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         markChanged: id => repositoryDetailUpdates.add(id), dryRun: true });
     }
     const attachmentUpdates = [];
-    if (plan && ['taiga', 'fizzyapi'].includes(source.type) && source.fields?.includes('attachments')) {
-      const { planTaigaAttachments } = require('/models/lib/listSyncIssueDetails');
+    if (plan && ['taiga', 'fizzyapi', 'openproject'].includes(source.type) && source.fields?.includes('attachments')) {
+      const { planMirroredAttachments } = require('/models/lib/listSyncIssueDetails');
       const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
       const tasks = new Map(parsed.tasks.map(task => [String(task.externalId), task]));
       const archived = new Set(plan.toArchive);
@@ -893,7 +893,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const files = filesByCard.get(card._id) || [];
         const changed = source.type === 'fizzyapi'
           ? planFizzyAttachments(task, files, sourceKey, source.url).length > 0
-          : planTaigaAttachments(task, files, sourceKey).changed;
+          : planMirroredAttachments(task, files, sourceKey, source.type === 'openproject' ? 'openProject' : 'taiga').changed;
         if (changed) {
           attachmentUpdates.push(card._id);
         }
@@ -1169,7 +1169,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ...(scopedWriteBackError ? { error: scopedWriteBackError } : {}) };
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
-    const selectedAttachments = ['taiga', 'fizzyapi'].includes(source.type) && source.fields?.includes('attachments');
+    const selectedAttachments = ['taiga', 'fizzyapi', 'openproject'].includes(source.type) && source.fields?.includes('attachments');
     const selectedChecklists = ['planka', 'businessmapapi', 'plannerapi', 'fizzyapi'].includes(source.type) && source.fields?.includes('checklists');
     if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments && !selectedChecklists) return result;
     try {

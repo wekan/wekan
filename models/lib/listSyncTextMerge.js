@@ -109,7 +109,7 @@ function canApplyScopedSync(source) {
       (SOURCE_PLANNING[source.type] || []).includes(field) ||
       (field === 'subtasks' && SUBTASK_SYNC_SOURCES.includes(source.type)) ||
       (source.type === 'googletasks' && field === 'taskOrder') ||
-      (['taiga', 'fizzyapi'].includes(source.type) && field === 'attachments') ||
+      (['taiga', 'fizzyapi', 'openproject'].includes(source.type) && field === 'attachments') ||
       (source.type === 'openproject' && field === 'openProjectHierarchy') ||
       (field === 'dependencies' && DEPENDENCY_SYNC_SOURCES.includes(source.type)) ||
       (source.type === 'jira' && ['jiraHistory', 'jiraVoterIdentities', 'jiraWebLinks'].includes(field))));

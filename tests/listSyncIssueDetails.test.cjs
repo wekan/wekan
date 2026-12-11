@@ -108,7 +108,7 @@ test('apply: after a successful run only, never fatal, through hooked collection
   assert.match(apply, /if \(mirrorsComments\)[\s\S]*?CardComments\.direct\.updateAsync/);
   assert.match(apply, /plan\.removeComments[\s\S]*?CardComments\.direct\.removeAsync/);
   assert.match(apply, /fetchImportedAttachment\(file\.url\)/);
-  assert.match(apply, /Attachments\.writeAsync\(downloaded\.buffer, \{[\s\S]*?syncUrl: syncUrl \|\| \(taigaAttachments \? file\.path : file\.url\)[\s\S]*?\}, true\)/);
+  assert.match(apply, /Attachments\.writeAsync\(downloaded\.buffer, \{[\s\S]*?syncUrl: syncUrl \|\| \(mirrored \? file\.path : file\.url\)[\s\S]*?\}, true\)/);
 });
 
 test('opt-in: off unless chosen, and only for issue trackers', () => {

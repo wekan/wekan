@@ -80,7 +80,7 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
  *
  * @returns {Promise<{buffer: Buffer, type: string|null} | {lost: string}>}
  */
-export async function downloadImportAttachment(source, attachment, auth) {
+export async function downloadImportAttachment(source, attachment, auth, { allowPrivateHost } = {}) {
   // Embedded in the export as base64: nothing to fetch.
   if (attachment && typeof attachment.file === 'string' && attachment.file) {
     if (source === 'jira' || source === 'openproject') {
@@ -159,6 +159,20 @@ export async function downloadImportAttachment(source, attachment, auth) {
   }
   let answer;
   try {
+    if (source === 'openproject' && /^\/api\/v3\/attachments\/[1-9]\d{0,15}\/content$/.test(attachment?.path || '')) {
+      const { apiImportRequest, operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
+      const isPrivateHostAllowed = allowPrivateHost || operatorAllowedImportHost;
+      if (isPrivateHostAllowed(request.url)) {
+        const file = await apiImportRequest(request.url, {
+          binary: true, headers: request.headers, inspectBinaryRedirect: true, allowPrivateHost: isPrivateHostAllowed,
+        });
+        if (!Object.hasOwn(file, 'location')) return file;
+        if (!file.location) return { lost: 'not downloaded: missing OpenProject download address' };
+        const target = new URL(file.location, request.url);
+        const redirected = await fetchImportedAttachment(target.href);
+        return redirected.blocked ? { lost: 'not downloaded: OpenProject redirect is not allowed' } : redirected;
+      }
+    }
     answer = await fetchImportedAttachment(request.url, { headers: request.headers, maxRedirects: request.maxRedirects });
   } catch (error) {
     // The status only: an error never carries the address or the sign-in.

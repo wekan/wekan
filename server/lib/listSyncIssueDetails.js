@@ -17,11 +17,12 @@ import Cards from '/models/cards';
 import Attachments from '/models/attachments';
 import { downloadImportAttachment, fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
 import { softDeleteAttachment } from '/server/attachmentSoftDelete';
+import { operatorAllowedHost } from '/server/lib/listSyncFetch';
 
 const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
 const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
-  planTaigaAttachments, ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, openProjectLabelAliases, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
+  planMirroredAttachments, ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, openProjectLabelAliases, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
 } = require('/models/lib/listSyncIssueDetails');
 
 // The board's label ids by name, making the labels the issues use and the
@@ -58,7 +59,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const selectedLabels = LABEL_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('labels');
   const taigaAttachments = source?.type === 'taiga' && source.fields?.includes('attachments');
   const fizzyAttachments = source?.type === 'fizzyapi' && source.fields?.includes('attachments');
-  const selectedAttachments = taigaAttachments || fizzyAttachments;
+  const openProjectAttachments = source?.type === 'openproject' && source.fields?.includes('attachments');
+  const mirroredAttachmentProvider = openProjectAttachments ? 'openProject' : taigaAttachments ? 'taiga' : undefined;
+  const selectedAttachments = mirroredAttachmentProvider || fizzyAttachments;
   const syncChecklists = source?.fields?.includes('checklists') &&
     { planka: syncPlankaChecklists, businessmapapi: syncBusinessmapChecklists, plannerapi: syncPlannerChecklists, fizzyapi: syncFizzyChecklists }[source.type];
   if (!commentsOnly && !fullDetails && !selectedLabels && !selectedAttachments && !syncChecklists) return counts;
@@ -69,7 +72,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   const assertCardCurrent = async card => {
     await assertCurrent();
-    if (cardScope && !await Cards.findOneAsync({ ...scope, _id: card._id,
+    if ((cardScope || openProjectAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,
       syncExternalId: card.syncExternalId }, { fields: { _id: 1 } })) {
       throw new Error('The synced card moved.');
     }
@@ -117,7 +120,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();
   const files = !fullDetails && !selectedAttachments ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true },
     ...(selectedAttachments ? { 'meta.boardId': list.boardId, deletedAt: null } : {}),
-  }, taigaAttachments ? {} : { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
+  }, mirroredAttachmentProvider ? {} : { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
 
   let downloads = 0;
   for (const card of cards) {
@@ -316,11 +319,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       counts.comments += removed;
       if (removed) markChanged?.(card._id);
     }
-    const taiga = taigaAttachments
-      ? planTaigaAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey) : undefined;
+    const mirrored = mirroredAttachmentProvider
+      ? planMirroredAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey, mirroredAttachmentProvider)
+      : undefined;
     const pendingFiles = fizzyAttachments
       ? planFizzyAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey, source.url)
-      : taiga?.transfers || (fullDetails ? plan.files.map(file => ({ file, prior: [] })) : []);
+      : mirrored?.transfers || (fullDetails ? plan.files.map(file => ({ file, prior: [] })) : []);
     const retainedFiles = new Set();
     for (const { file, prior, revision, current, syncUrl } of pendingFiles) {
       if (current) {
@@ -336,9 +340,11 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         // FollowBleed: every redirect hop is validated and DNS-pinned.
         // eslint-disable-next-line no-await-in-loop
         const downloaded = selectedAttachments
-          ? await downloadImportAttachment(source.type, file, { url: source.url, token: credential.token })
+          ? await downloadImportAttachment(source.type, file, { url: source.url, token: credential.token },
+            openProjectAttachments ? { allowPrivateHost: operatorAllowedHost } : undefined)
           : await fetchImportedAttachment(file.url);
-        if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length) {
+        if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length ||
+            (openProjectAttachments && downloaded.buffer.length !== file.size)) {
           throw new Error('Attachment download failed');
         }
         // writeAsync's after-upload hook checks the type and size and moves
@@ -349,12 +355,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
           fileName: file.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
           userId: actorId,
-          meta: { boardId: list.boardId, cardId: card._id, source: 'import', syncUrl: syncUrl || (taigaAttachments ? file.path : file.url),
-            ...(taigaAttachments ? { taigaSyncSourceKey: sourceKey, taigaSyncRevision: revision } : {}) },
+          meta: { boardId: list.boardId, cardId: card._id, source: 'import', syncUrl: syncUrl || (mirrored ? file.path : file.url),
+            ...(mirrored ? { [mirrored.sourceKeyField]: sourceKey, [mirrored.revisionField]: revision } : {}) },
         }, true);
         if (selectedAttachments && !await Attachments.collection.findOneAsync({
           _id: written?._id, deletedAt: null,
-          ...(taigaAttachments ? { 'meta.taigaSyncSourceKey': sourceKey } : { 'meta.syncUrl': syncUrl }),
+          ...(mirrored ? { ['meta.' + mirrored.sourceKeyField]: sourceKey } : { 'meta.syncUrl': syncUrl }),
         })) throw new Error('Attachment upload failed');
         counts.files += 1;
         markChanged?.(card._id);
@@ -363,8 +369,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         counts.failedFiles += 1;
       }
     }
-    if (taigaAttachments && Array.isArray(task.attachments)) {
-      for (const file of taiga.owned) {
+    if (mirrored && Array.isArray(task.attachments)) {
+      for (const file of mirrored.owned) {
         if (retainedFiles.has(file._id)) continue;
         await assertCardCurrent(card);
         if (await softDeleteAttachment({ userId: actorId, attachment: file })) markChanged?.(card._id);
