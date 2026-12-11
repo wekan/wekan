@@ -46,6 +46,17 @@ def failed_jobs(run_id, attempt, repo):
             if job.get('conclusion') not in (None, 'success', 'skipped')]
 
 
+def warn_cancelled_release(run_id, repo):
+    url = f'https://github.com/{repo}/actions/runs/{run_id}'
+    message = (f'Full release run {run_id} was cancelled. Recovery will check published assets. '
+               f'For missing native bundles or base Snaps, inspect the original build jobs: {url}')
+    print(f'::warning::{message}')
+    summary = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary:
+        with open(summary, 'a', encoding='utf-8') as output:
+            output.write(message + '\n')
+
+
 def wait_for_rerun(run_id, attempt, repo, poll=30, max_errors=10, sleep=time.sleep):
     """Wait until the rerun (an attempt after `attempt`) of run `run_id` ends.
 
@@ -72,6 +83,9 @@ def wait_for_rerun(run_id, attempt, repo, poll=30, max_errors=10, sleep=time.sle
             continue
         errors = 0
         if state.get('attempt', 0) > attempt and state.get('status') == 'completed':
+            if state.get('conclusion') == 'cancelled':
+                warn_cancelled_release(run_id, repo)
+                return
             if state.get('conclusion') != 'success':
                 failed = failed_jobs(run_id, state['attempt'], repo)
                 named = f' Failed again: {", ".join(failed)}.' if failed else ''
@@ -105,14 +119,7 @@ def recover(version, repo):
         wait_for_rerun(run['id'], run.get('run_attempt', 1) - 1, repo)
         return
     if run['conclusion'] == 'cancelled':
-        url = f'https://github.com/{repo}/actions/runs/{run["id"]}'
-        message = (f'Full release v{version} was cancelled. Recovery will check published assets. '
-                   f'For missing native bundles or base Snaps, inspect the original build jobs: {url}')
-        print(f'::warning::{message}')
-        summary = os.environ.get('GITHUB_STEP_SUMMARY')
-        if summary:
-            with open(summary, 'a', encoding='utf-8') as output:
-                output.write(f'{message}\n')
+        warn_cancelled_release(run['id'], repo)
         return
     if run['conclusion'] == 'success':
         print('Original release jobs succeeded; checking for missing published assets.')
