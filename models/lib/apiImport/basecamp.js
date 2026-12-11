@@ -185,6 +185,7 @@ async function fetchProject(credentials, id, request, forSync, fields) {
 
   return {
     basecamp: true,
+    ...(forSync ? { basecampSync: true } : {}),
     ...(forSync && fields?.includes('checklists') ? { syncCardSteps: true } : {}),
     project: { id: projectId, name: project.name, description: project.description, created_at: project.created_at },
     cardTables,
@@ -214,4 +215,25 @@ export async function fetchForSync(credentials, id, request, fields) {
     });
   }
   return data;
+}
+
+export async function writeTodoCompletion(credentials, project, todo, before, completed, request, stillCurrent) {
+  const projectId = idOf(project);
+  const todoId = idOf(todo);
+  if (!projectId || !todoId || typeof before !== 'boolean' || typeof completed !== 'boolean' || before === completed) {
+    throw new Error('Invalid Basecamp to-do completion change.');
+  }
+  const url = `${base(credentials)}/todos/${todoId}`;
+  const read = async () => {
+    const row = await get(url + '.json', credentials, request);
+    if (idOf(row?.id) !== todoId || idOf(row?.bucket?.id) !== projectId || row.type !== 'Todo' ||
+        (row.status !== undefined && row.status !== 'active') || typeof row.completed !== 'boolean') {
+      throw new Error('Basecamp did not confirm an active to-do in the configured project.');
+    }
+    return row.completed;
+  };
+  if (await read() !== before || (stillCurrent && !await stillCurrent())) return false;
+  await request(url + '/completion.json', { method: completed ? 'POST' : 'DELETE', headers: headers(credentials) });
+  if (await read() !== completed) throw new Error('Basecamp did not confirm the requested to-do completion.');
+  return true;
 }

@@ -70,7 +70,7 @@ import { sourceChecklistSync } from '/server/lib/listSyncChecklists';
 import { syncGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrder';
 const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
-import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToVikunja, writeBackToTeamwork, writeBackToMeisterTask, writeBackToPlanner, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
+import { writeBackToBasecamp, writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToVikunja, writeBackToTeamwork, writeBackToMeisterTask, writeBackToPlanner, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
 // validation and hooks, but do not clean these values into missing/trimmed data.
 const SYNC_TEXT_WRITE_OPTIONS = { removeEmptyStrings: false, trimStrings: false };
@@ -351,6 +351,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         });
         else if (source.type === 'plannerapi') await writeBackToPlanner(options);
         else if (source.type === 'meistertaskapi') await writeBackToMeisterTask(options);
+        else if (source.type === 'basecamp') await writeBackToBasecamp(options);
         else if (source.type === 'kanboard') await writeBackToKanboard(options);
         else if (source.type === 'vikunjaapi') await writeBackToVikunja(options);
         else if (source.type === 'openproject') await writeBackToOpenProject({
@@ -655,7 +656,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     spentTime: c.spentTime,
     customFields: c.customFields,
     ...cardSyncTimes(c, timeMappings),
-    ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'kanboard', 'teamworkapi', 'openproject', 'planeapi', 'vikunjaapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(source.type) && source.fields?.includes('dueComplete') ? { dueComplete: c.dueComplete } : {}),
+    ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'kanboard', 'teamworkapi', 'openproject', 'planeapi', 'vikunjaapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'basecamp'].includes(source.type) && source.fields?.includes('dueComplete') ? { dueComplete: c.dueComplete } : {}),
     ...(DUE_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dueDate') ? {
       dueAt: c.dueAt,
       dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, CALENDAR_DUE_DATE_SOURCES.includes(source.type) ? 10 : undefined) : '',

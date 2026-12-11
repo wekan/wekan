@@ -377,6 +377,63 @@ async function main() {
     assert.equal(checklistItems.has(review._id), true);
   }
 
+  {
+    const { planTaskTextWriteBack } = require('../models/lib/listSyncWriteBack');
+    const table = routes();
+    const cardPage = `${ROOT}/card_tables/lists/32/cards.json?page=1`;
+    const todoPage = `${ROOT}/todolists/41/todos.json?completed=true&page=1`;
+    table[cardPage] = [{ ...table[cardPage][0], due_on: null }];
+    table[todoPage] = [{ ...table[todoPage][0], due_on: null }];
+    const { request } = fakeRequest(table);
+    const parsed = parseBasecampApi(await client.fetchForSync(credentials, '77', request, ['dueComplete']));
+    const [, card, open, completed] = parsed.tasks;
+    assert.equal(card.dueComplete, true);
+    assert.equal(card.date_due, undefined);
+    assert.equal(open.dueComplete, false);
+    assert.equal(completed.dueComplete, true);
+    assert.equal(completed.date_due, undefined);
+    assert.equal(card.basecampTodo, undefined);
+    assert.equal(completed.basecampTodo, true);
+    const selected = [card, open].map(task => ({ _id: task.externalId, syncExternalId: task.externalId,
+      dueComplete: !task.dueComplete, syncLastSource: { dueComplete: task.dueComplete } }));
+    const plan = planTaskTextWriteBack({ tasks: parsed.tasks.filter(task => task.basecampTodo),
+      cards: selected, fields: ['dueComplete'] });
+    assert.deepEqual(plan.map(({ card, body }) => [card.syncExternalId, body]), [['601', { dueComplete: true }]]);
+    assert.equal(parseBasecampApi(await client.fetch(credentials, '77', request)).tasks[1].dueComplete, undefined);
+  }
+
+  {
+    const url = `${ROOT}/todos/601`;
+    for (const [mode, before, desired] of [
+      ['complete', false, true], ['reopen', true, false], ['concurrent', false, true],
+      ['wrong-project', false, true], ['wrong-type', false, true], ['stale-card', false, true],
+      ['unconfirmed', false, true],
+    ]) {
+      let isComplete = mode === 'concurrent' ? desired : before;
+      const calls = [];
+      const request = async (target, options) => {
+        calls.push([target, options.method]);
+        assert.equal(options.headers.Authorization, 'Bearer secret-token');
+        if (target === url + '.json') {
+          return { id: 601, type: mode === 'wrong-type' ? 'Kanban::Card' : 'Todo', status: 'active',
+            bucket: { id: mode === 'wrong-project' ? 78 : 77 }, completed: isComplete };
+        }
+        assert.equal(target, url + '/completion.json');
+        assert.equal(options.method, desired ? 'POST' : 'DELETE');
+        if (mode !== 'unconfirmed') isComplete = desired;
+        return null;
+      };
+      const change = client.writeTodoCompletion(credentials, '77', '601', before, desired, request, async () => mode !== 'stale-card');
+      if (mode.startsWith('wrong')) await assert.rejects(change, /configured project/);
+      else if (mode === 'unconfirmed') await assert.rejects(change, /confirm the requested/);
+      else assert.equal(await change, ['complete', 'reopen'].includes(mode), mode);
+      assert.deepEqual(calls, [[url + '.json', 'GET'],
+        ...(['complete', 'reopen', 'unconfirmed'].includes(mode)
+          ? [[url + '/completion.json', desired ? 'POST' : 'DELETE'], [url + '.json', 'GET']] : []),
+      ], mode);
+    }
+  }
+
   console.log('basecampApiImport.test.cjs: all tests passed');
 }
 

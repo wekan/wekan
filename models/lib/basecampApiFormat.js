@@ -119,6 +119,7 @@ export function parseBasecampApi(input) {
   const baseTask = (item, at, column, lane, description) => {
     const task = { title: text(item.title).trim() || 'Untitled', description, column_name: column, swimlane_name: lane, tags: [] };
     if (text(item.id)) task.ref = text(item.id);
+    if (data.basecampSync === true && typeof item.completed === 'boolean') task.dueComplete = item.completed;
     if ((typeof item.id !== 'number' || Number.isSafeInteger(item.id)) && /^[1-9]\d{0,19}$/.test(task.ref || '')) {
       task.externalId = task.ref;
     }
@@ -204,6 +205,7 @@ export function parseBasecampApi(input) {
         if (!isObject(todo)) { unsupported.push({ path: todoAt, reason: 'a Basecamp to-do that is not an object is not imported' }); return; }
         // A to-do's name is its `content`; `title` is the same text.
         const task = baseTask({ ...todo, title: text(todo.title).trim() || basecampText(todo.content) }, todoAt, column, lane, basecampText(todo.description));
+        if (data.basecampSync === true) task.basecampTodo = true;
         if (todo.completed === true) {
           task.archived = true;
           if (task.date_due) task.due_complete = true;
