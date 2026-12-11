@@ -39,6 +39,30 @@ async function readTags(get, tasks) {
   return tags;
 }
 
+async function readSubtaskOwners(get, tasks) {
+  const ids = [...new Set(tasks.flatMap(card => Array.isArray(card.subtasks)
+    ? card.subtasks.map(subtask => subtask?.owner_user_id).filter(id) : []))];
+  if (ids.length > MAX_CARDS) throw new Error('Businessmap subtask owner limit exceeded');
+  const people = [];
+  for (let offset = 0; offset < ids.length; offset += PAGE_SIZE) {
+    const batch = ids.slice(offset, offset + PAGE_SIZE);
+    const requested = new Set(batch);
+    const query = new URLSearchParams({ user_ids: batch.join(','), fields: 'user_id,username,realname' });
+    const rows = await get('/users?' + query).catch(error => {
+      if (![403, 404].includes(error.status)) throw error;
+      return [];
+    });
+    if (!Array.isArray(rows) || rows.some(user => !requested.delete(user?.user_id))) {
+      throw new Error('Invalid Businessmap user directory');
+    }
+    for (const { user_id, realname, username } of rows) {
+      const name = title(realname) || title(username);
+      if (name) people.push({ id: user_id, name });
+    }
+  }
+  return people;
+}
+
 async function readComments(get, tasks) {
   let requests = 0;
   let count = 0;
@@ -86,7 +110,8 @@ export async function fetch(credentials, boardId, request, fields) {
   const includeTags = !fields?.length || fields.includes('labels');
   const expansions = [];
   if (includeTags) expansions.push('tag_ids');
-  if (!fields?.length || fields.includes('checklists')) expansions.push('subtasks');
+  const includeChecklists = !fields?.length || fields.includes('checklists');
+  if (includeChecklists) expansions.push('subtasks');
   if (expansions.length) query.set('expand', expansions.join(','));
   let pages;
   for (let page = 1; page <= MAX_CARDS / PAGE_SIZE; page++) {
@@ -110,7 +135,9 @@ export async function fetch(credentials, boardId, request, fields) {
     if (page >= pages) {
       const tags = includeTags ? await readTags(get, tasks) : undefined;
       if (includeComments) await readComments(get, tasks);
-      return { businessmapApi: true, board, tasks, ...(tags ? { tags } : {}) };
+      const people = includeChecklists && (!fields?.length || fields.includes('people'))
+        ? await readSubtaskOwners(get, tasks) : undefined;
+      return { businessmapApi: true, board, tasks, ...(tags ? { tags } : {}), ...(people ? { people } : {}) };
     }
   }
   throw new Error('Businessmap card pagination did not finish');

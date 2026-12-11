@@ -26,7 +26,7 @@ function placementNames(records) {
 
 const plainMarkdown = value => htmlToText(value).replace(/[\\`*_[\]~<>]/g, '\\$&');
 
-function businessmapChecklist(row, warnings) {
+function businessmapChecklist(row, warnings, people) {
   if (!Array.isArray(row.subtasks)) return undefined;
   const items = [];
   const seen = new Set();
@@ -43,7 +43,10 @@ function businessmapChecklist(row, warnings) {
     const finished = businessmapDate(subtask.finished_at);
     const position = Number.isSafeInteger(subtask.position) && subtask.position >= 0
       ? subtask.position : Number.MAX_SAFE_INTEGER;
-    items.push({ position, item: { title, done: Boolean(finished), ...(due ? { due } : {}) } });
+    const owner = subtask.owner_user_id;
+    const ownerKey = people && Number.isSafeInteger(owner) && owner > 0 ? 'businessmap:' + owner : undefined;
+    items.push({ position, item: { title, done: Boolean(finished), ...(due ? { due } : {}),
+      ...(ownerKey ? { assignee: ownerKey, assigneeName: people.get(owner) } : {}) } });
   }
   if (items.length) return [{ title: 'Subtasks', items: items.sort((a, b) => a.position - b.position).map(row => row.item) }];
   return undefined;
@@ -54,6 +57,8 @@ export function parseBusinessmapApi(document, fields) {
   if (document?.businessmapApi !== true || !Number.isSafeInteger(board?.board_id) ||
       typeof board.name !== 'string' || !Array.isArray(rows)) throw new Error('Invalid Businessmap document');
   const includeChecklists = !fields?.length || fields.includes('checklists');
+  const people = !fields?.length || fields.includes('people')
+    ? new Map((Array.isArray(document.people) ? document.people : []).map(user => [user?.id, user?.name])) : null;
   const columns = placementNames(board.columns);
   const lanes = placementNames(board.lanes);
   const tags = new Map((Array.isArray(document.tags) ? document.tags : []).flatMap(tag =>
@@ -71,7 +76,7 @@ export function parseBusinessmapApi(document, fields) {
     const id = String(row.card_id);
     const due = businessmapDate(row.deadline);
     const created = businessmapDate(row.created_at);
-    const checklists = includeChecklists ? businessmapChecklist(row, warnings) : undefined;
+    const checklists = includeChecklists ? businessmapChecklist(row, warnings, people) : undefined;
     const complete = [4, 5].includes(row.section);
     const cardTags = Array.isArray(row.tag_ids) ? [...new Set(row.tag_ids)].map(id => tags.get(id)) : undefined;
     if (cardTags?.some(tag => !tag)) warnings.push({

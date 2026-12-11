@@ -160,3 +160,37 @@ test('Businessmap subtasks import as ordered checklist items with due dates in b
   assert.deepEqual(scopedExternalDocument(scope, { importFields: ['description'] }).checklistItems, []);
   assert.equal(parseBusinessmapApi(raw, ['description']).tasks[0].checklists, undefined);
 });
+
+test('Businessmap subtask owners use the board and scoped import member maps', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { importedPeople } = await import('../models/lib/importMembersMode.js');
+  const { importedChecklists } = await import('../models/lib/importedTaskPlan.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const fields = ['checklists', 'people'];
+  const raw = await client.fetch(credentials, '12', async target => {
+    const endpoint = new URL(target);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+    if (endpoint.pathname.endsWith('/cards')) return page([{ ...card, subtasks: [
+      { subtask_id: 23, description: 'First', owner_user_id: 10, position: 0 },
+      { subtask_id: 24, description: 'Second', owner_user_id: 11, position: 1 },
+    ] }]);
+    assert.equal(endpoint.pathname, '/api/v2/users');
+    assert.equal(endpoint.searchParams.get('user_ids'), '10,11');
+    assert.equal(endpoint.searchParams.get('fields'), 'user_id,username,realname');
+    return { data: [{ user_id: 10, realname: 'Taylor', email: 'private@example.test' }] };
+  }, fields);
+  assert.doesNotMatch(JSON.stringify(raw), /private@example/);
+  const { tasks } = parseBusinessmapApi(raw, fields);
+  assert.deepEqual(importedPeople(tasks), [
+    { key: 'businessmap:10', name: 'Taylor' }, { key: 'businessmap:11', name: 'businessmap:11' },
+  ]);
+  assert.deepEqual(importedChecklists(tasks[0].checklists, { 'businessmap:10': 'mapped' })[0].items
+    .map(item => item.assigneeId), ['mapped', undefined]);
+  const scope = { scopedApiSource: 'businessmapapi', scopedApiDocument: raw };
+  assert.deepEqual(scopedExternalDocument(scope, { importFields: fields, previewPeople: true }).people, importedPeople(tasks));
+  const options = { importFields: fields, peopleMapping: [{ source: 'businessmap:10', userId: 'mapped' }] };
+  assert.deepEqual(scopedExternalDocument(scope, options).checklistItems.map(item => item.assigneeId), ['mapped', undefined]);
+  assert.deepEqual(scopedExternalDocument(scope, { ...options, includePeople: false }).checklistItems
+    .map(item => item.assigneeId), [undefined, undefined]);
+});

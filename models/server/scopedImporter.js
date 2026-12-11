@@ -468,7 +468,7 @@ class ScopedImporter {
     }
 
     await this._importCardLinks(cards, importedCardIds);
-    await this._importChecklists();
+    await this._importChecklists(board);
     await this._importComments();
     await this._importAttachments();
   }
@@ -760,7 +760,7 @@ class ScopedImporter {
     return Array.isArray(value) ? value.map(optionId).filter(Boolean) : undefined;
   }
 
-  async _importChecklists() {
+  async _importChecklists(board) {
     if (!this.hasField('checklists')) return;
     const checklists = this._rows('checklists');
     const items = this._rows('checklistItems');
@@ -786,6 +786,9 @@ class ScopedImporter {
       const cardId = this._cardIdMap[item.cardId];
       if (!checklistId || !cardId) continue;
       const dueAt = this.hasField('dates') ? importedDate(item.dueAt) : null;
+      const id = item.assigneeId;
+      const assigneeId = this._externalSource && this.hasField('people') && typeof id === 'string' &&
+        (id === this._userId || board.hasAdmin(this._userId)) && board.isActiveMember(id) ? id : undefined;
       await ChecklistItems.direct.insertAsync({
         boardId: this._target.boardId,
         cardId,
@@ -795,6 +798,7 @@ class ScopedImporter {
         sort: typeof item.sort === 'number' ? item.sort : 0,
         createdAt: this._now(),
         ...(dueAt ? { dueAt } : {}),
+        ...(assigneeId ? { assigneeId } : {}),
       });
     }
   }

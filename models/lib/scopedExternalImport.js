@@ -255,6 +255,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const members = memberId ? membersMappingFor({ membersMode: 'me' }, () => memberId) : {};
   const mapping = new Map((includePeople ? peopleMapping || [] : []).map(row => [row.source, row.userId]));
   const resolve = source => memberId || mapping.get(String(source).trim());
+  const checklistMembers = memberId ? members : Object.fromEntries(mapping);
   for (const [index, task] of tasks.entries()) {
     const assignees = [task.owner_id || task.owner_username || task.owner_name, ...(task.assignees || [])].filter(Boolean);
     const watchers = task.watchers || [];
@@ -328,7 +329,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       const note = importedComment(includePeople ? comment : { ...comment, author: undefined, authorName: undefined }, members);
       if (note) comments.push({ ...note, cardId });
     }
-    for (const checklist of importedChecklists(task.checklists)) {
+    for (const checklist of importedChecklists(task.checklists, checklistMembers)) {
       const checklistId = `checklist-${checklists.length + 1}`;
       checklists.push({ _id: checklistId, cardId, title: checklist.title, sort: checklist.sort });
       checklistItems.push(...checklist.items.map(item => ({ ...item, cardId, checklistId })));
