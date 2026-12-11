@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Preserve local OpenProject JSON dropdown catalogs](https://github.com/wekan/wekan/commit/c08e83305d05fb3b8230b84b2b932a246b551387).
+  Board reimport keeps the options and order of WeKan dropdowns whose choices
+  have no OpenProject links, including unselected options. Thanks to xet7.
 - [Preserve Jira JSON dropdown option catalogs](https://github.com/wekan/wekan/commit/3dc6ef117a9fc06e319504c5067d732e6f7c90a1).
   Board reimport keeps unselected dropdown options and their order. Scoped
   exports carry option catalogs for fields used by the selected cards. Thanks to xet7.
