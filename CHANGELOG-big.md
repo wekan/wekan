@@ -284,6 +284,10 @@ This release adds the following features:
 - [Keep WeKan card labels in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/651c1fb112497521ed3cdea51d4b4a0a32c6d38b).
   OpenProject JSON exports carry WeKan labels for reimport alongside native
   OpenProject label links. Thanks to xet7.
+- [Preserve empty containers in scoped Jira JSON transfers](https://github.com/wekan/wekan/commit/19717c66a3f16b3998d7c49705061e942ed69a61).
+  Scoped Jira JSON exports carry the selected list or swimlane even when
+  empty. Reimport also retains the selected list's Scrum category when
+  Scrum is selected. Thanks to xet7.
 - [Preserve Jira JSON Scrum list categories](https://github.com/wekan/wekan/commit/642f8a02d844e55cdebe61863aceb2af1acc9e2f).
   Board reimport restores WeKan list categories, including on empty lists,
   independently of the issues' Jira status categories. Thanks to xet7.
