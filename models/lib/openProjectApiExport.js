@@ -37,7 +37,7 @@ const clearableWorkBaselines = new Map([
   ['duration', { field: 'duration', unit: 'duration' }],
   ['storyPoints', { field: 'estimate', source: 'openproject:storyPoints', unit: 'points' }],
 ]);
-const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories'];
+const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories', 'labels'];
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
@@ -478,7 +478,7 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   return applied;
 }
 
-async function confirmedVersionAssignments(request, formUrl, headers, body, field) {
+async function confirmedLinkAssignments(request, formUrl, headers, body, field) {
   try {
     const form = await request(formUrl, { method: 'POST', headers, body });
     if (form?._type !== 'Form') return [];
@@ -1252,17 +1252,26 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           if (!completionStatus) skipped += 1;
         }
       }
+      const labels = body._links?.labels;
+      if (labels?.length) {
+        const accepted = await confirmedLinkAssignments(request, `${target}/form`, headers, body, 'labels');
+        if (accepted.length !== labels.length) {
+          delete body._links.labels;
+          if (!Object.keys(body._links).length) delete body._links;
+          skipped += 1;
+        }
+      }
       // Some releases expose array fields but accept fewer assignments.
       for (const field of ['targetVersions', 'observedInVersions']) {
         const versions = body._links?.[field];
         if (!versions || versions.length < 2) continue;
         const formUrl = `${target}/form`;
-        const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field);
+        const accepted = await confirmedLinkAssignments(request, formUrl, headers, body, field);
         if (accepted.length === versions.length) continue;
         skippedVersionFields.add(field);
         const reduced = { ...body, _links: { ...body._links, [field]: accepted } };
         const confirmed = accepted.length
-          ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field) : [];
+          ? await confirmedLinkAssignments(request, formUrl, headers, reduced, field) : [];
         if (confirmed.length && confirmed.length === accepted.length) body._links[field] = confirmed;
         else delete body._links[field];
         if (!Object.keys(body._links).length) delete body._links;

@@ -440,6 +440,9 @@ card's **OpenProject budget name**, **OpenProject project phase**, and
 allow the selected value. A mapped phase or category value takes precedence
 over its imported labels. If the card has no mapped value or recorded clear,
 select labels to export its imported phase or category labels.
+OpenProject API export checks native label assignments against the destination
+form before creating a work package. The receipt reports a skipped label field if
+the form rejects an assignment or the created work package omits it.
 For custom list fields, export resolves unlabeled options from the
 destination's allowed choices. It sends a selection only when the label
 matches one allowed option and the create form confirms that option.

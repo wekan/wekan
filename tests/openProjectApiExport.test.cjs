@@ -821,6 +821,10 @@ test('resolves labels from the destination workspace collection', async () => {
   ], async (url, { method, body }) => {
     const { pathname, searchParams } = new URL(url);
     calls.push(pathname);
+    if (pathname.endsWith('/form') && body?._links) {
+      assert.deepEqual(body._links, { labels: [{ href: '/api/v3/labels/8' }] });
+      return { _type: 'Form', _embedded: { payload: { _links: body._links } } };
+    }
     if (pathname.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
       labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/5/labels' } } },
     } } };
@@ -832,10 +836,32 @@ test('resolves labels from the destination workspace collection', async () => {
       ] } };
     }
     assert.deepEqual(body._links, { labels: [{ href: '/api/v3/labels/8' }] });
-    return { _type: 'WorkPackage', id: 1 };
+    return { _type: 'WorkPackage', id: 1, _links: body._links };
   });
   assert.equal(calls.filter(path => path.endsWith('/workspaces/5/labels')).length, 2);
   assert.equal(result.skippedWorkFields, undefined);
+});
+
+test('OpenProject API export reports labels rejected by the form or omitted from the saved package', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const label = { href: '/api/v3/labels/8' };
+  for (const confirmForm of [false, true]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { labels: ['Urgent'] } },
+    ], async (url, { method, body }) => {
+      assert.equal(method, 'POST');
+      if (url.endsWith('/form')) {
+        if (!body._links) return { _type: 'Form', _embedded: { schema: {
+          labels: { writable: true, _links: { allowedValues: [{ ...label, title: 'Urgent' }] } },
+        } } };
+        return { _type: 'Form', _embedded: { payload: { _links: { labels: confirmForm ? [label] : [] } } } };
+      }
+      assert.deepEqual(body._links, confirmForm ? { labels: [label] } : undefined);
+      return { _type: 'WorkPackage', id: 1 };
+    });
+    assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
+    assert.equal(result.skippedWorkFields, 1);
+  }
 });
 
 test('ignores a label collection belonging to a different workspace', async () => {
