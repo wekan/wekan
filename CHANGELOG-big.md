@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1f1d72181baf3e48288abb2572a59102342c57ce">Resolve untitled OpenProject custom version selections</a>. Thanks to xet7.</summary>
+
+Import and List Sync resolve names for version references in single- and
+multi-select custom fields, including readable versions outside the current
+choice catalog. JSON export preserves the resolved version references.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bec119d4f579d0514efc872115a96aa4ff954824">Keep OpenProject file and revision paths tied to their work package</a>. Thanks to xet7.</summary>
 
 Import and List Sync reject file-link and revision paths for a different
