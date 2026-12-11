@@ -58,7 +58,11 @@ details; WeKan's are below.
   planner fixtures both pass.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
-  all three as open and predates the fix reaching the hosted branch.
+  all three as open. On December 11, the latest hosted main build was still
+  [the December 10 Tests run](https://github.com/wekan/caddy-wekan-plugin/actions/runs/48481256898)
+  on a revision that does not contain the fix. The local Go 1.27.4 tests
+  passed for date-field history filtering, invalid fields, and time-correction
+  history. The alert API requires authenticated access to verify closure.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
