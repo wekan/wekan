@@ -110,6 +110,11 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Review and resolve OpenProject custom-field Sync conflicts](https://github.com/wekan/wekan/commit/d0825ca40184367fef8a7b57385a266d25912fde).
+  The list Sync popup shows the field name and the local and source values
+  for conflicting dropdown and scalar edits. Board administrators can keep
+  the local value or apply the source value. Sync rechecks the reviewed
+  conflict before resolving it. Thanks to xet7.
 - [Write back mapped OpenProject dropdown custom fields](https://github.com/wekan/wekan/commit/259092441f38b956feb98cf8690ec1a1fd232041).
   Board administrators can send single and multiple selections by their
   source references. Sync checks the last agreed selection, confirms the

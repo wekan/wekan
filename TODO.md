@@ -144,8 +144,7 @@ Completed import, export and sync changes are recorded in the
   reject concurrent description edits.
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
-- **Two-way sync** for remaining Jira and OpenProject fields. OpenProject
-  scalar and dropdown custom fields still need conflict review in the Sync popup.
+- **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
   Preserve each remaining record in import, card or board display, JSON
