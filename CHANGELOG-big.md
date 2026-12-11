@@ -230,6 +230,12 @@ This release improves board Sync:
   synced two mappings per provider with authenticated API fixtures.
   Thanks to xet7.
 
+- [Configure Wrike and monday.com mappings from Board Settings](https://github.com/wekan/wekan/commit/8c69aca3f2a27c2234e8c9f31b0ae2ae3d8bb09b).
+  Look up Wrike folders and projects or monday.com boards and assign
+  them to selected WeKan lists. A local production bundle configured
+  and synced two mappings per provider with authenticated API
+  fixtures. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
