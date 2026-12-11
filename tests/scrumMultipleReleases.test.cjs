@@ -155,7 +155,7 @@ test('Jira: every fix version is a release of the card, the same one once', () =
   assert.doesNotThrow(() => normalizeScrumTransfer(plan.transfer));
 });
 
-test('Jira export: every release of the card is a fix version, and reads back the same', () => {
+test('Jira export: every release of the card is a fix version, and reads back the same', async () => {
   const releases = new Map([
     ['a', { _id: 'a', boardId: 'b', name: '1.0', state: 'released', plannedEnd: new Date('2026-08-30T00:00:00Z'),
       provenance: { system: 'jira', recordId: '100' } }],
@@ -169,10 +169,14 @@ test('Jira export: every release of the card is a fix version, and reads back th
   assert.deepEqual(jiraScrumMetadataExport({ boardId: 'b', scrum: { releaseId: 'b' } }, null, null, releases).fixVersions.map(v => v.name),
     ['2.0'], 'a legacy card exports its one release');
   assert.deepEqual(jiraScrumMetadataExport(card, null, new Set(['dates']), releases), {}, 'Scrum not selected');
-  const back = jiraScrumPlanning({ wekanTextFormat: 'markdown', issues: [{ key: 'W-1', fields: { fixVersions: exported.fixVersions } }] });
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const document = formatters.jira({ board: { title: 'Board' }, items: [
+    { cardId: 'W-1', title: 'Multi-release card', jiraScrum: exported },
+  ] });
+  assert.deepEqual(document.issues[0].fields.fixVersions, exported.fixVersions);
+  const back = jiraScrumPlanning(document);
   assert.deepEqual(back.transfer.releases.map(r => [r.name, r.state]), [['1.0', 'released'], ['2.0', 'planned']]);
   assert.equal(back.transfer.cards[0].scrum.releaseIds.length, 2);
-  assert.match(read('models/lib/externalExportFormatters.js'), /i\.jiraScrum\?\.fixVersions \? \{ fixVersions: i\.jiraScrum\.fixVersions \}/);
   assert.match(read('models/lib/externalExporters.js'), /jiraScrumMetadataExport\(c, listRecords\.get\(c\.listId\), wanted, releases\)/);
 });
 

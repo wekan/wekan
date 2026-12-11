@@ -67,7 +67,7 @@ test('Jira web link Sync distinguishes a complete empty list from unavailable re
 
 test('Jira Cloud and Data Center search request the creator when selected', async () => {
   for (const url of ['https://example.atlassian.net', 'https://jira.example.test']) {
-    const cloud = url.includes('atlassian.net');
+    const cloud = new URL(url).hostname === 'example.atlassian.net';
     const page = cloud ? { isLast: true, issues: [] } : { startAt: 0, total: 0, issues: [] };
     const { context, calls } = harness([{ body: page }]);
     await context.fetchJiraIssues({ url, projectKey: 'DEMO', fields: ['jiraCreator'] },
