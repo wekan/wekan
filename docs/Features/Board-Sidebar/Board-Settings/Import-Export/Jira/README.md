@@ -274,7 +274,8 @@ What the current code does (`models/jiraCreator.js`,
   and multi-select dropdowns. WeKan stores them as matching custom field
   types and includes those types in Jira JSON exports. Date-time values
   are stored and exported in UTC so their instant survives re-import,
-  even when the source offset changes the calendar day.
+  even when the source offset changes the calendar day. Date pickers show
+  and edit the imported calendar day without a time-of-day control.
   In a scoped import, a board admin can add missing options to an existing
   dropdown used only on the destination board. Shared dropdowns keep their
   existing options. The import report counts selections it could not match.
