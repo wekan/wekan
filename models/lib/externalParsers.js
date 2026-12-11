@@ -633,7 +633,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     [openProjectChoicePath(item?._links?.self?.href), item]));
   const customChoiceNames = new Map(embeddedElements(data, 'customFieldOptions').flatMap(item => {
     const href = openProjectChoicePath(item?._links?.self?.href);
-    return (href?.startsWith('/api/v3/custom_options/') || href?.startsWith('/api/v3/versions/')) &&
+    return (href?.startsWith('/api/v3/custom_options/') || href?.startsWith('/api/v3/versions/') || isOpenProjectPrincipalPath(href)) &&
       typeof item.value === 'string' && item.value.trim()
       ? [[href, item.value]] : [];
   }));

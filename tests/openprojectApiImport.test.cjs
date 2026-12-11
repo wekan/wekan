@@ -1813,3 +1813,41 @@ test('OpenProject resolves untitled custom versions, including versions outside 
   }] });
   assert.equal(parseOpenProject(output).tasks[0].custom_fields.Release, 'Archived');
 });
+
+test('OpenProject resolves untitled custom principal choices without copying account details', async () => {
+  const { readOpenProjectHierarchyMetadata } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const user = { href: '/api/v3/users/7' };
+  const group = { href: '/api/v3/groups/8' };
+  const placeholder = { href: '/api/v3/placeholder_users/9' };
+  const denied = { href: '/api/v3/users/10' };
+  const schema = {
+    customField1: { name: 'Reviewer', type: 'User' },
+    customField2: { name: 'Review team', type: '[]User' },
+  };
+  const elements = [{ id: 1, subject: 'Task', _embedded: { schema }, _links: {
+    customField1: user,
+    customField2: [user, group, placeholder, denied, { href: 'https://other.example/api/v3/users/11' }],
+  } }];
+  const rows = new Map([
+    [user.href, { _type: 'User', id: 7, name: 'Sam', email: 'private@example.test', _links: { self: user } }],
+    [group.href, { _type: 'Group', id: 8, name: 'Design', _links: { self: group } }],
+    [placeholder.href, { _type: 'PlaceholderUser', id: 9, name: 'Unfilled seat', _links: { self: placeholder } }],
+  ]);
+  const calls = [];
+  const metadata = await readOpenProjectHierarchyMetadata(async path => {
+    calls.push(path);
+    if (path === denied.href) throw Object.assign(new Error('Forbidden'), { status: 403 });
+    assert.ok(rows.has(path), path);
+    return rows.get(path);
+  }, '5', elements);
+  assert.deepEqual(calls, [user.href, group.href, placeholder.href, denied.href]);
+  assert.equal(metadata.customFieldCatalogsUnavailable, 1);
+  assert.doesNotMatch(JSON.stringify(metadata), /private@example\.test/);
+  const document = { ...metadata, _embedded: { ...metadata._embedded, elements } };
+  const [task] = parseOpenProject(document).tasks;
+  assert.deepEqual(task.custom_fields, { Reviewer: 'Sam', 'Review team': ['Sam', 'Design', 'Unfilled seat'] });
+  const [synced] = parseOpenProject(document, ['custom-fields'], { forSync: true }).tasks;
+  assert.deepEqual(synced.openProjectHierarchySelections.Reviewer, [user.href]);
+  assert.equal(synced.openProjectHierarchySelections['Review team'], undefined);
+});

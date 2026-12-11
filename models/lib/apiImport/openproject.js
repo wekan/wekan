@@ -197,33 +197,36 @@ async function readCustomVersionCatalogs(get, projectId, schemas) {
   return { catalogs, unavailable };
 }
 
-const customOptionPath = /^\/api\/v3\/custom_options\/[1-9]\d{0,15}$/;
+const customChoiceResources = {
+  custom_options: { type: 'CustomOption', nameField: 'value' },
+  versions: { type: 'Version', nameField: 'name' },
+  users: { type: 'User', nameField: 'name' },
+  groups: { type: 'Group', nameField: 'name' },
+  placeholder_users: { type: 'PlaceholderUser', nameField: 'name' },
+};
+const customChoicePath = /^\/api\/v3\/(custom_options|versions|users|groups|placeholder_users)\/([1-9]\d{0,15})$/;
+const customSchemaChoiceResources = {
+  CustomOption: ['custom_options'],
+  Version: ['versions'],
+  User: ['users', 'groups', 'placeholder_users'],
+};
 
-export async function readOpenProjectCustomOption(get, path) {
-  if (typeof path !== 'string' || !customOptionPath.test(path)) return undefined;
+async function readOpenProjectCustomChoice(get, path, [, resource, id]) {
+  const { type, nameField } = customChoiceResources[resource];
   try {
     const item = await get(path);
-    if (item?._type === 'CustomOption' && item._links?.self?.href === path &&
-        '/api/v3/custom_options/' + item.id === path &&
-        typeof item.value === 'string' && item.value.trim()) return item.value;
+    const name = item?.[nameField];
+    if (item?._type === type && item._links?.self?.href === path && String(item.id) === id &&
+        typeof name === 'string' && name.trim()) return name;
   } catch (error) {
     if (![403, 404, 410].includes(error.status)) throw error;
   }
   return undefined;
 }
 
-const customVersionPath = /^\/api\/v3\/versions\/[1-9]\d{0,15}$/;
-
-async function readOpenProjectCustomVersion(get, path) {
-  try {
-    const item = await get(path);
-    if (item?._type === 'Version' && item._links?.self?.href === path &&
-        '/api/v3/versions/' + item.id === path &&
-        typeof item.name === 'string' && item.name.trim()) return item.name;
-  } catch (error) {
-    if (![403, 404, 410].includes(error.status)) throw error;
-  }
-  return undefined;
+export async function readOpenProjectCustomOption(get, path) {
+  const ref = typeof path === 'string' && customChoicePath.exec(path);
+  return ref?.[1] === 'custom_options' ? readOpenProjectCustomChoice(get, path, ref) : undefined;
 }
 
 async function readSelectedCustomOptions(get, workPackages, schemas, versionCatalogs) {
@@ -249,16 +252,15 @@ async function readSelectedCustomOptions(get, workPackages, schemas, versionCata
     for (const [key, link] of Object.entries(item._links || {})) {
       const field = schema?.[key];
       if (!/^customField[1-9]\d{0,15}$/.test(key)) continue;
-      const isVersion = ['Version', '[]Version'].includes(field?.type);
-      if (!isVersion && !['CustomOption', '[]CustomOption'].includes(field?.type)) continue;
-      if (Array.isArray(link) !== field.type.startsWith('[]')) continue;
-      const pathPattern = isVersion ? customVersionPath : customOptionPath;
-      const readChoice = isVersion ? readOpenProjectCustomVersion : readOpenProjectCustomOption;
+      if (typeof field?.type !== 'string') continue;
+      const resources = customSchemaChoiceResources[field.type.replace(/^\[\]/, '')];
+      if (!Array.isArray(resources) || Array.isArray(link) !== field.type.startsWith('[]')) continue;
       const available = catalogChoices(field);
       for (const choice of Array.isArray(link) ? link : [link]) {
         const href = choice?.href;
-        if (typeof href === 'string' && pathPattern.test(href) &&
-            !(typeof choice.title === 'string' && choice.title.trim()) && !available.has(href)) paths.set(href, readChoice);
+        const ref = typeof href === 'string' && customChoicePath.exec(href);
+        if (ref && resources.includes(ref[1]) &&
+            !(typeof choice.title === 'string' && choice.title.trim()) && !available.has(href)) paths.set(href, ref);
       }
     }
   }
@@ -266,8 +268,8 @@ async function readSelectedCustomOptions(get, workPackages, schemas, versionCata
   const options = [];
   let unavailable = 0;
   for (let offset = 0; offset < selected.length; offset += 4) {
-    const rows = await Promise.all(selected.slice(offset, offset + 4).map(async ([path, readChoice]) => {
-      const value = await readChoice(get, path);
+    const rows = await Promise.all(selected.slice(offset, offset + 4).map(async ([path, ref]) => {
+      const value = await readOpenProjectCustomChoice(get, path, ref);
       return value ? { value, _links: { self: { href: path } } } : undefined;
     }));
     unavailable += rows.filter(row => !row).length;
