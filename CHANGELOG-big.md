@@ -191,7 +191,9 @@ This release fixes platform builds:
   started with their bundled Node.js and FerretDB under Linux s390x
   emulation and returned HTTP 200 on the health and home pages. A
   comparison of 41,275 extracted paths found only the Snap name and
-  title changed. Thanks to xet7.
+  title changed. Recovery now
+  [reports missing original Snaps as full-release prerequisites](https://github.com/wekan/wekan/commit/f3ad411fca185e0500e80d5fd6e836e55397e69c)
+  and points to the matching run. Thanks to xet7.
 
 - [Promote Snaps by release version before Store revision](https://github.com/wekan/wekan/commit/aeef98480afa50147c69b03547934e9457e0338a).
   The Store sweep and
