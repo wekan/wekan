@@ -63,7 +63,10 @@ details; WeKan's are below.
   match GitHub's reported digests. The hosted SBOM job passed, and the
   published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
   components, and matches GitHub's reported digest. Verify the remaining
-  platform assets once the downstream jobs finish.
+  platform assets once the downstream jobs finish. The Windows x64 job
+  exited 127 during launcher staging, so the single EXE job was skipped.
+  A hosted build with the Python-based launcher extraction still needs
+  verification. GitHub's public annotation did not name the failing command.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

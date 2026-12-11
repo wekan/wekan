@@ -113,6 +113,12 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 </details>
 
+This release fixes Windows bundle staging:
+
+- [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
+  Launcher staging uses the runner's installed Python to extract Caddy and
+  its license after verifying the ZIP checksum. Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and
