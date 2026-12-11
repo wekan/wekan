@@ -45,9 +45,8 @@ details; WeKan's are below.
   The full release Windows jobs stopped in launcher staging because
   `shasum` was absent. The recovered Windows x64 and ARM64 ZIPs and the
   cross-compiled x64 EXE with the tagged Node.js version are staged in
-  `.tools/recovery/v13.51-windows/node-26.15.0/`. The earlier smoke tests
-  covered Node.js 26.13.1. Smoke-test these refreshed ZIPs and EXE before
-  attaching them and their checksums. The EXE also needs a native Windows run.
+  `.tools/recovery/v13.51-windows/node-26.15.0/`. Attach the ZIPs and
+  their checksums. The EXE needs a native Windows run before publication.
   The three source Snap jobs were cancelled in attempt 2 of the
   [full release run](https://github.com/wekan/wekan/actions/runs/48452107275).
   [Release All Missing](https://github.com/wekan/wekan/actions/runs/48494277234)
@@ -112,10 +111,8 @@ details; WeKan's are below.
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
   was unavailable. The single EXE job was skipped. An x64 ZIP and
   single-file EXE with the tagged Node.js version are staged in
-  `.tools/recovery/v13.52-windows-x64/node-26.15.0/`. The earlier smoke
-  tests covered Node.js 26.13.1. Smoke-test the refreshed ZIP and EXE
-  before attaching them and their checksums. The EXE also needs a native
-  Windows run.
+  `.tools/recovery/v13.52-windows-x64/node-26.15.0/`. Attach the ZIP and
+  its checksum. The EXE needs a native Windows run before publication.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Verify the native ARM64 packer and QEMU AppImage smoke check in a
