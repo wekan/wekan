@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/647c1c9ef5ed784a22d9667d377a1985b163470c">Keep OpenProject custom field baselines tied to their source field</a>. Thanks to xet7.</summary>
+
+When another OpenProject custom field takes over an existing name, List Sync
+keeps a differing WeKan value. The new source field establishes its own
+baseline when the values agree or the WeKan field has no value.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/af3259f32d24cceaca5d58ed5362d052853e2df3">Preserve local OpenProject custom field edits during List Sync</a>. Thanks to xet7.</summary>
 
 After a field's first sync, WeKan compares dropdown selections and scalar
