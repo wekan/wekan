@@ -153,7 +153,7 @@ async function main() {
 
   // The creator applies the planned fields and links.
   const creator = fs.readFileSync(path.join(__dirname, '../models/kanboardCreator.js'), 'utf8');
-  assert.match(creator, /planImportedCustomFields\(fieldSources\)/);
+  assert.match(creator, /planImportedCustomFields\(fieldSources, portableDropdownCatalogs, \{[^}]*fieldDefinitions \}\)/);
   assert.match(creator, /importedCustomFieldValues\(task, this\.customFieldPlan\)/);
   assert.match(creator, /await this\.createLinks\(tasks, cardIds\)/);
   assert.match(creator, /\$set: \{ parentId: cardIds\[parent\] \}/);
@@ -205,13 +205,16 @@ async function main() {
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const document = formatters.openproject({ items: [{ cardId: 'ref', title: 'Cleared work',
-      labels: ['OpenProject category: Old category'],
+      labels: ['OpenProject category: Old category', 'Local label'],
       customFields: { 'OpenProject budget name': null, 'OpenProject work package category': null } }] });
     const [row] = document._embedded.elements;
     assert.deepEqual(row._links.budget, { href: null });
     assert.deepEqual(row._links.category, { href: null });
     assert.equal(Object.hasOwn(row._links, 'categories'), false);
-    assert.ok(!parseOpenProject(document).tasks[0].tags.includes('OpenProject category: Old category'));
+    assert.deepEqual(parseOpenProject(document).tasks[0].tags, ['Local label']);
+    const portable = { id: 2, subject: 'Category labels', wekanLabels: row.wekanLabels };
+    assert.deepEqual(parseOpenProject([{ ...portable, _links: { categories: [] } }]).tasks[0].tags, ['Local label']);
+    assert.deepEqual(parseOpenProject([portable]).tasks[0].tags, row.wekanLabels);
   }
   {
     const empty = { id: 1, subject: 'Empty flags', _links: { customField7: [], customField8: [] },

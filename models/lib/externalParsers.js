@@ -955,8 +955,12 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       if (titles.every(Boolean)) labelCollections[field] = names;
       else if (names.length) partialOpenProjectLabels[field] = names;
     }
+    // An explicit category clear wins over a stale category label from the export.
+    const clearedCategoryPrefix = labelCollections.openProjectCategoryLabels?.length === 0
+      ? OPENPROJECT_LABEL_COLLECTIONS.find(({ remote }) => remote === 'categories').prefix : undefined;
     const portableLabels = !forSync && Array.isArray(wp.wekanLabels)
-      ? wp.wekanLabels.filter(name => typeof name === 'string' && name.trim()) : [];
+      ? wp.wekanLabels.filter(name => typeof name === 'string' && name.trim() &&
+        !(clearedCategoryPrefix && name.startsWith(clearedCategoryPrefix))) : [];
     const labelColors = new Map();
     if (includeLabels && !forSync && Array.isArray(wp.wekanLabelColors)) {
       for (const label of wp.wekanLabelColors) {
