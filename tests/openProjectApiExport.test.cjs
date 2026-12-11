@@ -11,6 +11,40 @@ const cards = [
 ];
 const packageResponse = id => ({ _type: 'WorkPackage', id, _links: { project: { href: '/api/v3/workspaces/5' } } });
 
+test('validates a unique OpenProject activity default offered by the time-entry form schema', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const href = '/api/v3/time_entries/activities/7';
+  const defaultActivity = { _type: 'TimeEntriesActivity', default: true, _links: { self: { href } } };
+  for (const [mode, allowed, expected] of [
+    ['accepted', [defaultActivity], true],
+    ['ambiguous', [defaultActivity, { ...defaultActivity, _links: { self: { href: href + '1' } } }], false],
+    ['changed', [defaultActivity], false],
+  ]) {
+    const previews = [];
+    let posts = 0;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{
+      cardId: 'one', title: 'Card', spentTime: 1.25, timeEntries: [{ date: '2026-03-01', hours: 1.25 }],
+    }], async (url, { body }) => {
+      if (url.endsWith('/work_packages')) return packageResponse(1);
+      const activity = body._links.activity?.href;
+      if (url.endsWith('/form')) {
+        previews.push(activity);
+        return { _type: 'Form', _embedded: {
+          payload: { ...body, _links: { ...body._links, activity: { href: mode === 'changed' && activity ? href + '1' : activity || null } } },
+          schema: { activity: { hasDefault: true, _embedded: { allowedValues: allowed } } },
+          validationErrors: {},
+        } };
+      }
+      posts++;
+      assert.equal(activity, href);
+      return { _type: 'TimeEntry', id: 11, ...body };
+    });
+    assert.deepEqual(previews, mode === 'ambiguous' ? [undefined] : [undefined, href]);
+    assert.equal(posts, expected ? 1 : 0);
+    assert.equal(result.skippedWorklogs, expected ? undefined : 1);
+  }
+});
+
 test('exports OpenProject time entries only after the form confirms date, duration, package and activity', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const activity = { href: '/api/v3/time_entries/activities/7' };

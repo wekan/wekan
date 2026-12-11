@@ -596,6 +596,17 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
     let form;
     try {
       form = await request(base + path + '/form', { method: 'POST', headers, body });
+      const { payload, schema, validationErrors } = form?._embedded || {};
+      const allowed = schema?.activity?._embedded?.allowedValues;
+      if (!activityId && form?._type === 'Form' && !payload?._links?.activity?.href &&
+          !Object.keys(validationErrors || {}).length && schema?.activity?.hasDefault === true && Array.isArray(allowed)) {
+        const defaults = allowed.filter(option => option?._type === 'TimeEntriesActivity' && option.default === true);
+        const href = defaults[0]?._links?.self?.href;
+        if (defaults.length === 1 && typeof href === 'string' && activityPath.test(href)) {
+          body._links.activity = { href };
+          form = await request(base + path + '/form', { method: 'POST', headers, body });
+        }
+      }
     } catch {
       skipped++;
       continue;
@@ -606,7 +617,7 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
         payload?._links?.entity?.href !== body._links.entity.href || payload.spentOn !== date ||
         openProjectDurations.isoDurationHours(payload.hours, 10000) !== hours ||
         typeof activity !== 'string' || !activityPath.test(activity) ||
-        (activityId && activity !== body._links.activity.href)) {
+        (body._links.activity && activity !== body._links.activity.href)) {
       skipped++;
       continue;
     }
