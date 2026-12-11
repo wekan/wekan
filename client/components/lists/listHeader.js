@@ -1183,7 +1183,7 @@ Template.listSyncPopup.helpers({
     }));
   },
   syncConflicts() { return Template.instance().syncConflicts.get().filter(row => row.fingerprint).map(row => ({
-    ...row, label: row.creation ? TAPi18n.__('sync-conflict-creation') : row.archive ? TAPi18n.__('sync-conflict-archive') : row.duplicate ? TAPi18n.__('sync-conflict-duplicate') : syncFieldText(row.field),
+    ...row, label: row.creation ? TAPi18n.__('sync-conflict-creation') : row.archive ? TAPi18n.__('sync-conflict-archive') : row.duplicate ? TAPi18n.__('sync-conflict-duplicate') : row.fieldName || syncFieldText(row.field),
   })); },
   syncBusy() { return Template.instance().syncBusy.get(); },
   syncOperations() {

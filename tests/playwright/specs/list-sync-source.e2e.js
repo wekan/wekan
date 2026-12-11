@@ -741,9 +741,10 @@ test.beforeAll(async () => {
       ] } }));
       return;
     }
-    if (url.pathname === '/api/v3/custom_options/31') {
-      res.end(JSON.stringify({ _type: 'CustomOption', id: 31, value: 'Copper',
-        _links: { self: { href: '/api/v3/custom_options/31' } },
+    if (['/api/v3/custom_options/31', '/api/v3/custom_options/32'].includes(url.pathname)) {
+      const id = Number(url.pathname.split('/').pop());
+      res.end(JSON.stringify({ _type: 'CustomOption', id, value: id === 31 ? 'Copper' : 'Silver',
+        _links: { self: { href: url.pathname } },
       }));
       return;
     }
@@ -3887,6 +3888,15 @@ test('OpenProject List Sync writes scalar custom fields only while the upstream 
     await call(page, 'syncCardNow', card()._id);
     expect(openProjectCustomWrites).toHaveLength(2);
     expect(card().customFields).toContainEqual({ _id: fieldId, value: 8 });
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-preview').click();
+    const conflict = page.locator('.list-sync-conflict');
+    await expect(conflict).toContainText('External count');
+    await expect(conflict.locator('pre').first()).toHaveText('8');
+    await expect(conflict.locator('pre').last()).toHaveText('9');
+    await conflict.locator('.js-resolve-sync-conflict[data-choice="source"]').click();
+    await expect(page.locator('.pop-over .list-sync-now-success')).toBeVisible();
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 9 });
   } finally {
     openProjectScalarValues = undefined;
     openProjectCustomWriteVersion = undefined;
@@ -3937,6 +3947,25 @@ test('OpenProject List Sync writes and clears mapped dropdown fields by source r
     await call(page, 'syncCardNow', card()._id);
     expect(openProjectCustomWrites).toHaveLength(2);
     expect(card().customFields).toContainEqual({ _id: material, value: 'steel' });
+    const [conflict] = (await call(page, 'previewListSync', listId)).conflicts;
+    expect(conflict).toMatchObject({ fieldName: 'Material', local: 'Steel', incoming: 'Copper' });
+    const resolution = { cardId: card()._id, field: conflict.field, fingerprint: conflict.fingerprint, choice: 'local' };
+    openProjectListChoice = null;
+    expect(await call(page, 'resolveListSyncConflict', listId, resolution)).toHaveProperty('error');
+    openProjectListChoice = copper;
+    expect(await call(page, 'resolveListSyncConflict', listId, resolution)).toMatchObject({ resolved: true });
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectCustomWrites.at(-1)).toEqual({ lockVersion: 9, _links: { customField8: { href: steel } } });
+    setLocal('', []);
+    openProjectListChoice = '/api/v3/custom_options/32';
+    const [newOption] = (await call(page, 'previewListSync', listId)).conflicts;
+    expect(newOption).toMatchObject({ fieldName: 'Material', local: '', incoming: 'Silver' });
+    expect(db.findOne('customFields', { _id: material }).settings.dropdownItems).toHaveLength(2);
+    expect(await call(page, 'resolveListSyncConflict', listId, {
+      cardId: card()._id, field: newOption.field, fingerprint: newOption.fingerprint, choice: 'source',
+    })).toMatchObject({ resolved: true });
+    const silver = db.findOne('customFields', { _id: material }).settings.dropdownItems.find(option => option.name === 'Silver');
+    expect(card().customFields).toContainEqual({ _id: material, value: silver._id });
   } finally {
     openProjectListChoice = undefined;
     openProjectPrincipalChoices = undefined;
@@ -4011,7 +4040,7 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
     openProjectScalarValues.customField9 = 8;
     openProjectListChoice = null;
-    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ error: expect.stringContaining('Sync field conflict') });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: countId, value: 7 }, { _id: fieldId, value: 'steel' },
     ]));
@@ -4019,7 +4048,7 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     openProjectListChoice = '/api/v3/custom_options/31';
     delete openProjectScalarValues.customField9;
     openProjectScalarValues.customField90 = 8;
-    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ error: expect.stringContaining('Sync field conflict') });
     expect(card().customFields).toContainEqual({ _id: countId, value: 0 });
     delete openProjectScalarValues.customField90;
     openProjectScalarValues.customField9 = 0;

@@ -8,6 +8,15 @@ function normalizedNotionBaseline(card) {
 }
 
 function describeSyncConflict(conflict, card, task, list, sourceKey, cards = []) {
+  if (conflict.customField && card) {
+    const { customField, ...identity } = conflict;
+    const fingerprint = createHash('sha256').update(JSON.stringify([
+      list._id, list.boardId, list.syncRevision, sourceKey, identity, card.customFields, card.syncLastSource,
+      customField.mapping, customField.incoming, customField.localText, customField.incomingText, customField.definition,
+    ])).digest('hex');
+    return { ...identity, fieldName: customField.field.name, local: customField.localText,
+      incoming: customField.incomingText, fingerprint };
+  }
   if (conflict.field === 'archive' && card) {
     const fingerprint = createHash('sha256').update(JSON.stringify([
       list._id, list.boardId, list.syncRevision, sourceKey, conflict.field, normalizedNotionBaseline(card),

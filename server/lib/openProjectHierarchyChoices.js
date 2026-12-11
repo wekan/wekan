@@ -276,7 +276,7 @@ export async function sameOpenProjectCustomDefinitions(boardId, fields) {
   return checks.every(Boolean);
 }
 
-function customCardFields(current, previous, task, definitions, scalarDefinitions) {
+function customCardFields(current, previous, task, definitions, scalarDefinitions, onConflict) {
   const next = new Map(current.map(field => [field._id, field]));
   const baseline = new Map(previous.map(field => [field._id, field]));
   const merge = (field, value, key, remoteType) => {
@@ -286,7 +286,11 @@ function customCardFields(current, previous, task, definitions, scalarDefinition
     const mappingChanged = previous?.mapping !== undefined && previous.mapping !== mapping;
     const result = openProjectCustomFieldMerge(next.get(id)?.value, value,
       mappingChanged ? undefined : previous?.value, field.type, mappingChanged);
-    if (!result) return;
+    if (!result) {
+      const incoming = openProjectCustomFieldMerge(value, value, undefined, field.type).snapshot;
+      if (mappingChanged || previous?.value !== incoming) onConflict?.({ field, value, mapping, incoming });
+      return;
+    }
     if (result.changed) next.set(id, { _id: id, value });
     baseline.set(id, { _id: id, value: result.snapshot, ...(mapping ? { mapping } : {}) });
   };
@@ -306,6 +310,69 @@ function customCardFields(current, previous, task, definitions, scalarDefinition
     merge(field, value, selection.key, selection.type);
   }
   return { customFields: [...next.values()], baseline: [...baseline.values()] };
+}
+
+export async function inspectOpenProjectCustomConflicts(boardId, sourceKey, tasks, cards) {
+  const [matches, scalarDefinitions] = await Promise.all([
+    matchingOpenProjectHierarchyFields(boardId, tasks, sourceKey), matchingScalarFields(boardId, tasks),
+  ]);
+  const choiceById = new Map(matches.map(match => [match.destination._id, match]));
+  const definitions = new Map(matches.map(({ source, destination, selected }) => {
+    const options = destination.settings.dropdownItems;
+    const known = new Set(options.map(option => option.openProjectHref));
+    const additions = [...incomingChoices(source, selected)]
+      .filter(([href]) => !known.has(href))
+      .map(([href, option]) => ({ ...option, _id: importedChoiceId(destination._id, href) }));
+    return [source.name, { ...destination, settings: { ...destination.settings, dropdownItems: [...options, ...additions] } }];
+  }));
+  const byId = new Map(tasks.map(task => [String(task.externalId), task]));
+  const conflicts = [];
+  for (const card of cards) {
+    if (card.archived || card.deletedAt) continue;
+    const task = byId.get(String(card.syncExternalId));
+    const current = card.customFields || [];
+    customCardFields(current, card.syncLastSource?.openProjectCustomFields || [], task, definitions, scalarDefinitions, change => {
+      const { field } = change;
+      const local = current.find(value => value._id === field._id)?.value;
+      const display = value => {
+        if (value == null || value === '') return '';
+        if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {
+          return (Array.isArray(value) ? value : [value])
+            .map(id => field.settings.dropdownItems.find(option => option._id === id)?.name || id).join(', ');
+        }
+        return value instanceof Date ? value.toISOString() : String(value);
+      };
+      conflicts.push({ cardId: card._id, externalId: String(card.syncExternalId), field: 'openProjectCustom:' + field._id,
+        customField: { ...change, local, localText: display(local), incomingText: display(change.value),
+          definition: choiceById.get(field._id)?.destination || field, choice: choiceById.get(field._id) } });
+    });
+  }
+  return conflicts;
+}
+
+export async function resolveOpenProjectCustomField(card, customField, boardId, choice, assertCurrent) {
+  const { field, value, mapping, incoming, definition, choice: catalog } = customField;
+  await assertCurrent();
+  if (!await sameOpenProjectCustomDefinitions(boardId, [definition])) return undefined;
+  if (choice === 'source' && catalog) {
+    const ids = Array.isArray(value) ? value : value === '' ? [] : [value];
+    const existing = new Set(definition.settings.dropdownItems.map(option => option._id));
+    if (ids.some(id => !existing.has(id))) {
+      const selected = new Set(field.settings.dropdownItems.filter(option => ids.includes(option._id))
+        .map(option => option.openProjectHref));
+      const { definition: refreshed } = await mergeOpenProjectHierarchyChoices(boardId, catalog.source, definition,
+        assertCurrent, { selected, bind: catalog.bind, requireBinding: catalog.requireBinding, bindEmpty: catalog.bindEmpty });
+      if (!refreshed || !ids.every(id => refreshed.settings.dropdownItems.some(option => option._id === id)) ||
+          !await sameOpenProjectCustomDefinitions(boardId, [refreshed])) return undefined;
+    }
+  }
+  const baseline = (card.syncLastSource?.openProjectCustomFields || []).filter(row => row._id !== field._id);
+  baseline.push({ _id: field._id, value: incoming, ...(mapping ? { mapping } : {}) });
+  const changes = { 'syncLastSource.openProjectCustomFields': baseline };
+  if (choice === 'source') {
+    changes.customFields = [...(card.customFields || []).filter(row => row._id !== field._id), { _id: field._id, value }];
+  }
+  return changes;
 }
 
 export async function previewOpenProjectHierarchySelections(boardId, tasks, cards, plan, { scoped = false, sourceKey } = {}) {

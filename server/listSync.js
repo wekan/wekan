@@ -33,7 +33,7 @@ import Attachments from '/models/attachments';
 import CardComments from '/models/cardComments';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
-import { openProjectChoiceResource, matchingOpenProjectHierarchyFields, mergeOpenProjectHierarchyChoices, previewOpenProjectHierarchySelections, syncOpenProjectHierarchySelections } from '/server/lib/openProjectHierarchyChoices';
+import { openProjectChoiceResource, matchingOpenProjectHierarchyFields, mergeOpenProjectHierarchyChoices, previewOpenProjectHierarchySelections, syncOpenProjectHierarchySelections, inspectOpenProjectCustomConflicts, resolveOpenProjectCustomField } from '/server/lib/openProjectHierarchyChoices';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
@@ -725,7 +725,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   }
 
   const merge = planSyncTextMerge(externalTasks, existingCards, estimateMapping, timeMappings);
-  const plan = merge.conflicts.length ? null : planListSyncReconcile({ externalTasks: merge.tasks, existingCards });
+  const hierarchyAllowed = !hierarchySelected || (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor());
+  const customConflicts = hierarchySelected && hierarchyAllowed && !merge.conflicts.length
+    ? await inspectOpenProjectCustomConflicts(list.boardId, sourceKey, parsed.tasks, existingCards) : [];
+  const plan = merge.conflicts.length || customConflicts.length ? null
+    : planListSyncReconcile({ externalTasks: merge.tasks, existingCards });
   const syncSourceSubtasks = SUBTASK_SYNC_SOURCES.includes(source.type) && source.fields?.includes('subtasks');
   const archiveConflicts = [];
   const creationConflicts = [];
@@ -770,7 +774,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
     }
   }
-  const conflicts = merge.conflicts.length ? merge.conflicts : archiveConflicts.length ? archiveConflicts : creationConflicts;
+  const conflicts = merge.conflicts.length ? merge.conflicts : customConflicts.length ? customConflicts : archiveConflicts.length ? archiveConflicts : creationConflicts;
   prepareSyncWrites(plan, merge.baselines);
   // Planning: each issue's sprint and releases in this board's records, the
   // missing records planned with ids derived from their source, and each
@@ -843,7 +847,6 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       await syncGoogleTaskOrder({ list, sourceKey, tasks: structureTasks, cardScope: scopedCards,
         since: source.googleTaskOrderWriteBackSince, dryRun: true, markChanged: id => taskOrderUpdates.add(id) });
     }
-    const hierarchyAllowed = !hierarchySelected || (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor());
     const hierarchy = plan && hierarchySelected && hierarchyAllowed
       ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan,
         { scoped: Boolean(scoped), sourceKey }) : undefined;
@@ -945,7 +948,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates, sprintWriteBack,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
-        ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
+        ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.customField?.field.name || conflict.field }
         : describeSyncConflict(conflict, cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
   }
   if (resolution) {
@@ -959,6 +962,27 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run Sync again.' };
       const changed = await replaceSyncTarget(ListSyncTargets, creationTargets.get(preview.externalId));
       return changed ? { resolved: true } : { error: 'The replacement target changed. Run Sync again.' };
+    }
+    if (resolution.field.startsWith('openProjectCustom:')) {
+      await assertHierarchyAccess();
+      const conflict = customConflicts.find(row => row.cardId === resolution.cardId && row.field === resolution.field);
+      const card = conflict && existingCards.find(row => row._id === conflict.cardId);
+      const preview = card && describeSyncConflict(conflict, card, null, list, sourceKey);
+      if (preview?.fingerprint !== resolution.fingerprint || !['local', 'source'].includes(resolution.choice)) {
+        return { error: 'This conflict changed. Run Sync again to review the current values.' };
+      }
+      const currentScope = await assertConflictAccess();
+      const changes = await resolveOpenProjectCustomField(card, conflict.customField,
+        list.boardId, resolution.choice, assertHierarchyAccess);
+      if (!changes || !await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run Sync again.' };
+      await assertHierarchyAccess();
+      const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+      const selector = { ...syncTextSelector(card, list.boardId, list._id), deletedAt: null,
+        ...exactFieldSelector(card, ['customFields']) };
+      const changed = await fieldReadContext.exit(() => Cards.updateAsync(
+        currentScope ? { $and: [selector, currentScope] } : selector,
+        { $set: { ...changes, dateLastActivity: new Date() } }, SYNC_TEXT_WRITE_OPTIONS));
+      return changed ? { resolved: true } : { error: 'The card changed. Run Sync again to review the current values.' };
     }
     const plan = planSyncConflictResolution(conflicts, existingCards, externalTasks, list, sourceKey, resolution, estimateMapping, timeMappings);
     if (!plan) return { error: 'This conflict changed. Run Sync again to review the current values.' };

@@ -137,3 +137,20 @@ test('OpenProject remapped fields establish a new baseline only when they agree 
   assert.equal(merge(3, 3, undefined, 'number', true).changed, false);
   assert.equal(merge(undefined, 3, undefined, 'number', true).changed, true);
 });
+
+test('OpenProject custom conflict review fingerprints values and hides server-only mapping metadata', () => {
+  const { describeSyncConflict } = require('../server/lib/listSyncConflict');
+  const field = { _id: 'review', name: 'External review', type: 'text' };
+  const existing = { ...card, customFields: [{ _id: 'review', value: 'local' }] };
+  const conflict = { cardId: card._id, externalId: '1', field: 'openProjectCustom:review', customField: {
+    field, definition: { ...field, settings: { internal: 'mapping detail' } }, mapping: 'source identity',
+    incoming: 'source fingerprint', localText: 'local', incomingText: 'source',
+  } };
+  const list = { _id: 'list', boardId: 'board', syncRevision: 1 };
+  const preview = describeSyncConflict(conflict, existing, null, list, 'openproject');
+  assert.deepEqual(Object.keys(preview), ['cardId', 'externalId', 'field', 'fieldName', 'local', 'incoming', 'fingerprint']);
+  assert.equal(preview.fieldName, field.name);
+  assert.match(preview.fingerprint, /^[a-f0-9]{64}$/);
+  const updated = { ...existing, customFields: [{ _id: 'review', value: 'other' }] };
+  assert.notEqual(describeSyncConflict(conflict, updated, null, list, 'openproject').fingerprint, preview.fingerprint);
+});
