@@ -51,6 +51,8 @@ export async function fetch(credentials, planId, request, fields) {
     }
     bucketIds.add(bucket.id);
   }
+  const wants = field => !fields?.length || fields.includes(field);
+  const labels = wants('labels');
   const taskIds = new Set();
   const tasks = sourceTasks.map(task => {
     if (!validPlannerId(task?.id) || task.planId !== planId || !validTitle(task.title) || taskIds.has(task.id)) {
@@ -58,11 +60,19 @@ export async function fetch(credentials, planId, request, fields) {
     }
     taskIds.add(task.id);
     const { id, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount } = task;
+      createdDateTime, hasDescription, checklistItemCount, appliedCategories } = task;
     return { id, planId, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount };
+      createdDateTime, hasDescription, checklistItemCount, ...(labels ? { appliedCategories } : {}) };
   });
-  const wants = field => !fields?.length || fields.includes(field);
+  let categoryDescriptions;
+  if (labels && tasks.some(task => task.appliedCategories && Object.values(task.appliedCategories).includes(true))) {
+    const details = await get(path + '/details').catch(error => {
+      if (![403, 404].includes(error.status)) throw error;
+      return undefined;
+    });
+    if (details && details.id !== planId) throw new Error('Planner did not confirm the plan details');
+    categoryDescriptions = details?.categoryDescriptions;
+  }
   const descriptions = wants('description');
   const checklists = wants('checklists');
   let detailReads = 0;
@@ -80,5 +90,5 @@ export async function fetch(credentials, planId, request, fields) {
       else task.detailsUnavailable = true;
     }
   }
-  return { plannerApi: true, plan, buckets, tasks };
+  return { plannerApi: true, plan, buckets, tasks, ...(categoryDescriptions ? { categoryDescriptions } : {}) };
 }

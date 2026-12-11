@@ -67,3 +67,39 @@ test('Planner rejects unscoped pagination and keeps inaccessible descriptions un
   await assert.rejects(client.fetch(credentials, plan.id, address =>
     address.endsWith('/tasks') ? { value: [{ ...task, planId: 'Other' }] } : request(address), ['title']), /Invalid or repeated/);
 });
+
+test('Planner imports and mirrors categories without clearing labels when plan details are hidden', async () => {
+  const client = await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails.js');
+  let denied = false;
+  let catalogReads = 0;
+  const request = async address => {
+    if (address.endsWith('/Plan_1')) return plan;
+    if (address.endsWith('/buckets')) return { value: [] };
+    if (address.endsWith('/tasks')) return { value: [
+      { ...task, appliedCategories: { category1: true, category17: true, category3: false } },
+      { ...task, id: 'Task_2', appliedCategories: {} },
+      { ...task, id: 'Task_3' },
+    ] };
+    assert.ok(address.endsWith('/Plan_1/details'));
+    catalogReads++;
+    if (denied) throw Object.assign(new Error('Denied'), { status: 403 });
+    return { id: plan.id, categoryDescriptions: { category1: 'Launch', category17: null } };
+  };
+  const labelsFor = task => selectedIssueLabelNames(task, 'plannerapi');
+  const raw = await client.fetch(credentials, plan.id, request, ['labels']);
+  const parsed = parsePlannerApi(raw, ['labels']);
+  assert.deepEqual(parsed.tasks.map(labelsFor), [['Launch', 'Planner category 17'], [], undefined]);
+  const card = { labelIds: ['local', 'prior'], syncLabelIds: ['prior'] };
+  const labelIds = new Map([['Launch', 'launch'], ['Planner category 17', 'default']]);
+  assert.deepEqual(planIssueLabels(card, labelsFor(parsed.tasks[0]), labelIds).labelIds, ['local', 'launch', 'default']);
+  assert.deepEqual(planIssueLabels(card, labelsFor(parsed.tasks[1]), labelIds).labelIds, ['local']);
+  denied = true;
+  const partial = parsePlannerApi(await client.fetchForSync(credentials, plan.id, request, ['labels']));
+  assert.deepEqual(partial.tasks.map(labelsFor), [undefined, [], undefined]);
+  assert.match(partial.warnings[0].reason, /unavailable/);
+  const titleOnly = await client.fetchForSync(credentials, plan.id, request, ['title']);
+  assert.equal(titleOnly.tasks[0].appliedCategories, undefined);
+  assert.equal(catalogReads, 2);
+});

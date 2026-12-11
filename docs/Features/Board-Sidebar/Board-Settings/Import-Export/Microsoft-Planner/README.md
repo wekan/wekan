@@ -47,6 +47,10 @@ completion. Missing tasks stay in WeKan. If task details are inaccessible,
 Sync leaves the previously saved description in place. Each run reads
 details for up to 900 tasks and reports any additional unread details.
 
+Select **Labels** to import or mirror Planner categories. Sync keeps local
+labels and preserves earlier synced labels if a category name cannot be
+read. An explicit empty category list clears the labels that Sync owns.
+
 ### How to import
 
 1. In Planner, open the plan, open the **...** menu next to the plan's name

@@ -24,6 +24,23 @@ function bucketNames(buckets) {
   }));
 }
 
+function plannerLabels(applied, descriptions) {
+  if (!applied || typeof applied !== 'object' || Array.isArray(applied)) return undefined;
+  const labels = new Set();
+  for (const [key, active] of Object.entries(applied)) {
+    if (key === '@odata.type' && typeof active === 'string') continue;
+    const match = /^category([1-9]|1[0-9]|2[0-5])$/.exec(key);
+    if (!match || typeof active !== 'boolean') return undefined;
+    if (!active) continue;
+    const value = descriptions?.[key];
+    if (value === null || value === '') labels.add('Planner category ' + match[1]);
+    else if (typeof value === 'string' && value.trim() && value.length <= 250 && !/[\x00-\x1f\x7f]/.test(value)) {
+      labels.add(value.trim());
+    } else return undefined;
+  }
+  return [...labels];
+}
+
 export function parsePlannerApi(document, fields) {
   const { plan, buckets, tasks: rows } = document || {};
   if (document?.plannerApi !== true || !validPlannerId(plan?.id) || typeof plan.title !== 'string' ||
@@ -40,6 +57,10 @@ export function parsePlannerApi(document, fields) {
         typeof row.title !== 'string' || !row.title.trim()) throw new Error('Invalid Planner task');
     ids.add(row.id);
     if (row.detailsUnavailable) warnings.push({ path: '/tasks/' + row.id + '/details', reason: 'Planner task details were unavailable.' });
+    const tags = wants('labels') ? plannerLabels(row.appliedCategories, document.categoryDescriptions) : undefined;
+    if (wants('labels') && row.appliedCategories !== undefined && tags === undefined) warnings.push({
+      path: '/tasks/' + row.id + '/appliedCategories', reason: 'Planner categories were unavailable or only partly read.',
+    });
     const details = row.details;
     const desc = details?.description;
     const description = wants('description') && (typeof desc === 'string' || desc === null || row.hasDescription === false)
@@ -55,6 +76,7 @@ export function parsePlannerApi(document, fields) {
     const complete = Number.isInteger(progress) && progress >= 0 && progress <= 100 ? progress === 100 : undefined;
     return {
       externalId: row.id, ref: row.id, title: row.title.trim(), column_name: columns.get(row.bucketId) || 'Imported',
+      ...(tags ? { tags } : {}),
       ...(description !== undefined ? { description } : {}),
       ...(items.length ? { checklists: [{ title: 'Checklist', items }] } : {}),
       ...(due ? { date_due: due, dueDate: due } : row.dueDateTime === null ? { dueDate: '' } : {}),
