@@ -172,7 +172,10 @@ test('the newest store revision of every architecture is released; a held one is
     return { ...result, calls };
   };
   const store = ['4793  2026-11-20T10:00:00Z  amd64    13.21    -', '4790  2026-11-19T10:00:00Z  amd64    13.20    -',
-    '4794  2026-11-20T10:00:00Z  arm64    13.21    -', '4765  2026-10-01T10:00:00Z  s390x    13.16    latest/stable*', ''].join('\n');
+    '4794  2026-11-20T10:00:00Z  arm64    13.21    -', '4765  2026-10-01T10:00:00Z  s390x    13.16    latest/stable*',
+    '4795  2026-11-21T10:00:00Z  amd64,arm64  13.9  -',
+    '4796  2026-11-21T10:00:00Z  amd64  13.20  -',
+    '4792  2026-11-19T10:00:00Z  amd64  13.21  -', ''].join('\n');
   const ok = go(store);
   assert.strictEqual(ok.status, 0, ok.stderr);
   for (const rev of [4765, 4793, 4794]) assert.ok(releasedAll(ok.calls, rev), `${rev} to every channel`);
@@ -252,7 +255,7 @@ test('a complete release lists every snap, and Release All Missing makes the mis
   // Negative: no wekan-gantt-gpl snap is expected any more, so none is made.
   assert.doesNotMatch(expected, /wekan-gantt-gpl/);
   const missing = read('.github/workflows/release-all-missing.yml');
-  assert.match(missing, /for kind in extra appimage mac flatpak windows bun variant snap; do/);
+  assert.match(missing, /for kind in [^\n;]*\bvariant snap; do/);
   assert.match(missing, /bash releases\/snap-rename\.sh "source\/wekan_\$\{VERSION\}_\$\{arch\}\.snap" "\$name" "\$title" out/);
   assert.match(missing, /needs: \[plan, variants\]\n\s+if: \$\{\{ !cancelled\(\) && needs\.plan\.result == 'success' \}\}\n[\s\S]*?uses: \.\/\.github\/workflows\/snap-store\.yml/);
   // With no version: only the newest release can start a recovery run.

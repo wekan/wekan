@@ -27,15 +27,15 @@ case "$channels" in *[!a-z0-9/,.-]*|'') echo "::error::'$channels' is not a chan
 
 # snapcraft 9 renamed list-revisions to revisions; the old name for an older one.
 listing=$(snapcraft revisions "$name" 2>/dev/null || snapcraft list-revisions "$name")
-# "Rev. Uploaded Arches Version Channels": the newest revision of each arch.
+# "Rev. Uploaded Arches Version Channels". A later upload of an older
+# release gets a higher revision number. Sort by WeKan version first.
 newest=$(printf '%s\n' "$listing" | awk '
-  $1 ~ /^[0-9]+$/ {
+  $1 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+[.][0-9]+$/ {
     n = split($3, arches, ",")
-    for (i = 1; i <= n; i++) if (!(arches[i] in rev) || $1 + 0 > rev[arches[i]] + 0) { rev[arches[i]] = $1; ver[arches[i]] = $4 }
-  }
-  END { for (a in rev) print a, rev[a], ver[a] }' | sort)
+    for (i = 1; i <= n; i++) print arches[i], $4, $1
+  }' | LC_ALL=C sort -k1,1 -k2,2Vr -k3,3nr | awk '!seen[$1]++ { print $1, $3, $2 }')
 if [ -z "$newest" ]; then
-  echo "::error::The Snap Store lists no revisions of $name." >&2
+  echo "::error::The Snap Store lists no WeKan release versions of $name." >&2
   exit 1
 fi
 

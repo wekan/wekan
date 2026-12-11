@@ -207,11 +207,11 @@ jobs:
             echo "::error::Not released:$failed. The ::error:: lines above say why."
             exit 1
           fi
-      # The newest revision the store has of each architecture, released to
+      # The highest version the store has of each architecture, released to
       # every channel too - one that reached the store some other way, or a
       # reviewer approved later, whatever this release's files are. always():
       # also when a file above was not taken.
-      - name: Release the newest ${{ matrix.snap }} revisions the store has to ${{ needs.plan.outputs.channels }}
+      - name: Release the newest ${{ matrix.snap }} versions the store has to ${{ needs.plan.outputs.channels }}
         if: ${{ always() && steps.snapcraft.outcome == 'success' }}
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_AUTH }}
