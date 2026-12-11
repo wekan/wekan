@@ -86,7 +86,7 @@ async function moveCompletionRules(boardId) {
 // the same name is a SyntaxError the server died of on 2026-11-20.)
 // light: the board's references for a paged export (models/lib/exportPaging.js
 // `all`) - no description and no comment text, each comment only counted.
-async function collect(boardId, fields, format, pageCardIds, light, cardSelector) {
+async function collect(boardId, fields, format, pageCardIds, light, cardSelector, portableAttachments = false) {
   const board = await ReactiveCache.getBoard(boardId);
   // The formats whose own exports carry the archived cards and lists too
   // (Trello's closed ones); every other format, the open ones. Never a
@@ -219,9 +219,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const reactionsByComment = new Map(commentReactions.map(row => [row.cardCommentId, row.reactions]));
   const checklists = want('checklists') && cardIds.length
     ? await ReactiveCache.getChecklists(notDeleted({ cardId: { $in: cardIds } }), { sort: { sort: 1 } }) : [];
-  const attachments = ATTACHMENT_FORMATS.has(format) && want('attachments') && cardIds.length
-    ? await ReactiveCache.getAttachments(require('./attachmentSoftDelete').liveAttachments({ 'meta.cardId': { $in: cardIds } }),
-      { fields: { _id: 1, name: 1, size: 1, type: 1, 'meta.cardId': 1 } }) : [];
+  const attachments = (portableAttachments || ATTACHMENT_FORMATS.has(format)) && want('attachments') && cardIds.length
+    ? await ReactiveCache.getAttachments(require('./attachmentSoftDelete').liveAttachments({
+      'meta.cardId': { $in: cardIds }, ...(portableAttachments ? { 'meta.boardId': boardId } : {}),
+    }), { fields: { _id: 1, name: 1, size: 1, type: 1, 'meta.cardId': 1 } }) : [];
   const checklistItems = checklists.length
     ? await ReactiveCache.getChecklistItems(notDeleted({ checklistId: { $in: checklists.map(c => c._id) } }), { sort: { sort: 1 } }) : [];
   const wantsOpenProjectTimestamp = format === 'openproject' && want('dates');
@@ -514,8 +515,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         releaseIds: require('./scrum').cardReleaseIds(c.scrum), backlogRank: c.scrum.backlogRank ?? undefined } } : {}),
       cardId: c._id,
       ...(c.archived ? { archived: true } : {}),
-      ...(attachments.length ? { attachments: attachments.filter(att => att.meta && att.meta.cardId === c._id)
-        .map(att => ({ id: att._id, name: att.name, size: att.size, type: att.type })) } : {}),
+      ...(attachments.length ? {
+        [portableAttachments ? 'attachmentRefs' : 'attachments']: attachments.filter(att => att.meta?.cardId === c._id)
+          .map(att => ({ id: att._id, name: att.name, size: att.size, type: att.type, ...(portableAttachments ? { cardId: c._id } : {}) })),
+      } : {}),
       listId: c.listId,
       ...(['kanboard', 'taiga'].includes(format) ? { swimlaneId: c.swimlaneId } : {}),
       title: c.title,
@@ -703,7 +706,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   for (let n = 0; n < pages; n += 1) {
     const pageIds = ids.slice(n * pageSize, (n + 1) * pageSize);
     // eslint-disable-next-line no-await-in-loop
-    const collected = await collect(boardId, fields, format, pageIds, false, options.cardSelector);
+    const collected = await collect(boardId, fields, format, pageIds, false, options.cardSelector, options.portableAttachments);
     // A page is in the order of its ids (the board's order, or list by list).
     const rank = new Map(pageIds.map((id, i) => [id, i]));
     const items = secureTransfer(collected.items, context).sort((a, b) => rank.get(a.cardId) - rank.get(b.cardId));

@@ -64,7 +64,10 @@ function pruneOpenProject(doc, wanted) {
       delete row._links.parent;
     }
     if (!wanted.has('comments') && details) delete details.activities;
-    if (!wanted.has('attachments') && details) delete details.attachments;
+    if (!wanted.has('attachments')) {
+      if (details) delete details.attachments;
+      delete row.wekanAttachments;
+    }
     if (!wanted.has('dependencies')) {
       if (details) delete details.relations;
       delete row.relationRecords;
@@ -174,7 +177,10 @@ function pruneImportDocument(doc, fields, source) {
       }
     }
     // Jira's attachments are per issue, not a top-level array.
-    if (!wanted.has('attachments')) delete values.attachment;
+    if (!wanted.has('attachments')) {
+      delete values.attachment;
+      delete issue.wekanAttachments;
+    }
     if (!wanted.has('people') && values.votes && typeof values.votes === 'object') delete values.votes.voters;
     if (!wanted.has('dates')) {
       delete values.timespent;

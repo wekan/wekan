@@ -13,7 +13,7 @@ import { fetchNotionImportBatches } from '/models/lib/notionImportBatches';
 import { pruneImportDocument } from '/models/lib/importParts';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { ReactiveCache } from '/imports/reactiveCache';
-import { MAX_API_EXPORT_ATTACHMENT_BYTES } from '/models/lib/apiAttachmentExport';
+import { MAX_PORTABLE_ATTACHMENT_BYTES } from '/models/lib/portableAttachments';
 import { attachmentBytes } from '/server/lib/sandstormGrain';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import { Exporter } from '/models/exporter';
@@ -106,7 +106,7 @@ async function prepareExportAttachments(boardId, records, enabled) {
   }
   return (cardId, id) => attachmentBytes(liveAttachments({
     _id: id, 'meta.boardId': boardId, 'meta.cardId': cardId,
-  }), MAX_API_EXPORT_ATTACHMENT_BYTES);
+  }), MAX_PORTABLE_ATTACHMENT_BYTES);
 }
 
 async function prepareExportTimeEntries(boardId, records) {

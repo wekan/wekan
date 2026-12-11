@@ -1784,7 +1784,7 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
   }
 });
 
-for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports live attachments from the selected card and reports denied files`, async ({ boardPage: page, board }) => {
+for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports live attachments from the selected card and reports denied files`, async ({ boardPage: page, board, request, user }) => {
   const jira = provider === 'Jira';
   const issueId = jira ? 'PROJ-9' : '21';
   const createPath = jira ? '/rest/api/2/issue' : '/api/v3/projects/7/work_packages';
@@ -1848,6 +1848,7 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     });
   });
   const url = await listenReachable(server);
+  let restoredBoard;
   try {
     await page.evaluate(source => Popup.open('exportCard', { dataContext: source })({
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
@@ -1871,7 +1872,35 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     await expect(form.getByText('Attachments — Skipped 1', { exact: true })).toBeVisible();
     expect(uploads.map(file => file.fileName).sort()).toEqual(['Denied.txt', 'Résumé.txt']);
     for (const file of uploads) expect(file.bytes).toEqual(contents);
+
+    const format = provider.toLowerCase();
+    const headers = { Authorization: `Bearer ${user.token}` };
+    const exportUrl = `/api/boards/${board.boardId}/export/${format}?cardId=${encodeURIComponent(alpha._id)}`;
+    const exported = await request.get(exportUrl + '&fields=attachments', { headers });
+    expect(exported.status()).toBe(200);
+    const document = await exported.json();
+    const [row] = jira ? document.issues : document._embedded.elements;
+    expect(row.wekanAttachments.map(file => file.name).sort()).toEqual(['Denied.txt', 'Résumé.txt']);
+    for (const { file, id, cardId } of row.wekanAttachments) {
+      expect(Buffer.from(file, 'base64')).toEqual(contents);
+      expect(id).toBeUndefined();
+      expect(cardId).toBeUndefined();
+    }
+    const without = await request.get(exportUrl + '&fields=description', { headers });
+    expect(without.status()).toBe(200);
+    expect(await without.text()).not.toContain('wekanAttachments');
+    const imported = await request.post(`/api/boards/import/${format}`, { headers, data: { board: document, membersMode: 'me' } });
+    expect(imported.status()).toBe(200);
+    restoredBoard = (await imported.json())._id;
+    const restored = db.find('attachments', { 'meta.boardId': restoredBoard });
+    expect(restored.map(file => file.name).sort()).toEqual(['Denied.txt', 'Résumé.txt']);
+    for (const attachment of restored) {
+      const file = await request.get(`/api/attachment/download/${attachment._id}?raw=1`, { headers });
+      expect(file.status()).toBe(200);
+      expect(await file.body()).toEqual(contents);
+    }
   } finally {
+    if (restoredBoard) db.cleanup({ boardIds: [restoredBoard] });
     await new Promise(resolve => server.close(resolve));
   }
 });

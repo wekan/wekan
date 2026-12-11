@@ -324,6 +324,12 @@ Imported journal changes remain available through JSON export. The API
 export reports rejected or unconfirmed notes and submits them with
 notifications disabled.
 
+Jira and OpenProject JSON exports embed selected card attachments up to
+32 MiB per file. Reimporting the JSON into WeKan restores the files in the
+destination's default storage without contacting the source server.
+The import report lists missing or oversized files that the export could
+only name. Standard attachment links in source JSON remain supported.
+
 With **Attachments** selected in OpenProject API export, WeKan uploads files
 from the selected cards to their new work packages. It sends one file at a time,
 up to 32 MiB per file. The receipt counts files that were skipped or whose

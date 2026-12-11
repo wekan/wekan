@@ -772,6 +772,7 @@ export const formatters = {
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
             ...(labelColors.length ? { wekanLabelColors: labelColors } : {}),
             ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
+            ...(i.attachmentRefs?.length ? { wekanAttachments: i.attachmentRefs } : {}),
             ...(i.cardKind ? { wekanCardKind: i.cardKind } : {}),
             ...(i.splitDone === true ? { wekanSplitDone: true } : {}),
             ...(i.blocked === true ? { wekanBlocked: true,
@@ -1082,6 +1083,7 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(i.attachmentRefs?.length ? { wekanAttachments: i.attachmentRefs } : {}),
         ...(i.cardKind ? { wekanCardKind: i.cardKind } : {}),
         ...(i.splitDone === true ? { wekanSplitDone: true } : {}),
         ...(listNameOf(i) && listNameOf(i) !== statusNameOf(i) ? { wekanListName: listNameOf(i) } : {}),

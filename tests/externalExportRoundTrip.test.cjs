@@ -733,6 +733,24 @@ async function main() {
     assert.deepEqual(fields.find(field => field.name === 'Team (3)').display, { showOnCard: true });
   }
 
+  {
+    const { pruneImportDocument } = await import('../models/lib/importParts.js');
+    const attachment = { name: 'Résumé.txt', type: 'text/plain', file: 'aGVsbG8K' };
+    const attachments = [attachment, { name: 'Unavailable.txt' }];
+    for (const format of ['jira', 'openproject']) {
+      const output = formatters[format]({
+        ...collected, items: [{ ...collected.items[0], attachmentRefs: attachments }],
+      });
+      const parsed = format === 'jira' ? jiraIssueExtras(output.issues[0], { ...output, markdown: true })
+        : parsers.parseOpenProject(output);
+      assert.deepEqual(format === 'jira' ? parsed.attachments : parsed.tasks[0].attachments, [attachment]);
+      assert.ok(parsed.unsupported.some(entry => entry.path.endsWith('/wekanAttachments/1')));
+      assert.deepEqual(scopedExternalDocument(output).attachments.map(({ cardId, ...file }) => file), [attachment]);
+      const datesOnly = pruneImportDocument(structuredClone(output), ['dates'], format);
+      assert.ok(!JSON.stringify(datesOnly).includes('wekanAttachments'));
+    }
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {

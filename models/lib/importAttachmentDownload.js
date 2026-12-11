@@ -1,3 +1,4 @@
+import { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType } from './portableAttachments.js';
 /**
  * models/lib/importAttachmentDownload.js — downloading an attachment that an
  * IMPORTED BOARD FILE named, safely.
@@ -82,6 +83,16 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
 export async function downloadImportAttachment(source, attachment, auth) {
   // Embedded in the export as base64: nothing to fetch.
   if (attachment && typeof attachment.file === 'string' && attachment.file) {
+    if (source === 'jira' || source === 'openproject') {
+      if (attachment.file.length > Math.ceil(MAX_PORTABLE_ATTACHMENT_BYTES / 3) * 4) {
+        return { lost: 'embedded attachment exceeds the export size limit' };
+      }
+      const buffer = Buffer.from(attachment.file, 'base64');
+      if (!buffer.length || buffer.length > MAX_PORTABLE_ATTACHMENT_BYTES || buffer.toString('base64') !== attachment.file) {
+        return { lost: 'invalid embedded attachment bytes' };
+      }
+      return { buffer, type: portableAttachmentType(attachment.type) || null };
+    }
     if (source === 'taiga') {
       const { importAttachmentLimit } = require('/server/lib/importAttachmentStream');
       const limit = await importAttachmentLimit();

@@ -245,6 +245,26 @@ async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED
   return true;
 }
 
+// Write one file at a time, keeping source attachment IDs off the wire.
+async function writePortableAttachmentRecord(write, safe, boardId, record, attachments) {
+  const { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType } = require('/models/lib/portableAttachments');
+  const { liveAttachments } = require('/models/lib/attachmentSoftDelete');
+  const { attachmentBytes } = require('/server/lib/sandstormGrain');
+  const card = JSON.stringify(await safe(record));
+  await write(card.slice(0, -1) + ',"wekanAttachments":[');
+  for (const [index, attachment] of attachments.entries()) {
+    const { id, cardId, name } = attachment;
+    const bytes = typeof id === 'string' && typeof cardId === 'string'
+      ? await attachmentBytes(liveAttachments({ _id: id, 'meta.boardId': boardId, 'meta.cardId': cardId }),
+        MAX_PORTABLE_ATTACHMENT_BYTES).catch(() => null) : null;
+    const file = {
+      name, type: portableAttachmentType(attachment.type), ...(bytes?.length ? { file: bytes.toString('base64') } : {}),
+    };
+    await write((index ? ',' : '') + JSON.stringify(await safe(file)));
+  }
+  await write(']}');
+}
+
 async function streamJsonExport(res, boardId, format, fields, cardSelector) {
   if (JSON_PAGED[format].paths) {
     // A formatter that writes its JSON as text (Super Productivity) is read as JSON.
@@ -289,7 +309,9 @@ async function streamJsonExport(res, boardId, format, fields, cardSelector) {
       count = 0;
     }
   };
-  for await (const collected of externalExportPages(boardId, format, fields, 500, { paged: true, ...(byList ? { byList } : {}), cardSelector })) {
+  const portableAttachments = ['jira', 'openproject'].includes(format);
+  for await (const collected of externalExportPages(boardId, format, fields, 500,
+    { paged: true, ...(byList ? { byList } : {}), cardSelector, portableAttachments })) {
     const doc = formatted(collected);
     if (nested) {
       const lists = path.reduce((node, key) => (node ? node[key] : undefined), doc) || [];
@@ -345,8 +367,13 @@ async function streamJsonExport(res, boardId, format, fields, cardSelector) {
       await write(`${text.slice(0, at)}[`);
     }
     for (const card of cards) {
-      // eslint-disable-next-line no-await-in-loop
-      await write(`${count ? ',' : ''}${JSON.stringify(await safe(card))}`);
+      if (portableAttachments && card.wekanAttachments?.length) {
+        const { wekanAttachments, ...record } = card;
+        await write(count ? ',' : '');
+        await writePortableAttachmentRecord(write, safe, boardId, record, wekanAttachments);
+      } else {
+        await write(`${count ? ',' : ''}${JSON.stringify(await safe(card))}`);
+      }
       count += 1;
     }
   }

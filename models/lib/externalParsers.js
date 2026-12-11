@@ -1,3 +1,4 @@
+import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
 import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { jiraImportListName } from './jiraScrumMetadata.js';
@@ -917,6 +918,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       const name = (file.fileName || file.title || 'attachment').toString();
       return /^https?:\/\//i.test(href) ? { name, url: href } : { name, path: href };
     }).filter(Boolean);
+    if (!forSync && includesField('attachments')) {
+      files.push(...importedPortableAttachments(wp.wekanAttachments, at + '/wekanAttachments', unsupported));
+    }
 
     const labelCollections = {};
     const partialOpenProjectLabels = {};

@@ -1,3 +1,4 @@
+import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
 import { jiraIssueReferenceKey } from './jiraIssueDependencies.js';
 'use strict';
@@ -299,7 +300,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     }
   });
   return {
-    attachments,
+    attachments: markdown ? [...attachments, ...importedPortableAttachments(issue.wekanAttachments, at + '/wekanAttachments', unsupported)] : attachments,
     watchers,
     voters,
     worklogs,
