@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/77681f9cc90fe6a2b422c1fef4d9535f81994171">Resolve untitled destination version choices in OpenProject export</a>. Thanks to xet7.</summary>
+
+Direct API export looks up version names when a writable custom field lists
+only references. It assigns a version only when the destination choices
+establish a unique match.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/40cd4891aee538738efdc078fb5e5846c35ba050">Resolve untitled OpenProject custom user choices</a>. Thanks to xet7.</summary>
 
 Import and List Sync resolve names for readable user, group and placeholder
