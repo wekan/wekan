@@ -46,8 +46,7 @@ details; WeKan's are below.
   `shasum` was absent. The recovered Windows x64 and ARM64 ZIPs and the
   cross-compiled x64 EXE are staged with checksums in
   `.tools/recovery/v13.51-windows/`. Attach the ZIPs and their checksums.
-  The EXE passed embedded ZIP verification and still needs first-run
-  extraction and startup verification on Windows before publication.
+  The EXE still needs a native Windows smoke test before publication.
   The three source Snap jobs were cancelled in attempt 2 of the
   [full release run](https://github.com/wekan/wekan/actions/runs/48452107275).
   [Release All Missing](https://github.com/wekan/wekan/actions/runs/48494277234)
@@ -113,10 +112,8 @@ details; WeKan's are below.
   was unavailable. The single EXE job was skipped. An x64 ZIP and a
   single-file EXE have been staged with their SHA-256 files in
   `.tools/recovery/v13.52-windows-x64/`. The ZIP passed the archive audit
-  and started under x64 Wine with FerretDB SQLite. The cross-compiled
-  EXE passed embedded ZIP verification. Verify first-run extraction
-  and startup on Windows before attaching the EXE, and attach the ZIP
-  and its checksum to the release.
+  and started under x64 Wine with FerretDB SQLite. Attach the ZIP and its
+  checksum. The EXE still needs a native Windows smoke test before publication.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Verify the native ARM64 packer and QEMU AppImage smoke check in a
