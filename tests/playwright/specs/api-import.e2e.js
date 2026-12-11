@@ -1828,6 +1828,7 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   const columns = [{ id: 'colabc', name: 'Review' }, { id: 'colxyz', name: 'Empty column' }];
   const token = 'fizzy-fixture-token';
   const attachmentPath = account + '/rails/active_storage/blobs/redirect/SignedBlob/inspection.txt';
+  let downloads = 0;
   const email = 'fizzy-member@example.test';
   const assignee = { id: 'person1', name: 'Fizzy member', email_address: email, active: true };
   db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
@@ -1843,6 +1844,7 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   const server = http.createServer((req, res) => {
     if (req.url === attachmentPath) {
       if (req.headers.authorization) return res.writeHead(400).end();
+      downloads += 1;
       return res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Inspection notes');
     }
     if (req.headers.authorization !== `Bearer ${token}`) return res.writeHead(401).end();
@@ -1895,12 +1897,19 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     expect(db.find('checklistItems', { cardId: imported._id }).map(item => item.title))
       .toEqual(expect.arrayContaining(['Inspect', 'Record']));
 
-    const fields = ['title', 'description', 'dueComplete', 'labels', 'checklists', 'comments', 'fizzyPeople'];
+    const fields = ['title', 'description', 'dueComplete', 'labels', 'checklists', 'comments', 'fizzyPeople', 'attachments'];
     await call('setListSyncSource', listId, { type: 'fizzyapi', url, token, projectKey: sourceBoard.id, fields });
     expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
     const first = db.findOne('cards', { listId, syncExternalId: open.id });
     expect(first).toMatchObject({ title: open.title, description: open.description, dueComplete: false });
     expect(first.labelIds).toHaveLength(1);
+    const syncedFiles = () => db.find('attachments', { 'meta.cardId': first._id, deletedAt: null });
+    expect(syncedFiles()).toHaveLength(1);
+    expect(syncedFiles()[0]).toMatchObject({
+      name: 'inspection.txt', meta: { syncUrl: expect.stringMatching(/^fizzy:[a-f0-9]{64}$/) },
+    });
+    expect(JSON.stringify(syncedFiles())).not.toContain('SignedBlob');
+    expect(downloads).toBe(2);
     expect(first).toMatchObject({ members: [user.id], fizzySyncedMemberIds: [user.id] });
     open = { ...open, assignees: [], has_more_assignees: true };
     const remark = db.findOne('card_comments', { cardId: first._id, syncCommentId: 'fizzy:remarkone' });
@@ -1935,6 +1944,10 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     expect(await call('syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('card_comments', { cardId: first._id }).map(comment => comment.text)).toEqual(['Local note']);
     expect(db.findOne('cards', { _id: first._id }).members).toEqual([]);
+    open = { ...open, description_html: '' };
+    expect(await call('syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(downloads).toBe(2);
+    expect(syncedFiles()).toHaveLength(1);
   } finally {
     server.close();
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });

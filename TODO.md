@@ -164,9 +164,8 @@ not have:
 
 - Verify Fizzy API import and List Sync against an account with published,
   closed, and postponed cards, including steps, comments, and assignees.
-  Verify attachment import with live signed media redirects. Attachment
-  Sync and full assignee lists on cards with more than five assignees
-  remain open.
+  Verify attachment import and Sync with live signed media redirects.
+  Full assignee lists on cards with more than five assignees remain open.
 - Verify Teamwork project import, assignee and subtask Sync, and title and
   completion write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text

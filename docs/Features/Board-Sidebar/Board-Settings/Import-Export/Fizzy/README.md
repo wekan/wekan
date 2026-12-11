@@ -78,10 +78,10 @@ members. Fizzy currently returns up to five assignees per card. When the
 source list is incomplete or an address is unavailable, Sync keeps
 existing assignments and adds any verified matches it can make.
 
-Select **Attachments** when importing to copy header images and files
-embedded in the card description or comments to WeKan. WeKan requests the
-Fizzy signed blob links without the account API token. The attachment is
-stored on the card.
+Select **Attachments** in import or List Sync to copy header images
+and files embedded in the card description or comments. WeKan downloads
+the signed blobs without the API token. Sync copies each blob once per
+card and keeps previously copied files when Fizzy omits them.
 [Fizzy API documentation](https://github.com/basecamp/fizzy/blob/main/docs/api/README.md)
 
 ### How to export

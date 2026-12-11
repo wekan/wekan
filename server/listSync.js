@@ -872,8 +872,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         markChanged: id => repositoryDetailUpdates.add(id), dryRun: true });
     }
     const attachmentUpdates = [];
-    if (plan && source.type === 'taiga' && source.fields?.includes('attachments')) {
+    if (plan && ['taiga', 'fizzyapi'].includes(source.type) && source.fields?.includes('attachments')) {
       const { planTaigaAttachments } = require('/models/lib/listSyncIssueDetails');
+      const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
       const tasks = new Map(parsed.tasks.map(task => [String(task.externalId), task]));
       const archived = new Set(plan.toArchive);
       const cards = existingCards.filter(card => !card.archived && !card.deletedAt && !archived.has(card._id));
@@ -888,7 +889,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         filesByCard.set(file.meta.cardId, rows);
       }
       for (const card of cards) {
-        if (planTaigaAttachments(tasks.get(card.syncExternalId), filesByCard.get(card._id) || [], sourceKey).changed) {
+        const task = tasks.get(card.syncExternalId);
+        const files = filesByCard.get(card._id) || [];
+        const changed = source.type === 'fizzyapi'
+          ? planFizzyAttachments(task, files, sourceKey, source.url).length > 0
+          : planTaigaAttachments(task, files, sourceKey).changed;
+        if (changed) {
           attachmentUpdates.push(card._id);
         }
       }
@@ -1163,7 +1169,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ...(scopedWriteBackError ? { error: scopedWriteBackError } : {}) };
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
-    const selectedAttachments = source.type === 'taiga' && source.fields?.includes('attachments');
+    const selectedAttachments = ['taiga', 'fizzyapi'].includes(source.type) && source.fields?.includes('attachments');
     const selectedChecklists = ['planka', 'businessmapapi', 'plannerapi', 'fizzyapi'].includes(source.type) && source.fields?.includes('checklists');
     if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments && !selectedChecklists) return result;
     try {

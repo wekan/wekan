@@ -218,3 +218,20 @@ test('Fizzy exposes only signed blobs from the configured account for attachment
   assert.ok(attachmentRequest('fizzyapi', { path: base + 'HeaderSigned/..%2fother.txt' }, credentials).lost);
   assert.ok(attachmentRequest('fizzyapi', { path: 'https://other.example.test' + header }, credentials).lost);
 });
+
+test('Fizzy Sync deduplicates immutable blobs without persisting their signed paths', () => {
+  const { planFizzyAttachments } = require('../server/lib/fizzySyncAttachments.js');
+  const first = { path: '/42/rails/active_storage/blobs/redirect/SignedBlob/one.txt' };
+  const duplicate = { path: '/42/rails/active_storage/blobs/proxy/SignedBlob/renamed.txt' };
+  const foreign = { path: '/43/rails/active_storage/blobs/redirect/OtherBlob/file.txt' };
+  const task = { attachments: [first, duplicate, foreign] };
+  const plan = (saved = [], sourceKey = 'source') => planFizzyAttachments(task, saved, sourceKey, credentials.url);
+  const transfers = plan();
+  assert.equal(transfers.length, 1);
+  assert.deepEqual(transfers[0].file, { path: first.path, name: 'one.txt' });
+  assert.match(transfers[0].syncUrl, /^fizzy:[a-f0-9]{64}$/);
+  const saved = [{ meta: { syncUrl: transfers[0].syncUrl } }];
+  assert.deepEqual(plan(saved), []);
+  assert.equal(plan(saved, 'other source').length, 1);
+  assert.deepEqual(planFizzyAttachments({}, saved, 'source', credentials.url), []);
+});
