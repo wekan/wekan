@@ -65,6 +65,10 @@ list. Enter the exact list ID when filling it in manually.
 For ClickUp or Asana, the lookup lists ClickUp lists or Asana projects.
 Enter one access token and assign a different list or project to each
 selected WeKan list. You can also paste its numeric ID directly.
+For Nextcloud Deck, enter the instance URL, username and app password.
+Use `boardID/stackID` beside each selected WeKan list, for example
+`7/12`. Each mapping reads one stack. Existing whole-board Sync for the
+same source board takes precedence over new stack mappings.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

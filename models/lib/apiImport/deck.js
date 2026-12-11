@@ -38,7 +38,7 @@ export async function list(credentials, request) {
   });
 }
 
-async function fetchBoard(credentials, id, request, people = false) {
+async function fetchBoard(credentials, id, request, people = false, selectedStackId) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Nextcloud Deck board.');
   const { boards: get, user } = client(credentials, request);
@@ -65,9 +65,15 @@ async function fetchBoard(credentials, id, request, people = false) {
       if (cardIds.size > MAX_CARDS) throw new Error('Nextcloud Deck board has too many cards.');
     }
   }
-  const data = { ...board, stacks };
+  const selectedStacks = selectedStackId
+    ? stacks.filter(stack => idOf(stack.id) === selectedStackId && !(Number(stack.deletedAt) > 0))
+    : stacks;
+  if (selectedStackId && selectedStacks.length !== 1) {
+    throw new Error('Nextcloud Deck did not return the selected active stack.');
+  }
+  const data = { ...board, stacks: selectedStacks };
   if (people) {
-    const cards = stacks.filter(stack => !(Number(stack.deletedAt) > 0))
+    const cards = selectedStacks.filter(stack => !(Number(stack.deletedAt) > 0))
       .flatMap(stack => stack.cards.filter(card => !(Number(card.deletedAt) > 0)));
     data.memberSnapshots = await readMemberSnapshots(user, cards);
   }
@@ -117,5 +123,9 @@ export function fetch(credentials, id, request) {
 }
 
 export function fetchForSync(credentials, id, request, fields) {
-  return fetchBoard(credentials, id, request, fields?.includes('deckPeople'));
+  const [boardId, stackId, extra] = String(id).split('/');
+  if (extra !== undefined || (stackId !== undefined && !idOf(stackId))) {
+    throw new Error('Choose a Nextcloud Deck board and stack.');
+  }
+  return fetchBoard(credentials, boardId, request, fields?.includes('deckPeople'), stackId);
 }

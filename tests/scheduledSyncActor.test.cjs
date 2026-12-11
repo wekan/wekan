@@ -167,6 +167,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
         projectKey: 'group/Sub/Existing', enabled: false } },
       { _id: 'todo-configured', syncSource: { type: 'mstodo', url: 'https://graph.microsoft.com',
         projectKey: 'all', enabled: false } },
+      { _id: 'deck-configured', syncSource: { type: 'deck', url: 'https://deck.example/cloud',
+        projectKey: '7', enabled: false } },
     ] }) },
     listCan: () => true,
     saveBoardSyncMappings: async (_invocation, _boardId, _source, mappings) => writes.push(...mappings),
@@ -232,6 +234,18 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: 'CaseSensitive' }, { listId: 'done', projectKey: 'casesensitive' },
   ]);
+  writes.length = 0;
+  const deck = (mappings) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'deck', projectKey: '', url: 'https://deck.example/cloud', token: 'fixture-token', username: 'member' }, mappings);
+  for (const projectKey of ['7/12', '8', '8/12/13']) {
+    await assert.rejects(deck([{ listId: 'ready', projectKey }]), /invalid-sync-source/);
+  }
+  assert.deepEqual(writes, []);
+  await deck([{ listId: 'ready', projectKey: '8/12' }, { listId: 'done', projectKey: '8/13' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: '8/12' }, { listId: 'done', projectKey: '8/13' },
+  ]);
+
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
     await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: 'team/project' }]), /invalid-sync-source/);

@@ -5,6 +5,9 @@
 function normalizeSyncSource(source) {
   const projectKey = String(source.projectKey || '').trim();
   if (!projectKey) throw new Error('A Sync project is required.');
+  if (source.type === 'deck' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {
+    throw new Error('Use a Nextcloud Deck board ID or board/stack IDs.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

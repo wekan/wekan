@@ -316,7 +316,7 @@ test('Sync provider capabilities reuse API import lookup and keep directions con
 });
 
 test('Deck API retrieves the selected board and refuses incomplete or mixed snapshots', async () => {
-  const { list, fetch } = await import('../models/lib/apiImport/deck.js');
+  const { list, fetch, fetchForSync } = await import('../models/lib/apiImport/deck.js');
   const { parseNextcloudDeck } = await import('../models/lib/externalParsers.js');
   const url = 'https://cloud.example/nextcloud';
   const base = url + '/index.php/apps/deck/api/v1.0/boards';
@@ -340,6 +340,15 @@ test('Deck API retrieves the selected board and refuses incomplete or mixed snap
   assert.deepEqual(tasks.map(({ externalId, dueDate, dueComplete }) => [externalId, dueDate, dueComplete]),
     [['101', '2026-12-01T08:00:00.000Z', true], ['102', '', false]]);
   await assert.rejects(fetch(credentials, '../7', request), /Choose a Nextcloud Deck board/);
+  responses[base + '/7/stacks'] = [stack, {
+    ...stack, id: 13, title: 'Done', cards: [{ ...stack.cards[0], id: 103, stackId: 13 }],
+  }, { ...stack, id: 14, deletedAt: 123, cards: [] }];
+  assert.deepEqual(parseNextcloudDeck(await fetchForSync(credentials, '7/13', request)).tasks.map(task => task.externalId),
+    ['103']);
+  for (const id of ['7/14', '7/99']) {
+    await assert.rejects(fetchForSync(credentials, id, request), /selected active stack/);
+  }
+  await assert.throws(() => fetchForSync(credentials, '7/12/13', request), /board and stack/);
   for (const invalid of [{ ...stack, cards: undefined }, { ...stack, boardId: 8 },
     { ...stack, cards: [{ ...stack.cards[0], stackId: 13 }] },
     { ...stack, cards: [stack.cards[0], stack.cards[0]] }]) {

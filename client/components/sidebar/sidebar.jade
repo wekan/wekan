@@ -1198,6 +1198,14 @@ template(name="boardSyncPopup")
               option(value="mstodo") Microsoft To Do
               option(value="clickupapi") ClickUp
               option(value="asana") Asana
+              option(value="deck") Nextcloud Deck
+          if manualBoardSyncIsDeck
+            label
+              | {{_ 'list-sync-url'}}
+              input(type="url" name="url" required)
+            label
+              | {{_ 'username'}}
+              input(type="text" name="username" autocomplete="off" required)
           if manualBoardSyncIsGitLab
             label
               | {{_ 'list-sync-url'}}
@@ -1248,7 +1256,10 @@ template(name="boardSyncPopup")
                     if manualBoardSyncCanFindLists
                       input(type="text" list="board-sync-source-lists" maxlength="1024" data-list-id=_id placeholder="{{_ 'list'}}")
                     else
-                      input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
+                      if manualBoardSyncIsDeck
+                        input(type="text" pattern="[1-9][0-9]{0,15}/[1-9][0-9]{0,15}" maxlength="33" data-list-id=_id placeholder="7/12")
+                      else
+                        input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
           button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}
