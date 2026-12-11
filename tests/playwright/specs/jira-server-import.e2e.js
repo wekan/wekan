@@ -306,10 +306,11 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
       customfield_54: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' },
       customfield_55: { type: 'date', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:datepicker' },
       customfield_56: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+      customfield_58: { type: 'datetime', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:datetime' },
       customfield_57: { type: 'array', items: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:multiselect' },
     },
     names: { customfield_51: 'Jira original estimate (hours)',
-      customfield_52: `${sharedPrefix}for rollout`, customfield_53: `${sharedPrefix}for follow-up`, customfield_54: 'Acceptance notes', customfield_55: 'Review day', customfield_56: 'Channel', customfield_57: 'Targets' }, issues: [{
+      customfield_52: `${sharedPrefix}for rollout`, customfield_53: `${sharedPrefix}for follow-up`, customfield_54: 'Acceptance notes', customfield_55: 'Review day', customfield_56: 'Channel', customfield_57: 'Targets', customfield_58: 'Review time' }, issues: [{
     key: 'OPS-9',
     remotelinks: [{ object: { url: 'https://ci.invalid/build/9', title: 'Build 9' } }],
     fields: {
@@ -317,7 +318,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
       customfield_51: 'Reviewed', timetracking: { originalEstimateSeconds: 7200 },
       ...longNameValues, customfield_54: '*Ready*\n\nSecond line',
       customfield_55: '2028-02-29', customfield_56: { value: 'Beta' },
-      customfield_57: [{ value: 'Desktop, beta' }, { value: 'Mobile' }],
+      customfield_57: [{ value: 'Desktop, beta' }, { value: 'Mobile' }], customfield_58: '2028-03-01T01:15:00.000+0200',
       description: 'h3. Why',
       environment: '*Staging*',
       assignee: person('source-owner'),
@@ -332,11 +333,14 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
   }] };
   const typedFields = (boardId, card) => {
     const values = {};
-    for (const [name, type] of [['Review day', 'date'], ['Channel', 'dropdown'], ['Targets', 'dropdownMultiSelect']]) {
+    for (const [name, type] of [['Review day', 'date'], ['Review time', 'date'], ['Channel', 'dropdown'], ['Targets', 'dropdownMultiSelect']]) {
       const field = db.findOne('customFields', { boardIds: boardId, name });
       expect(field.type).toBe(type);
       const value = card.customFields.find(entry => entry._id === field._id).value;
-      if (type === 'date') values[name] = new Date(value).toISOString().slice(0, 10);
+      if (name === 'Review time') {
+        expect(field.settings.jiraDateTime).toBe(true);
+        values[name] = new Date(value).toISOString();
+      } else if (type === 'date') values[name] = new Date(value).toISOString().slice(0, 10);
       else {
         const options = new Map(field.settings.dropdownItems.map(item => [item._id, item.name]));
         values[name] = Array.isArray(value) ? value.map(id => options.get(id)) : options.get(value);
@@ -344,7 +348,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     }
     return values;
   };
-  const expectedTypes = { 'Review day': '2028-02-29', Channel: 'Beta', Targets: ['Desktop, beta', 'Mobile'] };
+  const expectedTypes = { 'Review day': '2028-02-29', 'Review time': '2028-02-29T23:15:00.000Z', Channel: 'Beta', Targets: ['Desktop, beta', 'Mobile'] };
   const boards = [];
   const placeholders = [];
   try {

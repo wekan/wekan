@@ -372,6 +372,9 @@ export function planImportedCustomFields(tasks) {
     if (hints.every(({ hint, rawValue }) => hint === 'openProjectDerivedDate' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date', settings: { openProjectDerivedDate: true } };
     }
+    if (hints.every(({ hint, rawValue }) => hint === 'jiraDateTime' && importedDate(rawValue))) {
+      return { name, type: 'date', settings: { jiraDateTime: true } };
+    }
     if (hints.every(({ hint, rawValue }) => hint === 'date' && (rawValue === null || importedDate(rawValue)))) {
       return { name, type: 'date' };
     }

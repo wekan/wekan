@@ -697,15 +697,18 @@ class ScopedImporter {
       const jiraEstimate = this._externalSource === 'jira' && isAdmin &&
         source._id === this._doc.scrumTransfer?.settings?.estimateCustomFieldId;
       if (!usedIds.has(source._id) && !openProjectCatalog && !jiraEstimate) continue;
-      const identity = openProject ? openProjectScopedFieldIdentity(source, resource) : null;
-      const signature = identity && JSON.stringify(identity);
+      const jiraDate = jira && source.type === 'date';
+      const identity = openProject ? openProjectScopedFieldIdentity(source, resource)
+        : jiraDate && source.settings?.jiraDateTime ? [source.name, 'jiraDateTime'] : null;
+      const signature = openProject && JSON.stringify(identity);
       const matches = existing.filter(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (!signature ||
-          JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature));
+          JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature) &&
+        (!jiraDate || Boolean(field.settings?.jiraDateTime) === Boolean(source.settings?.jiraDateTime)));
       const accessible = matches.filter(field => isAdmin || !(field.adminOnly || field.readOnly));
       const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
-      let destination = (openProject || jiraDropdown) && accessible.length > 1 ? undefined : accessible[0];
-      const exists = openProject ? matches.length : existing.some(field => field.name === source.name);
+      let destination = (openProject || jiraDropdown || jiraDate) && accessible.length > 1 ? undefined : accessible[0];
+      const exists = openProject || jiraDate ? matches.length : existing.some(field => field.name === source.name);
       if (!destination && this._externalSource && !exists) {
         if (openProjectCatalog) await assertCatalogAccess();
         destination = await this._createExternalField(board._id, source, identity);

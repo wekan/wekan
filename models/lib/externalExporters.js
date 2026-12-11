@@ -368,9 +368,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       else if (type === 'text' && settings?.openProjectLink) scalarType = 'openProjectLink';
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       if (format === 'jira' && type === 'date') {
-        const date = exportDay(value);
+        const dateTime = settings?.jiraDateTime === true;
+        const day = exportDay(value);
+        const date = dateTime && day ? iso(value) : day;
         if (date) {
-          customFieldTypes[name] = 'date';
+          customFieldTypes[name] = dateTime ? 'jiraDateTime' : 'date';
           customFields[name] = date;
         }
         continue;

@@ -63,6 +63,7 @@ export const reservedJiraCustomFieldNames = new Set([
 const jiraFieldPlugin = 'com.atlassian.jira.plugin.system.customfieldtypes:';
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
+  jiraDateTime: { type: 'datetime', custom: jiraFieldPlugin + 'datetime' },
   dropdown: { type: 'option', custom: jiraFieldPlugin + 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
 };
@@ -182,6 +183,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     if (typed === 'dropdown' && sourceValue === '') value = '';
     if (typed && sourceValue != null) {
       const valid = typed === 'date' ? isCalendarDate(sourceValue)
+        : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'dropdown' ? typeof value === 'string'
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
           value.every(option => typeof option === 'string' && option.trim());

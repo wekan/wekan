@@ -6,7 +6,7 @@ import { jiraCloudDescription, jiraDataCenterDescription, sameJiraRichText } fro
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
-import { jiraPersonUpdate, jiraResolutionOption, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution } from './jiraSyncTextFields.js';
+import { jiraPersonUpdate, jiraResolutionOption, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -19,6 +19,7 @@ const jiraCustomFieldTypes = {
   text: { type: 'string', plugin: 'textfield' },
   richText: { type: 'string', plugin: 'textarea' },
   date: { type: 'date', plugin: 'datepicker' },
+  jiraDateTime: { type: 'datetime', plugin: 'datetime' },
   dropdown: { type: 'option', plugin: 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', plugin: 'multiselect' },
 };
@@ -31,13 +32,16 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
     if (!field || field.adminOnly || _id === estimateFieldId || field.settings?.jiraTimeField ||
         !Object.hasOwn(jiraCustomFieldTypes, field.type) || reservedCustomFieldNames.has(field.name)) return [];
     let exported = value;
-    if (field.type === 'date' && value instanceof Date) exported = exportDay(value);
+    const type = field.type === 'date' && field.settings?.jiraDateTime === true ? 'jiraDateTime' : field.type;
+    if (field.type === 'date' && value instanceof Date) {
+      exported = type === 'jiraDateTime' && Number.isFinite(value.getTime()) ? value.toISOString() : exportDay(value);
+    }
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {
       const byId = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item.name]));
       exported = field.type === 'dropdown' ? value === '' ? null : byId.get(value)
         : Array.isArray(value) ? value.map(id => byId.get(id)) : undefined;
     }
-    return [{ name: importedCustomFieldName(field.name), type: field.type, value: exported }];
+    return [{ name: importedCustomFieldName(field.name), type, value: exported }];
   });
 }
 
@@ -58,6 +62,9 @@ function jiraCustomFieldValue(value, target, cloud) {
   }
   if (type === 'number') return Number.isFinite(value) ? value : undefined;
   if (type === 'date') return isCalendarDate(value) ? value : undefined;
+  if (type === 'jiraDateTime') {
+    return validJiraResolutionTimestamp(value) ? new Date(value).toISOString().replace(/Z$/, '+0000') : undefined;
+  }
   const multi = type === 'dropdownMultiSelect';
   const names = multi ? value : value === null ? [] : [value];
   if (!Array.isArray(names)) return undefined;
@@ -82,14 +89,15 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
     if (matches.length !== 1 || Object.hasOwn(fields, matches[0].id)) continue;
     const target = matches[0];
     const entries = candidates.get(target.id) || [];
-    entries.push(jiraCustomFieldValue(value, target, cloud));
+    entries.push({ value: jiraCustomFieldValue(value, target, cloud), type });
     candidates.set(target.id, entries);
   }
-  return [...candidates].filter(([, values]) => values.length === 1 && values[0] !== undefined)
-    .map(([id, [value]]) => [id, value]);
+  return [...candidates].filter(([, values]) => values.length === 1 && values[0].value !== undefined)
+    .map(([id, [{ value, type }]]) => [id, value, type]);
 }
 
-function sameJiraCustomFieldValue(actual, expected) {
+function sameJiraCustomFieldValue(actual, expected, type) {
+  if (type === 'jiraDateTime') return validJiraResolutionTimestamp(actual) && Date.parse(actual) === Date.parse(expected);
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual) || actual.length !== expected.length) return false;
     const ids = new Set(actual.map(value => value?.id));
@@ -734,7 +742,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       const saved = await client.get(`${base}/issue/${key}?fields=project,${fieldNames}`).catch(() => undefined);
       const confirmed = typeof result.id === 'string' && saved?.id === result.id && saved.key === key &&
         saved.fields?.project?.key?.toUpperCase() === projectKey.toUpperCase();
-      skippedWorkFields += assignments.filter(([id, value]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value)).length;
+      skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
     }
     const comments = await exportIssueComments(client, base, key, cards[index].comments || [], eligibleCommentProject);
     skippedComments += comments.skipped;

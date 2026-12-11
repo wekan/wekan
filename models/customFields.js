@@ -48,6 +48,7 @@ CustomFields.attachSchema(
        */
       type: Object,
     },
+    'settings.jiraDateTime': { type: Boolean, optional: true },
     'settings.jiraTimeField': {
       type: String, optional: true, allowedValues: ['original', 'remaining'],
     },
