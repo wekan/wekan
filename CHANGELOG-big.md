@@ -109,6 +109,10 @@ description write-back preserves more wiki table and rich-text formatting.
 
 This release adds the following features:
 
+- [Import and sync Microsoft Planner basic plans through Graph](https://github.com/wekan/wekan/commit/513350cf96edbef7a3b35c881d7be5d277421069).
+  API import carries buckets, task descriptions, dates, completion and checklists.
+  List Sync mirrors selected fields by Planner task ID. Thanks to xet7.
+
 - [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
   Import active cards with their lists, swimlanes, deadlines and completion.
   List Sync matches cards by Businessmap card ID and mirrors selected titles,
