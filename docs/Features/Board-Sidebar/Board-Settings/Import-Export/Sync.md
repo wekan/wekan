@@ -73,6 +73,10 @@ For Planka, enter the server URL, username and password. Use
 `boardID/listID` beside each selected WeKan list. Sync reads only the
 selected Planka list. If you enable write-back in List Sync settings,
 changes apply only to cards that are still in that source list.
+For KanbanFlow, enter one board's API token and use `boardID/columnID`
+beside each WeKan list. Each mapping reads one column across its
+swimlanes. A whole-board mapping for the same source blocks new column
+mappings.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

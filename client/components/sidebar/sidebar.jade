@@ -1200,6 +1200,7 @@ template(name="boardSyncPopup")
               option(value="asana") Asana
               option(value="deck") Nextcloud Deck
               option(value="planka") Planka
+              option(value="kanbanflow") KanbanFlow
           if manualBoardSyncNeedsServerLogin
             label
               | {{_ 'list-sync-url'}}
@@ -1263,7 +1264,10 @@ template(name="boardSyncPopup")
                         if manualBoardSyncIsPlanka
                           input(type="text" maxlength="129" data-list-id=_id placeholder="board/list")
                         else
-                          input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
+                          if manualBoardSyncIsKanbanFlow
+                            input(type="text" maxlength="129" data-list-id=_id placeholder="board/column")
+                          else
+                            input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
           button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}

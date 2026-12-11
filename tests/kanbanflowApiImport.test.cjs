@@ -267,3 +267,18 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exit(1); });
+
+
+require('node:test').test('KanbanFlow Sync reads one column and refuses incomplete selected pages', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/kanbanflow.js');
+  const { request } = fakeKanbanflow();
+  const result = await fetchForSync({ token: TOKEN }, 'b1/c1', request, ['title']);
+  assert.deepEqual(result.board.columns.map(column => column.uniqueId), ['c1']);
+  assert.deepEqual(result.tasks.map(item => item._id), ['t1', 't2', 't3', 't4']);
+  const other = await fetchForSync({ token: TOKEN }, 'b1/c2', request, ['title']);
+  assert.deepEqual(other.tasks.map(item => item._id), ['t5']);
+  await assert.rejects(fetchForSync({ token: TOKEN }, 'b1/missing', request), /selected column/);
+  await assert.rejects(fetchForSync({ token: TOKEN }, 'b2/c1', request), /another KanbanFlow board/);
+  await assert.rejects(fetchForSync({ token: TOKEN }, 'b1/c1', (url, opts) =>
+    new URL(url).searchParams.has('startTaskId') ? [] : request(url, opts)), /incomplete column page/);
+});

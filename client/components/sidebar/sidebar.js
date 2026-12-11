@@ -1157,6 +1157,7 @@ Template.boardSyncPopup.helpers({
   manualBoardSyncIsGitLab() { return Template.instance().boardSyncSource.get() === 'gitlab'; },
   manualBoardSyncIsDeck() { return Template.instance().boardSyncSource.get() === 'deck'; },
   manualBoardSyncIsPlanka() { return Template.instance().boardSyncSource.get() === 'planka'; },
+  manualBoardSyncIsKanbanFlow() { return Template.instance().boardSyncSource.get() === 'kanbanflow'; },
   manualBoardSyncNeedsServerLogin() {
     return ['deck', 'planka'].includes(Template.instance().boardSyncSource.get());
   },

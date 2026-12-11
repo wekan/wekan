@@ -49,35 +49,55 @@ export async function list(credentials, request) {
 // tasksLimited, nextTaskId }, one per column (and swimlane).
 const cellsOf = answer => (Array.isArray(answer) ? answer : answer && typeof answer === 'object' ? [answer] : []);
 
-async function fetchBoard(credentials, id, request, people = false) {
+async function fetchBoard(credentials, id, request, people = false, columnId) {
   const board = await readBoard(credentials, request);
   if (id && board._id && String(id) !== String(board._id)) throw new Error('This token belongs to another KanbanFlow board');
 
-  if (people && (typeof board._id !== 'string' || board._id !== id)) {
+  if ((people || columnId) && (typeof board._id !== 'string' || board._id !== id)) {
     throw new Error('KanbanFlow did not confirm the selected board.');
   }
+  const columns = columnId ? board.columns.filter(column => column?.uniqueId === columnId) : board.columns;
+  if (columnId && columns.length !== 1) throw new Error('KanbanFlow did not return the selected column.');
 
   const tasks = [];
   const seen = new Set();
   const add = (cell, task) => {
+    if (columnId && (typeof task?._id !== 'string' || !task._id || (task.columnId && task.columnId !== columnId))) {
+      throw new Error('KanbanFlow returned a task outside the selected column or without an ID.');
+    }
     if (!task || typeof task !== 'object' || seen.has(task._id)) return;
     if (tasks.length >= MAX_KANBANFLOW_FETCH_TASKS) throw new Error(`KanbanFlow board has more than ${MAX_KANBANFLOW_FETCH_TASKS} tasks`);
     seen.add(task._id);
     tasks.push({ ...task, columnId: task.columnId || cell.columnId, swimlaneId: task.swimlaneId || cell.swimlaneId });
   };
-  for (const cell of cellsOf(await get(request, credentials, '/tasks'))) {
+  const answer = await get(request, credentials, '/tasks');
+  if (columnId && (!answer || typeof answer !== 'object' ||
+      cellsOf(answer).some(cell => typeof cell?.columnId !== 'string' || !Array.isArray(cell.tasks)))) {
+    throw new Error('KanbanFlow returned an invalid task snapshot.');
+  }
+  for (const cell of cellsOf(answer)) {
+    if (columnId && cell.columnId !== columnId) continue;
     (Array.isArray(cell.tasks) ? cell.tasks : []).forEach(task => add(cell, task));
     // A column with more tasks than one answer holds: page through it.
     let next = cell.tasksLimited ? cell.nextTaskId : null;
+    const visited = new Set();
+    if (columnId && cell.tasksLimited && !next) throw new Error('KanbanFlow pagination did not finish.');
     for (let page = 0; next && page < MAX_PAGES_PER_CELL; page += 1) {
+      if (columnId && visited.has(next)) throw new Error('KanbanFlow pagination did not finish.');
+      visited.add(next);
       const query = new URLSearchParams({ columnId: String(cell.columnId), startTaskId: String(next), limit: String(PAGE_SIZE) });
       if (cell.swimlaneId) query.set('swimlaneId', String(cell.swimlaneId));
       const more = cellsOf(await get(request, credentials, `/tasks?${query}`))
-        .find(c => c.columnId === cell.columnId && (!cell.swimlaneId || c.swimlaneId === cell.swimlaneId));
+        .find(c => c?.columnId === cell.columnId && (!cell.swimlaneId || c.swimlaneId === cell.swimlaneId));
+      if (columnId && (!Array.isArray(more?.tasks) || (more.tasksLimited && !more.nextTaskId))) {
+        throw new Error('KanbanFlow returned an incomplete column page.');
+      }
       if (!more) break;
       (Array.isArray(more.tasks) ? more.tasks : []).forEach(task => add(cell, task));
+      if (columnId && more.tasksLimited && more.nextTaskId === next) throw new Error('KanbanFlow pagination did not finish.');
       next = more.tasksLimited && more.nextTaskId !== next ? more.nextTaskId : null;
     }
+    if (columnId && next) throw new Error('KanbanFlow pagination did not finish.');
   }
 
   let users;
@@ -102,7 +122,7 @@ async function fetchBoard(credentials, id, request, people = false) {
 
   return {
     kanbanflow: true,
-    board,
+    board: columnId ? { ...board, columns } : board,
     tasks,
     users: Array.isArray(users) ? users : [],
     comments,
@@ -137,5 +157,10 @@ export function fetch(credentials, id, request) {
 }
 
 export function fetchForSync(credentials, id, request, fields) {
-  return fetchBoard(credentials, id, request, fields?.includes('kanbanflowPeople'));
+  const [boardId, columnId, extra] = String(id).split('/');
+  if (extra !== undefined || (columnId !== undefined &&
+      ![boardId, columnId].every(value => /^[A-Za-z0-9_-]{1,64}$/.test(value)))) {
+    throw new Error('Choose a KanbanFlow board or board/column IDs.');
+  }
+  return fetchBoard(credentials, columnId ? boardId : id, request, fields?.includes('kanbanflowPeople'), columnId);
 }
