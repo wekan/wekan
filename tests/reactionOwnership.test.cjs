@@ -174,12 +174,34 @@ test('the deny rule is registered on the collection, with the reactions fetched'
     'the deny rule must be given the stored reactions, or it has nothing to compare against');
 });
 
-test('the membership rule it sits on top of is unchanged', () => {
-  const src = read('server/permissions/cardCommentReactions.js');
-  // Read-only / no-comment members still may not react at all (the earlier fix).
-  // Count the CALLS, not the import line that also carries the name.
-  const allows = src.match(/allowIsBoardMemberCommentOnly\(userId,/g) || [];
-  assert.strictEqual(allows.length, 3, 'insert, update and remove all still require comment rights');
-});
-
 console.log(`\n${passed} tests passed`);
+
+require('node:test').test('reaction writes use the comment’s current card and list permissions', async () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(__dirname, '../server/permissions/cardCommentReactions.js'), 'utf8');
+  const board = { _id: 'board' };
+  const card = { _id: 'card', boardId: 'board', listId: 'list' };
+  const reaction = { cardCommentId: 'comment', cardId: 'card', boardId: 'board' };
+  let rules, canComment = true;
+  vm.runInNewContext(source.replace(/^import .*;$/gm, ''), {
+    CardCommentReactions: { allow(value) { rules = value; }, deny() {} },
+    CardComments: { async findOneAsync(selector) {
+      return selector._id === 'comment' && selector.cardId === 'card' && selector.boardId === 'board';
+    } },
+    Cards: { async findOneAsync(selector) {
+      return selector._id === card._id && selector.boardId === card.boardId ? card : null;
+    } },
+    Boards: { async findOneAsync(id) { return id === board._id ? board : null; } },
+    canCommentInList: async (user, actualBoard, listId) =>
+      canComment && user === 'member' && actualBoard === board && listId === card.listId,
+    denyBoardRepoint() {},
+    require(specifier) { return require('..' + specifier); },
+  });
+  assert.equal(await rules.insert('member', reaction), true);
+  assert.equal(await rules.update('member', reaction), true);
+  assert.equal(await rules.insert('member', { ...reaction, cardId: 'other' }), false);
+  canComment = false;
+  assert.equal(await rules.insert('member', reaction), false);
+  assert.equal(await rules.update('member', reaction), false);
+  assert.equal(rules.remove, undefined);
+});

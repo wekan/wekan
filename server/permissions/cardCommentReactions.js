@@ -1,32 +1,37 @@
 import CardCommentReactions from '/models/cardCommentReactions';
 import Boards from '/models/boards';
-import { allowIsBoardMemberCommentOnly } from '/server/lib/utils';
-const { denyForeignReactionChange } = require('/models/lib/reactionOwnership');
+import Cards from '/models/cards';
+import CardComments from '/models/cardComments';
+import { canCommentInList } from '/server/lib/listPermissionGate';
 import { tripCanaryDeny } from '/server/lib/canary';
 import { denyBoardRepoint } from '/server/lib/boardRepointGuard';
 
-// Reacting to a comment is a form of commenting, so it follows the same rule as
-// CardComments.insert: members who may comment (Normal / Comment-only) are
-// allowed, but ReadOnly / No-comments members are not. Previously this used bare
-// allowIsBoardMember, letting read-only members add/remove reactions the UI
-// hides from them (read-only-write privilege escalation class).
+const { assignedOnlyAllowsCard } = require('/models/lib/boardCardScope');
+const { denyForeignReactionChange } = require('/models/lib/reactionOwnership');
+
+async function canChangeReaction(userId, doc) {
+  const comment = await CardComments.findOneAsync(
+    { _id: doc.cardCommentId, cardId: doc.cardId, boardId: doc.boardId },
+    { fields: { _id: 1 } },
+  );
+  if (!comment) return false;
+  const card = await Cards.findOneAsync({ _id: doc.cardId, boardId: doc.boardId });
+  if (!card) return false;
+  const board = await Boards.findOneAsync(card.boardId);
+  return assignedOnlyAllowsCard(board, userId, card) &&
+    canCommentInList(userId, board, card.listId);
+}
+
 CardCommentReactions.allow({
-  async insert(userId, doc) {
-    return allowIsBoardMemberCommentOnly(userId, await Boards.findOneAsync(doc.boardId));
-  },
-  async update(userId, doc) {
-    return allowIsBoardMemberCommentOnly(userId, await Boards.findOneAsync(doc.boardId));
-  },
-  async remove(userId, doc) {
-    return allowIsBoardMemberCommentOnly(userId, await Boards.findOneAsync(doc.boardId));
-  },
-  fetch: ['boardId'],
+  insert: canChangeReaction,
+  update: canChangeReaction,
+  // The client removes its own reaction by updating the row.
+  fetch: ['boardId', 'cardId', 'cardCommentId'],
 });
 
 // Being allowed to react is not being allowed to react AS SOMEBODY ELSE.
 //
-// The rule above is board membership and nothing more, and the whole reaction
-// list is one field - so a member could `$set` `reactions` to anything: add a
+// The whole reaction list is one field, so an unchecked update could add a
 // colleague's userId to a reaction they never made, or remove one they did.
 // Same shape as GHSA-pqr4-rxgp-hv2m (REST comment delete): a per-user object
 // gated only by "are you on this board". It is integrity rather than
@@ -47,4 +52,4 @@ CardCommentReactions.deny({
 
 // RepointBleed: the allow rule decides by the reaction's board; it may not be
 // moved to another board or onto another comment.
-CardCommentReactions.deny(denyBoardRepoint('cardCommentReactions', ['boardId', 'cardCommentId']));
+CardCommentReactions.deny(denyBoardRepoint('cardCommentReactions', ['boardId', 'cardId', 'cardCommentId']));
