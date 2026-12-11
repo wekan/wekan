@@ -119,6 +119,12 @@ This release improves board Sync:
   skips those lists on retry. Local DDP checks verified both providers
   with saved and newly entered credentials. Thanks to xet7.
 
+- [Configure board Sync with manual Jira and OpenProject mappings](https://github.com/wekan/wekan/commit/dac9a3450a4f639c11a4b83262d46dd81a443557).
+  Enter one project credential and assign a source status ID to each
+  selected list in Board Settings. Setup keeps existing configurations.
+  Local DDP checks verified both providers, retries and board permissions.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
