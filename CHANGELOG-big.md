@@ -237,6 +237,11 @@ or cancelled jobs from the current run when GitHub returns them.
 
 This release fixes platform builds:
 
+- [Verify and extract Bun single-file inputs with Python](https://github.com/wekan/wekan/commit/d8abd7ea9a43d62048fcb8a467742ce2588f4c08).
+  The build checks the published SHA-256 and copies only the bundle's
+  Bun executable. The published v13.52 Windows x64 and ARM64 ZIPs passed
+  verification and contained the expected Windows runtimes. Thanks to xet7.
+
 - [Isolate Sharp build tools during Android repacks](https://github.com/wekan/wekan/commit/a3b27f39cf276e8764f440c4f7f5e0e4b318bcd1).
   npm installs node-addon-api and node-gyp in a temporary directory, and
   Sharp and its build subprocesses resolve them from there.

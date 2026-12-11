@@ -92,9 +92,10 @@ details; WeKan's are below.
   armhf and s390x. Both RISC-V packages remained at 13.37 in the
   Store. The v13.52
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f224133ad03562c95ec8c41b3301f879/+build/3383783)
-  was queued, with an estimated finish on December 13. If the hosted
-  job exhausts its five-hour wait, rerun that job after Launchpad
-  finishes so it can recover the same build and publish its Snap.
+  is still queued. The
+  [hosted job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150060444844)
+  ended without a Snap and skipped Store and GitHub publishing. Rerun
+  the job after Launchpad finishes to recover and publish that build.
   Docker Hub, GHCR
   and Quay serve the same multi-architecture v13.52 manifest for
   Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
@@ -119,7 +120,14 @@ details; WeKan's are below.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Verify the native ARM64 packer and QEMU AppImage smoke check in a
-  hosted run. Build and verify the Android ARMv7 release ZIP on the
+  hosted run. Rerun the Windows Bun single-file jobs for x64 and ARM64
+  with the Python verification fix. Both published input ZIPs passed
+  local verification, but the
+  [hosted x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150078298698)
+  and
+  [hosted ARM64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150078298635)
+  exited 127 during staging and did not publish the executables.
+  Build and verify the Android ARMv7 release ZIP on the
   updated x86-64 runner. The verified local recovery ZIP with native Sharp
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   Attach both to the GitHub release.
