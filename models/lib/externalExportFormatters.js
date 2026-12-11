@@ -673,6 +673,7 @@ export const formatters = {
               ? { date: day(i.dueAt) ?? null } : { dueDate: i.dueAt }),
             ...(typeof i.dueComplete === 'boolean'
               ? { wekanDueComplete: i.dueComplete } : {}),
+            ...(i.recurrence ? { wekanRecurrence: i.recurrence } : {}),
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
             ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
             ...(i.blocked === true ? { wekanBlocked: true,

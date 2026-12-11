@@ -26,7 +26,7 @@ const KEEPS = {
   teams: ['created'],
   deck: ['created', 'dueComplete', 'owner', 'requester'],
   kanboard: ['start', 'created', 'spent', 'recurrence', 'owner', 'requester', 'color'],
-  openproject: ['start', 'created', 'spent', 'dueComplete', 'owner', 'requester', 'customFields', 'blocked'],
+  openproject: ['start', 'created', 'spent', 'dueComplete', 'recurrence', 'owner', 'requester', 'customFields', 'blocked'],
   github: ['created', 'owner', 'requester'],
   gitea: ['created', 'owner', 'requester'],
   forgejo: ['created', 'owner', 'requester'],

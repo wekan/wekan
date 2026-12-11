@@ -1,5 +1,6 @@
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { RECURRENCES } from './recurrenceMap.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
 import { openProjectSchemaPath, validOpenProjectCustomLink } from './apiImport/openproject.js';
@@ -588,7 +589,7 @@ function openProjectScalarSelection(type, value) {
 
 export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const validContainerName = name => typeof name === 'string' && name.trim().length > 0;
-  const includeChecklistDetails = field => !importFields?.length || importFields.includes(field);
+  const includesField = field => !importFields?.length || importFields.includes(field);
   const includeLabels = !importFields?.length || importFields.includes('labels');
   const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference']);
   const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
@@ -959,6 +960,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       swimlane_name: !forSync && validContainerName(wp.wekanSwimlane) ? wp.wekanSwimlane : 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       ...(typeof closed === 'boolean' ? { dueComplete: closed, due_complete: closed } : {}),
+      ...(!forSync && includesField('dates') && RECURRENCES.includes(wp.wekanRecurrence)
+        ? { recurrence: wp.wekanRecurrence } : {}),
       ...(!forSync && wp.wekanBlocked === true ? {
         blocked: true,
         ...(typeof wp.wekanBlockedReason === 'string' ? { blocked_reason: wp.wekanBlockedReason } : {}),
@@ -990,8 +993,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
           items: (Array.isArray(checklist.items) ? checklist.items : []).filter(Boolean).map(item => ({
             title: item.title,
             done: item.done,
-            ...(includeChecklistDetails('dates') && item.due ? { due: item.due } : {}),
-            ...(includeChecklistDetails('people') && item.assignee ? { assignee: item.assignee } : {}),
+            ...(includesField('dates') && item.due ? { due: item.due } : {}),
+            ...(includesField('people') && item.assignee ? { assignee: item.assignee } : {}),
           })),
         })) } : {}),
       comments: openProjectActivityNotes(journal),
