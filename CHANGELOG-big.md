@@ -165,6 +165,12 @@ This release improves board Sync:
   tests verified that cards moved to another source list are skipped.
   Thanks to xet7.
 
+- [Sync individual KanbanFlow columns from Board Settings](https://github.com/wekan/wekan/commit/4a24970f2fc162345e60b91f72384c1e76fd0bdc).
+  Use one board token to map KanbanFlow columns to separate WeKan lists.
+  Incomplete column pages stop the run. A local production bundle
+  synced two columns into their mapped lists with an authenticated API
+  fixture. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
