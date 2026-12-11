@@ -150,8 +150,10 @@ This release fixes platform builds:
   release. Thanks to xet7.
 
 - [Promote Snaps by release version before Store revision](https://github.com/wekan/wekan/commit/aeef98480afa50147c69b03547934e9457e0338a).
-  The Store sweep chooses the highest WeKan version per architecture
-  and uses the revision number to break ties. Thanks to xet7.
+  The Store sweep and
+  [release menu helper](https://github.com/wekan/wekan/commit/25a2e894c7b078475a822846fe3e16ab1fb590cd)
+  choose the highest WeKan version per architecture and use the revision
+  number to break ties. Thanks to xet7.
 
 # v13.52 2026-12-11 WeKan ® release
 
