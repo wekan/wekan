@@ -7,6 +7,7 @@
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const BoardPage = require('../pages/BoardPage');
+const { openBoard } = require('../helpers/auth');
 
 async function toggleMinicardRow(page, key, activationKey) {
   if (!await page.locator('.board-sidebar.is-open').isVisible()) await page.locator('.js-toggle-page-sidebar').click();
@@ -71,6 +72,33 @@ test('Board Settings / Card hides the minicard caret and menu, and the content w
   // Ticked again, the menu is back.
   await toggleMinicardRow(page, 'minicardMenu', 'Enter');
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(1);
+});
+
+test('minicard settings stay editable across two open board tabs', async ({ boardPage: desktop, board }) => {
+  const narrow = await desktop.context().newPage();
+  const caret = '.js-collapse-minicard';
+  const menu = '.js-open-minicard-details-menu';
+  const desktopCard = new BoardPage(desktop).minicard(board.listIds[0], 'Alpha Card');
+  const narrowCard = new BoardPage(narrow).minicard(board.listIds[0], 'Alpha Card');
+  try {
+    await narrow.setViewportSize({ width: 430, height: 900 });
+    await openBoard(narrow, board.boardId, board.slug);
+    await expect(narrowCard.locator(menu)).toHaveCount(1);
+
+    await toggleMinicardRow(desktop, 'minicardMenu');
+    await expect(narrowCard.locator(menu)).toHaveCount(0);
+    await toggleMinicardRow(narrow, 'collapse');
+    await expect(desktopCard.locator(caret)).toHaveCount(0);
+
+    await toggleMinicardRow(desktop, 'collapse', 'Space');
+    await expect(narrowCard.locator(caret)).toHaveCount(1);
+    await expect(narrowCard.locator(menu)).toHaveCount(0);
+    await desktop.reload();
+    await expect(desktopCard.locator(caret)).toHaveCount(1);
+    await expect(desktopCard.locator(menu)).toHaveCount(0);
+  } finally {
+    await narrow.close();
+  }
 });
 
 test('the Admin Panel hides both on every board', { tag: '@site-wide' }, async ({ boardPage: page, board }) => {
