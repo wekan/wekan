@@ -848,3 +848,30 @@ test('Jira combines sprint references and converts stale open references to past
     assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
   }
 });
+
+test('Jira past sprint lists do not mask historical membership when current Sprint is omitted', () => {
+  const active = { id: 97, name: 'Active sprint', state: 'active', startDate: '2028-04-05T00:00:00Z' };
+  const closed = { id: 96, name: 'Previous sprint', state: 'closed',
+    startDate: '2028-03-01T10:00:00Z', completeDate: '2028-03-10T10:00:00Z' };
+  const issue = (key, joined, left) => ({
+    key, fields: { security: null, closedSprints: [closed], status: { name: 'Doing' } },
+    changelog: { histories: [
+      { created: joined, items: [{ field: 'Sprint', from: '96', to: '96,97' }] },
+      ...(left ? [{ created: left, items: [{ field: 'Sprint', from: '96,97', to: '96' }] }] : []),
+    ] },
+  });
+  const result = P.jiraScrumPlanning({
+    jiraProjectSprints: [active, closed],
+    issues: [
+      issue('SPLIT-1', '2028-04-04T00:00:00Z'),
+      issue('SPLIT-2', '2028-04-06T00:00:00Z'),
+      issue('SPLIT-3', '2028-04-03T00:00:00Z', '2028-04-04T00:00:00Z'),
+      { key: 'SPLIT-4', fields: { security: null, closedSprints: [closed] }, changelog: { histories: [] } },
+    ],
+  });
+  const started = result.transfer.sprints.find(sprint => sprint.state === 'active');
+  assert.equal(started.startSnapshot.partial, true);
+  assert.deepEqual(started.startSnapshot.cards.map(card => card.cardId), ['SPLIT-1']);
+  const previous = result.transfer.sprints.find(sprint => sprint.state === 'closed');
+  assert.deepEqual(previous.closeSnapshot.cards.map(card => card.cardId), ['SPLIT-1', 'SPLIT-2', 'SPLIT-3', 'SPLIT-4']);
+});

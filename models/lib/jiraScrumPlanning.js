@@ -551,8 +551,9 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       } else if (historyUnavailable || issue.changelog != null) continue;
     }
     const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
-    const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint)) ||
-      Array.isArray(issue.fields.closedSprints);
+    // Jira's closedSprints lists past memberships. Its presence does not
+    // establish the current Sprint value when Jira omitted that field.
+    const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint));
     const histories = updatedWithoutHistory.has(issue) ? [] : history;
     const changes = [];
     for (const history of histories || []) {
@@ -569,7 +570,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       if (!candidatesBySprint.has(id)) continue;
       candidatesBySprint.get(id).push(issue);
       historyByIssue.set(issue, histories);
-      if (!hasCurrent) sprintChangesByIssue.set(issue, changes);
+      if (changes.length) sprintChangesByIssue.set(issue, changes);
     }
   }
   const valueAt = (issue, field, at, current, numericFields, fieldId) =>
