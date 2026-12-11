@@ -144,6 +144,11 @@ This release fixes platform builds:
   Each AppImage checks for its own published Linux bundle after the
   bundle jobs finish. Thanks to xet7.
 
+- [Keep historical release recovery out of Snap Store channels](https://github.com/wekan/wekan/commit/6466d47211f8eacfb70c386939544f55df105b85).
+  Release All Missing can attach recoverable GitHub assets for older
+  versions and automatically publishes Snaps only for the latest
+  release. Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and
