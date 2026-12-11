@@ -54,9 +54,11 @@ details; WeKan's are below.
   [full release run](https://github.com/wekan/wekan/actions/runs/48452107275).
   [Release All Missing](https://github.com/wekan/wekan/actions/runs/48494277234)
   skipped the variant jobs because the source Snaps were absent. This
-  recovery workflow leaves cancelled full runs stopped. The armhf job was in
-  retry backoff after Launchpad returned HTTP 503 while setting up its
-  source repository. The
+  recovery workflow leaves cancelled full runs stopped. The
+  [armhf retry](https://github.com/wekan/wekan/actions/runs/48452107275/job/148901320771)
+  was cancelled during backoff after repeated Launchpad HTTP 503 errors
+  while setting up the source repository. Its log contains no submitted
+  build URL. The
   [s390x Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-4aeeb24d906f0a1a7a80b3aeb0dcef36/+build/3381578)
   succeeded. Its original Snap and a locally repacked Ondra Snap are
   staged in `.tools/recovery/v13.51-s390x/`. A comparison of 41,275
