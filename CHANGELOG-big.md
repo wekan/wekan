@@ -177,6 +177,12 @@ when identical names cannot be distinguished by their hierarchy branch.
   Chromium confirmed that Sync applied a shared sprint rename and
   reschedule and preserved a conflicting local edit. Thanks to xet7.
 
+- Verified [mapped dropdown write-back](https://github.com/wekan/wekan/commit/259092441f38b956feb98cf8690ec1a1fd232041)
+  against OpenProject 18.0.2 for a list choice, multiple reviewers, and
+  a version. The edit form accepted allowed choices and optional clears,
+  rejected a version from another workspace, and returned HTTP 409 for
+  a stale edit. The newer choice remained intact. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).

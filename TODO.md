@@ -304,10 +304,9 @@ not have:
 - Verify scalar custom-field write-back against a live OpenProject form
   that exposes a read-only field. The unit test covers a read-only field
   alongside a permitted edit.
-- Verify dropdown write-back against a live OpenProject workspace with list,
-  user, version, hierarchy and weighted choices. Check destination option
-  restrictions and optional clears. Chromium verified a single selection,
-  multiple reviewers, explicit clears, and preservation of conflicting edits.
+- Verify hierarchy and weighted dropdown write-back against a live
+  OpenProject workspace, including destination option restrictions and
+  optional clears.
 - Verify hierarchy choice export on a live OpenProject workspace with duplicate
   leaf labels in different branches and destination IDs that differ from the
   source. The local API fixture confirmed that the selected branch is retained.
