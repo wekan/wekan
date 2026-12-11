@@ -110,6 +110,10 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Resolve field conflicts from Card and Swimlane Sync](https://github.com/wekan/wekan/commit/075a77e906de5893fb754d40be97093cde0af22f).
+  Card and Swimlane previews can resolve conflicts in titles, descriptions,
+  dates, and other supported fields using the source configured for that
+  scope. Resolving a conflict changes only the reviewed card. Thanks to xet7.
 - [Resolve OpenProject custom-field conflicts from Card and Swimlane Sync](https://github.com/wekan/wekan/commit/07d1536091b95b133185703b51959198355736b5).
   Board administrators can keep the WeKan value or apply the source value
   from either preview. The review is tied to that card or swimlane and its
