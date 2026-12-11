@@ -667,3 +667,17 @@ test('OpenProject Sync stores complete file link records and distinguishes omiss
   assert.equal(read([]), '[]');
   assert.equal(read(undefined), undefined);
 });
+
+test('OpenProject Sync stores relation records with lag and preserves unknown data', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['relationRecords'] }, [
+    { _id: 'relations', name: 'OpenProject source relation records', type: 'text' },
+  ]);
+  const read = relations => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, _embedded: { relations } }] } }, mappings)[0].relationRecords;
+  const row = { id: 1, type: 'precedes', lag: 2,
+    _links: { from: { href: '/api/v3/work_packages/16' }, to: { href: '/api/v3/work_packages/20' } } };
+  assert.equal(read([row]), JSON.stringify([row]));
+  assert.equal(read([]), '[]');
+  assert.equal(read(undefined), undefined);
+  assert.equal(read({ total: 2, elements: [row] }), undefined);
+});

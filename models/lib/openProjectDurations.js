@@ -244,6 +244,46 @@ function readOpenProjectFileLinks(value) {
   }
 }
 
+const OPENPROJECT_RELATION_TYPES = new Set([
+  'relates', 'duplicates', 'duplicated', 'blocks', 'blocked', 'precedes', 'follows',
+  'includes', 'partof', 'requires', 'required',
+]);
+
+function openProjectRelationRecords(rows, workPackageId) {
+  if (!Array.isArray(rows)) return undefined;
+  const records = [];
+  const ids = new Set();
+  for (const row of rows) {
+    const { id, type, reverseType, description, lag } = row || {};
+    const from = row?._links?.from?.href;
+    const to = row?._links?.to?.href;
+    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || !OPENPROJECT_RELATION_TYPES.has(type) ||
+        typeof from !== 'string' || typeof to !== 'string' ||
+        !OPENPROJECT_PACKAGE_PATH.test(from) || !OPENPROJECT_PACKAGE_PATH.test(to) || from === to) return undefined;
+    ids.add(id);
+    if (workPackageId !== undefined && from !== '/api/v3/work_packages/' + workPackageId) continue;
+    records.push({
+      id, type,
+      ...(OPENPROJECT_RELATION_TYPES.has(reverseType) ? { reverseType } : {}),
+      ...(description === null || (typeof description === 'string' && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description)) ? { description } : {}),
+      ...(lag === null || (Number.isSafeInteger(lag) && lag >= 0) ? { lag } : {}),
+      _links: { from: { href: from }, to: { href: to } },
+    });
+  }
+  records.sort((a, b) => a.id - b.id);
+  const value = JSON.stringify(records);
+  return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
+}
+
+function readOpenProjectRelationRecords(value) {
+  if (typeof value !== 'string' || value.length > OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT) return undefined;
+  try {
+    return openProjectRelationRecords(JSON.parse(value));
+  } catch {
+    return undefined;
+  }
+}
+
 const OPENPROJECT_TEXT_FIELDS = {
   ancestors: { name: 'OpenProject source ancestors', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'ancestors')) },
   children: { name: 'OpenProject source children', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'children')) },
@@ -256,6 +296,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
+  relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
   fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks',
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/file_links$/.test(value) },
@@ -307,6 +348,13 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
 }
 
 function openProjectTextValue(workPackage, field) {
+  if (field === 'relationRecords') {
+    if (Object.hasOwn(workPackage || {}, field)) return readOpenProjectRelationRecords(workPackage[field]);
+    const collection = workPackage?._embedded?.relations;
+    const rows = Array.isArray(collection) ? collection : collection?._embedded?.elements ?? collection?.elements;
+    if (!Array.isArray(rows) || (!Array.isArray(collection) && collection.total !== rows.length)) return undefined;
+    return openProjectRelationRecords(rows, workPackage.id);
+  }
   if (field === 'fileLinkRecords') {
     const source = workPackage?._embedded?.fileLinks;
     const rows = Array.isArray(source) ? source : source?._embedded?.elements ?? source?.elements;

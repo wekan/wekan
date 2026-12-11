@@ -1636,7 +1636,8 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') || fields.includes('labels')
           ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !fields.includes('releases') }) : [],
-        fields.includes('dependencies') ? readOpenProjectRelations(get, elements) : elements,
+        (fields.includes('dependencies') || fields.includes('relationRecords'))
+          ? readOpenProjectRelations(get, elements, { optional: !fields.includes('dependencies') }) : elements,
         needsTimeEntries ? readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id)) : undefined,
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
         readLookup(),

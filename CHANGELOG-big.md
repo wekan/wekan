@@ -180,6 +180,8 @@ Imported file link records retain their OpenProject open and download paths.
 Import reports flag permission-denied and incomplete file link collections.
 Import and Sync reject file link collections that identify a different
 work package. Sync retains the previously saved records.
+OpenProject import, JSON export, and List Sync preserve source relation
+records with their types, endpoints, descriptions, and scheduling lag.
 OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
 API import and List Sync reuse embedded observed-in version names and fetch

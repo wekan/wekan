@@ -610,6 +610,8 @@ Cards.attachSchema(
     'syncLastSource.fileLinksMapping': { type: String, optional: true },
     'syncLastSource.fileLinkRecords': { type: String, optional: true, max: 10000 },
     'syncLastSource.fileLinkRecordsMapping': { type: String, optional: true },
+    'syncLastSource.relationRecords': { type: String, optional: true, max: 10000 },
+    'syncLastSource.relationRecordsMapping': { type: String, optional: true },
     'syncLastSource.revisions': { type: String, optional: true, max: 64 },
     'syncLastSource.revisionsMapping': { type: String, optional: true },
     'syncLastSource.markdown': { type: String, optional: true, max: 512 },

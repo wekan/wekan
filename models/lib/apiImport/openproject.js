@@ -774,7 +774,8 @@ export async function fetch(credentials, id, request, fields) {
   const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
     const embedded = workPackage._embedded?.relations;
     return workPackage._links?.relations?.href && !Array.isArray(embedded) &&
-      !(Array.isArray(embedded?.elements) && embedded.total === embedded.elements.length);
+      !(Array.isArray(embedded?.elements ?? embedded?._embedded?.elements) &&
+      embedded.total === (embedded.elements ?? embedded._embedded.elements).length);
   }) : [];
   const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true });
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));

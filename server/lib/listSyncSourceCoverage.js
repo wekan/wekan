@@ -111,8 +111,11 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       } : undefined,
       storyPoints: { ...mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
         includeEmpty: estimateMapping?.provider === 'openproject' && issue.storyPoints === null },
+      relationRecords: timeMappings.relationRecords ? mapped('relationRecords', true) : mapped('custom_fields'),
       _embedded: {
-        relations: mapped('dependencies', true),
+        relations: timeMappings.relationRecords && selected.has('relationRecords') &&
+            !selected.has('dependencies') && openProjectTextValue(issue, 'relationRecords') !== undefined
+          ? { ...mapped('relationRecords', true), includeEmpty: true } : mapped('dependencies', true),
         ...Object.fromEntries(Object.entries(openProjectEmbeddedText).map(([key, field]) => {
           const value = openProjectTextValue(issue, field);
           return [key, value === undefined ? { reason: 'unmapped' }

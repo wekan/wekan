@@ -65,7 +65,10 @@ function pruneOpenProject(doc, wanted) {
     }
     if (!wanted.has('comments') && details) delete details.activities;
     if (!wanted.has('attachments') && details) delete details.attachments;
-    if (!wanted.has('dependencies') && details) delete details.relations;
+    if (!wanted.has('dependencies')) {
+      if (details) delete details.relations;
+      delete row.relationRecords;
+    }
     if (!wanted.has('people')) {
       if (details) delete details.watchers;
       if (row._links && typeof row._links === 'object') {

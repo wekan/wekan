@@ -415,6 +415,22 @@ async function main() {
     assert.deepEqual(parseOpenProject([{ ...source, _embedded: {}, _links: { ancestors: invalidLinks } }]).tasks[0].custom_fields, {});
   }
   {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const { pruneImportDocument } = await import('../models/lib/importParts.js');
+    const relation = { id: 33, type: 'precedes', reverseType: 'follows', description: 'Wait for review', lag: 2,
+      _links: { from: { href: '/api/v3/work_packages/16' }, to: { href: '/api/v3/work_packages/22' } } };
+    const source = { id: 16, subject: 'Review', _embedded: { relations: [relation] } };
+    const name = 'OpenProject source relation records';
+    const [task] = parseOpenProject([source]).tasks;
+    assert.equal(task.custom_fields[name], JSON.stringify([relation]));
+    assert.equal(task.dependencies[0].ref, '22');
+    const output = formatters.openproject({ board: { title: 'Board' }, lists: [], swimlanes: [],
+      items: [{ cardId: 'review', title: 'Review', labels: [], customFields: task.custom_fields }] });
+    assert.equal(parseOpenProject(output).tasks[0].custom_fields[name], JSON.stringify([relation]));
+    assert.equal(parseOpenProject(pruneImportDocument(structuredClone(output), ['description'], 'openproject'))
+      .tasks[0].custom_fields[name], undefined);
+  }
+  {
     const { pruneImportDocument } = await import('../models/lib/importParts.js');
     const parseSelection = (record, field) => parseOpenProject(pruneImportDocument(
       [{ id: 17, subject: 'Position', ...record }], [field], 'openproject')).tasks[0];
