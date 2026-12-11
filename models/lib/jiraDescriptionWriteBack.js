@@ -4,7 +4,7 @@ const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfLinkMetadata,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfUrlCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
-  JIRA_WIKI_ATTACHMENT, jiraWikiAttachmentName, jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
+  JIRA_WIKI_ATTACHMENT, jiraWikiAttachmentName, jiraWikiImageFilename, jiraWikiImageAlt, jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
@@ -477,11 +477,13 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
       if (!marks.some(mark => mark.type === 'link')) marks.push({ type: 'link', attrs: { href } });
       content.push({ type: 'text', text, marks });
     } else if (wiki && token.type === 'image' && !active.length) {
-      const src = token.attrGet('src');
+      const destination = token.attrGet('src');
+      const filename = jiraWikiImageFilename(destination);
+      const src = filename ?? destination;
       const children = token.children || [];
       const alt = children.map(child => child.content).join('');
-      if (!/^(?:https?:\/\/[^\s!|{}<>\\]+|[\w.-]+\.(?:png|jpe?g|gif|bmp|webp|svg))$/i.test(src || '') ||
-          children.some(child => child.type !== 'text') || !/^[\p{L}\p{N} ._()'-]+$/u.test(alt)) unsupported();
+      if ((!filename && !/^https?:\/\/[^\s!|{}<>\\]+$/i.test(src || '')) ||
+          children.some(child => child.type !== 'text') || !jiraWikiImageAlt.test(alt)) unsupported();
       const title = token.attrGet('title');
       let options;
       if (title !== null) {

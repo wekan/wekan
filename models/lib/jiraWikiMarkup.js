@@ -61,9 +61,28 @@ function inlineWikiColors(text, keep) {
   return text.replace(wikiColorMarker, (_marker, _color, offset) => tags.get(offset) || '');
 }
 
+const jiraWikiImageName = /^[\p{L}\p{M}\p{N} ._()@+'-]{1,250}\.(?:png|jpe?g|gif|bmp|webp|svg)$/iu;
+export const jiraWikiImageAlt = /^[\p{L}\p{M}\p{N} ._()@+'-]+$/u;
+
+function wikiImageDestination(name) {
+  return encodeURIComponent(name).replace(/[()]/g, character => character === '(' ? '%28' : '%29');
+}
+
+export function jiraWikiImageFilename(destination) {
+  if (typeof destination !== 'string') return undefined;
+  try {
+    const name = decodeURIComponent(destination);
+    if (jiraWikiImageName.test(name) && jiraWikiAttachmentName(name) &&
+        (destination === wikiImageDestination(name) || destination === name)) return name;
+  } catch {
+    // Invalid escape in the Markdown destination.
+  }
+  return undefined;
+}
+
 export const JIRA_WIKI_IMAGE_OPTIONS_PREFIX = 'jira-image-options:';
 const jiraWikiImageOptionPatterns = {
-  alt: /^[\p{L}\p{N} ._()'-]+$/u,
+  alt: jiraWikiImageAlt,
   width: /^[1-9]\d{0,3}$/,
   height: /^[1-9]\d{0,3}$/,
   align: /^(?:left|right|center|top|middle|bottom)$/,
@@ -80,7 +99,7 @@ export function jiraWikiImageOptions(options, src) {
     const [key, value, extra] = attribute.split('=');
     if (seen.has(key) || extra !== undefined) return undefined;
     if (key === 'thumbnail') {
-      if (value !== undefined || !/^[\w.-]+\.(?:png|jpe?g|gif|bmp|webp|svg)$/i.test(src)) return undefined;
+      if (value !== undefined || !jiraWikiImageName.test(src)) return undefined;
     } else if (!Object.hasOwn(jiraWikiImageOptionPatterns, key) ||
         value === undefined || !jiraWikiImageOptionPatterns[key].test(value)) return undefined;
     if (key === 'alt') alt = value;
@@ -246,8 +265,9 @@ function inline(line, keep, baseUrl) {
     const attributes = jiraWikiImageOptions(options, name);
     const alt = attributes?.alt;
     const label = escapeAdfSpanText(alt ?? name.split('/').pop());
-    const escapedName = escapeMarkdownUrlEntities(name);
-    const destination = /[()]/.test(name) ? `<${escapedName}>` : escapedName;
+    const escapedName = jiraWikiImageName.test(name)
+      ? wikiImageDestination(name) : escapeMarkdownUrlEntities(name);
+    const destination = /[()]/.test(escapedName) ? `<${escapedName}>` : escapedName;
     const title = attributes && (options !== `alt=${alt}` || alt === name.split('/').pop())
       ? ` "${JIRA_WIKI_IMAGE_OPTIONS_PREFIX}${encodeURIComponent(options)}"` : '';
     return keep(`![${label}](${destination}${title})`);
@@ -1207,7 +1227,8 @@ export function jiraTextIsMarkdown(data) {
 export function linkImportedImages(markdown, files) {
   if (typeof markdown !== 'string' || !markdown || !files) return markdown;
   return markdown.replace(/!\[([^\]\n]*)\]\(([^)\s]+)( "jira-image-options:[^"\n]*")?\)/g, (all, alt, src, title = '') => {
-    const url = Object.prototype.hasOwnProperty.call(files, src) ? files[src] : null;
+    const filename = jiraWikiImageFilename(src) ?? src;
+    const url = Object.hasOwn(files, filename) ? files[filename] : null;
     return typeof url === 'string' && url ? `![${alt}](${url}${title})` : all;
   });
 }

@@ -1209,6 +1209,29 @@ require('node:test').test('Jira Data Center preserves supported image attributes
     null, jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira Data Center round-trips image attachment filenames with Unicode and spaces', async () => {
+  const { jiraWikiToMarkdown, linkImportedImages } = await import('../models/lib/jiraWikiMarkup.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const filename = 'Kuva ää (2).png';
+  const encoded = 'Kuva%20%C3%A4%C3%A4%20%282%29.png';
+  for (const wiki of [
+    `Before !${filename}! after.`,
+    `||Image||Notes||\n|!${filename}|thumbnail, width=320!|Before|`,
+  ]) {
+    const markdown = sanitizeInput(jiraWikiToMarkdown(wiki), { allowJiraTextColor: true });
+    assert.ok(markdown.includes(encoded));
+    const localEdit = markdown.replace('Before', 'Reviewed');
+    const written = jiraDataCenterDescription(localEdit, wiki, jiraWikiToMarkdown);
+    assert.equal(written, wiki.replace('Before', 'Reviewed'));
+    assertEquivalentDescription(localEdit, jiraWikiToMarkdown(written));
+    const linked = linkImportedImages(markdown, { [filename]: '/files/stored-image' });
+    assert.ok(linked.includes('(/files/stored-image'));
+    assert.ok(!linked.includes(encoded));
+  }
+  assert.throws(() => jiraDataCenterDescription('![Image](..%2FKuva.png)', null, jiraWikiToMarkdown), /formatting/);
+});
+
 require('node:test').test('Jira URL destinations retain literal entity-like query text', async () => {
   const { jiraTextToMarkdown, jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
