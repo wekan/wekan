@@ -270,8 +270,11 @@ main().catch(error => { console.error(error); process.exit(1); });
 
 
 require('node:test').test('KanbanFlow Sync reads one column and refuses incomplete selected pages', async () => {
-  const { fetchForSync } = await import('../models/lib/apiImport/kanbanflow.js');
+  const { fetchForSync, listSyncColumns } = await import('../models/lib/apiImport/kanbanflow.js');
   const { request } = fakeKanbanflow();
+  assert.deepEqual(await listSyncColumns({ token: TOKEN }, request), [
+    { id: 'b1/c1', name: 'To-do' }, { id: 'b1/c2', name: 'Do today' }, { id: 'b1/c3', name: 'Done' },
+  ]);
   const result = await fetchForSync({ token: TOKEN }, 'b1/c1', request, ['title']);
   assert.deepEqual(result.board.columns.map(column => column.uniqueId), ['c1']);
   assert.deepEqual(result.tasks.map(item => item._id), ['t1', 't2', 't3', 't4']);

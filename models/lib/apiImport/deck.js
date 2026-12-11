@@ -38,6 +38,25 @@ export async function list(credentials, request) {
   });
 }
 
+export async function listSyncStacks(credentials, id, request) {
+  const boardId = idOf(id);
+  if (!boardId) throw new Error('Choose a Nextcloud Deck board.');
+  const { boards: get } = client(credentials, request);
+  const board = await get('/' + boardId);
+  if (idOf(board?.id) !== boardId || Number(board.deletedAt || 0) !== 0 || board.archived) {
+    throw new Error('Nextcloud Deck did not return the selected active board.');
+  }
+  const stacks = await get('/' + boardId + '/stacks');
+  if (!Array.isArray(stacks) || stacks.length > MAX_BOARDS) throw new Error('Invalid Nextcloud Deck stacks.');
+  const seen = new Set();
+  return stacks.flatMap(stack => {
+    const stackId = idOf(stack?.id);
+    if (!stackId || idOf(stack.boardId) !== boardId || seen.has(stackId)) throw new Error('Invalid Nextcloud Deck stack.');
+    seen.add(stackId);
+    return Number(stack.deletedAt) > 0 ? [] : [{ id: boardId + '/' + stackId, name: String(stack.title || stackId) }];
+  });
+}
+
 async function fetchBoard(credentials, id, request, people = false, selectedStackId) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Nextcloud Deck board.');

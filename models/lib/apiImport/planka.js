@@ -150,6 +150,28 @@ function syncTarget(id) {
   return { boardId, listId };
 }
 
+export async function listSyncLists(credentials, id, request) {
+  const boardId = idOf(id);
+  if (!boardId) throw new Error('Choose a Planka board');
+  const session = await login(credentials, request);
+  try {
+    const board = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+    const lists = board?.included?.lists;
+    if (idOf(board?.item?.id) !== boardId || !Array.isArray(lists)) throw new Error('Invalid Planka board lists');
+    const seen = new Set();
+    return lists.flatMap(list => {
+      const listId = idOf(list?.id);
+      if (!listId || seen.has(listId) || (list.boardId !== undefined && idOf(list.boardId) !== boardId)) {
+        throw new Error('Invalid Planka list');
+      }
+      seen.add(listId);
+      return ['archive', 'trash'].includes(list.type) ? [] : [{ id: boardId + '/' + listId, name: String(list.name || listId) }];
+    });
+  } finally {
+    await logout(session, request);
+  }
+}
+
 function selectSyncList(board, boardId, listId) {
   if (!listId) return board;
   const included = board?.included;

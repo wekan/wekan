@@ -45,6 +45,19 @@ export async function list(credentials, request) {
   return [{ id: String(board._id || ''), name: String(board.name || 'KanbanFlow board') }];
 }
 
+export async function listSyncColumns(credentials, request) {
+  const board = await readBoard(credentials, request);
+  const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+  if (!validId(board._id)) throw new Error('KanbanFlow did not confirm the board.');
+  const seen = new Set();
+  return board.columns.map(column => {
+    const id = column?.uniqueId;
+    if (!validId(id) || seen.has(id)) throw new Error('Invalid KanbanFlow column.');
+    seen.add(id);
+    return { id: board._id + '/' + id, name: String(column.name || id) };
+  });
+}
+
 // One answer of GET /tasks: an array of { columnId, swimlaneId?, tasks,
 // tasksLimited, nextTaskId }, one per column (and swimlane).
 const cellsOf = answer => (Array.isArray(answer) ? answer : answer && typeof answer === 'object' ? [answer] : []);

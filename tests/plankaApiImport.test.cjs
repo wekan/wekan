@@ -648,7 +648,7 @@ require('node:test').test('Planka member snapshots retain uncertainty for hidden
 });
 
 require('node:test').test('Planka list Sync scopes reads and writes to the selected list', async () => {
-  const { fetchForSync, writeCardChanges } = await import('../models/lib/apiImport/planka.js');
+  const { fetchForSync, writeCardChanges, listSyncLists } = await import('../models/lib/apiImport/planka.js');
   const board = v2Board();
   const requests = [];
   let currentList = 'L1';
@@ -662,6 +662,9 @@ require('node:test').test('Planka list Sync scopes reads and writes to the selec
     return { item: { ...board.included.cards.find(card => card.id === 'c1'), boardId: '1',
       listId: currentList, ...options.body } };
   };
+  assert.deepEqual(await listSyncLists(credentials, '1', request), [
+    { id: '1/L2', name: 'Done' }, { id: '1/L1', name: 'Todo' }, { id: '1/L3', name: 'Todo' },
+  ]);
   const raw = await fetchForSync(credentials, '1/L1', request, ['title']);
   assert.deepEqual(raw.planka.included.lists.map(list => list.id), ['L1']);
   assert.deepEqual(raw.planka.included.cards.map(card => card.id), ['c1']);

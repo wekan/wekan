@@ -85,6 +85,9 @@ For KanbanFlow, enter one board's API token and use `boardID/columnID`
 beside each WeKan list. Each mapping reads one column across its
 swimlanes. A whole-board mapping for the same source blocks new column
 mappings.
+Use the lookup to find boards for Deck and Planka, then choose a board
+in **Project key** and run the lookup again to find its stacks or lists.
+For KanbanFlow, the lookup goes directly to the token's board columns.
 For Todoist or Linear, use one API token to look up Todoist projects or
 Linear teams and assign them to the selected WeKan lists. For Teamwork,
 enter the site URL and API key to look up projects.

@@ -17,6 +17,10 @@ import { businessmapOrigin } from '/models/lib/apiImport/businessmapapi';
 import { listSyncProjectTargets } from '/models/lib/apiImport/basecamp';
 import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/plannerapi';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
+import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
+import { listSyncStacks } from '/models/lib/apiImport/deck';
+import { listSyncLists } from '/models/lib/apiImport/planka';
+import { listSyncColumns } from '/models/lib/apiImport/kanbanflow';
 import CustomFields from '/models/customFields';
 const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
 const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
@@ -805,6 +809,29 @@ const listSyncMethods = {
     return targets.slice(0, 1000).map(({ id, name }) => ({ id, name: name.slice(0, 300) }));
   },
 
+  async listBoardSyncColumns(boardId, type, projectId, credentials) {
+    check(boardId, String);
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow'));
+    check(projectId, String);
+    check(credentials, Object);
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
+    let targets;
+    try {
+      const clean = cleanApiImportCredentials(type, credentials);
+      if (type === 'deck') targets = await listSyncStacks(clean, projectId, apiImportRequest);
+      else if (type === 'planka') targets = await listSyncLists(clean, projectId, apiImportRequest);
+      else targets = await listSyncColumns(clean, apiImportRequest);
+    } catch (error) {
+      throw new Meteor.Error('sync-report-failed', error.message);
+    }
+    const currentBoard = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(currentBoard, this.userId)) throw new Meteor.Error('not-authorized');
+    return targets.filter(({ id }) => validBoardSyncTarget(type, id)).slice(0, 1000)
+      .map(({ id, name }) => ({ id, name: name.slice(0, 300) }));
+  },
+
   async syncRecoveryReport(query) {
     check(query, { search: String, status: String, page: Number });
     const assertAdmin = async () => {
@@ -1090,7 +1117,7 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 's
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets', 'listBoardSyncBasecampTargets'].includes(name),
+DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets', 'listBoardSyncBasecampTargets', 'listBoardSyncColumns'].includes(name),
   userId: id => Boolean(id) }, 3, 30000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',

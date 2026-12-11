@@ -1142,7 +1142,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
 }
 
 const boardSyncRepositoryLookupTypes = ['github', 'gitlab', 'gitea', 'forgejo'];
-const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi'];
+const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow'];
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
@@ -1176,7 +1176,7 @@ Template.boardSyncPopup.helpers({
   },
   manualBoardSyncUsesRepositoryLookup() { return boardSyncRepositoryLookupTypes.includes(Template.instance().boardSyncSource.get()); },
   manualBoardSyncCanFindProjectTargets() {
-    return ['plannerapi', 'basecamp'].includes(Template.instance().boardSyncSource.get());
+    return ['plannerapi', 'basecamp', 'deck', 'planka'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
   manualBoardSyncIsBasecamp() { return Template.instance().boardSyncSource.get() === 'basecamp'; },
@@ -1263,12 +1263,18 @@ Template.boardSyncPopup.events({
     try {
       const credentials = { token: token.value.trim() };
       if (type === 'trellolist') credentials.key = username.value.trim();
-      if (type === 'kanboard') credentials.username = username.value.trim();
+      if (['kanboard', 'deck', 'planka'].includes(type)) credentials.username = username.value.trim();
+      if (type === 'planka') {
+        credentials.password = credentials.token;
+        delete credentials.token;
+      }
       if (type === 'basecamp') credentials.account = basecampSyncAccount(url.value.trim());
       else if (url) credentials.url = url.value.trim();
       const projectId = lookupProject?.value.trim();
       let choices;
-      if (projectId && type === 'basecamp') {
+      if (type === 'kanbanflow' || (projectId && ['deck', 'planka'].includes(type))) {
+        choices = await Meteor.callAsync('listBoardSyncColumns', board._id, type, projectId || '', credentials);
+      } else if (projectId && type === 'basecamp') {
         choices = await Meteor.callAsync('listBoardSyncBasecampTargets', board._id, projectId, url.value.trim(), credentials.token);
       } else if (projectId) {
         choices = await Meteor.callAsync('listBoardSyncPlannerBuckets', board._id, projectId, credentials.token);
@@ -1279,7 +1285,8 @@ Template.boardSyncPopup.events({
       }
       if (!tpl.view.isDestroyed) {
         if (lookupProject && !projectId) tpl.boardSyncLookupProjects.set(choices);
-        tpl.boardSyncTargetChoices.set(choices.filter(({ id }) => id !== 'all' && id !== '@default'));
+        tpl.boardSyncTargetChoices.set(lookupProject && !projectId && ['deck', 'planka'].includes(type)
+          ? [] : choices.filter(({ id }) => id !== 'all' && id !== '@default'));
       }
     } catch (error) {
       if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));
