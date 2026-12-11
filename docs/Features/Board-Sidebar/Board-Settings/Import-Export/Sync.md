@@ -269,6 +269,11 @@ read-only in Jira. If Jira hides the display name, Sync keeps the saved
 value. Jira import and JSON export carry the display name when People is
 selected and anonymization is off.
 
+With **Description** selected, Jira API export recreates saved Jira web
+links on the new issue. The export checks their titles, URLs, summaries,
+and relationships through the destination Jira API and reports skipped or
+unconfirmed links. Anonymized exports carry the anonymized description.
+
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It
 converts supported formatting to Atlassian Document Format on Cloud and
