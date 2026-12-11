@@ -593,6 +593,27 @@ test('Jira project identity falls back to matching search data when project deta
 });
 
 
+test('Jira issue import survives a temporary project metadata failure and reports it', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const { jiraPageWarnings } = await import('../models/lib/jiraIssueExtras.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const project = { key: 'DEMO', id: '84', name: 'Search name' };
+  const issue = { key: 'DEMO-1', remotelinks: [], fields: { project, summary: 'Available issue' } };
+  const read = status => fetch(credentials, 'DEMO', async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/search')) return { total: 1, startAt: 0, issues: [issue] };
+    assert.equal(path, '/rest/api/2/project/DEMO');
+    throw Object.assign(new Error('Project details returned HTTP ' + status), { status });
+  }, ['description']);
+  const result = await read(503);
+  assert.deepEqual(result.issues, [issue]);
+  assert.deepEqual(result.board.projectIdentity, project);
+  assert.deepEqual(jiraPageWarnings(result), [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }]);
+  assert.deepEqual(jiraPageWarnings(pruneImportDocument(result, ['dates'], 'jira')), []);
+  await assert.rejects(() => read(429), /HTTP 429/);
+});
+
 test('Jira project import fills sparse details from matching issue records', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://example.test', token: 'fixture' };

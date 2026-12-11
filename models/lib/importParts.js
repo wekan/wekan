@@ -115,11 +115,13 @@ function pruneImportDocument(doc, fields, source) {
   }
   const wanted = new Set(fields);
   if (source === 'openproject') pruneOpenProject(doc, wanted);
-  if (!wanted.has('description') && (source === 'jira' || Array.isArray(doc.issues)) &&
-      doc.board && typeof doc.board === 'object') {
-    delete doc.board.description;
-    delete doc.board.projectCategory;
-    delete doc.board.projectIdentity;
+  if (!wanted.has('description') && (source === 'jira' || Array.isArray(doc.issues))) {
+    delete doc.jiraProjectDetailsUnavailable;
+    if (doc.board && typeof doc.board === 'object') {
+      delete doc.board.description;
+      delete doc.board.projectCategory;
+      delete doc.board.projectIdentity;
+    }
   }
   if (!wanted.has('scrum') || !wanted.has('custom-fields')) delete doc.wekanScrumMapping;
   if (!wanted.has('scrum')) {

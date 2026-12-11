@@ -459,6 +459,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     }
   }
   let projectBoard;
+  let jiraProjectDetailsUnavailable = false;
   if (includeLinks) {
     const matchesProject = project => typeof project?.key === 'string' &&
       project.key.toUpperCase() === projectKey.toUpperCase();
@@ -466,7 +467,13 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     const embeddedProject = embeddedProjects.find(project => typeof project.description === 'string') || embeddedProjects[0];
     const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory') &&
       Array.isArray(embeddedProject.issueTypes) && Object.hasOwn(embeddedProject, 'lead')
-      ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
+      ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`)
+        .catch(error => {
+          const status = error?.status;
+          if (status !== 408 && !(status >= 500 && status < 600)) throw error;
+          jiraProjectDetailsUnavailable = true;
+          return undefined;
+        });
     const embeddedIdentity = jiraProjectIdentity(embeddedProject);
     const detailsIdentity = matchesProject(projectDetails) ? jiraProjectIdentity(projectDetails) : undefined;
     const matchingDetails = detailsIdentity &&
@@ -487,6 +494,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     }
   }
   return { issues: historyIssues, names, schema, ...projectPlanning, ...projectLabels,
+    ...(jiraProjectDetailsUnavailable ? { jiraProjectDetailsUnavailable } : {}),
     ...(projectBoard && Object.keys(projectBoard).length ? { board: { ...projectLabels.board, ...projectBoard } } : {}),
   };
 }

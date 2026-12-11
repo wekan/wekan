@@ -297,6 +297,8 @@ An explicit empty project lead in Jira takes precedence over an older
 lead name in the issue search results.
 If the project details and imported issues have different Jira project IDs,
 WeKan keeps the metadata from the issues.
+If Jira project details are temporarily unavailable, WeKan imports the
+issues with available metadata and reports the missing project details.
 Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API

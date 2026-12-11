@@ -227,14 +227,16 @@ export function jiraDescriptionWithLinks(description, remoteLinks) {
 // isLast; the classic one reports startAt/total. Say when pages are missing.
 export function jiraPageWarnings(data) {
   if (!data || Array.isArray(data)) return [];
+  const warnings = data.jiraProjectDetailsUnavailable === true
+    ? [{ path: '/board', reason: 'Jira project details were temporarily unavailable.' }] : [];
   const issues = Array.isArray(data.issues) ? data.issues.length : 0;
   if (data.isLast === false || (typeof data.nextPageToken === 'string' && data.nextPageToken && data.isLast !== true)) {
-    return [{ path: '/nextPageToken', reason: 'more result pages exist; only the pages in this file were imported' }];
+    return [...warnings, { path: '/nextPageToken', reason: 'more result pages exist; only the pages in this file were imported' }];
   }
   const total = Number(data.total);
   const startAt = Number(data.startAt) || 0;
   if (Number.isFinite(total) && total > startAt + issues) {
-    return [{ path: '/total', reason: `${total - startAt - issues} issue(s) are on other result pages; only this file was imported` }];
+    return [...warnings, { path: '/total', reason: `${total - startAt - issues} issue(s) are on other result pages; only this file was imported` }];
   }
-  return [];
+  return warnings;
 }
