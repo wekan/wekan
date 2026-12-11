@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Write back OpenProject priority and phase labels](https://github.com/wekan/wekan/commit/cb31b915b17cbe363d53e36ca0b3a2f91a7a6d31).
+  List Sync can replace a work package's priority from a single priority label
+  and assign or clear an optional project phase. It checks allowed choices
+  against the work package form. Thanks to xet7.
+
 - [Write back OpenProject category labels](https://github.com/wekan/wekan/commit/536fb708901bdade4493fe7c08160797e782864b).
   List Sync resolves category labels through the workspace's allowed values
   and validates additions and clears on the work package form. It supports
