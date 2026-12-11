@@ -1519,6 +1519,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     try {
       form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
     } catch (error) {
+      if (error.status === 409) {
+        return [...warnings, `OpenProject refused the update for work package ${id} with HTTP 409.`].join(' ');
+      }
       if (![403, 404, 405, 422].includes(error.status)) throw error;
     }
     if (stillCurrent && !await stillCurrent()) return;
@@ -1549,8 +1552,13 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       continue;
     }
     const desired = single ? links[0] ?? { href: null } : links;
-    const confirmed = await confirmPlanningLink(field, desired,
-      preview => sameCustomChoice(preview?._links?.[field], desired));
+    let confirmed;
+    try {
+      confirmed = await confirmPlanningLink(field, desired, preview => sameCustomChoice(preview?._links?.[field], desired));
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      return [...warnings, `OpenProject refused the update for work package ${id} with HTTP 409.`].join(' ');
+    }
     if (confirmed === undefined) return;
     if (!confirmed) warnings.push(`OpenProject did not confirm the requested ${nickname}.`);
   }
@@ -1621,16 +1629,27 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
   }
-  if (Object.hasOwn(payload._links || {}, 'labels')) {
-    // OpenProject can change labels without incrementing the work package's
-    // lock version. Recheck the assignment immediately before sending it.
+  const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions' };
+  if (Object.hasOwn(fields, 'categoryLabels')) {
+    assignmentNames.category = 'categories';
+    assignmentNames.categories = 'categories';
+  }
+  const assignmentFields = Object.keys(assignmentNames).filter(field => Object.hasOwn(payload._links || {}, field));
+  if (assignmentFields.length) {
+    // OpenProject may change assignments without incrementing the work
+    // package's lock version. Recheck them just before sending the update.
     const { body: current } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
     if (stillCurrent && !await stillCurrent()) return;
-    if (current?.id !== id || !sameOpenProjectLabels(current._links?.labels, workPackage._links.labels, true)) {
-      delete payload._links.labels;
-      if (!Object.keys(payload._links).length) delete payload._links;
-      warnings.push('OpenProject labels changed before write-back; the remote assignments were preserved.');
+    for (const field of assignmentFields) {
+      const expected = workPackage._links[field];
+      const actual = current?._links?.[field];
+      const matches = field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
+        : sameCustomChoice(actual, expected ?? { href: null });
+      if (current?.id === id && matches) continue;
+      delete payload._links[field];
+      warnings.push(`OpenProject ${assignmentNames[field]} changed before write-back; the remote assignments were preserved.`);
     }
+    if (!Object.keys(payload._links).length) delete payload._links;
   }
   if (Object.keys(payload).length === 1) return warnings.join(' ') || undefined;
   let updated;

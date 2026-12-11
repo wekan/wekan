@@ -1801,7 +1801,7 @@ test('OpenProject validates and confirms observed version write-back without dis
     project: { href: '/api/v3/workspaces/5' },
     observedInVersions: [{ href: '/api/v3/versions/1', title: 'Old' }],
   } };
-  for (const mode of ['add', 'catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed']) {
+  for (const mode of ['add', 'catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed', 'concurrent']) {
     const names = mode === 'clear' ? [] : ['New'];
     const links = mode === 'clear' ? [] : [{ href: '/api/v3/versions/2' }];
     const allowedValues = [{ href: '/api/v3/versions/2', title: 'New' }];
@@ -1809,6 +1809,7 @@ test('OpenProject validates and confirms observed version write-back without dis
     const catalog = mode === 'catalog' || mode === 'foreign';
     const choices = catalog ? { href: `/api/v3/workspaces/${mode === 'catalog' ? 5 : 6}/versions` } : allowedValues;
     const wroteVersions = !['ambiguous', 'denied', 'foreign'].includes(mode);
+    const concurrent = mode === 'concurrent';
     const title = 'Independent edit';
     const patch = { lockVersion: 7, subject: title, ...(wroteVersions ? { _links: { observedInVersions: links } } : {}) };
     const responses = [
@@ -1818,17 +1819,32 @@ test('OpenProject validates and confirms observed version write-back without dis
       ...(mode === 'catalog' ? [{ body: { _type: 'Collection', total: 1, count: 1, _embedded: {
         elements: [{ id: 2, name: 'New', _links: { self: { href: '/api/v3/versions/2' } } }],
       } } }] : []),
-      ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: patch } } }] : []),
+      ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: patch } } },
+        { body: concurrent ? { ...workPackage, _links: { observedInVersions: [] } } : workPackage }] : []),
       { body: { id: 41, subject: title,
         _links: { observedInVersions: mode === 'unconfirmed' ? [] : links } } },
     ];
     const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice, readOpenProjectVersionChoices });
     const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { title, observedInVersions: names });
-    assert.equal(calls.length, (wroteVersions ? 3 : 2) + Number(mode === 'catalog'));
+    assert.equal(calls.length, (wroteVersions ? 4 : 2) + Number(mode === 'catalog'));
     if (mode === 'catalog') assert.match(calls[1].url, /workspaces\/5\/versions$/);
-    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
-    if (['add', 'catalog', 'clear'].includes(mode)) assert.equal(result, undefined);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), concurrent ? { lockVersion: 7, subject: title } : patch);
+    if (concurrent) assert.match(result, /remote assignments were preserved/);
+    else if (['add', 'catalog', 'clear'].includes(mode)) assert.equal(result, undefined);
     else assert.match(result, /could not resolve|did not confirm/);
+  }
+});
+
+test('OpenProject reports category form conflicts before sending an update', async () => {
+  const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const workPackage = { id: 41, lockVersion: 7, _links: { category: { href: '/api/v3/categories/1' } } };
+  const schema = { category: { writable: true, required: false } };
+  for (const forms of [[], [{ body: { _type: 'Form', _embedded: { schema } } }]]) {
+    const { context, calls } = harness([...forms, { status: 409 }], { allowedWorkLink, sameCustomChoice });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+      { title: 'Independent edit', categoryLabels: [] });
+    assert.match(warning, /work package 41 with HTTP 409/);
+    assert.deepEqual(calls.map(call => call.options.method), Array(forms.length + 1).fill('POST'));
   }
 });
 
@@ -1862,15 +1878,15 @@ test('OpenProject uses the writable category link shape and rejects ambiguous ch
     if (mode === 'ambiguous') allowedValues.push({ href: '/api/v3/categories/4', title: 'New' });
     const wroteCategory = mode !== 'ambiguous';
     const patch = { lockVersion: 7, subject: title, ...(wroteCategory ? { _links: { [field]: desired } } : {}) };
+    const workPackage = { id: 41, lockVersion: 7, _links: { [field]: single ? original : [original] } };
     const responses = [
       { body: { _type: 'Form', _embedded: { schema: { [field]: { writable: true, required: false, _links: { allowedValues } } } } } },
-      ...(wroteCategory ? [{ body: { _type: 'Form', _embedded: { payload: patch } } }] : []),
+      ...(wroteCategory ? [{ body: { _type: 'Form', _embedded: { payload: patch } } }, { body: workPackage }] : []),
       { body: { id: 41, subject: title, _links: { [field]: mode === 'legacy-clear' ? null : desired } } },
     ];
     const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice });
-    const workPackage = { id: 41, lockVersion: 7, _links: { [field]: single ? original : [original] } };
     const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { title, categoryLabels: names });
-    assert.equal(calls.length, wroteCategory ? 3 : 2);
+    assert.equal(calls.length, wroteCategory ? 4 : 2);
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
     if (wroteCategory) assert.equal(result, undefined);
     else assert.match(result, /could not resolve/);
