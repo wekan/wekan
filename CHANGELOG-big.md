@@ -129,7 +129,9 @@ This release improves Jira project import and export:
   [separate endpoint](https://github.com/wekan/wekan/commit/3fda9d307b10a6b3a5bb77b8c7e2a35f3396ceaa)
   when the full configuration is unavailable.
   [Rich-text guidelines](https://github.com/wekan/wekan/commit/158d94981512df7e0a751fa57b3116280cdb4e48)
-  are preserved in board JSON when Jira supplies them. The sidebar also
+  are preserved in board JSON when Jira supplies them. The sidebar
+  [shows their text](https://github.com/wekan/wekan/commit/27df84791dec90d96cafdf9a1fe92df98bcb93c3)
+  when the plain-text guideline is missing. The sidebar also
   [shows the default guideline on its own](https://github.com/wekan/wekan/commit/83bfb0b44963587ec2fbab53504be584b02804bd)
   when Jira supplies only the project default and
   [displays the organization default](https://github.com/wekan/wekan/commit/38e5221f216cc53b43572d560bd11fe4c48030cf)
