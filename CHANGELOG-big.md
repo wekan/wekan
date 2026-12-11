@@ -114,6 +114,9 @@ This release adds the following features:
   Import preserves columns and published cards, including closed and postponed
   cards. List Sync mirrors titles, descriptions, labels, and completion by
   Fizzy card ID. Thanks to xet7.
+- [Import and mirror Fizzy card steps as checklists](https://github.com/wekan/wekan/commit/e8f4b58f633d58c055f5056b597454efc4bf2236).
+  List Sync keeps step IDs, order, and completion, preserves local edits, and
+  leaves the checklist in place when steps are unavailable. Thanks to xet7.
 - [Import and sync Microsoft Planner basic plans through Graph](https://github.com/wekan/wekan/commit/513350cf96edbef7a3b35c881d7be5d277421069).
   API import carries buckets, task descriptions, dates, completion and checklists.
   List Sync mirrors selected fields by Planner task ID. Thanks to xet7.
