@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "די אַרײַנגעשריבענע צאָל איז ניט די צאָל יתומים. גאָרנישט איז ניט אויסגעמעקט געוואָרן.",
   "personal-api-tokens": "פּערזענלעכע API־טאָקענס",
   "personal-api-token-max-days": "מאַקסימאַלע גילטיקייט (טעג)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "דערלויבן טאָקענס מיט שרײַב־רעכט צו באַשטימען קאַרטל־מיטגלידער און פֿאַראַנטוואָרטלעכע",
   "personal-api-token-expiry": "גילטיק ביז",
   "personal-api-token-scope": "דערלויבענישן",
   "personal-api-token-write": "לייענען און שרײַבן",

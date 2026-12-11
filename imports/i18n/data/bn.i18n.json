@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "লেখা সংখ্যাটি অনাথের সংখ্যা নয়। কিছুই মোছা হয়নি।",
   "personal-api-tokens": "ব্যক্তিগত API টোকেন",
   "personal-api-token-max-days": "সর্বোচ্চ মেয়াদ (দিন)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "লেখার অনুমতিসহ টোকেনকে কার্ডের সদস্য ও দায়িত্বপ্রাপ্ত ব্যক্তি নির্ধারণের অনুমতি দিন",
   "personal-api-token-expiry": "মেয়াদ শেষ হবে",
   "personal-api-token-scope": "অনুমতি",
   "personal-api-token-write": "পড়া ও লেখা",

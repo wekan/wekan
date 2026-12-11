@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nhamba yakanyorwa haisi huwandu hwenherera. Hapana chakadzimwa.",
   "personal-api-tokens": "Matokeni eAPI emunhu",
   "personal-api-token-max-days": "Nguva yakareba kupfuura dzose (mazuva)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Bvumira matokeni ane mvumo yekunyora kuti agadze nhengo dzekadhi nevanhu vakapihwa basa",
   "personal-api-token-expiry": "Inopera musi wa",
   "personal-api-token-scope": "Mvumo",
   "personal-api-token-write": "Kuverenga nekunyora",

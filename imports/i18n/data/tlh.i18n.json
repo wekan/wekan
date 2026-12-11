@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "ghajwI' Hutlhbogh Dochmey mI' ghaHbe' mI' ghItlhlu'pu'bogh'e'. pagh Qaw'lu'pu'.",
   "personal-api-tokens": "API ghajwI' ngoqmey",
   "personal-api-token-max-days": "qaStaHvIS poH 'ar lo'laHlu' (jajmey)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "'echletHom chuDpu' Qu' HevwI'pu' je lucher ngoqmey ghItlhmeH chaw' lughajbogh 'e' yIchaw'",
   "personal-api-token-expiry": "poH mev",
   "personal-api-token-scope": "chaw'mey",
   "personal-api-token-write": "laD 'ej ghItlh",

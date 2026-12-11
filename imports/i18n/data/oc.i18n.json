@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Lo nombre picat es pas lo nombre d'orfanèls. Res es pas estat suprimit.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Permetre als getons amb drech d’escritura de definir los membres e los responsables de las cartas",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

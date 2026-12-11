@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Ierakstītais skaitlis nav bāreņu skaits. Nekas netika dzēsts.",
   "personal-api-tokens": "Personīgie API marķieri",
   "personal-api-token-max-days": "Maksimālais derīguma termiņš (dienās)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Atļaut marķieriem ar rakstīšanas tiesībām iestatīt kartīšu dalībniekus un atbildīgos",
   "personal-api-token-expiry": "Derīgs līdz",
   "personal-api-token-scope": "Atļaujas",
   "personal-api-token-write": "Lasīšana un rakstīšana",

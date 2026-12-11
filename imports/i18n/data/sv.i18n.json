@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Det inskrivna talet är inte antalet föräldralösa. Inget togs bort.",
   "personal-api-tokens": "Personliga API-token",
   "personal-api-token-max-days": "Maximal giltighetstid (dagar)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Tillåt token med skrivbehörighet att ange kortmedlemmar och ansvariga",
   "personal-api-token-expiry": "Upphör att gälla",
   "personal-api-token-scope": "Behörigheter",
   "personal-api-token-write": "Läsa och skriva",

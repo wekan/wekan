@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Ο αριθμός που πληκτρολογήθηκε δεν είναι ο αριθμός των ορφανών. Τίποτα δεν διαγράφηκε.",
   "personal-api-tokens": "Προσωπικά διακριτικά API",
   "personal-api-token-max-days": "Μέγιστη διάρκεια ισχύος (ημέρες)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Να επιτρέπεται στα διακριτικά με δικαίωμα εγγραφής να ορίζουν μέλη και υπευθύνους καρτών",
   "personal-api-token-expiry": "Λήγει στις",
   "personal-api-token-scope": "Δικαιώματα",
   "personal-api-token-write": "Ανάγνωση και εγγραφή",

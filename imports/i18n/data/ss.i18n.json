@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Inombolo lebhaliwe akusilo linani letintsandzane. Kute lokusuliwe.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Vumela emathokheni lanemvume yekubhala kutsi abeke emalunga elikhadi nalabo labanikwe umsebenti",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

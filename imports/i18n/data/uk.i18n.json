@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Введене число не є кількістю сиріт. Нічого не видалено.",
   "personal-api-tokens": "Особисті токени API",
   "personal-api-token-max-days": "Максимальний строк дії (дні)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Дозволити токенам із правом запису призначати учасників і виконавців карток",
   "personal-api-token-expiry": "Дійсний до",
   "personal-api-token-scope": "Дозволи",
   "personal-api-token-write": "Читання та запис",

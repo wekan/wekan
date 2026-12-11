@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "O número digitado não é o número de órfãos. Nada foi excluído.",
   "personal-api-tokens": "Tokens pessoais da API",
   "personal-api-token-max-days": "Período máximo de validade (dias)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Permitir que tokens com permissão de escrita definam membros e responsáveis pelos cartões",
   "personal-api-token-expiry": "Expira em",
   "personal-api-token-scope": "Permissões",
   "personal-api-token-write": "Leitura e gravação",

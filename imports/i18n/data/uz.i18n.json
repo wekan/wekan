@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Yozilgan son yetimlar soni emas. Hech narsa oʻchirilmadi.",
   "personal-api-tokens": "Shaxsiy API tokenlari",
   "personal-api-token-max-days": "Maksimal amal qilish muddati (kun)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Yetarli yozish huquqiga ega tokenlarga karta a’zolari va mas’ul shaxslarni tayinlashga ruxsat berish",
   "personal-api-token-expiry": "Amal qilish muddati tugaydi",
   "personal-api-token-scope": "Ruxsatlar",
   "personal-api-token-write": "Oʻqish va yozish",

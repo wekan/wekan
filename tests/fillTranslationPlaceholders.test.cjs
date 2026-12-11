@@ -120,3 +120,18 @@ test('shared Sorbian and Silesian math words are scoped to exact labels and sour
     for (const code of ['hsb', 'szl']) assert.deepEqual(list(code), source);
   } finally { fs.rmSync(fixture, { recursive: true, force: true }); }
 });
+
+test('the personal API card assignment setting is translated with its source placeholders intact', async () => {
+  const { translationTokens } = await import('../releases/translations/placeholder-tokens.mjs');
+  const data = path.join(root, 'imports/i18n/data');
+  const key = 'personal-api-token-allow-card-assignments';
+  const read = file => JSON.parse(fs.readFileSync(path.join(data, file), 'utf8'))[key];
+  const source = read('en.i18n.json');
+  for (const file of fs.readdirSync(data).filter(name => name.endsWith('.i18n.json'))) {
+    if (/^en(?:[_.-])/.test(file)) continue;
+    const value = read(file);
+    assert.ok(typeof value === 'string' && value.trim(), file);
+    assert.notEqual(value, source, file);
+    assert.deepEqual(translationTokens(value), translationTokens(source), file);
+  }
+});

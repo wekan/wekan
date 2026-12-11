@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nambari iliyoandikwa si idadi ya yatima. Hakuna kilichofutwa.",
   "personal-api-tokens": "Tokeni binafsi za API",
   "personal-api-token-max-days": "Muda wa juu wa uhalali (siku)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Ruhusu tokeni zenye ruhusa ya kuandika kuweka wanachama wa kadi na watu waliokabidhiwa kazi",
   "personal-api-token-expiry": "Inaisha tarehe",
   "personal-api-token-scope": "Ruhusa",
   "personal-api-token-write": "Kusoma na kuandika",

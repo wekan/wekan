@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "टाइप केलेली संख्या अनाथांची संख्या नाही. काहीही हटवले नाही.",
   "personal-api-tokens": "वैयक्तिक API टोकन",
   "personal-api-token-max-days": "कमाल वैधता कालावधी (दिवस)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "लेखनाची परवानगी असलेल्या टोकनना कार्डाचे सदस्य आणि जबाबदार व्यक्ती नेमण्याची मुभा द्या",
   "personal-api-token-expiry": "मुदत संपण्याची वेळ",
   "personal-api-token-scope": "परवानग्या",
   "personal-api-token-write": "वाचन आणि लेखन",

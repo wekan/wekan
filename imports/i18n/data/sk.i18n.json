@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Zadané číslo nie je počet sirôt. Nič nebolo odstránené.",
   "personal-api-tokens": "Osobné tokeny API",
   "personal-api-token-max-days": "Maximálna platnosť (dni)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Povoliť tokenom s právom zápisu nastaviť členov kariet a zodpovedné osoby",
   "personal-api-token-expiry": "Platnosť do",
   "personal-api-token-scope": "Oprávnenia",
   "personal-api-token-write": "Čítanie a zápis",

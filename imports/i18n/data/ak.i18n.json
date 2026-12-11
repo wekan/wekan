@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nɔma a wɔakyerɛw no nnyɛ nnyanka dodow no. Wɔampepa biribiara.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Ma token a ɛwɔ tumi sɛ ɛkyerɛw no kwan ma ɛmfa kaad no mu nnipa ne wɔn a wɔde adwuma ama wɔn nhyɛ mu",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

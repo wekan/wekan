@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "A beírt szám nem az árvák száma. Semmi sem lett törölve.",
   "personal-api-tokens": "Személyes API-tokenek",
   "personal-api-token-max-days": "Maximális érvényességi idő (nap)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Az írási jogosultságú tokenek beállíthatják a kártyák tagjait és felelőseit",
   "personal-api-token-expiry": "Lejárat",
   "personal-api-token-scope": "Engedélyek",
   "personal-api-token-write": "Olvasás és írás",

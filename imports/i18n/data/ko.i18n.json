@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "입력한 숫자가 고아 항목의 개수가 아닙니다. 아무것도 삭제되지 않았습니다.",
   "personal-api-tokens": "개인 API 토큰",
   "personal-api-token-max-days": "최대 유효 기간(일)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "쓰기 권한이 있는 토큰으로 카드의 구성원과 담당자를 지정할 수 있도록 허용",
   "personal-api-token-expiry": "만료 일시",
   "personal-api-token-scope": "권한",
   "personal-api-token-write": "읽기 및 쓰기",

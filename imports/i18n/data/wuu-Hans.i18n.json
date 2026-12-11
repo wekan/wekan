@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "打个数字勿是孤儿个数目。啥也呒没删。",
   "personal-api-tokens": "个人 API 令牌",
   "personal-api-token-max-days": "最长有效期（日脚）",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "允许有写入权限个令牌设置卡片成员搭负责人",
   "personal-api-token-expiry": "到期辰光",
   "personal-api-token-scope": "权限",
   "personal-api-token-write": "好读好写",

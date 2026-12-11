@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "ടൈപ്പ് ചെയ്ത സംഖ്യ അനാഥങ്ങളുടെ എണ്ണമല്ല. ഒന്നും ഇല്ലാതാക്കിയില്ല.",
   "personal-api-tokens": "വ്യക്തിഗത API ടോക്കണുകൾ",
   "personal-api-token-max-days": "പരമാവധി കാലാവധി (ദിവസം)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "എഴുത്ത് അനുമതിയുള്ള ടോക്കണുകൾക്ക് കാർഡിലെ അംഗങ്ങളെയും ചുമതലക്കാരെയും നിശ്ചയിക്കാൻ അനുവദിക്കുക",
   "personal-api-token-expiry": "കാലാവധി അവസാനിക്കുന്നത്",
   "personal-api-token-scope": "അനുമതികൾ",
   "personal-api-token-write": "വായനയും എഴുത്തും",

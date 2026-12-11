@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "入力された数は孤立データの数ではありません。何も削除されませんでした。",
   "personal-api-tokens": "こじんよう API とーくん",
   "personal-api-token-max-days": "もっともながいゆうこうきかん（ひ）",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "かきこみのけんげんがあるとーくんでかーどのめんばーとたんとうしゃをせっていできるようにする",
   "personal-api-token-expiry": "ゆうこうきげん",
   "personal-api-token-scope": "けんげん",
   "personal-api-token-write": "よみとりとかきこみ",

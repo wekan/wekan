@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "An niver skrivet n'eo ket niver an emzivaded. Netra n'eo bet diverket.",
   "personal-api-tokens": "Jedouerioù API personel",
   "personal-api-token-max-days": "Pad brasañ (deizioù)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Aotren ar jedouerioù gant gwir skrivañ da dermenañ izili ar c’hartennoù hag an dud e karg",
   "personal-api-token-expiry": "Diamzeret d’an",
   "personal-api-token-scope": "Aotreoù",
   "personal-api-token-write": "Lenn ha skrivañ",

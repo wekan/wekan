@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "یازیلگن سان یتیم‌لر سانی ایمس. هیچ نرسه اۉچیریلمه‌دی.",
   "personal-api-tokens": "شخصی API توکن‌لری",
   "personal-api-token-max-days": "انگ کوپ امل قیلیش مدتی (کون)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "یازیش حقوقی بار توکن‌لرگه کارت اعضالرینی و مسئول‌لرینی تعیینلشگه رخصت بېریڭ",
   "personal-api-token-expiry": "امل قیلیش مدتی توگایدی",
   "personal-api-token-scope": "رخصت‌لر",
   "personal-api-token-write": "اوقیش و یازیش",

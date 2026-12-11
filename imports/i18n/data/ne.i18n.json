@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "टाइप गरिएको सङ्ख्या टुहुराहरूको सङ्ख्या होइन। केही मेटाइएन।",
   "personal-api-tokens": "व्यक्तिगत API टोकनहरू",
   "personal-api-token-max-days": "अधिकतम वैधता अवधि (दिन)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "लेख्ने अनुमति भएका टोकनलाई कार्डका सदस्य र जिम्मेवार व्यक्ति तोक्न दिनुहोस्",
   "personal-api-token-expiry": "म्याद सकिने समय",
   "personal-api-token-scope": "अनुमतिहरू",
   "personal-api-token-write": "पढ्ने र लेख्ने",

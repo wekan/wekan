@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "In-numru miktub mhuwiex l-għadd tal-orfni. Xejn ma tħassar.",
   "personal-api-tokens": "Tokens personali tal-API",
   "personal-api-token-max-days": "Perjodu massimu ta’ validità (jiem)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Ħalli t-tokens b’permess ta’ kitba jistabbilixxu l-membri u l-persuni assenjati lill-karti",
   "personal-api-token-expiry": "Jiskadi fi",
   "personal-api-token-scope": "Permessi",
   "personal-api-token-write": "Qari u kitba",

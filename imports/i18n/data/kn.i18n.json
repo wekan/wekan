@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "ಟೈಪ್ ಮಾಡಿದ ಸಂಖ್ಯೆ ಅನಾಥಗಳ ಸಂಖ್ಯೆಯಲ್ಲ. ಏನನ್ನೂ ಅಳಿಸಿಲ್ಲ.",
   "personal-api-tokens": "ವೈಯಕ್ತಿಕ API ಟೋಕನ್‌ಗಳು",
   "personal-api-token-max-days": "ಗರಿಷ್ಠ ಮಾನ್ಯತಾ ಅವಧಿ (ದಿನಗಳು)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "ಬರೆಯುವ ಅನುಮತಿಯಿರುವ ಟೋಕನ್‌ಗಳಿಗೆ ಕಾರ್ಡ್‌ನ ಸದಸ್ಯರು ಮತ್ತು ನಿಯೋಜಿತರನ್ನು ಹೊಂದಿಸಲು ಅವಕಾಶ ನೀಡಿ",
   "personal-api-token-expiry": "ಅವಧಿ ಮುಗಿಯುವ ಸಮಯ",
   "personal-api-token-scope": "ಅನುಮತಿಗಳು",
   "personal-api-token-write": "ಓದಲು ಮತ್ತು ಬರೆಯಲು",

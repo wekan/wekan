@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Talið, sum varð skrivað, er ikki talið av foreldraleysum. Einki varð strikað.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Loyv lyklum við skriviheimild at seta kortlimir og ábyrgdarfólk",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

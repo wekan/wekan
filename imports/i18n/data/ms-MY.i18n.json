@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nombor yang ditaip bukan bilangan yatim. Tiada apa-apa dipadam.",
   "personal-api-tokens": "Token API peribadi",
   "personal-api-token-max-days": "Tempoh sah maksimum (hari)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Benarkan token dengan kebenaran tulis menetapkan ahli kad dan orang yang ditugaskan",
   "personal-api-token-expiry": "Tamat tempoh pada",
   "personal-api-token-scope": "Kebenaran",
   "personal-api-token-write": "Baca dan tulis",

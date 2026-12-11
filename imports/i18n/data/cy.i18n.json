@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nid nifer yr amddifaid yw'r rhif a deipiwyd. Ni ddilëwyd dim.",
   "personal-api-tokens": "Tocynnau API personol",
   "personal-api-token-max-days": "Hyd oes mwyaf (diwrnodau)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Caniatáu i docynnau ag awdurdod ysgrifennu bennu aelodau cardiau a’r rhai a neilltuwyd iddynt",
   "personal-api-token-expiry": "Yn dod i ben ar",
   "personal-api-token-scope": "Caniatadau",
   "personal-api-token-write": "Darllen ac ysgrifennu",

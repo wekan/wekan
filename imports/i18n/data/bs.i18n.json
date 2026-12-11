@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Upisani broj nije broj siročadi. Ništa nije obrisano.",
   "personal-api-tokens": "Lični API tokeni",
   "personal-api-token-max-days": "Najduži rok važenja (dani)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Dopusti tokenima s pravom pisanja da odrede članove i zadužene osobe na karticama",
   "personal-api-token-expiry": "Ističe",
   "personal-api-token-scope": "Dozvole",
   "personal-api-token-write": "Čitanje i pisanje",

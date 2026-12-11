@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nimewo ki tape a se pa kantite òfelen yo. Anyen pa efase.",
   "personal-api-tokens": "Jeton API pèsonèl",
   "personal-api-token-max-days": "Dire maksimòm (jou)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Pèmèt jeton ki gen dwa ekri yo chwazi manm ak responsab kat yo",
   "personal-api-token-expiry": "Ekspire nan",
   "personal-api-token-scope": "Pèmisyon",
   "personal-api-token-write": "Li ak ekri",

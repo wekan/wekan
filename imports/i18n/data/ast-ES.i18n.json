@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "El númberu escritu nun ye'l númberu de güérfanos. Nun se desanició nada.",
   "personal-api-tokens": "Tokens personales de l’API",
   "personal-api-token-max-days": "Duración máxima (díes)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Permitir que los tokens con permisu d’escritura asignen miembros y responsables a les tarxetes",
   "personal-api-token-expiry": "Caduca’l",
   "personal-api-token-scope": "Permisos",
   "personal-api-token-write": "Llectura y escritura",

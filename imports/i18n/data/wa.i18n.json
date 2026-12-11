@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Li nombe tapé n' est nén l' nombe d' orfulins. Rén n' a stî disfait.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Pormete ås jetons avou l’ droet di scrire di defini les mimbes des cwåtes eyet les responsåves",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

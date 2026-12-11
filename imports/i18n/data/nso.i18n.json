@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nomoro yeo e ngwadilwego ga se palo ya ditšhiwana. Ga go selo seo se phumotšwego.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Dumelela ditšhupetšo tša tumelelo ya go ngwala go bea maloko a karata le bao ba filwego mošomo",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "ଟାଇପ୍ କରାଯାଇଥିବା ସଂଖ୍ୟା ଅନାଥଙ୍କ ସଂଖ୍ୟା ନୁହେଁ। କିଛି ବିଲୋପ ହୋଇନାହିଁ।",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "ଲେଖିବା ଅନୁମତି ଥିବା ଟୋକେନକୁ କାର୍ଡର ସଦସ୍ୟ ଓ ଦାୟିତ୍ୱପ୍ରାପ୍ତ ବ୍ୟକ୍ତି ନିର୍ଦ୍ଧାରଣ କରିବାକୁ ଦିଅନ୍ତୁ",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

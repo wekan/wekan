@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Su nùmeru iscritu no est su nùmeru de òrfanos. Nudda est istadu cantzelladu.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Permiti a is tokens cun deretu de escritura de istabilire is sòtzios e is assignados de is cartas",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

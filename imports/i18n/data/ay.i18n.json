@@ -5808,7 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Qillqt'at jakhüwix janiw wajchanakan jakhüwipäkiti. Janiw kunas chhaqtaykiti.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
+  "personal-api-token-allow-card-assignments": "Qillqañatak iyawsat tokenanakax kartan masinakap ukhamarak lurañataki churat jaqinak utt’aypan",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",
