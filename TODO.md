@@ -79,8 +79,8 @@ details; WeKan's are below.
   digests. The Snap Store reports 13.52 for both packages on both
   architectures in stable, candidate, beta and edge. Both ppc64el
   and both armhf downloads also match GitHub's digests.
-  The main ppc64el and armhf Snaps are at 13.52 in all four channels.
-  Store publishing for the corresponding variants was still in progress.
+  Both ppc64el Snaps and the main armhf Snap are at 13.52 in all four
+  channels. The wekan-ondra armhf Store release was still pending.
   Docker Hub, GHCR
   and Quay serve the same multi-architecture v13.52 manifest for
   Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
