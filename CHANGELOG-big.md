@@ -154,6 +154,11 @@ This release improves board Sync:
   and synced two mappings per provider with authenticated API fixtures.
   Thanks to xet7.
 
+- [Sync individual Nextcloud Deck stacks from Board Settings](https://github.com/wekan/wekan/commit/d38b020ae485afcec3e81ba7669f060e0a12861a).
+  Map a Deck board and stack ID to each selected WeKan list with one
+  app password. A local production bundle synced two stacks from one
+  board and kept each stack's card in its mapped list. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
