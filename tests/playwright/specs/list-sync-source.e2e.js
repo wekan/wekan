@@ -643,7 +643,7 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/projects/10/categories' && req.method === 'GET') {
-      const categories = [[14, 'Release'], [15, 'Ambiguous'], [16, 'Ambiguous']];
+      const categories = writablePackage?.categoryLabelChoices || [[14, 'Release'], [15, 'Ambiguous'], [16, 'Ambiguous']];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         _type: 'Collection', total: categories.length, count: categories.length,
         _embedded: { elements: categories.map(([id, name]) => ({ _type: 'Category', id, name,
@@ -666,6 +666,9 @@ test.beforeAll(async () => {
             observedInVersions: { writable: true, required: false, _links: { allowedValues: writablePackage?.observedVersionChoices } },
             budget: { writable: true, required: writablePackage?.requireBudget === true, _links: { allowedValues: { href: '/api/v3/projects/10/budgets' } } },
             category: { writable: true, required: false, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
+            ...(writablePackage?.categoryLabelChoices ? {
+              categories: { writable: true, required: false, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
+            } : {}),
             projectPhase: { writable: true, required: false, _links: { allowedValues: [{ href: '/api/v3/project_phases/9', title: 'Delivery' }] } },
             type: { writable: true, _links: { allowedValues: [{ href: '/api/v3/types/9', title: 'Bug' }] } },
             status: { writable: true, _links: { allowedValues: [
@@ -731,6 +734,10 @@ test.beforeAll(async () => {
           writablePackage._links.labels = body._links.labels.map(link => link.href === null
             ? { href: '/api/v3/labels/2', title: link.title.toLowerCase() }
             : priorLabels.find(prior => prior.href === link.href));
+        }
+        if (body._links?.categories) {
+          const titles = new Map(writablePackage.categoryLabelChoices.map(([id, title]) => ['/api/v3/categories/' + id, title]));
+          writablePackage._links.categories = body._links.categories.map(link => ({ ...link, title: titles.get(link.href) }));
         }
         if (body._links?.observedInVersions) {
           writablePackage._links.observedInVersions = body._links.observedInVersions.map(link =>
@@ -7409,6 +7416,48 @@ test('OpenProject scoped observed version edits write back and preserve concurre
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
     await syncWhenIdle(page, listId);
     expect(openProjectWrites[1].body).toEqual({ lockVersion: 9, _links: { observedInVersions: [] } });
+    expect(card().syncLabelIds).toEqual([]);
+  } finally {
+    writablePackage = undefined;
+    openProjectWrites = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject scoped category label edits use the workspace catalog and protect concurrent categories', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+  const first = { _id: db.uid('op-category-docs'), name: 'OpenProject category: Docs', color: 'blue' };
+  const second = { _id: db.uid('op-category-support'), name: 'OpenProject category: Support', color: 'blue' };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: [first, second] } } });
+  writablePackage = { id: 41, lockVersion: 7, subject: 'Tracked package',
+    _links: { project: { href: '/api/v3/projects/10' }, categories: [{ href: '/api/v3/categories/10', title: 'Original' }] },
+    categoryLabelChoices: [[10, 'Original'], [11, 'Docs'], [12, 'Support'], [13, 'Concurrent']] };
+  openProjectWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+      token: 'fixture', fields: ['title', 'labels'], writeBack: true });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
+    expect(card().syncLabelIds).toHaveLength(1);
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [first._id, second._id] } });
+    const preview = await call(page, 'previewCardListSync', card()._id);
+    expect(preview.preview.items).toContainEqual(expect.objectContaining({ externalId: '41', openProjectLabelWriteBack: true }));
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectWrites.map(row => row.body)).toEqual([
+      { lockVersion: 7, _links: { categories: [{ href: '/api/v3/categories/11' }, { href: '/api/v3/categories/12' }] } },
+    ]);
+    expect(card().syncLabelIds).toEqual(expect.arrayContaining([first._id, second._id]));
+
+    writablePackage._links.categories.push({ href: '/api/v3/categories/13', title: 'Concurrent' });
+    writablePackage.lockVersion++;
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites).toHaveLength(1);
+    expect(card().syncLabelIds).toHaveLength(3);
+
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites[1].body).toEqual({ lockVersion: 9, _links: { categories: [] } });
     expect(card().syncLabelIds).toEqual([]);
   } finally {
     writablePackage = undefined;

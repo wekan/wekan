@@ -52,7 +52,7 @@ import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpe
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
-const { planOpenProjectLabelWriteBack, planOpenProjectObservedVersionWriteBack } = require('/models/lib/openProjectVersions');
+const { planOpenProjectLabelWriteBack, planOpenProjectObservedVersionWriteBack, planOpenProjectCategoryLabelWriteBack } = require('/models/lib/openProjectVersions');
 const { planOpenProjectReleaseWriteBack, planOpenProjectSprintWriteBack, planJiraReleaseWriteBack, planJiraSprintWriteBack, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab, parseOpenProject, parseJira, parseKanboard, kanboardTaskLinkFooter } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
@@ -1083,9 +1083,12 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       const remote = byId.get(card.syncExternalId);
       const labels = planOpenProjectLabelWriteBack(card, boardLabels, remote);
       const observedInVersions = planOpenProjectObservedVersionWriteBack(card, boardLabels, remote);
-      if (!labels && !observedInVersions) continue;
-      const changes = { ...(labels ? { labels } : {}), ...(observedInVersions ? { observedInVersions } : {}) };
       const edit = edits.get(card._id);
+      const categoryLabels = Object.hasOwn(edit?.body || {}, 'category') ? undefined
+        : planOpenProjectCategoryLabelWriteBack(card, boardLabels, remote);
+      if (!labels && !observedInVersions && !categoryLabels) continue;
+      const changes = { ...(labels ? { labels } : {}), ...(observedInVersions ? { observedInVersions } : {}),
+        ...(categoryLabels ? { categoryLabels } : {}) };
       if (edit) Object.assign(edit.body, changes);
       else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: changes });
     }
@@ -1105,7 +1108,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(body.openProjectCustomFields || Object.keys(writableMappings).length ? ['customFields'] : []),
         ...(['targetVersions', 'sprint'].some(field => Object.hasOwn(body, field)) ? ['scrum', 'scrumRevision'] : []),
-        ...((body.labels || body.observedInVersions) ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
+        ...((body.labels || body.observedInVersions || body.categoryLabels) ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();
@@ -1113,7 +1116,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
         await assertCustomFieldAccess();
         if (!await sameOpenProjectCustomDefinitions(list.boardId, customEdits.get(card._id).map(change => change.field))) return false;
       }
-      if ((body.labels || body.observedInVersions) && !await Boards.findOneAsync({ _id: list.boardId,
+      if ((body.labels || body.observedInVersions || body.categoryLabels) && !await Boards.findOneAsync({ _id: list.boardId,
         ...exactFieldSelector(labelSnapshot, ['labels']) }, { fields: { _id: 1 } })) return false;
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };

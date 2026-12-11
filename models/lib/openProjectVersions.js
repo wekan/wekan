@@ -1,3 +1,4 @@
+const OPENPROJECT_CATEGORY_PREFIX = 'OpenProject category: ';
 const OPENPROJECT_LABEL_PREFIX = 'OpenProject label: ';
 const OPENPROJECT_OBSERVED_VERSION_PREFIX = 'observed-in:';
 const OPENPROJECT_CHOICE_TYPES_BY_RESOURCE = {
@@ -11,7 +12,7 @@ const OPENPROJECT_LABEL_COLLECTIONS = [
   { remote: 'projectPhase', single: true, field: 'openProjectPhaseLabels', prefix: 'OpenProject phase: ' },
   { remote: 'priority', single: true, field: 'openProjectPriorityLabels', prefix: 'priority:' },
   { remote: 'labels', field: 'openProjectLabels', prefix: OPENPROJECT_LABEL_PREFIX },
-  { remote: 'categories', legacy: 'category', field: 'openProjectCategoryLabels', prefix: 'OpenProject category: ' },
+  { remote: 'categories', legacy: 'category', field: 'openProjectCategoryLabels', prefix: OPENPROJECT_CATEGORY_PREFIX },
 ];
 
 // An empty targetVersions array explicitly removes all assignments. A missing
@@ -160,22 +161,39 @@ function planOpenProjectLabelWriteBack(card, boardLabels, remote) {
 
 const OPENPROJECT_VERSION_PATH = /^\/api\/v3\/versions\/[1-9]\d{0,15}$/;
 
-function planOpenProjectObservedVersionWriteBack(card, boardLabels, remote) {
-  const links = remote?._links?.observedInVersions;
+const OPENPROJECT_CATEGORY_PATH = /^\/api\/v3\/categories\/[1-9]\d{0,15}$/;
+
+function planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links, prefix, path) {
   if (card.archived || card.deletedAt || !card.syncLastSource || remote?.readonly === true || !Array.isArray(links)) return;
   const assigned = new Set(links.map(link => link?.title));
   if (assigned.size !== links.length || new Set(links.map(link => link?.href)).size !== links.length ||
-      links.some(link => !validOpenProjectLabelName(link?.title) || !OPENPROJECT_VERSION_PATH.test(link?.href || ''))) return;
-  const versionNames = ids => (ids || []).map(id => boardLabels.get(id))
-    .filter(name => name?.startsWith(OPENPROJECT_OBSERVED_VERSION_PREFIX))
-    .map(name => name.slice(OPENPROJECT_OBSERVED_VERSION_PREFIX.length));
-  const baseline = versionNames(card.syncLabelIds);
+      links.some(link => !validOpenProjectLabelName(link?.title) || !path.test(link?.href || ''))) return;
+  const linkNames = ids => (ids || []).map(id => boardLabels.get(id))
+    .filter(name => name?.startsWith(prefix))
+    .map(name => name.slice(prefix.length));
+  const baseline = linkNames(card.syncLabelIds);
   if (baseline.length !== assigned.size || new Set(baseline).size !== baseline.length ||
       baseline.some(name => !assigned.has(name))) return;
-  const desired = versionNames(card.labelIds);
+  const desired = linkNames(card.labelIds);
   if (desired.some(name => !validOpenProjectLabelName(name)) || new Set(desired).size !== desired.length ||
       (desired.length === assigned.size && desired.every(name => assigned.has(name)))) return;
   return desired;
 }
 
-module.exports = { planOpenProjectObservedVersionWriteBack, OPENPROJECT_VERSION_PATH, planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+function planOpenProjectObservedVersionWriteBack(card, boardLabels, remote) {
+  return planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, remote?._links?.observedInVersions,
+    OPENPROJECT_OBSERVED_VERSION_PREFIX, OPENPROJECT_VERSION_PATH);
+}
+
+function planOpenProjectCategoryLabelWriteBack(card, boardLabels, remote) {
+  const relations = remote?._links || {};
+  const single = !Object.hasOwn(relations, 'categories');
+  const current = relations.category;
+  const links = single ? current === undefined ? undefined
+    : current === null || current?.href === null ? [] : [current] : relations.categories;
+  const desired = planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links,
+    OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH);
+  return single && desired?.length > 1 ? undefined : desired;
+}
+
+module.exports = { planOpenProjectCategoryLabelWriteBack, OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH, planOpenProjectObservedVersionWriteBack, OPENPROJECT_VERSION_PATH, planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

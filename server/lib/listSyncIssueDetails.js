@@ -190,10 +190,11 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit && !pendingPlankaEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
       if (source.type === 'openproject' && source.writeBack && !source.statusId && !source.filterId) {
-        const { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX } = require('/models/lib/openProjectVersions');
+        const { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, OPENPROJECT_CATEGORY_PREFIX } = require('/models/lib/openProjectVersions');
         const managedCollections = [
           [OPENPROJECT_LABEL_PREFIX, task.openProjectLabels, name => name.toLowerCase()],
           [OPENPROJECT_OBSERVED_VERSION_PREFIX, task.observedVersionLabels, name => name],
+          [OPENPROJECT_CATEGORY_PREFIX, task.openProjectCategoryLabels, name => name],
         ];
         const confirmed = managedCollections.flatMap(([, names]) =>
           (names || []).map(name => labelIdByName.get(name)).filter(Boolean));

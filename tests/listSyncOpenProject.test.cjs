@@ -1832,6 +1832,51 @@ test('OpenProject validates and confirms observed version write-back without dis
   }
 });
 
+test('OpenProject plans category labels for both category API shapes', () => {
+  const { planOpenProjectCategoryLabelWriteBack } = require('../models/lib/openProjectVersions');
+  const board = new Map([
+    ['old', 'OpenProject category: Old'], ['new', 'OpenProject category: New'], ['other', 'OpenProject category: Other'],
+  ]);
+  const card = { syncLastSource: {}, syncLabelIds: ['old'], labelIds: ['new', 'other'] };
+  const existing = { href: '/api/v3/categories/1', title: 'Old' };
+  const plan = (labels, links) => planOpenProjectCategoryLabelWriteBack({ ...card, labelIds: labels }, board, { _links: links });
+  assert.deepEqual(plan(['new', 'other'], { categories: [existing] }), ['New', 'Other']);
+  assert.deepEqual(plan(['new'], { category: existing }), ['New']);
+  assert.deepEqual(plan([], { category: existing }), []);
+  assert.equal(plan(['new', 'other'], { category: existing }), undefined);
+  assert.equal(plan(['new'], { categories: [existing, { href: '/api/v3/categories/2', title: 'Concurrent' }] }), undefined);
+});
+
+test('OpenProject uses the writable category link shape and rejects ambiguous choices', async () => {
+  const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const title = 'Independent edit';
+  const original = { href: '/api/v3/categories/1', title: 'Old' };
+  for (const mode of ['legacy', 'legacy-clear', 'multiple', 'multiple-clear', 'ambiguous']) {
+    const single = mode.startsWith('legacy');
+    const field = single ? 'category' : 'categories';
+    const clear = mode.endsWith('clear');
+    const names = clear ? [] : mode === 'multiple' ? ['New', 'Other'] : ['New'];
+    const desired = single ? { href: clear ? null : '/api/v3/categories/2' }
+      : clear ? [] : [{ href: '/api/v3/categories/2' }, { href: '/api/v3/categories/3' }];
+    const allowedValues = [{ href: '/api/v3/categories/2', title: 'New' }, { href: '/api/v3/categories/3', title: 'Other' }];
+    if (mode === 'ambiguous') allowedValues.push({ href: '/api/v3/categories/4', title: 'New' });
+    const wroteCategory = mode !== 'ambiguous';
+    const patch = { lockVersion: 7, subject: title, ...(wroteCategory ? { _links: { [field]: desired } } : {}) };
+    const responses = [
+      { body: { _type: 'Form', _embedded: { schema: { [field]: { writable: true, required: false, _links: { allowedValues } } } } } },
+      ...(wroteCategory ? [{ body: { _type: 'Form', _embedded: { payload: patch } } }] : []),
+      { body: { id: 41, subject: title, _links: { [field]: mode === 'legacy-clear' ? null : desired } } },
+    ];
+    const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice });
+    const workPackage = { id: 41, lockVersion: 7, _links: { [field]: single ? original : [original] } };
+    const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { title, categoryLabels: names });
+    assert.equal(calls.length, wroteCategory ? 3 : 2);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    if (wroteCategory) assert.equal(result, undefined);
+    else assert.match(result, /could not resolve/);
+  }
+});
+
 test('OpenProject checks label edits on the versioned form and preserves independent edits', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7, _links: { labels: [{ href: '/api/v3/labels/1', title: 'Previous' }] } };
