@@ -1252,8 +1252,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           const catalog = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
             .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses'))
             .catch(error => {
-              if (![403, 404, 410].includes(error.status)) throw error;
-              return undefined;
+              const status = error?.status;
+              if ([403, 404, 408, 410].includes(status) || (status >= 500 && status < 600)) return undefined;
+              throw error;
             });
           if (stillCurrent && !await stillCurrent()) return;
           const link = openProjectCompletionStatus(property, catalog, fields.dueComplete, fields.status);

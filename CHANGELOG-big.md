@@ -259,6 +259,8 @@ including for work packages without a due date. Chromium verified JSON and API
 import data through the scoped importer.
 OpenProject API imports still import work packages during temporary status
 catalog failures and leave completion unknown for those work packages.
+OpenProject List Sync can still write independent edits when the status catalog
+is temporarily unavailable. It reports the skipped completion transition.
 Jira import preserves Markdown formatting from Atlassian Document Format
 custom fields, including fields with multiple values. Chromium, Docker
 Firefox, and WebKit verified the saved single-document value using a Jira

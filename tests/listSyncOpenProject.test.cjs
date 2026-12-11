@@ -1397,6 +1397,19 @@ test('OpenProject completion writes a unique confirmed workflow status in either
       { title: 'Independent edit', dueComplete: true, ...fields }), /requested (completion|status transition)/);
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, subject: 'Independent edit' });
   }
+  for (const status of [403, 408, 503]) {
+    const { context, calls } = harness([form([ready, done]), { status }, { body: { id: 41, subject: 'Independent edit' } }],
+      { openProjectWorkspaceResourceChoices, openProjectCompletionStatus });
+    assert.match(await context.updateOpenProjectWorkPackage(config, credential, item,
+      { title: 'Independent edit', dueComplete: true }), /requested completion/);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, subject: 'Independent edit' });
+  }
+  const rateLimited = harness([form([ready, done]), { status: 429, headers: { 'Retry-After': '120' } }],
+    { openProjectWorkspaceResourceChoices, openProjectCompletionStatus });
+  await assert.rejects(rateLimited.context.updateOpenProjectWorkPackage(config, credential, item,
+    { title: 'Independent edit', dueComplete: true }), /rate limit reached/);
+  assert.equal(rateLimited.calls.length, 2);
   const filtered = harness([]);
   await assert.rejects(filtered.context.updateOpenProjectWorkPackage({ ...config, filterId: '4' },
     credential, item, { dueComplete: false }), /unfiltered list/);
