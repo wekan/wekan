@@ -30,7 +30,10 @@ notes, due date, completion, and logged hours.
 
 In a WeKan list, choose **MeisterTask** in **Sync**, enter the token, and
 select the project and fields. Sync matches cards by MeisterTask task ID.
-A task that is absent from a later response stays in the WeKan list.
+A task that is absent from a later response stays in the WeKan list. Select
+**Subtasks** to preserve nested task relationships. When part of the task
+hierarchy is unavailable, existing parent links are kept where the source
+relationship is unknown.
 
 See [MeisterTask API authentication](https://developers.meistertask.com/reference/authentication).
 

@@ -31,7 +31,7 @@ test('MeisterTask reads paginated projects and only tasks from the chosen projec
     }
   };
   assert.deepEqual(await list(credentials, request), [{ id: '8', name: 'Release notes' }, { id: '9', name: 'Other' }]);
-  const raw = await fetch(credentials, '8', request);
+  const raw = await fetch(credentials, '8', request, ['title']);
   assert.deepEqual(raw.sections, [section]);
   assert.deepEqual(raw.tasks.map(task => task.id), [30, 31, 32]);
   assert.ok(requests.some(url => url.searchParams.get('page') === '2'));
@@ -53,4 +53,34 @@ test('MeisterTask preserves task identity, due times, completion, and logged hou
   assert.equal(planImportedTask(tasks[1], { source: 'meistertaskapi' }).card.dueComplete, true);
   const renamed = parseMeisterTaskApi({ project, sections: [section], tasks: [{ ...open, name: 'Renamed' }] }).tasks[0];
   assert.equal(renamed.externalId, tasks[0].externalId);
+});
+
+test('MeisterTask discovers nested subtasks and distinguishes complete from partial hierarchy', async () => {
+  const { fetch } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const nested = { ...completed, id: 32, name: 'Nested task' };
+  const lookup = (blocked, cyclic = false) => async address => {
+    const url = new URL(address);
+    switch (url.pathname) {
+      case '/api/tasks/30/subtasks': return [completed];
+      case '/api/tasks/31/subtasks': return [nested];
+      case '/api/tasks/32/subtasks':
+        if (blocked) throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return cyclic ? [open] : [];
+      default: break;
+    }
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects') return [project];
+    if (url.pathname === '/api/sections') return [section];
+    return url.searchParams.get('status') === 'open' ? [open] : [];
+  };
+  for (const blocked of [false, true]) {
+    const raw = await fetch(credentials, '8', lookup(blocked), ['subtasks']);
+    const parsed = parseMeisterTaskApi(raw);
+    assert.deepEqual(parsed.tasks.map(task => [task.externalId, task.parent_ref]), [
+      ['30', blocked ? undefined : null], ['31', '30'], ['32', '31'],
+    ]);
+    assert.equal(Boolean(parsed.warnings?.length), blocked);
+  }
+  await assert.rejects(() => fetch(credentials, '8', lookup(false, true), ['subtasks']), /Cyclic/);
 });

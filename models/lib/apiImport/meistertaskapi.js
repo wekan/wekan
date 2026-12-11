@@ -30,7 +30,53 @@ export async function list(credentials, request) {
   return projects.filter(project => validName(project.name)).map(project => ({ id: String(project.id), name: project.name.trim() }));
 }
 
-export async function fetch(credentials, projectId, request) {
+async function readSubtasks(project, tasks, request, token) {
+  const maxRequests = 500;
+  const byId = new Map(tasks.map(task => [task.id, task]));
+  const parents = new Map();
+  let complete = true;
+  const headers = { Authorization: 'Bearer ' + token.trim(), Accept: 'application/json' };
+  for (let index = 0; index < tasks.length; index += 1) {
+    if (index >= maxRequests) {
+      complete = false;
+      break;
+    }
+    const parent = tasks[index];
+    const children = await request(API_ROOT + '/tasks/' + parent.id + '/subtasks', { method: 'GET', headers }).catch(error => {
+      if (![403, 404].includes(error.status)) throw error;
+      return undefined;
+    });
+    if (children === undefined) {
+      complete = false;
+      continue;
+    }
+    if (!Array.isArray(children) || children.length > PAGE_SIZE * MAX_PAGES) throw new Error('Invalid MeisterTask subtasks');
+    for (const child of children) {
+      if (!validId(child?.id) || child.project_id !== project.id || !validName(child.name) ||
+          ![1, 2, 8, 18].includes(child.status)) throw new Error('Invalid MeisterTask subtask');
+      if (child.status === 8) continue;
+      if (parents.has(child.id)) throw new Error('Repeated MeisterTask subtask');
+      for (let ancestor = parent.id; ancestor !== undefined; ancestor = parents.get(ancestor)) {
+        if (ancestor === child.id) throw new Error('Cyclic MeisterTask subtasks');
+      }
+      parents.set(child.id, parent.id);
+      if (!byId.has(child.id)) {
+        if (tasks.length >= PAGE_SIZE * MAX_PAGES) throw new Error('MeisterTask task limit exceeded');
+        byId.set(child.id, child);
+        tasks.push(child);
+      }
+    }
+  }
+  return {
+    tasks: tasks.map(task => ({
+      ...task,
+      ...(parents.has(task.id) || complete ? { parentId: parents.get(task.id) ?? null } : {}),
+    })),
+    ...(!complete ? { subtasksIncomplete: true } : {}),
+  };
+}
+
+export async function fetch(credentials, projectId, request, fields) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId) || !validId(Number(projectId))) {
     throw new Error('Choose a MeisterTask project');
   }
@@ -48,5 +94,7 @@ export async function fetch(credentials, projectId, request) {
       seen.add(row.id);
     }
   }
-  return { meistertask: true, project, sections, tasks };
+  const hierarchy = !fields?.length || fields.includes('subtasks')
+    ? await readSubtasks(project, tasks, request, credentials.token) : { tasks };
+  return { meistertask: true, project, sections, ...hierarchy };
 }

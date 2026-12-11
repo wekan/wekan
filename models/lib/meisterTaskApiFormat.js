@@ -1,6 +1,6 @@
 import { quireDate as parseDate } from './quireCsvFormat.js';
 
-export function parseMeisterTaskApi({ project, sections, tasks: source }) {
+export function parseMeisterTaskApi({ project, sections, tasks: source, subtasksIncomplete }) {
   const names = new Map(sections.map(section => [section.id, section.name.trim()]));
   const columns = new Set(names.values());
   const tasks = source.map(item => {
@@ -13,6 +13,7 @@ export function parseMeisterTaskApi({ project, sections, tasks: source }) {
     return {
       externalId: id, ref: id, title: item.name.trim(), column_name: column, swimlane_name: 'Default',
       ...(typeof item.notes === 'string' || item.notes === null ? { description: item.notes || '' } : {}),
+      ...(item.parentId === null || Number.isSafeInteger(item.parentId) ? { parent_ref: item.parentId === null ? null : String(item.parentId) } : {}),
       date_creation: parseDate(item.created_at), date_due: due,
       ...(due || item.due === null ? { dueDate: due || '' } : {}),
       dueComplete: complete, due_complete: complete,
@@ -20,5 +21,7 @@ export function parseMeisterTaskApi({ project, sections, tasks: source }) {
     };
   });
   return { board: { name: project.name.trim() }, columns: [...columns].map(title => ({ title })),
-    swimlanes: [{ name: 'Default' }], tasks };
+    swimlanes: [{ name: 'Default' }], tasks,
+    ...(subtasksIncomplete ? { warnings: [{ path: '/tasks', reason: 'MeisterTask subtask lists were unavailable or only partly read.' }] } : {}),
+  };
 }

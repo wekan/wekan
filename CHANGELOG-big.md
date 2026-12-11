@@ -131,6 +131,8 @@ cards matched across renames. Imports keep sections, notes, due dates,
 completion, and logged hours. List Sync reads selected fields and retains
 cards when tasks disappear from the response. Chromium verified whole-board
 and scoped imports.
+Import and List Sync also preserve nested subtasks. A partial response
+keeps existing parent links when their source relationship is unknown.
 
 </details>
 
