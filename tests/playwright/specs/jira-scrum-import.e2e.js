@@ -178,6 +178,7 @@ test('Jira project identity and category survive empty project import and whole-
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Original Jira project', previousKeys: ['OLDTEAM', 'PROJECT_1'], style: 'CLASSIC', simplified: false,
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
+    insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
     roles: [{ id: '20', name: 'Reviewers' }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
@@ -200,6 +201,9 @@ test('Jira project identity and category survive empty project import and whole-
     }
     await expect(sidebar.locator('.jira-project-identity')).toHaveText('Jira · DEMO (OLDTEAM, PROJECT_1)');
     await expect(sidebar.locator('.jira-project-lead')).toHaveText('Casey Patel');
+    await expect(sidebar.locator('.jira-project-issue-count')).toHaveText('Issues · 0');
+    const remoteUpdate = await page.evaluate(date => new Date(date).toLocaleString(), projectIdentity.insight.lastIssueUpdateTime);
+    await expect(sidebar.locator('.jira-project-last-issue-update')).toHaveText(`Last Modified · ${remoteUpdate}`);
     const roles = sidebar.locator('.jira-project-roles');
     await roles.locator('summary').click();
     await expect(roles.locator('li')).toHaveText(['Reviewers']);

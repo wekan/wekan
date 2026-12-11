@@ -45,6 +45,10 @@ template(name='homeSidebar')
           |  ({{jiraPreviousProjectKeys}})
       if leadDisplayName
         p.jira-project-lead {{leadDisplayName}}
+      if jiraProjectIssueCount
+        p.jira-project-issue-count {{_ 'vcs-issues'}} · {{jiraProjectIssueCount}}
+      if jiraProjectLastIssueUpdate
+        p.jira-project-last-issue-update {{_ 'last-modified'}} · {{jiraProjectLastIssueUpdate}}
       if issueTypes.length
         details.jira-project-issue-types
           summary {{_ 'scrum-issue-type'}}

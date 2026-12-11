@@ -396,6 +396,14 @@ the role names, and whole-board Jira and WeKan JSON exports retain them.
 WeKan board roles and membership still use the board's own permissions.
 [Jira Cloud project roles API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-project-roles/)
 
+#### Project activity snapshot
+
+With **Description** selected, WeKan preserves the total issue count and
+latest issue update time when Jira includes them in the project response.
+The board sidebar shows the imported snapshot, and whole-board Jira and
+WeKan JSON exports retain it for reimport.
+[Jira Cloud project API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/#api-rest-api-3-project-projectidorkey-get)
+
 #### Previous project keys
 
 With **Description** selected, Jira Data Center API import asks Jira for

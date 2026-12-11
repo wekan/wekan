@@ -7,6 +7,7 @@ for (const cloud of [true, false]) {
     const client = await import('../models/lib/apiImport/jira.js');
     const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://example.test/jira',
       token: 'fake-token', ...(cloud ? { username: 'test@example.test' } : {}) };
+    const insight = { totalIssueCount: 19, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' };
     const request = async (url, { headers }) => {
       const { pathname, searchParams } = new URL(url);
       assert.ok(!url.includes(credentials.token));
@@ -15,7 +16,9 @@ for (const cloud of [true, false]) {
       const project = { key: 'DEMO', name: 'Demo' };
       if (pathname.endsWith('/project/search')) return { values: [project], isLast: true, startAt: 0 };
       if (pathname.endsWith('/project')) return [project];
-      if (pathname.endsWith('/project/DEMO')) return { ...project, description: 'Project overview' };
+      if (pathname.endsWith('/project/DEMO')) return {
+        ...project, description: 'Project overview', ...(cloud ? { insight } : {}),
+      };
       if (pathname.endsWith('/versions')) return [{ id: '32', name: 'Unassigned release' }];
       if (pathname.endsWith('/statuses')) return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
       if (pathname.endsWith('/components')) return [{ id: '41', name: 'Unassigned component' }];
@@ -46,7 +49,7 @@ for (const cloud of [true, false]) {
     assert.deepEqual(result.jiraProjectVersions.map(row => row.name), ['Unassigned release']);
     assert.deepEqual(result.jiraProjectSprints.map(row => row.name), ['Future sprint']);
     assert.deepEqual(result.jiraProjectStatuses, [{ id: '18', name: 'Released', category: 'done' }]);
-    assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'], projectIdentity: { key: 'DEMO', name: 'Demo' } });
+    assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'], projectIdentity: { key: 'DEMO', name: 'Demo', ...(cloud ? { insight } : {}) } });
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1', 'DEMO-2']);
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
     assert.deepEqual(jiraIssueExtras(result.issues[0]).watchers, ['person1']);
@@ -685,6 +688,7 @@ test('Jira imports project descriptions and categories only when selected and fr
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Jira project', style: 'CLASSIC', simplified: false,
     assigneeType: 'UNASSIGNED', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
+    insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
@@ -696,7 +700,7 @@ test('Jira imports project descriptions and categories only when selected and fr
       assert.equal(pathname, path);
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
       const { leadDisplayName, ...details } = projectIdentity;
-      return { ...details, lead: { displayName: leadDisplayName, emailAddress: 'private@example.test', accountId: 'private-key' }, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
+      return { ...details, insight: { ...details.insight, extra: true }, lead: { displayName: leadDisplayName, emailAddress: 'private@example.test', accountId: 'private-key' }, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
         issueTypes: [...projectIdentity.issueTypes, { id: '7', name: 'Duplicate' }, { id: 'unsafe', name: 'Invalid' }],
         projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
     }, fields);
@@ -859,6 +863,10 @@ test('Jira project identity keeps valid management settings and ignores invalid 
     { key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' });
   assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'next gen', simplified: 'false', name: 'invalid\nname', leadDisplayName: 'invalid\nlead' }),
     { key: 'DEMO' });
+  for (const totalIssueCount of [-1, 1.5, '2', Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    const insight = { totalIssueCount, lastIssueUpdateTime: '2021-02-29T05:37:05Z' };
+    assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', insight }), { key: 'DEMO' });
+  }
   for (const url of ['https://user:password@projects.example.test/', 'javascript:example()', '/demo', 'https://']) {
     assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', url, assigneeType: 'INVALID' }), { key: 'DEMO' });
   }

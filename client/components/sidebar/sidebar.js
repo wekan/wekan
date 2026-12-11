@@ -434,6 +434,13 @@ Template.homeSidebar.helpers({
   jiraPreviousProjectKeys() {
     return this.previousKeys?.join(', ');
   },
+  jiraProjectIssueCount() {
+    return this.insight?.totalIssueCount?.toLocaleString();
+  },
+  jiraProjectLastIssueUpdate() {
+    const timestamp = this.insight?.lastIssueUpdateTime;
+    return timestamp && new Date(timestamp).toLocaleString();
+  },
   jiraProjectCategory() {
     return Utils.getCurrentBoard()?.jiraProjectCategory;
   },

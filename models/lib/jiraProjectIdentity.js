@@ -1,5 +1,7 @@
 'use strict';
 
+const { validJiraResolutionTimestamp } = require('./jiraSyncTextFields');
+
 const MAX_JIRA_PROJECT_ISSUE_TYPES = 1000;
 const MAX_JIRA_PROJECT_KEYS = 1000;
 const validJiraProjectKey = key => typeof key === 'string' && /^[A-Z][A-Z0-9_]{0,99}$/i.test(key);
@@ -83,6 +85,13 @@ function jiraProjectIdentity(project) {
       // Ignore malformed homepages from source files.
     }
   }
+  const { totalIssueCount, lastIssueUpdateTime } = project.insight || {};
+  const insight = {};
+  if (Number.isSafeInteger(totalIssueCount) && totalIssueCount >= 0) insight.totalIssueCount = totalIssueCount;
+  if (validJiraResolutionTimestamp(lastIssueUpdateTime)) {
+    insight.lastIssueUpdateTime = lastIssueUpdateTime;
+  }
+  if (Object.keys(insight).length) identity.insight = insight;
   const issueTypes = jiraProjectIssueTypes(project.issueTypes);
   if (issueTypes) identity.issueTypes = issueTypes;
   const roles = jiraProjectRoles(project.roles, identity);
