@@ -286,7 +286,9 @@ This release adds the following features:
   OpenProject label links. Thanks to xet7.
 - [Restore mapped reactions in scoped Jira and OpenProject imports](https://github.com/wekan/wekan/commit/6340d4f4cbce1d6b97771e8ed534a65040d786fe).
   Imports into an existing board keep reactions from mapped active members
-  when Comments and People are selected. Thanks to xet7.
+  when Comments and People are selected. The
+  [Chromium round-trip tests](https://github.com/wekan/wekan/commit/c83bee3f902003796379c32d1b076b29875071ff)
+  verify replies and reactions in both board and scoped imports. Thanks to xet7.
 - [Preserve mapped comment reactions in Jira and OpenProject JSON](https://github.com/wekan/wekan/commit/3de7982cccea38537bcceb1f72b2583a45a363c4).
   Board round trips keep comment reactions from mapped users when Comments
   and People are selected. Thanks to xet7.
