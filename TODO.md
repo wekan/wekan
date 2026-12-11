@@ -204,6 +204,8 @@ not have:
   to-do lists, including both visible and redacted assignee email addresses.
   Check comment pages, edits, removals and restricted discussions. Check card
   step reordering, due-date clears, and preservation of local checklist edits.
+  Verify completion Sync for card-table cards and to-dos without due dates,
+  and write-back for completing and reopening a to-do.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible

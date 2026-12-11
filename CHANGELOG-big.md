@@ -110,6 +110,11 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Sync Basecamp completion and write back to-do changes](https://github.com/wekan/wekan/commit/f3b240f6fb51e0bafe151fd760a808464b0ceefa).
+  Sync reads completion on both card-table cards and to-dos, including
+  items without due dates. With write-back enabled, WeKan can complete or
+  reopen a to-do after checking its project and last agreed state.
+  Thanks to xet7.
 - [Mirror Basecamp card steps as WeKan checklists](https://github.com/wekan/wekan/commit/296055a7ea20e68487cc5bd5281c3a9b56c9b4ef).
   Select Checklists to sync step titles, order, completion, and due dates.
   Sync preserves local edits and retains existing steps when Basecamp cannot
