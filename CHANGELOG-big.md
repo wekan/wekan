@@ -114,6 +114,8 @@ This release adds the following features:
   Thanks to xet7.
 - [Mirror the OpenProject booked total independently of time entries](https://github.com/wekan/wekan/commit/7744a60f74fbb72502f46072217ba65cd8e84000).
   List Sync keeps the previous total when the source omits it. Thanks to xet7.
+- [Preserve spacing inside Jira Cloud inline code](https://github.com/wekan/wekan/commit/1aeb60a88f676be1c98a787184505e7fc69768e6).
+  Jira Cloud description write-back and API export preserve leading and trailing spaces in code spans, including linked code. Thanks to xet7.
 
 - Redmine List Sync can mirror issue tracker names as card labels.
   Tracker changes replace the previous synced label and preserve local labels.
