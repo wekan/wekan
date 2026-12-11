@@ -114,6 +114,40 @@ test('Jira follows truncated comments and worklogs, honoring the comment selecti
   assert.deepEqual(calls, ['worklogs', 'worklogs']);
 });
 
+test('Jira import retrieves omitted worklogs when the issue reports spent time', async () => {
+  const client = await import('../models/lib/apiImport/jira.js');
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const calls = [];
+  const request = async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/search')) {
+      const fields = [
+        { timetracking: { timeSpentSeconds: 1800 } },
+        { timespent: 3600, worklog: null },
+        { timespent: 0 },
+        { timespent: 3600, worklog: { total: 0, worklogs: [] } },
+      ];
+      return { total: fields.length, startAt: 0,
+        issues: fields.map((row, i) => ({ key: 'DEMO-' + (i + 1), fields: { summary: 'Issue', ...row } })) };
+    }
+    if (pathname.endsWith('/worklog')) {
+      calls.push(pathname);
+      assert.equal(searchParams.get('startAt'), '0');
+      if (pathname.includes('DEMO-1')) return { startAt: 0, total: 1,
+        worklogs: [{ id: '1', timeSpentSeconds: 1800, started: '2026-12-01T10:00:00.000+0000' }] };
+    }
+    throw Object.assign(new Error('Forbidden'), { status: 403 });
+  };
+  const raw = await client.fetch({ url: 'https://example.test', token: 'fixture' }, 'DEMO', request, ['dates']);
+  assert.deepEqual(calls, ['/rest/api/2/issue/DEMO-1/worklog', '/rest/api/2/issue/DEMO-2/worklog']);
+  const [booked, denied] = raw.issues.map(issue => jiraIssueExtras(issue));
+  assert.equal(booked.worklogs[0].day, '2026-12-01');
+  assert.equal(booked.worklogs[0].seconds, 1800);
+  assert.equal(parseJira(raw).tasks[1].spentTime, 1);
+  assert.equal(denied.worklogs.length, 0);
+});
+
 test('Jira Sync paginates public comments and checks project, issue and comment scope', async () => {
   const { readJiraSyncComments } = await import('../models/lib/apiImport/jira.js');
   const { parseJira } = await import('../models/lib/externalParsers.js');

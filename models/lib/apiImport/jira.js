@@ -452,7 +452,10 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (field === 'comment' && !includeComments) continue;
       const current = issue.fields?.[field];
       const count = current?.[key]?.length || 0;
-      if (!(current?.total > count || current?.startAt > 0)) continue;
+      const spent = issue.fields?.timetracking?.timeSpentSeconds ?? issue.fields?.timespent;
+      const missingWorklogs = field === 'worklog' && !Array.isArray(current?.worklogs) &&
+        Number.isSafeInteger(spent) && spent > 0;
+      if (!(missingWorklogs || current?.total > count || current?.startAt > 0)) continue;
       try {
         issue.fields[field] = await issueRecords(get, `${issuePath}/${field}`, key);
       } catch (error) {
