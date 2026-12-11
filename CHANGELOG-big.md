@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Preserve Jira JSON list and swimlane colors](https://github.com/wekan/wekan/commit/0ece07d3ed407a0db15c02c3ec8c92d33c59d04d).
+  Board and scoped reimport restore container colors and whether cards
+  inherit their list's color. Thanks to xet7.
 - [Preserve empty containers in scoped Jira JSON transfers](https://github.com/wekan/wekan/commit/19717c66a3f16b3998d7c49705061e942ed69a61).
   Scoped Jira JSON exports carry the selected list or swimlane even when
   empty. Reimport also retains the selected list's Scrum category when
