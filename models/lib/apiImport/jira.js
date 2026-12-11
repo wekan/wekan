@@ -474,6 +474,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       const sameProject = !identity.id || !embeddedIdentity?.id || identity.id === embeddedIdentity.id;
       const fallback = sameProject ? embeddedProject : undefined;
       const projectIdentity = { ...(sameProject ? embeddedIdentity : undefined), ...identity };
+      if (project.lead === null) delete projectIdentity.leadDisplayName;
       const projectCategory = jiraProjectCategory(
         Object.hasOwn(project, 'projectCategory') ? project.projectCategory : fallback?.projectCategory);
       const description = typeof project.description === 'string' ? project.description : fallback?.description;

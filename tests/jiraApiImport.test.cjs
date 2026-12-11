@@ -597,7 +597,7 @@ test('Jira project import fills sparse details from matching issue records', asy
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://example.test', token: 'fixture' };
   const embedded = { key: 'DEMO', id: '84', name: 'Search name', projectTypeKey: 'software',
-    projectCategory: { name: 'Research' } };
+    projectCategory: { name: 'Research' }, lead: { displayName: 'Earlier lead' } };
   const readBoard = async details => (await fetch(credentials, 'DEMO', async url => {
     const path = new URL(url).pathname;
     if (path.endsWith('/search')) return { total: 1, startAt: 0,
@@ -607,9 +607,11 @@ test('Jira project import fills sparse details from matching issue records', asy
   }, ['description'])).board;
   assert.deepEqual(await readBoard({ id: 84, name: 'Current name', description: 'Overview' }), {
     name: 'Current name', description: 'Overview', projectCategory: { name: 'Research' },
-    projectIdentity: { key: 'DEMO', id: '84', name: 'Current name', projectTypeKey: 'software' },
+    projectIdentity: { key: 'DEMO', id: '84', name: 'Current name', projectTypeKey: 'software', leadDisplayName: 'Earlier lead' },
   });
   assert.equal((await readBoard({ id: 84, projectCategory: null })).projectCategory, undefined);
+  assert.equal((await readBoard({ id: 84, lead: null })).projectIdentity.leadDisplayName, undefined);
+  assert.equal((await readBoard({ id: 84, lead: { displayName: 'Current lead' } })).projectIdentity.leadDisplayName, 'Current lead');
   assert.deepEqual(await readBoard({ id: 92, description: '' }), {
     description: '', projectIdentity: { key: 'DEMO', id: '92' },
   });

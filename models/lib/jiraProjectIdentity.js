@@ -37,7 +37,7 @@ function jiraProjectIdentity(project) {
   if (['PROJECT_LEAD', 'UNASSIGNED'].includes(project.assigneeType)) identity.assigneeType = project.assigneeType;
   const rawLead = project.lead?.displayName ?? project.leadDisplayName;
   const lead = typeof rawLead === 'string' ? rawLead.trim() : '';
-  if (lead && lead.length <= 256 && !/[\x00-\x1f\x7f]/.test(lead)) identity.leadDisplayName = lead;
+  if (project.lead !== null && lead && lead.length <= 256 && !/[\x00-\x1f\x7f]/.test(lead)) identity.leadDisplayName = lead;
   const url = project.url;
   if (typeof url === 'string' && url.length <= 2048 && /^https?:\/\//i.test(url) && !/[\s\x00-\x1f\x7f\\]/.test(url)) {
     try {
