@@ -9,7 +9,8 @@ make changes there.
 
 Jira imports keep workflow status descriptions and category names
 for the board sidebar and whole-board JSON export. Sprint imports also recover
-commitments from changelogs when Jira omits the current Sprint field.
+commitments from changelogs when Jira omits the current Sprint field, and
+fill missing actual dates from supplied Jira Data Center audit events.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
