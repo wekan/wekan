@@ -22,8 +22,8 @@ writes, under .tools/log/sec/<organization>/<repository>/<YYYY-MM-DD_HH-MM-SS>/:
                          the exact package versions the repository's dependency
                          graph lists (sbom.json) - npm, Go, pip and the rest
   builds/                the newest GitHub Actions runs (runs.json) and, for
-                         every workflow whose newest finished run failed, the
-                         logs of its failed or cancelled jobs: builds/<workflow>/run-<id>/
+                         the newest run of each workflow, logs of failed
+                         or cancelled jobs when available: builds/<workflow>/run-<id>/
                          job-<id>-<name>.log, and the last lines of each in
                          .tail.txt - what to read to fix the build
 
@@ -179,11 +179,11 @@ def slug(text):
 
 
 def newest_per_workflow(runs):
-    """The newest FINISHED run of each workflow, newest first, as GitHub lists them."""
+    """The newest run of each workflow, newest first, as GitHub lists them."""
     seen, out = set(), []
     for run in runs:
         wf = run.get("workflow_id") or run.get("name")
-        if wf in seen or run.get("status") != "completed":
+        if wf in seen:
             continue
         seen.add(wf)
         out.append(run)
@@ -192,7 +192,7 @@ def newest_per_workflow(runs):
 
 def download_builds(org, repo, run_dir, runs_limit, log):
     """The newest Actions runs and logs for failed or cancelled jobs of each
-    workflow's newest unsuccessful run. Returns the summary rows."""
+    workflow's newest failed or in-progress run. Returns the summary rows."""
     bdir = os.path.join(run_dir, "builds")
     os.makedirs(bdir, exist_ok=True)
     try:
@@ -208,11 +208,12 @@ def download_builds(org, repo, run_dir, runs_limit, log):
     write_json(os.path.join(bdir, "runs.json"), runs)
     rows = []
     for run in newest_per_workflow(runs):
+        status = run.get("status") or ""
         conclusion = run.get("conclusion") or ""
         row = {"workflow": run.get("name") or "", "branch": run.get("head_branch") or "", "conclusion": conclusion,
-               "url": run.get("html_url") or "", "sha": (run.get("head_sha") or "")[:10], "jobs": []}
+               "status": status, "url": run.get("html_url") or "", "sha": (run.get("head_sha") or "")[:10], "jobs": []}
         rows.append(row)
-        if conclusion not in UNSUCCESSFUL or not re.match(r"^\d+$", str(run.get("id", ""))):
+        if (conclusion not in UNSUCCESSFUL and status != "in_progress") or not re.match(r"^\d+$", str(run.get("id", ""))):
             continue
         rdir = os.path.join(bdir, slug(run.get("name")), f"run-{run['id']}")
         os.makedirs(rdir, exist_ok=True)
@@ -518,8 +519,10 @@ def write_summary(org, repo, run_dir, counts, rows, builds=None, database=None, 
     if builds is not None:
         failing = [b for b in builds if b["conclusion"] in FAILED]
         cancelled = sum(b["conclusion"] == "cancelled" for b in builds)
+        active = sum(b["status"] != "completed" for b in builds)
         lines += ["", "## Builds", "",
-                  f"The newest finished run of each of {len(builds)} workflows; {len(failing)} failed and {cancelled} were cancelled. "
+                  f"The newest run of each of {len(builds)} workflows. "
+                  f"{len(failing)} failed, {cancelled} were cancelled and {active} have not finished. "
                   "Logs for failed and cancelled jobs are in builds/ when available.", ""]
         if builds:
             lines += ["| Workflow | Branch | Result | Failed or cancelled jobs and steps | Log | Link |", "| --- | --- | --- | --- | --- | --- |"]
@@ -534,7 +537,8 @@ def write_summary(org, repo, run_dir, counts, rows, builds=None, database=None, 
                 elif not jobs and b["conclusion"] in UNSUCCESSFUL:
                     jobs = "No failed or cancelled jobs returned"
                 logs = " ".join(j["log"] for j in b["jobs"] if j["log"])
-                lines.append(f"| {md(b['workflow'])} | {md(b['branch'])} | {md(b['conclusion'])} | {md(jobs)} | {md(logs)} | {b['url']} |")
+                result = b["conclusion"] or b["status"].replace("_", " ")
+                lines.append(f"| {md(b['workflow'])} | {md(b['branch'])} | {md(result)} | {md(jobs)} | {md(logs)} | {b['url']} |")
     if database is not None:
         in_db = [r for r in database if r["database"] and not r["database"].startswith("not ")]
         lines += ["", "## Advisory Database", "",
@@ -590,7 +594,7 @@ def main(argv=None):
     p.add_argument("--include-forks", action="store_true", help="forks too")
     p.add_argument("--builds", type=int, default=100, metavar="N",
                    help="look at the N newest GitHub Actions runs (at most 100) and keep failed or cancelled jobs' logs "
-                        "of each workflow whose newest run failed; 0 = no builds (default 100)")
+                        "of each workflow’s newest run; 0 = no builds (default 100)")
     p.add_argument("--no-advisories", action="store_true",
                    help="skip the Advisory Database entries, the dependency advisories and the organization's "
                         "advisory list (downloaded by default)")

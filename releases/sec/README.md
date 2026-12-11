@@ -38,7 +38,7 @@ releases/sec/download-github-security.sh wekan
   dependency-advisories/     sbom.json, advisories.json, advisory-<GHSA>.json - the
                              reviewed advisories of the package versions in use
   builds/                    runs.json, the newest Actions runs
-    <workflow>/run-<id>/     for a workflow whose newest finished run failed:
+    <workflow>/run-<id>/     for a workflow whose newest run failed or is in progress:
       jobs.json              its jobs and their steps
       job-<id>-<name>.log    each failed job's whole log
       job-<id>-<name>.tail.txt   its last 200 lines - usually where the error is
@@ -63,10 +63,10 @@ SUMMARY.md lists them under "Advisory Database" and "Dependency advisories",
 the dependency ones by severity. A Hall of Fame update reads the CVEs from
 here (see CLAUDE.md / AGENTS.md, Security issues).
 
-**Builds.** SUMMARY.md ends with a table of every workflow's newest finished
-run. Failed and cancelled jobs include the affected steps and a path to the
-log when GitHub provides one. The report skips in-progress runs, older runs
-of the same workflow and successful job logs. Reading Actions needs no
+**Builds.** The Builds table shows each workflow's newest run, including
+queued and in-progress runs. For failed or cancelled jobs, it lists the
+affected steps and links to the downloaded log when available. It skips
+older runs of the same workflow and successful job logs. Reading Actions needs no
 scope beyond `repo` (`actions:read` for a fine-grained token).
 
 A kind GitHub does not answer for a repository - not enabled, or not visible to

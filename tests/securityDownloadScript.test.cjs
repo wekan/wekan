@@ -80,6 +80,11 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
     secret: 'ghp_SHOULDNOTBEWRITTEN0123456789' }]));
 } else if (p.startsWith('/repos/acme/app/security-advisories')) {
   out(JSON.stringify([{ ghsa_id: 'GHSA-aaaa-bbbb-cccc', state: 'triage', severity: 'medium', summary: 'A report' }]));
+} else if (p.startsWith('/repos/acme/app/actions/runs/503/jobs')) {
+  out(JSON.stringify({ jobs: [
+    { id: 9003, name: 'Image build', conclusion: 'cancelled', steps: [] },
+    { id: 9004, name: 'Publish', conclusion: null, status: 'queued', steps: [] },
+  ] }));
 } else if (p.startsWith('/repos/acme/app/actions/runs/501/jobs')) {
   out(JSON.stringify({ total_count: 3, jobs: [
     { id: 9001, name: 'Build arm64', conclusion: 'failure', steps: [{ name: 'Checkout', conclusion: 'success' }, { name: 'npm test', conclusion: 'failure' }] },
@@ -95,7 +100,7 @@ if (p.startsWith('/orgs/acme/security-advisories')) {
   process.stderr.write('a job that did not fail was asked for: ' + p + '\\n'); process.exit(4);
 } else if (p.startsWith('/repos/acme/app/actions/runs')) {
   out(JSON.stringify({ total_count: 4, workflow_runs: [
-    { id: 503, workflow_id: 2, name: 'Docker', status: 'in_progress', conclusion: null, head_branch: 'main' },
+    { id: 503, workflow_id: 2, name: 'Docker', status: 'in_progress', conclusion: null, head_branch: 'main', html_url: 'https://github.com/acme/app/actions/runs/503' },
     { id: 502, workflow_id: 2, name: 'Docker', status: 'completed', conclusion: 'success', head_branch: 'main', html_url: 'https://github.com/acme/app/actions/runs/502' },
     { id: 501, workflow_id: 1, name: 'Release ../All', status: 'completed', conclusion: 'failure', head_branch: 'main', head_sha: 'abcdef1234567', html_url: 'https://github.com/acme/app/actions/runs/501' },
     { id: 400, workflow_id: 1, name: 'Release ../All', status: 'completed', conclusion: 'failure', head_branch: 'main' }] }));
@@ -172,7 +177,7 @@ test('every repository, each kind in its directory, an alert a file, the summary
   }
 });
 
-test('builds: the newest finished run of each workflow, and the failed jobs\' logs of those that failed', { skip: !python }, () => {
+test('builds: the newest run of each workflow, and the failed jobs\' logs of those that failed', { skip: !python }, () => {
   const t = setup();
   try {
     assert.equal(run({}, ['acme', '--out', t.out], t).status, 0);
@@ -188,12 +193,16 @@ test('builds: the newest finished run of each workflow, and the failed jobs\' lo
     // Negative: only failed jobs' logs (the fake gh exits on any other), an
     // older run of the same workflow and a successful workflow get none.
     assert.ok(!fs.existsSync(path.join(app, 'builds', 'Release-All', 'run-400')));
-    assert.ok(!fs.existsSync(path.join(app, 'builds', 'Docker')));
+    const dockerRun = path.join(app, 'builds', 'Docker', 'run-503');
+    assert.ok(fs.existsSync(path.join(dockerRun, 'job-9003-Image-build.log')));
+    assert.ok(!fs.existsSync(path.join(dockerRun, 'job-9004-Publish.log')));
+    assert.ok(!fs.existsSync(path.join(app, 'builds', 'Docker', 'run-502')));
     assert.ok(!fs.existsSync(path.join(runPath, 'job-9002-Lint.log')));
     const summary = fs.readFileSync(path.join(app, 'SUMMARY.md'), 'utf8');
     assert.match(summary, /## Builds/);
     assert.match(summary, /\| Release \.\.\/All \| main \| failure \| Build arm64 \(npm test\); macOS \[cancelled\] \(Go tests\) \| builds\/Release-All\/run-501\/job-9001-Build-arm64\.log builds\/Release-All\/run-501\/job-9003-macOS\.log \| https:\/\/github\.com\/acme\/app\/actions\/runs\/501 \|/);
-    assert.match(summary, /\| Docker \| main \| success \|/, 'the newest FINISHED run: the one in progress is skipped');
+    assert.match(summary, /\| Docker \| main \| in progress \| Image build \[cancelled\]/);
+    assert.doesNotMatch(summary, /\| Docker \| main \| success \|/);
     // A repository whose Actions GitHub does not answer: its reason.
     assert.match(fs.readFileSync(path.join(runDir(t.out, 'tools'), 'builds', 'status.txt'), 'utf8'), /HTTP 404/);
     // The log endpoint refused: read through `gh run view`; both refused: why.
