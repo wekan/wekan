@@ -988,6 +988,12 @@ test('OpenProject labels round-trip independently from observed versions', async
   const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags }] });
   assert.deepEqual(output._embedded.elements[0]._links.labels, [{ title: 'Urgent' }]);
   assert.deepEqual(output._embedded.elements[0]._links.observedInVersions, [{ title: 'Release' }]);
+  const saved = { id: 2, subject: 'Saved labels', wekanLabels: ['OpenProject label: Old', 'Local'] };
+  const labels = links => parseOpenProject([{ ...saved, _links: { labels: links } }]).tasks[0].tags;
+  assert.deepEqual(labels([{ title: 'New' }]), ['OpenProject label: New', 'Local']);
+  assert.deepEqual(labels([]), ['Local']);
+  assert.deepEqual(labels([{ title: 'New' }, { href: '/api/v3/labels/1' }]),
+    ['OpenProject label: New', ...saved.wekanLabels]);
 });
 
 test('OpenProject JSON resolves untitled observed versions from embedded version records', async () => {
@@ -1079,6 +1085,13 @@ test('OpenProject priority links round-trip as one priority', async () => {
   assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
   assert.equal(output._embedded.elements[1]._links.priority, undefined);
   assert.deepEqual(output._embedded.elements[2]._links.priority, { title: 'Low' });
+  assert.deepEqual(parseOpenProject(output).tasks.map(task => task.tags), [
+    ['priority:High'], ['priority:High', 'priority:Low'], ['priority:Low'],
+  ]);
+  const saved = { id: 4, subject: 'Saved priority', wekanLabels: ['priority:High', 'Local'] };
+  assert.deepEqual(parseOpenProject([{ ...saved, _links: { priority: { href: null } } }]).tasks[0].tags, ['Local']);
+  assert.deepEqual(parseOpenProject([{ ...saved, _links: { priority: { href: '/api/v3/priorities/1' } } }]).tasks[0].tags,
+    saved.wekanLabels);
 });
 
 test('OpenProject project phase title round-trips separately from priority labels', async () => {

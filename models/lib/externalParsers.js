@@ -955,10 +955,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       if (titles.every(Boolean)) labelCollections[field] = names;
       else if (names.length) partialOpenProjectLabels[field] = names;
     }
-    // Complete phase and category links replace portable tags for those fields.
-    // Incomplete links leave the saved tags alongside any resolved values.
+    // Complete links replace portable tags for OpenProject metadata. Keep
+    // version tags alongside planning records and use saved tags for partial links.
     const authoritativeLabelPrefixes = OPENPROJECT_LABEL_COLLECTIONS
-      .filter(({ remote, field }) => ['categories', 'projectPhase'].includes(remote) && Object.hasOwn(labelCollections, field))
+      .filter(({ remote, field }) => !['targetVersions', 'observedInVersions'].includes(remote) && Object.hasOwn(labelCollections, field))
       .map(({ prefix }) => prefix);
     const portableLabels = !forSync && Array.isArray(wp.wekanLabels)
       ? wp.wekanLabels.filter(name => typeof name === 'string' && name.trim() &&
