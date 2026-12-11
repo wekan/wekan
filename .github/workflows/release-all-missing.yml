@@ -35,8 +35,8 @@ run-name: Release all missing ${{ inputs.version || '(newest release)' }}
 # preserved. The asset planner below then fills packaging gaps.
 #
 # The asset planner alone cannot rebuild amd64 itself (that is the Meteor build), nor arm64, win64
-# and mac-arm64 (each needs its own kind of runner and its own steps), nor the
-# Sandstorm .spk. When one of those is missing it says so and names
+# and mac-arm64 (each needs its own kind of runner and its own steps), nor
+# the original WeKan Snaps or the Sandstorm .spk. When one of those is missing it says so and names
 # release-all.yml, rather than pretending.
 #
 # The repack is releases/repack-bundle-for-arch.sh - the SAME script
@@ -232,7 +232,7 @@ jobs:
           done
 
           # The ones this workflow cannot make. Named, not silently skipped.
-          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "sandstorm" { printf "%s/%s ", $1, $2 }' missing.txt)"
+          manual="$(awk '$1 == "meteor" || $1 == "repack" || $1 == "snap" || $1 == "sandstorm" { printf "%s/%s ", $1, $2 }' missing.txt)"
           echo "manual=${manual% }" >> "$GITHUB_OUTPUT"
 
           {
@@ -250,7 +250,7 @@ jobs:
               echo '```'
               if [ -n "$manual" ]; then
                 echo ""
-                echo "Not buildable here (run release-all.yml): \`$manual\`"
+                echo "Missing full-release assets (inspect the matching run): \`$manual\`"
               fi
               if grep -q '^snap ' missing.txt; then
                 echo ""
@@ -258,7 +258,7 @@ jobs:
               fi
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "Missing $total. Needs release-all.yml: ${manual:-none}"
+          echo "Missing $total. Missing full-release assets: ${manual:-none}"
 
       # Not a failure HERE: a red plan skipped every build below (they need
       # plan to succeed), so a release missing its amd64 zip did not get even
@@ -710,7 +710,7 @@ jobs:
               if ! grep -qxF "$n" now.txt; then
                 still="$still $kind/$selector"
                 case "$kind" in
-                  meteor|repack|sandstorm) full_release="$full_release $kind/$selector" ;;
+                  meteor|repack|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
                   *) recovery="$recovery $kind/$selector" ;;
                 esac
                 break

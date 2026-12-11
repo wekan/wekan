@@ -199,6 +199,7 @@ test('the recovery planner schedules packaging only when its source assets are p
       const outputs = fs.readFileSync(output, 'utf8').split('\n');
       assert.ok(outputs.includes('variant=["wekan-ondra:armhf"]'));
       assert.ok(outputs.includes(ready ? 'windows=["win64"]' : 'windows=[]'));
+      assert.match(outputs.find(line => line.startsWith('manual=')), /snap\/wekan:riscv64/);
       const missing = fs.readFileSync(path.join(dir, 'missing.txt'), 'utf8');
       assert.match(missing, /^variant wekan-ondra:riscv64$/m);
       assert.match(missing, /^windows win64$/m);
@@ -228,13 +229,13 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
     fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\ncat assets\n', { mode: 0o755 });
     const summary = path.join(dir, 'summary');
     for (const [missing, ...diagnostics] of [
-      [['wekan_13.51_armhf.snap'], /still missing: snap\/wekan:armhf/],
+      [['wekan_13.51_armhf.snap'], /only release-all\.yml builds: snap\/wekan:armhf\. Inspect/],
       [['wekan-ondra_13.51_s390x.snap'], /still missing: variant\/wekan-ondra:s390x/],
       [['WeKan-13.51-win64.exe.sha256sum'], /still missing: windows\/win64/],
       [['wekan-13.51-win64.zip'], /only release-all\.yml builds: repack\/win64\. Inspect/],
       [['wekan-13.51-win64.zip', 'WeKan-13.51-win64.exe.sha256sum', 'wekan_13.51_armhf.snap'],
-        /only release-all\.yml builds: repack\/win64\. Inspect/,
-        /still missing: windows\/win64 snap\/wekan:armhf\. Inspect/],
+        /only release-all\.yml builds: repack\/win64 snap\/wekan:armhf\. Inspect/,
+        /still missing: windows\/win64\. Inspect/],
       [[], /v13\.51 is complete/],
     ]) {
       assert.ok(missing.every(asset => assets.includes(asset)));
