@@ -864,6 +864,41 @@ test('OpenProject API export reports labels rejected by the form or omitted from
   }
 });
 
+test('OpenProject API export can create a missing workspace label with the work package', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const existing = { href: '/api/v3/labels/8' };
+  const pending = { href: null, title: 'Release' };
+  for (const mode of ['confirmed', 'renamed-in-form', 'omitted-on-create', 'duplicate-id']) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { labels: ['urgent', 'Release'] } },
+    ], async (url, { method, body }) => {
+      const { pathname } = new URL(url);
+      if (method === 'GET') {
+        assert.equal(pathname, new URL(credentials.url).pathname + '/api/v3/workspaces/5/labels');
+        return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+          { _type: 'Label', id: 8, name: 'Urgent', _links: { self: existing } },
+        ] } };
+      }
+      if (pathname.endsWith('/form')) {
+        if (!body._links) return { _type: 'Form', _embedded: { schema: {
+          labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/5/labels' } } },
+        } } };
+        assert.deepEqual(body._links.labels, [existing, pending]);
+        return { _type: 'Form', _embedded: { payload: { _links: { labels: [
+          mode === 'renamed-in-form' ? { ...pending, title: 'Other' } : pending, existing,
+        ] } } } };
+      }
+      assert.equal(pathname, new URL(credentials.url).pathname + '/api/v3/projects/5/work_packages');
+      assert.deepEqual(body._links?.labels, mode === 'renamed-in-form' ? undefined : [existing, pending]);
+      const labels = mode === 'confirmed' || mode === 'duplicate-id'
+        ? [existing, { href: mode === 'confirmed' ? '/api/v3/labels/9' : existing.href, title: 'release' }] : [existing];
+      return { _type: 'WorkPackage', id: 1, _links: { labels } };
+    });
+    assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
+    assert.equal(result.skippedWorkFields, mode === 'confirmed' ? undefined : 1);
+  }
+});
+
 test('ignores a label collection belonging to a different workspace', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const result = await createOpenProjectWorkPackages(credentials, '5', [
