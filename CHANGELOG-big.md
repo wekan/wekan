@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira Cloud screens, tabs, and fields](https://github.com/wekan/wekan/commit/6e143ceaa3aec21d6d0002b849bf6277fc91dcf5).
+  Company-managed project imports retain the operation screens behind the
+  issue type screen scheme, including tab and field order. The board sidebar
+  displays the layout, and whole-board JSON export keeps it. Thanks to xet7.
+
 - [Preserve Jira Cloud issue type screen schemes](https://github.com/wekan/wekan/commit/be74e5c33db7fa9eb50f9f77f596b211f96a4a12).
   API import reads a company-managed project's screen scheme and its default
   and issue-specific mappings. The board sidebar shows the mappings, and
