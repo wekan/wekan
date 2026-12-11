@@ -121,6 +121,8 @@ This release adds the following features:
   API import preserves their order, titles, completion and due dates. Thanks to xet7.
 - [Map Businessmap subtask owners during import](https://github.com/wekan/wekan/commit/128fdbce87478258ae19edc5ccdd48a11e499063).
   The People selection lets board and scoped imports assign checklist items to mapped members. Thanks to xet7.
+- [Preserve Businessmap subtask file links on import](https://github.com/wekan/wekan/commit/98fff4405195ec09d91457282ff2bcf56b054f0e).
+  Select Attachments and Description to add links to Businessmap-hosted files. Thanks to xet7.
 
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
