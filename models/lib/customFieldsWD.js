@@ -34,8 +34,8 @@ function resolveDropdownItemName(items, id) {
   return id;
 }
 
-// Render branch names for duplicate hierarchy choices. The picker uses
-// ordinals for other duplicate linked choices. Stored labels remain intact.
+// Render branch names for duplicate hierarchy choices and use ordinals
+// for other duplicate linked choices. Stored labels remain intact.
 function dropdownPickerItems(items, { indent = true } = {}) {
   const counts = new Map();
   const linkedNames = new Set();
@@ -60,7 +60,6 @@ function dropdownPickerItems(items, { indent = true } = {}) {
     if (!linkedNames.has(item.name) || counts.get(item.name) < 2) return item;
     const trail = trails.get(item);
     if (trail && trailCounts.get(trail) === 1) return { ...item, name: trail };
-    if (!indent) return item;
     const position = (positions.get(item.name) || 0) + 1;
     positions.set(item.name, position);
     return { ...item, name: `${item.name} (#${position})` };

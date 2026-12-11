@@ -3984,7 +3984,7 @@ test('OpenProject List Sync writes and clears mapped dropdown fields by source r
     ] } });
   db.insertOne('customFields', { _id: reviewers, boardIds: [board.boardId], type: 'dropdownMultiSelect', name: 'Reviewers',
     settings: { dropdownItems: [
-      { _id: 'user', name: 'Reviewer', openProjectHref: user }, { _id: 'team', name: 'Team', openProjectHref: group },
+      { _id: 'user', name: 'Reviewer', openProjectHref: user }, { _id: 'team', name: 'Reviewer', openProjectHref: group },
     ] } });
   openProjectListChoice = copper;
   openProjectPrincipalChoices = [{ href: group, title: 'Team' }];
@@ -4032,6 +4032,14 @@ test('OpenProject List Sync writes and clears mapped dropdown fields by source r
     })).toMatchObject({ resolved: true });
     const silver = db.findOne('customFields', { _id: material }).settings.dropdownItems.find(option => option.name === 'Silver');
     expect(card().customFields).toContainEqual({ _id: material, value: silver._id });
+    setLocal(silver._id, ['team']);
+    openProjectPrincipalChoices = [{ href: user, title: 'Reviewer' }];
+    const [reviewerConflict] = (await call(page, 'previewListSync', listId)).conflicts;
+    expect(reviewerConflict).toMatchObject({ fieldName: 'Reviewers', local: 'Reviewer (#2)', incoming: 'Reviewer (#1)' });
+    expect(await call(page, 'resolveListSyncConflict', listId, {
+      cardId: card()._id, field: reviewerConflict.field, fingerprint: reviewerConflict.fingerprint, choice: 'source',
+    })).toMatchObject({ resolved: true });
+    expect(card().customFields).toContainEqual({ _id: reviewers, value: ['user'] });
   } finally {
     openProjectListChoice = undefined;
     openProjectPrincipalChoices = undefined;

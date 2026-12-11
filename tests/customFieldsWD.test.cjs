@@ -286,7 +286,7 @@ test('#4166: the single-select dropdown type is untouched by the multi-select ad
   assert.ok(!Array.isArray(resolveTrueValue(dropdownDef, 'item2')));
 });
 
-test('OpenProject same-label choices are numbered in the picker only', () => {
+test('OpenProject same-label choices are numbered for display without changing stored names', () => {
   const options = [
     { _id: 'a', name: 'Sam', openProjectHref: '/api/v3/users/9' },
     { _id: 'b', name: 'Sam', openProjectHref: '/api/v3/users/3' },
@@ -295,6 +295,8 @@ test('OpenProject same-label choices are numbered in the picker only', () => {
   assert.deepStrictEqual(dropdownPickerItems(options).map(({ _id, name }) => [_id, name]), [
     ['a', 'Sam (#1)'], ['b', 'Sam (#2)'], ['c', 'Other'],
   ]);
+  assert.deepStrictEqual(dropdownPickerItems(options, { indent: false }).map(item => item.name),
+    ['Sam (#1)', 'Sam (#2)', 'Other']);
   assert.strictEqual(options[0].name, 'Sam');
   assert.deepStrictEqual(dropdownPickerItems([{ name: 'Manual' }, { name: 'Manual' }]),
     [{ name: 'Manual' }, { name: 'Manual' }]);
