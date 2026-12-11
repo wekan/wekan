@@ -284,6 +284,9 @@ This release adds the following features:
 - [Keep WeKan card labels in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/651c1fb112497521ed3cdea51d4b4a0a32c6d38b).
   OpenProject JSON exports carry WeKan labels for reimport alongside native
   OpenProject label links. Thanks to xet7.
+- [Preserve Jira JSON card colors and blocked state](https://github.com/wekan/wekan/commit/5aece229d1f2c75ad4afcd2b64282d7922066ddd).
+  Board and scoped reimport restore WeKan card colors, blocked status and
+  blocked reasons. Thanks to xet7.
 - [Preserve Jira checklist dates and assignees](https://github.com/wekan/wekan/commit/3ff7dc4d478de17e20281a7476510a6e7f624c07).
   Jira JSON round trips keep checklist item due dates and mapped assignees
   when Dates and People are selected. Thanks to xet7.
