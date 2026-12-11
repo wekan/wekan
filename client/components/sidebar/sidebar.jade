@@ -72,7 +72,7 @@ template(name='homeSidebar')
           summary {{_ 'roles'}}
           ul
             each roles
-              li {{name}}
+              li(title="{{description}}") {{name}}
   if jiraProjectCategory
     with jiraProjectCategory
       p.jira-project-category(title="{{description}}") Jira · {{name}}

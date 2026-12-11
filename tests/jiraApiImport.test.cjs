@@ -965,3 +965,31 @@ test('Jira project scheme JSON preserves only distinct valid issue type IDs', ()
     assert.deepEqual(read(invalid), scheme);
   }
 });
+
+test('Jira Cloud imports project role definitions and falls back when details are unavailable', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const expected = { id: '20', name: 'Reviewers', description: 'Reviews changes',
+    type: 'DEFAULT', admin: false, default: true, roleConfigurable: true, translatedName: 'Reviewing group' };
+  const base = '/rest/api/3/project/84';
+  for (const mode of ['details', 'forbidden', 'foreign-project', 'wrong-role', 'embedded']) {
+    const calls = [];
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const { pathname } = new URL(address);
+      if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+      if (pathname === '/rest/api/3/project/DEMO') return {
+        key: 'DEMO', id: '84', ...(mode === 'embedded' ? { roles: { Reviewers: base + '/role/20' } } : {}),
+      };
+      calls.push(pathname);
+      if (pathname === base + '/role') return { Reviewers: base + '/role/20' };
+      assert.equal(pathname, base + '/roledetails');
+      if (['forbidden', 'embedded'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return [{ ...expected, id: 20,
+        self: `/rest/api/3/project/${mode === 'foreign-project' ? 'OTHER' : 'DEMO'}/role/${mode === 'wrong-role' ? 21 : 20}`,
+        actors: [{ name: 'private user' }],
+      }];
+    }, ['description', 'people']);
+    assert.deepEqual(result.board.projectIdentity.roles, [mode === 'details' ? expected : { id: '20', name: 'Reviewers' }], mode);
+    assert.deepEqual(calls, [base + '/roledetails', ...(['details', 'embedded'].includes(mode) ? [] : [base + '/role'])]);
+  }
+});

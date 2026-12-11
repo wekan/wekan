@@ -181,7 +181,8 @@ test('Jira project identity and category survive empty project import and whole-
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
     issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
       defaultIssueTypeId: '7', isDefault: false, issueTypeIds: ['7', '9', '16'] },
-    roles: [{ id: '20', name: 'Reviewers' }],
+    roles: [{ id: '20', name: 'Reviewers', description: 'Reviews changes',
+      type: 'DEFAULT', admin: false, default: true, roleConfigurable: true }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
       entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
@@ -210,6 +211,7 @@ test('Jira project identity and category survive empty project import and whole-
     const roles = sidebar.locator('.jira-project-roles');
     await roles.locator('summary').click();
     await expect(roles.locator('li')).toHaveText(['Reviewers']);
+    await expect(roles.locator('li')).toHaveAttribute('title', 'Reviews changes');
     const scheme = sidebar.locator('.jira-project-issue-type-scheme');
     await expect(scheme).toHaveText('Engineering issue types');
     await expect(scheme).toHaveAttribute('title', 'Project scheme');

@@ -50,29 +50,41 @@ function jiraProjectIssueTypes(value) {
   return [...types.values()];
 }
 
+function jiraRoleUrlId(href, identity) {
+  if (typeof href !== 'string' || href.length > 2048 || /[\s\x00-\x1f\x7f\\]/.test(href)) return undefined;
+  try {
+    const url = new URL(href, 'https://jira.invalid');
+    const match = /\/rest\/api\/[23]\/project\/([A-Z0-9_]+)\/role\/([1-9]\d{0,15})$/i.exec(url.pathname);
+    if (!match || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash ||
+        ![identity.key.toUpperCase(), identity.id].includes(match[1].toUpperCase())) return undefined;
+    return match[2];
+  } catch {
+    return undefined;
+  }
+}
+
 function jiraProjectRoles(value, identity) {
   if (!value || typeof value !== 'object') return undefined;
   const source = Array.isArray(value) ? value : Object.entries(value);
   if (source.length > 1000) return undefined;
-  const rows = Array.isArray(value) ? source : source.map(([name, href]) => {
-    if (typeof href !== 'string' || href.length > 2048 || /[\s\x00-\x1f\x7f\\]/.test(href)) return {};
-    try {
-      const url = new URL(href, 'https://jira.invalid');
-      const match = /\/rest\/api\/[23]\/project\/([A-Z0-9_]+)\/role\/([1-9]\d{0,15})$/i.exec(url.pathname);
-      if (!match || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash ||
-          ![identity.key.toUpperCase(), identity.id].includes(match[1].toUpperCase())) return {};
-      return { id: match[2], name };
-    } catch {
-      return {};
-    }
-  });
+  const rows = Array.isArray(value) ? source : source.map(([name, href]) => ({ name, id: jiraRoleUrlId(href, identity) }));
   const roles = new Map();
   for (const row of rows) {
     const id = Number.isSafeInteger(row?.id) ? String(row.id) : row?.id;
     const name = typeof row?.name === 'string' ? row.name.trim() : '';
-    if (typeof id !== 'string' || !/^[1-9]\d{0,15}$/.test(id) || roles.has(id) ||
-        !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) continue;
-    roles.set(id, { id, name });
+    if (!validJiraNumericId(id) || roles.has(id) || !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name) ||
+        (row.self !== undefined && jiraRoleUrlId(row.self, identity) !== id)) continue;
+    const { description, type, admin, default: isDefault, roleConfigurable, translatedName } = row;
+    roles.set(id, { id, name,
+      ...(typeof description === 'string' && description.length <= 4000 &&
+        !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
+      ...(typeof translatedName === 'string' && translatedName.trim() && translatedName.length <= 256 &&
+        !/[\x00-\x1f\x7f]/.test(translatedName) ? { translatedName: translatedName.trim() } : {}),
+      ...(typeof type === 'string' && /^[A-Z][A-Z0-9_]{0,31}$/.test(type) ? { type } : {}),
+      ...(typeof admin === 'boolean' ? { admin } : {}),
+      ...(typeof isDefault === 'boolean' ? { default: isDefault } : {}),
+      ...(typeof roleConfigurable === 'boolean' ? { roleConfigurable } : {}),
+    });
   }
   return [...roles.values()];
 }

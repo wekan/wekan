@@ -557,14 +557,21 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     const projectIdentity = matchingDetails ? { ...embeddedIdentity, ...detailsIdentity } : embeddedIdentity;
     if (projectIdentity) {
       if (project.lead === null) delete projectIdentity.leadDisplayName;
-      if (fields?.includes('people') && !projectIdentity.roles) {
-        const path = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectIdentity.id || projectIdentity.key)}/role`;
-        const roles = await readOptionalIssueDetail(get, path).catch(error => {
-          if (!temporaryJiraReadFailure(error)) throw error;
+      if (fields?.includes('people')) {
+        const path = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectIdentity.id || projectIdentity.key)}`;
+        const read = suffix => readOptionalIssueDetail(get, path + suffix).catch(error => {
+          if (error.status !== 401 && !temporaryJiraReadFailure(error)) throw error;
           return undefined;
         });
-        const catalog = jiraProjectRoles(roles, projectIdentity);
-        if (catalog) projectIdentity.roles = catalog;
+        if (cloud) {
+          const details = await read('/roledetails');
+          const detailedRoles = Array.isArray(details) ? jiraProjectRoles(details, projectIdentity) : undefined;
+          if (detailedRoles && detailedRoles.length === details.length) projectIdentity.roles = detailedRoles;
+        }
+        if (!projectIdentity.roles) {
+          const catalog = jiraProjectRoles(await read('/role'), projectIdentity);
+          if (catalog) projectIdentity.roles = catalog;
+        }
       }
       if (cloud && projectIdentity.id && project.simplified !== true &&
           (!fields?.length || fields.includes('scrum')) && !projectIdentity.issueTypeScheme) {

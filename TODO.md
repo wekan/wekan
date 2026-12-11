@@ -215,6 +215,8 @@ not have:
   booked dates and durations and the receipt for permission or form errors.
 - Verify issue type scheme import against a live company-managed Jira Cloud
   project with and without Jira administrator permission.
+- Verify project role detail import with a live Jira Cloud project admin
+  account and with a credential that can only read the role catalog.
 - Verify dated worklog export against live Jira Cloud and Data Center projects
   with time tracking enabled. Check the logged day and duration, the remaining
   estimate, and the receipt when the account cannot log work.
