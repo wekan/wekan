@@ -170,7 +170,7 @@ function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'onenote') return ['title', 'description', 'subtasks'];
-  if (type === 'quireapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'dependencies', 'labels', 'comments'];
+  if (type === 'quireapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'dependencies', 'labels', 'comments'];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'];

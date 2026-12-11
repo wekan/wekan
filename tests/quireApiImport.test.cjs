@@ -104,3 +104,19 @@ test('Quire comments are read on request, keep stable IDs, and omit unavailable 
   assert.equal(plan.insertComments.length, 0);
   assert.match(plan.updateComments[0].text, /Reviewed/);
 });
+
+test('Quire keeps logged hours and the estimate while leaving hidden or invalid time logs unknown', async () => {
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const { planImportedTask, planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const timestamp = (start, end) => ({ start: '2028-04-04T' + start + ':00Z', end: '2028-04-04T' + end + ':00Z' });
+  const task = values => parseQuireApi({ project, tasks: [{ ...child, ...values }] }).tasks[0];
+  const saved = task({ etc: 5400, timelogs: [timestamp('09:00', '09:30'), timestamp('11:00', '12:00')] });
+  assert.equal(saved.spentTime, 1.5);
+  assert.equal(planImportedTask(saved, { source: 'quireapi' }).card.spentTime, 1.5);
+  assert.deepEqual(saved.custom_fields, { 'Quire estimated hours': 1.5 });
+  assert.deepEqual(planImportedCustomFields([saved]).fields, [{ name: 'Quire estimated hours', type: 'number' }]);
+  assert.equal(task({ etc: 0 }).custom_fields['Quire estimated hours'], 0);
+  assert.equal(task({ timelogs: [] }).spentTime, 0);
+  assert.equal(task({}).spentTime, undefined);
+  assert.equal(task({ timelogs: [timestamp('11:00', '09:00')] }).spentTime, undefined);
+});

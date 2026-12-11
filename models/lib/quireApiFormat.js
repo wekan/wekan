@@ -2,6 +2,18 @@ import { quireDate, QUIRE_PRIORITIES } from './quireCsvFormat.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 
+function loggedHours(logs) {
+  if (!Array.isArray(logs)) return undefined;
+  let milliseconds = 0;
+  for (const log of logs) {
+    const start = Date.parse(quireDate(log?.start));
+    const end = Date.parse(quireDate(log?.end));
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return undefined;
+    milliseconds += end - start;
+  }
+  return milliseconds / 3600000;
+}
+
 export function parseQuireApi({ project, tasks: source }) {
   const columns = new Set();
   const warnings = [];
@@ -9,6 +21,9 @@ export function parseQuireApi({ project, tasks: source }) {
     const status = text(item.status?.name) || 'Imported';
     const due = quireDate(item.due);
     const start = quireDate(item.start);
+    const spent = loggedHours(item.timelogs);
+    const estimate = Number.isSafeInteger(item.etc) && item.etc >= 0 && item.etc <= 864000000
+      ? item.etc / 3600 : undefined;
     const completed = Number.isSafeInteger(item.status?.value) && item.status.value >= 0
       ? item.status.value >= 100 : undefined;
     const priority = Number.isInteger(item.priority?.value) ? QUIRE_PRIORITIES[item.priority.value + 1] : undefined;
@@ -40,7 +55,11 @@ export function parseQuireApi({ project, tasks: source }) {
       ...(start || item.start === null ? { startDate: start || '' } : {}),
       ...(due || item.due === null ? { dueDate: due || '' } : {}),
       ...(completed === undefined ? {} : { dueComplete: completed, due_complete: completed }),
-      ...(priority ? { custom_fields: { Priority: priority } } : {}),
+      ...(spent === undefined ? {} : { spentTime: spent, spent_hours: spent }),
+      ...(priority || estimate !== undefined ? { custom_fields: {
+        ...(priority ? { Priority: priority } : {}),
+        ...(estimate !== undefined ? { 'Quire estimated hours': estimate } : {}),
+      } } : {}),
       ...(people.length ? { owner_username: people[0], assignees: people.slice(1) } : {}),
       tags: Array.isArray(item.tags) ? item.tags.map(tag => text(tag?.name)).filter(Boolean) : [],
       dependencies,

@@ -135,6 +135,8 @@ Chromium verified hierarchy and completion through board and scoped imports.
 Quire Sync retains the time of day and offset meaning in timed dates.
 Quire API import and List Sync read task comments with stable comment IDs.
 Chromium verified stored comment text and timestamps for both import paths.
+Quire API imports keep estimated hours and total logged time. List Sync
+updates logged hours when Quire provides the time logs.
 
 </details>
 
