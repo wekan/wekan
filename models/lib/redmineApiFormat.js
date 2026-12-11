@@ -64,7 +64,7 @@ export function parseRedmineApi({ project, issues, issueStatuses }, fields) {
       title: issue.subject,
       description: (include('description') && issue.description) || '',
       column_name: status,
-      ...(include('dueComplete') && typeof complete === 'boolean' ? { dueComplete: complete, due_complete: complete } : {}),
+      ...((include('dates') || selected.has('dueComplete')) && typeof complete === 'boolean' ? { dueComplete: complete, due_complete: complete } : {}),
       tags: include('labels') && tracker ? [tracker] : [],
       ...(include('labels') && tracker ? { redmineTrackerLabels: [tracker] } : {}),
       ...(include('subtasks') && parentRef !== undefined ? { parent_ref: parentRef } : {}),

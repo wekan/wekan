@@ -114,6 +114,8 @@ This release adds the following features:
   Chromium verified changes against a local Redmine API fixture.
   Redmine List Sync also mirrors completion using the status catalog,
   including when an issue is reopened.
+  Redmine API imports carry completion with Dates, even on issues without
+  a due date.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1f86d83c67">Improve OpenProject and Jira imports, exports and Sync</a>. Thanks to xet7.</summary>

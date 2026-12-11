@@ -99,7 +99,20 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
     throw new Error('Redmine returned an invalid issue or an issue outside the selected project');
   }
   if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues, id, forSync);
-  return { project, issues };
+  const result = { project, issues };
+  if ((!fields?.length || fields.includes('dates') || fields.includes('dueComplete')) &&
+      issues.some(issue => validId(issue.status?.id))) {
+    const { issue_statuses: statuses } = await get(credentials, request, 'issue_statuses').catch(error => {
+      if ([403, 404].includes(error?.status)) return {};
+      throw error;
+    }) || {};
+    if (Array.isArray(statuses) && statuses.length <= 1000 &&
+        statuses.every(status => validId(status?.id) && typeof status.is_closed === 'boolean') &&
+        new Set(statuses.map(status => String(status.id))).size === statuses.length) {
+      result.issueStatuses = statuses.map(({ id, is_closed }) => ({ id, is_closed }));
+    }
+  }
+  return result;
 }
 
 async function readMemberSnapshots(credentials, request, issues) {
@@ -140,6 +153,7 @@ export async function fetchForSync(credentials, id, request, fields) {
   const dependencies = fields?.includes('dependencies');
   const data = await fetch(credentials, id, request,
     ['title', 'description', ...(dependencies ? ['dependencies'] : []),
+      ...(fields?.includes('dueComplete') ? ['dueComplete'] : []),
       ...(fields?.includes('comments') ? ['comments'] : [])], { forSync: true });
   // A missing relation array must not be mistaken for an upstream deletion.
   if (dependencies && data.issues.some(issue => !Array.isArray(issue.relations) ||
@@ -147,17 +161,6 @@ export async function fetchForSync(credentials, id, request, fields) {
       ![relation.issue_id, relation.issue_to_id].some(id => String(id) === String(issue.id)) ||
       typeof relation.relation_type !== 'string' || !relation.relation_type))) {
     throw new Error('Redmine returned incomplete issue relations');
-  }
-  if (fields?.includes('dueComplete') && data.issues.length) {
-    const { issue_statuses: statuses } = await get(credentials, request, 'issue_statuses').catch(error => {
-      if ([403, 404].includes(error?.status)) return {};
-      throw error;
-    }) || {};
-    if (Array.isArray(statuses) && statuses.length <= 1000 &&
-        statuses.every(status => validId(status?.id) && typeof status.is_closed === 'boolean') &&
-        new Set(statuses.map(status => String(status.id))).size === statuses.length) {
-      data.issueStatuses = statuses.map(({ id, is_closed }) => ({ id, is_closed }));
-    }
   }
   if (fields?.includes('redminePeople')) {
     data.memberSnapshots = await readMemberSnapshots(credentials, request, data.issues);

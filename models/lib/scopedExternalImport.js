@@ -304,7 +304,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       cardDependencies: (dependencies.get(index) || []).map(dep => ({ cardId: cardIdAt(dep.target), type: dep.type })),
       receivedAt: importedDate(task.date_received), createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       modifiedAt: importedDate(task.date_modified), reminderAt: importedDate(task.date_reminder),
-      endAt: importedDate(task.date_end), dueComplete: task.due_complete === true, archived: task.archived === true,
+      endAt: importedDate(task.date_end), dueComplete: task.due_complete === true && (sourceKey !== 'redmineapi' || includeDates),
+      archived: task.archived === true,
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),
       flow: importedBlockedFlow(task.blocked, task.blocked_reason),

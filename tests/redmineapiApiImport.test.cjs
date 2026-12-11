@@ -185,3 +185,35 @@ test('Redmine completion resolves status IDs and keeps unknown statuses undefine
     assert.deepEqual(parseRedmineApi(raw).tasks.map(task => task.dueComplete), expected);
   }
 });
+
+test('Redmine API imports completion with Dates even on issues without a due date', async () => {
+  const { fetch } = await import('../models/lib/apiImport/redmineapi.js');
+  const { parseRedmineApi } = await import('../models/lib/redmineApiFormat.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const project = { id: 7, name: 'Board' };
+  const issues = [1, 2].map(id => ({
+    id, subject: 'Issue ' + id, project, status: { id, name: 'Status ' + id },
+  }));
+  let statusReads = 0;
+  const request = async url => {
+    switch (new URL(url).pathname) {
+      case '/projects/7.json': return { project };
+      case '/issues.json': return { issues, offset: 0, total_count: issues.length };
+      case '/issue_statuses.json':
+        statusReads++;
+        return { issue_statuses: [{ id: 1, is_closed: true }, { id: 2, is_closed: false }] };
+      default: assert.fail('Unexpected Redmine endpoint');
+    }
+  };
+  const credentials = { url: 'https://redmine.example', token: 'fixture' };
+  const raw = await fetch(credentials, '7', request, ['dates']);
+  const parsed = parseRedmineApi(raw, ['dates']);
+  assert.deepEqual(parsed.tasks.map(task => planImportedTask(task, { source: 'redmineapi' }).card.dueComplete), [true, false]);
+  assert.deepEqual(parseRedmineApi(raw, ['title']).tasks.map(task => task.dueComplete), [undefined, undefined]);
+  const wrapped = { scopedApiSource: 'redmineapi', scopedApiDocument: raw };
+  assert.deepEqual(scopedExternalDocument(wrapped).cards.map(card => card.dueComplete), [true, false]);
+  assert.ok(scopedExternalDocument(wrapped, { includeDates: false }).cards.every(card => !card.dueComplete));
+  await fetch(credentials, '7', request, ['title']);
+  assert.equal(statusReads, 1);
+});
