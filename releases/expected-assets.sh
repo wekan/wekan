@@ -16,6 +16,7 @@
 #   extra      the six architectures nobody else builds for, repacked under
 #              QEMU by releases/repack-bundle-for-arch.sh.
 #   appimage   AppImage.yml
+#   android    android.yml
 #   mac        mac.yml
 #   windows    windows.yml
 #   flatpak    Flatpak.yml
@@ -43,6 +44,10 @@ set -euo pipefail
 
 v="${1:?usage: expected-assets.sh <version>   e.g. 10.58}"
 
+version_at_least() {
+    [ "$(printf '%s\n%s\n' "$1" "$v" | sort -V | head -n1)" = "$1" ]
+}
+
 echo "meteor amd64 wekan-${v}-amd64.zip sums"
 
 # release-all.yml: build-arm64, build-win64, build-win-arm64, build-mac-arm64.
@@ -63,7 +68,14 @@ done
 
 # AppImage.yml / Flatpak.yml. WeKan-, not wekan-: those two name their assets
 # with the display capitalisation.
-for arch in x86_64 aarch64; do
+appimage_arches="x86_64 aarch64"
+if version_at_least 10.78; then
+    appimage_arches="$appimage_arches i686 armhf"
+fi
+if version_at_least 12.41; then
+    appimage_arches="$appimage_arches x86_64-musl aarch64-musl"
+fi
+for arch in $appimage_arches; do
     echo "appimage ${arch} WeKan-${v}-${arch}.AppImage sums"
 done
 for arch in arm64 amd64; do
@@ -99,7 +111,7 @@ echo "sandstorm sandstorm wekan-${v}-sandstorm.spk nosums"
 #            would go back to 13.20 there.
 snap_arches="amd64 arm64 armhf ppc64el s390x riscv64"
 variant_arches="amd64 arm64"
-if [ "$(printf '%s\n%s\n' 13.30 "$v" | sort -V | head -n1)" = 13.30 ]; then
+if version_at_least 13.30; then
     variant_arches=$snap_arches
 fi
 for arch in $snap_arches; do
@@ -118,3 +130,14 @@ for item in json.load(open(sys.argv[2])):
     target = item['target']
     print(f'bun {target} wekan-{sys.argv[1]}-bun-{target}.zip sums')
 PYBUN
+
+# Termux bundles use the same target catalog as android.yml.
+if version_at_least 12.41; then
+    python3 - "$v" "$(dirname "$0")/android/targets.json" <<'PYANDROID'
+import json, sys
+with open(sys.argv[2]) as catalog:
+    for item in json.load(catalog):
+        target = item['target']
+        print(f'android {target} wekan-{sys.argv[1]}-{target}.zip sums')
+PYANDROID
+fi

@@ -120,4 +120,14 @@ test('armhf AppImages use the native aarch64 packer and embed the armhf runtime'
   assert.match(pack, /ARCH="\$arch"\s+\\\s+\.\/appimagetool/);
 });
 
+test('recovery plans all AppImage variants when their release supported them', () => {
+  const { execFileSync } = require('node:child_process');
+  const expected = version => execFileSync('bash', ['releases/expected-assets.sh', version],
+    { encoding: 'utf8' }).split('\n').filter(line => line.startsWith('appimage '));
+  assert.equal(expected('10.77').length, 2);
+  assert.equal(expected('12.40').length, 4);
+  assert.deepEqual(expected('13.52'), ['x86_64', 'aarch64', 'i686', 'armhf', 'x86_64-musl', 'aarch64-musl']
+    .map(arch => `appimage ${arch} WeKan-13.52-${arch}.AppImage sums`));
+});
+
 console.log(`\nappImageRuntime: ${passed} tests passed`);

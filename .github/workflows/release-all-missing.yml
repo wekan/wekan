@@ -138,6 +138,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       extra: ${{ steps.plan.outputs.extra }}
       appimage: ${{ steps.plan.outputs.appimage }}
+      android: ${{ steps.plan.outputs.android }}
       bun: ${{ steps.plan.outputs.bun }}
       mac: ${{ steps.plan.outputs.mac }}
       flatpak: ${{ steps.plan.outputs.flatpak }}
@@ -199,7 +200,7 @@ jobs:
 
           total="$(wc -l < missing.txt | tr -d ' ')"
 
-          for kind in extra appimage mac flatpak windows bun variant snap; do
+          for kind in extra appimage android mac flatpak windows bun variant snap; do
             sels="$(awk -v k="$kind" '$1 == k { print $2 }' missing.txt)"
             if [ "$kind" = variant ]; then
               ready=""
@@ -403,7 +404,7 @@ jobs:
 
   appimage:
     name: AppImages
-    needs: plan
+    needs: [plan, extra-arches]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.appimage != '[]' }}
     uses: ./.github/workflows/AppImage.yml
     permissions:
@@ -448,13 +449,25 @@ jobs:
       tag: v${{ needs.plan.outputs.version }}
       publish: true
 
+  android:
+    name: Android bundles
+    needs: [plan, extra-arches]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.android != '[]' }}
+    uses: ./.github/workflows/android.yml
+    permissions:
+      contents: write
+    with:
+      tag: v${{ needs.plan.outputs.version }}
+      publish: true
+      only: ${{ needs.plan.outputs.android }}
+
   # A single file per platform, for every platform whose bundle the release
   # has and whose single file it does not (docs/Platforms/Single-File.md).
   # Not in expected-assets.sh: a platform without a bundle has no single file
   # to miss. After extra-arches, which may have just published a bundle.
   single-file:
     name: Missing single-file WeKan
-    needs: [plan, extra-arches]
+    needs: [plan, extra-arches, android]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     uses: ./.github/workflows/single-file.yml
     permissions:
@@ -645,7 +658,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, extra-arches, appimage, mac, flatpak, windows-exe, charts, bun, variants, snap-store]
+    needs: [plan, extra-arches, appimage, android, mac, flatpak, windows-exe, charts, bun, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:

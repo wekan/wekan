@@ -122,4 +122,22 @@ test('Android ARMv7 registers QEMU before starting Termux and reports Docker err
   assert.match(wf.slice(termux), /set -o pipefail\s+if ! owner=.*docker run/);
 });
 
+test('release recovery plans every Android bundle and waits before building single files', () => {
+  const { execFileSync } = require('node:child_process');
+  const expected = version => execFileSync('bash', ['releases/expected-assets.sh', version],
+    { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(line => line.startsWith('android '));
+  assert.deepEqual(expected('12.40'), []);
+  assert.deepEqual(expected('13.52'), JSON.parse(read('releases/android/targets.json'))
+    .map(({ target }) => `android ${target} wekan-13.52-${target}.zip sums`));
+
+  const recovery = read('.github/workflows/release-all-missing.yml');
+  assert.match(recovery, /for kind in .*\bandroid\b/);
+  const job = recovery.match(/^  android:\n([\s\S]*?)(?=^  \S)/m)[1];
+  assert.match(job, /needs: \[plan, extra-arches\]/);
+  assert.match(job, /uses: \.\/\.github\/workflows\/android\.yml/);
+  assert.match(job, /only: \$\{\{ needs\.plan\.outputs\.android \}\}/);
+  assert.match(recovery, /single-file:\n[^\n]+\n    needs: \[plan, extra-arches, android\]/);
+  assert.match(recovery, /name: what is still missing\n    needs: \[[^\n]+\bandroid\b/);
+});
+
 console.log(`androidBundles: ${passed} tests passed`);
