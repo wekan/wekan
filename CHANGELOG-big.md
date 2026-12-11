@@ -247,6 +247,9 @@ This release adds the following features:
 - [Preserve the commitment point and per-person WIP in OpenProject JSON](https://github.com/wekan/wekan/commit/6d3a3d3229e5829fba905a644dd3da15c794cb89).
   Board reimport sets the commitment point on the matching imported list
   and restores the per-person work-in-progress limit. Thanks to xet7.
+- [Restore declared containers in scoped OpenProject imports](https://github.com/wekan/wekan/commit/ed97e675ebbf723888732c6f6b8724e7b021dbac).
+  Imports into an existing board can recreate empty lists and swimlanes
+  with their exported colors and list flow settings. Thanks to xet7.
 - [Restore split-list Done state in scoped OpenProject imports](https://github.com/wekan/wekan/commit/571fc76e27bb5fe76ff2b5625fa2abf3252e45c3).
   Cards marked Done keep that state when imported into a split list on the
   destination board. Thanks to xet7.
