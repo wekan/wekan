@@ -401,7 +401,7 @@ class ScopedImporter {
         ...(this._externalSource === 'jira' && this.hasField('comments') && card.jiraIssueHistory?.length
           ? { jiraIssueHistory: card.jiraIssueHistory } : {}),
       };
-      const cardKind = ['jira', 'openproject'].includes(this._externalSource) && cardKinds.cleanCardKind(card.cardKind);
+      const cardKind = cardKinds.cleanCardKind(card.cardKind);
       if (cardKind) toCreate.cardKind = cardKind;
       if (toCreate.archived) toCreate.archivedAt = this._now();
       const blockedFlow = importedBlockedFlow(card.flow?.blocked, card.flow?.blockedReason);

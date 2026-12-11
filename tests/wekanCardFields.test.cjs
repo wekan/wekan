@@ -61,7 +61,7 @@ async function main() {
   test('a card\'s flow fields, vote, poker, stickers and drawings come back, users mapped', () => {
     const out = cardFields.wekanCardFields({
       dueComplete: true, email: { direction: 'in', subject: 'Order', messageId: '<a@b>' },
-      cardKind: 'bug', mapX: 0.4, mapY: 0.6, stickers: [{ icon: 'star', name: 'Star', highlight: true, position: 1 }],
+      cardKind: 'story', mapX: 0.4, mapY: 0.6, stickers: [{ icon: 'star', name: 'Star', highlight: true, position: 1 }],
       locations: [{ _id: 'l', name: 'HQ', latitude: 60.1, longitude: 24.9 }], listEnteredAt: '2026-11-01T10:00:00Z',
       shownFields: ['dueAt'], columnSetValues: { set1: 'col2' }, archived: true, archivedAt: '2026-11-02T00:00:00Z',
       flow: { blocked: true, blockedReason: 'Waiting for parts', blockedBy: 'old1', blockedAt: '2026-11-03T00:00:00Z', classOfService: 'expedite', moscow: 'must', wsjf: 12 },
@@ -69,7 +69,8 @@ async function main() {
       poker: { question: true, three: ['old1'], eight: ['old2', 'gone'], estimation: 5 },
       drawings: [{ _id: 'd1', strokes: [[1, 2]], width: 10, height: 10, pngAttachmentId: 'a-old' }, { _id: 'd2', strokes: [], pngAttachmentId: 'a-lost' }],
     }, { members: { old1: 'new1', old2: 'new2' }, attachmentIds: { 'a-old': 'a-new' } });
-    assert.equal(out.cardKind, 'bug');
+    assert.equal(out.cardKind, 'story');
+    assert.equal(cardFields.wekanCardFields({ cardKind: 'bug' }).cardKind, undefined);
     assert.equal(out.dueComplete, true);
     assert.deepEqual(out.email, { direction: 'in', subject: 'Order', messageId: '<a@b>' });
     assert.deepEqual(out.stickers, [{ icon: 'star', name: 'Star', highlight: true, position: 1 }]);
@@ -175,8 +176,10 @@ async function main() {
     assert.equal(checklist.finishedAt.toISOString(), '2026-10-02T00:00:00.000Z');
     assert.deepEqual(records.wekanRecordFields('checklistItems', { assigneeId: 'old1', linkedCardId: 'c1' },
       { members: { old1: 'new1' }, cards: { c1: 'n1' } }), { assigneeId: 'new1', linkedCardId: 'n1' });
-    assert.deepEqual(records.wekanRecordFields('customFields', { adminOnly: true, readOnly: true, cardKinds: ['bug'], showSumAtTopOfList: true }),
-      { adminOnly: true, readOnly: true, cardKinds: ['bug'], showSumAtTopOfList: true });
+    assert.deepEqual(records.wekanRecordFields('customFields', { adminOnly: true, readOnly: true, cardKinds: ['task', 'bug', 'task'],
+      showSumAtTopOfList: true, sort: 0 }),
+    { adminOnly: true, readOnly: true, cardKinds: ['task'], showSumAtTopOfList: true, sort: 0 });
+    assert.deepEqual(records.wekanRecordFields('customFields', { sort: 'bad' }), {});
     assert.deepEqual(records.wekanRecordFields('cardComments', { parentId: 'p1', webhookResponsePending: true }, { comments: { p1: 'n1' } }),
       { parentId: 'n1' });
   });

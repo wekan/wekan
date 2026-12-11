@@ -1,3 +1,4 @@
+import cardKinds from './cardKinds.js';
 'use strict';
 
 import { importedOpenProjectJournal } from './openProjectDurations.js';
@@ -40,7 +41,7 @@ export const RECORDS = {
     notCopied: { plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC },
   },
   checklistItems: { copied: [], notCopied: { fizzySyncSourceKey: SYNC, fizzySyncBaseline: SYNC, plannerSyncSourceKey: SYNC, plannerSyncBaseline: SYNC, businessmapSyncSourceKey: SYNC, businessmapSyncBaseline: SYNC, plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC, plankaSyncFinished: SYNC } },
-  customFields: { copied: ['adminOnly', 'readOnly', 'cardKinds', 'showSumAtTopOfList'], notCopied: {} },
+  customFields: { copied: ['adminOnly', 'readOnly', 'cardKinds', 'showSumAtTopOfList', 'sort'], notCopied: {} },
   cardComments: {
     copied: [],
     notCopied: {
@@ -63,6 +64,10 @@ export function wekanRecordFields(kind, doc, { members = {}, cards = {}, comment
   const out = {};
   for (const field of spec.copied) {
     if (doc[field] !== undefined && doc[field] !== null) out[field] = doc[field];
+  }
+  if (kind === 'customFields') {
+    if (out.cardKinds !== undefined) out.cardKinds = cardKinds.cleanCardKinds(out.cardKinds);
+    if (!Number.isFinite(out.sort)) delete out.sort;
   }
   if (doc.archived && date(doc.archivedAt) && (kind === 'lists' || kind === 'swimlanes')) out.archivedAt = date(doc.archivedAt);
   // A list or swimlane template stays one. The section swimlanes of a user's

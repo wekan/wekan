@@ -282,6 +282,10 @@ test('an uploaded attachment lands in the Admin Panel default storage', () => {
     'which is where the configured storage is applied');
 });
 
+test('scoped imports write validated card types for both native and external JSON', () => {
+  assert.match(importer, /const cardKind = cardKinds\.cleanCardKind\(card\.cardKind\);\s+if \(cardKind\) toCreate\.cardKind = cardKind;/);
+});
+
 test('OpenProject scoped import restores Done only in the resolved destination split list', () => {
   const normalize = read('models/lib/scopedExternalImport.js');
   assert.match(normalize, /\['jira', 'openproject'\]\.includes\(sourceKey\) && task\.splitDone === true/);

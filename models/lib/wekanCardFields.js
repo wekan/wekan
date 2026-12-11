@@ -1,3 +1,4 @@
+import cardKinds from './cardKinds.js';
 'use strict';
 
 // The fields of a WeKan card that a WeKan JSON import writes besides the ones
@@ -115,6 +116,11 @@ export function wekanCardFields(card, { members = {}, attachmentIds = {} } = {})
   const out = {};
   for (const field of COPIED) {
     if (card[field] === undefined || card[field] === null) continue;
+    if (field === 'cardKind') {
+      const kind = cardKinds.cleanCardKind(card[field]);
+      if (kind) out[field] = kind;
+      continue;
+    }
     out[field] = field === 'listEnteredAt' ? date(card[field]) : card[field];
     if (out[field] === undefined) delete out[field];
   }
