@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import filenameSanitizer from './filenameSanitizer.js';
 import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
@@ -10,6 +12,7 @@ import openProjectVersions from './openProjectVersions.js';
 import { normalizeTimeEntry, sumHours } from './timeEntries.js';
 import { matchesOpenProjectTimeEntry } from './openProjectTimeEntryWriteBack.js';
 
+export const MAX_OPENPROJECT_ATTACHMENT_BYTES = 32 * 1024 * 1024;
 export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
 export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FIELDS.author.name;
 
@@ -514,6 +517,41 @@ function requestFailure(error) {
   return { outcome: status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown', status };
 }
 
+async function exportWorkPackageAttachments(base, headers, id, card, readAttachment, request) {
+  const path = `/api/v3/work_packages/${id}`;
+  let skipped = 0;
+  let unknown = 0;
+  for (const attachment of card.attachments || []) {
+    const bytes = await readAttachment(card.cardId, attachment.id).catch(() => null);
+    if (!Buffer.isBuffer(bytes) || bytes.length > MAX_OPENPROJECT_ATTACHMENT_BYTES) {
+      skipped += 1;
+      continue;
+    }
+    const fileName = filenameSanitizer.sanitizeFilename(attachment.name || 'attachment');
+    const mimeType = typeof attachment.type === 'string' && attachment.type.length <= 127 &&
+      /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/i.test(attachment.type)
+      ? attachment.type : 'application/octet-stream';
+    const multipartBoundary = `wekan-${randomUUID()}`;
+    const body = Buffer.concat([
+      Buffer.from(`--${multipartBoundary}\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Type: application/json\r\n\r\n` +
+        JSON.stringify({ fileName }) + `\r\n--${multipartBoundary}\r\nContent-Disposition: form-data; name="file"; filename="attachment"\r\n` +
+        `Content-Type: ${mimeType}\r\n\r\n`),
+      bytes,
+      Buffer.from(`\r\n--${multipartBoundary}--\r\n`),
+    ]);
+    try {
+      const result = await request(`${base}${path}/attachments`, { method: 'POST', headers, body, multipartBoundary });
+      if (result?._type !== 'Attachment' || !Number.isSafeInteger(result.id) || result.id < 1 ||
+          result._links?.container?.href !== path || result.fileSize !== bytes.length ||
+          (result.status !== undefined && result.status !== 'uploaded')) unknown += 1;
+    } catch (error) {
+      if (requestFailure(error).outcome === 'rejected') skipped += 1;
+      else unknown += 1;
+    }
+  }
+  return { skipped, unknown };
+}
+
 async function exportWorkPackageComments(base, headers, id, comments, request) {
   const path = `/api/v3/work_packages/${id}`;
   let skipped = 0;
@@ -888,7 +926,7 @@ async function finalizeVersionStatus(credentials, headers, request, version, sta
 }
 
 // The selected project comes from the API import client's project listing.
-export async function createOpenProjectWorkPackages(credentials, projectId, cards, request, { releaseCandidates = [], timeEntryActivity } = {}) {
+export async function createOpenProjectWorkPackages(credentials, projectId, cards, request, { releaseCandidates = [], timeEntryActivity, readAttachment } = {}) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId)) {
     throw new Error('Invalid OpenProject project ID');
   }
@@ -953,6 +991,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   let skippedWatchers = 0;
   let skippedComments = 0;
   let unknownComments = 0;
+  let skippedAttachments = 0;
+  let unknownAttachments = 0;
   let skippedWorklogs = 0;
   let unknownWorklogs = 0;
   const omissions = () => ({
@@ -964,6 +1004,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     ...(skippedWatchers ? { skippedWatchers } : {}),
     ...(skippedComments ? { skippedComments } : {}),
     ...(unknownComments ? { unknownComments } : {}),
+    ...(skippedAttachments ? { skippedAttachments } : {}),
+    ...(unknownAttachments ? { unknownAttachments } : {}),
     ...(skippedWorklogs ? { skippedWorklogs } : {}),
     ...(unknownWorklogs ? { unknownWorklogs } : {}),
   });
@@ -1352,6 +1394,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const comments = await exportWorkPackageComments(credentials.url, headers, result.id, cards[index].comments || [], request);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;
+    if (readAttachment && cards[index].attachments?.length) {
+      const files = await exportWorkPackageAttachments(credentials.url, headers, result.id, cards[index], readAttachment, request);
+      skippedAttachments += files.skipped;
+      unknownAttachments += files.unknown;
+    }
     const { timeEntries, spentTime } = cards[index];
     if (timeEntries?.length) {
       const worklogs = await exportWorkPackageTimeEntries(credentials.url, headers, result.id, timeEntries, spentTime, timeEntryActivity, request);

@@ -101,7 +101,7 @@ const API_IMPORT_SERVICES = [
       createVersions: true,
       preserveVersionSharing: true,
       timeEntryActivity: true,
-      fields: ['description', 'dates', 'labels', 'people', 'comments', 'custom-fields', 'subtasks', 'dependencies', 'scrum'],
+      fields: ['description', 'dates', 'labels', 'people', 'comments', 'attachments', 'custom-fields', 'subtasks', 'dependencies', 'scrum'],
     },
     fields: [
     { name: 'url', label: 'api-import-url', required: true },

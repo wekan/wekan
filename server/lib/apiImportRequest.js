@@ -18,11 +18,14 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, multipartBoundary } = {}) {
   const origin = new URL(url).origin;
+  const multipart = multipartBoundary !== undefined;
+  if (multipart && (typeof multipartBoundary !== 'string' || !/^[a-zA-Z0-9-]{1,70}$/.test(multipartBoundary) ||
+      !Buffer.isBuffer(body) || method !== 'POST')) throw new TypeError('Invalid multipart API request');
   const form = body instanceof URLSearchParams;
-  const payload = form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
-  const contentType = form ? 'application/x-www-form-urlencoded'
+  const payload = multipart ? body : form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
+  const contentType = multipart ? `multipart/form-data; boundary=${multipartBoundary}` : form ? 'application/x-www-form-urlencoded'
     : jsonPatch ? 'application/json-patch+json' : 'application/json';
   let response;
   const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && operatorAllowedImportHost(url);

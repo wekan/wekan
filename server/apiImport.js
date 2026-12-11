@@ -13,12 +13,14 @@ import { fetchNotionImportBatches } from '/models/lib/notionImportBatches';
 import { pruneImportDocument } from '/models/lib/importParts';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { ReactiveCache } from '/imports/reactiveCache';
+import { attachmentBytes } from '/server/lib/sandstormGrain';
+import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import { Exporter } from '/models/exporter';
 import ScrumReleases from '/models/scrumReleases';
 import { cardReleaseIds } from '/models/lib/scrum';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportClearableSourceFields, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, openProjectExportRelationSource, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, MAX_OPENPROJECT_ATTACHMENT_BYTES, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportClearableSourceFields, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, openProjectExportRelationSource, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
 import { createPlannerTasks, MAX_PLANNER_EXPORT_CARDS } from '/models/lib/plannerApiExport';
 import { createJiraIssues, jiraExportCustomFields } from '/models/lib/jiraApiExport';
@@ -329,6 +331,7 @@ Meteor.methods({
     const includeWorkFields = fields?.includes('custom-fields');
     const includePeople = fields?.includes('people');
     const includeComments = fields?.includes('comments');
+    const includeAttachments = fields?.includes('attachments');
     const includePrincipalFields = includeWorkFields && includePeople;
     const includeReleases = fields?.includes('scrum');
     const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox', 'date'] : ['text'];
@@ -363,6 +366,16 @@ Meteor.methods({
         ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
+    const attachmentsByCard = new Map();
+    if (includeAttachments && cards.length) {
+      const attachments = await ReactiveCache.getAttachments(liveAttachments({
+        'meta.boardId': boardId, 'meta.cardId': { $in: cards.map(card => card._id) },
+      }), { fields: { _id: 1, name: 1, type: 1, 'meta.cardId': 1 } });
+      for (const { _id, name, type, meta } of attachments) {
+        if (!attachmentsByCard.has(meta.cardId)) attachmentsByCard.set(meta.cardId, []);
+        attachmentsByCard.get(meta.cardId).push({ id: _id, name, type });
+      }
+    }
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
     const includeReleaseCatalog = includeReleases && createVersions && Object.keys(scope).length === 0;
     const releases = includeReleaseCatalog || releaseIds.length ? await ScrumReleases.find({
@@ -378,6 +391,7 @@ Meteor.methods({
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
       spentTime: card.spentTime, parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
+      ...(attachmentsByCard.has(card._id) ? { attachments: attachmentsByCard.get(card._id) } : {}),
       ...(includeDependencies && includeWorkFields ? { relationSource: openProjectExportRelationSource(card, definitions) } : {}),
       ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
         choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
@@ -428,6 +442,11 @@ Meteor.methods({
       })) : [];
       return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest, {
         timeEntryActivity,
+        ...(includeAttachments ? {
+          readAttachment: (cardId, id) => attachmentBytes(liveAttachments({
+            _id: id, 'meta.boardId': boardId, 'meta.cardId': cardId,
+          }), MAX_OPENPROJECT_ATTACHMENT_BYTES),
+        } : {}),
         releaseCandidates: secureTransfer(releaseCandidates, { direction: 'export', source: 'export:openproject-api' }),
       });
     } catch (error) {

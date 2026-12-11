@@ -81,6 +81,26 @@ const PARSERS = { planeapi: 'parsePlaneApi', vikunjaapi: 'parseVikunjaApi', kanb
   assert.doesNotMatch(request.slice(0, request.indexOf('if (response.status === 204)')), /response\.text\(\)/);
   assert.match(request.slice(okAt, okAt + 200), /new Error\(`\$\{origin\} answered HTTP \$\{response\.status\}`\)/);
   assert.match(request, /if \(\/\^text\\\/\/i\.test\(accept\)\) \{\s*try \{ return await response\.text\(\); \}/);
+  const upload = Buffer.from([0x00, 0x80, 0xff]);
+  const requests = [];
+  const context = require('node:vm').createContext({
+    Buffer, URL, URLSearchParams, process: { env: {} },
+    fetchSafe: async (url, options) => {
+      requests.push({ url, options });
+      return { ok: true, status: 200, json: async () => ({ id: 1 }) };
+    },
+  });
+  require('node:vm').runInContext(request.replace(/^import .*$/gm, '').replace(/^export default .*$/gm, '').replace(/^export /gm, ''), context);
+  const target = 'https://work.example.test/api/v3/work_packages/1/attachments';
+  await context.apiImportRequest(target, { method: 'POST', body: upload, multipartBoundary: 'wekan-fixture' });
+  assert.equal(requests[0].url, target);
+  assert.equal(requests[0].options.body, upload);
+  assert.equal(requests[0].options.headers['Content-Type'], 'multipart/form-data; boundary=wekan-fixture');
+  assert.equal(requests[0].options.headers['Content-Length'], '3');
+  assert.equal(requests[0].options.maxRedirects, 0);
+  await assert.rejects(context.apiImportRequest(target, { method: 'POST', body: 'not bytes', multipartBoundary: 'wekan-fixture' }),
+    /Invalid multipart API request/);
+  assert.equal(requests.length, 1);
   console.log('  ok - the server methods: gated, rate limited, through the SSRF guard');
 
   // The wiring of every service.

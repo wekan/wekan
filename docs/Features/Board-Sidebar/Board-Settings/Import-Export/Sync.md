@@ -317,6 +317,13 @@ Imported journal changes remain available through JSON export. The API
 export reports rejected or unconfirmed notes and submits them with
 notifications disabled.
 
+With **Attachments** selected in OpenProject API export, WeKan uploads files
+from the selected cards to their new work packages. It sends one file at a time,
+up to 32 MiB per file. The receipt counts files that were skipped or whose
+upload could not be confirmed. WeKan skips missing files, files over this
+limit, and uploads OpenProject rejects. Unconfirmed uploads are never
+retried automatically. [OpenProject attachment API](https://www.openproject.org/docs/api/endpoints/attachments/).
+
 With **Dates** selected in OpenProject API export, dated positive time
 entries can be booked on the new work packages. Enter the destination
 activity ID or leave it blank to use the activity supplied by OpenProject's

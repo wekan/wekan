@@ -172,10 +172,10 @@ async function readSandstormGrain(value, key) {
 }
 
 // An attachment's bytes from WeKan's storage, or null.
-async function attachmentBytes(attachmentId, maxBytes) {
+async function attachmentBytes(idOrSelector, maxBytes) {
   const { ReactiveCache } = require('/imports/reactiveCache');
   const { fileStoreStrategyFactory } = require('/models/attachments.server');
-  const attachment = await ReactiveCache.getAttachment(attachmentId);
+  const attachment = await ReactiveCache.getAttachment(idOrSelector);
   if (!attachment || Number(attachment.size) > maxBytes) return null;
   const strategy = fileStoreStrategyFactory.getFileStrategy(attachment, 'original');
   const stream = strategy && strategy.getReadStream();

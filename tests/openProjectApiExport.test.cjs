@@ -67,6 +67,41 @@ test('exports comments after work package creation and reports unconfirmed write
     remaining: 0, skippedComments: 1, unknownComments: 2 });
 });
 
+test('uploads selected local attachments as multipart and reports rejected or unconfirmed files', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const bytes = Buffer.from([0x00, 0x80, 0xff, 0x0d, 0x0a]);
+  const files = ['Résumé.png', 'Denied.bin', 'Uncertain.bin', 'Wrong parent.bin', 'Missing.bin'];
+  const received = [];
+  const reads = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { ...cards[0], attachments: files.map((name, id) => ({ id: String(id), name, type: 'image/png' })) },
+    cards[1],
+  ], async (url, { method, body, multipartBoundary }) => {
+    if (!multipartBoundary) return packageResponse(received.length ? 2 : 1);
+    assert.equal(url, credentials.url + '/api/v3/work_packages/1/attachments');
+    assert.equal(method, 'POST');
+    const header = Buffer.from('Content-Type: image/png\r\n\r\n');
+    const offset = body.indexOf(header) + header.length;
+    assert.ok(offset >= header.length);
+    assert.deepEqual(body.subarray(offset, offset + bytes.length), bytes);
+    assert.deepEqual(body.subarray(offset + bytes.length), Buffer.from(`\r\n--${multipartBoundary}--\r\n`));
+    const metadata = /^--[^\r]+\r\nContent-Disposition: form-data; name="metadata"\r\nContent-Type: application\/json\r\n\r\n([^\r]+)/.exec(body.toString('utf8'));
+    const { fileName } = JSON.parse(metadata[1]);
+    received.push(fileName);
+    if (fileName === 'Denied.bin') throw Object.assign(new Error(), { status: 403 });
+    if (fileName === 'Uncertain.bin') throw new Error();
+    const href = fileName === 'Wrong parent.bin' ? '/api/v3/work_packages/99' : '/api/v3/work_packages/1';
+    return { _type: 'Attachment', id: 8, fileSize: bytes.length, _links: { container: { href } } };
+  }, { readAttachment: async (cardId, id) => {
+    reads.push([cardId, id]);
+    return id === '4' ? null : bytes;
+  } });
+  assert.deepEqual(reads, files.map((name, id) => ['one', String(id)]));
+  assert.deepEqual(received, files.slice(0, -1));
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }],
+    remaining: 0, skippedAttachments: 2, unknownAttachments: 2 });
+});
+
 test('creates work packages in the chosen project in card order', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
