@@ -689,7 +689,8 @@ test('Jira imports project descriptions and categories only when selected and fr
     name: 'Jira project', style: 'CLASSIC', simplified: false,
     assigneeType: 'UNASSIGNED', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
-    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
+    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
+      entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
     const calls = [];
@@ -701,7 +702,11 @@ test('Jira imports project descriptions and categories only when selected and fr
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
       const { leadDisplayName, ...details } = projectIdentity;
       return { ...details, insight: { ...details.insight, extra: true }, lead: { displayName: leadDisplayName, emailAddress: 'private@example.test', accountId: 'private-key' }, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
-        issueTypes: [...projectIdentity.issueTypes, { id: '7', name: 'Duplicate' }, { id: 'unsafe', name: 'Invalid' }],
+        issueTypes: [
+          { ...projectIdentity.issueTypes[0], scope: { type: 'PROJECT', project: { id: 10010, self: 'ignored' } } },
+          { ...projectIdentity.issueTypes[1], entityId: 'invalid', scope: { type: 'PROJECT', project: { id: -1 } } },
+          { id: '7', name: 'Duplicate' }, { id: 'unsafe', name: 'Invalid' },
+        ],
         projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
     }, fields);
     assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes', projectCategory, projectIdentity } : undefined);

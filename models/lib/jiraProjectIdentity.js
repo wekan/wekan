@@ -6,19 +6,27 @@ const MAX_JIRA_PROJECT_ISSUE_TYPES = 1000;
 const MAX_JIRA_PROJECT_KEYS = 1000;
 const validJiraProjectKey = key => typeof key === 'string' && /^[A-Z][A-Z0-9_]{0,99}$/i.test(key);
 
+const validJiraNumericId = value => typeof value === 'string' && /^[1-9]\d{0,15}$/.test(value);
+
 function jiraProjectIssueTypes(value) {
   if (!Array.isArray(value) || value.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
   const types = new Map();
   for (const row of value) {
     const id = typeof row?.id === 'number' && Number.isSafeInteger(row.id) ? String(row.id) : row?.id;
     const name = typeof row?.name === 'string' ? row.name.trim() : '';
-    if (typeof id !== 'string' || !/^[1-9]\d{0,15}$/.test(id) || types.has(id) ||
+    if (!validJiraNumericId(id) || types.has(id) ||
         !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) continue;
-    const { description, subtask, hierarchyLevel } = row;
+    const { description, subtask, hierarchyLevel, entityId, scope } = row;
+    const scopedId = scope?.project?.id;
+    const projectId = Number.isSafeInteger(scopedId) ? String(scopedId) : scopedId;
     types.set(id, { id, name,
       ...(typeof description === 'string' && description.length <= 4000 &&
         !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
       ...(typeof subtask === 'boolean' ? { subtask } : {}),
+      ...(typeof entityId === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(entityId)
+        ? { entityId } : {}),
+      ...(scope?.type === 'PROJECT' && validJiraNumericId(projectId)
+        ? { scope: { type: 'PROJECT', project: { id: projectId } } } : {}),
       ...(Number.isSafeInteger(hierarchyLevel) && hierarchyLevel >= -1 ? { hierarchyLevel } : {}),
     });
   }

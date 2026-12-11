@@ -180,7 +180,8 @@ test('Jira project identity and category survive empty project import and whole-
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
     roles: [{ id: '20', name: 'Reviewers' }],
-    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
+    issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
+      entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   const { leadDisplayName, ...sourceIdentity } = projectIdentity;
   const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' },
@@ -209,7 +210,8 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(roles.locator('li')).toHaveText(['Reviewers']);
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
-    await expect(issueTypes.locator('li')).toHaveText(['Initiative', 'Subtask']);
+    await expect(issueTypes.locator('li')).toHaveText(['Initiative (Project ID · 10010)', 'Subtask']);
+    await expect(issueTypes.locator('.jira-project-issue-type-scope')).toHaveText('(Project ID · 10010)');
     await expect(issueTypes.locator('li').first()).toHaveAttribute('title', 'Portfolio objectives');
     await expect(sidebar.locator('.jira-project-category')).toHaveText('Jira · Research');
     await expect(sidebar.locator('.jira-project-category')).toHaveAttribute('title', 'Internal programs');

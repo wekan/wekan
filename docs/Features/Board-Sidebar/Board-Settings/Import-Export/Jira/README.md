@@ -387,6 +387,14 @@ the update after exporting the cards. The Jira credential needs permission
 to administer the destination project.
 [Jira project API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/)
 
+#### Project issue type scope
+
+When Jira supplies the project scope of an issue type, the board sidebar
+shows its source project ID beside the type name. Whole-board Jira and
+WeKan JSON exports retain the scope and the issue type's entity UUID when
+present.
+[Jira Cloud issue types API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-types/)
+
 #### Project roles
 
 WeKan keeps the Jira project's role IDs and names as reference information.

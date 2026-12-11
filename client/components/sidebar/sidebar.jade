@@ -55,6 +55,9 @@ template(name='homeSidebar')
           ul
             each issueTypes
               li(title="{{description}}") {{name}}
+                if scope.project.id
+                  small.jira-project-issue-type-scope
+                    |  ({{_ 'gcs-project-id'}} · {{scope.project.id}})
       if roles.length
         details.jira-project-roles
           summary {{_ 'roles'}}
