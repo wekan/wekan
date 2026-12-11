@@ -517,15 +517,35 @@ export function isJiraCloud(url) {
   return new URL(url).hostname.endsWith('.atlassian.net');
 }
 
-// Jira can return text marks in a different order after saving an ADF field.
-function orderJiraAdfTextMarks(node) {
+// Jira can reorder marks or regroup adjacent text after saving an ADF field.
+function normalizeJiraAdfText(node, equal) {
   if (!node || typeof node !== 'object') return node;
-  const ordered = { ...node };
-  if (Array.isArray(node.content)) ordered.content = node.content.map(orderJiraAdfTextMarks);
+  const normalized = { ...node };
   if (node.type === 'text' && Array.isArray(node.marks)) {
-    ordered.marks = [...node.marks].sort((a, b) => String(a?.type).localeCompare(String(b?.type)));
+    if (node.marks.length) {
+      normalized.marks = [...node.marks].sort((a, b) => String(a?.type).localeCompare(String(b?.type)));
+    } else {
+      delete normalized.marks;
+    }
   }
-  return ordered;
+  if (Array.isArray(node.content)) {
+    normalized.content = [];
+    for (const child of node.content) {
+      const current = normalizeJiraAdfText(child, equal);
+      const previous = normalized.content.at(-1);
+      if (previous?.type === 'text' && current?.type === 'text' &&
+          typeof previous.text === 'string' && typeof current.text === 'string') {
+        const { text: left, ...leftProperties } = previous;
+        const { text: right, ...rightProperties } = current;
+        if (equal(leftProperties, rightProperties)) {
+          previous.text = left + right;
+          continue;
+        }
+      }
+      normalized.content.push(current);
+    }
+  }
+  return normalized;
 }
 
 export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking, startDateField, estimateField) {
@@ -679,7 +699,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
       skippedTitle = true;
     }
     const sameRichText = (actual, expected) => version === 3 && expected?.type === 'doc' && actual?.type === 'doc'
-      ? isDeepStrictEqual(orderJiraAdfTextMarks(actual), orderJiraAdfTextMarks(expected))
+      ? isDeepStrictEqual(normalizeJiraAdfText(actual, isDeepStrictEqual), normalizeJiraAdfText(expected, isDeepStrictEqual))
       : isDeepStrictEqual(actual, expected);
     if (Object.hasOwn(fields, 'description') && (!sameIssue || !sameRichText(saved.fields?.description, fields.description))) {
       skippedDescription = true;

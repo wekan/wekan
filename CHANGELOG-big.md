@@ -283,6 +283,9 @@ Jira Cloud description edits preserve adjacent formatted text even when the
 source lists the same formatting marks in different orders.
 Adjacent text with different bold and italic combinations also retains its
 formatting when the runs touch without a space.
+Jira Cloud Sync confirms saved rich-text edits when the returned document
+splits or joins adjacent text with identical marks. Changes to formatting
+or inline media still count as unconfirmed edits.
 Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API
