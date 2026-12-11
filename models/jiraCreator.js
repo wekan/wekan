@@ -32,6 +32,7 @@ import {
   importedBlockedFlow,
   importedChecklists,
   importedComment,
+  threadImportedComments,
   importedCustomFieldValues,
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
@@ -392,7 +393,7 @@ export class JiraCreator {
       if (this.includeChecklists) await insertImportedChecklists(importedChecklists(extra.checklists, this.members), { boardId, cardId, now: this._now() });
       if (this.includeComments) {
         const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
-        await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
+        await insertImportedComments(threadImportedComments(comments), { boardId, cardId, now: this._now(), importerId: this._user() });
       }
       if (this.includeDates) await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
       if (!this.includeAttachments) continue;

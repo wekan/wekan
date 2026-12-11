@@ -201,7 +201,7 @@ async function main() {
   assert.match(creator, /\.\.\.extra\.tags/);
   assert.match(creator, /importedCustomFieldValues\(extra, fieldPlan\)/);
   assert.match(creator, /insertImportedChecklists\(importedChecklists\(extra\.checklists, this\.members\)/);
-  assert.match(creator, /insertImportedComments\(comments,/);
+  assert.match(creator, /insertImportedComments\(threadImportedComments\(comments\),/);
   assert.match(creator, /\$set: \{ parentId \}/);
 
   console.log('  ok - Jira comments, sub-tasks, parents, custom fields, labels and pagination import');

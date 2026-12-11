@@ -123,6 +123,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       author: c.author && (c.author.accountId || c.author.name || c.author.emailAddress),
       authorName: c.author && (c.author.displayName || c.author.name),
       date: c.created,
+      ...(markdown && typeof c.id === 'string' ? { ref: c.id } : {}),
+      ...(markdown && typeof c.wekanParentId === 'string' ? { reply_to: c.wekanParentId } : {}),
     }));
 
   const unsupported = [];

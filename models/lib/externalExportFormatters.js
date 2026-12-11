@@ -129,6 +129,24 @@ function openProjectLabelLinks(item) {
   return links;
 }
 
+function jiraComments(comments) {
+  const rows = list(comments);
+  const ids = new Map(rows.filter(comment => comment.id).map((comment, index) => [comment.id, String(index + 1)]));
+  const result = rows.map(comment => {
+    const id = ids.get(comment.id);
+    const parent = ids.get(comment.parentId);
+    return {
+      body: comment.text,
+      ...(comment.author ? { author: { name: comment.author } } : {}),
+      ...(comment.date ? { created: comment.date } : {}),
+      ...(id ? { id } : {}),
+      ...(parent && parent !== id ? { wekanParentId: parent } : {}),
+    };
+  });
+  // Thread import resolves a reply against comments already seen.
+  return [...result.filter(comment => !comment.wekanParentId), ...result.filter(comment => comment.wekanParentId)];
+}
+
 function jiraWorklogs(item) {
   const rows = list(item.timeEntries)
     .filter(entry => entry && isCalendarDate(entry.date) && Number.isFinite(entry.hours) && entry.hours > 0 && entry.hours <= 1000)
@@ -1081,8 +1099,7 @@ export const formatters = {
             }) } : {}),
           ...(checklistItems(i).length ? { subtasks: checklistItems(i).map(x => ({
             fields: { summary: x.title, status: { statusCategory: { key: x.done ? 'done' : 'new' } } } })) } : {}),
-          ...(list(i.comments).length ? { comment: { comments: i.comments.map(c => ({
-            body: c.text, author: { name: c.author }, created: c.date })) } } : {}),
+          ...(list(i.comments).length ? { comment: { comments: jiraComments(i.comments) } } : {}),
           ...Object.fromEntries(customFieldsOf(i).map(([name, value]) => [fieldKey(name), value])),
         },
       })),
