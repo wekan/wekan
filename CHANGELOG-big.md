@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira Cloud team-managed project hierarchy](https://github.com/wekan/wekan/commit/da8b3203ce93e88ebfb76c00ba1a743d794179fd).
+  Project import retains the level names and assigned issue types returned by
+  Jira. The board sidebar displays the levels, and whole-board JSON export
+  preserves them. Thanks to xet7.
+
 - [Preserve Jira project permission schemes](https://github.com/wekan/wekan/commit/25c2dbda79de7d57b60e303f90b07de3939d065e).
   Jira Cloud and Data Center import can retain the assigned permission scheme
   and available grant keys and holder types. The board sidebar and whole-board

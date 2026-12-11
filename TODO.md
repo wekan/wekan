@@ -288,6 +288,8 @@ not have:
   denied Jira administrator permissions.
 - Verify issue type scheme import against a live company-managed Jira Cloud
   project with and without Jira administrator permission.
+- Verify issue type hierarchy import on a live Jira Cloud team-managed project,
+  including its named levels and issue types.
 - Verify assigned permission scheme and grant import on live Jira Cloud and
   Data Center projects with project administration access.
 - Verify notification scheme import on live Jira Cloud and Data Center projects.
