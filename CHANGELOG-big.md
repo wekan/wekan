@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Preserve inline image links in Jira Cloud comment exports](https://github.com/wekan/wekan/commit/23b6804b41e397642bf0713e677469d4c0f3a8a8).
+  Exported comments show clickable image labels that open confirmed uploads.
+  Thanks to xet7.
 - [Link exported Jira and OpenProject comments to uploaded files](https://github.com/wekan/wekan/commit/1c0fa3d064add0935207bdc6ee596c475228b991).
   Direct API exports point comment links to confirmed uploads. Links for
   files without a confirmed upload continue to point to WeKan. Thanks to xet7.
