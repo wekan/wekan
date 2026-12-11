@@ -60,7 +60,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const taigaAttachments = source?.type === 'taiga' && source.fields?.includes('attachments');
   const fizzyAttachments = source?.type === 'fizzyapi' && source.fields?.includes('attachments');
   const openProjectAttachments = source?.type === 'openproject' && source.fields?.includes('attachments');
-  const mirroredAttachmentProvider = openProjectAttachments ? 'openProject' : taigaAttachments ? 'taiga' : undefined;
+  const basecampAttachments = source?.type === 'basecamp' && source.fields?.includes('attachments');
+  const mirroredAttachmentProvider = openProjectAttachments ? 'openProject'
+    : taigaAttachments ? 'taiga' : basecampAttachments ? 'basecamp' : undefined;
   const selectedAttachments = mirroredAttachmentProvider || fizzyAttachments;
   const syncChecklists = source?.fields?.includes('checklists') &&
     sourceChecklistSync[source.type];
@@ -72,7 +74,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   const assertCardCurrent = async card => {
     await assertCurrent();
-    if ((cardScope || openProjectAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,
+    if ((cardScope || openProjectAttachments || basecampAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,
       syncExternalId: card.syncExternalId }, { fields: { _id: 1 } })) {
       throw new Error('The synced card moved.');
     }
@@ -371,7 +373,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         counts.failedFiles += 1;
       }
     }
-    if (mirrored && Array.isArray(task.attachments)) {
+    if (mirrored?.removeStale) {
       for (const file of mirrored.owned) {
         if (retainedFiles.has(file._id)) continue;
         await assertCardCurrent(card);

@@ -499,6 +499,57 @@ async function main() {
     assert.equal(pruned.tasks[2].attachments, undefined);
   }
 
+  {
+    const { planMirroredAttachments } = require('../models/lib/listSyncIssueDetails');
+    const cardPage = `${ROOT}/card_tables/lists/31/cards.json?page=1`;
+    const commentPage = `${ROOT}/buckets/77/recordings/501/comments.json?page=`;
+    const file = (id, name) => ({ id, filename: name, byte_size: 12,
+      download_url: `https://storage.3.basecamp.com/999999999/blobs/opaque-${id}/download/${name}` });
+    const mainFile = file(55, 'Main.txt');
+    const commentFile = file(56, 'Comment.txt');
+    const table = routes();
+    table[cardPage] = [{ ...table[cardPage][0], content_attachments: [mainFile] }];
+    table[commentPage + '1'] = [{ ...table[commentPage + '1'][0], content_attachments: [mainFile, commentFile] }];
+    table[commentPage + '2'] = [{ ...table[commentPage + '2'][0], content_attachments: [] }];
+    const fixture = fakeRequest(table);
+    const [card] = parseBasecampApi(await client.fetchForSync(credentials, '77', fixture.request, ['attachments'])).tasks;
+    assert.equal(card.comments, undefined, 'fetching comment attachments does not opt in to comment Sync');
+    assert.equal(card.basecampAttachmentsComplete, true);
+    assert.deepEqual(card.attachments.map(({ path }) => path), ['basecamp:55', 'basecamp:56']);
+    const [main] = card.attachments;
+    const sourceKey = 'basecamp:77';
+    const files = [
+      { _id: 'main', meta: { basecampSyncSourceKey: sourceKey, syncUrl: main.path, basecampSyncRevision: main.revision } },
+      { _id: 'stale', meta: { basecampSyncSourceKey: sourceKey, syncUrl: 'basecamp:99' } },
+      { _id: 'unrelated', meta: { syncUrl: 'basecamp:99' } },
+    ];
+    const complete = planMirroredAttachments(card, files, sourceKey, 'basecamp');
+    assert.equal(complete.removeStale, true);
+    assert.deepEqual(complete.owned.map(file => file._id), ['main', 'stale']);
+    assert.equal(complete.transfers[0].current._id, 'main');
+    assert.equal(complete.transfers[1].current, undefined);
+    for (const mode of ['unreadable comments', 'missing comment metadata', 'malformed file', 'wrong account', 'empty']) {
+      const altered = { ...table };
+      if (mode === 'unreadable comments') delete altered[commentPage + '1'];
+      if (mode === 'missing comment metadata') altered[commentPage + '2'] = [{ id: 2, content: 'No attachment inventory' }];
+      if (mode === 'malformed file') altered[commentPage + '2'] = [{ id: 2, content_attachments: [{ ...commentFile, byte_size: null }] }];
+      if (mode === 'wrong account') altered[commentPage + '2'] = [{ id: 2, content_attachments: [
+        { ...commentFile, download_url: commentFile.download_url.replace('/999999999/', '/222/') },
+      ] }];
+      if (mode === 'empty') {
+        altered[cardPage] = [{ ...altered[cardPage][0], content_attachments: [], comments_count: 0 }];
+      }
+      const [row] = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(altered).request, ['attachments'])).tasks;
+      const plan = planMirroredAttachments(row, files, sourceKey, 'basecamp');
+      assert.equal(plan.removeStale, mode === 'empty', mode);
+      assert.equal(row.attachments.some(attachment => attachment.url.includes('/222/')), false, mode);
+      if (mode === 'empty') assert.deepEqual(row.attachments, []);
+      else assert.equal(plan.transfers[0].current._id, 'main');
+    }
+    const incomplete = planMirroredAttachments({ attachments: [main], basecampAttachmentsComplete: false }, files, sourceKey, 'basecamp');
+    assert.equal(incomplete.changed, false);
+  }
+
   console.log('basecampApiImport.test.cjs: all tests passed');
 }
 

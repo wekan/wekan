@@ -109,6 +109,7 @@ async function fetchProject(credentials, id, request, forSync, fields) {
     return comments;
   };
   const includeSyncComments = forSync && fields?.includes('comments');
+  const includeSyncAttachments = forSync && fields?.includes('attachments');
   const syncCommentsOf = async recording => {
     const count = recording.comments_count ?? recording.comment_count;
     const id = idOf(recording.id);
@@ -141,7 +142,7 @@ async function fetchProject(credentials, id, request, forSync, fields) {
       }
       if (!item || typeof item !== 'object') continue;
       const row = { ...item, comments: forSync ? [] : await commentsOf(item) };
-      if (includeSyncComments) {
+      if (includeSyncComments || includeSyncAttachments) {
         const comments = await syncCommentsOf(item);
         if (comments) row.syncComments = comments;
         else if (item.comments_url != null || item.comments_count != null || item.comment_count != null) {
@@ -187,6 +188,8 @@ async function fetchProject(credentials, id, request, forSync, fields) {
   return {
     basecamp: true,
     ...(forSync ? { basecampSync: true } : {}),
+    ...(includeSyncComments ? { syncBasecampComments: true } : {}),
+    ...(includeSyncAttachments ? { syncBasecampAttachments: true, basecampAccount: root.split('/').pop() } : {}),
     ...(forSync && fields?.includes('checklists') ? { syncCardSteps: true } : {}),
     project: { id: projectId, name: project.name, description: project.description, created_at: project.created_at },
     cardTables,
