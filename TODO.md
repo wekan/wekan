@@ -115,11 +115,11 @@ details; WeKan's are below.
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
   was unavailable. The single EXE job was skipped. A hosted x64 build
   with the Python-based launcher extraction still needs verification.
-  The ARMHF AppImage and Android ARMv7 jobs both hit executable format
-  errors on their ARM64 runners. Hosted builds with the native AppImage
-  packer and QEMU for Termux still need verification. The local
-  Release All Missing planner identifies the ARMHF AppImage and
-  Android ARMv7 bundle as the missing targets in those two families.
+  Attach the staged v13.52 ARMHF AppImage and its two checksum files
+  from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
+  The ARMHF AppImage and Android ARMv7 jobs hit executable format
+  errors on their ARM64 runners. Hosted builds with the native
+  AppImage packer and QEMU for Termux still need verification.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

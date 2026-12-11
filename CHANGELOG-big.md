@@ -148,6 +148,8 @@ This release fixes platform builds:
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
   and the Android ARMv7 build registers QEMU before launching Termux.
+  The staged v13.52 ARMHF AppImage passed its checksum checks and served
+  the health and home pages in extraction mode under QEMU ARM.
   Thanks to xet7.
 
 - [Recover missing Android bundles and 32-bit and musl AppImages](https://github.com/wekan/wekan/commit/c7ac26e21afec686a04ea4ca72c1dac41d218ad4).
