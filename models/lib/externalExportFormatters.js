@@ -115,6 +115,16 @@ function openProjectTimeEntries(item) {
   }));
 }
 
+function portableContainerColors(lists, swimlanes) {
+  const listColors = lists.flatMap(({ title, color, cardsUseListColor }) => color || typeof cardsUseListColor === 'boolean'
+    ? [{ title, ...(color ? { color } : {}), ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}) }] : []);
+  const swimlaneColors = swimlanes.filter(lane => lane.color).map(({ title, color }) => ({ title, color }));
+  return {
+    ...(listColors.length ? { wekanListColors: listColors } : {}),
+    ...(swimlaneColors.length ? { wekanSwimlaneColors: swimlaneColors } : {}),
+  };
+}
+
 function openProjectLabelLinks(item) {
   const links = {};
   for (const { remote, prefix, single, legacy } of OPENPROJECT_LABEL_COLLECTIONS) {
@@ -484,8 +494,6 @@ export const formatters = {
     const boardLabelsById = new Map(list(collected.board?.labels).map(label => [label._id, label]));
     const lists = collected.scoped ? [collected.scopedList].filter(Boolean) : list(collected.lists);
     const swimlanes = collected.scoped ? [collected.scopedSwimlane].filter(Boolean) : list(collected.swimlanes);
-    const listColors = lists.flatMap(({ title, color, cardsUseListColor }) => color || typeof cardsUseListColor === 'boolean'
-      ? [{ title, ...(color ? { color } : {}), ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}) }] : []);
     const commitmentList = !collected.scoped && collected.board?.commitmentListId
       ? lists.find(item => item._id === collected.board.commitmentListId) : undefined;
     const commitmentTitle = commitmentList && lists.filter(item => item.title === commitmentList.title).length === 1
@@ -493,7 +501,6 @@ export const formatters = {
     const personWipLimit = !collected.scoped ? collected.board?.personWipLimit : undefined;
     const listFlow = lists.flatMap(({ title, policy, split }) => has(policy) || typeof split === 'boolean'
       ? [{ title, ...(has(policy) ? { policy } : {}), ...(typeof split === 'boolean' ? { split } : {}) }] : []);
-    const swimlaneColors = swimlanes.filter(lane => lane.color).map(({ title, color }) => ({ title, color }));
     const listLimits = lists.flatMap(({ title, wipLimit }) =>
       Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
         ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
@@ -635,7 +642,7 @@ export const formatters = {
       ...(!collected.scoped && collected.openProjectBoardLabels?.length
         ? { wekanBoardLabels: collected.openProjectBoardLabels } : {}),
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
-      ...(listColors.length ? { wekanListColors: listColors } : {}),
+      ...portableContainerColors(lists, swimlanes),
       ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
       ...(!collected.scoped && collected.openProjectAnnouncement
         ? { wekanAnnouncement: collected.openProjectAnnouncement } : {}),
@@ -652,7 +659,7 @@ export const formatters = {
         ...(typeof collected.board?.allowsSplitLists === 'boolean' ? { wekanAllowsSplitLists: collected.board.allowsSplitLists } : {}),
       } : {}),
       ...(swimlanes.length ? { wekanSwimlanes: swimlanes.map(lane => lane.title) } : {}),
-      ...(swimlaneColors.length ? { wekanSwimlaneColors: swimlaneColors } : {}),
+
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
         ...(choiceCatalogs.length ? { customFieldCatalogs } : {}),
@@ -1014,6 +1021,10 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
+      ...portableContainerColors(
+        collected.scoped ? [collected.scopedList].filter(Boolean) : list(collected.lists),
+        collected.scoped ? [collected.scopedSwimlane].filter(Boolean) : list(collected.swimlanes),
+      ),
       ...(collected.scopedList ? { wekanLists: [collected.scopedList.title] }
         : !collected.scoped && collected.lists?.length ? { wekanLists: collected.lists.map(list => list.title) } : {}),
       ...(collected.jiraListCategories?.length && (!collected.scoped || collected.scopedList)

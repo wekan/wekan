@@ -280,10 +280,10 @@ async function main() {
   {
     const input = {
       ...collected,
-      lists: [{ title: 'Done' }, { title: 'Empty list' }, { title: 'Doing' }],
+      lists: [{ title: 'Done' }, { title: 'Empty list', color: 'green', cardsUseListColor: true }, { title: 'Doing' }],
       jiraListCategories: [{ title: 'Empty list', category: 'todo' }, { title: 'Doing', category: 'doing' }],
       jiraLabelColors: [{ name: 'urgent', color: '#A0BEFF' }, { name: 'ignored', color: 'unknown' }],
-      swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
+      swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane', color: '#A0BEFF' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({ ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations' })),
     };
     const exported = formatters.jira(input);
@@ -315,6 +315,10 @@ async function main() {
     assert.deepEqual(emptyScope.issues, []);
     assert.deepEqual(emptyScope.wekanLists, ['Empty list']);
     assert.deepEqual(emptyScope.wekanSwimlanes, ['Empty lane']);
+    assert.deepEqual(emptyScope.wekanListColors, [{ title: 'Empty list', color: 'green', cardsUseListColor: true }]);
+    const { importedContainerColors } = await import('../models/lib/importedTaskPlan.js');
+    assert.deepEqual([...importedContainerColors(emptyScope.wekanSwimlaneColors, [])], [['Empty lane', { color: '#a0beff' }]]);
+    assert.equal(formatters.jira({ ...input, scoped: true }).wekanListColors, undefined);
     assert.deepEqual(emptyScope.wekanListCategories, [{ title: 'Empty list', category: 'todo' }]);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.title), ['Parent', 'Child']);

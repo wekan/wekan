@@ -61,6 +61,18 @@ export function importedColor(value, allowedColors = []) {
   return hex ? `#${hex[1].toLowerCase()}` : undefined;
 }
 
+export function importedContainerColors(entries, allowedColors, includeInheritance = false) {
+  const settings = new Map();
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (typeof entry?.title !== 'string' || !entry.title.trim()) continue;
+    const color = importedColor(entry.color, allowedColors);
+    const inherit = includeInheritance && typeof entry.cardsUseListColor === 'boolean';
+    if (color || inherit) settings.set(entry.title, { ...(color ? { color } : {}),
+      ...(inherit ? { cardsUseListColor: entry.cardsUseListColor } : {}) });
+  }
+  return settings;
+}
+
 function text(value) {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);

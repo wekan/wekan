@@ -1,7 +1,7 @@
 import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
-import { importedColor, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { importedColor, importedContainerColors, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { ALLOWED_BOARD_COLORS, ALLOWED_COLORS } from '../../config/const.js';
 import { isValidCustomColors } from './themeCategories.js';
 import { RECURRENCES } from './recurrenceMap.js';
@@ -1040,15 +1040,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       listLimits.set(limit.title, { value: limit.value, enabled: limit.enabled, soft: limit.soft });
     }
   }
-  const listColors = new Map();
-  if (!forSync && Array.isArray(data.wekanListColors)) {
-    for (const entry of data.wekanListColors) {
-      if (!validContainerName(entry?.title)) continue;
-      const color = importedColor(entry.color, ALLOWED_COLORS);
-      listColors.set(entry.title, { ...(color ? { color } : {}),
-        ...(typeof entry.cardsUseListColor === 'boolean' ? { cardsUseListColor: entry.cardsUseListColor } : {}) });
-    }
-  }
+  const listColors = importedContainerColors(!forSync && data.wekanListColors, ALLOWED_COLORS, true);
   const listFlow = new Map();
   if (!forSync && Array.isArray(data.wekanListFlow)) {
     for (const entry of data.wekanListFlow) {
@@ -1067,13 +1059,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validContainerName) : []),
     ...tasks.map(task => task.swimlane_name),
   ]);
-  const laneColors = new Map();
-  if (!forSync && Array.isArray(data.wekanSwimlaneColors)) {
-    for (const entry of data.wekanSwimlaneColors) {
-      const color = importedColor(entry?.color, ALLOWED_COLORS);
-      if (validContainerName(entry?.title) && color) laneColors.set(entry.title, color);
-    }
-  }
+  const laneColors = importedContainerColors(!forSync && data.wekanSwimlaneColors, ALLOWED_COLORS);
   const boardLabels = new Map();
   if (includeLabels && !forSync && Array.isArray(data.wekanBoardLabels)) {
     for (const label of data.wekanBoardLabels) {
@@ -1112,7 +1098,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       title, ...listColors.get(title), ...listFlow.get(title), ...(listLimits.has(title) ? { wipLimit: listLimits.get(title) } : {}),
     })),
     swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({
-      name, ...(laneColors.has(name) ? { color: laneColors.get(name) } : {}),
+      name, ...laneColors.get(name),
     })),
     ...(boardLabels.size ? { boardLabels: [...boardLabels].map(([name, color]) => ({ name, color })) } : {}),
     tasks,

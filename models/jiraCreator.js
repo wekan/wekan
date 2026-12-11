@@ -1,3 +1,4 @@
+import { LIST_COLORS, SWIMLANE_COLORS } from '/models/metadata/colors';
 import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { adfPlainText } from './lib/externalParsers';
@@ -31,6 +32,7 @@ import {
 import {
   importedBlockedFlow,
   importedChecklists,
+  importedContainerColors,
   importedComment,
   threadImportedComments,
   importedCustomFieldValues,
@@ -222,9 +224,10 @@ export class JiraCreator {
       titles.add((markdown && jiraPortableSwimlane(issue.wekanSwimlane)) || 'Default');
     }
     if (!titles.size) titles.add('Default');
+    const colors = importedContainerColors(markdown && data.wekanSwimlaneColors, SWIMLANE_COLORS);
     let sort = 1;
     for (const title of titles) {
-      const id = await Swimlanes.direct.insertAsync({ archived: false, boardId, createdAt: this._now(), title, sort });
+      const id = await Swimlanes.direct.insertAsync({ archived: false, boardId, createdAt: this._now(), title, sort, ...colors.get(title) });
       this.swimlanes.set(title, id);
       sort += 1;
     }
@@ -244,12 +247,14 @@ export class JiraCreator {
       ? data.wekanArchivedSprintSnapshotLists.filter(name => !activeStatuses.has(name)) : []);
     for (const name of this.planning?.historicalListNames || []) statusNames.add(name);
     for (const name of this.planning?.reconstructedHistoricalListNames || []) archived.add(name);
+    const colors = importedContainerColors(portable && data.wekanListColors, LIST_COLORS, true);
     for (const statusName of statusNames) {
       const listId = await Lists.direct.insertAsync({
         archived: archived.has(statusName),
         boardId,
         createdAt: this._now(),
         title: statusName,
+        ...colors.get(statusName),
         ...(categories.has(statusName) ? { scrum: { category: categories.get(statusName) }, scrumRevision: 1 } : {}),
         sort,
       });
