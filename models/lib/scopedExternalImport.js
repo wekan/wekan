@@ -47,6 +47,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
       color: extra.color,
       blocked: extra.blocked,
       blocked_reason: extra.blocked_reason,
+      cardKind: extra.cardKind,
       splitDone: extra.splitDone,
       date_started: extra.cardDates?.startAt ?? task.date_started,
       date_received: extra.cardDates?.receivedAt,
@@ -367,6 +368,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),
       flow: importedBlockedFlow(task.blocked, task.blocked_reason),
+      ...(['jira', 'openproject'].includes(sourceKey) && task.cardKind ? { cardKind: task.cardKind } : {}),
       ...(['jira', 'openproject'].includes(sourceKey) && task.splitDone === true ? { splitDone: true } : {}),
       color: task.color, recurrenceInterval: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
       assignedBy: task.assigned_by, isOvertime: task.isOvertime,

@@ -285,6 +285,7 @@ export class KanboardCreator {
         userId: this._user(),
         labelIds: [],
       };
+      if (this.source === 'openproject' && task.cardKind) cardToCreate.cardKind = task.cardKind;
       if (this.source === 'openproject' && task.splitDone && cardToCreate.listId) {
         cardToCreate.flow = { ...cardToCreate.flow, splitDoneListId: cardToCreate.listId };
       }

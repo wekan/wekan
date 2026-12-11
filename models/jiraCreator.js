@@ -340,6 +340,7 @@ export class JiraCreator {
         userId: this._user(),
         labelIds: [],
       };
+      if (extra.cardKind) cardToCreate.cardKind = extra.cardKind;
       if (extra.color) cardToCreate.color = extra.color;
       const blockedFlow = importedBlockedFlow(extra.blocked, extra.blocked_reason);
       if (blockedFlow) cardToCreate.flow = blockedFlow;

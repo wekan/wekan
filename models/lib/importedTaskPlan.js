@@ -1,3 +1,4 @@
+import cardKinds from './cardKinds.js';
 import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
 import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
 import { isValidCustomColors } from './themeCategories.js';
@@ -398,6 +399,8 @@ export function portableCustomFieldDisplay(field) {
   const display = Object.fromEntries(PORTABLE_FIELD_DISPLAY_FLAGS.filter(key => typeof field[key] === 'boolean')
     .map(key => [key, field[key]]));
   if (Number.isFinite(field.sort)) display.sort = field.sort;
+  const kinds = cardKinds.cleanCardKinds(field.cardKinds);
+  if (kinds.length) display.cardKinds = kinds;
   return display;
 }
 

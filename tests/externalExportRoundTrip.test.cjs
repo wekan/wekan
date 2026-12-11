@@ -38,6 +38,7 @@ async function main() {
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const parsers = await import('../models/lib/externalParsers.js');
   const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const child = tasks => tasks.find(t => t.title === 'Child');
   const parentRef = tasks => tasks.find(t => t.title === 'Parent').ref;
 
@@ -113,7 +114,7 @@ async function main() {
       ],
       swimlanes: [{ title: 'Engineering', color: 'green' }, { title: 'Empty lane', color: '#A0BEFF' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({
-        ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations', splitDone: index === 1,
+        ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations', cardKind: index === 0 ? 'invalid' : 'task', splitDone: index === 1,
       })),
     };
     const output = formatters.openproject(input);
@@ -126,6 +127,8 @@ async function main() {
     assert.equal(parsed.board.personWipLimit, 3);
     assert.equal(parsed.board.commitmentList, 'Doing');
     assert.equal(child(parsed.tasks).splitDone, true);
+    assert.deepEqual(parsed.tasks.map(task => task.cardKind), [undefined, 'task']);
+    assert.deepEqual(scopedExternalDocument(output).cards.map(card => card.cardKind), [undefined, 'task']);
     assert.deepEqual(parsed.tasks.map(task => task.column_name), ['Doing', 'Done']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.color), ['green', '#a0beff', undefined]);
@@ -166,6 +169,7 @@ async function main() {
     assert.deepEqual(synced.columns.map(list => list.title), ['Doing', 'Done']);
     assert.deepEqual(synced.swimlanes, [{ name: 'Default' }]);
     assert.equal(child(synced.tasks).splitDone, undefined);
+    assert.equal(child(synced.tasks).cardKind, undefined);
     assert.equal(synced.board.personWipLimit, undefined);
     assert.equal(synced.board.commitmentList, undefined);
   }
@@ -426,7 +430,7 @@ async function main() {
     }];
     const portable = formatters.jira({ ...collected, items: [{
       ...collected.items[1], checklists, color: '#A0BEFF', blocked: true, blockedReason: 'Waiting for review',
-      dueComplete: false, splitDone: true,
+      dueComplete: false, splitDone: true, cardKind: 'story',
       receivedAt: '2028-01-03T03:04:05.000Z', reminderAt: '2028-02-31T03:04:05.000Z', recurrence: 'weekly',
     }] });
     const [withChecklists] = portable.issues;
@@ -441,6 +445,9 @@ async function main() {
     assert.equal(appearance.recurrence, 'weekly');
     assert.equal(appearance.dueComplete, false);
     assert.equal(appearance.splitDone, true);
+    assert.equal(appearance.cardKind, 'story');
+    assert.equal(scopedExternalDocument(portable).cards[0].cardKind, 'story');
+    assert.equal(jiraIssueExtras(withChecklists).cardKind, undefined);
     assert.equal(jiraIssueExtras(withChecklists).splitDone, undefined);
     assert.equal(jiraIssueExtras(withChecklists, { markdown: true, includeDates: false }).dueComplete, undefined);
     assert.equal(jiraIssueExtras(withChecklists).dueComplete, undefined);
@@ -570,7 +577,7 @@ async function main() {
       ...collected, items: [],
       portableFieldDefinitions: [
         { name: 'Owner notes', type: 'text' }, { name: 'Reviewed', type: 'checkbox' },
-        { name: 'Effort', type: 'number', sort: 0, showSumAtTopOfList: true },
+        { name: 'Effort', type: 'number', sort: 0, showSumAtTopOfList: true, cardKinds: ['story', 'invalid', 'story'] },
         { name: 'Requested on', type: 'date', sort: '1' },
         { name: 'Unconfigured options', type: 'dropdown', showOnCard: true },
       ],
@@ -580,7 +587,7 @@ async function main() {
     const jira = formatters.jira(input);
     const expected = [
       { name: 'Owner notes', type: 'text' }, { name: 'Reviewed', type: 'checkbox' },
-      { name: 'Effort', type: 'number', display: { showSumAtTopOfList: true, sort: 0 } },
+      { name: 'Effort', type: 'number', display: { showSumAtTopOfList: true, sort: 0, cardKinds: ['story'] } },
       { name: 'Requested on', type: 'date' },
       { name: 'Unconfigured options', type: 'dropdown', settings: { dropdownItems: [] }, display: { showOnCard: true } },
     ];

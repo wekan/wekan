@@ -1,3 +1,4 @@
+import cardKinds from './cardKinds.js';
 import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
@@ -966,6 +967,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const color = forSync ? undefined : importedColor(wp.wekanCardColor, ALLOWED_COLORS);
     const portableDate = value => !forSync && includesField('dates') && OPENPROJECT_TEXT_FIELDS.updatedAt.valid(value)
       ? value : undefined;
+    const cardKind = !forSync && cardKinds.cleanCardKind(wp.wekanCardKind);
     const closed = !forSync && typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
       ...(files.length ? { attachments: files } : {}),
@@ -987,6 +989,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(color ? { color } : {}),
       ...(!forSync && includesField('dates') && RECURRENCES.includes(wp.wekanRecurrence)
         ? { recurrence: wp.wekanRecurrence } : {}),
+      ...(cardKind ? { cardKind } : {}),
       ...(!forSync && wp.wekanSplitDone === true ? { splitDone: true } : {}),
       ...(!forSync && wp.wekanBlocked === true ? {
         blocked: true,

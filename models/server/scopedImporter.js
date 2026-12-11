@@ -1,3 +1,4 @@
+import cardKinds from '/models/lib/cardKinds';
 import { importedOpenProjectJournal, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity } from '/models/lib/openProjectDurations';
 import { mergeOpenProjectHierarchyChoices, openProjectChoiceResource } from '/server/lib/openProjectHierarchyChoices';
 import { createHash } from 'node:crypto';
@@ -400,6 +401,8 @@ class ScopedImporter {
         ...(this._externalSource === 'jira' && this.hasField('comments') && card.jiraIssueHistory?.length
           ? { jiraIssueHistory: card.jiraIssueHistory } : {}),
       };
+      const cardKind = ['jira', 'openproject'].includes(this._externalSource) && cardKinds.cleanCardKind(card.cardKind);
+      if (cardKind) toCreate.cardKind = cardKind;
       if (toCreate.archived) toCreate.archivedAt = this._now();
       const blockedFlow = importedBlockedFlow(card.flow?.blocked, card.flow?.blockedReason);
       if (blockedFlow) toCreate.flow = blockedFlow;

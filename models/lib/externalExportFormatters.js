@@ -763,6 +763,7 @@ export const formatters = {
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
             ...(labelColors.length ? { wekanLabelColors: labelColors } : {}),
             ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
+            ...(i.cardKind ? { wekanCardKind: i.cardKind } : {}),
             ...(i.splitDone === true ? { wekanSplitDone: true } : {}),
             ...(i.blocked === true ? { wekanBlocked: true,
               ...(i.blockedReason ? { wekanBlockedReason: i.blockedReason } : {}),
@@ -1073,6 +1074,7 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(i.cardKind ? { wekanCardKind: i.cardKind } : {}),
         ...(i.splitDone === true ? { wekanSplitDone: true } : {}),
         ...(listNameOf(i) && listNameOf(i) !== statusNameOf(i) ? { wekanListName: listNameOf(i) } : {}),
         ...(has(i.swimlaneTitle) ? { wekanSwimlane: i.swimlaneTitle } : {}),
