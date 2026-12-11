@@ -235,6 +235,9 @@ This release adds the following features:
 - [Preserve card checklists in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/2d505d1c1d82cfe58b4f110996cd5f084a7f2e78).
   OpenProject JSON exports carry checklist names, items and completion for
   reimport into WeKan. Thanks to xet7.
+- [Preserve swimlane colors in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/3e88f154f30e51d34597662395af9aa0a297b8dc).
+  Board and swimlane exports retain both palette and custom hex colors,
+  including for empty swimlanes. Thanks to xet7.
 - [Preserve list colors in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/4dc9a19ad0546bb3a732ad3176c622e86c045a3a).
   Board and list exports retain the list color and whether cards inherit it.
   Thanks to xet7.
