@@ -535,6 +535,11 @@ function wikiBlocks(text, renderInline, preserveTableLiterals) {
       const bullet = { '#': '1.', '*': '-', '-': '+' }[marks.at(-1)];
       out.push(`${indent}${bullet} ${renderInline(match[2])}`);
     } else if (/^\s*-{4,}\s*$/.test(line)) {
+      const before = Boolean(lines[index - 1]?.trim());
+      const after = Boolean(lines[index + 1]?.trim());
+      if (before || after) {
+        out.push(`<!-- jira-wiki-rule:${Number(before)}:${Number(after)} -->`);
+      }
       out.push('---');
     } else {
       out.push(renderInline(line));

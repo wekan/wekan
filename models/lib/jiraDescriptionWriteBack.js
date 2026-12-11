@@ -480,6 +480,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?>$/;
+const wikiRuleMarker = /^<!-- jira-wiki-rule:([01]):([01]) -->$/;
 const wikiHeadingMarker = /^<!-- jira-wiki-heading:((?:%20|%09)*):([01]):([01]) -->$/;
 const wikiTableMarker = /^<!-- jira-wiki-table:([01]):([01])(:body)?(?::headers=([01]+))?(?::widths=([1-9]\d*(?:,[1-9]\d*)*))? -->$/;
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
@@ -773,9 +774,10 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     while (index < tokens.length && tokens[index].type !== endType) {
       let token = tokens[index++];
       const wikiHeading = wiki && token.type === 'html_block' && wikiHeadingMarker.exec(token.content.trim());
-      if (wikiHeading) {
+      const wikiRule = wiki && token.type === 'html_block' && wikiRuleMarker.exec(token.content.trim());
+      if (wikiHeading || wikiRule) {
         token = tokens[index++];
-        if (token?.type !== 'heading_open') unsupported();
+        if (token?.type !== (wikiHeading ? 'heading_open' : 'hr')) unsupported();
       }
       const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<details data-jira-expand="true"(?: data-jira-expand-id="([^"<>\s]+)")?>(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
@@ -974,7 +976,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'table_open') {
         content.push(readTable());
       } else if (token.type === 'hr' || cloudRule) {
-        content.push({ type: 'rule', ...(cloudRule?.[1] ? { attrs: readLocalIdAttribute(cloudRule[1]) } : {}) });
+        const attrs = wikiRule ? { joinBefore: wikiRule[1] === '1' || undefined, joinAfter: wikiRule[2] === '1' || undefined }
+          : readLocalIdAttribute(cloudRule?.[1]);
+        content.push({ type: 'rule', ...(Object.keys(attrs).length ? { attrs } : {}) });
       } else if (token.type === 'blockquote_open') {
         const marker = wiki && tokens[index]?.type === 'html_block' ? tokens[index].content.trim() : '';
         const paragraphMarker = wikiParagraphQuoteMarker.exec(marker);
@@ -1319,7 +1323,8 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && wikiParagraphQuoteMarker.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && wikiTableMarker.test(token.content.trim())) return [token.content.trim()];
-      if (token.type === 'html_block' && wikiHeadingMarker.test(token.content.trim())) return [token.content.trim()];
+      if (token.type === 'html_block' && (wikiHeadingMarker.test(token.content.trim()) ||
+          wikiRuleMarker.test(token.content.trim()))) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-color-block:\S+ -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'inline') return token.children.flatMap(child => {
         if (child.type === 'html_inline' && wikiAnchorTag.test(child.content)) return [child.content];

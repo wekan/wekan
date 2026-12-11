@@ -49,7 +49,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('bq. A quote'), '> A quote');
   assert.equal(md('{quote}\nline one\nline two\n{quote}'), '> line one\n> line two');
   assert.equal(md('line one\\\\line two'), 'line one<br>line two');
-  assert.equal(md('above\n----\nbelow'), 'above\n---\nbelow');
+  assert.equal(md('above\n----\nbelow'), 'above\n<!-- jira-wiki-rule:1:1 -->\n---\nbelow');
   assert.equal(md('{code:java}\nint x = 1 * 2 * 3;\n# not a list\n{code}'), '```java\nint x = 1 * 2 * 3;\n# not a list\n```');
   assert.equal(md('{code:title=Main.java|borderStyle=solid}\nmain();\n{code}'), '```text jira-macro:title%3DMain.java%7CborderStyle%3Dsolid\nmain();\n```');
   assert.equal(md('{noformat}\n*raw* h1. text\n{noformat}'), '```noformat\n*raw* h1. text\n```');
@@ -2211,4 +2211,21 @@ require('node:test').test('Jira Data Center preserves compact headings and adjoi
   const quoted = '{quote}\n' + previous + '\n{quote}';
   const quotedEdit = jiraWikiToMarkdown(quoted).replace('Compact', 'Updated');
   assert.equal(jiraDataCenterDescription(quotedEdit, quoted, jiraWikiToMarkdown), quoted.replace('Compact', 'Updated'));
+});
+
+require('node:test').test('Jira Data Center keeps horizontal rules adjacent to prose in write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = 'Before\n----\nAfter\n\n----\nTail';
+  const markdown = jiraWikiToMarkdown(previous);
+  assert.match(markdown, /^Before\n<!-- jira-wiki-rule:1:1 -->\n---\nAfter/);
+  const edited = markdown.replace('Before', 'Start');
+  const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+  assert.equal(written, previous.replace('Before', 'Start'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  assert.throws(() => jiraDataCenterDescription(edited.replace('\n---\n', '\nText\n'), previous, jiraWikiToMarkdown), /formatting/);
+
+  const quoted = '{quote}\n' + previous + '\n{quote}';
+  const quotedEdit = jiraWikiToMarkdown(quoted).replace('Before', 'Start');
+  assert.equal(jiraDataCenterDescription(quotedEdit, quoted, jiraWikiToMarkdown), quoted.replace('Before', 'Start'));
 });
