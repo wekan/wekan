@@ -637,6 +637,26 @@ test('Jira category change dates establish sprint completion when status history
   assert.deepEqual(done(closeSnapshot), ['DATE-1']);
 });
 
+test('Jira sprint history uses category dates when the historical status has no catalog entry', () => {
+  const sprint = { id: 94, name: 'Sprint 94', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, categoryChanged, security = null) => ({ key, fields: {
+    created: '2028-04-01T00:00:00Z', statuscategorychangedate: categoryChanged, security,
+    customfield_1: [sprint], status: { id: '5', name: 'Released', statusCategory: { key: 'done' } },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z',
+    items: [{ field: 'status', from: '4', fromString: 'Former status', to: '5' }],
+  }] } });
+  const result = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: [
+    makeIssue('DATE-1', '2028-04-08T00:00:00Z'),
+    makeIssue('DATE-2', '2028-04-13T00:00:00Z'),
+    makeIssue('DATE-3', '2028-04-08T00:00:00Z', { id: '9' }),
+  ] });
+  const { startSnapshot, closeSnapshot } = result.transfer.sprints[0];
+  const done = snapshot => snapshot.cards.filter(card => card.done).map(card => card.cardId);
+  assert.deepEqual(done(startSnapshot), []);
+  assert.deepEqual(done(closeSnapshot), ['DATE-1']);
+});
+
 test('Jira project status catalog maps historical IDs to existing lists', () => {
   const sprint = { id: 95, name: 'Sprint 95', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };

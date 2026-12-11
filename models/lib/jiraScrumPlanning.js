@@ -681,7 +681,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
       // The category can be known even when there is no evidence for the
       // exact historical status within that category.
-      const currentCategory = !then && !issue.fields.security && Number.isFinite(categoryChanged) &&
+      const currentCategory = !issue.fields.security && Number.isFinite(categoryChanged) &&
         categoryChanged <= at && !(categoryChanged < createdAt) ? currentStatus?.statusCategory?.key : undefined;
       const issueType = issue.fields.issuetype;
       const historicalType = (doneByTypeAndId.size || statusListByTypeAndId.size) && historicalId

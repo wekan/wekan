@@ -303,6 +303,8 @@ Jira Data Center imports recover truncated search changelogs from the issue
 endpoint when it supplies the full history for the same unchanged issue.
 An API fixture verified that recovered status changes establish an issue’s
 opening and closing sprint states, including a reopening after the sprint.
+Jira sprint reconstruction uses the category change date as completion
+evidence when the historical status has no known category.
 Data Center List Sync uses the same recovery when Jira History is selected.
 Recovery also covers search results with no changelog. When search reports
 a history count, the issue endpoint must confirm the same count.
