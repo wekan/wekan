@@ -101,7 +101,9 @@ Which databases WeKan supports
 
 **In short:** Card values and List Sync conflict previews distinguish
 OpenProject choices with the same display name, including same-name reviewers.
-Sync still resolves each choice by its stored ID.
+Sync still resolves each choice by its stored ID. Windows bundle staging
+uses Python to extract Caddy. ARMHF AppImage packing uses a native ARM64
+packer, and the Android ARMv7 build uses QEMU to start Termux.
 
 This release improves OpenProject List Sync:
 
@@ -113,7 +115,7 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 </details>
 
-This release fixes Windows bundle staging:
+This release fixes platform builds:
 
 - [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
   Launcher staging uses the runner's installed Python to extract Caddy and

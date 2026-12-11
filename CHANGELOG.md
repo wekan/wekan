@@ -9,7 +9,9 @@ make changes there.
 
 Card values and List Sync conflict previews distinguish
 OpenProject choices with the same display name, including same-name reviewers.
-Sync still resolves each choice by its stored ID.
+Sync still resolves each choice by its stored ID. Windows bundle staging
+uses Python to extract Caddy. ARMHF AppImage packing uses a native ARM64
+packer, and the Android ARMv7 build uses QEMU to start Termux.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
