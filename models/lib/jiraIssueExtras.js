@@ -4,6 +4,7 @@ import { jiraIssueReferenceKey } from './jiraIssueDependencies.js';
 import { adfPlainText } from './externalParsers.js';
 import { importedColor, importedCustomFieldName } from './importedTaskPlan.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
+import { RECURRENCES } from './recurrenceMap.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
@@ -73,11 +74,16 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
 };
 
-export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false, includeChecklistDates = true, resolveReference = jiraIssueReferenceKey } = {}) {
+export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false, includeDates = true, resolveReference = jiraIssueReferenceKey } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
   const color = markdown ? importedColor(issue?.wekanCardColor, ALLOWED_COLORS) : undefined;
+  const portableDates = markdown && includeDates ? issue?.wekanCardDates : undefined;
+  const cardDates = Object.fromEntries(['startAt', 'receivedAt', 'endAt', 'reminderAt']
+    .filter(field => validJiraResolutionTimestamp(portableDates?.[field]))
+    .map(field => [field, portableDates[field]]));
+  const recurrence = RECURRENCES.includes(portableDates?.recurrence) ? portableDates.recurrence : undefined;
   const at = `/issues/${issue && issue.key ? issue.key : '?'}`;
   const tags = [];
   const priority = fields.priority && jiraName(fields.priority);
@@ -159,7 +165,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         items: checklist.items.filter(item => typeof item?.title === 'string' && item.title.trim())
           .map(({ title, done, due, assignee }) => ({
             title, done: done === true,
-            ...(includeChecklistDates && typeof due === 'string' ? { due } : {}),
+            ...(includeDates && typeof due === 'string' ? { due } : {}),
             ...(includePeopleReferences && typeof assignee === 'string' && assignee.trim() ? { assignee } : {}),
           })),
       })).filter(checklist => checklist.items.length)
@@ -271,6 +277,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     parentKey: parentKey && importedKeys.has(parentKey) ? parentKey : undefined,
     checklists,
     ...(color ? { color } : {}),
+    ...(Object.keys(cardDates).length ? { cardDates } : {}),
+    ...(recurrence ? { recurrence } : {}),
     ...(markdown && issue?.wekanBlocked === true ? {
       blocked: true,
       ...(typeof issue.wekanBlockedReason === 'string' ? { blocked_reason: issue.wekanBlockedReason } : {}),

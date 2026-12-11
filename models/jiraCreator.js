@@ -123,7 +123,7 @@ export class JiraCreator {
         ...(this.planning ? this.planning.skipFields : [])];
       this.extras.set(issue, jiraIssueExtras(issue, {
         names: data?.names ?? {}, schema: data?.schema, importedKeys, skipFields, resolveReference: this.resolveIssueReference,
-        markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences, includeChecklistDates: this.includeDates,
+        markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences, includeDates: this.includeDates,
       }));
     }
     return this.extras.get(issue);
@@ -337,6 +337,11 @@ export class JiraCreator {
         cardToCreate.scrumRevision = 1;
       }
       if (this.includeDates) {
+        for (const [field, value] of Object.entries(extra.cardDates || {})) cardToCreate[field] = new Date(value);
+        if (extra.recurrence) {
+          cardToCreate.recurrenceInterval = extra.recurrence;
+          cardToCreate.lastRecurrenceAt = this._now();
+        }
         if (time.spent !== undefined) cardToCreate.spentTime = time.spent;
         else if (extra.worklogs.length) cardToCreate.spentTime = extra.worklogs.reduce((sum, w) => sum + w.seconds, 0) / 3600;
         if (fields.created) cardToCreate.createdAt = this._now(fields.created);

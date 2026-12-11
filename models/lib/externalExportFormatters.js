@@ -1004,6 +1004,10 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(i.startAt || i.receivedAt || i.endAt || i.reminderAt || i.recurrence ? {
+          wekanCardDates: { startAt: i.startAt, receivedAt: i.receivedAt, endAt: i.endAt,
+            reminderAt: i.reminderAt, recurrence: i.recurrence },
+        } : {}),
         ...(i.color ? { wekanCardColor: i.color } : {}),
         ...(i.blocked === true ? { wekanBlocked: true,
           ...(i.blockedReason ? { wekanBlockedReason: i.blockedReason } : {}),

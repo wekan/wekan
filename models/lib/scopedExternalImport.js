@@ -29,7 +29,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
   const importedKeys = new Set(issues.map(issue => issue.key));
   return tasks.map((task, index) => {
     const issue = issues[index];
-    const extra = jiraIssueExtras(issue, { importedKeys, resolveReference, names: document.names ?? {}, schema: document.schema, markdown: jiraTextIsMarkdown(document), includePeopleReferences, includeChecklistDates: includeDates,
+    const extra = jiraIssueExtras(issue, { importedKeys, resolveReference, names: document.names ?? {}, schema: document.schema, markdown: jiraTextIsMarkdown(document), includePeopleReferences, includeDates,
       skipFields: [...(planning?.skipFields || []), ...(estimateMapping ? [estimateMapping.estimateFieldId] : [])] });
     const time = jiraTimeTracking(issue.fields);
     const estimates = JIRA_ESTIMATE_FIELDS
@@ -45,6 +45,11 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
       color: extra.color,
       blocked: extra.blocked,
       blocked_reason: extra.blocked_reason,
+      date_started: extra.cardDates?.startAt ?? task.date_started,
+      date_received: extra.cardDates?.receivedAt,
+      date_end: extra.cardDates?.endAt,
+      date_reminder: extra.cardDates?.reminderAt,
+      recurrence: extra.recurrence,
       comments: extra.comments,
       attachments: extra.attachments,
       watchers: extra.watchers,

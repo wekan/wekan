@@ -479,7 +479,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       labelIds: c.labelIds || [],
       labels: (c.labelIds || []).map(id => labelById[id]).filter(Boolean),
       ...(want('dates') ? { startAt: iso(c.startAt), endAt: iso(c.endAt), createdAt: iso(c.createdAt) } : {}),
-      ...(format === 'openproject' && want('dates') ? { receivedAt: iso(c.receivedAt), reminderAt: iso(c.reminderAt) } : {}),
+      ...(['jira', 'openproject'].includes(format) && want('dates') ? { receivedAt: iso(c.receivedAt), reminderAt: iso(c.reminderAt) } : {}),
       ...(want('dates') && ['jira', 'openproject', 'trello', 'trellozip'].includes(format) ? { modifiedAt: iso(c.modifiedAt) } : {}),
       ...(want('people') ? {
         owner: people[0], assignees: people.slice(1), creator: username(c.userId), requestedBy: c.requestedBy || undefined,
