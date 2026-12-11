@@ -211,6 +211,9 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Preserve OpenProject checklist dates and assignees](https://github.com/wekan/wekan/commit/204324686d199409d96b93d307768c638e554768).
+  OpenProject JSON round trips retain item due dates and mapped assignees
+  when Dates and People are selected. Thanks to xet7.
 - [Preserve card checklists in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/2d505d1c1d82cfe58b4f110996cd5f084a7f2e78).
   OpenProject JSON exports carry checklist names, items and completion for
   reimport into WeKan. Thanks to xet7.
