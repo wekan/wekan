@@ -231,6 +231,21 @@ async function main() {
     assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).tasks[0].comments[0].reactions, undefined);
   }
   {
+    const output = formatters.openproject({
+      ...collected, portableDropdownCatalogs: [{ name: 'Team', type: 'dropdown', options: ['Future', 'Active'] }],
+      items: [{ ...collected.items[0], customFields: { Team: 'Active' }, customFieldTypes: { Team: 'dropdown' } }],
+    });
+    const parsed = parsers.parseOpenProject(output);
+    const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+    const plan = planImportedCustomFields(parsed.tasks, parsed.portableDropdownCatalogs);
+    assert.deepEqual(plan.fields.find(field => field.name === 'Team').settings.dropdownItems,
+      [{ _id: '1', name: 'Future' }, { _id: '2', name: 'Active' }]);
+    assert.deepEqual(importedCustomFieldValues(parsed.tasks[0], plan.fields).find(field => field.name === 'Team'),
+      { name: 'Team', value: '2' });
+    assert.equal(parsers.parseOpenProject(output, ['dates']).portableDropdownCatalogs, undefined);
+    assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).portableDropdownCatalogs, undefined);
+  }
+  {
     for (const estimate of [0, 5, 2.5, '5']) {
       const input = { ...collected, items: [{ ...collected.items[0], customFields: { 'Story points': estimate } }] };
       const output = formatters.openproject(input);
@@ -346,7 +361,7 @@ async function main() {
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.title), ['Parent', 'Child']);
     const dropdownExport = formatters.jira({ ...input,
-      jiraDropdownCatalogs: [{ name: 'Team', type: 'dropdown', options: ['Future', 'Active'] }],
+      portableDropdownCatalogs: [{ name: 'Team', type: 'dropdown', options: ['Future', 'Active'] }],
       items: [{ ...input.items[0], customFields: { Team: 'Active' }, customFieldTypes: { Team: 'dropdown' } }],
     });
     const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');

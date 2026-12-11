@@ -280,7 +280,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     ? [...tasks, { custom_fields: {}, openProjectChoiceCatalogs: parsed.openProjectChoiceCatalogs }]
     : tasks;
   const { fields, unsupported: fieldLosses } = jira && includeCustomFields
-    ? planJiraCustomFields(fieldSources, document) : planImportedCustomFields(fieldSources);
+    ? planJiraCustomFields(fieldSources, document) : planImportedCustomFields(fieldSources, parsed?.portableDropdownCatalogs);
   const warnings = jira ? jiraPageWarnings(document) : parsed.warnings || [];
   const links = planImportedLinks(tasks.map(task => ({
     ref: task.ref,

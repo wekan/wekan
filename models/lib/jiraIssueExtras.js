@@ -2,7 +2,7 @@ import { jiraIssueReferenceKey } from './jiraIssueDependencies.js';
 'use strict';
 
 import { adfPlainText } from './externalParsers.js';
-import { importedColor, importedCustomFieldName, MAX_IMPORTED_CUSTOM_FIELDS, planImportedCustomFields } from './importedTaskPlan.js';
+import { importedColor, importedCustomFieldName, planImportedCustomFields } from './importedTaskPlan.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -75,22 +75,7 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
 };
 
 export function planJiraCustomFields(tasks, data) {
-  const plan = planImportedCustomFields(tasks);
-  if (!jiraTextIsMarkdown(data) || !Array.isArray(data.wekanDropdownCatalogs)) return plan;
-  const fields = new Map(plan.fields.map(field => [field.name, field]));
-  for (const entry of data.wekanDropdownCatalogs) {
-    if (!['dropdown', 'dropdownMultiSelect'].includes(entry?.type) || !Array.isArray(entry.options)) continue;
-    const name = importedCustomFieldName(entry.name);
-    const field = fields.get(name);
-    if (!name || (field && field.type !== entry.type) || (!field && fields.size >= MAX_IMPORTED_CUSTOM_FIELDS)) continue;
-    const options = [...new Set([...entry.options.filter(option => typeof option === 'string' && option.trim()),
-      ...(field?.settings?.dropdownItems || []).map(item => item.name)])];
-    if (!options.length) continue;
-    fields.set(name, { name, type: entry.type, settings: {
-      dropdownItems: options.map((option, index) => ({ _id: String(index + 1), name: option })),
-    } });
-  }
-  return { ...plan, fields: [...fields.values()] };
+  return planImportedCustomFields(tasks, jiraTextIsMarkdown(data) ? data.wekanDropdownCatalogs : undefined);
 }
 
 export function jiraPortableLabelColors(data) {

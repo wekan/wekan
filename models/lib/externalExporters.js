@@ -319,13 +319,15 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         ? [{ name: exportNames.get(field._id), type: field.type, choices }] : [];
     }) : [];
 
-  const jiraDropdownCatalogs = format === 'jira' && want('custom-fields') ? definitions.flatMap(field => {
+  const portableDropdownCatalogs = ['jira', 'openproject'].includes(format) && want('custom-fields') ? definitions.flatMap(field => {
     if (!['dropdown', 'dropdownMultiSelect'].includes(field.type) || field.adminOnly ||
         ((anonymized || !want('people')) && isImportedPersonField(field)) ||
         (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
-        definitions.some(other => other._id !== field._id && other.name === field.name)) return [];
-    const options = (field.settings?.dropdownItems || []).map(option => option.name).filter(Boolean);
-    return options.length ? [{ name: field.name, type: field.type, options }] : [];
+        (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
+    const items = field.settings?.dropdownItems || [];
+    if (format === 'openproject' && (!exportNames.has(field._id) || items.some(option => option.openProjectHref))) return [];
+    const options = items.map(option => option.name).filter(Boolean);
+    return options.length ? [{ name: exportNames.get(field._id) ?? field.name, type: field.type, options }] : [];
   }) : [];
 
   const voterUsername = id => {
@@ -581,7 +583,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
-    ...(jiraDropdownCatalogs.length ? { jiraDropdownCatalogs } : {}),
+    ...(portableDropdownCatalogs.length ? { portableDropdownCatalogs } : {}),
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.announcement?.body === 'string'
       ? { portableAnnouncement: {
         enabled: board.announcement.enabled === true,
@@ -623,7 +625,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   let jiraSprintSnapshots;
   let jiraArchivedSnapshotLists;
   let jiraLabelColors;
-  let jiraDropdownCatalogs;
+  let portableDropdownCatalogs;
   let jiraProjectComponents;
   let openProjectChoiceCatalogs;
   let ids;
@@ -644,7 +646,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     }
     jiraSprintSnapshots = light.jiraSprintSnapshots;
     jiraLabelColors = light.jiraLabelColors;
-    jiraDropdownCatalogs = light.jiraDropdownCatalogs;
+    portableDropdownCatalogs = light.portableDropdownCatalogs;
     jiraProjectComponents = light.jiraProjectComponents;
     jiraArchivedSnapshotLists = light.jiraArchivedSnapshotLists?.map(safeTitle);
     openProjectChoiceCatalogs = light.openProjectChoiceCatalogs;
@@ -677,8 +679,8 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     const items = secureTransfer(collected.items, context).sort((a, b) => rank.get(a.cardId) - rank.get(b.cardId));
     yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined,
       jiraArchivedSnapshotLists: n === 0 ? jiraArchivedSnapshotLists : undefined, scoped: Boolean(options.cardSelector),
-      ...(format === 'openproject' && all ? { openProjectChoiceCatalogs } : {}),
-      ...(format === 'jira' && all ? { jiraLabelColors, jiraProjectComponents, jiraDropdownCatalogs } : {}),
+      ...(format === 'openproject' && all ? { openProjectChoiceCatalogs, portableDropdownCatalogs } : {}),
+      ...(format === 'jira' && all ? { jiraLabelColors, jiraProjectComponents, portableDropdownCatalogs } : {}),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }
 }

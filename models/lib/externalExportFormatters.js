@@ -666,6 +666,7 @@ export const formatters = {
       ...portableContainerSettings(lists, swimlanes),
 
       ...portableBoardAppearance(collected),
+      ...(collected.portableDropdownCatalogs?.length ? { wekanDropdownCatalogs: collected.portableDropdownCatalogs } : {}),
       ...portableBoardFlow(collected),
       ...(!collected.scoped || lists.length ? {
         ...(typeof collected.board?.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: collected.board.allowsListPolicies } : {}),
@@ -1059,7 +1060,7 @@ export const formatters = {
       ...(archivedHistoryNames.size ? { wekanArchivedSprintSnapshotLists: [...archivedHistoryNames] } : {}),
       ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),
       ...(collected.jiraLabelColors?.length ? { wekanLabelColors: collected.jiraLabelColors } : {}),
-      ...(collected.jiraDropdownCatalogs?.length ? { wekanDropdownCatalogs: collected.jiraDropdownCatalogs } : {}),
+      ...(collected.portableDropdownCatalogs?.length ? { wekanDropdownCatalogs: collected.portableDropdownCatalogs } : {}),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },
       } : {}),

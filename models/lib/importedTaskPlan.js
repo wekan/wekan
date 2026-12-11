@@ -389,7 +389,7 @@ function isEmptyDropdownValue(type, value) {
 
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
-export function planImportedCustomFields(tasks) {
+export function planImportedCustomFields(tasks, dropdownCatalogs) {
   const values = new Map();
   const fieldHints = new Map();
   const unsupported = [];
@@ -500,7 +500,27 @@ export function planImportedCustomFields(tasks) {
       field.settings = { ...field.settings, openProjectCommentKey: key };
     }
   }
-  return { fields, unsupported };
+  return applyDropdownCatalogs({ fields, unsupported }, dropdownCatalogs);
+}
+
+function applyDropdownCatalogs(plan, catalogs) {
+  if (!Array.isArray(catalogs)) return plan;
+  const fields = new Map(plan.fields.map(field => [field.name, field]));
+  for (const entry of catalogs) {
+    if (!['dropdown', 'dropdownMultiSelect'].includes(entry?.type) || !Array.isArray(entry.options)) continue;
+    const name = importedCustomFieldName(entry.name);
+    const field = fields.get(name);
+    if (!name || (field && field.type !== entry.type) || (!field && fields.size >= MAX_IMPORTED_CUSTOM_FIELDS) ||
+        field?.settings?.dropdownItems?.some(item => item.openProjectHref)) continue;
+    const options = [...new Set([...entry.options.filter(option => typeof option === 'string' && option.trim()),
+      ...(field?.settings?.dropdownItems || []).map(item => item.name)])];
+    if (!options.length) continue;
+    fields.set(name, { name, type: entry.type, settings: {
+      ...field?.settings,
+      dropdownItems: options.map((option, index) => ({ _id: String(index + 1), name: option })),
+    } });
+  }
+  return { ...plan, fields: [...fields.values()] };
 }
 
 function importedDropdownChoices(rawValue, links) {
