@@ -246,8 +246,10 @@ This release fixes platform builds:
   v13.52 macOS ARM64 rebuild passed extraction, cache reuse, native addon
   checks and independent SHA-256 verification.
   [Release All Missing recovers missing Bun single files](https://github.com/wekan/wekan/commit/a86dde43f690b7fcf758daa589dd3a9db7ff148c)
-  after the input ZIPs are available. For v13.52 the planner selects
-  Windows x64 and ARM64. Thanks to xet7.
+  after the input ZIPs are available.
+  [The recovery report and release scanner](https://github.com/wekan/wekan/commit/a31c8187a7a91c1da5e1ef576babfef15bd3d45d)
+  include missing executables and checksums for those inputs. For v13.52
+  the planner and report identify Windows x64 and ARM64. Thanks to xet7.
 
 - [Isolate Sharp build tools during Android repacks](https://github.com/wekan/wekan/commit/a3b27f39cf276e8764f440c4f7f5e0e4b318bcd1).
   npm installs node-addon-api and node-gyp in a temporary directory, and
