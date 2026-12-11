@@ -2,6 +2,7 @@ import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { importedColor, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
+import { normalizePolicy } from './boardFlowPolicies.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
 import { openProjectSchemaPath, validOpenProjectCustomLink } from './apiImport/openproject.js';
@@ -978,6 +979,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(color ? { color } : {}),
       ...(!forSync && includesField('dates') && RECURRENCES.includes(wp.wekanRecurrence)
         ? { recurrence: wp.wekanRecurrence } : {}),
+      ...(!forSync && wp.wekanSplitDone === true ? { splitDone: true } : {}),
       ...(!forSync && wp.wekanBlocked === true ? {
         blocked: true,
         ...(typeof wp.wekanBlockedReason === 'string' ? { blocked_reason: wp.wekanBlockedReason } : {}),
@@ -1037,6 +1039,20 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         ...(typeof entry.cardsUseListColor === 'boolean' ? { cardsUseListColor: entry.cardsUseListColor } : {}) });
     }
   }
+  const listFlow = new Map();
+  if (!forSync && Array.isArray(data.wekanListFlow)) {
+    for (const entry of data.wekanListFlow) {
+      if (!validContainerName(entry?.title)) continue;
+      const settings = { ...(typeof entry.split === 'boolean' ? { split: entry.split } : {}) };
+      try {
+        const policy = normalizePolicy(entry.policy);
+        if (policy) settings.policy = policy;
+      } catch {
+        // An invalid policy should not stop the rest of the board from importing.
+      }
+      listFlow.set(entry.title, settings);
+    }
+  }
   const laneNames = uniq([
     ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validContainerName) : []),
     ...tasks.map(task => task.swimlane_name),
@@ -1064,9 +1080,12 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     .map(kind => ({ path: `/_embedded/${kind}`, reason: `OpenProject did not allow reading the project's ${kind} catalog.` }))];
   return {
     board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject',
-      ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}) },
+      ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}),
+      ...(!forSync && typeof data.wekanAllowsListPolicies === 'boolean' ? { allowsListPolicies: data.wekanAllowsListPolicies } : {}),
+      ...(!forSync && typeof data.wekanAllowsSplitLists === 'boolean' ? { allowsSplitLists: data.wekanAllowsSplitLists } : {}),
+    },
     columns: listNames.map(title => ({
-      title, ...listColors.get(title), ...(listLimits.has(title) ? { wipLimit: listLimits.get(title) } : {}),
+      title, ...listColors.get(title), ...listFlow.get(title), ...(listLimits.has(title) ? { wipLimit: listLimits.get(title) } : {}),
     })),
     swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({
       name, ...(laneColors.has(name) ? { color: laneColors.get(name) } : {}),

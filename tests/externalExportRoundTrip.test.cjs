@@ -105,14 +105,15 @@ async function main() {
   {
     const input = {
       ...collected,
+      board: { ...collected.board, allowsListPolicies: true, allowsSplitLists: false },
       lists: [
         { title: 'Done', wipLimit: { value: 4, enabled: false, soft: true } },
-        { title: 'Empty list', color: '#a0beff', cardsUseListColor: true, wipLimit: { value: 7, enabled: true, soft: false } },
+        { title: 'Empty list', color: '#a0beff', cardsUseListColor: true, policy: 'Review first', split: true, wipLimit: { value: 7, enabled: true, soft: false } },
         { title: 'Doing' },
       ],
       swimlanes: [{ title: 'Engineering', color: 'green' }, { title: 'Empty lane', color: '#A0BEFF' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({
-        ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations',
+        ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations', splitDone: index === 1,
       })),
     };
     const output = formatters.openproject(input);
@@ -120,6 +121,9 @@ async function main() {
     assert.deepEqual(parsed.columns.map(list => list.title), ['Done', 'Empty list', 'Doing']);
     assert.deepEqual(parsed.columns.map(list => list.wipLimit), input.lists.map(list => list.wipLimit));
     assert.deepEqual(parsed.columns[1], input.lists[1]);
+    assert.equal(parsed.board.allowsListPolicies, true);
+    assert.equal(parsed.board.allowsSplitLists, false);
+    assert.equal(child(parsed.tasks).splitDone, true);
     assert.deepEqual(parsed.tasks.map(task => task.column_name), ['Doing', 'Done']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.color), ['green', '#a0beff', undefined]);
@@ -157,6 +161,7 @@ async function main() {
     const synced = parsers.parseOpenProject(output, [], { forSync: true });
     assert.deepEqual(synced.columns.map(list => list.title), ['Doing', 'Done']);
     assert.deepEqual(synced.swimlanes, [{ name: 'Default' }]);
+    assert.equal(child(synced.tasks).splitDone, undefined);
   }
   {
     const receivedAt = '2028-01-02T03:04:05.000Z';

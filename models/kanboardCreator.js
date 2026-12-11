@@ -139,6 +139,10 @@ export class KanboardCreator {
       ...plannedBoardFields(this),
       ...(['openproject', 'businessmapapi'].includes(this.source) && typeof data.board?.description === 'string' && data.board.description.trim()
         ? { description: data.board.description } : {}),
+      ...(this.source === 'openproject' ? {
+        ...(typeof data.board?.allowsListPolicies === 'boolean' ? { allowsListPolicies: data.board.allowsListPolicies } : {}),
+        ...(typeof data.board?.allowsSplitLists === 'boolean' ? { allowsSplitLists: data.board.allowsSplitLists } : {}),
+      } : {}),
       archived: false,
       color: 'belize',
       createdAt: this._now(),
@@ -230,7 +234,7 @@ export class KanboardCreator {
     for (const name of this._columnNames(data)) {
       const column = (Array.isArray(data.columns) ? data.columns : []).find(c => (c.title || c.name) === name);
       const wipLimit = this._columnLimit(column);
-      const { color, cardsUseListColor } = this.source === 'openproject' ? column || {} : {};
+      const { color, cardsUseListColor, policy, split } = this.source === 'openproject' ? column || {} : {};
       const listId = await Lists.direct.insertAsync({
         archived: false,
         boardId,
@@ -240,6 +244,8 @@ export class KanboardCreator {
         ...(wipLimit ? { wipLimit } : {}),
         ...(color ? { color } : {}),
         ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}),
+        ...(policy ? { policy } : {}),
+        ...(typeof split === 'boolean' ? { split } : {}),
       });
       this.lists[name] = listId;
       this.listIdsByColumn.push(listId);
@@ -272,6 +278,9 @@ export class KanboardCreator {
         userId: this._user(),
         labelIds: [],
       };
+      if (this.source === 'openproject' && task.splitDone && cardToCreate.listId) {
+        cardToCreate.flow = { ...cardToCreate.flow, splitDoneListId: cardToCreate.listId };
+      }
       if (cardToCreate.archived) cardToCreate.archivedAt = this._now();
       for (const t of task.tags || []) {
         const name = typeof t === 'string' ? t : t.name;

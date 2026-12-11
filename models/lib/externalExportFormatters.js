@@ -461,6 +461,8 @@ export const formatters = {
     const swimlanes = collected.scoped ? [collected.openProjectScopedSwimlane].filter(Boolean) : list(collected.swimlanes);
     const listColors = lists.flatMap(({ title, color, cardsUseListColor }) => color || typeof cardsUseListColor === 'boolean'
       ? [{ title, ...(color ? { color } : {}), ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}) }] : []);
+    const listFlow = lists.flatMap(({ title, policy, split }) => has(policy) || typeof split === 'boolean'
+      ? [{ title, ...(has(policy) ? { policy } : {}), ...(typeof split === 'boolean' ? { split } : {}) }] : []);
     const swimlaneColors = swimlanes.filter(lane => lane.color).map(({ title, color }) => ({ title, color }));
     const listLimits = lists.flatMap(({ title, wipLimit }) =>
       Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
@@ -604,6 +606,11 @@ export const formatters = {
         ? { wekanBoardLabels: collected.openProjectBoardLabels } : {}),
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
       ...(listColors.length ? { wekanListColors: listColors } : {}),
+      ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
+      ...(!collected.scoped || lists.length ? {
+        ...(typeof collected.board?.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: collected.board.allowsListPolicies } : {}),
+        ...(typeof collected.board?.allowsSplitLists === 'boolean' ? { wekanAllowsSplitLists: collected.board.allowsSplitLists } : {}),
+      } : {}),
       ...(swimlanes.length ? { wekanSwimlanes: swimlanes.map(lane => lane.title) } : {}),
       ...(swimlaneColors.length ? { wekanSwimlaneColors: swimlaneColors } : {}),
       _embedded: {
@@ -693,6 +700,7 @@ export const formatters = {
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
             ...(labelColors.length ? { wekanLabelColors: labelColors } : {}),
             ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
+            ...(i.splitDone === true ? { wekanSplitDone: true } : {}),
             ...(i.blocked === true ? { wekanBlocked: true,
               ...(i.blockedReason ? { wekanBlockedReason: i.blockedReason } : {}),
             } : {}),
