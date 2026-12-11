@@ -220,8 +220,8 @@ not have:
   both upload permission and permission denied. Check the actual file bytes,
   a Unicode filename, and exported comment and description links. Check the
   receipt for a rejected file or a concurrent edit to the new description.
-  The Chromium test passed against the local API fixture, including exclusion
-  of a deleted attachment and a file on another card.
+  The Chromium fixture verified the exported description and comment links,
+  and excluded a deleted attachment and a file on another card.
 - Verify issue type scheme import against a live company-managed Jira Cloud
   project with and without Jira administrator permission.
 - Verify project role detail import on live Jira Cloud and Data Center
@@ -242,8 +242,9 @@ not have:
   Check a Unicode filename, the attachment bytes, and exported comment links
   including one for an inline image. Check the receipt for an account without
   permission to attach files.
-  Chromium passed against the local Data Center API fixture. Node fixtures
-  passed for both Cloud and Data Center.
+  The Chromium Data Center fixture verified the comment link to the uploaded
+  copy and the description link back to WeKan. Node fixtures passed for both
+  Cloud and Data Center.
 - Verify web link export and List Sync on live Jira Cloud and Data Center
   projects with issue linking enabled. Check the export receipt when the
   account cannot link issues and confirm that a denied Sync lookup keeps

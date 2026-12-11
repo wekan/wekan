@@ -1813,26 +1813,48 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
   db.insertOne('card_comments', { _id: db.uid('attachment-comment'), boardId: board.boardId,
     cardId: alpha._id, userId: user.id, createdAt: new Date(), text: `[Comment file](/cdn/storage/attachments/${original._id})` });
   const uploads = [];
+  const issuePath = '/api/v3/work_packages/21';
+  const workPackage = { _type: 'WorkPackage', id: 21, lockVersion: 4, _links: { project: { href: '/api/v3/projects/7' } } };
+  let createdDescription;
+  let descriptionUpdate;
+  let destinationComment;
   const server = http.createServer(async (request, response) => {
     const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
     const path = new URL(request.url, 'http://localhost').pathname;
     if (request.method === 'GET') {
+      if (!jira && path === issuePath) return reply(200, { ...workPackage, description: createdDescription });
       if (!jira) return reply(200, {
         _type: 'Collection', total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
       });
       if (path === '/rest/api/2/project') return reply(200, [{ key: 'PROJ', name: 'Target project' }]);
+      if (path === '/rest/api/2/project/PROJ') return reply(200, { key: 'PROJ', projectTypeKey: 'software' });
       if (path.endsWith('/issuetypes')) return reply(200, {
         startAt: 0, total: 1, values: [{ id: '10000', name: 'Bug', subtask: false }],
       });
-      if (path.endsWith('/issuetypes/10000')) return reply(200, { startAt: 0, total: 0, values: [] });
+      if (path.endsWith('/issuetypes/10000')) return reply(200, {
+        startAt: 0, total: 1, values: [{ fieldId: 'description', operations: ['set'] }],
+      });
       return reply(404, { _type: 'Error' });
     }
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const body = Buffer.concat(chunks);
-    if (path === createPath) return reply(201, jira ? { key: issueId, id: '21' } : {
-      _type: 'WorkPackage', id: 21, _links: { project: { href: '/api/v3/projects/7' } },
-    });
+    if (path === createPath) {
+      const payload = JSON.parse(body);
+      createdDescription = jira ? payload.fields.description : payload.description;
+      return reply(201, jira ? { key: issueId, id: '21' } : { ...workPackage, description: createdDescription });
+    }
+    if (!jira && path === issuePath && request.method === 'PATCH') {
+      descriptionUpdate = JSON.parse(body);
+      return reply(200, { ...workPackage, description: descriptionUpdate.description });
+    }
+    if (path === (jira ? `${createPath}/${issueId}/comment` : `${issuePath}/activities`)) {
+      const payload = JSON.parse(body);
+      destinationComment = jira ? payload.body : payload.comment.raw;
+      return reply(201, jira ? { id: '23' } : {
+        id: 23, comment: payload.comment, _links: { workPackage: { href: issuePath } },
+      });
+    }
     const boundary = /^multipart\/form-data; boundary=([a-zA-Z0-9-]+)$/.exec(request.headers['content-type'] || '')?.[1];
     if (path !== attachmentPath || !boundary) return reply(404, { _type: 'Error' });
     if (jira && request.headers['x-atlassian-token'] !== 'no-check') return reply(403, { _type: 'Error' });
@@ -1860,7 +1882,7 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
     }), alpha);
     for (const toggle of await page.locator('.js-export-field-toggle').all()) {
-      const expected = await toggle.getAttribute('data-field') === 'attachments';
+      const expected = ['description', 'comments', 'attachments'].includes(await toggle.getAttribute('data-field'));
       if ((await toggle.getAttribute('aria-checked') === 'true') !== expected) await toggle.click();
     }
     const heading = page.getByText(`${provider} API`, { exact: true });
@@ -1878,6 +1900,17 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     await expect(form.getByText('Attachments — Skipped 1', { exact: true })).toBeVisible();
     expect(uploads.map(file => file.fileName).sort()).toEqual(['Denied.txt', 'Résumé.txt']);
     for (const file of uploads) expect(file.bytes).toEqual(contents);
+
+    const sourcePath = `/cdn/storage/attachments/${original._id}`;
+    if (jira) {
+      expect(createdDescription).toContain(sourcePath);
+      expect(destinationComment).toBe(`[Comment file|${url}/secure/attachment/1/R%C3%A9sum%C3%A9.txt]`);
+    } else {
+      const download = `${url}/api/v3/attachments/1/content`;
+      expect(createdDescription.raw).toContain(sourcePath);
+      expect(descriptionUpdate).toEqual({ lockVersion: 4, description: { raw: `[Download](${download})` } });
+      expect(destinationComment).toBe(`[Comment file](${download})`);
+    }
 
     const format = provider.toLowerCase();
     const headers = { Authorization: `Bearer ${user.token}` };
