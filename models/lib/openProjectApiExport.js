@@ -1,4 +1,5 @@
 import { exportCardAttachments, rewriteAttachmentComments } from './apiAttachmentExport.js';
+import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
@@ -527,6 +528,20 @@ function exportWorkPackageAttachments(base, headers, id, card, readAttachment, r
   });
 }
 
+async function updateAttachmentDescription(base, headers, id, original, raw, request) {
+  const url = `${base}/api/v3/work_packages/${id}`;
+  try {
+    const current = await request(url, { method: 'GET', headers });
+    if (current?._type !== 'WorkPackage' || current.id !== id || current.description?.raw !== original ||
+        !Number.isSafeInteger(current.lockVersion) || current.lockVersion < 0) return false;
+    const body = { lockVersion: current.lockVersion, description: { raw } };
+    const updated = await request(`${url}?notify=false`, { method: 'PATCH', headers, body });
+    return updated?._type === 'WorkPackage' && updated.id === id && updated.description?.raw === raw;
+  } catch {
+    return false;
+  }
+}
+
 async function exportWorkPackageComments(base, headers, id, comments, request) {
   const path = `/api/v3/work_packages/${id}`;
   let skipped = 0;
@@ -919,6 +934,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       return result;
     }
   };
+  const sourceAttachmentLinks = readAttachment && attachmentSourceUrl
+    ? wekanAttachmentLinkExporter(attachmentSourceUrl, (id, suffix, url) => url.href) : undefined;
   const requests = cards.map(card => {
     const subject = typeof card.title === 'string' ? card.title.trim() : '';
     if (!subject) throw new Error('Each exported card needs a title');
@@ -940,7 +957,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         ...(startDate ? { startDate } : {}),
         ...(dueDate ? { dueDate } : {}),
         ...(typeof card.description === 'string' && card.description
-          ? { description: { format: 'markdown', raw: card.description } } : {}),
+          ? { description: { format: 'markdown', raw: sourceAttachmentLinks?.(card.description) ?? card.description } } : {}),
       },
     };
   });
@@ -1372,6 +1389,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
       commentRecords = rewriteAttachmentComments(commentRecords, attachmentSourceUrl, files.links);
+      const original = body.description?.raw;
+      if (original && attachmentSourceUrl && files.links.size) {
+        const rewrite = wekanAttachmentLinkExporter(attachmentSourceUrl, id => files.links.get(id));
+        const raw = rewrite(original);
+        if (raw !== original && !await updateAttachmentDescription(credentials.url, headers, result.id, original, raw, request)) {
+          skippedWorkFields += 1;
+        }
+      }
     }
     const comments = await exportWorkPackageComments(credentials.url, headers, result.id, commentRecords, request);
     skippedComments += comments.skipped;

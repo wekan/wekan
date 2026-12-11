@@ -215,8 +215,8 @@ not have:
   booked dates and durations and the receipt for permission or form errors.
 - Verify OpenProject API attachment export against a live workspace with
   both upload permission and permission denied. Check the actual file bytes,
-  a Unicode filename, the exported comment link, and the receipt for a file
-  the workspace rejects.
+  a Unicode filename, and exported comment and description links. Check the
+  receipt for a rejected file or a concurrent edit to the new description.
   The Chromium test passed against the local API fixture, including exclusion
   of a deleted attachment and a file on another card.
 - Verify issue type scheme import against a live company-managed Jira Cloud

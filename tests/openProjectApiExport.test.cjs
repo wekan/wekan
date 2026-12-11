@@ -112,6 +112,48 @@ test('uploads selected local attachments as multipart and reports rejected or un
     remaining: 0, skippedAttachments: 2, unknownAttachments: 2 });
 });
 
+test('updates exported description links only for confirmed uploads and preserves concurrent edits', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const source = 'https://wekan.example.test';
+  const original = `![Saved](${source}/cdn/storage/attachments/saved/thumbnail) [Missing](${source}/cdn/storage/attachments/missing)`;
+  const rewritten = `![Saved](${credentials.url}/api/v3/attachments/8/content) [Missing](${source}/cdn/storage/attachments/missing)`;
+  const card = { ...cards[0],
+    description: '![Saved](/cdn/storage/attachments/saved/thumbnail) [Missing](/cdn/storage/attachments/missing)',
+    attachments: [{ id: 'saved', name: 'saved.png' }, { id: 'missing', name: 'missing.png' }],
+  };
+  const path = '/api/v3/work_packages/1';
+  for (const scenario of ['confirmed', 'changed', 'conflict', 'unconfirmed']) {
+    const calls = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [card],
+      async (url, { method, body, multipartBoundary }) => {
+        const endpoint = url.slice(credentials.url.length);
+        calls.push({ endpoint, method, body: multipartBoundary ? undefined : body });
+        if (multipartBoundary) {
+          if (scenario === 'unconfirmed') return {};
+          return { _type: 'Attachment', id: 8, fileSize: 1, _links: { container: { href: path } } };
+        }
+        if (method === 'POST') return packageResponse(1);
+        if (method === 'GET') return {
+          ...packageResponse(1), lockVersion: 4, description: { raw: scenario === 'changed' ? 'Remote edit' : original },
+        };
+        if (scenario === 'conflict') throw Object.assign(new Error(), { status: 409 });
+        return { ...packageResponse(1), description: body.description };
+      }, { attachmentSourceUrl: source, readAttachment: async (cardId, id) => id === 'saved' ? Buffer.from('x') : null });
+    assert.equal(calls[0].body.description.raw, original);
+    assert.deepEqual(calls.slice(1), [
+      { endpoint: path + '/attachments', method: 'POST', body: undefined },
+      ...(scenario === 'unconfirmed' ? [] : [{ endpoint: path, method: 'GET', body: undefined }]),
+      ...(['confirmed', 'conflict'].includes(scenario) ? [{
+        endpoint: path + '?notify=false', method: 'PATCH', body: { lockVersion: 4, description: { raw: rewritten } },
+      }] : []),
+    ]);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0, skippedAttachments: 1,
+      ...(['changed', 'conflict'].includes(scenario) ? { skippedWorkFields: 1 } : {}),
+      ...(scenario === 'unconfirmed' ? { unknownAttachments: 1 } : {}),
+    });
+  }
+});
+
 test('creates work packages in the chosen project in card order', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
