@@ -1274,7 +1274,7 @@ template(name="boardSyncPopup")
           if manualBoardSyncCanFindProjectTargets
             label
               | {{_ 'list-sync-project-key'}}
-              input.js-board-sync-project-choice(type="text" name="lookupProject" list="board-sync-lookup-projects" maxlength="128")
+              input.js-board-sync-project-choice(type="text" name="lookupProject" list="board-sync-lookup-projects" maxlength="256")
           if manualBoardSyncUsesProjectChoices
             datalist#board-sync-lookup-projects
               each boardSyncLookupProjects

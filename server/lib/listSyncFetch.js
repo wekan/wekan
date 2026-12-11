@@ -436,6 +436,25 @@ export async function fetchSyncRepositoryChoices(source, token) {
   throw new Error('Unsupported repository source.');
 }
 
+export async function fetchSyncMilestoneChoices(source, token) {
+  if (inGrain()) throw new Error('Milestone lookup is not available in Sandstorm.');
+  const github = source.type === 'github';
+  const rows = github
+    ? await fetchGithubApiPages('/repos/' + source.projectKey + '/milestones?state=all&per_page=100', token)
+    : await fetchArrayPages(source.url + '/api/v4/projects/' + encodeURIComponent(source.projectKey) + '/milestones?per_page=100',
+      { 'PRIVATE-TOKEN': token });
+  const choices = new Map();
+  for (const row of rows) {
+    const number = String((github ? row?.number : row?.id) ?? '');
+    if (!/^[1-9]\d{0,15}$/.test(number) || typeof row.title !== 'string' || !row.title.trim() || choices.has(number)) {
+      throw new Error('Invalid or repeated milestone.');
+    }
+    const id = source.projectKey + (github ? '/' : '@') + number;
+    choices.set(number, { id, name: row.title.slice(0, 300) });
+  }
+  return [...choices.values()].slice(0, 1000);
+}
+
 async function withRepositoryMembers(source, issues, readProfile) {
   if (source.fields?.includes('repositoryPeople')) {
     // Keep the issue array shape the import parsers and write-back paths use.

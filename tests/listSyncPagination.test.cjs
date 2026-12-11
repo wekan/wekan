@@ -207,3 +207,27 @@ test('GitLab milestone Sync uses the project milestone endpoint and validates ea
   const mismatch = harness([{ body: [{ iid: 10, milestone: { id: 43, iid: 42 } }] }]);
   await assert.rejects(mismatch.context.fetchGitlabIssues(milestone, credential), /outside the configured milestone/);
 });
+
+test('repository milestone lookup returns persistent mapping IDs and only display names', async () => {
+  const github = harness([
+    { body: [{ id: 101, number: 7, title: 'Release one' }],
+      headers: { link: '<https://api.github.com/repos/team/project/milestones?state=all&page=2>; rel="next"' } },
+    { body: [{ id: 102, number: 8, title: 'Release two' }] },
+  ]);
+  const repo = { type: 'github', projectKey: 'team/project' };
+  const names = await github.context.fetchSyncMilestoneChoices(repo, '');
+  assert.deepEqual(JSON.parse(JSON.stringify(names)), [
+    { id: 'team/project/7', name: 'Release one' }, { id: 'team/project/8', name: 'Release two' },
+  ]);
+  assert.equal(new URL(github.calls[0].url).searchParams.get('state'), 'all');
+  assert.equal(Object.hasOwn(github.calls[0].options.headers, 'Authorization'), false);
+
+  const gitlab = harness([{ body: [{ id: 42, iid: 3, title: 'Release one' }] }]);
+  const project = { type: 'gitlab', url: 'https://tracker.example/git', projectKey: 'team/sub/project' };
+  const choices = await gitlab.context.fetchSyncMilestoneChoices(project, 'fixture');
+  assert.deepEqual(JSON.parse(JSON.stringify(choices)), [{ id: 'team/sub/project@42', name: 'Release one' }]);
+  assert.equal(new URL(gitlab.calls[0].url).pathname, '/git/api/v4/projects/team%2Fsub%2Fproject/milestones');
+
+  const duplicate = harness([{ body: [{ number: 7, title: 'One' }, { number: 7, title: 'Two' }] }]);
+  await assert.rejects(duplicate.context.fetchSyncMilestoneChoices(repo, ''), /repeated milestone/);
+});

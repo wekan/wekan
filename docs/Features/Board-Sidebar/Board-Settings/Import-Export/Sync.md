@@ -72,6 +72,10 @@ numeric project ID or full namespace path for a whole project, or append
 a project milestone's global ID, such as `group/project@42` or `123@42`.
 Use the same project identifier for all its lists. You can map distinct
 milestones in a project to separate lists.
+To find GitHub or GitLab milestones by name, enter the repository or
+project in the lookup field and select **List what can be imported**.
+Then start typing a milestone title in a list's mapping field. For a public
+GitHub repository, enter the repository path and leave the token blank.
 For Gitea or Forgejo, enter the server URL and one API token with read
 access to the selected repositories. Enter a different `owner/repo`
 beside each WeKan list you want to configure.

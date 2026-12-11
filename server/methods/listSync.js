@@ -32,7 +32,7 @@ const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdent
 import ListSyncCredentials from '/models/listSyncCredentials';
 import { readImportSyncCredential } from '/server/lib/importSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
-import { assertSyncUrlAllowed, fetchOpenProjectCardTimeEntries, fetchSyncRepositoryChoices } from '/server/lib/listSyncFetch';
+import { assertSyncUrlAllowed, fetchOpenProjectCardTimeEntries, fetchSyncMilestoneChoices, fetchSyncRepositoryChoices } from '/server/lib/listSyncFetch';
 const { reportScope } = require('/server/lib/syncRunReport');
 const { syncRunReportPage, recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -758,6 +758,37 @@ const listSyncMethods = {
     return saveBoardSyncMappings(this, boardId, source, selected, config.token.trim(), config.username.trim(), false);
   },
 
+  async listBoardSyncMilestones(boardId, type, url, token, projectKey) {
+    check(boardId, String);
+    check(type, Match.OneOf('github', 'gitlab'));
+    check(url, String);
+    check(token, String);
+    check(projectKey, String);
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    token = token.trim();
+    if ((!token && type === 'gitlab') || token.length > 16384 || !validBoardSyncTarget(type, projectKey)) {
+      throw new Meteor.Error('invalid-sync-source');
+    }
+    let source;
+    try {
+      source = normalizeSyncSource({ type, url, projectKey });
+      if (source.filterId) throw new Error('Choose a project or repository.');
+    } catch (error) {
+      throw new Meteor.Error('invalid-sync-source', error.message);
+    }
+    let choices;
+    try {
+      await assertSyncUrlAllowed(source.url, { userId: this.userId });
+      choices = await fetchSyncMilestoneChoices(source, token);
+    } catch (error) {
+      throw new Meteor.Error('sync-report-failed', error.message);
+    }
+    const currentBoard = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(currentBoard, this.userId)) throw new Meteor.Error('not-authorized');
+    return choices;
+  },
+
   async listBoardSyncRepositories(boardId, type, url, token) {
     check(boardId, String);
     check(type, Match.OneOf('github', 'gitlab', 'gitea', 'forgejo'));
@@ -1170,7 +1201,7 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 's
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets', 'listBoardSyncBasecampTargets', 'listBoardSyncColumns', 'listBoardSyncStatuses'].includes(name),
+DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncMilestones', 'listBoardSyncPlannerBuckets', 'listBoardSyncBasecampTargets', 'listBoardSyncColumns', 'listBoardSyncStatuses'].includes(name),
   userId: id => Boolean(id) }, 3, 30000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',

@@ -1179,10 +1179,10 @@ Template.boardSyncPopup.helpers({
   },
   manualBoardSyncUsesRepositoryLookup() { return boardSyncRepositoryLookupTypes.includes(Template.instance().boardSyncSource.get()); },
   manualBoardSyncUsesProjectChoices() {
-    return ['jira', 'openproject', 'plannerapi', 'basecamp', 'deck', 'planka'].includes(Template.instance().boardSyncSource.get());
+    return ['jira', 'openproject', 'plannerapi', 'basecamp', 'deck', 'planka', 'github', 'gitlab'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncCanFindProjectTargets() {
-    return ['plannerapi', 'basecamp', 'deck', 'planka'].includes(Template.instance().boardSyncSource.get());
+    return ['plannerapi', 'basecamp', 'deck', 'planka', 'github', 'gitlab'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
   manualBoardSyncIsBasecamp() { return Template.instance().boardSyncSource.get() === 'basecamp'; },
@@ -1295,6 +1295,10 @@ Template.boardSyncPopup.events({
         if (tpl.boardSyncUsesFilter.get() !== usesFilter || projectField.value.trim() !== projectId) return;
       } else if (type === 'kanbanflow' || (projectId && ['deck', 'planka'].includes(type))) {
         choices = await Meteor.callAsync('listBoardSyncColumns', board._id, type, projectId || '', credentials);
+      } else if (projectId && repositoryLookup) {
+        choices = await Meteor.callAsync('listBoardSyncMilestones', board._id, type, credentials.url || '', credentials.token, projectId);
+        if (tpl.boardSyncSource.get() !== type || projectField.value.trim() !== projectId ||
+            token.value.trim() !== credentials.token || (url && url.value.trim() !== credentials.url)) return;
       } else if (projectId && type === 'basecamp') {
         choices = await Meteor.callAsync('listBoardSyncBasecampTargets', board._id, projectId, url.value.trim(), credentials.token);
       } else if (projectId) {
