@@ -211,6 +211,9 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Export Jira card components as native JSON fields](https://github.com/wekan/wekan/commit/261eec025a30638654746b7b0de6cf304fbf6819).
+  Jira JSON exports include component names and matching project component IDs
+  when available. Jira import assigns each card label once. Thanks to xet7.
 - [Export Jira card priorities as native JSON fields](https://github.com/wekan/wekan/commit/f3021b2abb000ebf9285a360ef2086edd194451e).
   Jira JSON exports include the priority name and a matching project priority ID
   when available. Cards with multiple priorities retain their labels. Thanks to xet7.
