@@ -56,7 +56,12 @@ details; WeKan's are below.
   skipped the variant jobs because the source Snaps were absent. This
   recovery workflow leaves cancelled full runs stopped. The armhf job was in
   retry backoff after Launchpad returned HTTP 503 while setting up its
-  source repository. The v13.51
+  source repository. The
+  [s390x Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-4aeeb24d906f0a1a7a80b3aeb0dcef36/+build/3381578)
+  succeeded and lists the downloadable `wekan_13.51_s390x.snap`.
+  Recover it and build the matching Ondra variant for the GitHub
+  release while keeping v13.52 in the s390x Snap Store channels.
+  The v13.51
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-fff919ba874d8cb00b34d633aa5d8664/+build/3381574)
   is still queued, with an estimated finish on December 12. Recover
   that build after Launchpad finishes. The current workflow's Launchpad
