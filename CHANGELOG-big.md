@@ -113,6 +113,8 @@ This release adds the following features:
   Import active cards with their lists, swimlanes, deadlines and completion.
   List Sync matches cards by Businessmap card ID and mirrors selected titles,
   descriptions, deadlines and completion. Thanks to xet7.
+- [Import and mirror Businessmap card tags](https://github.com/wekan/wekan/commit/b280361bfa3a2a3b5e57239881ca6bebbe6f2764).
+  Import preserves names and colors, and List Sync keeps previous labels when tag details are unavailable. Thanks to xet7.
 
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
