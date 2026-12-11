@@ -78,9 +78,10 @@ details; WeKan's are below.
   wekan-ondra Snaps for AMD64 and ARM64 also match their release page
   digests. The Snap Store reports 13.52 for both packages on both
   architectures in stable, candidate, beta and edge. Both ppc64el
-  downloads also match GitHub's digests. The main ppc64el Snap is
-  at 13.52 in all four channels, and the variant was still at 13.51 when
-  checked. Docker Hub, GHCR
+  downloads and the main armhf download also match GitHub's digests.
+  The main ppc64el and armhf Snaps are at 13.52 in all four channels.
+  Store publishing for the corresponding variants was still in progress.
+  Docker Hub, GHCR
   and Quay serve the same multi-architecture v13.52 manifest for
   Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
   The published Helm chart 13.52.0 declares app version 13.52 and
