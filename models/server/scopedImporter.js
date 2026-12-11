@@ -674,6 +674,7 @@ class ScopedImporter {
   async _customFieldMap(board, cards) {
     const map = new Map();
     const openProject = this._externalSource === 'openproject';
+    const jira = this._externalSource === 'jira';
     const dates = this.hasField('dates');
     const custom = this.hasField('custom-fields');
     if (!custom && !(openProject && dates)) return map;
@@ -702,7 +703,8 @@ class ScopedImporter {
         (!source.type || field.type === source.type) && (!signature ||
           JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature));
       const accessible = matches.filter(field => isAdmin || !(field.adminOnly || field.readOnly));
-      let destination = openProject && accessible.length > 1 ? undefined : accessible[0];
+      const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
+      let destination = (openProject || jiraDropdown) && accessible.length > 1 ? undefined : accessible[0];
       const exists = openProject ? matches.length : existing.some(field => field.name === source.name);
       if (!destination && this._externalSource && !exists) {
         if (openProjectCatalog) await assertCatalogAccess();
@@ -711,10 +713,40 @@ class ScopedImporter {
       } else if (destination && openProjectCatalog) {
         const { definition } = await mergeOpenProjectHierarchyChoices(board._id, source, destination, assertCatalogAccess);
         destination = definition;
+      } else if (destination && jiraDropdown && isAdmin && source.settings?.dropdownItems?.length) {
+        destination = await this._mergeJiraDropdownOptions(board._id, source, destination, assertCatalogAccess);
       }
       if (destination) map.set(source._id, { source, destination });
     }
     return map;
+  }
+
+  async _mergeJiraDropdownOptions(boardId, source, destination, assertCatalogAccess) {
+    // Shared fields expose the same choices on other boards.
+    const selector = { _id: destination._id, boardIds: [boardId], name: destination.name, type: destination.type,
+      adminOnly: { $ne: true }, readOnly: { $ne: true } };
+    let current = destination;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (current.boardIds?.length !== 1 || current.boardIds[0] !== boardId ||
+          current.settings?.dropdownItems?.some(option => option.openProjectHref)) return current;
+      const options = current.settings?.dropdownItems;
+      const names = new Set((options || []).map(option => option.name));
+      const additions = [];
+      for (const { name } of source.settings.dropdownItems) {
+        if (names.has(name)) continue;
+        names.add(name);
+        additions.push({ name, _id: createHash('sha256').update(JSON.stringify([current._id, name])).digest('hex') });
+      }
+      if (!additions.length) return current;
+      await assertCatalogAccess();
+      const changed = await CustomFields.updateAsync({
+        ...selector, 'settings.dropdownItems': options ?? { $exists: false },
+      }, { $push: { 'settings.dropdownItems': { $each: additions } } });
+      if (changed) return { ...current, settings: { ...current.settings, dropdownItems: [...(options || []), ...additions] } };
+      current = await CustomFields.findOneAsync(selector);
+      if (!current) return undefined;
+    }
+    return current;
   }
 
   async _createExternalField(boardId, source, identity) {
@@ -738,7 +770,7 @@ class ScopedImporter {
 
   _mappedCustomFieldValue(source, destination, value) {
     if (destination.type !== 'dropdown' && destination.type !== 'dropdownMultiSelect') return value;
-    if (this._externalSource === 'openproject' && destination.type === 'dropdown' && value === '') return value;
+    if (['openproject', 'jira'].includes(this._externalSource) && destination.type === 'dropdown' && value === '') return value;
     const options = Array.isArray(destination.settings?.dropdownItems) ? destination.settings.dropdownItems : [];
     const sourceOptions = Array.isArray(source.settings?.dropdownItems) ? source.settings.dropdownItems : [];
     const optionId = id => {
@@ -746,6 +778,7 @@ class ScopedImporter {
       if (!sourceOption) return options.find(option => option._id === id)?._id;
       const href = openProjectChoicePath(sourceOption.openProjectHref);
       const matchingNames = options.filter(option => option.name === sourceOption.name);
+      if (this._externalSource === 'jira') return matchingNames.length === 1 ? matchingNames[0]._id : undefined;
       if (href) {
         const matchingLinks = options.filter(option => option.openProjectHref === href);
         if (matchingLinks.length === 1) return matchingLinks[0]._id;

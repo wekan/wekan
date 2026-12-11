@@ -96,6 +96,48 @@ test('scoped import remaps selected card links only to cards in the same file', 
   expect(withoutParent.parentId).toBeFalsy();
 });
 
+test('scoped Jira dropdown import keeps existing options and adds missing board-local options', async ({ loggedInPage: page, board, user2 }) => {
+  const other = db.seedBoard({ ownerId: user2.id, cardTitlesPerList: [['Other card']] });
+  const targets = db.uid('jira-targets');
+  const shared = db.uid('jira-shared-channel');
+  const original = { _id: 'desktop-id', name: 'Desktop' };
+  const sharedOption = { _id: 'stable-id', name: 'Stable' };
+  db.insertOne('customFields', { _id: targets, name: 'Targets', boardIds: [board.boardId],
+    type: 'dropdownMultiSelect', settings: { dropdownItems: [original] } });
+  db.insertOne('customFields', { _id: shared, name: 'Channel', boardIds: [board.boardId, other.boardId],
+    type: 'dropdown', settings: { dropdownItems: [sharedOption] } });
+  try {
+    const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    const scope = { boardId: board.boardId, cardId: target._id };
+    const source = {
+      names: { customfield_51: 'Targets', customfield_52: 'Channel' },
+      schema: {
+        customfield_51: { type: 'array', items: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:multiselect' },
+        customfield_52: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+      },
+    };
+    let mobileId;
+    for (const key of ['J-7', 'J-8']) {
+      const document = { ...source, issues: [{ key, fields: { summary: 'Test choices',
+        customfield_51: [{ value: 'Desktop' }, { value: 'Mobile' }], customfield_52: { value: 'Beta' },
+      } }] };
+      await page.evaluate(({ scope, document }) => Meteor.callAsync('importScoped', scope, document, null),
+        { scope, document });
+      const { dropdownItems } = db.findOne('customFields', { _id: targets }).settings;
+      expect(dropdownItems).toEqual([original, { _id: expect.any(String), name: 'Mobile' }]);
+      mobileId ??= dropdownItems[1]._id;
+      expect(dropdownItems[1]._id).toBe(mobileId);
+      const card = db.findOne('cards', { boardId: board.boardId, title: `[${key}] Test choices` });
+      expect(card.customFields).toContainEqual({ _id: targets, value: ['desktop-id', mobileId] });
+      expect(card.customFields.some(field => field._id === shared)).toBe(false);
+      expect(db.findOne('customFields', { _id: shared }).settings.dropdownItems).toEqual([sharedOption]);
+    }
+  } finally {
+    db.deleteMany('customFields', { _id: { $in: [targets, shared] } });
+    db.cleanup({ boardIds: [other.boardId] });
+  }
+});
+
 test('scoped Jira and OpenProject JSON import places cards and their relations beside the target', async ({ loggedInPage: page, board, user2 }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const scope = { boardId: board.boardId, cardId: target._id };
