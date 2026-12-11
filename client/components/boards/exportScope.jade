@@ -145,10 +145,16 @@ template(name="directApiExport")
         label
           | {{_ 'list-sync-project-key'}}
           select(name="project" disabled=exportBusy)
-            if directExport.issueTypes
+            if issueTypesOrBuckets
               option(value="")
             each exportProjects
               option(value=id) {{name}}
+        if exportBuckets.length
+          label
+            | {{_ 'list'}}
+            select(name="bucket" disabled=exportBusy)
+              each exportBuckets
+                option(value=id) {{name}}
         if issueTypes.length
           label
             | {{_ 'type'}}
@@ -200,6 +206,8 @@ template(name="directApiExport")
           p(role="status") {{dependencyResult this}}
         if skippedParents
           p {{_ 'export-card-subtasks'}} — {{_ 'sync-report-skipped'}} {{skippedParents}}
+        if skippedDescriptions
+          p(role="status") {{_ 'description'}} — {{_ 'sync-report-skipped'}} {{skippedDescriptions}}
         if skippedWorkFields
           p(role="status") {{_ 'custom-fields'}} — {{_ 'sync-report-skipped'}} {{skippedWorkFields}}
         if skippedPeople

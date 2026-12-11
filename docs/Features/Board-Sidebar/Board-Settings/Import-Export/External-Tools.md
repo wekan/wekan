@@ -58,7 +58,7 @@ sources of the format.
 | [Asana](./Asana/README.md) | Tasks export JSON | Asana tasks JSON |
 | [Zenkit](./ZenKit/README.md) | List export JSON | Zenkit list JSON |
 | [Microsoft Planner](./Microsoft-Planner/README.md) | The Excel workbook from *Export as Excel* (classic: *Export plan to Excel*) | Planner Excel workbook (`.xlsx`) |
-| [Microsoft Planner (API)](./Microsoft-Planner/README.md#api-import-and-list-sync) | Choose a basic plan with a Microsoft Graph access token | — |
+| [Microsoft Planner (API)](./Microsoft-Planner/README.md#api-import-and-list-sync) | Choose a basic plan with a Microsoft Graph access token | Export cards to a selected plan bucket |
 | [monday.com](./monday-com/README.md) | The workbook from *Export board to Excel* | monday.com Excel import table (`.xlsx`) |
 | [monday.com (API)](./monday-com/README.md) | Import or synchronize active board items by ID | — |
 | [Wrike](./Wrike/README.md) | Excel export, or Wrike's Excel import template; *Workflow* and *Custom Status* columns are read | Wrike Excel import template (`.xlsx`) with its *Workflow* / *Status* / *Custom Status* columns |

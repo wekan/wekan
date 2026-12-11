@@ -24,7 +24,7 @@ const PARSERS = { planeapi: 'parsePlaneApi', vikunjaapi: 'parseVikunjaApi', kanb
   // (tests/apiSyncSources.test.cjs), refused by apiImportFetch.
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => !s.syncOnly).map(s => s.key), KEYS);
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => s.syncOnly).map(s => s.key), ['trellolist']);
-  assert.deepEqual(DIRECT_API_EXPORT_SERVICES.map(service => service.key), ['openproject', 'jira']);
+  assert.deepEqual(DIRECT_API_EXPORT_SERVICES.map(service => service.key), ['plannerapi', 'openproject', 'jira']);
   const serverSource = read('server/apiImport.js');
   const { BOARD_EXPORT_FIELD_KEYS } = await import('../models/lib/exportFields.js');
   for (const service of DIRECT_API_EXPORT_SERVICES) {

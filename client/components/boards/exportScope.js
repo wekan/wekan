@@ -734,6 +734,11 @@ Template.directApiExport.helpers({
     return `${TAPi18n.__('card-dependencies')}: ${counts.join(' · ')}`;
   },
   exportUnknown() { return Template.instance().state.get('result')?.outcome === 'unknown'; },
+  exportBuckets() { return Template.instance().state.get('buckets'); },
+  issueTypesOrBuckets() {
+    const { directExport } = Template.currentData();
+    return directExport.issueTypes || directExport.buckets;
+  },
   issueTypes() { return (Template.instance().state.get('issueTypes') || []).filter(type => !type.subtask); },
   subtaskTypes() {
     return !Template.currentData().target.cardId && selection.get('subtasks')
@@ -752,7 +757,9 @@ Template.directApiExport.helpers({
   },
   createVersionsSelected() { return Template.instance().state.get('createVersions'); },
   canSubmitExport() {
-    return !Template.currentData().directExport.issueTypes || Template.instance().state.get('issueTypes')?.some(type => !type.subtask);
+    const { directExport } = Template.currentData();
+    if (directExport.buckets) return Boolean(Template.instance().state.get('buckets')?.length);
+    return !directExport.issueTypes || Template.instance().state.get('issueTypes')?.some(type => !type.subtask);
   },
 });
 
@@ -781,23 +788,23 @@ Template.directApiExport.events({
     template.state.set('createVersions', event.currentTarget.checked);
   },
   'input input:not([type="checkbox"])'(event, template) {
-    template.state.set({ projects: [], issueTypes: [], createVersions: false });
+    template.state.set({ projects: [], issueTypes: [], buckets: [], createVersions: false });
   },
   async 'change select[name=project]'(event, template) {
     const { fields: credentialFields, directExport, target: { boardId, ...scope } } = Template.currentData();
-    if (!directExport.issueTypes || template.state.get('busy')) return;
+    if ((!directExport.issueTypes && !directExport.buckets) || template.state.get('busy')) return;
     const category = event.currentTarget.form.elements.namedItem('updateProjectCategory');
     if (category) category.checked = false;
     const project = event.currentTarget.value;
-    template.state.set('issueTypes', []);
+    template.state.set({ issueTypes: [], buckets: [] });
     if (!project) {
       template.state.set('message', '');
       return;
     }
     const credentials = directExportCredentials(event.currentTarget.form, credentialFields);
     await runDirectExportRequest(template, async () => {
-      const issueTypes = await Meteor.callAsync(directExport.listMethod, boardId, scope, credentials, project);
-      return { issueTypes, message: issueTypes.length ? '' : 'no-results' };
+      const options = await Meteor.callAsync(directExport.listMethod, boardId, scope, credentials, project);
+      return { [directExport.buckets ? 'buckets' : 'issueTypes']: options, message: options.length ? '' : 'no-results' };
     });
   },
   async 'submit form'(event, template) {
@@ -808,7 +815,7 @@ Template.directApiExport.events({
     const { fields: credentialFields, directExport, target: { boardId, ...scope } } = Template.currentData();
     const credentials = directExportCredentials(form, credentialFields);
     if (submitter?.value !== 'export') {
-      template.state.set({ projects: [], issueTypes: [], createVersions: false });
+      template.state.set({ projects: [], issueTypes: [], buckets: [], createVersions: false });
       await runDirectExportRequest(template, async () => {
         const projects = await Meteor.callAsync(directExport.listMethod, boardId, scope, credentials);
         return { projects, message: projects.length ? '' : 'no-results' };
@@ -818,16 +825,17 @@ Template.directApiExport.events({
 
     const projectId = form.elements.namedItem('project')?.value;
     const issueType = form.elements.namedItem('issueType')?.value;
+    const bucket = form.elements.namedItem('bucket')?.value;
     const subtaskType = form.elements.namedItem('subtaskType')?.value;
     const createVersions = Boolean(form.elements.namedItem('createVersions')?.checked);
     const preserveVersionSharing = Boolean(form.elements.namedItem('preserveVersionSharing')?.checked);
-    if (!projectId || (directExport.issueTypes && !issueType)) return;
+    if (!projectId || (directExport.issueTypes && !issueType) || (directExport.buckets && !bucket)) return;
     for (const { name, secret } of credentialFields) {
       if (secret) form.elements.namedItem(name).value = '';
     }
-    template.state.set({ projects: [], issueTypes: [], createVersions: false });
+    template.state.set({ projects: [], issueTypes: [], buckets: [], createVersions: false });
     const fields = ['title', ...selectedFields().filter(field => directExport.fields.includes(field))];
-    const args = [boardId, scope, credentials, projectId, ...(directExport.issueTypes ? [issueType] : []), fields];
+    const args = [boardId, scope, credentials, projectId, ...(directExport.issueTypes ? [issueType] : []), ...(directExport.buckets ? [bucket] : []), fields];
     if (directExport.issueTypes && (subtaskType || directExport.createVersions)) args.push(subtaskType || '');
     if (directExport.createVersions) args.push(createVersions);
     if (directExport.updateProjectCategory) args.push(Boolean(form.elements.namedItem('updateProjectCategory')?.checked));

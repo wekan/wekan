@@ -20,6 +20,7 @@ import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportClearableSourceFields, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, openProjectExportRelationSource, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
+import { createPlannerTasks, MAX_PLANNER_EXPORT_CARDS } from '/models/lib/plannerApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
@@ -92,8 +93,9 @@ async function prepareExportComments(boardId, records, user, enabled, readText =
 async function prepareScopedApiExport(userId, service, boardId, scope, credentials) {
   if (!userId) throw new Meteor.Error('error-notAuthorized');
   if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
-  await assertExportEnabled(`export:${service}-api`);
-  const cardScope = externalExportScope(service, scope);
+  const format = service === 'plannerapi' ? 'planner' : service;
+  await assertExportEnabled(`export:${format}-api`);
+  const cardScope = externalExportScope(format, scope);
   if (!cardScope || Object.keys(cardScope).length !== Object.keys(scope).length) {
     throw new Meteor.Error('invalid-export-scope');
   }
@@ -179,6 +181,62 @@ Meteor.methods({
       }
     }
     return result;
+  },
+
+  async apiExportListPlanner(boardId, scope, credentials, planId) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    check(planId, Match.Optional(String));
+    const { clean } = await prepareScopedApiExport(this.userId, 'plannerapi', boardId, scope, credentials);
+    try {
+      return apiProjectChoices(planId === undefined
+        ? await plannerapi.list(clean, apiImportRequest)
+        : await plannerapi.listPlannerBuckets(clean, planId, apiImportRequest));
+    } catch (error) {
+      throw failure(error);
+    }
+  },
+
+  async apiExportPlanner(boardId, scope, credentials, planId, bucketId, fields) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    check(planId, String);
+    check(bucketId, String);
+    check(fields, [String]);
+    const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'plannerapi', boardId, scope, credentials);
+    const includeDescription = fields.includes('description');
+    const includeDates = fields.includes('dates');
+    const selector = await exporter._scopedCardSelector(boardId);
+    const cards = await ReactiveCache.getCards(selector, {
+      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
+        ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1 } : {}) },
+      sort: { sort: 1, _id: 1 }, limit: MAX_PLANNER_EXPORT_CARDS + 1,
+    });
+    const records = cards.map(({ _id, title, description, startAt, dueAt, dueComplete }) => ({
+      cardId: _id, title, ...(includeDescription ? { description } : {}),
+      ...(includeDates ? { startAt, dueAt, dueComplete } : {}),
+    }));
+    await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:planner-api' });
+    const canSend = async cardId => {
+      try {
+        await assertExportEnabled('export:planner-api');
+        const currentExporter = new Exporter(boardId, undefined, { scope, excludeArchived: true });
+        if (!await currentExporter.canExport(user)) return false;
+        const currentScope = await currentExporter._scopedCardSelector(boardId);
+        return Boolean(await ReactiveCache.getCard({ $and: [currentScope, { _id: cardId }] }, { fields: { _id: 1 } }));
+      } catch (error) {
+        if (error instanceof Meteor.Error) return false;
+        throw error;
+      }
+    };
+    try {
+      return await createPlannerTasks(clean, planId, bucketId, safeRecords, apiImportRequest, canSend);
+    } catch (error) {
+      throw new Meteor.Error('api-export-failed', error.message);
+    }
   },
 
   async apiExportListOpenProject(boardId, scope, credentials) {

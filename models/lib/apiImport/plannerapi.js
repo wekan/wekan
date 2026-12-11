@@ -72,6 +72,32 @@ export async function list(credentials, request) {
   });
 }
 
+async function readPlannerPlan(planId, headers, request) {
+  if (!validPlannerId(planId)) throw new Error('Choose a Microsoft Planner plan');
+  const plan = await request(GRAPH + '/planner/plans/' + planId, { method: 'GET', headers });
+  if (plan?.id !== planId || !validTitle(plan.title)) throw new Error('Planner did not confirm the plan');
+  return plan;
+}
+
+async function readPlannerBuckets(planId, headers, request, state) {
+  const buckets = await plannerCollection('/planner/plans/' + planId + '/buckets', headers, request, state, MAX_TASKS);
+  const ids = new Set();
+  for (const bucket of buckets) {
+    if (!validPlannerId(bucket?.id) || bucket.planId !== planId || !validTitle(bucket.name) || ids.has(bucket.id)) {
+      throw new Error('Invalid or repeated Planner bucket');
+    }
+    ids.add(bucket.id);
+  }
+  return buckets;
+}
+
+export async function listPlannerBuckets(credentials, planId, request) {
+  const headers = graphHeaders(credentials);
+  await readPlannerPlan(planId, headers, request);
+  const buckets = await readPlannerBuckets(planId, headers, request, { pages: 0 });
+  return buckets.map(bucket => ({ id: bucket.id, name: bucket.name.trim() }));
+}
+
 export function fetchForSync(credentials, planId, request, fields) {
   const selected = (fields?.length ? fields : ['title', 'description']).filter(field => field !== 'attachments');
   return fetchPlan(credentials, planId, request, selected.length ? selected : ['title'], selected.includes('plannerPeople'));
@@ -82,22 +108,13 @@ export function fetch(credentials, planId, request, fields) {
 }
 
 async function fetchPlan(credentials, planId, request, fields, syncPeople = false) {
-  if (!validPlannerId(planId)) throw new Error('Choose a Microsoft Planner plan');
   const headers = graphHeaders(credentials);
   const get = path => request(GRAPH + path, { method: 'GET', headers });
+  const plan = await readPlannerPlan(planId, headers, request);
   const path = '/planner/plans/' + planId;
-  const plan = await get(path);
-  if (plan?.id !== planId || !validTitle(plan.title)) throw new Error('Planner did not confirm the plan');
   const state = { pages: 0 };
-  const buckets = await plannerCollection(path + '/buckets', headers, request, state, MAX_TASKS);
+  const buckets = await readPlannerBuckets(planId, headers, request, state);
   const sourceTasks = await plannerCollection(path + '/tasks', headers, request, state, MAX_TASKS);
-  const bucketIds = new Set();
-  for (const bucket of buckets) {
-    if (!validPlannerId(bucket?.id) || bucket.planId !== planId || !validTitle(bucket.name) || bucketIds.has(bucket.id)) {
-      throw new Error('Invalid or repeated Planner bucket');
-    }
-    bucketIds.add(bucket.id);
-  }
   const wants = field => !fields?.length || fields.includes(field);
   const labels = wants('labels');
   const includePeople = wants('people');

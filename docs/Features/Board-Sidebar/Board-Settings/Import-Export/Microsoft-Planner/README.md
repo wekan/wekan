@@ -84,6 +84,15 @@ progress status and exact completion percentage. With **People** and
 names and the completion time. Planner workbook export uses the source
 task ID and writes priority, progress status and completion metadata.
 
+### Export to a Planner bucket through Graph
+
+In a board, list, swimlane or card Export menu, open **Microsoft Planner
+API**. Enter a delegated Graph token with `Tasks.ReadWrite`, select a basic
+plan and bucket, then export up to 100 active cards. The export creates new
+tasks with their titles and the selected dates, completion and plain-text
+descriptions. It lists confirmed task IDs and stops if Planner cannot
+confirm a creation. See the [Graph task creation documentation](https://learn.microsoft.com/graph/api/planner-post-tasks).
+
 ### How to import
 
 1. In Planner, open the plan, open the **...** menu next to the plan's name

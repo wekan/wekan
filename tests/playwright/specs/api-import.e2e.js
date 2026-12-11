@@ -1720,3 +1720,41 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Planner API export submits the selected card and destination bucket', async ({ boardPage: page, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  await page.evaluate(source => {
+    window.plannerExportCalls = [];
+    const call = Meteor.callAsync;
+    const apply = Meteor.applyAsync;
+    Meteor.callAsync = function (method, ...args) {
+      if (method !== 'apiExportListPlanner') return call.call(this, method, ...args);
+      window.plannerExportCalls.push([method, ...args]);
+      return Promise.resolve(args[3] ? [{ id: 'Bucket_1', name: 'Review' }] : [{ id: 'Plan_1', name: 'Release' }]);
+    };
+    Meteor.applyAsync = function (method, args, options) {
+      if (method !== 'apiExportPlanner') return apply.call(this, method, args, options);
+      window.plannerExportCalls.push([method, ...args, options.noRetry]);
+      return Promise.resolve({ created: [{ id: 'Task_1' }], skippedDescriptions: 0 });
+    };
+    Popup.open('exportCard', { dataContext: source })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, card);
+  const summary = page.getByText('Microsoft Planner API', { exact: true });
+  await summary.click();
+  const form = page.locator('details').filter({ has: summary }).locator('form');
+  await form.locator('[name="token"]').fill('fixture');
+  await form.locator('[value="list"]').click();
+  await form.locator('[name="project"]').selectOption('Plan_1');
+  await expect(form.locator('[name="bucket"] option')).toHaveText('Review');
+  await form.locator('[name="bucket"]').selectOption('Bucket_1');
+  await form.locator('[value="export"]').click();
+  await expect(form.getByText('Completed 1')).toBeVisible();
+  expect(await page.evaluate(() => window.plannerExportCalls)).toEqual([
+    ['apiExportListPlanner', board.boardId, { cardId: card._id, listId: card.listId }, { token: 'fixture' }],
+    ['apiExportListPlanner', board.boardId, { cardId: card._id, listId: card.listId }, { token: 'fixture' }, 'Plan_1'],
+    ['apiExportPlanner', board.boardId, { cardId: card._id, listId: card.listId }, { token: 'fixture' }, 'Plan_1', 'Bucket_1',
+      expect.arrayContaining(['title']), true],
+  ]);
+});
