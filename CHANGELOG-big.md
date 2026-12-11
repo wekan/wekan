@@ -154,6 +154,8 @@ endpoints.
 Opt-in MeisterTask write-back sends title, notes, and completion edits
 when the source and local card still match the checked versions. A full-app
 test verified card-scoped write-back and conflict handling.
+Write-back also sets and changes due dates. Local due date clears stay
+in WeKan and appear in the Sync report.
 
 </details>
 

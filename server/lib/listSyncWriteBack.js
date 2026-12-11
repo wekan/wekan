@@ -515,23 +515,31 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
 export async function writeBackToMeisterTask({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'meistertaskapi' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('MeisterTask List Sync is not available in Sandstorm.');
-  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueComplete'].includes(field));
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate', 'dueComplete'].includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const raw = await fetchMeisterTaskProject(sign, source.projectKey, request, fields);
   const tasks = parseMeisterTaskApi(raw).tasks;
   const remote = new Map(raw.tasks.map(task => [String(task.id), task]));
   const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null, ...cardScope };
-  const tracked = ['syncExternalId', 'title', 'description', 'dueComplete', 'archived', 'syncLastSource'];
+  const tracked = ['syncExternalId', 'title', 'description', 'dueAt', 'dueComplete', 'archived', 'syncLastSource'];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } },
     { transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])) }).fetchAsync();
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields })) {
+  const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt instanceof Date ? card.dueAt.toISOString() : '' }));
+  let skippedClears = 0;
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
+    if (body.dueDate === '') {
+      skippedClears += 1;
+      delete body.dueDate;
+    }
+    if (!Object.keys(body).length) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, tracked) };
     await updateMeisterTask(sign, source.projectKey, remote.get(card.syncExternalId), request, body, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     });
   }
+  if (skippedClears) throw new Error('MeisterTask skipped ' + skippedClears + ' due date clear(s).');
 }
 
 export async function writeBackToTeamwork({ list, source, sourceKey, credential, assertCurrent, estimateMapping, cardScope, request = apiImportRequest }) {

@@ -31,7 +31,7 @@ const SYNC_PROVIDERS = {
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
   teamworkapi: { url: null, sign: 'urltoken', writeBack: ['title', 'due-complete', 'estimate'] },
   basecamp: { url: null, sign: 'accounttoken' },
-  meistertaskapi: { url: 'https://www.meistertask.com', sign: 'token', archiveMissing: false, writeBack: ['title', 'description', 'due-complete'] },
+  meistertaskapi: { url: 'https://www.meistertask.com', sign: 'token', archiveMissing: false, writeBack: ['title', 'description', 'due-date', 'due-complete'] },
   quireapi: { url: 'https://quire.io', sign: 'token', archiveMissing: false },
   kanbanflow: { url: 'https://kanbanflow.com', sign: 'token' },
   linearapi: { url: 'https://api.linear.app', sign: 'token' },

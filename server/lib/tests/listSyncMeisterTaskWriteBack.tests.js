@@ -21,8 +21,8 @@ describe('List Sync MeisterTask write-back', function () {
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const credentials = { token: 'fixture' };
-    const fields = ['title', 'description', 'dueComplete'];
-    const task = { id: 21, project_id: 20, name: 'Pump', notes: 'Original notes', status: 1 };
+    const fields = ['title', 'description', 'dueDate', 'dueComplete'];
+    const task = { id: 21, project_id: 20, name: 'Pump', notes: 'Original notes', status: 1, due: null };
     const writes = [];
     const request = async (address, options) => {
       const url = new URL(address);
@@ -55,16 +55,23 @@ describe('List Sync MeisterTask write-back', function () {
       }]));
       assert.equal((await run()).created, 1);
       const local = await card();
+      const due = '2028-04-04T15:00:00.000Z';
       await Cards.rawCollection().updateOne({ _id: local._id }, {
-        $set: { title: 'New pump', description: '', dueComplete: true },
+        $set: { title: 'New pump', description: '', dueAt: new Date(due), dueComplete: true },
       });
       const result = await run({
         targetCard: { cardId: local._id, externalId: '21', sourceKey: local.syncSourceKey },
         assertConflictAccess: async () => null,
       });
       assert.equal(result.error, undefined, JSON.stringify(result));
-      assert.deepEqual(writes, [{ name: 'New pump', notes: '', status: 2 }]);
-      assert.deepEqual((await card()).syncLastSource, { title: 'New pump', description: '', dueComplete: true });
+      assert.deepEqual(writes, [{ name: 'New pump', notes: '', due, status: 2 }]);
+      assert.deepEqual((await card()).syncLastSource, { title: 'New pump', description: '', dueDate: due, dueComplete: true });
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $unset: { dueAt: '' } });
+      assert.equal((await run()).error, undefined);
+      assert.equal(writes.length, 1);
+      assert.equal(task.due, due);
+      assert.match((await Lists.rawCollection().findOne({ _id: listId })).syncWriteBackError, /skipped 1 due date clear/);
 
       task.name = 'Edited remotely';
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'Edited locally' } });

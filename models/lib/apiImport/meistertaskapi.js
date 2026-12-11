@@ -1,4 +1,5 @@
 import syncMembers from '../notionSyncMembers.js';
+import { quireDate as parseDate } from '../quireCsvFormat.js';
 
 const API_ROOT = 'https://www.meistertask.com/api';
 const PAGE_SIZE = 100;
@@ -215,9 +216,10 @@ export async function updateTask(credentials, projectId, previous, request, chan
   if (!validId(previous?.id) || !validId(previous.project_id) || String(previous.project_id) !== projectId) {
     throw new Error('Invalid MeisterTask task identity');
   }
-  const { title, description, dueComplete } = changes;
-  if (!Object.keys(changes).length || Object.keys(changes).some(field => !['title', 'description', 'dueComplete'].includes(field)) ||
+  const { title, description, dueDate, dueComplete } = changes;
+  if (!Object.keys(changes).length || Object.keys(changes).some(field => !['title', 'description', 'dueDate', 'dueComplete'].includes(field)) ||
       (title !== undefined && !validName(title)) || (description !== undefined && typeof description !== 'string') ||
+      (dueDate !== undefined && (typeof dueDate !== 'string' || !dueDate || parseDate(dueDate) !== dueDate)) ||
       (dueComplete !== undefined && typeof dueComplete !== 'boolean')) {
     throw new Error('Invalid MeisterTask task update');
   }
@@ -227,15 +229,19 @@ export async function updateTask(credentials, projectId, previous, request, chan
   const current = await send(path);
   if (!matches(current) || current.status !== previous.status || current.updated_at !== previous.updated_at ||
       (title !== undefined && current.name !== previous.name) ||
-      (description !== undefined && current.notes !== previous.notes) || !await assertCurrent()) return false;
+      (description !== undefined && current.notes !== previous.notes) ||
+      (dueDate !== undefined && (current.due === null ? '' : parseDate(current.due)) !==
+        (previous.due === null ? '' : parseDate(previous.due))) || !await assertCurrent()) return false;
   const body = {
     ...(title !== undefined ? { name: title } : {}),
     ...(description !== undefined ? { notes: description } : {}),
+    ...(dueDate !== undefined ? { due: dueDate } : {}),
     ...(dueComplete !== undefined ? { status: dueComplete ? 2 : 1 } : {}),
   };
   const saved = await send(path, 'PUT', body);
   if (!matches(saved) || (body.name !== undefined && saved.name !== body.name) ||
       (body.notes !== undefined && saved.notes !== body.notes && !(body.notes === '' && saved.notes === null)) ||
+      (body.due !== undefined && parseDate(saved.due) !== body.due) ||
       (body.status !== undefined && saved.status !== body.status)) {
     throw new Error('MeisterTask did not confirm the task update');
   }
