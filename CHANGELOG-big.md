@@ -137,6 +137,12 @@ This release improves board Sync:
   fixture to Sync both kinds of mapping from a self-hosted subpath.
   Thanks to xet7.
 
+- [Configure Trello list mappings from Board Settings](https://github.com/wekan/wekan/commit/0f4853c5a76904c07b1e8e4a4f3d347ed7d570ca).
+  Use one API key and token to look up open Trello lists and assign
+  them to WeKan lists. A local production bundle browsed and configured
+  two lists through a Trello API fixture and synced one card per list.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
