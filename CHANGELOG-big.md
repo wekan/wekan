@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Sync single OpenProject categories through collection links](https://github.com/wekan/wekan/commit/8fd59915b48693b3351062c08d2b6c8dec29ea06).
+  List Sync reads, sets and clears single categories on servers that use
+  category collections, and leaves multiple assignments intact. Thanks to xet7.
 - [Respect required OpenProject category collections during API export](https://github.com/wekan/wekan/commit/bb83a51a71a3964c05c4a41d2c97c60d03416e26).
   An export skips a category clear when the destination requires a category
   and reports the skipped field in its receipt. Thanks to xet7.
