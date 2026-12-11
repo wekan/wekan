@@ -88,23 +88,31 @@ function basecampFiles(item, bodyKey, comments, path, unsupported, account) {
       if (!Array.isArray(row[key])) continue;
       for (const attachment of row[key]) {
         const id = text(attachment?.id);
+        const validId = /^[1-9]\d{0,19}$/.test(id) &&
+          (typeof attachment?.id !== 'number' || Number.isSafeInteger(attachment.id));
         const url = basecampAttachmentUrl(attachment?.download_url, account);
         const name = text(attachment?.filename).trim();
         const size = attachment?.byte_size;
-        if (!/^[1-9]\d{0,19}$/.test(id) || (typeof attachment.id === 'number' && !Number.isSafeInteger(attachment.id)) ||
-            !url || !name || !Number.isSafeInteger(size) || size <= 0) {
+        if (!validId || !url || !name || !Number.isSafeInteger(size) || size <= 0) {
           unsupported.push({ path: `${path}/${key}`, reason: 'Basecamp returned an incomplete file attachment.' });
+          if (validId) files.set(id, null);
           complete = false;
           continue;
         }
         const revision = JSON.stringify([name, size, new URL(url).pathname]);
         const prior = files.get(id);
-        if (!prior) files.set(id, { externalId: id, url, name, size, path: 'basecamp:' + id, revision });
-        else if (prior.revision !== revision) complete = false;
+        if (prior === undefined) {
+          files.set(id, { externalId: id, url, name, size, path: 'basecamp:' + id, revision });
+        } else if (prior && prior.revision !== revision) {
+          // A later matching copy cannot resolve contradictory metadata.
+          files.set(id, null);
+          unsupported.push({ path: `${path}/${key}`, reason: 'Basecamp returned conflicting metadata for an attachment ID.' });
+          complete = false;
+        }
       }
     }
   }
-  return { attachments: [...files.values()], complete };
+  return { attachments: [...files.values()].filter(Boolean), complete };
 }
 
 function readInput(input) {

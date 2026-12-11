@@ -528,13 +528,16 @@ async function main() {
     assert.deepEqual(complete.owned.map(file => file._id), ['main', 'stale']);
     assert.equal(complete.transfers[0].current._id, 'main');
     assert.equal(complete.transfers[1].current, undefined);
-    for (const mode of ['unreadable comments', 'missing comment metadata', 'malformed file', 'wrong account', 'empty']) {
+    for (const mode of ['unreadable comments', 'missing comment metadata', 'malformed file', 'wrong account', 'conflicting duplicate', 'empty']) {
       const altered = { ...table };
       if (mode === 'unreadable comments') delete altered[commentPage + '1'];
       if (mode === 'missing comment metadata') altered[commentPage + '2'] = [{ id: 2, content: 'No attachment inventory' }];
       if (mode === 'malformed file') altered[commentPage + '2'] = [{ id: 2, content_attachments: [{ ...commentFile, byte_size: null }] }];
       if (mode === 'wrong account') altered[commentPage + '2'] = [{ id: 2, content_attachments: [
         { ...commentFile, download_url: commentFile.download_url.replace('/999999999/', '/222/') },
+      ] }];
+      if (mode === 'conflicting duplicate') altered[commentPage + '2'] = [{ id: 2, content_attachments: [
+        { ...commentFile, byte_size: 13 }, commentFile,
       ] }];
       if (mode === 'empty') {
         altered[cardPage] = [{ ...altered[cardPage][0], content_attachments: [], comments_count: 0 }];
@@ -545,6 +548,10 @@ async function main() {
       assert.equal(row.attachments.some(attachment => attachment.url.includes('/222/')), false, mode);
       if (mode === 'empty') assert.deepEqual(row.attachments, []);
       else assert.equal(plan.transfers[0].current._id, 'main');
+      if (['malformed file', 'wrong account', 'conflicting duplicate'].includes(mode)) {
+        assert.deepEqual(row.attachments.map(({ path }) => path), ['basecamp:55'], mode);
+        assert.equal(plan.changed, false, mode);
+      }
     }
     const incomplete = planMirroredAttachments({ attachments: [main], basecampAttachmentsComplete: false }, files, sourceKey, 'basecamp');
     assert.equal(incomplete.changed, false);
