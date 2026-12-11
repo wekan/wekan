@@ -230,6 +230,7 @@ test('Jira project identity and category survive empty project import and whole-
   const boardId = await importBoard(input);
   let restored;
   let nativeRestored;
+  let defaultOnly;
   try {
     expect(db.findOne('boards', { _id: boardId }).jiraProjectCategory).toEqual(category);
     const { slug } = db.findOne('boards', { _id: boardId });
@@ -257,6 +258,7 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(classification.locator('.jira-project-classification-default')).toHaveText('Default · Restricted');
     await expect(classification.locator('li')).toHaveAttribute('title', 'Restricted data');
     await expect(classification.getByText('Use only for project work.')).toBeVisible();
+    await expect(classification.getByText('Use only for project work.')).toHaveCount(1);
     const security = sidebar.locator('.jira-project-issue-security-scheme');
     await expect(security).toHaveText('Engineering issue security');
     await security.click();
@@ -341,8 +343,21 @@ test('Jira project identity and category survive empty project import and whole-
     const datesBoard = (await withoutDescription.json()).board;
     expect(datesBoard).not.toHaveProperty('projectCategory');
     expect(datesBoard).not.toHaveProperty('projectIdentity');
+
+    defaultOnly = await importBoard({ ...input, board: { ...input.board, name: 'Jira default classification only',
+      projectIdentity: { ...input.board.projectIdentity, classification: { defaultClassificationLevel: level } } } });
+    const defaultBoard = db.findOne('boards', { _id: defaultOnly });
+    await navigateInApp(page, `/b/${defaultOnly}/${defaultBoard.slug}`);
+    if (!await sidebar.evaluate(el => el.classList.contains('is-open'))) {
+      const BoardPage = require('../pages/BoardPage');
+      await new BoardPage(page).openSidebar();
+    }
+    await classification.locator('summary').click();
+    await expect(classification.locator('.jira-project-classification-default')).toHaveText('Default · Restricted');
+    await expect(classification.getByText(level.guideline)).toBeVisible();
+    await expect(classification.locator('li')).toHaveCount(0);
   } finally {
-    db.cleanup({ boardIds: [boardId, restored, nativeRestored].filter(Boolean) });
+    db.cleanup({ boardIds: [boardId, restored, nativeRestored, defaultOnly].filter(Boolean) });
   }
 });
 

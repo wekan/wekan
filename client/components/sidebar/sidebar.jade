@@ -71,6 +71,8 @@ template(name='homeSidebar')
             summary Jira · {{_ 'labels'}}
             if defaultClassificationLevel
               p.jira-project-classification-default(title="{{defaultClassificationLevel.description}}") {{_ 'default'}} · {{defaultClassificationLevel.name}}
+              if jiraStandaloneClassificationGuideline
+                p {{jiraStandaloneClassificationGuideline}}
             if classificationLevels.length
               ul
                 each classificationLevels
