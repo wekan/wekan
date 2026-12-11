@@ -392,6 +392,16 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       index += 2;
       continue;
     }
+    const wikiDash = wiki && token.type === 'html_inline' && /^<span data-jira-dash="(em|en)">$/.exec(token.content);
+    if (wikiDash) {
+      const em = wikiDash[1] === 'em';
+      const [text, close] = tokens.slice(index + 1, index + 3);
+      if (text?.type !== 'text' || text.content !== (em ? '—' : '–') ||
+          close?.type !== 'html_inline' || close.content !== '</span>') unsupported();
+      content.push({ type: 'text', text: em ? '---' : '--', ...(active.length ? { marks: [...active] } : {}) });
+      index += 2;
+      continue;
+    }
     const hardBreak = token.type === 'html_inline' && jiraBreakTag.exec(token.content);
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
     const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite|strong|em)>$/i.exec(token.content);

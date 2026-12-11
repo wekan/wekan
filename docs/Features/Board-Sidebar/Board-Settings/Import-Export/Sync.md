@@ -636,7 +636,9 @@ paragraphs, headings, code blocks, nested lists, block quotes, horizontal rules 
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown
-line breaks write back as Jira wiki forced line breaks. On Data Center,
+line breaks write back as Jira wiki forced line breaks. Jira wiki en and
+em dashes separated from surrounding text by whitespace keep their original
+notation during write-back, including a standalone em dash. On Data Center,
 quotes can also contain headings, horizontal rules and basic tables. The Data
 Center wiki renderer also accepts inline Markdown images with HTTP(S) URLs
 or an existing Jira attachment filename, and preserves plain alternative

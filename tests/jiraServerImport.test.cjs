@@ -2182,3 +2182,16 @@ require('node:test').test('Jira Data Center preserves literal pipes in wiki tabl
     assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
   }
 });
+
+require('node:test').test('Jira Data Center keeps wiki dashes distinct from rules and literal text', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = 'Before -- after --- end\n\n---\n\n----\n\nUnicode — and {{---}}';
+  const markdown = jiraWikiToMarkdown(previous);
+  assert.match(markdown, /Before <span data-jira-dash="en">–<\/span> after <span data-jira-dash="em">—<\/span> end/);
+  assert.match(markdown, /\n\n<span data-jira-dash="em">—<\/span>\n\n---\n\nUnicode — and `---`/);
+  const edited = markdown.replace('Before', 'Start');
+  const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+  assert.equal(written, previous.replace('Before', 'Start'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+});

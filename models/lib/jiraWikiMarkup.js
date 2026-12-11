@@ -256,6 +256,12 @@ function inline(line, keep, baseUrl) {
   out = out.replace(anchorMacro, (_all, name) => keep(`<span data-jira-anchor="${encodeURIComponent(name)}"></span>`));
   out = out.replace(/\{anchor:[^}]*\}/g, '');
   out = inlineEffects(out);
+  // Keep the wiki spelling, including a standalone em dash that Markdown
+  // would otherwise turn into a horizontal rule.
+  out = out.replace(/(?<!\S)-{2,3}(?!\S)/g, dashes => {
+    const em = dashes.length === 3;
+    return keep(`<span data-jira-dash="${em ? 'em' : 'en'}">${em ? '—' : '–'}</span>`);
+  });
   // An inline tag also represents breaks in table cells and at line edges.
   out = out.replace(/\s*\\\\\s*/g, '<br>');
   return out;
