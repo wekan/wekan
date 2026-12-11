@@ -9,7 +9,7 @@ import Boards from './boards';
 import Cards from '/models/cards';
 import CustomFields from '/models/customFields';
 const { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } = require('./lib/jiraTimeTracking');
-const { jiraScrumMetadata, jiraScrumListCategories } = require('./lib/jiraScrumMetadata');
+const { jiraImportListName, jiraScrumMetadata, jiraScrumListCategories } = require('./lib/jiraScrumMetadata');
 const { validateJiraEstimateMapping, jiraEstimateValue } = require('./lib/jiraEstimateMapping');
 const { jiraProjectComponents, mapJiraComponentPeople } = require('./lib/jiraProjectComponents');
 const { jiraScrumPlanning } = require('./lib/jiraScrumPlanning');
@@ -229,11 +229,14 @@ export class JiraCreator {
   }
 
   async createLists(data, boardId) {
-    const categories = jiraScrumListCategories(this._issues(data));
+    const portable = jiraTextIsMarkdown(data);
+    const categories = jiraScrumListCategories(this._issues(data), portable);
     let sort = 0;
-    const statusNames = new Set(this._issues(data).map(issue => issue.fields?.status?.name || 'Imported'));
+    const statusNames = new Set(portable && Array.isArray(data.wekanLists)
+      ? data.wekanLists.filter(name => typeof name === 'string' && name.trim()) : []);
+    for (const issue of this._issues(data)) statusNames.add(jiraImportListName(issue, portable));
     const activeStatuses = new Set(this._issues(data).filter(issue => !jiraTextIsMarkdown(data) || issue.wekanArchived !== true)
-      .map(issue => issue.fields?.status?.name || 'Imported'));
+      .map(issue => jiraImportListName(issue, portable)));
     const archived = new Set(Array.isArray(data?.wekanArchivedSprintSnapshotLists)
       ? data.wekanArchivedSprintSnapshotLists.filter(name => !activeStatuses.has(name)) : []);
     for (const name of this.planning?.historicalListNames || []) statusNames.add(name);
@@ -293,7 +296,7 @@ export class JiraCreator {
       const issue = issues[index];
       const extra = extras[index];
       const fields = issue.fields || {};
-      const statusName = (fields.status && fields.status.name) || 'Imported';
+      const statusName = jiraImportListName(issue, jiraTextIsMarkdown(data));
       const titleParts = [];
       if (issue.key) titleParts.push(`[${issue.key}]`);
       if (fields.summary) titleParts.push(fields.summary);
@@ -529,7 +532,7 @@ export class JiraCreator {
     // Validate before archiving a Sandstorm board or creating any documents.
     try { this.estimateMapping = this.includeProjectPlanning ? validateJiraEstimateMapping(board) : null; }
     catch (error) { throw new Meteor.Error('invalid-jira-estimate', error.message); }
-    try { jiraScrumListCategories(this._issues(board)); }
+    try { jiraScrumListCategories(this._issues(board), jiraTextIsMarkdown(board)); }
     catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
     for (const issue of this._issues(board)) {
       try { jiraTimeTracking(issue.fields); }

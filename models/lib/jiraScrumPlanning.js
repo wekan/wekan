@@ -31,7 +31,7 @@ const { jiraEstimateValue, jiraNumericHistoryId, jiraNumericHistoryNames } = req
 // Jira ids and issue keys, which the importer remaps and writes like a native
 // import (server/lib/scrumTransferImport.js). Pure: tested by
 // tests/jiraScrumPlanning.test.cjs.
-const { jiraScrumMetadata } = require('./jiraScrumMetadata');
+const { jiraImportListName, jiraScrumMetadata } = require('./jiraScrumMetadata');
 const { portableCardReleases } = require('./scrum');
 
 const SCHEMA = {
@@ -402,7 +402,11 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const done = records.filter(record => record.state === 'closed');
   const started = records.filter(record => record.state === 'active');
   const startedById = new Map(started.map(record => [record._id, record]));
-  const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
+  const portable = data?.wekanTextFormat === 'markdown';
+  const statuses = new Set(issues.map(issue => jiraImportListName(issue, portable)));
+  if (portable && Array.isArray(data.wekanLists)) {
+    for (const name of data.wekanLists) if (typeof name === 'string' && name.trim()) statuses.add(name);
+  }
   const historicalListNames = new Set();
   if (snapshots.size) {
     const exportedLists = new Set(Array.isArray(data.wekanSprintSnapshotLists)

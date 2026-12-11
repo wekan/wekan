@@ -262,11 +262,25 @@ async function main() {
   {
     const input = {
       ...collected,
+      lists: [{ title: 'Done' }, { title: 'Empty list' }, { title: 'Doing' }],
       swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({ ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations' })),
     };
     const exported = formatters.jira(input);
     assert.deepEqual(exported.wekanSwimlanes, ['Engineering', 'Empty lane', 'Operations']);
+    assert.deepEqual(exported.wekanLists, ['Done', 'Empty list', 'Doing']);
+    const titled = formatters.jira({
+      ...input, items: [{ ...input.items[0], customFields: { 'Jira source status': 'Review' } }],
+    });
+    assert.equal(titled.issues[0].fields.status.name, 'Review');
+    assert.equal(parsers.parseJira(titled).tasks[0].column_name, 'Doing');
+    assert.equal(parsers.parseJira(titled, { forSync: true }).tasks[0].column_name, 'Review');
+    assert.equal(formatters.jira({ ...input, scoped: true }).wekanLists, undefined);
+    const { jiraScrumListCategories } = await import('../models/lib/jiraScrumMetadata.js');
+    const mixed = ['new', 'done', 'new'].map(key => ({
+      wekanListName: 'Doing', fields: { status: { name: key, statusCategory: { key } } },
+    }));
+    assert.equal(jiraScrumListCategories(mixed, true).has('Doing'), false);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     assert.deepEqual(parsers.parseJira(exported, { forSync: true }).tasks.map(task => task.swimlane_name), ['Default', 'Default']);
     assert.equal(formatters.jira({ ...input, scoped: true }).wekanSwimlanes, undefined);

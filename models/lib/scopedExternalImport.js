@@ -211,7 +211,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     return { people: [...people.values()] };
   }
   const transfer = includeScrum && (jira ? planning?.transfer : parsed.scrumTransfer);
-  const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues) : new Map();
+  const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues, jiraTextIsMarkdown(document)) : new Map();
   const references = new Map();
   for (const [index, task] of tasks.entries()) {
     const key = String(task.ref ?? task.externalId ?? '');

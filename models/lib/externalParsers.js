@@ -1,3 +1,4 @@
+import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { importedColor, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
@@ -1857,7 +1858,7 @@ export function parseJira(data, { forSync = false, resolveReference } = {}) {
         .filter(Boolean).join(' ') || 'Imported issue',
       ...(markdown && issue.wekanArchived === true ? { archived: true } : {}),
       description: jiraTextToMarkdown(fields.description, adfPlainText, textOptions),
-      column_name: (fields.status && fields.status.name) || 'Imported',
+      column_name: jiraImportListName(issue, markdown && !forSync),
       swimlane_name: (!forSync && markdown && jiraPortableSwimlane(issue.wekanSwimlane)) || 'Default',
       date_due: fields.duedate,
       parent_ref: fields.parent === null ? null : typeof parentKey === 'string' && parentKey ? parentKey : undefined,

@@ -824,13 +824,14 @@ export const formatters = {
       const status = item.customFields?.[JIRA_STATUS_FIELD];
       return validJiraResolution(status) ? status : item.listTitle;
     };
-    const exportedListNames = new Set(all.map(statusNameOf));
-    const activeStatusNames = new Set(all.filter(item => !item.archived).map(statusNameOf));
+    const listNameOf = item => item.listTitle || archivedLists.get(item.listId) || statusNameOf(item);
+    const exportedListNames = new Set(all.map(listNameOf));
+    const activeStatusNames = new Set(all.filter(item => !item.archived).map(listNameOf));
     const historicalListNames = new Set();
     const archivedHistoryNames = new Set();
     for (const item of all) {
       const name = archivedLists.get(item.listId);
-      if (item.archived && name && name === statusNameOf(item) && !activeListNames.has(name) && !activeStatusNames.has(name)) {
+      if (item.archived && name && name === listNameOf(item) && !activeListNames.has(name) && !activeStatusNames.has(name)) {
         archivedHistoryNames.add(name);
       }
     }
@@ -988,6 +989,7 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
+      ...(!collected.scoped && collected.lists?.length ? { wekanLists: collected.lists.map(list => list.title) } : {}),
       ...(!collected.scoped && collected.swimlanes?.length
         ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
@@ -1006,6 +1008,7 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(listNameOf(i) && listNameOf(i) !== statusNameOf(i) ? { wekanListName: listNameOf(i) } : {}),
         ...(has(i.swimlaneTitle) ? { wekanSwimlane: i.swimlaneTitle } : {}),
         ...(typeof i.dueComplete === 'boolean' ? { wekanDueComplete: i.dueComplete } : {}),
         ...(i.startAt || i.receivedAt || i.endAt || i.reminderAt || i.recurrence ? {
