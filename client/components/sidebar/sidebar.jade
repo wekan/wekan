@@ -1291,7 +1291,7 @@ template(name="boardSyncPopup")
                 span.quiet  ({{listSyncSwimlane}})
               if manualBoardSyncUsesStatus
                 if manualBoardSyncUsesFilter
-                  input(type="text" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'filter'}} #")
+                  input(type="text" list="board-sync-source-lists" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'filter'}} #")
                 else
                   input(type="text" list="board-sync-source-lists" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
               else

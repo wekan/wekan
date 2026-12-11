@@ -47,6 +47,41 @@ export async function listSyncStatuses(credentials, projectKey, request) {
   return [...byId].map(([id, name]) => ({ id, name }));
 }
 
+export async function listSyncSavedFilters(credentials, projectKey, request) {
+  if (!/^[A-Za-z0-9_]{1,100}$/.test(projectKey)) throw new Error('Choose a Jira project key.');
+  const { cloud, get } = jiraApiClient(credentials, request);
+  const choices = new Map();
+  const add = rows => {
+    if (!Array.isArray(rows) || choices.size + rows.length > MAX_ISSUES) {
+      throw new Error('Invalid Jira saved filter list.');
+    }
+    for (const row of rows) {
+      const id = String(row?.id ?? '');
+      if (!/^[1-9]\d{0,15}$/.test(id) || typeof row.name !== 'string' || !row.name.trim() || choices.has(id)) {
+        throw new Error('Invalid or repeated Jira saved filter.');
+      }
+      choices.set(id, { id, name: row.name });
+    }
+  };
+  if (!cloud) {
+    add(await get('/rest/api/2/filter/favourite'));
+    return [...choices.values()];
+  }
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const startAt = choices.size;
+    const result = await get('/rest/api/3/filter/search?startAt=' + startAt + '&maxResults=100');
+    if (result?.startAt !== startAt || (result.isLast !== undefined && typeof result.isLast !== 'boolean')) {
+      throw new Error('Invalid Jira saved filter pagination.');
+    }
+    add(result.values);
+    if (result.isLast === true || (result.isLast === undefined && choices.size === result.total)) {
+      return [...choices.values()];
+    }
+    if (!result.values.length) break;
+  }
+  throw new Error('Jira saved filter pagination did not finish.');
+}
+
 export async function list(credentials, request) {
   const { cloud, get } = jiraApiClient(credentials, request);
   const choices = rows => rows.filter(project => typeof project?.key === 'string')

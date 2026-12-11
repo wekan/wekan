@@ -1255,6 +1255,7 @@ Template.boardSyncPopup.events({
   },
   'change [name=syncMappingType]'(event, tpl) {
     tpl.boardSyncUsesFilter.set(event.currentTarget.value === 'filterId');
+    tpl.boardSyncTargetChoices.set([]);
   },
   'input .js-board-sync-project-choice'(event, tpl) {
     tpl.boardSyncTargetChoices.set([]);
@@ -1285,9 +1286,12 @@ Template.boardSyncPopup.events({
       else if (url) credentials.url = url.value.trim();
       const projectField = statusLookup ? projectKey : lookupProject;
       const projectId = projectField?.value.trim();
+      const usesFilter = tpl.boardSyncUsesFilter.get();
       let choices;
       if (statusLookup && projectId) {
-        choices = await Meteor.callAsync('listBoardSyncStatuses', board._id, type, projectId, credentials);
+        choices = await Meteor.callAsync('listBoardSyncStatuses', board._id, type, projectId, credentials,
+          usesFilter ? 'filter' : 'status');
+        if (tpl.boardSyncUsesFilter.get() !== usesFilter || projectField.value.trim() !== projectId) return;
       } else if (type === 'kanbanflow' || (projectId && ['deck', 'planka'].includes(type))) {
         choices = await Meteor.callAsync('listBoardSyncColumns', board._id, type, projectId || '', credentials);
       } else if (projectId && type === 'basecamp') {

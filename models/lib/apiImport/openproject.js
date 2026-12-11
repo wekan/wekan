@@ -887,6 +887,26 @@ export async function listSyncStatuses(credentials, projectId, request) {
   return catalog.map(({ id, name }) => ({ id: String(id), name }));
 }
 
+export async function listSyncSavedFilters(credentials, projectId, request) {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(projectId)) throw new Error('Choose an OpenProject project.');
+  const get = reader(credentials, request);
+  const project = await readOpenProjectProject(get, projectId);
+  if (!Number.isSafeInteger(project?.id) || project.id < 1 ||
+      (String(project.id) !== projectId && project.identifier !== projectId)) {
+    throw new Error('Invalid OpenProject project');
+  }
+  const filters = [{ project_id: { operator: '=', values: [String(project.id)] } }];
+  const queries = await collection(get, '/api/v3/queries', filters);
+  return queries.filter(query => {
+    const href = query._links?.project?.href;
+    const owner = typeof href === 'string' && /\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(href);
+    return query._type === 'Query' && owner && owner[1] === String(project.id);
+  }).map(({ id, name }) => {
+    if (typeof name !== 'string' || !name.trim()) throw new Error('Invalid OpenProject saved query');
+    return { id: String(id), name };
+  });
+}
+
 export async function readOpenProjectProject(get, id) {
   const key = encodeURIComponent(id);
   try {

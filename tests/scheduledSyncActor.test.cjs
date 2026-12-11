@@ -557,3 +557,47 @@ test('Jira and OpenProject status lookup returns stable IDs from their catalogs'
   await assert.rejects(openProject(credentials, 'demo', async () => ({ id: 9, identifier: 'other' })),
     /Invalid OpenProject project/);
 });
+
+test('Jira saved filter lookup reads Cloud pages and Data Center favorites', async () => {
+  const { listSyncSavedFilters } = await import('../models/lib/apiImport/jira.js');
+  const cloud = { url: 'https://work.atlassian.net', username: 'test@example.org', token: 'fixture' };
+  const page = offset => ({
+    startAt: offset, isLast: offset === 1,
+    values: [{ id: String(20 + offset), name: 'Ready ' + offset, jql: 'private' }],
+  });
+  const offsets = [];
+  const records = await listSyncSavedFilters(cloud, 'DEMO', async address => {
+    const url = new URL(address);
+    assert.equal(url.pathname, '/rest/api/3/filter/search');
+    const offset = Number(url.searchParams.get('startAt'));
+    offsets.push(offset);
+    return page(offset);
+  });
+  assert.deepEqual(offsets, [0, 1]);
+  assert.deepEqual(records, [{ id: '20', name: 'Ready 0' }, { id: '21', name: 'Ready 1' }]);
+  await assert.rejects(listSyncSavedFilters(cloud, 'DEMO', async () => page(0)), /pagination/);
+
+  const dataCenter = { url: 'https://jira.example/jira', token: 'fixture' };
+  assert.deepEqual(await listSyncSavedFilters(dataCenter, 'DEMO', async address => {
+    assert.equal(new URL(address).pathname, '/jira/rest/api/2/filter/favourite');
+    return page(0).values;
+  }), [{ id: '20', name: 'Ready 0' }]);
+});
+
+test('OpenProject saved query lookup uses the resolved project ID and excludes unrelated queries', async () => {
+  const { listSyncSavedFilters } = await import('../models/lib/apiImport/openproject.js');
+  const credentials = { url: 'https://openproject.example', token: 'fixture' };
+  const query = (id, name, href) => ({ _type: 'Query', id, name, _links: { project: { href } } });
+  assert.deepEqual(await listSyncSavedFilters(credentials, 'demo', async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/v3/projects/demo') return { id: 8, identifier: 'demo' };
+    assert.equal(url.pathname, '/api/v3/queries');
+    assert.deepEqual(JSON.parse(url.searchParams.get('filters')), [{ project_id: { operator: '=', values: ['8'] } }]);
+    return { total: 4, count: 4, _embedded: { elements: [
+      query(10, 'Ready', '/api/v3/projects/8'),
+      query(11, 'Done', '/api/v3/workspaces/8'),
+      query(12, 'Other', '/api/v3/projects/9'),
+      query(13, 'Global', null),
+    ] } };
+  }), [{ id: '10', name: 'Ready' }, { id: '11', name: 'Done' }]);
+});
