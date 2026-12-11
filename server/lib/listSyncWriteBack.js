@@ -1,3 +1,4 @@
+import { planOpenProjectScalarEdits, sameOpenProjectScalarDefinitions } from '/server/lib/openProjectHierarchyChoices';
 import { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution } from '/models/lib/jiraSyncTextFields';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // #2698: List Sync writes what members changed in WeKan back to GitLab
@@ -979,7 +980,7 @@ async function addOpenProjectSprintEdits({ cards, edits, list, source, remoteByI
   }
 }
 
-export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping, cardScope, catalogActor,
+export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping, cardScope, catalogActor, assertCustomFieldAccess,
   readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, removeTimeEntry = removeOpenProjectTimeEntry, updateTimeEntry = updateOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
@@ -1003,11 +1004,13 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const sendComments = source.fields?.includes('comments');
   const sendTimeEntries = source.fields?.includes('timeEntries') && source.openProjectTimeSince instanceof Date && Number.isSafeInteger(source.openProjectTimeActivityId) && source.openProjectTimeActivityId > 0;
   const sendLabels = source.fields?.includes('labels') && !source.statusId && !source.filterId;
-  if (!fields.length && !sendPlanning && !sendComments && !sendTimeEntries && !sendLabels) return;
+  if (!fields.length && !sendPlanning && !sendComments && !sendTimeEntries && !sendLabels && !assertCustomFieldAccess) return;
+  if (assertCustomFieldAccess) await assertCustomFieldAccess();
   // The same project and filters as inbound Sync, with only writable fields selected.
   const sendCatalog = sendReleases && catalogActor && !cardScope;
   const raw = await readOpenProject({ ...source, fields: [
     ...fields, ...(sendCatalog ? ['releases'] : []), ...(sendLabels ? ['labels'] : []),
+    ...(assertCustomFieldAccess ? ['openProjectHierarchy'] : []),
   ] }, credential);
   const packages = raw._embedded.elements;
   const byId = new Map(packages.map(item => [String(item.id), item]));
@@ -1046,15 +1049,29 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { labels } });
     }
   }
+  const scalarEdits = assertCustomFieldAccess
+    ? await planOpenProjectScalarEdits(list.boardId, parsed.tasks, cards, byId) : new Map();
+  for (const card of cards) {
+    const changes = scalarEdits.get(card._id);
+    if (!changes) continue;
+    const customScalarFields = changes.map(({ key, type, value }) => ({ key, type, value }));
+    const edit = edits.get(card._id);
+    if (edit) edit.body.customScalarFields = customScalarFields;
+    else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { customScalarFields } });
+  }
   for (const { card, body } of edits.values()) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : []),
+      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(body.customScalarFields || Object.keys(writableMappings).length ? ['customFields'] : []),
         ...(['targetVersions', 'sprint'].some(field => Object.hasOwn(body, field)) ? ['scrum', 'scrumRevision'] : []),
         ...(body.labels ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();
+      if (body.customScalarFields) {
+        await assertCustomFieldAccess();
+        if (!await sameOpenProjectScalarDefinitions(list.boardId, scalarEdits.get(card._id).map(change => change.field))) return false;
+      }
       if (body.labels && !await Boards.findOneAsync({ _id: list.boardId,
         ...exactFieldSelector(labelSnapshot, ['labels']) }, { fields: { _id: 1 } })) return false;
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));

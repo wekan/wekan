@@ -47,6 +47,7 @@ let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage, rejec
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let openProjectHierarchyLinks, openProjectRevisionRows, openProjectFileLinkRows;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
+let openProjectCustomWriteVersion, openProjectCustomWrites;
 let openProjectChoiceSchemasWithoutCatalogs;
 let hierarchyExtraOptions, hierarchyFieldKey;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -750,8 +751,28 @@ test.beforeAll(async () => {
       res.writeHead(404).end();
       return;
     }
+    if (openProjectCustomWrites && ['/api/v3/work_packages/18/form', '/api/v3/work_packages/18'].includes(url.pathname)) {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const body = JSON.parse(raw);
+        if (body.lockVersion !== openProjectCustomWriteVersion) return res.writeHead(409).end();
+        if (req.method === 'POST') {
+          return res.end(JSON.stringify({ _type: 'Form', _embedded: {
+            schema: { customField9: { name: 'External count', type: 'Integer', writable: true, required: false } },
+            payload: body,
+          } }));
+        }
+        expect(req.method).toBe('PATCH');
+        openProjectCustomWrites.push(body);
+        openProjectScalarValues.customField9 = body.customField9;
+        openProjectCustomWriteVersion++;
+        return res.end(JSON.stringify({ id: 18, lockVersion: openProjectCustomWriteVersion, ...openProjectScalarValues }));
+      });
+      return;
+    }
     if (url.pathname === '/api/v3/projects/13/work_packages') {
-      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 18, subject: 'List choice', ...openProjectScalarValues,
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 18, subject: 'List choice', lockVersion: openProjectCustomWriteVersion, ...openProjectScalarValues,
         _links: {
           ...(openProjectListChoice === undefined ? {} : { customField8: { href: openProjectListChoice } }),
           ...(openProjectVersionChoices === undefined ? {} : { customField13: openProjectVersionChoices }),
@@ -3831,6 +3852,37 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     hierarchySelection = undefined;
     db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync writes scalar custom fields only while the upstream value agrees', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('op-writable-count');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'External count' });
+  openProjectScalarValues = { customField9: 5 };
+  openProjectCustomWriteVersion = 7;
+  openProjectCustomWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '13',
+      token: 'fixture', fields: ['title', 'openProjectHierarchy'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, hierarchyCardsUpdated: 1 });
+    const card = () => db.findOne('cards', { listId, syncExternalId: '18' });
+    const setLocal = value => db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value }] } });
+    setLocal(0);
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectCustomWrites).toEqual([{ lockVersion: 7, customField9: 0 }]);
+    setLocal(null);
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectCustomWrites.at(-1)).toEqual({ lockVersion: 8, customField9: null });
+    setLocal(8);
+    openProjectScalarValues.customField9 = 9;
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectCustomWrites).toHaveLength(2);
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 8 });
+  } finally {
+    openProjectScalarValues = undefined;
+    openProjectCustomWriteVersion = undefined;
+    openProjectCustomWrites = undefined;
   }
 });
 

@@ -351,6 +351,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'vikunjaapi') await writeBackToVikunja(options);
         else if (source.type === 'openproject') await writeBackToOpenProject({
           ...options, estimateMapping, timeMappings,
+          assertCustomFieldAccess: hierarchySelected && !scheduled ? assertHierarchyAccess : undefined,
           assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); await assertEstimateMapping(); },
         });
         else if (source.type === 'jira') await writeBackToJira({

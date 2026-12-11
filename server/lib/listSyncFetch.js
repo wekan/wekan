@@ -25,6 +25,7 @@ import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } fr
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
+import { sameScalarWorkValue } from '/models/lib/openProjectApiExport';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -1534,6 +1535,30 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (!confirmed) warnings.push('OpenProject did not confirm the requested target versions.');
     }
   }
+  const scalarUpdates = [];
+  for (const { key, type, value } of fields.customScalarFields || []) {
+    if (!/^customField[1-9]\d{0,15}$/.test(key) || !Object.hasOwn(workPackage, key)) {
+      warnings.push('OpenProject did not report this custom field on the work package.');
+      continue;
+    }
+    const proposed = { ...payload, [key]: value };
+    const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, proposed)
+      .catch(error => {
+        if (![400, 403, 404, 405, 422].includes(error.status)) throw error;
+        return undefined;
+      });
+    if (stillCurrent && !await stillCurrent()) return;
+    const { schema, payload: preview, validationErrors } = form?._embedded || {};
+    const property = schema?.[key];
+    if (form?._type === 'Form' && property?.type === type && property.location == null &&
+        property.writable === true && (value !== null || property.required === false) &&
+        !Object.keys(validationErrors || {}).length && sameScalarWorkValue(preview?.[key], value, type)) {
+      payload[key] = value;
+      scalarUpdates.push({ key, type, value });
+    } else {
+      warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
+    }
+  }
   if (Object.keys(payload).length === 1) return warnings.join(' ') || undefined;
   let updated;
   try {
@@ -1545,6 +1570,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
+      scalarUpdates.some(({ key, type, value }) => !sameScalarWorkValue(updated[key], value, type)) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       (Object.hasOwn(payload, 'duration') && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {

@@ -118,7 +118,7 @@ export function openProjectExportScalarFields(card, definitions) {
   });
 }
 
-function scalarWorkValue(type, value, targetType) {
+export function scalarWorkValue(type, value, targetType) {
   if (type === 'link' && targetType === 'Link' && validOpenProjectCustomLink(value)) return value;
   if (type === 'text' && targetType === 'String' && typeof value === 'string') return value;
   if (type === 'formattable' && targetType === 'Formattable' && typeof value === 'string') return { raw: value };
@@ -160,7 +160,7 @@ function applyScalarFields(body, fields, schema) {
   return applied;
 }
 
-function sameScalarWorkValue(actual, expected, type) {
+export function sameScalarWorkValue(actual, expected, type) {
   if (expected === null) return actual === null;
   if (type === 'Link') return validOpenProjectCustomLink(actual) && new URL(actual).href === new URL(expected).href;
   if (type === 'Formattable') return actual?.raw === expected.raw;

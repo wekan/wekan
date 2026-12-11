@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import CustomFields from '/models/customFields';
 import Cards from '/models/cards';
 import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
+import { openProjectExportScalarFields, scalarWorkValue } from '/models/lib/openProjectApiExport';
 import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 const { openProjectCustomFieldMerge } = require('/models/lib/listSyncTextMerge');
@@ -196,6 +197,44 @@ function scalarFieldValue(field, selection) {
   if (localType === 'text') return sanitizeInput(value);
   if (localType === 'date') return new Date(value);
   return value;
+}
+
+export async function planOpenProjectScalarEdits(boardId, tasks, cards, packages) {
+  const definitions = await matchingScalarFields(boardId, tasks);
+  const byId = new Map(tasks.map(task => [String(task.externalId), task]));
+  const edits = new Map();
+  for (const card of cards) {
+    if (card.archived) continue;
+    const task = byId.get(card.syncExternalId);
+    const changes = [];
+    for (const [name, selection] of Object.entries(task?.openProjectScalarSelections || {})) {
+      const fieldMatches = (definitions.get(name) || []).filter(field => scalarFieldValue(field, selection) !== undefined);
+      if (fieldMatches.length !== 1 || fieldMatches[0].readOnly) continue;
+      const [field] = fieldMatches;
+      const local = card.customFields?.find(value => value._id === field._id);
+      const baseline = card.syncLastSource?.openProjectCustomFields?.find(value => value._id === field._id);
+      if (!local || baseline?.mapping !== JSON.stringify([selection.key, selection.type])) continue;
+      const raw = packages.get(card.syncExternalId)?.[selection.key];
+      if ((selection.type === 'String' && raw !== selection.value) ||
+          (selection.type === 'Formattable' && raw !== null && raw?.raw !== selection.value)) continue;
+      const remote = scalarFieldValue(field, selection);
+      const change = openProjectCustomFieldMerge(remote, local.value, baseline.value, field.type);
+      if (!change?.changed) continue;
+      const [exported] = openProjectExportScalarFields({ customFields: [local] }, [field]);
+      if (!exported) continue;
+      const value = exported.value === null ? null : scalarWorkValue(exported.type, exported.value, selection.type);
+      if (value !== undefined) changes.push({ key: selection.key, type: selection.type, value, field });
+    }
+    if (changes.length) edits.set(card._id, changes);
+  }
+  return edits;
+}
+
+export async function sameOpenProjectScalarDefinitions(boardId, fields) {
+  const checks = await Promise.all(fields.map(field => CustomFields.findOneAsync({
+    _id: field._id, boardIds: [boardId], ...exactFieldSelector(field, ['name', 'type', 'settings', 'adminOnly', 'readOnly']),
+  }, { fields: { _id: 1 } })));
+  return checks.every(Boolean);
 }
 
 function customCardFields(current, previous, task, definitions, scalarDefinitions) {

@@ -2097,3 +2097,37 @@ test('OpenProject resolves bare priority choices before applying versioned write
     else assert.match(warning, /priority as a unique allowed value/);
   }
 });
+
+test('OpenProject confirms scalar custom changes with the lock version before writing', async () => {
+  const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const key = 'customField9';
+  const upstream = { id: 41, lockVersion: 7, [key]: 5 };
+  const editorForm = (property, payload) => ({ body: { _type: 'Form',
+    _embedded: { schema: { [key]: property }, payload } } });
+  for (const [mode, property, previewValue] of [
+    ['writable', { type: 'Integer', writable: true }, 0],
+    ['required clear', { type: 'Integer', writable: true, required: true }, null],
+    ['optional clear', { type: 'Integer', writable: true, required: false }, null],
+    ['read-only', { type: 'Integer', writable: false }, 0],
+    ['type changed', { type: 'Float', writable: true }, 0],
+    ['form changed value', { type: 'Integer', writable: true }, 2],
+  ]) {
+    const value = previewValue === null ? null : 0;
+    const applies = mode === 'writable' || mode === 'optional clear';
+    const patch = { lockVersion: 7, subject: 'Independent edit', ...(applies ? { [key]: value } : {}) };
+    const { context, calls } = harness([editorForm(property, { [key]: previewValue }),
+      { body: { id: 41, ...patch } }], { sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      title: 'Independent edit', customScalarFields: [{ key, type: 'Integer', value }],
+    }, async () => true);
+    assert.deepEqual(calls.map(call => JSON.parse(call.options.body)), [
+      { lockVersion: 7, subject: 'Independent edit', [key]: value }, patch,
+    ]);
+    if (applies) assert.equal(warning, undefined);
+    else assert.match(warning, /did not confirm the requested custom field/);
+  }
+  const stale = harness([editorForm({ type: 'Integer', writable: true }, { [key]: 0 })], { sameScalarWorkValue });
+  await stale.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream,
+    { customScalarFields: [{ key, type: 'Integer', value: 0 }] }, async () => false);
+  assert.equal(stale.calls.length, 1);
+});
