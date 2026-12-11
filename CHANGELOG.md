@@ -7,30 +7,18 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Jira imports keep workflow status descriptions and category names
-for the board sidebar and whole-board JSON export. Sprint imports also recover
-commitments from changelogs when Jira omits the current Sprint field, and
-fill missing actual dates from supplied Jira Data Center audit events. Jira
-Cloud JSON imports can use supplied Data Lake dates, membership, status, and
-estimate history to reconstruct partial sprint snapshots. A supplied board
-column configuration can determine completion at the matching boundary.
+SAML login redemption is bound to the initiating browser, and
+comment reactions follow per-list permissions. API documentation builds
+handle nested Jira schemas. Jira imports preserve workflow metadata and
+use supplied audit, Data Lake and board configuration records to reconstruct
+sprint history. Basecamp import and List Sync carry more card and to-do data,
+while OpenProject transfers preserve more planning and custom field data.
+Telegram and Discord ZIP uploads work, checklist add controls are visible on
+dark cards, and admins can opt in to card assignments through write-scoped
+personal API tokens. Windows launcher and release recovery checks were also
+updated.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
-
-# v13.52 2026-12-11 WeKan ® release
-
-Basecamp import and List Sync now carry more card and to-do
-data, including attachments, comments and checklist items. List Sync can
-write back supported Basecamp edits and lets board administrators resolve
-field conflicts from card and swimlane previews. OpenProject transfers
-preserve more planning and custom field data, and Jira description
-write-back preserves more table formatting and link metadata. Telegram and
-Discord ZIP imports work with uploaded archives, and checklist add controls
-are visible on dark cards. Admins can opt in to card assignments through
-write-scoped personal API tokens. Windows launcher downloads, release recovery
-and GitHub Actions build cancellation were also improved.
-
-[All changes in v13.52](CHANGELOG-big.md#v1352-2026-12-11-wekan--release)
 
 # v13.51 2026-12-10 WeKan ® release
 
@@ -81,3 +69,14 @@ noformat macros and local anchor links when writing back a description edit.
 of Markdown. **Desktop list headers** fit the title and controls on one row.
 
 [All changes in v13.48](CHANGELOG-big.md#v1348-2026-12-08-wekan--release)
+
+# v13.47 2026-12-07 WeKan ® release
+
+WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs**
+can edit cards with WeKan's revision checks in place. The **card REST API**
+returns HTTP 403 for protected custom-field edits, and personal API token
+labels are present in every catalog. **Checklist text edits** now have a
+preview and can be undone through History. **List role restrictions** also
+apply to rule-driven card changes and comment edits and deletions.
+
+[All changes in v13.47](CHANGELOG-big.md#v1347-2026-12-07-wekan--release)

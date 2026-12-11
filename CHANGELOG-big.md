@@ -99,15 +99,53 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Jira imports keep workflow status descriptions and category names
-for the board sidebar and whole-board JSON export. Sprint imports also recover
-commitments from changelogs when Jira omits the current Sprint field, and
-fill missing actual dates from supplied Jira Data Center audit events. Jira
-Cloud JSON imports can use supplied Data Lake dates, membership, status, and
-estimate history to reconstruct partial sprint snapshots. A supplied board
-column configuration can determine completion at the matching boundary.
+**In short:** SAML login redemption is bound to the initiating browser, and
+comment reactions follow per-list permissions. API documentation builds
+handle nested Jira schemas. Jira imports preserve workflow metadata and
+use supplied audit, Data Lake and board configuration records to reconstruct
+sprint history. Basecamp import and List Sync carry more card and to-do data,
+while OpenProject transfers preserve more planning and custom field data.
+Telegram and Discord ZIP uploads work, checklist add controls are visible on
+dark cards, and admins can opt in to card assignments through write-scoped
+personal API tokens. Windows launcher and release recovery checks were also
+updated.
 
-This release improves Jira import and export:
+This release fixes the following CRITICAL SECURITY ISSUES:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2da2e8e2a298cc4330077d378f6f6c00ed95e01d">Bind SAML login credentials to the initiating browser</a>. Thanks to thicccat688 and xet7.</summary>
+
+Both popup and redirect login require the browser's verifier before a
+validated SAML credential can be used.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1136682b581f75dd634216f180bb2609a1834a9a">Enforce list comment permissions on reactions</a>. Thanks to khanwhlee and xet7.</summary>
+
+Reaction writes follow the comment permission of the card's current list.
+
+</details>
+
+and fixes the following release build and catalog checks:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ebb890c18dc2461b172a06f839398935afd4967d">Generate distinct OpenAPI schemas for nested array properties</a>. Thanks to xet7.</summary>
+
+Nested Jira fields now generate valid YAML. Redocly rendered the REST API
+documentation successfully.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f9858a33993386022051cd82758ec855566be95a">Keep personal token setting keys in locale catalog order</a>. Thanks to xet7.</summary>
+
+The locale catalogs contain the setting in source order. The existing
+English and Finnish labels were kept, and missing translations are tracked.
+
+</details>
+
+and improves Jira import and export:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0d62738192bde381284dcfd7c960474a63db4ead">Preserve Jira project workflow status descriptions</a>. Thanks to xet7.</summary>
@@ -191,20 +229,7 @@ issue and uses independent evidence for historical values when available.
 
 </details>
 
-# v13.52 2026-12-11 WeKan ® release
-
-**In short:** Basecamp import and List Sync now carry more card and to-do
-data, including attachments, comments and checklist items. List Sync can
-write back supported Basecamp edits and lets board administrators resolve
-field conflicts from card and swimlane previews. OpenProject transfers
-preserve more planning and custom field data, and Jira description
-write-back preserves more table formatting and link metadata. Telegram and
-Discord ZIP imports work with uploaded archives, and checklist add controls
-are visible on dark cards. Admins can opt in to card assignments through
-write-scoped personal API tokens. Windows launcher downloads, release recovery
-and GitHub Actions build cancellation were also improved.
-
-This release adds the following features:
+and adds the following features:
 
 - [Continue Jira imports when optional project metadata is unavailable](https://github.com/wekan/wekan/commit/dfef12a1cb18d710f4d176c9f2c4fe05e7040b11).
   If Jira rejects an optional scheme or role lookup, WeKan still imports
@@ -1288,7 +1313,7 @@ in GitHub Actions.
 
 </details>
 
-This release fixes the following bugs:
+and fixes the following bugs:
 
 - [Export OpenProject versions from paginated destination catalogs](https://github.com/wekan/wekan/commit/fc84f3a1e65063d2051d7dec5502c9ba48165413).
   API export finds target and observed versions on later pages of the
@@ -1536,7 +1561,7 @@ blank. Enter a version to complete an older release.
 
 </details>
 
-This release updates the following build and test checks:
+and updates the following build and test checks:
 
 - [Verify minicard controls across open board tabs](https://github.com/wekan/wekan/commit/b450b31406477639cd5c4bc708260165c91bdffd).
   Chromium covers saving Board Settings from desktop and narrow tabs, immediate
