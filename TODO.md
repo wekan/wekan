@@ -141,8 +141,8 @@ Completed import, export and sync changes are recorded in the
     export with attachments, including duplicate filenames.
 - **More Jira project records**: verify supplied SprintOpenClose events with
   a real Jira Data Center audit export. Verify supplied sprint dates,
-  membership events, and status intervals from a real Jira Cloud Data
-  Lake export. Compare the reconstructed
+  membership events, status intervals, and historical estimates from a
+  real Jira Cloud Data Lake export. Compare the reconstructed
   snapshots with a Jira Sprint Report using the supplied boundary column
   configuration, including a rightmost column that differs from the Done
   status category.
