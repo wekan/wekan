@@ -284,6 +284,10 @@ This release adds the following features:
 - [Keep WeKan card labels in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/651c1fb112497521ed3cdea51d4b4a0a32c6d38b).
   OpenProject JSON exports carry WeKan labels for reimport alongside native
   OpenProject label links. Thanks to xet7.
+- [Preserve OpenProject JSON comment reply threads](https://github.com/wekan/wekan/commit/56f7c8a052867ffa3b84a1d94d5da44240c6acf5).
+  Reimport restores comment replies alongside work-package activity records.
+  Exports include authors and timestamps when People and Dates are selected.
+  Thanks to xet7.
 - [Preserve Jira JSON comment reply threads](https://github.com/wekan/wekan/commit/da42f76cc0c9e351584a2a3d8992b53f38ddb24b).
   Reimport restores replies under the original comments. Jira exports include
   comment authors and timestamps when People and Dates are selected. Thanks to xet7.
