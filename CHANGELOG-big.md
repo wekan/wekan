@@ -258,6 +258,11 @@ This release improves board Sync:
   An authenticated API fixture verified lookup and Sync for both kinds
   of mapping. Thanks to xet7.
 
+- [Look up Deck stacks, Planka lists and KanbanFlow columns for Sync](https://github.com/wekan/wekan/commit/d70ffb6c110d292e3d28c661f7165d997438dd76).
+  Select named stacks, lists or columns when mapping WeKan lists.
+  Authenticated API fixtures verified lookup and Sync for two mappings
+  per provider. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
