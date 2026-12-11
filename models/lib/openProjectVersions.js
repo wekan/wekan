@@ -143,7 +143,7 @@ function sameOpenProjectLabels(actual, expected, saved) {
   for (const link of expected) {
     const index = unmatched.findIndex(candidate => candidate && (
       link.href !== null ? candidate.href === link.href
-        : (saved ? candidate.href !== null : candidate.href === null) &&
+        : (!saved || candidate.href !== null) &&
           labelNameKey(candidate.title) === labelNameKey(link.title)
     ));
     if (index < 0) return false;

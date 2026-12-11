@@ -1621,6 +1621,17 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
   }
+  if (Object.hasOwn(payload._links || {}, 'labels')) {
+    // OpenProject can change labels without incrementing the work package's
+    // lock version. Recheck the assignment immediately before sending it.
+    const { body: current } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
+    if (stillCurrent && !await stillCurrent()) return;
+    if (current?.id !== id || !sameOpenProjectLabels(current._links?.labels, workPackage._links.labels, true)) {
+      delete payload._links.labels;
+      if (!Object.keys(payload._links).length) delete payload._links;
+      warnings.push('OpenProject labels changed before write-back; the remote assignments were preserved.');
+    }
+  }
   if (Object.keys(payload).length === 1) return warnings.join(' ') || undefined;
   let updated;
   try {

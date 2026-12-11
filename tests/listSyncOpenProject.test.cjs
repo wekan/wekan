@@ -1898,22 +1898,26 @@ test('OpenProject plans priority replacement and optional phase changes from lab
 test('OpenProject checks label edits on the versioned form and preserves independent edits', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7, _links: { labels: [{ href: '/api/v3/labels/1', title: 'Previous' }] } };
-  for (const mode of ['created', 'cleared', 'form-rejected', 'response-incomplete']) {
+  for (const mode of ['created', 'reused-existing', 'cleared', 'form-rejected', 'response-incomplete', 'concurrent-label-edit']) {
     const labels = mode === 'cleared' ? [] : [{ href: null, title: 'New' }];
     const payload = { lockVersion: 7, subject: 'Independent edit', _links: { labels } };
     const accepted = mode !== 'form-rejected';
+    const saved = [{ href: '/api/v3/labels/2', title: 'New' }];
+    const preview = mode === 'reused-existing' ? { ...payload, _links: { labels: saved } } : payload;
+    const concurrent = mode === 'concurrent-label-edit';
+    const current = concurrent ? { ...workPackage, _links: { labels: saved } } : workPackage;
     const { context, calls } = harness([
-      { body: { _type: 'Form', _embedded: { payload, validationErrors: accepted ? {} : { labels: {} } } } },
-      { body: { id: 41, subject: payload.subject, _links: { labels: mode === 'created'
-        ? [{ href: '/api/v3/labels/2', title: 'New' }] : [] } } },
+      { body: { _type: 'Form', _embedded: { payload: preview, validationErrors: accepted ? {} : { labels: {} } } } },
+      ...(accepted ? [{ body: current }] : []),
+      { body: { id: 41, subject: payload.subject, _links: { labels: ['created', 'reused-existing'].includes(mode) ? saved : [] } } },
     ]);
     const result = await context.updateOpenProjectWorkPackage(config, credential, workPackage, { title: payload.subject, labels });
-    assert.equal(calls[0].options.method, 'POST');
     assert.match(calls[0].url, /work_packages\/41\/form$/);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), accepted ? ['POST', 'GET', 'PATCH'] : ['POST', 'PATCH']);
     assert.deepEqual(JSON.parse(calls[0].options.body), payload);
-    assert.equal(calls[1].options.method, 'PATCH');
-    assert.deepEqual(JSON.parse(calls[1].options.body), accepted ? payload : { lockVersion: 7, subject: payload.subject });
-    if (mode === 'form-rejected' || mode === 'response-incomplete') assert.match(result, /did not confirm/);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), accepted && !concurrent ? payload : { lockVersion: 7, subject: payload.subject });
+    if (concurrent) assert.match(result, /remote assignments were preserved/);
+    else if (mode === 'form-rejected' || mode === 'response-incomplete') assert.match(result, /did not confirm/);
     else assert.equal(result, undefined);
   }
 });
