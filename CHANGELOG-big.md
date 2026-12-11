@@ -350,6 +350,11 @@ dispatching the new run. Recovery leaves cancelled full-release runs stopped.
 LoongArch builds use a pinned Debian image with a LoongArch manifest.
 Release All Missing reports variant Snaps with missing source Snaps and
 schedules variants whose source is available.
+The [v13.51 hosted recovery](https://github.com/wekan/wekan/actions/runs/48494277234)
+completed the LoongArch bundle, single-file build and startup check. The
+[published release](https://github.com/wekan/wekan/releases/tag/v13.51)
+contains both artifacts and checksum files, which agree with the release
+asset metadata.
 
 </details>
 

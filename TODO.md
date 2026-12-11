@@ -36,6 +36,12 @@ details; WeKan's are below.
 
 ## For the maintainer: needs a person, not code
 
+- WeKan v13.51 still needs its Windows x64 and ARM64 bundles, the
+  Windows x64 single EXE, and the wekan and wekan-ondra release Snaps for
+  armhf, s390x and riscv64. The
+  [hosted recovery run](https://github.com/wekan/wekan/actions/runs/48494277234)
+  and the [published release inventory](https://github.com/wekan/wekan/releases/tag/v13.51)
+  agree on these nine missing entries.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open and predates the fix reaching the hosted branch.
