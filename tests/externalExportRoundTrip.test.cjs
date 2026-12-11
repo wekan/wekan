@@ -188,7 +188,7 @@ async function main() {
       ...collected, items: [],
       openProjectBoardLabels: [{ name: 'Unused', color: '#A0BEFF' }, { name: 'Review', color: 'green' }],
       board: { ...collected.board, color: 'clearblue', customThemeColors: ['#a0beff', '#112233'] },
-      openProjectAnnouncement: { body: 'Review at noon', enabled: false, updatedAt: '2028-01-02T03:04:05.000Z' },
+      portableAnnouncement: { body: 'Review at noon', enabled: false, updatedAt: '2028-01-02T03:04:05.000Z' },
     };
     const output = formatters.openproject(input);
     assert.deepEqual(parsers.parseOpenProject(output).boardLabels,
@@ -198,7 +198,7 @@ async function main() {
     assert.equal(formatters.openproject({ ...input, scoped: true }).wekanBoardLabels, undefined);
     assert.deepEqual(parsers.parseOpenProject(output).board, {
       name: 'Plant', color: 'clearblue', customThemeColors: ['#a0beff', '#112233'],
-      announcement: input.openProjectAnnouncement,
+      announcement: input.portableAnnouncement,
     });
     assert.equal(formatters.openproject({ ...input, scoped: true }).wekanBoardTheme, undefined);
     assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).board.color, undefined);
@@ -280,7 +280,8 @@ async function main() {
   {
     const input = {
       ...collected,
-      board: { ...collected.board, commitmentListId: 'L1', personWipLimit: 3 },
+      board: { ...collected.board, commitmentListId: 'L1', personWipLimit: 3, color: 'clearblue', customThemeColors: ['#a0beff', '#112233'] },
+      portableAnnouncement: { body: 'Review at noon', enabled: true },
       lists: [{ title: 'Done' }, { title: 'Empty list', color: 'green', cardsUseListColor: true, wipLimit: { value: 5, enabled: false, soft: true }, policy: 'Review first', split: true }, { _id: 'L1', title: 'Doing' }],
       jiraListCategories: [{ title: 'Empty list', category: 'todo' }, { title: 'Doing', category: 'doing' }],
       jiraLabelColors: [{ name: 'urgent', color: '#A0BEFF' }, { name: 'ignored', color: 'unknown' }],
@@ -292,9 +293,16 @@ async function main() {
     assert.deepEqual(exported.wekanLists, ['Done', 'Empty list', 'Doing']);
     assert.equal(exported.wekanCommitmentList, 'Doing');
     assert.equal(exported.wekanPersonWipLimit, 3);
+    const { importedBoardAppearance } = await import('../models/lib/importedTaskPlan.js');
+    assert.deepEqual(importedBoardAppearance(exported, true), {
+      color: 'clearblue', customThemeColors: ['#a0beff', '#112233'], announcement: input.portableAnnouncement,
+    });
+    assert.equal(importedBoardAppearance(exported, false).announcement, undefined);
     const scopedFlow = formatters.jira({ ...input, scoped: true });
     assert.equal(scopedFlow.wekanCommitmentList, undefined);
     assert.equal(scopedFlow.wekanPersonWipLimit, undefined);
+    assert.equal(scopedFlow.wekanBoardTheme, undefined);
+    assert.equal(scopedFlow.wekanAnnouncement, undefined);
     const ambiguous = formatters.jira({ ...input, lists: [...input.lists, { _id: 'L3', title: 'Doing' }] });
     assert.equal(ambiguous.wekanCommitmentList, undefined);
     const { jiraPortableLabelColors } = await import('../models/lib/jiraIssueExtras.js');

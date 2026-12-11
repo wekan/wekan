@@ -1,3 +1,6 @@
+import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
+import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
+import { isValidCustomColors } from './themeCategories.js';
 import { normalizePolicy } from './boardFlowPolicies.js';
 import { openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 'use strict';
@@ -27,7 +30,7 @@ import { openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent
 //            Google Takeout Mail): the card is then mail in Board View / Email
 // Every one of them is optional; a task without them imports as before.
 
-import { openProjectActivityDetailLengths } from './openProjectDurations.js';
+import { openProjectActivityDetailLengths, OPENPROJECT_TEXT_FIELDS } from './openProjectDurations.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { importedReactions } from './importedReactions.js';
 
@@ -60,6 +63,21 @@ export function importedColor(value, allowedColors = []) {
   if (allowedColors.includes(name)) return name;
   const hex = HEX6.exec(value);
   return hex ? `#${hex[1].toLowerCase()}` : undefined;
+}
+
+export function importedBoardAppearance(data, includeDescription) {
+  const theme = ALLOWED_BOARD_COLORS.includes(data?.wekanBoardTheme?.color) ? data.wekanBoardTheme : undefined;
+  const announcement = includeDescription ? data?.wekanAnnouncement : undefined;
+  const body = typeof announcement?.body === 'string' ? announcement.body.trim() : undefined;
+  return {
+    ...(theme ? { color: theme.color,
+      ...(isValidCustomColors(theme.color, theme.customColors) ? { customThemeColors: theme.customColors } : {}),
+    } : {}),
+    ...(body !== undefined && body.length <= MAX_BOARD_ANNOUNCEMENT
+      ? { announcement: { body, enabled: announcement.enabled === true && body !== '',
+        ...(OPENPROJECT_TEXT_FIELDS.updatedAt.valid(announcement.updatedAt) ? { updatedAt: announcement.updatedAt } : {}),
+      } } : {}),
+  };
 }
 
 export function importedListFlow(entries) {

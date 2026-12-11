@@ -32,6 +32,7 @@ import {
 } from '/models/lib/importedCardChildren';
 import {
   importedBlockedFlow,
+  importedBoardAppearance,
   importedChecklists,
   importedContainerColors,
   importedListLimits,
@@ -147,6 +148,8 @@ export class JiraCreator {
     const projectCategory = this.includeDescription && jiraProjectCategory(data.board?.projectCategory);
     const projectIdentity = this.includeDescription && jiraProjectIdentity(data.board?.projectIdentity);
     const projectStatuses = this.includeProjectPlanning ? jiraProjectStatuses(data.jiraProjectStatuses) : [];
+    const appearance = jiraTextIsMarkdown(data) ? importedBoardAppearance(data, this.includeDescription) : {};
+    const { announcement, ...theme } = appearance;
     const boardToCreate = {
       ...(projectCategory ? { jiraProjectCategory: projectCategory } : {}),
       ...(projectIdentity ? { jiraProjectIdentity: projectIdentity } : {}),
@@ -163,6 +166,10 @@ export class JiraCreator {
         ? { description: data.board.description } : {}),
       archived: false,
       color: 'belize',
+      ...theme,
+      ...(announcement ? { announcement: {
+        ...announcement, updatedAt: announcement.updatedAt ? new Date(announcement.updatedAt) : this._now(),
+      } } : {}),
       createdAt: this._now(),
       labels: [],
       members: [

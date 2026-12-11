@@ -116,6 +116,17 @@ function openProjectTimeEntries(item) {
   }));
 }
 
+function portableBoardAppearance(collected) {
+  if (collected.scoped) return {};
+  const board = collected.board;
+  return {
+    ...(collected.portableAnnouncement ? { wekanAnnouncement: collected.portableAnnouncement } : {}),
+    ...(board?.color ? { wekanBoardTheme: { color: board.color,
+      ...(board.customThemeColors?.length ? { customColors: board.customThemeColors } : {}),
+    } } : {}),
+  };
+}
+
 function portableBoardFlow(collected) {
   if (collected.scoped) return {};
   const lists = list(collected.lists);
@@ -654,13 +665,7 @@ export const formatters = {
 
       ...portableContainerSettings(lists, swimlanes),
 
-      ...(!collected.scoped && collected.openProjectAnnouncement
-        ? { wekanAnnouncement: collected.openProjectAnnouncement } : {}),
-      ...(!collected.scoped && collected.board?.color ? {
-        wekanBoardTheme: { color: collected.board.color,
-          ...(collected.board.customThemeColors?.length ? { customColors: collected.board.customThemeColors } : {}),
-        },
-      } : {}),
+      ...portableBoardAppearance(collected),
       ...portableBoardFlow(collected),
       ...(!collected.scoped || lists.length ? {
         ...(typeof collected.board?.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: collected.board.allowsListPolicies } : {}),
@@ -1029,6 +1034,7 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
+      ...portableBoardAppearance(collected),
       ...portableBoardFlow(collected),
       ...(!collected.scoped || collected.scopedList ? {
         ...(typeof board.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: board.allowsListPolicies } : {}),

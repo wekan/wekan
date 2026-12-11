@@ -572,8 +572,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
-    ...(format === 'openproject' && !cardSelector && want('description') && typeof board.announcement?.body === 'string'
-      ? { openProjectAnnouncement: {
+    ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.announcement?.body === 'string'
+      ? { portableAnnouncement: {
         enabled: board.announcement.enabled === true,
         body: anonymized ? rewriteMentionsInText(board.announcement.body, anonymized.byUsername) : board.announcement.body,
         updatedAt: iso(board.announcement.updatedAt),

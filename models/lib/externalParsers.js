@@ -2,11 +2,9 @@ import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
-import { importedColor, importedContainerColors, importedListFlow, importedListLimits, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
-import { ALLOWED_BOARD_COLORS, ALLOWED_COLORS } from '../../config/const.js';
-import { isValidCustomColors } from './themeCategories.js';
+import { importedBoardAppearance, importedColor, importedContainerColors, importedListFlow, importedListLimits, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
-import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
 import { openProjectSchemaPath, validOpenProjectCustomLink } from './apiImport/openproject.js';
@@ -1047,10 +1045,6 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       boardLabels.set(label.name, importedColor(label.color, ALLOWED_COLORS) || 'black');
     }
   }
-  const theme = !forSync && ALLOWED_BOARD_COLORS.includes(data.wekanBoardTheme?.color)
-    ? data.wekanBoardTheme : undefined;
-  const announcement = !forSync && includesField('description') ? data.wekanAnnouncement : undefined;
-  const announcementBody = typeof announcement?.body === 'string' ? announcement.body.trim() : undefined;
   const emptyBoardCatalogs = tasks.length ? {} : catalogChoicesFor(fallbackSchema);
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);
   // Versions as releases, sprints, backlog position and story points.
@@ -1065,13 +1059,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(!forSync && isPersonWipLimit(data.wekanPersonWipLimit)
         ? { personWipLimit: data.wekanPersonWipLimit } : {}),
       ...(!forSync && listNames.includes(data.wekanCommitmentList) ? { commitmentList: data.wekanCommitmentList } : {}),
-      ...(announcementBody !== undefined && announcementBody.length <= MAX_BOARD_ANNOUNCEMENT
-        ? { announcement: { body: announcementBody, enabled: announcement.enabled === true && announcementBody !== '',
-          ...(OPENPROJECT_TEXT_FIELDS.updatedAt.valid(announcement.updatedAt) ? { updatedAt: announcement.updatedAt } : {}),
-        } } : {}),
-      ...(theme ? { color: theme.color,
-        ...(isValidCustomColors(theme.color, theme.customColors) ? { customThemeColors: theme.customColors } : {}),
-      } : {}),
+      ...(!forSync ? importedBoardAppearance(data, includesField('description')) : {}),
       ...(!forSync && typeof data.wekanAllowsSplitLists === 'boolean' ? { allowsSplitLists: data.wekanAllowsSplitLists } : {}),
     },
     columns: listNames.map(title => ({
