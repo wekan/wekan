@@ -661,7 +661,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
 
   const scopedSubtasks = Boolean(scoped && SUBTASK_SYNC_SOURCES.includes(source.type) && source.fields?.includes('subtasks'));
   const scopedDependencies = Boolean(scoped && DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies'));
-  const requireCompleteDependencies = source.type === 'notionapi' ||
+  const requireCompleteDependencies = ['notionapi', 'businessmapapi'].includes(source.type) ||
     (scopedDependencies && ['jira', 'openproject', 'vikunjaapi'].includes(source.type));
   const scopedGoogleOrder = Boolean(scoped && source.type === 'googletasks' && source.fields?.includes('taskOrder'));
   const structureTasks = scopedSubtasks || scopedDependencies || scopedGoogleOrder ? parsed.tasks : undefined;

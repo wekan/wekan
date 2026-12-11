@@ -390,3 +390,36 @@ test('Businessmap API cards export to workbook columns with both IDs intact', as
   assert.deepEqual({ ...legacy.custom_fields }, { 'Custom Card ID': 'CASE-2', Priority: 'average', Size: 2.5 });
   assert.equal(local.custom_fields?.['Card ID'], undefined);
 });
+
+test('Businessmap imports card parents and dependency directions and skips incomplete snapshots', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { planImportedLinks } = await import('../models/lib/importedTaskPlan.js');
+  const fields = ['subtasks', 'dependencies'];
+  const raw = await client.fetch(credentials, '12', async address => {
+    const endpoint = new URL(address);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+    assert.equal(endpoint.searchParams.get('expand'), 'linked_cards');
+    return page([
+      { ...card, linked_cards: [{ card_id: 202, link_type: 'child' }, { card_id: 202, link_type: 'successor' }] },
+      { ...card, card_id: 202, linked_cards: [{ card_id: 201, link_type: 'parent' },
+        { card_id: 201, link_type: 'predecessor' }, { card_id: 203, link_type: 'relative' }] },
+      { ...card, card_id: 203, linked_cards: [{ card_id: 201, link_type: 'unknown' }] },
+      { ...card, card_id: 204, linked_cards: [{ card_id: 205, link_type: 'parent' }] },
+      { ...card, card_id: 206, linked_cards: [] },
+      { ...card, card_id: 207 },
+    ]);
+  }, fields);
+  const { tasks, warnings } = parseBusinessmapApi(raw, fields);
+  assert.equal(tasks[0].parent_ref, null);
+  assert.deepEqual(tasks[0].dependencies, [{ ref: '202', type: 'blocks' }]);
+  assert.equal(tasks[1].parent_ref, '201');
+  assert.deepEqual(tasks[1].dependencies, [{ ref: '201', type: 'is-blocked-by' }, { ref: '203', type: 'related-to' }]);
+  assert.deepEqual(planImportedLinks(tasks).parents, [{ index: 1, parent: 0 }]);
+  assert.equal(tasks[2].dependencies, undefined);
+  assert.equal(tasks[3].parent_ref, undefined);
+  assert.deepEqual(tasks[4].dependencies, []);
+  assert.equal(tasks[5].dependencies, undefined);
+  assert.equal(warnings.length, 2);
+  assert.equal(parseBusinessmapApi(raw, ['title']).tasks[1].parent_ref, undefined);
+});

@@ -349,6 +349,11 @@ edits and leaves the checklist as it was if the subtask response is
 incomplete. It removes unchanged synced items when they disappear from
 a complete source response.
 
+Select **Subtasks** to import or sync parent card links within the selected
+board. Select **Dependencies** for predecessor, successor and relative
+links. Sync matches linked cards by Businessmap card ID and preserves local
+links when the source response is missing or incomplete.
+
 Select **Comments** to import or mirror plain comments. Sync keeps local
 comments and uses Businessmap comment IDs to apply source edits and
 removals. An inaccessible or incomplete comment response leaves existing

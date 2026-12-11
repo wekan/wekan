@@ -178,7 +178,8 @@ not have:
   including redacted email and unassignment in List Sync. Extend Businessmap
   subtask import to copy file contents after verifying the download
   authentication on a live account. Verify checklist Sync against the
-  same account, including remote removals and local edits.
+  same account, including remote removals and local edits. Verify imports
+  and Sync of parent cards and dependencies.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
 - Verify Todoist member Sync against a live shared project, including

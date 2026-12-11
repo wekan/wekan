@@ -135,6 +135,7 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
   const expansions = [];
   if (includeTags) expansions.push('tag_ids');
   if (includeChecklists || includeAttachmentLinks) expansions.push('subtasks');
+  if (!fields?.length || fields.includes('dependencies') || fields.includes('subtasks')) expansions.push('linked_cards');
   if (expansions.length) query.set('expand', expansions.join(','));
   let pages;
   for (let page = 1; page <= MAX_CARDS / PAGE_SIZE; page++) {

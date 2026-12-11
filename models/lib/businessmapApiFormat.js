@@ -89,6 +89,43 @@ function businessmapCardFields(row, board) {
   return values;
 }
 
+const dependencyTypes = { predecessor: 'is-blocked-by', successor: 'blocks', relative: 'related-to' };
+
+function businessmapLinks(row, cardIds, fields, warnings) {
+  const wants = field => !fields?.length || fields.includes(field);
+  if (!Array.isArray(row.linked_cards)) return {};
+  const links = row.linked_cards;
+  const path = '/tasks/' + row.card_id + '/linked_cards';
+  const valid = link => Number.isSafeInteger(link?.card_id) && link.card_id > 0 &&
+    link.card_id !== row.card_id && (Object.hasOwn(dependencyTypes, link.link_type) ||
+      link.link_type === 'parent' || link.link_type === 'child');
+  if (!links.every(valid)) {
+    warnings.push({ path, reason: 'Businessmap relationships were only partly read.' });
+    return {};
+  }
+  const parents = [...new Set(links.filter(link => link.link_type === 'parent').map(link => link.card_id))];
+  const parent = parents[0];
+  const parentKnown = parents.length <= 1 && (parent === undefined || cardIds.has(parent));
+  if (wants('subtasks') && !parentKnown) {
+    warnings.push({ path, reason: 'The Businessmap parent is outside this import or there is more than one parent.' });
+  }
+  const dependencies = [];
+  if (wants('dependencies')) {
+    const seen = new Set();
+    for (const link of links) {
+      if (!Object.hasOwn(dependencyTypes, link.link_type)) continue;
+      const key = link.link_type + ':' + link.card_id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      dependencies.push({ ref: String(link.card_id), type: dependencyTypes[link.link_type] });
+    }
+  }
+  return {
+    ...(wants('subtasks') && parentKnown ? { parent_ref: parent === undefined ? null : String(parent) } : {}),
+    ...(wants('dependencies') ? { dependencies } : {}),
+  };
+}
+
 export function parseBusinessmapApi(document, fields) {
   const { board, tasks: rows } = document || {};
   if (document?.businessmapApi !== true || !Number.isSafeInteger(board?.board_id) ||
@@ -107,6 +144,7 @@ export function parseBusinessmapApi(document, fields) {
   const warnings = [];
   const ids = new Set();
   const positions = new Map();
+  const cardIds = new Set(rows.map(row => row?.card_id));
   const tasks = rows.map(row => {
     if (!Number.isSafeInteger(row?.card_id) || row.card_id <= 0 || ids.has(row.card_id) ||
         row.board_id !== board.board_id || typeof row.title !== 'string' || !row.title.trim()) {
@@ -155,6 +193,7 @@ export function parseBusinessmapApi(document, fields) {
       }] : []) : undefined;
     return {
       externalId: id, ref: id, title: row.title.trim(),
+      ...businessmapLinks(row, cardIds, fields, warnings),
       column_name: column, swimlane_name: lane,
       ...(owner ? { owner_id: owner, owner_name: people.get(row.owner_user_id) } : {}),
       ...(color ? { color } : {}),
