@@ -959,6 +959,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       swimlane_name: !forSync && validContainerName(wp.wekanSwimlane) ? wp.wekanSwimlane : 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       ...(typeof closed === 'boolean' ? { dueComplete: closed, due_complete: closed } : {}),
+      ...(!forSync && wp.wekanBlocked === true ? {
+        blocked: true,
+        ...(typeof wp.wekanBlockedReason === 'string' ? { blocked_reason: wp.wekanBlockedReason } : {}),
+      } : {}),
       date_started: wp.startDate,
       date_creation: wp.createdAt,
       date_modified: OPENPROJECT_TEXT_FIELDS.updatedAt.valid(wp.updatedAt) ? wp.updatedAt : undefined,

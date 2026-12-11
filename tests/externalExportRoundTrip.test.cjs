@@ -72,7 +72,8 @@ async function main() {
   {
     const input = {
       ...collected,
-      items: [{ ...collected.items[0], labels: ['urgent', 'OpenProject label: External', 'urgent'] }],
+      items: [{ ...collected.items[0], labels: ['urgent', 'OpenProject label: External', 'urgent'],
+        blocked: true, blockedReason: 'Waiting for review' }],
     };
     const output = formatters.openproject(input);
     assert.deepEqual(output._embedded.elements[0]._links.labels, [{ title: 'External' }]);
@@ -80,6 +81,11 @@ async function main() {
     assert.deepEqual(parsers.parseOpenProject(output, ['dates']).tasks[0].tags, []);
     assert.deepEqual(parsers.parseOpenProject(output, ['labels'], { forSync: true }).tasks[0].tags,
       ['OpenProject label: External']);
+    const [imported] = parsers.parseOpenProject(output).tasks;
+    const [synced] = parsers.parseOpenProject(output, [], { forSync: true }).tasks;
+    assert.equal(imported.blocked_reason, 'Waiting for review');
+    assert.equal(synced.blocked, undefined);
+    assert.equal(synced.blocked_reason, undefined);
   }
   {
     const input = {
