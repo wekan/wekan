@@ -261,7 +261,8 @@ This release fixes platform builds:
   [v13.51 release bundle](https://github.com/wekan/wekan/releases/tag/v13.51).
   Both archives carry the expected version and architecture. The recovered
   payload started with SQLite FerretDB under QEMU and served the health and
-  sign-in pages. Thanks to xet7.
+  sign-in pages. The WeKan Snap also served both pages in an Ubuntu 24.04
+  ARMHF guest with snapd enforcing AppArmor confinement. Thanks to xet7.
 
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
