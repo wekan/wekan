@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Restore attachment links in OpenProject API descriptions](https://github.com/wekan/wekan/commit/bcd152eb17bf9bb471aed0394d7b90c073b5d480).
+  Work package descriptions link to confirmed uploads. Concurrent edits
+  to the description are preserved. Thanks to xet7.
 - [Preserve inline image links in Jira Cloud comment exports](https://github.com/wekan/wekan/commit/23b6804b41e397642bf0713e677469d4c0f3a8a8).
   Exported comments show clickable image labels that open confirmed uploads.
   Thanks to xet7.
