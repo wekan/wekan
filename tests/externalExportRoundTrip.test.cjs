@@ -300,6 +300,15 @@ async function main() {
     assert.deepEqual(emptyScope.wekanListCategories, [{ title: 'Empty list', category: 'todo' }]);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.title), ['Parent', 'Child']);
+    const linked = formatters.jira({ ...input, items: [
+      { ...input.items[0], dependencies: [{ cardId: 'C', type: 'fixes' }] },
+      { ...input.items[1], dependencies: [{ cardId: 'P', type: 'is-fixed-by' }, { cardId: 'outside', type: 'fixes' }] },
+    ] });
+    const { jiraIssueDependency } = await import('../models/lib/jiraIssueDependencies.js');
+    assert.deepEqual(linked.issues.map(issue => issue.fields.issuelinks.map(link => jiraIssueDependency(link))), [
+      [{ ref: linked.issues[1].key, type: 'fixes' }],
+      [{ ref: linked.issues[0].key, type: 'is-fixed-by' }],
+    ]);
     const reexported = formatters.jira({
       ...input, items: input.items.map((item, index) => ({ ...item, title: parsers.parseJira(exported).tasks[index].title })),
     });

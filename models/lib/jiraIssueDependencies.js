@@ -37,6 +37,7 @@ function jiraIssueDependency(link, resolveReference = jiraIssueReferenceKey) {
   let type = 'related-to';
   if (name.includes('block')) type = outward ? 'blocks' : 'is-blocked-by';
   else if (name === 'duplicate' || name === 'duplicates') type = outward ? 'duplicates' : 'is-duplicated-by';
+  else if (name === 'fixes') type = outward ? 'fixes' : 'is-fixed-by';
   return { ref, type };
 }
 

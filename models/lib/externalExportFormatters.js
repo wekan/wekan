@@ -1070,13 +1070,13 @@ export const formatters = {
           ...(has(i.requestedBy || i.creator) ? { reporter: { displayName: i.requestedBy || i.creator } } : {}),
           ...(keys.has(i.parentCardId) ? { parent: { key: keys.get(i.parentCardId) } } : {}),
           // Card dependencies as Jira issue links, read back by
-          // models/jiraCreator.js createDependencies: blocks and duplicates
-          // keep their direction, anything else is Relates.
+          // models/jiraCreator.js createDependencies.
           ...(list(i.dependencies).some(dep => keys.has(dep.cardId)) ? { issuelinks: list(i.dependencies)
             .filter(dep => keys.has(dep.cardId)).map(dep => {
               const key = keys.get(dep.cardId);
               const kind = { blocks: ['Blocks', 'outward'], 'is-blocked-by': ['Blocks', 'inward'],
-                duplicates: ['Duplicate', 'outward'], 'is-duplicated-by': ['Duplicate', 'inward'] }[dep.type] || ['Relates', 'outward'];
+                duplicates: ['Duplicate', 'outward'], 'is-duplicated-by': ['Duplicate', 'inward'],
+                fixes: ['Fixes', 'outward'], 'is-fixed-by': ['Fixes', 'inward'] }[dep.type] || ['Relates', 'outward'];
               return { type: { name: kind[0] }, [kind[1] === 'outward' ? 'outwardIssue' : 'inwardIssue']: { key } };
             }) } : {}),
           ...(checklistItems(i).length ? { subtasks: checklistItems(i).map(x => ({
