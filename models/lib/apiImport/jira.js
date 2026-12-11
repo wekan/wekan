@@ -590,7 +590,12 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           if (scheme) projectIdentity.notificationScheme = scheme;
         }
         if (cloud && !projectIdentity.classification) {
-          const classification = jiraProjectClassification(await read('/classification-config'));
+          const config = await read('/classification-config');
+          let classification = jiraProjectClassification(config);
+          if (!classification && config?.defaultClassificationLevel !== null) {
+            const fallback = await read('/classification-level/default');
+            classification = jiraProjectClassification({ defaultClassificationLevel: fallback?.classification });
+          }
           if (classification) projectIdentity.classification = classification;
         }
         if (cloud) {
