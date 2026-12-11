@@ -390,6 +390,7 @@ Template.createCustomFieldPopup.events({
       if (data.type === editing.type && editing.settings?.openProjectScalarType) {
         data.settings.openProjectScalarType = editing.settings.openProjectScalarType;
       }
+      if (data.type === 'date' && editing.settings?.jiraDateOnly) data.settings.jiraDateOnly = true;
       if (data.type === 'date' && editing.settings?.jiraDateTime) data.settings.jiraDateTime = true;
       if (data.type === 'date' && editing.settings?.openProjectDateOnly) {
         data.settings.openProjectDateOnly = true;

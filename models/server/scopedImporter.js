@@ -698,13 +698,16 @@ class ScopedImporter {
         source._id === this._doc.scrumTransfer?.settings?.estimateCustomFieldId;
       if (!usedIds.has(source._id) && !openProjectCatalog && !jiraEstimate) continue;
       const jiraDate = jira && source.type === 'date';
+      const jiraDateKind = field => field.settings?.jiraDateOnly ? 'jiraDateOnly'
+        : field.settings?.jiraDateTime ? 'jiraDateTime' : undefined;
+      const dateKind = jiraDate ? jiraDateKind(source) : undefined;
       const identity = openProject ? openProjectScopedFieldIdentity(source, resource)
-        : jiraDate && source.settings?.jiraDateTime ? [source.name, 'jiraDateTime'] : null;
+        : dateKind ? [source.name, dateKind] : null;
       const signature = openProject && JSON.stringify(identity);
       const matches = existing.filter(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (!signature ||
           JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature) &&
-        (!jiraDate || Boolean(field.settings?.jiraDateTime) === Boolean(source.settings?.jiraDateTime)));
+        (!jiraDate || jiraDateKind(field) === dateKind));
       const accessible = matches.filter(field => isAdmin || !(field.adminOnly || field.readOnly));
       const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
       let destination = (openProject || jiraDropdown || jiraDate) && accessible.length > 1 ? undefined : accessible[0];

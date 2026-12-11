@@ -295,7 +295,9 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
   }
 });
 
-test('a Jira Server issue brings its affected versions, votes, web links and worklog, and the Jira export round-trips its Markdown', async ({ loggedInPage: page, request, user }) => {
+const westernTimeZoneTest = test.extend({ timezoneId: 'America/Los_Angeles' });
+
+westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, web links and worklog, and the Jira export round-trips its Markdown', async ({ loggedInPage: page, request, user }) => {
   const name = `Jira Server more ${db.uniqueSuffix()}`;
   const overview = 'Operations owns the gateway rollout.';
   const sharedPrefix = 'Risk review '.repeat(10);
@@ -340,7 +342,10 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
       if (name === 'Review time') {
         expect(field.settings.jiraDateTime).toBe(true);
         values[name] = new Date(value).toISOString();
-      } else if (type === 'date') values[name] = new Date(value).toISOString().slice(0, 10);
+      } else if (type === 'date') {
+        expect(field.settings.jiraDateOnly).toBe(true);
+        values[name] = new Date(value).toISOString().slice(0, 10);
+      }
       else {
         const options = new Map(field.settings.dropdownItems.map(item => [item._id, item.name]));
         values[name] = Array.isArray(value) ? value.map(id => options.get(id)) : options.get(value);
@@ -399,6 +404,16 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     await cp.waitForOpen();
     await expect(cp.root.locator('h3').filter({ hasText: 'Why' })).toBeVisible();
     await expect(cp.root.locator('a[href="https://ci.invalid/build/9"]')).toHaveText('Build 9');
+
+    const dateField = cp.root.locator('.card-details-item-customfield').filter({ hasText: 'Review day' });
+    await expect(dateField.locator('time')).toHaveAttribute('datetime', '2028-02-29');
+    await dateField.locator('.js-edit-date').click();
+    const dateEditor = page.locator('.custom-field-date-editor');
+    await expect(dateEditor.locator('[name="date"]')).toHaveValue('2028-02-29');
+    await expect(dateEditor.locator('[name="time"]')).toHaveCount(0);
+    await dateEditor.locator('button[type="submit"]').click();
+    await expect(dateEditor).toHaveCount(0);
+    await expect(dateField.locator('time')).toHaveAttribute('datetime', '2028-02-29');
 
     // Round trip: WeKan's Jira export is Markdown and says so; reading it
     // back keeps a heading a heading (negative: not a numbered list).

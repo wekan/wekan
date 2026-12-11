@@ -435,6 +435,10 @@ function storedCalendarDay(value) {
   return value && isValidDate(date) ? date.toISOString().slice(0, 10) : undefined;
 }
 
+function isDateOnlyField(definition) {
+  return Boolean(definition?.settings?.openProjectDateOnly || definition?.settings?.jiraDateOnly);
+}
+
 // Translate the stored UTC calendar day into the local date picker's draft.
 function dateOnlyDraft(value) {
   const day = storedCalendarDay(value);
@@ -452,7 +456,7 @@ Template['cardCustomField-date'].onCreated(function () {
 
   self.autorun(() => {
     const { value, definition } = Template.currentData();
-    self.date.set(definition?.settings?.openProjectDateOnly ? dateOnlyDraft(value) : new Date(value));
+    self.date.set(isDateOnlyField(definition) ? dateOnlyDraft(value) : new Date(value));
   });
 });
 
@@ -468,10 +472,10 @@ Template['cardCustomField-date'].helpers({
     return user.isShowWeekOfYear();
   },
   showDate() {
-    return formatDateForDisplay(Template.instance().date.get(), !this.definition?.settings?.openProjectDateOnly);
+    return formatDateForDisplay(Template.instance().date.get(), !isDateOnlyField(this.definition));
   },
   showISODate() {
-    return this.definition?.settings?.openProjectDateOnly
+    return isDateOnlyField(this.definition)
       ? storedCalendarDay(this.value)
       : Template.instance().date.get().toISOString();
   },
@@ -489,7 +493,7 @@ Template['cardCustomField-date'].helpers({
   // initial due date - so its tooltip is led by the field's own name, never by
   // the Start date's "Starts on".
   showTitle() {
-    const dateOnly = this.definition?.settings?.openProjectDateOnly;
+    const dateOnly = isDateOnlyField(this.definition);
     const date = formatDateForDisplay(Template.instance().date.get(), !dateOnly,
       value => dateOnly ? value.toLocaleDateString() : value.toLocaleString());
     const name = String(this.definition?.name || '').trim();
@@ -507,7 +511,7 @@ Template['cardCustomField-date'].events({
 // cardCustomField-datePopup
 Template['cardCustomField-datePopup'].onCreated(function () {
   const data = Template.currentData();
-  const dateOnly = Boolean(data.definition?.settings?.openProjectDateOnly);
+  const dateOnly = isDateOnlyField(data.definition);
   setupDatePicker(this, {
     dateOnly,
     initialDate: dateOnly ? dateOnlyDraft(data.value) : data.value || undefined,

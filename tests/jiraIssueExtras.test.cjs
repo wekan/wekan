@@ -113,6 +113,7 @@ async function main() {
   const targetField = typedBoard.customFields.find(field => field.name === 'Targets');
   assert.deepEqual(targetField.settings.dropdownItems.map(item => item.name), ['Desktop, beta', 'Mobile']);
   const dateField = typedBoard.customFields.find(field => field.name === 'Review day');
+  assert.equal(dateField.settings.jiraDateOnly, true);
   assert.equal(typedBoard.cards[0].customFields.find(field => field._id === dateField._id).value.toISOString(), '2028-02-29T00:00:00.000Z');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const typedFile = formatters.jira({ board: { title: 'Typed fields' }, items: [{ cardId: 'one', title: 'Typed',
