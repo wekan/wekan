@@ -17,8 +17,8 @@
 // Pure, no Meteor: tests/jiraServerImport.test.cjs.
 
 // Kept text stands in as \u0000<index>\u0000 until the lines are converted.
-export const JIRA_WIKI_LITERAL_BLOCK = /\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g;
-export const JIRA_WIKI_INLINE_LITERAL = /\{\{([^\n]*?)\}\}/g;
+export const JIRA_WIKI_LITERAL_BLOCK = /(?<!\\)\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g;
+export const JIRA_WIKI_INLINE_LITERAL = /(?<!\\)\{\{([^\n]*?)\}\}/g;
 const PLACEHOLDER = '\u0000';
 const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
 const anchorLink = /\[#([\p{L}\p{M}\p{N}_.-]+)\]/gu;
@@ -380,7 +380,10 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     if (body.includes('|')) inlineLiterals.set(marker, code);
     return marker;
   });
-  text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));
+  text = text.replace(/(?<!\\)\\([\[\]{}])/g, (_escaped, character) => keep(
+    character === '{' || character === '}'
+      ? `<span data-jira-escaped-brace="${character === '{' ? 'open' : 'close'}">${character}</span>`
+      : `\\${character}`));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
   const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl), cell =>
     cell.replace(/\u0000\d+\u0000/g, marker => {

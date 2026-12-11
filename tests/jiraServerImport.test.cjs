@@ -2229,3 +2229,19 @@ require('node:test').test('Jira Data Center keeps horizontal rules adjacent to p
   const quotedEdit = jiraWikiToMarkdown(quoted).replace('Before', 'Start');
   assert.equal(jiraDataCenterDescription(quotedEdit, quoted, jiraWikiToMarkdown), quoted.replace('Before', 'Start'));
 });
+
+require('node:test').test('Jira Data Center keeps escaped braces as text during write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = String.raw`Use \{quote\} and \{code\} as examples, then {{\{literal\} example}}.`;
+  const markdown = jiraWikiToMarkdown(previous);
+  const open = '<span data-jira-escaped-brace="open">{</span>';
+  const close = '<span data-jira-escaped-brace="close">}</span>';
+  assert.equal(markdown, 'Use ' + open + 'quote' + close + ' and ' + open + 'code' + close +
+    ' as examples, then `\\{literal\\} example`.');
+  const edited = markdown.replace('Use', 'Review');
+  const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+  assert.equal(written, previous.replace('Use', 'Review'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  assert.throws(() => jiraDataCenterDescription('Edited text', '{unknown}value{unknown}', jiraWikiToMarkdown), /formatting/);
+});
