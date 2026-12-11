@@ -438,6 +438,16 @@ jobs:
             sha256sum "${name}.AppImage" > "${name}.AppImage.sha256sum" )
           ls -lh dist
 
+      - name: Register QEMU for ARMHF smoke testing
+        if: ${{ env.BUILD_THIS == 'true' && matrix.appimage_arch == 'armhf' }}
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm
+
+      - name: Install an explicit ARMHF runtime emulator
+        if: ${{ env.BUILD_THIS == 'true' && matrix.appimage_arch == 'armhf' }}
+        run: bash releases/apt-install.sh --no-install-recommends qemu-user-static
+
       - name: Check that it starts
         id: smoke
         if: ${{ env.BUILD_THIS == 'true' }}
@@ -474,13 +484,37 @@ jobs:
             exit 0
           fi
 
-          # A CHECK THAT CANNOT RUN IS NOT A FAILED CHECK. Probe the INNER Node,
-          # not the AppImage runtime: on the arm64 runner the armhf AppImage
-          # runtime itself executes, while its bundled hard-float Node cannot
-          # when /lib/ld-linux-armhf.so.3 is absent. Probing the outer wrapper
-          # misclassified that missing loader as an application startup bug.
-          # AppDir is the exact tree just packed, so this also avoids extracting
-          # the large image merely to make the capability decision.
+          # ARMHF needs its own userspace for the bundled Node.js. Invoke
+          # the outer AppImage through QEMU explicitly because the AppImage
+          # ELF marker can keep binfmt from recognizing the wrapper.
+          if [ "$MATRIX_APPIMAGE_ARCH" = armhf ]; then
+            docker run --rm --platform linux/arm/v7 \
+              -v "$PWD/$app:/input/WeKan.AppImage:ro" \
+              -v "$(command -v qemu-arm-static):/emulator/qemu-arm-static:ro" \
+              -v "$PWD/releases/apt-install.sh:/input/apt-install.sh:ro" \
+              ubuntu:24.04 bash -ec '
+                bash /input/apt-install.sh --no-install-recommends curl ca-certificates
+                mkdir -p /smoke/data /smoke/tmp
+                export TMPDIR=/smoke/tmp WRITABLE_PATH=/smoke/data PORT=8080 BIND_IP=127.0.0.1
+                APPIMAGE_EXTRACT_AND_RUN=1 /emulator/qemu-arm-static /input/WeKan.AppImage > /smoke/wekan.log 2>&1 &
+                pid=$!
+                for _ in $(seq 1 100); do
+                  if curl -fsS -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null &&
+                     curl -fsS -o /dev/null http://127.0.0.1:8080/sign-in; then
+                    echo "ARMHF WeKan answered on port 8080."
+                    exit 0
+                  fi
+                  kill -0 "$pid" 2>/dev/null || break
+                  sleep 2
+                done
+                echo "::error::The ARMHF AppImage did not start under QEMU."
+                tail -n 100 /smoke/wekan.log
+                exit 1'
+            exit 0
+          fi
+
+          # Check that the runner can execute the bundled Node.js before
+          # treating a failure to start WeKan as a runtime regression.
           if ! LD_LIBRARY_PATH="$PWD/AppDir/usr/lib/wekan/bundle/node-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" AppDir/usr/lib/wekan/bundle/node --version >/dev/null 2>&1; then
             echo "::warning::this runner cannot execute the bundled ${MATRIX_APPIMAGE_ARCH} Node binary, so the AppImage was packed but not started. It is uploaded unchecked."
             exit 0

@@ -121,6 +121,15 @@ test('armhf AppImages use the native aarch64 packer and embed the armhf runtime'
   assert.match(pack, /ARCH="\$arch"\s+\\\s+\.\/appimagetool/);
 });
 
+test('armhf AppImages must start under QEMU before they can be attached', () => {
+  const smoke = workflow.slice(workflow.indexOf('- name: Register QEMU for ARMHF'));
+  assert.match(smoke, /matrix\.appimage_arch == 'armhf'[\s\S]+platforms: arm/);
+  assert.match(smoke, /if \[ "\$MATRIX_APPIMAGE_ARCH" = armhf \]; then[\s\S]+--platform linux\/arm\/v7/);
+  assert.match(smoke, /APPIMAGE_EXTRACT_AND_RUN=1 \/emulator\/qemu-arm-static \/input\/WeKan\.AppImage/);
+  assert.match(smoke, /127\.0\.0\.1:8080\/healthz[\s\S]+127\.0\.0\.1:8080\/sign-in[\s\S]+exit 1/);
+  assert.match(smoke, /steps\.smoke\.outcome == 'success'/);
+});
+
 test('recovery plans all AppImage variants when their release supported them', () => {
   const { execFileSync } = require('node:child_process');
   const expected = version => execFileSync('bash', ['releases/expected-assets.sh', version],
