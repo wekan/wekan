@@ -436,7 +436,7 @@ function unavailableOpenProjectStatus(error) {
   return !error?.rateLimited && ([403, 404, 408, 410, 429].includes(status) || (status >= 500 && status < 600));
 }
 
-export async function readOpenProjectLinkTitles(get, workPackages, fields) {
+export async function readOpenProjectLinkTitles(get, workPackages, fields, { singleCategoryOnly = false } = {}) {
   const principal = {
     path: /^\/api\/v3\/(?:users|groups|placeholder_users)\/([1-9]\d{0,15})$/,
     types: ['User', 'Group', 'PlaceholderUser'],
@@ -472,7 +472,10 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
       if ((field === 'status' || field === 'type') &&
           openProjectDurations.OPENPROJECT_TEXT_FIELDS[field].valid(workPackage[field])) continue;
       if (resource.many) {
-        if (Array.isArray(links[field])) updated[field] = links[field].map(link => visit(link, resource));
+        const collection = links[field];
+        if (Array.isArray(collection) && !(field === 'categories' && singleCategoryOnly && collection.length > 1)) {
+          updated[field] = collection.map(link => visit(link, resource));
+        }
       } else if (links[field] && (field !== 'category' || !Object.hasOwn(links, 'categories'))) {
         updated[field] = visit(links[field], resource);
       }

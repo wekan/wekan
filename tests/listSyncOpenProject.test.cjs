@@ -321,6 +321,21 @@ test('OpenProject List Sync reads untitled budget, phase and phase definition ma
   assert.equal(openProjectTextValue(workPackage, 'projectPhaseDefinition'), 'Standard delivery');
 });
 
+test('OpenProject List Sync resolves singleton category selections without reading multi-category assignments', async () => {
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const href = '/api/v3/categories/12';
+  const single = { ...wp(1, 'Single'), _links: { categories: [{ href }] } };
+  const multiple = { ...wp(2, 'Multiple'), _links: { categories: [{ href }, { href: '/api/v3/categories/13' }] } };
+  const { context, calls } = harness([
+    { body: { total: 2, _embedded: { elements: [single, multiple] } } },
+    { body: { _type: 'Category', id: 12, name: 'Operations', _links: { self: { href } } } },
+  ]);
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['category'] }, { token: 'KEY' });
+  assert.equal(openProjectTextValue(raw._embedded.elements[0], 'category', { allowSingleCategoryCollection: true }), 'Operations');
+  assert.equal(openProjectTextValue(raw._embedded.elements[1], 'category', { allowSingleCategoryCollection: true }), undefined);
+  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [href]);
+});
+
 test('OpenProject List Sync resolves a selected workspace name only from the matching resource', async () => {
   const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
   const items = [7, 8].map(id => ({
