@@ -1667,3 +1667,25 @@ test('OpenProject typed choice imports reject a different resource or cardinalit
     '/_embedded/elements/4/_links/customField1',
   ]);
 });
+
+test('OpenProject reads advertised file link records for import and Sync', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const path = '/api/v3/work_packages/16/file_links';
+  const workPackage = { id: 16, _links: { fileLinks: { href: path } } };
+  const rows = [1, 2].map(id => ({ id, _type: 'FileLink', originData: { id, name: 'Report ' + id } }));
+  const offsets = [];
+  const get = async address => {
+    const url = new URL(address, 'https://tracker.example');
+    assert.equal(url.pathname, path);
+    const offset = Number(url.searchParams.get('offset'));
+    offsets.push(offset);
+    return { total: 2, count: 1, _embedded: { elements: [rows[offset - 1]] } };
+  };
+  const [detail] = await readOpenProjectWorkPackageDetails(get, [workPackage], ['fileLinkRecords'], { requireComplete: true });
+  assert.deepEqual(detail._embedded.fileLinks, rows);
+  assert.deepEqual(offsets, [1, 2]);
+  const [unavailable] = await readOpenProjectWorkPackageDetails(async () => {
+    throw Object.assign(new Error('Forbidden'), { status: 403 });
+  }, [{ ...workPackage, _embedded: { fileLinks: rows } }], ['fileLinkRecords'], { requireComplete: true });
+  assert.equal(unavailable._embedded.fileLinks, undefined);
+});

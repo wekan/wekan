@@ -271,7 +271,11 @@ async function main() {
     const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
     const revisions = { href: '/api/v3/work_packages/16/revisions' };
     const project = { href: '/api/v3/workspaces/11', title: 'Linked workspace' };
+    const fileLinkRecord = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 },
+      _links: { storage: { href: '/api/v3/storages/42' } } };
     const source = { id: 16, subject: 'Linked package',
+      _embedded: { fileLinks: [{ ...fileLinkRecord, _links: { ...fileLinkRecord._links,
+        originOpen: { href: 'https://other.invalid/private?token=secret' } } }] },
       _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, fileLinks, customActions, parent, revisions, project } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
@@ -285,6 +289,7 @@ async function main() {
       'OpenProject source parent path': parent.href,
       'OpenProject source Markdown path': markdown.href,
       'OpenProject source file links path': fileLinks.href,
+      'OpenProject source file link records': JSON.stringify([fileLinkRecord]),
       'OpenProject source revisions path': revisions.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
@@ -334,6 +339,8 @@ async function main() {
     assert.equal(parentMetadataTask.custom_fields['OpenProject source parent path'], parent.href);
     assert.equal(row.wekanSourceMarkdown, markdown.href);
     assert.equal(row.wekanSourceFileLinks, fileLinks.href);
+    assert.deepEqual(row._embedded.fileLinks, [fileLinkRecord]);
+    assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source file link records'], JSON.stringify([fileLinkRecord]));
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source file links path'], fileLinks.href);
     assert.equal(parseOpenProject([{ ...source, _links: { fileLinks: { href: fileLinks.href + '?key=secret' } } }])
       .tasks[0].custom_fields['OpenProject source file links path'], undefined);
@@ -347,6 +354,7 @@ async function main() {
       const pruned = pruneImportDocument(structuredClone(document), ['description'], 'openproject');
       assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source Markdown path'], undefined);
       assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source file links path'], undefined);
+      assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source file link records'], undefined);
     }
     assert.notEqual(row.id, source.id);
     assert.equal(parseOpenProject([{ ...source, _links: { self: { href: 'https://other.invalid' + self.href } } }])
@@ -384,7 +392,7 @@ async function main() {
     const card = { customFields: definitions.map(({ _id }) => ({ _id, value: customFields[_id] })) };
     assert.deepEqual(openProjectExportScalarFields(card, definitions), []);
     const invalidLinks = [{ href: '/api/v3/users/9', title: 'Wrong resource' }];
-    assert.deepEqual(parseOpenProject([{ ...source, _links: { ancestors: invalidLinks } }]).tasks[0].custom_fields, {});
+    assert.deepEqual(parseOpenProject([{ ...source, _embedded: {}, _links: { ancestors: invalidLinks } }]).tasks[0].custom_fields, {});
   }
   {
     const { pruneImportDocument } = await import('../models/lib/importParts.js');

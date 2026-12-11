@@ -1641,7 +1641,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
         readLookup(),
       ]);
-      const detailFields = fields.filter(field => field === 'comments' || field === 'revisionRecords');
+      const detailFields = fields.filter(field => ['comments', 'revisionRecords', 'fileLinkRecords'].includes(field));
       const withDetails = detailFields.length
         ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, { requireComplete: true }) : workPackages;
       const linkFields = fields.includes('labels')

@@ -80,6 +80,7 @@ function pruneOpenProject(doc, wanted) {
       if (details) {
         delete details.schema;
         delete details.revisions;
+        delete details.fileLinks;
       }
       for (const values of [row, row._links]) {
         for (const key of Object.keys(values || {})) if (/^custom(?:Field|Comment)\d+$/.test(key)) delete values[key];

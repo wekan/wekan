@@ -654,3 +654,16 @@ test('OpenProject Sync stores the source file links path and tolerates omission'
   assert.equal(read({ fileLinks: { href: 'https://other.invalid' + href } }).fileLinks, undefined);
   assert.equal(read({}).fileLinks, undefined);
 });
+
+test('OpenProject Sync stores complete file link records and distinguishes omission from empty', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['fileLinkRecords'] }, [
+    { _id: 'files', name: 'OpenProject source file link records', type: 'text' },
+  ]);
+  const read = fileLinks => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, _embedded: { fileLinks } }] } }, mappings)[0].fileLinkRecords;
+  const row = { _type: 'FileLink', id: 2, originData: { id: 3, name: 'Report.pdf' } };
+  assert.equal(read({ total: 1, _embedded: { elements: [row] } }), JSON.stringify([row]));
+  assert.equal(read({ total: 2, _embedded: { elements: [row] } }), undefined);
+  assert.equal(read([]), '[]');
+  assert.equal(read(undefined), undefined);
+});

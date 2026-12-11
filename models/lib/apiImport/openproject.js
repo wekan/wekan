@@ -400,6 +400,14 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
     if (rows) embedded[key] = rows;
     else if (key === 'revisions') delete embedded.revisions;
   }
+  if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
+    const endpoint = path + '/file_links';
+    if (workPackage._links?.fileLinks?.href === endpoint) {
+      const rows = await optionalCollection(get, endpoint);
+      if (rows) embedded.fileLinks = rows;
+      else delete embedded.fileLinks;
+    } else if (requireComplete) delete embedded.fileLinks;
+  }
   return { ...workPackage, _embedded: embedded };
 }
 
