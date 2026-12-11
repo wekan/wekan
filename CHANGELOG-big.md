@@ -116,6 +116,8 @@ This release adds the following features:
   List Sync preserves local labels and keeps synced labels when category details are unavailable. Thanks to xet7.
 - [Preserve Microsoft Planner task reference links on import](https://github.com/wekan/wekan/commit/d21431b562c3c46986d77de6153b1f92cbc4a893).
   Select Attachments and Description to add the source file and web links to each card. Thanks to xet7.
+- [Import and mirror Microsoft Planner task assignees](https://github.com/wekan/wekan/commit/8bb733e7acd4d5a85b044cb5c70a044d6ae83214).
+  API import offers member mapping. List Sync uses verified WeKan email addresses and retains manual members. Thanks to xet7.
 
 - [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
   Import active cards with their lists, swimlanes, deadlines and completion.
