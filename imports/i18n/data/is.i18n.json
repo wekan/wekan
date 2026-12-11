@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Talan sem var slegin inn er ekki fjöldi munaðarleysingja. Engu var eytt.",
   "personal-api-tokens": "Persónulegir API-lyklar",
   "personal-api-token-max-days": "Hámarksgildistími (dagar)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Rennur út",
   "personal-api-token-scope": "Heimildir",
   "personal-api-token-write": "Lestur og skrif",

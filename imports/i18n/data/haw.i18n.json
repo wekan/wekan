@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "ʻAʻole ka helu i kikokiko ʻia ka helu o nā mea makua ʻole. ʻAʻohe mea i holoi ʻia.",
   "personal-api-tokens": "Nā hōʻailona API pilikino",
   "personal-api-token-max-days": "Ka lōʻihi loa o ka mana (lā)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Pau ka mana ma",
   "personal-api-token-scope": "Nā ʻae",
   "personal-api-token-write": "Heluhelu a kākau",

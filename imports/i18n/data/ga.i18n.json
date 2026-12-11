@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Ní hé an uimhir a clóscríobhadh líon na ndílleachtaí. Níor scriosadh aon rud.",
   "personal-api-tokens": "Comharthaí pearsanta API",
   "personal-api-token-max-days": "Tréimhse bhailíochta uasta (laethanta)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Dáta éaga",
   "personal-api-token-scope": "Ceadanna",
   "personal-api-token-write": "Léamh agus scríobh",

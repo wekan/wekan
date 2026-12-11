@@ -1,6 +1,10 @@
 {
   "keys": [
     {
+      "key": "personal-api-token-allow-card-assignments",
+      "since": "2026-12-11"
+    },
+    {
       "key": "rule-email-recovery-dropped",
       "since": "2026-09-29"
     },

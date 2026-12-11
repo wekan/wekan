@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Die getikte getal is nie die aantal weeskinders nie. Niks is geskrap nie.",
   "personal-api-tokens": "Persoonlike API-tokens",
   "personal-api-token-max-days": "Maksimum geldigheid (dae)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Verval op",
   "personal-api-token-scope": "Toestemmings",
   "personal-api-token-write": "Lees en skryf",

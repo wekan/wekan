@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "E número tekiá no ta e kantidat di wérfano. Nada no a wòrdu eliminá.",
   "personal-api-tokens": "Tòken personal di API",
   "personal-api-token-max-days": "Durashon máksimo (dia)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Ta vense na",
   "personal-api-token-scope": "Permisonan",
   "personal-api-token-write": "Lesa i skirbi",

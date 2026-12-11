@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Kirjutatud number pole orbude arv. Midagi ei kustutatud.",
   "personal-api-tokens": "Isiklikud API pääsuload",
   "personal-api-token-max-days": "Maksimaalne kehtivusaeg (päevades)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Aegub",
   "personal-api-token-scope": "Õigused",
   "personal-api-token-write": "Lugemine ja kirjutamine",

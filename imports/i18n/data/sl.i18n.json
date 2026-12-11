@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Vneseno število ni število sirot. Nič ni bilo izbrisano.",
   "personal-api-tokens": "Osebni žetoni API",
   "personal-api-token-max-days": "Najdaljše obdobje veljavnosti (dnevi)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Poteče",
   "personal-api-token-scope": "Dovoljenja",
   "personal-api-token-write": "Branje in pisanje",

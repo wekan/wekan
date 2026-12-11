@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Namba yu raitim i no hamas wanpis i gat. I no rausim wanpela samting.",
   "personal-api-tokens": "Personal API tokens",
   "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Expires at",
   "personal-api-token-scope": "Permissions",
   "personal-api-token-write": "Read and write",

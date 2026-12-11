@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "ตัวเลขที่พิมพ์ไม่ใช่จำนวนรายการกำพร้า ไม่มีสิ่งใดถูกลบ",
   "personal-api-tokens": "โทเค็น API ส่วนบุคคล",
   "personal-api-token-max-days": "อายุการใช้งานสูงสุด (วัน)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "หมดอายุเมื่อ",
   "personal-api-token-scope": "สิทธิ์",
   "personal-api-token-write": "อ่านและเขียน",

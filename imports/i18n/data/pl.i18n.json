@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Wpisana liczba nie jest liczbą sierot. Nic nie zostało usunięte.",
   "personal-api-tokens": "Osobiste tokeny API",
   "personal-api-token-max-days": "Maksymalny okres ważności (dni)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Wygasa",
   "personal-api-token-scope": "Uprawnienia",
   "personal-api-token-write": "Odczyt i zapis",

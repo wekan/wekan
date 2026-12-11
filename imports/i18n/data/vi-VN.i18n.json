@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Số đã nhập không phải là số lượng mục mồ côi. Không có gì bị xóa.",
   "personal-api-tokens": "Mã thông báo API cá nhân",
   "personal-api-token-max-days": "Thời hạn tối đa (ngày)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Hết hạn lúc",
   "personal-api-token-scope": "Quyền",
   "personal-api-token-write": "Đọc và ghi",

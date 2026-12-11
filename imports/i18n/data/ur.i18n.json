@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "ٹائپ کیا گیا عدد یتیموں کی تعداد نہیں ہے۔ کچھ بھی حذف نہیں ہوا۔",
   "personal-api-tokens": "ذاتی API ٹوکن",
   "personal-api-token-max-days": "زیادہ سے زیادہ میعاد (دن)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "میعاد ختم ہونے کا وقت",
   "personal-api-token-scope": "اجازتیں",
   "personal-api-token-write": "پڑھنا اور لکھنا",

@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "العدد المكتوب ليس عدد اليتامى. لم يُحذف شيء.",
   "personal-api-tokens": "رموز API الشخصية",
   "personal-api-token-max-days": "أقصى مدة للصلاحية (بالأيام)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "ينتهي في",
   "personal-api-token-scope": "الأذونات",
   "personal-api-token-write": "قراءة وكتابة",

@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Tsy isan'ny kamboty ny isa nosoratana. Tsy nisy voafafa.",
   "personal-api-tokens": "Mari-pamantarana API manokana",
   "personal-api-token-max-days": "Fe-potoana farany ambony (andro)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Tapitra amin’ny",
   "personal-api-token-scope": "Fahazoan-dalana",
   "personal-api-token-write": "Mamaky sy manoratra",

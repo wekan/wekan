@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "輸入的數字不是孤立項目的數量。未刪除任何內容。",
   "personal-api-tokens": "個人 API 權杖",
   "personal-api-token-max-days": "最長有效期限（天）",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "到期時間",
   "personal-api-token-scope": "權限",
   "personal-api-token-write": "讀取與寫入",

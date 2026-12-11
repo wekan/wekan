@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Nomoro e ngotsweng hase palo ya dikhutsana. Ha ho letho le hlakotsweng.",
   "personal-api-tokens": "Dithokene tsa API tsa motho ka mong",
   "personal-api-token-max-days": "Nako e telele ka ho fetisisa ya tshebetso (matsatsi)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "E felloa ke nako ka",
   "personal-api-token-scope": "Ditumello",
   "personal-api-token-write": "Ho bala le ho ngola",

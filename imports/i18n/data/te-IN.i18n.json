@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "టైప్ చేసిన సంఖ్య అనాథల సంఖ్య కాదు. ఏదీ తొలగించబడలేదు.",
   "personal-api-tokens": "వ్యక్తిగత API టోకెన్‌లు",
   "personal-api-token-max-days": "గరిష్ఠ చెల్లుబాటు కాలం (రోజులు)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "గడువు ముగిసే సమయం",
   "personal-api-token-scope": "అనుమతులు",
   "personal-api-token-write": "చదవడం మరియు రాయడం",

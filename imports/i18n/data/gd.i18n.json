@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Chan e àireamh nan dìlleachdan an àireamh a chaidh a sgrìobhadh. Cha deach dad a sguabadh às.",
   "personal-api-tokens": "Tòcanan API pearsanta",
   "personal-api-token-max-days": "Fad as motha na dligheachd (làithean)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Ceann-là crìochnachaidh",
   "personal-api-token-scope": "Ceadan",
   "personal-api-token-write": "Leughadh is sgrìobhadh",

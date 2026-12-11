@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Numri i shkruar nuk është numri i jetimëve. Asgjë nuk u fshi.",
   "personal-api-tokens": "Tokenë personalë API",
   "personal-api-token-max-days": "Kohëzgjatja maksimale e vlefshmërisë (ditë)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Skadon më",
   "personal-api-token-scope": "Lejet",
   "personal-api-token-write": "Lexim dhe shkrim",

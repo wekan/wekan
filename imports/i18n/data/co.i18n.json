@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "U numeru scrittu ùn hè micca u numeru d'orfani. Nunda hè statu squassatu.",
   "personal-api-tokens": "Gettoni API persunali",
   "personal-api-token-max-days": "Durata massima (ghjorni)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Scade u",
   "personal-api-token-scope": "Permessi",
   "personal-api-token-write": "Lettura è scrittura",

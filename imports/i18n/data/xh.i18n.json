@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "Inombolo echwethezwe asilonani leenkedama. Akukho nto icinyiweyo.",
   "personal-api-tokens": "Iithokheni ze-API zobuqu",
   "personal-api-token-max-days": "Elona xesha lide lokusebenza (iintsuku)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "Iphelelwa ngomhla",
   "personal-api-token-scope": "Iimvume",
   "personal-api-token-write": "Ukufunda nokubhala",

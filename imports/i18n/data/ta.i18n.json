@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "தட்டச்சு செய்த எண் அனாதைகளின் எண்ணிக்கை அல்ல. எதுவும் நீக்கப்படவில்லை.",
   "personal-api-tokens": "தனிப்பட்ட API டோக்கன்கள்",
   "personal-api-token-max-days": "அதிகபட்ச செல்லுபடிக் காலம் (நாட்கள்)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "காலாவதியாகும் நேரம்",
   "personal-api-token-scope": "அனுமதிகள்",
   "personal-api-token-write": "படித்தல் மற்றும் எழுதுதல்",

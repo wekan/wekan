@@ -5808,6 +5808,7 @@
   "gitea-orphans-delete-wrong-number": "كىرگۈزۈلگەن سان يېتىملەرنىڭ سانى ئەمەس. ھېچنېمە ئۆچۈرۈلمىدى.",
   "personal-api-tokens": "شەخسىي API توكېنلىرى",
   "personal-api-token-max-days": "ئەڭ ئۇزۇن كۈچكە ئىگە مۇددەت (كۈن)",
+  "personal-api-token-allow-card-assignments": "Allow write tokens to set card members and assignees",
   "personal-api-token-expiry": "كۈچتىن قالىدىغان ۋاقىت",
   "personal-api-token-scope": "ئىجازەتلەر",
   "personal-api-token-write": "ئوقۇش ۋە يېزىش",
