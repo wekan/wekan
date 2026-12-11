@@ -28,6 +28,25 @@ export function jiraApiClient({ url, username, token }, request) {
   };
 }
 
+export async function listSyncStatuses(credentials, projectKey, request) {
+  if (!/^[A-Za-z0-9_]{1,100}$/.test(projectKey)) throw new Error('Choose a Jira project key.');
+  const { cloud, get } = jiraApiClient(credentials, request);
+  const types = await get(`/rest/api/${cloud ? '3' : '2'}/project/${encodeURIComponent(projectKey)}/statuses`);
+  if (!Array.isArray(types) || types.length > MAX_ISSUES) throw new Error('Invalid Jira project statuses.');
+  const byId = new Map();
+  for (const type of types) {
+    if (!Array.isArray(type?.statuses) || type.statuses.length > MAX_ISSUES) throw new Error('Invalid Jira project statuses.');
+    for (const status of type.statuses) {
+      const id = String(status?.id ?? '');
+      if (!/^[1-9]\d{0,15}$/.test(id) || typeof status.name !== 'string' || !status.name.trim() ||
+          (byId.has(id) && byId.get(id) !== status.name)) throw new Error('Invalid Jira status.');
+      byId.set(id, status.name);
+      if (byId.size > MAX_ISSUES) throw new Error('Too many Jira statuses.');
+    }
+  }
+  return [...byId].map(([id, name]) => ({ id, name }));
+}
+
 export async function list(credentials, request) {
   const { cloud, get } = jiraApiClient(credentials, request);
   const choices = rows => rows.filter(project => typeof project?.key === 'string')

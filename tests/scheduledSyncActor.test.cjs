@@ -504,3 +504,25 @@ test('board Planner lookup returns bucket mapping IDs and rechecks authorization
   await assert.rejects(call('writer', 'Plan_1', 'revoked'), /not-authorized/);
   assert.equal(reads, 2);
 });
+
+test('Jira and OpenProject status lookup returns stable IDs from their catalogs', async () => {
+  const { listSyncStatuses: jira } = await import('../models/lib/apiImport/jira.js');
+  const { listSyncStatuses: openProject } = await import('../models/lib/apiImport/openproject.js');
+  const status = { id: '17', name: 'Ready' };
+  const jiraChoices = await jira({ url: 'https://jira.example', token: 'fixture' }, 'DEMO', async address => {
+    assert.equal(new URL(address).pathname, '/rest/api/2/project/DEMO/statuses');
+    return [{ statuses: [status] }, { statuses: [status, { id: '18', name: 'Ready' }] }];
+  });
+  assert.deepEqual(jiraChoices, [{ id: '17', name: 'Ready' }, { id: '18', name: 'Ready' }]);
+  const credentials = { url: 'https://openproject.example', token: 'fixture' };
+  const request = async address => {
+    if (new URL(address).pathname === '/api/v3/projects/demo') return { id: 8, identifier: 'demo' };
+    assert.equal(new URL(address).pathname, '/api/v3/statuses');
+    return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+      { _type: 'Status', id: 17, name: 'Ready', _links: { self: { href: '/api/v3/statuses/17' } } },
+    ] } };
+  };
+  assert.deepEqual(await openProject(credentials, 'demo', request), [{ id: '17', name: 'Ready' }]);
+  await assert.rejects(openProject(credentials, 'demo', async () => ({ id: 9, identifier: 'other' })),
+    /Invalid OpenProject project/);
+});

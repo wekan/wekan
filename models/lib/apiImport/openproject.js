@@ -873,6 +873,20 @@ export async function list(credentials, request) {
     .map(project => ({ id: String(project.id), name: project.name || String(project.id) }));
 }
 
+export async function listSyncStatuses(credentials, projectId, request) {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(projectId)) throw new Error('Choose an OpenProject project.');
+  const get = reader(credentials, request);
+  const project = await readOpenProjectProject(get, projectId);
+  if (!project || (String(project.id) !== projectId && project.identifier !== projectId)) {
+    throw new Error('Invalid OpenProject project');
+  }
+  const catalog = openProjectWorkspaceResourceChoices(await get('/api/v3/statuses'), 'Status', 'statuses');
+  if (!catalog || catalog.some(row => typeof row.name !== 'string' || !row.name.trim())) {
+    throw new Error('Invalid OpenProject status catalog');
+  }
+  return catalog.map(({ id, name }) => ({ id: String(id), name }));
+}
+
 export async function readOpenProjectProject(get, id) {
   const key = encodeURIComponent(id);
   try {

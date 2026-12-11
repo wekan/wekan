@@ -46,6 +46,10 @@ For manual setup, expand **Source** in the same popup. Choose Jira or
 OpenProject and enter the project details and credential. Fill in the
 status IDs beside the lists you want to configure and leave other lists
 blank. Use a different status for each selected list.
+Use **List what can be imported** to find projects, then choose a
+project and run the lookup again to find status IDs by name. Jira
+shows statuses for the selected project. OpenProject shows its
+instance-wide status catalog.
 For GitHub, fill in a different `owner/repo` beside each selected list.
 Leave the credential blank for public repositories or enter one token
 with read access to all the selected repositories. Existing list Sync

@@ -1242,13 +1242,13 @@ template(name="boardSyncPopup")
           if manualBoardSyncUsesStatus
             label
               | {{_ 'list-sync-url'}}
-              input(type="url" name="url" required)
+              input.js-board-sync-lookup-credential(type="url" name="url" required)
             label
               | {{_ 'list-sync-project-key'}}
-              input(type="text" name="projectKey" required)
+              input.js-board-sync-project-choice(type="text" name="projectKey" list="board-sync-lookup-projects" required)
             label
               | {{_ 'list-sync-username-placeholder'}}
-              input(type="text" name="username" autocomplete="off")
+              input.js-board-sync-lookup-credential(type="text" name="username" autocomplete="off")
           if manualBoardSyncIsTrello
             label
               | {{_ 'trello-api-key'}}
@@ -1266,7 +1266,8 @@ template(name="boardSyncPopup")
           if manualBoardSyncCanFindProjectTargets
             label
               | {{_ 'list-sync-project-key'}}
-              input(type="text" name="lookupProject" list="board-sync-lookup-projects" maxlength="128")
+              input.js-board-sync-project-choice(type="text" name="lookupProject" list="board-sync-lookup-projects" maxlength="128")
+          if manualBoardSyncUsesProjectChoices
             datalist#board-sync-lookup-projects
               each boardSyncLookupProjects
                 option(value=id label=name)
@@ -1281,7 +1282,7 @@ template(name="boardSyncPopup")
               if listSyncSwimlane
                 span.quiet  ({{listSyncSwimlane}})
               if manualBoardSyncUsesStatus
-                input(type="text" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
+                input(type="text" list="board-sync-source-lists" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
               else
                 if manualBoardSyncIsGitLab
                   input(type="text" list="board-sync-source-lists" maxlength="255" data-list-id=_id placeholder="{{_ 'list-sync-project-key-placeholder'}}")

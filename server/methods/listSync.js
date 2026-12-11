@@ -21,6 +21,8 @@ import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
 import { listSyncLists } from '/models/lib/apiImport/planka';
 import { listSyncColumns } from '/models/lib/apiImport/kanbanflow';
+import { listSyncStatuses as listJiraSyncStatuses } from '/models/lib/apiImport/jira';
+import { listSyncStatuses as listOpenProjectSyncStatuses } from '/models/lib/apiImport/openproject';
 import CustomFields from '/models/customFields';
 const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
 const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
@@ -832,6 +834,27 @@ const listSyncMethods = {
       .map(({ id, name }) => ({ id, name: name.slice(0, 300) }));
   },
 
+  async listBoardSyncStatuses(boardId, type, projectId, credentials) {
+    check(boardId, String);
+    check(type, Match.OneOf('jira', 'openproject'));
+    check(projectId, String);
+    check(credentials, Object);
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
+    let statuses;
+    try {
+      const clean = cleanApiImportCredentials(type, credentials);
+      const list = type === 'jira' ? listJiraSyncStatuses : listOpenProjectSyncStatuses;
+      statuses = await list(clean, projectId, apiImportRequest);
+    } catch (error) {
+      throw new Meteor.Error('sync-report-failed', error.message);
+    }
+    const currentBoard = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(currentBoard, this.userId)) throw new Meteor.Error('not-authorized');
+    return statuses.slice(0, 1000).map(({ id, name }) => ({ id, name: name.slice(0, 300) }));
+  },
+
   async syncRecoveryReport(query) {
     check(query, { search: String, status: String, page: Number });
     const assertAdmin = async () => {
@@ -1117,7 +1140,7 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 's
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets', 'listBoardSyncBasecampTargets', 'listBoardSyncColumns'].includes(name),
+DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets', 'listBoardSyncBasecampTargets', 'listBoardSyncColumns', 'listBoardSyncStatuses'].includes(name),
   userId: id => Boolean(id) }, 3, 30000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',
