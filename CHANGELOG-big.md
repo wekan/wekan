@@ -306,6 +306,8 @@ opening and closing sprint states, including a reopening after the sprint.
 Data Center List Sync uses the same recovery when Jira History is selected.
 Recovery also covers search results with no changelog. When search reports
 a history count, the issue endpoint must confirm the same count.
+Equivalent Jira update timestamps can use different timezone offsets.
+Recovery still checks for changes at sub-millisecond precision.
 Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API

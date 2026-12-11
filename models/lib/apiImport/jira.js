@@ -5,6 +5,7 @@ import { jiraProjectCategory } from '../jiraProjectCategory.js';
 import { jiraProjectIdentity } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
+import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
 
 const MAX_PAGES = 200;
 const MAX_ISSUES = 20000;
@@ -198,6 +199,13 @@ export function completeJiraDataCenterHistories(issues) {
   });
 }
 
+function jiraHistorySnapshotTime(value) {
+  if (!validJiraResolutionTimestamp(value)) return undefined;
+  const fraction = /\.(\d+)/.exec(value)?.[1] || '';
+  // Date.parse only keeps milliseconds. Keep the remaining precision for the snapshot check.
+  return Date.parse(value) + ':' + fraction.padEnd(9, '0').slice(3);
+}
+
 // Data Center search may omit the expanded changelog or return only part of it.
 // The individual issue endpoint can supply it without changing the search snapshot.
 export async function readJiraDataCenterIssueHistories(get, projectKey, issues) {
@@ -206,10 +214,11 @@ export async function readJiraDataCenterIssueHistories(get, projectKey, issues) 
   const prefix = project + '-';
   for (const [index, issue] of issues.entries()) {
     const { changelog, fields } = issue;
+    const snapshotTime = jiraHistorySnapshotTime(fields?.updated);
     const truncated = Array.isArray(changelog?.histories) && Number.isSafeInteger(changelog.total) &&
       changelog.total > changelog.histories.length && changelog.total <= MAX_ISSUES;
     if (validated[index].jiraHistoryUnavailable !== true || fields?.security !== null ||
-        (changelog != null && !truncated) || typeof fields.updated !== 'string' || !fields.updated ||
+        (changelog != null && !truncated) || snapshotTime === undefined ||
         !/^[1-9]\d{0,19}$/.test(String(issue.id))) continue;
     const key = issue.key.toUpperCase();
     if (!key.startsWith(prefix) || !/^[1-9]\d*$/.test(key.slice(prefix.length))) continue;
@@ -222,7 +231,7 @@ export async function readJiraDataCenterIssueHistories(get, projectKey, issues) 
       });
     const detailProjectKey = detail?.fields?.project?.key;
     if (String(detail?.id) !== String(issue.id) || typeof detail?.key !== 'string' || detail.key.toUpperCase() !== key ||
-        detail.fields?.security !== null || detail.fields.updated !== fields.updated ||
+        detail.fields?.security !== null || jiraHistorySnapshotTime(detail.fields.updated) !== snapshotTime ||
         typeof detailProjectKey !== 'string' || detailProjectKey.toUpperCase() !== project ||
         (truncated && detail.changelog?.total !== changelog.total)) continue;
     validated[index] = completeJiraDataCenterHistories([{ ...issue, changelog: detail.changelog }])[0];

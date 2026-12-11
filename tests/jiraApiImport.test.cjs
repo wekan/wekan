@@ -356,6 +356,9 @@ test('Jira Data Center import recovers truncated history from the same issue sna
   const detail = { ...issue, changelog: { ...issue.changelog, histories } };
   for (const [reply, expected, searchIssue = issue] of [
     [detail, true],
+    [{ ...detail, fields: { ...fields, updated: '2026-09-10T12:00:00.000+0200' } }, true],
+    [{ ...detail, fields: { ...fields, updated: '2026-09-10T10:00:00.000001Z' } }, false],
+    [{ ...detail, fields: { ...fields, updated: '2026-09-10' } }, false],
     [detail, true, { ...issue, changelog: undefined }],
     [{ ...detail, changelog: { startAt: 0, total: 1, histories: histories.slice(0, 1) } }, false],
     [{ ...detail, fields: { ...fields, updated: '2026-09-11T00:00:00Z' } }, false],
