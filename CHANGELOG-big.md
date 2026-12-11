@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6e10eaa0eeb104fd734c5ba51d0ed5e3d08599cd">Resolve untitled destination user choices in OpenProject export</a>. Thanks to xet7.</summary>
+
+Direct API export looks up display names when a writable custom user field
+lists bare references. It assigns a choice only when the destination confirms
+a unique name for the selected user, group or placeholder user.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/77681f9cc90fe6a2b422c1fef4d9535f81994171">Resolve untitled destination version choices in OpenProject export</a>. Thanks to xet7.</summary>
 
 Direct API export looks up version names when a writable custom field lists
