@@ -200,7 +200,7 @@ Completed import, export and sync changes are recorded in the
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. Extend board-wide
-  setup to additional providers such as Fizzy and Businessmap, and
+  setup to additional providers, including Taiga and Redmine, and
   support selecting more individual lists or columns.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See

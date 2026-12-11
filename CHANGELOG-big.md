@@ -206,6 +206,12 @@ This release improves board Sync:
   selected WeKan list. A local production bundle configured and synced
   two projects per provider with authenticated API fixtures. Thanks to xet7.
 
+- [Configure Fizzy and Businessmap mappings from Board Settings](https://github.com/wekan/wekan/commit/841751c1ac09eff105cd9a61511215516146e5b2).
+  Look up boards with one account URL and credential, then map them
+  to selected WeKan lists. A local production bundle configured and
+  synced two boards per provider with authenticated API fixtures.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
