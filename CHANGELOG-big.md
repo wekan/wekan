@@ -124,6 +124,15 @@ excluded from the initial commitment.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5bfec9f71c3acea62ba3385754518cf71ea364d0">Document how to verify reconstructed Jira sprint history</a>. Thanks to xet7.</summary>
+
+The Jira import guide identifies Cloud Data Lake membership and status
+history and Data Center sprint audit events. It explains how Jira's board
+column rule can produce different counts from the Data Lake's Done category.
+
+</details>
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** Basecamp import and List Sync now carry more card and to-do
