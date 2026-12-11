@@ -43,7 +43,7 @@
 
 set -euo pipefail
 
-v="${1:?usage: expected-assets.sh <version>   e.g. 10.58}"
+v="${1:?usage: expected-assets.sh <version> [--published-assets]   e.g. 10.58}"
 
 version_at_least() {
     [ "$(printf '%s\n%s\n' "$1" "$v" | sort -V | head -n1)" = "$1" ]
@@ -131,6 +131,11 @@ for item in json.load(open(sys.argv[2])):
     target = item['target']
     print(f'bun {target} wekan-{sys.argv[1]}-bun-{target}.zip sums')
 PYBUN
+# When the caller supplies the published inventory on stdin, include the
+# single-file outputs whose checksummed Bun ZIP is available.
+if [ "${2:-}" = --published-assets ]; then
+    python3 "$(dirname "$0")/bun/assets.py" single-file-expected "v$v"
+fi
 
 # Termux and musl bundles use the same target catalogs as their workflows.
 if version_at_least 12.41; then

@@ -190,7 +190,7 @@ jobs:
           fi
           echo "v$V carries $(wc -l < existing.txt | tr -d ' ') asset(s)."
 
-          bash releases/expected-assets.sh "$V" > expected.txt
+          bash releases/expected-assets.sh "$V" --published-assets < existing.txt > expected.txt
 
           : > missing.txt
           present=0
@@ -711,7 +711,7 @@ jobs:
             if [ "$?" -eq 3 ]; then echo "::error::Release v$V is no longer available."; fi
             exit 1
           fi
-          bash releases/expected-assets.sh "$V" > expected.txt
+          bash releases/expected-assets.sh "$V" --published-assets < now.txt > expected.txt
           still=""
           full_release=""
           recovery=""

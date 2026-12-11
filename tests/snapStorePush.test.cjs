@@ -318,6 +318,11 @@ test('the scan lists the releases missing something, with a fake gh; negative: a
   fs.mkdirSync(bin);
   const complete = spawnSync('bash', [path.join(ROOT, 'releases/expected-assets.sh'), '13.21'], { encoding: 'utf8' }).stdout
     .trim().split('\n').flatMap(line => { const [, , asset, sums] = line.split(' '); return sums === 'sums' ? [asset, `${asset}.sha256sum`] : [asset]; });
+  const bunTargets = JSON.parse(read('releases/bun/targets.json'));
+  for (const target of bunTargets.filter(item => ['native', 'musl'].includes(item.kind))) {
+    const exe = `wekan-13.21-bun-${target.target}-single-file${target.platform === 'win32' ? '.exe' : ''}`;
+    complete.push(exe, exe + '.sha256sum');
+  }
   fs.writeFileSync(path.join(dir, 'v13.21'), complete.join('\n'));
   fs.writeFileSync(path.join(dir, 'v13.20'), complete.map(name => name.replace(/13\.21/g, '13.20')).filter(name => !/wekan-ondra/.test(name)).join('\n'));
   fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/bash
@@ -339,6 +344,12 @@ fi
     { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
   assert.strictEqual(newest.status, 0, newest.stderr);
   assert.strictEqual(newest.stdout, '', 'the complete newest release does not fall back to incomplete v13.20');
+  fs.writeFileSync(path.join(dir, 'v13.21'),
+    complete.filter(name => name !== 'wekan-13.21-bun-windows-arm64-single-file.exe.sha256sum').join('\n'));
+  const missingBunChecksum = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan'],
+    { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
+  assert.strictEqual(missingBunChecksum.status, 0, missingBunChecksum.stderr);
+  assert.strictEqual(missingBunChecksum.stdout, '13.21 1\n');
   fs.writeFileSync(path.join(dir, 'v13.21'), complete.filter(name => !/wekan-ondra/.test(name)).join('\n'));
   const incompleteNewest = spawnSync('bash', [path.join(ROOT, 'releases/release-missing-scan.sh'), 'wekan/wekan', '1'],
     { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });

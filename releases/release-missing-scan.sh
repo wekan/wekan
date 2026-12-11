@@ -31,7 +31,7 @@ while read -r tag; do
     if [ "$?" -eq 3 ]; then echo "::error::Release $tag disappeared while scanning $repo." >&2; fi
     exit 1
   fi
-  expected=$(bash "$here/expected-assets.sh" "$version")
+  expected=$(bash "$here/expected-assets.sh" "$version" --published-assets <<< "$existing")
   missing=0
   while read -r kind selector asset sums; do
     need="$asset"

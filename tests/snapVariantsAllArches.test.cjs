@@ -223,6 +223,11 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
     const [, , asset, sums] = row.split(' ');
     return sums === 'sums' ? [asset, asset + '.sha256sum'] : [asset];
   });
+  const bunTargets = JSON.parse(read('releases/bun/targets.json'));
+  for (const target of bunTargets.filter(item => ['native', 'musl'].includes(item.kind))) {
+    const exe = `wekan-13.51-bun-${target.target}-single-file${target.platform === 'win32' ? '.exe' : ''}`;
+    assets.push(exe, exe + '.sha256sum');
+  }
   const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'release-verify-'));
   try {
     fs.symlinkSync(path.join(ROOT, 'releases'), path.join(dir, 'releases'));
@@ -231,6 +236,7 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
     for (const [missing, ...diagnostics] of [
       [['wekan_13.51_armhf.snap'], /only release-all\.yml builds: snap\/wekan:armhf\. Inspect/],
       [['wekan-ondra_13.51_s390x.snap'], /still missing: variant\/wekan-ondra:s390x/],
+      [['wekan-13.51-bun-windows-arm64-single-file.exe.sha256sum'], /still missing: bun-single-file\/windows-arm64/],
       [['WeKan-13.51-win64.exe.sha256sum'], /still missing: windows\/win64/],
       [['wekan-13.51-win64.zip'], /only release-all\.yml builds: repack\/win64\. Inspect/],
       [['wekan-13.51-win64.zip', 'WeKan-13.51-win64.exe.sha256sum', 'wekan_13.51_armhf.snap'],

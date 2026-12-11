@@ -74,23 +74,27 @@ def plan(release, bun_release, only='', missing=False):
             'matrix': {'include': rows}, 'count': len(rows)}
 
 
+def single_file_assets(tag, published=None):
+    for item in TARGETS:
+        if item['kind'] not in ('native', 'musl'):
+            continue
+        name = asset_name(tag, item['target'])
+        if published is not None and not {name, name + '.sha256sum'} <= published:
+            continue
+        extension = '.exe' if item['platform'] == 'win32' else ''
+        yield item, name.removesuffix('.zip') + '-single-file' + extension
+
+
 def plan_single_files(release, only='', missing=False):
     tag = validate_tag(release['tag_name'])
-    published = {entry['name'] for entry in release['assets']}
+    published = {entry['name'] for entry in release['assets']} if missing else None
     selectors = json.loads(only) if only else []
     rows = []
-    for item in TARGETS:
-        target = item['target']
-        if item['kind'] not in ('native', 'musl') or (selectors and target not in selectors):
+    for item, executable in single_file_assets(tag, published):
+        if selectors and item['target'] not in selectors:
             continue
-        if missing:
-            name = asset_name(tag, target)
-            if not {name, name + '.sha256sum'} <= published:
-                continue
-            extension = '.exe' if item['platform'] == 'win32' else ''
-            executable = name.removesuffix('.zip') + '-single-file' + extension
-            if {executable, executable + '.sha256sum'} <= published:
-                continue
+        if missing and {executable, executable + '.sha256sum'} <= published:
+            continue
         rows.append(item)
     return {'tag': tag, 'matrix': {'include': rows}, 'count': len(rows)}
 
@@ -186,6 +190,10 @@ if __name__ == '__main__':
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
             for key, value in result.items():
                 out.write(f'{key}={json.dumps(value, separators=(",", ":")) if isinstance(value, dict) else value}\n')
+    elif command == 'single-file-expected':
+        tag, = args
+        for item, executable in single_file_assets(tag, set(sys.stdin.read().splitlines())):
+            print(f"bun-single-file {item['target']} {executable} sums")
     elif command == 'fetch':
         fetch_runtime(*args)
     elif command == 'package':
