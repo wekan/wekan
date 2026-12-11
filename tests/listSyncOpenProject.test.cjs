@@ -2063,3 +2063,37 @@ test('Jira sprint write-back rechecks identity, date range and scope before send
   await assert.rejects(unconfirmed.context.updateJiraCatalogSprint(source, { token: 'fixture' }, row, change, async () => true),
     { code: 'catalog-sprint-unconfirmed' });
 });
+
+test('OpenProject resolves bare priority choices before applying versioned write-back', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  const first = '/api/v3/priorities/4';
+  const second = '/api/v3/priorities/5';
+  const priority = { href: first };
+  const form = { body: { _type: 'Form', _embedded: { schema: {
+    priority: { writable: true, _links: { allowedValues: [priority, { href: second },
+      { href: 'https://other.example/api/v3/priorities/6' }] } },
+  } } } };
+  const choice = (id, name) => ({ body: { _type: 'Priority', id, name, active: true,
+    _links: { self: { href: '/api/v3/priorities/' + id } } } });
+  for (const [mode, response] of [
+    ['unique', choice(5, 'Normal')],
+    ['ambiguous', choice(5, 'High')],
+    ['unavailable', { status: 403 }],
+    ['wrong-id', choice(6, 'Normal')],
+  ]) {
+    const confirmed = { id: 41, subject: 'Independent edit',
+      ...(mode === 'unique' ? { _links: { priority } } : {}) };
+    const { context, calls } = harness([form, choice(4, 'High'), response, { body: confirmed }]);
+    const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage,
+      { priority: 'High', title: 'Independent edit' });
+    assert.deepEqual(calls.map(call => new URL(call.url).pathname), [
+      '/api/v3/work_packages/41/form', first, second, '/api/v3/work_packages/41',
+    ]);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
+      lockVersion: 7, subject: confirmed.subject, ...(confirmed._links ? { _links: confirmed._links } : {}),
+    });
+    if (mode === 'unique') assert.equal(warning, undefined);
+    else assert.match(warning, /priority as a unique allowed value/);
+  }
+});

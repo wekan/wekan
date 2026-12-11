@@ -1334,9 +1334,31 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         ...(Array.isArray(links) ? links : []),
         ...(Array.isArray(embedded) ? embedded.map(value => ({ title: field === 'budget' ? value?.subject : value?.name, href: value?._links?.self?.href })) : []),
       ];
-      const matches = new Set(candidates.filter(link => link?.title === fields[field] &&
-        typeof link.href === 'string' && path.test(link.href)).map(link => link.href));
-      if (property?.writable === true && matches.size === 1) {
+      const eligible = candidates.filter(link => typeof link?.href === 'string' && path.test(link.href));
+      const hasTitle = link => typeof link.title === 'string' && !!link.title.trim();
+      const names = new Set(eligible.filter(hasTitle).map(link => link.href));
+      const unnamed = [...new Set(eligible.map(link => link.href).filter(href => !names.has(href)))];
+      if (property?.writable === true && unnamed.length) {
+        const choices = await readOpenProjectLinkTitles(
+          async href => {
+            const { body } = await fetchJson(base + href, { ...auth, Accept: 'application/hal+json' });
+            return body?._links?.self?.href === href && !(field === 'priority' && body.active === false)
+              ? body : undefined;
+          },
+          unnamed.map(href => ({ _links: { [field]: { href } } })),
+          [field],
+        );
+        if (stillCurrent && !await stillCurrent()) return;
+        for (const choice of choices) {
+          const link = choice._links[field];
+          if (hasTitle(link)) {
+            names.add(link.href);
+            eligible.push(link);
+          }
+        }
+      }
+      const matches = new Set(eligible.filter(link => link.title === fields[field]).map(link => link.href));
+      if (property?.writable === true && matches.size === 1 && unnamed.every(href => names.has(href))) {
         const link = { href: matches.values().next().value };
         (payload._links ||= {})[target] = categoryCollection ? [link] : link;
       } else {
