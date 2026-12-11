@@ -1,4 +1,4 @@
-import { restorePortableAttachmentLinks } from './lib/portableAttachments';
+import { restorePortableAttachmentComment, restorePortableAttachmentLinks } from './lib/portableAttachments';
 import { isPersonWipLimit } from '/models/lib/boardFlowPolicies';
 import { LIST_COLORS, SWIMLANE_COLORS } from '/models/metadata/colors';
 import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
@@ -420,19 +420,23 @@ export class JiraCreator {
       const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
       if (issue.key) this.cardsByKey[issue.key] = cardId;
       if (this.includeChecklists) await insertImportedChecklists(importedChecklists(extra.checklists, this.members), { boardId, cardId, now: this._now() });
-      if (this.includeComments) {
-        const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
-        await insertImportedComments(threadImportedComments(comments), { boardId, cardId, now: this._now(), importerId: this._user() });
-      }
-      if (this.includeDates) await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
-      if (!this.includeAttachments) continue;
-      const files = await this.createAttachments(extra.attachments, { boardId, cardId, key: issue.key || String(index) });
+      const files = await this.createAttachments(this.includeAttachments ? extra.attachments : [], {
+        boardId, cardId, key: issue.key || String(index),
+      });
       // !name.png! of the markup: the imported file of that name.
       const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
       const urls = Object.fromEntries(Object.entries(files).map(([name, id]) => [name, generateUniversalAttachmentUrl(id)]));
-      const description = linkImportedImages(restorePortableAttachmentLinks(cardToCreate.description, urls), urls);
-      if (description !== cardToCreate.description) {
-        await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
+      if (this.includeComments) {
+        const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean)
+          .map(comment => restorePortableAttachmentComment(comment, urls));
+        await insertImportedComments(threadImportedComments(comments), { boardId, cardId, now: this._now(), importerId: this._user() });
+      }
+      if (this.includeDates) await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
+      if (Object.keys(urls).length) {
+        const description = linkImportedImages(restorePortableAttachmentLinks(cardToCreate.description, urls), urls);
+        if (description !== cardToCreate.description) {
+          await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
+        }
       }
     }
     // Sub-tasks and child issues imported together keep their parent; a

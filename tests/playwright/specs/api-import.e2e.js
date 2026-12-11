@@ -1810,6 +1810,8 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
   db.updateOne('cards', { _id: alpha._id }, { $set: {
     description: `[Download](/cdn/storage/attachments/${original._id})`,
   } });
+  db.insertOne('card_comments', { _id: db.uid('attachment-comment'), boardId: board.boardId,
+    cardId: alpha._id, userId: user.id, createdAt: new Date(), text: `[Comment file](/cdn/storage/attachments/${original._id})` });
   const uploads = [];
   const server = http.createServer(async (request, response) => {
     const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
@@ -1880,7 +1882,7 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     const format = provider.toLowerCase();
     const headers = { Authorization: `Bearer ${user.token}` };
     const exportUrl = `/api/boards/${board.boardId}/export/${format}?cardId=${encodeURIComponent(alpha._id)}`;
-    const exported = await request.get(exportUrl + '&fields=description,attachments', { headers });
+    const exported = await request.get(exportUrl + '&fields=description,comments,attachments', { headers });
     expect(exported.status()).toBe(200);
     const document = await exported.json();
     const [row] = jira ? document.issues : document._embedded.elements;
@@ -1901,13 +1903,17 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     const restoredFile = restored.find(file => file.name === 'Résumé.txt');
     const restoredCard = db.findOne('cards', { boardId: restoredBoard });
     expect(restoredCard.description).toBe(`[Download](/cdn/storage/attachments/${restoredFile._id})`);
+    expect(db.findOne('card_comments', { cardId: restoredCard._id }).text)
+      .toBe(`[Comment file](/cdn/storage/attachments/${restoredFile._id})`);
     const scope = { boardId: board.boardId, listId: beta.listId };
     const scoped = await page.evaluate(({ scope, source }) =>
-      Meteor.callAsync('importScoped', scope, source, ['description', 'attachments']), { scope, source: document });
+      Meteor.callAsync('importScoped', scope, source, ['description', 'comments', 'attachments']), { scope, source: document });
     expect(scoped).toMatchObject({ cards: 1, attachments: 2 });
     const scopedCard = db.findOne('cards', { boardId: board.boardId, title: alpha.title, _id: { $ne: alpha._id } });
     const scopedFile = db.findOne('attachments', { 'meta.cardId': scopedCard._id, name: 'Résumé.txt' });
     expect(scopedCard.description).toBe(`[Download](/cdn/storage/attachments/${scopedFile._id})`);
+    expect(db.findOne('card_comments', { cardId: scopedCard._id }).text)
+      .toBe(`[Comment file](/cdn/storage/attachments/${scopedFile._id})`);
     for (const attachment of restored) {
       const file = await request.get(`/api/attachment/download/${attachment._id}?raw=1`, { headers });
       expect(file.status()).toBe(200);

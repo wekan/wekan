@@ -67,11 +67,11 @@ function mapMarkdownDestinations(markdown, resolve) {
   }).join('\n');
 }
 
-export function exportPortableAttachmentLinks(markdown, attachments, rootUrl) {
+export function portableAttachmentLinkExporter(attachments, rootUrl) {
   const links = new Map(attachments.map(({ id }, index) => [id, attachmentReference(index)]));
   const root = new URL(rootUrl);
   const rootPath = root.pathname.replace(/\/$/, '');
-  return mapMarkdownDestinations(markdown, destination => {
+  return markdown => mapMarkdownDestinations(markdown, destination => {
     try {
       const url = new URL(destination, root);
       if (url.origin !== root.origin || url.username || url.password) return undefined;
@@ -86,10 +86,19 @@ export function exportPortableAttachmentLinks(markdown, attachments, rootUrl) {
 }
 
 export function restorePortableAttachmentLinks(markdown, urls) {
+  if (!urls || typeof markdown !== 'string' || !markdown.includes(ATTACHMENT_REFERENCE)) return markdown;
   return mapMarkdownDestinations(markdown, destination => {
     const match = /^\/wekan-export\/attachment\/[1-9]\d*(\/thumbnail)?$/.exec(destination);
     if (!match) return undefined;
     const url = urls[destination.replace(/\/thumbnail$/, '')];
     return typeof url === 'string' && url ? url + (match[1] || '') : undefined;
   });
+}
+
+export function restorePortableAttachmentComment(comment, urls) {
+  const text = restorePortableAttachmentLinks(comment.text, urls);
+  const journal = comment.openProjectJournal;
+  const journalComment = restorePortableAttachmentLinks(journal?.comment, urls);
+  return { ...comment, text, ...(journalComment !== journal?.comment
+    ? { openProjectJournal: { ...journal, comment: journalComment } } : {}) };
 }

@@ -247,12 +247,17 @@ async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED
 
 // Write one file at a time, keeping source attachment IDs off the wire.
 async function writePortableAttachmentRecord(write, safe, boardId, record, attachments) {
-  const { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType, exportPortableAttachmentLinks } = require('/models/lib/portableAttachments');
+  const { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType, portableAttachmentLinkExporter } = require('/models/lib/portableAttachments');
   const { Meteor } = require('meteor/meteor');
-  const descriptionContainer = record.fields || record.description;
-  const descriptionKey = record.fields ? 'description' : 'raw';
-  if (typeof descriptionContainer?.[descriptionKey] === 'string') {
-    descriptionContainer[descriptionKey] = exportPortableAttachmentLinks(descriptionContainer[descriptionKey], attachments, Meteor.absoluteUrl());
+  const rewrite = portableAttachmentLinkExporter(attachments, Meteor.absoluteUrl());
+  if (record.fields) {
+    if (typeof record.fields.description === 'string') record.fields.description = rewrite(record.fields.description);
+    for (const comment of record.fields.comment?.comments || []) comment.body = rewrite(comment.body);
+  } else {
+    if (typeof record.description?.raw === 'string') record.description.raw = rewrite(record.description.raw);
+    for (const activity of record._embedded?.activities || []) {
+      if (typeof activity.comment?.raw === 'string') activity.comment.raw = rewrite(activity.comment.raw);
+    }
   }
   const { liveAttachments } = require('/models/lib/attachmentSoftDelete');
   const { attachmentBytes } = require('/server/lib/sandstormGrain');

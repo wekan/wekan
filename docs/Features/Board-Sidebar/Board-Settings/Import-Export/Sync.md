@@ -327,8 +327,8 @@ notifications disabled.
 Jira and OpenProject JSON exports embed selected card attachments up to
 32 MiB per file. Reimporting the JSON into WeKan restores the files in the
 destination's default storage without contacting the source server.
-Inline Markdown links and images in card descriptions point to the restored
-copies. The import report lists missing or oversized files that the export could
+Inline Markdown links and images in card descriptions and comments point to
+the restored copies. The import report lists missing or oversized files that the export could
 only name. Standard attachment links in source JSON remain supported.
 
 With **Attachments** selected in OpenProject API export, WeKan uploads files

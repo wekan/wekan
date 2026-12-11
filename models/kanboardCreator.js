@@ -1,4 +1,4 @@
-import { restorePortableAttachmentLinks } from './lib/portableAttachments';
+import { restorePortableAttachmentComment, restorePortableAttachmentLinks } from './lib/portableAttachments';
 import { membersMode, membersMappingFor, importedPeople } from '/models/lib/importMembersMode';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -316,7 +316,10 @@ export class KanboardCreator {
       }
       // Subtasks of many sources arrive as checklists.
       await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now() });
-      await insertImportedComments(plan.comments, { boardId, cardId, now: this._now(), importerId: this._user() });
+      const urls = await this.createAttachments(task.attachments, { boardId, cardId, index });
+      const comments = urls && Object.keys(urls).length
+        ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
+      await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);
@@ -328,7 +331,6 @@ export class KanboardCreator {
         this.losses.push({ path: `/tasks/${index}/comments/reactions`,
           reason: `${unmapped} reaction(s) of people not mapped to a WeKan user are not imported` });
       }
-      const urls = await this.createAttachments(task.attachments, { boardId, cardId, index });
       if (urls && Object.keys(urls).length) {
         const description = restorePortableAttachmentLinks(cardToCreate.description, urls);
         if (description !== cardToCreate.description) {

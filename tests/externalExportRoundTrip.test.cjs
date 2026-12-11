@@ -735,14 +735,14 @@ async function main() {
 
   {
     const { pruneImportDocument } = await import('../models/lib/importParts.js');
-    const { exportPortableAttachmentLinks, restorePortableAttachmentLinks } = await import('../models/lib/portableAttachments.js');
+    const { portableAttachmentLinkExporter, restorePortableAttachmentComment, restorePortableAttachmentLinks } = await import('../models/lib/portableAttachments.js');
     const attachment = { name: 'Résumé.txt', type: 'text/plain', file: 'aGVsbG8K' };
     const attachments = [attachment, { name: 'Unavailable.txt' }];
     const restoredAttachment = { ...attachment, reference: '/wekan-export/attachment/1' };
     const markdown = '[File](/wekan/cdn/storage/attachments/first)\n![Preview](/cdn/storage/attachments/second/thumbnail)\n' +
       '[Foreign](https://elsewhere.test/cdn/storage/attachments/first)\n' +
       '`[Example](/cdn/storage/attachments/first)`';
-    const portable = exportPortableAttachmentLinks(markdown, [{ id: 'first' }, { id: 'second' }], 'https://board.example.test/wekan/');
+    const portable = portableAttachmentLinkExporter([{ id: 'first' }, { id: 'second' }], 'https://board.example.test/wekan/')(markdown);
     assert.equal(portable, '[File](/wekan-export/attachment/1)\n![Preview](/wekan-export/attachment/2/thumbnail)\n' +
       '[Foreign](https://elsewhere.test/cdn/storage/attachments/first)\n' +
       '`[Example](/cdn/storage/attachments/first)`');
@@ -751,6 +751,12 @@ async function main() {
       '/wekan-export/attachment/2': '/cdn/storage/attachments/another',
     }), portable.replace('/wekan-export/attachment/1', '/cdn/storage/attachments/new')
       .replace('/wekan-export/attachment/2', '/cdn/storage/attachments/another'));
+    const note = '[File](/wekan-export/attachment/1)';
+    const journal = { comment: note, details: ['Changed status'], id: '32' };
+    const comment = restorePortableAttachmentComment({ text: note + '\n\nChanged status', openProjectJournal: journal },
+      { '/wekan-export/attachment/1': '/cdn/storage/attachments/new' });
+    assert.equal(comment.text, '[File](/cdn/storage/attachments/new)\n\nChanged status');
+    assert.deepEqual(comment.openProjectJournal, { ...journal, comment: '[File](/cdn/storage/attachments/new)' });
     for (const format of ['jira', 'openproject']) {
       const output = formatters[format]({
         ...collected, items: [{ ...collected.items[0], attachmentRefs: attachments }],

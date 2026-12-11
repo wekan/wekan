@@ -1,4 +1,4 @@
-import { restorePortableAttachmentLinks } from '/models/lib/portableAttachments';
+import { restorePortableAttachmentComment, restorePortableAttachmentLinks } from '/models/lib/portableAttachments';
 import { fieldsCompatible } from '/models/lib/customFieldLinks';
 import cardKinds from '/models/lib/cardKinds';
 import { importedOpenProjectJournal, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity } from '/models/lib/openProjectDurations';
@@ -497,8 +497,8 @@ class ScopedImporter {
 
     await this._importCardLinks(cards, importedCardIds);
     await this._importChecklists(board);
-    await this._importComments(board);
-    await this._importAttachments();
+    const attachmentUrls = await this._importAttachments();
+    await this._importComments(board, attachmentUrls);
   }
 
   async _labelMap(board, cards) {
@@ -592,7 +592,7 @@ class ScopedImporter {
 
     // Default export, like models/wekanCreator.js imports it.
     const Attachments = require('/models/attachments').default;
-    const attachmentUrls = ['jira', 'openproject'].includes(this._externalSource) && this.hasField('description') ? new Map() : null;
+    const attachmentUrls = ['jira', 'openproject'].includes(this._externalSource) && (this.hasField('description') || this.hasField('comments')) ? new Map() : null;
     for (const attachment of rows) {
       const cardId = this._cardIdMap[attachment.cardId];
       if (!cardId) continue;
@@ -685,7 +685,7 @@ class ScopedImporter {
         }
       }
     }
-    if (attachmentUrls?.size) {
+    if (this.hasField('description') && attachmentUrls?.size) {
       for (const card of this._rows('cards')) {
         const cardId = this._cardIdMap[card._id];
         const urls = attachmentUrls.get(cardId);
@@ -697,6 +697,7 @@ class ScopedImporter {
           { $set: { description } }, { getAutoValues: false });
       }
     }
+    return attachmentUrls;
   }
 
   // Reuse the target board's definitions by name and type. External formats
@@ -877,7 +878,7 @@ class ScopedImporter {
     }
   }
 
-  async _importComments(board) {
+  async _importComments(board, attachmentUrls) {
     if (!this.hasField('comments')) return;
     const includeReactions = this.hasField('people') && ['jira', 'openproject'].includes(this._externalSource);
     const canMapOtherMembers = includeReactions && board.hasAdmin(this._userId);
@@ -902,7 +903,9 @@ class ScopedImporter {
       });
     }
     for (const [cardId, comments] of byCard) {
-      await insertImportedComments(threadImportedComments(comments), {
+      const urls = attachmentUrls?.get(cardId);
+      const linked = urls ? comments.map(comment => restorePortableAttachmentComment(comment, urls)) : comments;
+      await insertImportedComments(threadImportedComments(linked), {
         boardId: this._target.boardId,
         cardId,
         now: this._now(),
