@@ -179,6 +179,9 @@ test('Jira project identity and category survive empty project import and whole-
     name: 'Original Jira project', previousKeys: ['OLDTEAM', 'PROJECT_1'], style: 'CLASSIC', simplified: false,
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
+    priorityCatalogName: 'Engineering priorities', prioritySchemeId: '51',
+    priorities: [{ id: '1', name: 'Urgent', description: 'Requires immediate action', statusColor: '#ff0000' },
+      { id: '2', name: 'Normal', isDefault: true }],
     workflowScheme: { id: '42', name: 'Engineering workflow scheme', description: 'Project workflow',
       defaultWorkflow: 'Default workflow', issueTypeMappings: [{ issueTypeId: '7', workflow: 'Delivery workflow' }] },
     issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
@@ -214,6 +217,10 @@ test('Jira project identity and category survive empty project import and whole-
     await roles.locator('summary').click();
     await expect(roles.locator('li')).toHaveText(['Reviewers']);
     await expect(roles.locator('li')).toHaveAttribute('title', 'Reviews changes');
+    const priorities = sidebar.locator('.jira-project-priorities');
+    await expect(priorities.locator('summary')).toHaveText('Engineering priorities');
+    await priorities.locator('summary').click();
+    await expect(priorities.locator('li')).toHaveText(['Urgent', 'Normal (Default)']);
     const workflow = sidebar.locator('.jira-project-workflow-scheme');
     await expect(workflow.locator('summary')).toHaveText('Engineering workflow scheme');
     await workflow.locator('summary').click();

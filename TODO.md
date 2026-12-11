@@ -217,6 +217,8 @@ not have:
   project with and without Jira administrator permission.
 - Verify project role detail import on live Jira Cloud and Data Center
   projects using credentials with and without access to role details.
+- Verify project priority import against live Jira Cloud and Data Center
+  projects with a restricted priority catalog and a configured default.
 - Verify workflow scheme import against live Jira Cloud and Data Center
   projects using a default scheme and a project-specific scheme.
 - Verify dated worklog export against live Jira Cloud and Data Center projects

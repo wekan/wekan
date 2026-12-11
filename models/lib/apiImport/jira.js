@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -594,6 +594,10 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
         if (scheme) projectIdentity.workflowScheme = scheme;
       }
+      if (fields?.includes('scrum') && !projectIdentity.priorities) {
+        const priorities = await readJiraProjectPriorities(get, cloud, projectIdentity, names?.priority);
+        if (priorities) Object.assign(projectIdentity, priorities);
+      }
       const projectCategory = jiraProjectCategory(
         Object.hasOwn(project, 'projectCategory') ? project.projectCategory : embeddedProject?.projectCategory);
       const description = typeof project.description === 'string' ? project.description : embeddedProject?.description;
@@ -659,6 +663,54 @@ async function readJiraWorkflowScheme(get, cloud, project, simplified) {
   const [association] = data.values;
   if (!Array.isArray(association?.projectIds) || !association.projectIds.includes(project.id)) return undefined;
   return jiraWorkflowScheme(association.workflowScheme);
+}
+
+async function readJiraProjectPriorities(get, cloud, project, fieldName) {
+  const read = path => readOptionalIssueDetail(get, path).catch(error => {
+    if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+    return undefined;
+  });
+  if (!cloud) {
+    const path = '/rest/api/2/project/' + encodeURIComponent(project.id || project.key) + '/priorityscheme';
+    const scheme = await read(path);
+    if (!Array.isArray(scheme?.optionIds)) return undefined;
+    const rows = jiraProjectPriorities(scheme.optionIds.map(id => ({ id })));
+    if (!rows) return undefined;
+    const catalog = jiraProjectPriorities(await read('/rest/api/2/priority')) || [];
+    const byId = new Map(catalog.map(row => [row.id, row]));
+    const defaultId = String(scheme.defaultOptionId ?? '');
+    const hasDefault = rows.some(row => row.id === defaultId);
+    const priorities = rows.map(row => ({ ...row, ...byId.get(row.id),
+      ...(hasDefault ? { isDefault: row.id === defaultId } : {}) }));
+    const normalized = jiraProjectIdentity({ key: project.key, priorities, priorityCatalogName: scheme.name,
+      prioritySchemeId: String(scheme.id ?? '') });
+    return { priorities: normalized.priorities,
+      ...(normalized.prioritySchemeId ? { prioritySchemeId: normalized.prioritySchemeId } : {}),
+      ...(normalized.priorityCatalogName ? { priorityCatalogName: normalized.priorityCatalogName } : {}) };
+  }
+  if (!project.id) return undefined;
+  const rows = [];
+  let total;
+  for (let index = 0; index < MAX_PAGES; index++) {
+    const query = new URLSearchParams({ projectId: project.id, startAt: String(rows.length), maxResults: '50' });
+    const page = await read('/rest/api/3/priority/search?' + query);
+    if (!Array.isArray(page?.values) || page.startAt !== rows.length || typeof page.isLast !== 'boolean' ||
+        rows.length + page.values.length > 1000) return undefined;
+    rows.push(...page.values);
+    if (page.total !== undefined) {
+      if (!Number.isSafeInteger(page.total) || page.total < rows.length || page.total > 1000 ||
+          (total !== undefined && total !== page.total)) return undefined;
+      total = page.total;
+    }
+    if (page.isLast) {
+      const priorities = (total === undefined || total === rows.length) && jiraProjectPriorities(rows);
+      if (!priorities) return undefined;
+      const { priorityCatalogName } = jiraProjectIdentity({ key: project.key, priorityCatalogName: fieldName });
+      return { priorities, ...(priorityCatalogName ? { priorityCatalogName } : {}) };
+    }
+    if (!page.values.length) break;
+  }
+  return undefined;
 }
 
 async function readOptionalIssueDetail(get, path) {

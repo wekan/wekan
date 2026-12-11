@@ -47,6 +47,25 @@ function jiraWorkflowScheme(value) {
   };
 }
 
+function jiraProjectPriorities(value) {
+  if (!Array.isArray(value) || value.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
+  const rows = new Map();
+  for (const row of value) {
+    const id = Number.isSafeInteger(row?.id) ? String(row.id) : row?.id;
+    if (!validJiraNumericId(id) || rows.has(id)) return undefined;
+    const { name, description, statusColor, isDefault } = row;
+    rows.set(id, { id,
+      ...(typeof name === 'string' && name.trim() && name.length <= 256 && !/[\x00-\x1f\x7f]/.test(name)
+        ? { name: name.trim() } : {}),
+      ...(typeof description === 'string' && description.length <= 4000 &&
+        !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
+      ...(typeof statusColor === 'string' && /^#[0-9a-f]{6}$/i.test(statusColor) ? { statusColor } : {}),
+      ...(typeof isDefault === 'boolean' ? { isDefault } : {}),
+    });
+  }
+  return [...rows.values()];
+}
+
 function jiraProjectIssueTypes(value) {
   if (!Array.isArray(value) || value.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
   const types = new Map();
@@ -155,6 +174,12 @@ function jiraProjectIdentity(project) {
   if (issueTypes) identity.issueTypes = issueTypes;
   const scheme = jiraIssueTypeScheme(project.issueTypeScheme);
   if (scheme) identity.issueTypeScheme = scheme;
+  const priorities = jiraProjectPriorities(project.priorities);
+  if (priorities) identity.priorities = priorities;
+  if (validJiraNumericId(project.prioritySchemeId)) identity.prioritySchemeId = project.prioritySchemeId;
+  const schemeName = project.priorityCatalogName;
+  if (typeof schemeName === 'string' && schemeName.trim() && schemeName.length <= 256 &&
+      !/[\x00-\x1f\x7f]/.test(schemeName)) identity.priorityCatalogName = schemeName.trim();
   const workflow = jiraWorkflowScheme(project.workflowScheme);
   if (workflow) identity.workflowScheme = workflow;
   const roles = jiraProjectRoles(project.roles, identity);
@@ -162,4 +187,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme };
+module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraWorkflowScheme, jiraProjectPriorities };

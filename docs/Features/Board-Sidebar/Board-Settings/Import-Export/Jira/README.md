@@ -396,6 +396,16 @@ it contains. Whole-board Jira and WeKan JSON retain the scheme details,
 default issue type, and member type IDs for reimport.
 [Jira Cloud issue type schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-type-schemes/#api-rest-api-3-issuetypescheme-project-get)
 
+#### Project priorities
+
+With **Description** and **Scrum** selected, WeKan reads the priorities
+available to the Jira project. On Data Center the priority scheme supplies the
+order and default, and WeKan adds names from the Jira priority catalog when
+available. Expand the priorities in the sidebar to see the imported choices.
+Whole-board Jira and WeKan JSON exports retain the priority catalog.
+[Jira Cloud priority search](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-priorities/#api-rest-api-3-priority-search-get)
+[Jira Data Center project API](https://developer.atlassian.com/server/jira/platform/rest/v11003/api-group-project/)
+
 #### Project workflow scheme
 
 With **Description** and **Scrum** selected, WeKan reads the workflow scheme
