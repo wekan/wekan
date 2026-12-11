@@ -149,6 +149,7 @@ previously synced card in the same list when Quire omits that card’s task.
 Quire imports report discrepancies between task counts and the tasks
 returned while keeping the available tasks and parent links.
 Quire API imports preserve direct attachment links in card descriptions.
+Chromium verified the links in whole-board and scoped imports.
 
 </details>
 

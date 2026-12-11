@@ -1223,11 +1223,13 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
 
 test('Quire API project and scoped imports preserve task details, comments and worklogs', async ({ loggedInPage: page, board, request, user }) => {
   const project = { oid: 'Project_1', id: 'release-notes', name: 'Quire release notes' };
+  const attachmentUrl = 'https://quire.io/att/Ta/Folder_1/File_1/notes%20final.pdf';
   const data = { quire: true, project, tasks: [
     { oid: 'Root_1', id: 8, name: 'Review', parentOid: null,
       description: 'Review release notes', status: { name: 'Done', value: 110 }, tags: [{ name: 'Release' }] },
     { oid: 'Child_1', id: 12, name: 'Read changelog', parentOid: 'Root_1',
       status: { name: 'Open', value: 0 }, due: '2028-04-04', predecessorRefs: [{ oid: 'Root_1' }],
+      description: 'Read the source notes.', attachments: [{ url: attachmentUrl }],
       comments: [{ oid: 'Comment_1', description: '**Notes reviewed**', createdAt: '2028-04-04T10:00:00Z',
         createdBy: { name: 'Casey' } }],
       timelogs: [{ start: '2028-04-04T23:30:00-03:00', end: '2028-04-05T00:00:00-03:00',
@@ -1249,6 +1251,7 @@ test('Quire API project and scoped imports preserve task details, comments and w
     expect(comment.text).toContain('**Notes reviewed**');
     expect(comment.createdAt).toBe('2028-04-04T10:00:00.000Z');
     expect(child.spentTime).toBe(0.5);
+    expect(child.description).toBe('Read the source notes.\n\n' + attachmentUrl);
     const entries = db.find('timeEntries', { boardId, cardId: child._id });
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ date: '2028-04-04', hours: 0.5, source: 'manual' });
@@ -1258,7 +1261,7 @@ test('Quire API project and scoped imports preserve task details, comments and w
     assertCards(_id);
     const scope = { boardId: board.boardId, listId: board.listIds[0] };
     const imported = await page.evaluate(({ scope, source }) => Meteor.callAsync('importScoped', scope,
-      { scopedApiSource: 'quireapi', scopedApiDocument: source }, ['dates', 'subtasks', 'labels', 'dependencies', 'comments']),
+      { scopedApiSource: 'quireapi', scopedApiDocument: source }, ['description', 'dates', 'subtasks', 'labels', 'dependencies', 'comments']),
     { scope, source: data });
     expect(imported).toMatchObject({ cards: 2 });
     assertCards(board.boardId);
