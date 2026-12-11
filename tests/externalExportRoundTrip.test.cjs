@@ -299,6 +299,13 @@ async function main() {
     assert.deepEqual(emptyScope.wekanSwimlanes, ['Empty lane']);
     assert.deepEqual(emptyScope.wekanListCategories, [{ title: 'Empty list', category: 'todo' }]);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
+    assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.title), ['Parent', 'Child']);
+    const reexported = formatters.jira({
+      ...input, items: input.items.map((item, index) => ({ ...item, title: parsers.parseJira(exported).tasks[index].title })),
+    });
+    assert.deepEqual(parsers.parseJira(reexported).tasks.map(task => task.title), ['Parent', 'Child']);
+    assert.equal(parsers.parseJira({ issues: [{ key: 'DEMO-1', fields: { summary: 'Native title' } }] }).tasks[0].title,
+      '[DEMO-1] Native title');
     assert.deepEqual(parsers.parseJira(exported, { forSync: true }).tasks.map(task => task.swimlane_name), ['Default', 'Default']);
     assert.equal(formatters.jira({ ...input, scoped: true }).wekanSwimlanes, undefined);
     const issue = exported.issues.find(i => i.fields.summary === 'Child');

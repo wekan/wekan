@@ -85,6 +85,11 @@ export function jiraPortableLabelColors(data) {
   return colors;
 }
 
+export function jiraImportTitle(issue, portable) {
+  const key = portable && /^WEKAN-[1-9]\d*$/.test(issue.key) ? null : issue.key;
+  return [key ? `[${key}]` : null, issue.fields?.summary].filter(Boolean).join(' ') || 'Imported issue';
+}
+
 export function jiraPortableSwimlane(title) {
   return typeof title === 'string' && title.trim() ? title : undefined;
 }

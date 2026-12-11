@@ -1,5 +1,5 @@
 import { jiraImportListName } from './jiraScrumMetadata.js';
-import { jiraPortableSwimlane } from './jiraIssueExtras.js';
+import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { importedColor, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { ALLOWED_BOARD_COLORS, ALLOWED_COLORS } from '../../config/const.js';
@@ -1854,8 +1854,7 @@ export function parseJira(data, { forSync = false, resolveReference } = {}) {
           date: comment.created,
         };
       }) } : {}),
-      title: [issue.key ? `[${issue.key}]` : null, fields.summary]
-        .filter(Boolean).join(' ') || 'Imported issue',
+      title: jiraImportTitle(issue, markdown && !forSync),
       ...(markdown && issue.wekanArchived === true ? { archived: true } : {}),
       description: jiraTextToMarkdown(fields.description, adfPlainText, textOptions),
       column_name: jiraImportListName(issue, markdown && !forSync),

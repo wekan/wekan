@@ -35,7 +35,7 @@ import {
   importedCustomFieldValues,
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
-import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors, jiraPortableSwimlane } from '/models/lib/jiraIssueExtras';
+import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraImportTitle, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors, jiraPortableSwimlane } from '/models/lib/jiraIssueExtras';
 import { getImportExportSecuritySettings } from '/models/lib/importExportSecurity';
 import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -299,10 +299,6 @@ export class JiraCreator {
       const extra = extras[index];
       const fields = issue.fields || {};
       const statusName = jiraImportListName(issue, jiraTextIsMarkdown(data));
-      const titleParts = [];
-      if (issue.key) titleParts.push(`[${issue.key}]`);
-      if (fields.summary) titleParts.push(fields.summary);
-
       const cardToCreate = {
         archived: jiraTextIsMarkdown(data) && issue.wekanArchived === true,
         boardId,
@@ -314,7 +310,7 @@ export class JiraCreator {
         swimlaneId: this.swimlanes.get((jiraTextIsMarkdown(data) && jiraPortableSwimlane(issue.wekanSwimlane)) || 'Default'),
         // Search order, which is the JQL's ORDER BY.
         sort: index,
-        title: titleParts.join(' ') || 'Imported issue',
+        title: jiraImportTitle(issue, jiraTextIsMarkdown(data)),
         userId: this._user(),
         labelIds: [],
       };
