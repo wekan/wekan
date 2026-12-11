@@ -138,6 +138,36 @@ test('exports formatted Jira comments only after creating issues in verified pro
   }
 });
 
+test('Jira issue creation keeps WeKan description and comment attachment links when files are omitted', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const source = 'https://wekan.example.test/boards/';
+  const text = '[Original](/boards/cdn/storage/attachments/id) [Other](https://other.example.test/cdn/storage/attachments/id)';
+  const cards = [{ cardId: 'one', title: 'Card', description: text, comments: [{ text }] }];
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const saved = [];
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000', cards,
+      async (target, { method, body }) => {
+        if (target.endsWith('/project/PROJ')) return { key: 'PROJ', projectTypeKey: 'software' };
+        if (method === 'GET') return { startAt: 0, total: 1,
+          [version === '3' ? 'fields' : 'values']: [{ fieldId: 'description', operations: ['set'] }] };
+        if (target.endsWith('/issue')) {
+          saved.push(body.fields.description);
+          return { key: 'PROJ-9', id: '10003' };
+        }
+        assert.equal(target, `${url}/rest/api/${version}/issue/PROJ-9/comment`);
+        saved.push(body.body);
+        return { id: '98' };
+      }, undefined, { attachmentSourceUrl: source });
+    assert.equal(saved.length, 2);
+    for (const formatted of saved) {
+      const serialized = typeof formatted === 'string' ? formatted : JSON.stringify(formatted);
+      assert.ok(serialized.includes(source + 'cdn/storage/attachments/id'));
+      assert.ok(serialized.includes('https://other.example.test/cdn/storage/attachments/id'));
+    }
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
+  }
+});
+
 test('Jira Cloud and Data Center export attachments to the created issue', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const bytes = Buffer.from([0x00, 0x80, 0xff]);

@@ -39,8 +39,12 @@ export async function exportCardAttachments(card, { readAttachment, send, confir
   return { skipped, unknown, links };
 }
 
+export function sourceAttachmentLinkExporter(rootUrl, links) {
+  return wekanAttachmentLinkExporter(rootUrl, (id, suffix, url) => links?.get(id) || url.href);
+}
+
 export function rewriteAttachmentComments(comments, rootUrl, links) {
   if (!rootUrl || !comments.length) return comments;
-  const rewrite = wekanAttachmentLinkExporter(rootUrl, (id, suffix, url) => links.get(id) || url.href);
+  const rewrite = sourceAttachmentLinkExporter(rootUrl, links);
   return comments.map(comment => ({ ...comment, text: rewrite(comment.text) }));
 }

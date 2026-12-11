@@ -1,4 +1,4 @@
-import { exportCardAttachments, rewriteAttachmentComments } from './apiAttachmentExport.js';
+import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
 import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
@@ -934,8 +934,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       return result;
     }
   };
-  const sourceAttachmentLinks = readAttachment && attachmentSourceUrl
-    ? wekanAttachmentLinkExporter(attachmentSourceUrl, (id, suffix, url) => url.href) : undefined;
+  const sourceAttachmentLinks = attachmentSourceUrl ? sourceAttachmentLinkExporter(attachmentSourceUrl) : undefined;
   const requests = cards.map(card => {
     const subject = typeof card.title === 'string' ? card.title.trim() : '';
     if (!subject) throw new Error('Each exported card needs a title');
@@ -1383,12 +1382,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
-    let commentRecords = cards[index].comments || [];
+    let attachmentLinks;
     if (readAttachment && cards[index].attachments?.length) {
       const files = await exportWorkPackageAttachments(credentials.url, headers, result.id, cards[index], readAttachment, request);
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
-      commentRecords = rewriteAttachmentComments(commentRecords, attachmentSourceUrl, files.links);
+      attachmentLinks = files.links;
       const original = body.description?.raw;
       if (original && attachmentSourceUrl && files.links.size) {
         const rewrite = wekanAttachmentLinkExporter(attachmentSourceUrl, id => files.links.get(id));
@@ -1398,6 +1397,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         }
       }
     }
+    const commentRecords = rewriteAttachmentComments(cards[index].comments || [], attachmentSourceUrl, attachmentLinks);
     const comments = await exportWorkPackageComments(credentials.url, headers, result.id, commentRecords, request);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;

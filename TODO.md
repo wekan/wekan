@@ -139,6 +139,9 @@ Completed import, export and sync changes are recorded in the
   Preserve other project-wide records.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
+  Jira issue descriptions link back to the original WeKan files. Linking
+  descriptions to the uploaded copies still needs a Jira update that can
+  reject concurrent description edits.
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
 - **Two-way sync** for remaining Jira and OpenProject fields.

@@ -67,6 +67,26 @@ test('exports comments after work package creation and reports unconfirmed write
     remaining: 0, skippedComments: 1, unknownComments: 2 });
 });
 
+test('OpenProject descriptions and comments keep WeKan attachment links when files are omitted', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const text = '![Preview](/cdn/storage/attachments/id/thumbnail)';
+  const source = 'https://wekan.example.test';
+  const requests = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5',
+    [{ ...cards[0], description: text, comments: [{ text }] }], async (url, { method, body }) => {
+      requests.push({ method, body });
+      if (url.endsWith('/activities?notify=false')) {
+        return { id: 21, comment: body.comment, _links: { workPackage: { href: '/api/v3/work_packages/1' } } };
+      }
+      return packageResponse(1);
+    }, { attachmentSourceUrl: source });
+  assert.deepEqual(requests.map(({ body, method }) => [method, (body.description || body.comment).raw]), [
+    ['POST', `![Preview](${source}/cdn/storage/attachments/id/thumbnail)`],
+    ['POST', `![Preview](${source}/cdn/storage/attachments/id/thumbnail)`],
+  ]);
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0 });
+});
+
 test('uploads selected local attachments as multipart and reports rejected or unconfirmed files', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const bytes = Buffer.from([0x00, 0x80, 0xff, 0x0d, 0x0a]);

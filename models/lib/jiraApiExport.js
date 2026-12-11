@@ -1,4 +1,4 @@
-import { exportCardAttachments, rewriteAttachmentComments } from './apiAttachmentExport.js';
+import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
@@ -648,11 +648,13 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     availableByType.set(typeId, requested.size
       ? await availableCreateFields(client, projectKey, typeId, requested) : new Map());
   }
+  const sourceLinks = attachmentSourceUrl ? sourceAttachmentLinkExporter(attachmentSourceUrl) : undefined;
   for (const { fields, typeId, description, environment } of requests) {
     for (const [field, value] of Object.entries({ description, environment })) {
       if (typeof value !== 'string' || !value.trim() || !availableByType.get(typeId).has(field)) continue;
-      fields[field] = cloud ? jiraCloudDescription(value, null, { mediaReferencesAsText: true })
-        : jiraDataCenterDescription(value, null, jiraWikiToMarkdown);
+      const text = field === 'description' && sourceLinks ? sourceLinks(value) : value;
+      fields[field] = cloud ? jiraCloudDescription(text, null, { mediaReferencesAsText: true })
+        : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
     }
   }
   let skippedDueDates = 0;
@@ -776,7 +778,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         saved.fields?.project?.key?.toUpperCase() === projectKey.toUpperCase();
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
     }
-    let commentRecords = cards[index].comments || [];
+    let attachmentLinks;
     if (readAttachment && cards[index].attachments?.length) {
       const files = await exportCardAttachments(cards[index], {
         readAttachment,
@@ -792,8 +794,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       });
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
-      commentRecords = rewriteAttachmentComments(commentRecords, attachmentSourceUrl, files.links);
+      attachmentLinks = files.links;
     }
+    const commentRecords = rewriteAttachmentComments(cards[index].comments || [], attachmentSourceUrl, attachmentLinks);
     const comments = await exportIssueComments(client, base, key, commentRecords, eligibleCommentProject);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;
