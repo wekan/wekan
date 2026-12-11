@@ -185,6 +185,8 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Preserve former Jira Data Center project keys](https://github.com/wekan/wekan/commit/ac9eba60bcda892d003db891792720aef5e166dd).
+  API import reads previous keys, the sidebar shows them beside the current key, and whole-board Jira and WeKan JSON exports retain them. Thanks to xet7.
 - [Preserve Jira issue creator names in import, export, and Sync](https://github.com/wekan/wekan/commit/b65c3205e0a7711b0610519df3992b5a57889b84).
   The creator display name is tracked separately from the reporter and can be refreshed by List Sync. Thanks to xet7.
 - [Preserve Jira web link records in JSON round trips](https://github.com/wekan/wekan/commit/da9e20a3b81c63affdde2d0399929f8d42cf9048).
