@@ -457,8 +457,8 @@ export const formatters = {
     const planning = planningIndex(collected);
     const ranks = positions(all);
     const boardLabelsById = new Map(list(collected.board?.labels).map(label => [label._id, label]));
-    const lists = collected.scoped ? [collected.openProjectScopedList].filter(Boolean) : list(collected.lists);
-    const swimlanes = collected.scoped ? [collected.openProjectScopedSwimlane].filter(Boolean) : list(collected.swimlanes);
+    const lists = collected.scoped ? [collected.scopedList].filter(Boolean) : list(collected.lists);
+    const swimlanes = collected.scoped ? [collected.scopedSwimlane].filter(Boolean) : list(collected.swimlanes);
     const listColors = lists.flatMap(({ title, color, cardsUseListColor }) => color || typeof cardsUseListColor === 'boolean'
       ? [{ title, ...(color ? { color } : {}), ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}) }] : []);
     const commitmentList = !collected.scoped && collected.board?.commitmentListId
@@ -989,11 +989,12 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
-      ...(!collected.scoped && collected.lists?.length ? { wekanLists: collected.lists.map(list => list.title) } : {}),
-      ...(!collected.scoped && collected.jiraListCategories?.length
+      ...(collected.scopedList ? { wekanLists: [collected.scopedList.title] }
+        : !collected.scoped && collected.lists?.length ? { wekanLists: collected.lists.map(list => list.title) } : {}),
+      ...(collected.jiraListCategories?.length && (!collected.scoped || collected.scopedList)
         ? { wekanListCategories: collected.jiraListCategories } : {}),
-      ...(!collected.scoped && collected.swimlanes?.length
-        ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
+      ...(collected.scopedSwimlane ? { wekanSwimlanes: [collected.scopedSwimlane.title] }
+        : !collected.scoped && collected.swimlanes?.length ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
       ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
       ...(jiraProjectStatuses?.length ? { jiraProjectStatuses } : {}),

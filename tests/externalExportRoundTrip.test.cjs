@@ -153,12 +153,12 @@ async function main() {
     assert.equal(scoped.wekanSwimlanes, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).swimlanes, [{ name: 'Operations' }]);
     const emptyList = formatters.openproject({
-      ...input, scoped: true, items: [], openProjectScopedList: input.lists[1],
+      ...input, scoped: true, items: [], scopedList: input.lists[1],
     });
     assert.deepEqual(parsers.parseOpenProject(emptyList).columns, [input.lists[1]]);
     assert.equal(emptyList.wekanSwimlanes, undefined);
     const emptyLane = formatters.openproject({
-      ...input, scoped: true, items: [], openProjectScopedSwimlane: input.swimlanes[1],
+      ...input, scoped: true, items: [], scopedSwimlane: input.swimlanes[1],
     });
     assert.deepEqual(parsers.parseOpenProject(emptyLane).swimlanes, [{ name: 'Empty lane', color: '#a0beff' }]);
     assert.equal(emptyLane.wekanLists, undefined);
@@ -286,6 +286,14 @@ async function main() {
       [['Empty list', 'todo'], ['Doing', 'doing']]);
     assert.deepEqual([...jiraScrumListCategories([mixed[0]], true, [{ title: 'Doing', category: null }])], []);
     assert.equal(formatters.jira({ ...input, scoped: true }).wekanListCategories, undefined);
+    const emptyScope = formatters.jira({
+      ...input, scoped: true, items: [], scopedList: input.lists[1], scopedSwimlane: input.swimlanes[1],
+      jiraListCategories: [{ title: 'Empty list', category: 'todo' }],
+    });
+    assert.deepEqual(emptyScope.issues, []);
+    assert.deepEqual(emptyScope.wekanLists, ['Empty list']);
+    assert.deepEqual(emptyScope.wekanSwimlanes, ['Empty lane']);
+    assert.deepEqual(emptyScope.wekanListCategories, [{ title: 'Empty list', category: 'todo' }]);
     assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     assert.deepEqual(parsers.parseJira(exported, { forSync: true }).tasks.map(task => task.swimlane_name), ['Default', 'Default']);
     assert.equal(formatters.jira({ ...input, scoped: true }).wekanSwimlanes, undefined);

@@ -235,6 +235,13 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       lists.set(column.title, { ...column, _id: `list-${lists.size + 1}` });
     }
   }
+  if (jira && includeLists && jiraTextIsMarkdown(document) && Array.isArray(document.wekanLists)) {
+    for (const title of document.wekanLists) {
+      if (typeof title !== 'string' || !title.trim() || lists.has(title)) continue;
+      const category = categories.get(title);
+      lists.set(title, { _id: `list-${lists.size + 1}`, title, ...(category ? { scrum: { category } } : {}) });
+    }
+  }
   const swimlanes = new Map();
   if (sourceKey === 'kanboard' && includeLists && document.swimlanes?.length) {
     for (const { name } of parsed.swimlanes) {
@@ -247,6 +254,12 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     for (const { name, color } of parsed.swimlanes) {
       if (!exportedLaneNames.has(name)) continue;
       swimlanes.set(name, { _id: `lane-${swimlanes.size + 1}`, title: name, ...(color ? { color } : {}) });
+    }
+  }
+  if (jira && includeLists && jiraTextIsMarkdown(document) && Array.isArray(document.wekanSwimlanes)) {
+    for (const title of document.wekanSwimlanes) {
+      if (typeof title !== 'string' || !title.trim() || swimlanes.has(title)) continue;
+      swimlanes.set(title, { _id: `lane-${swimlanes.size + 1}`, title });
     }
   }
   const labels = new Map();
