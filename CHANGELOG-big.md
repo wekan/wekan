@@ -103,9 +103,9 @@ Which databases WeKan supports
 for the board sidebar and whole-board JSON export. Sprint imports also recover
 commitments from changelogs when Jira omits the current Sprint field, and
 fill missing actual dates from supplied Jira Data Center audit events. Jira
-Cloud JSON imports can use supplied Data Lake membership and status history
-to reconstruct partial sprint snapshots and apply a supplied board column
-configuration at the matching boundary.
+Cloud JSON imports can use supplied Data Lake dates, membership events, and
+status history to reconstruct partial sprint snapshots. A supplied board
+column configuration can determine completion at the matching boundary.
 
 This release improves Jira import and export:
 
@@ -161,6 +161,15 @@ partial snapshots survive board export.
 Jira JSON imports can apply a supplied board configuration at the exact
 sprint boundary. Statuses in the last populated column count as complete,
 matching Jira's board rule for those statuses.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/48fe10325c4dbaf0870a148b15edca94b10bafdd">Recover missing Jira sprint dates from supplied Data Lake records</a>. Thanks to xet7.</summary>
+
+Jira Cloud JSON imports can use Data Lake activation and completion
+timestamps for known sprints with missing actual dates. Existing dates are
+preserved, and conflicting evidence is ignored.
 
 </details>
 

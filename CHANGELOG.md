@@ -11,9 +11,9 @@ Jira imports keep workflow status descriptions and category names
 for the board sidebar and whole-board JSON export. Sprint imports also recover
 commitments from changelogs when Jira omits the current Sprint field, and
 fill missing actual dates from supplied Jira Data Center audit events. Jira
-Cloud JSON imports can use supplied Data Lake membership and status history
-to reconstruct partial sprint snapshots and apply a supplied board column
-configuration at the matching boundary.
+Cloud JSON imports can use supplied Data Lake dates, membership events, and
+status history to reconstruct partial sprint snapshots. A supplied board
+column configuration can determine completion at the matching boundary.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
