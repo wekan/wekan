@@ -90,11 +90,25 @@ template(name='homeSidebar')
             ul
               each jiraScreenSchemeMappings
                 if isDefault
-                  li {{_ 'default'}} · {{screenSchemeId}}
+                  li {{_ 'default'}} · {{screenSchemeName}}
                 else
-                  li {{name}} · {{screenSchemeId}}
+                  li {{name}} · {{screenSchemeName}}
         else
           p.jira-project-screen-scheme(title="{{issueTypeScreenScheme.description}}") {{issueTypeScreenScheme.name}}
+        each jiraScreenSchemeOperations
+          details.jira-project-screen-operations
+            summary(title="{{description}}") {{name}}
+            ul
+              each operations
+                li {{_ operation}} · {{screenName}}
+        each issueTypeScreenScheme.screens
+          details.jira-project-screen
+            summary(title="{{description}}") {{name}}
+            each tabs
+              p {{name}}
+              ul
+                each fields
+                  li {{name}}
       if issueTypes.length
         details.jira-project-issue-types
           summary {{_ 'scrum-issue-type'}}

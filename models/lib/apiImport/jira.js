@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -596,7 +596,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (cloud && projectIdentity.id && project.simplified !== true &&
           (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.issueTypeScreenScheme) {
         const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id, true);
-        if (scheme) projectIdentity.issueTypeScreenScheme = scheme;
+        if (scheme) projectIdentity.issueTypeScreenScheme = await readJiraCloudScreens(get, scheme, projectIdentity.key);
       }
       if (fields?.includes('scrum') && !projectIdentity.workflowScheme) {
         const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
@@ -665,6 +665,60 @@ async function readJiraCloudProjectScheme(get, projectId, screenScheme = false) 
     if (!mappings.values.length) break;
   }
   return scheme;
+}
+
+async function readJiraCloudScreens(get, scheme, projectKey) {
+  if (!scheme.issueTypeMappings?.length) return scheme;
+  const read = path => readOptionalIssueDetail(get, path).catch(error => {
+    if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+    return undefined;
+  });
+  const catalog = async (path, ids) => {
+    const rows = new Map();
+    const requested = [...ids];
+    for (let at = 0; at < requested.length; at += 50) {
+      const batch = new Set(requested.slice(at, at + 50));
+      let offset = 0;
+      let total;
+      for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber++) {
+        const query = new URLSearchParams({ startAt: String(offset), maxResults: '50' });
+        for (const id of batch) query.append('id', id);
+        const page = await read(path + '?' + query);
+        if (!Array.isArray(page?.values) || page.startAt !== offset || typeof page.isLast !== 'boolean' ||
+            !Number.isSafeInteger(page.total) || page.total > batch.size || page.total < offset + page.values.length ||
+            (total !== undefined && total !== page.total)) return undefined;
+        total = page.total;
+        for (const row of page.values) {
+          const id = jiraScreenId(row?.id);
+          if (!batch.has(id) || rows.has(id)) return undefined;
+          rows.set(id, row);
+        }
+        offset += page.values.length;
+        if (page.isLast) break;
+        if (!page.values.length) return undefined;
+      }
+      if (offset !== total) return undefined;
+    }
+    return [...rows.values()];
+  };
+  const schemeIds = new Set(scheme.issueTypeMappings.map(row => row.screenSchemeId));
+  const screenSchemes = jiraScreenSchemeDetails(await catalog('/rest/api/3/screenscheme', schemeIds), schemeIds);
+  if (!screenSchemes?.length) return scheme;
+  const ids = new Set(screenSchemes.flatMap(row => Object.values(row.screens)));
+  const screens = (await catalog('/rest/api/3/screens', ids))?.map(jiraScreenRecord);
+  if (!screens || screens.some(screen => !screen)) return { ...scheme, screenSchemes };
+  const project = '?projectKey=' + encodeURIComponent(projectKey);
+  for (const screen of screens) {
+    const path = '/rest/api/3/screens/' + screen.id + '/tabs';
+    const tabs = jiraScreenTabDetails(await read(path + project));
+    if (!tabs) continue;
+    for (const tab of tabs) {
+      const fields = await read(path + '/' + tab.id + '/fields' + project);
+      if (Array.isArray(fields)) tab.fields = fields;
+    }
+    screen.tabs = tabs;
+  }
+  return jiraIssueTypeScreenScheme({ ...scheme, screenSchemes, screens });
 }
 
 async function readJiraWorkflowScheme(get, cloud, project, simplified) {

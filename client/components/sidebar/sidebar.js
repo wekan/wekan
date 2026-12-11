@@ -437,8 +437,20 @@ Template.homeSidebar.helpers({
   },
   jiraScreenSchemeMappings() {
     const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
-    return this.issueTypeScreenScheme?.issueTypeMappings?.map(({ issueTypeId, screenSchemeId }) => ({
-      name: names.get(issueTypeId) || issueTypeId, isDefault: issueTypeId === 'default', screenSchemeId,
+    const scheme = this.issueTypeScreenScheme;
+    const screenSchemes = new Map((scheme?.screenSchemes || []).map(item => [item.id, item.name]));
+    return scheme?.issueTypeMappings?.map(({ issueTypeId, screenSchemeId }) => ({
+      name: names.get(issueTypeId) || issueTypeId, isDefault: issueTypeId === 'default',
+      screenSchemeName: screenSchemes.get(screenSchemeId) || screenSchemeId,
+    }));
+  },
+  jiraScreenSchemeOperations() {
+    const scheme = this.issueTypeScreenScheme;
+    const screens = new Map((scheme?.screens || []).map(screen => [screen.id, screen.name]));
+    return scheme?.screenSchemes?.map(item => ({
+      ...item, operations: Object.entries(item.screens).map(([operation, id]) => ({
+        operation, screenName: screens.get(id) || id,
+      })),
     }));
   },
   jiraWorkflowMappings() {

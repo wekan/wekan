@@ -187,7 +187,12 @@ test('Jira project identity and category survive empty project import and whole-
     issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
       defaultIssueTypeId: '7', isDefault: false, issueTypeIds: ['7', '9', '16'] },
     issueTypeScreenScheme: { id: '98', name: 'Engineering screens', description: 'Project screens',
-      issueTypeMappings: [{ issueTypeId: 'default', screenSchemeId: '10' }, { issueTypeId: '7', screenSchemeId: '11' }] },
+      issueTypeMappings: [{ issueTypeId: 'default', screenSchemeId: '10' }, { issueTypeId: '7', screenSchemeId: '11' }],
+      screenSchemes: [{ id: '10', name: 'Default scheme', screens: { default: '101' } },
+        { id: '11', name: 'Review scheme', screens: { default: '101', edit: '102' } }],
+      screens: [{ id: '101', name: 'General', tabs: [{ id: '9', name: 'Overview',
+        fields: [{ id: 'summary', name: 'Summary' }, { id: 'customfield_51', name: 'Risk' }] }] },
+        { id: '102', name: 'Review' }] },
     roles: [{ id: '20', name: 'Reviewers', description: 'Reviews changes',
       type: 'DEFAULT', admin: false, default: true, roleConfigurable: true }],
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2,
@@ -236,7 +241,14 @@ test('Jira project identity and category survive empty project import and whole-
     const screens = sidebar.locator('.jira-project-screen-scheme');
     await expect(screens.locator('summary')).toHaveText('Engineering screens');
     await screens.locator('summary').click();
-    await expect(screens.locator('li')).toHaveText(['Default · 10', 'Initiative · 11']);
+    await expect(screens.locator('li')).toHaveText(['Default · Default scheme', 'Initiative · Review scheme']);
+    const operations = sidebar.locator('.jira-project-screen-operations').filter({ hasText: 'Review scheme' });
+    await operations.locator('summary').click();
+    await expect(operations.locator('li')).toHaveText(['Default · General', 'Edit · Review']);
+    const general = sidebar.locator('.jira-project-screen').filter({ hasText: 'General' });
+    await general.locator('summary').click();
+    await expect(general.getByText('Overview')).toBeVisible();
+    await expect(general.locator('li')).toHaveText(['Summary', 'Risk']);
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
     await expect(issueTypes.locator('li')).toHaveText(['Initiative (Project ID · 10010)', 'Subtask']);

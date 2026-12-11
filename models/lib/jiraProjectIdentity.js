@@ -25,6 +25,52 @@ function jiraIssueTypeScheme(value) {
   };
 }
 
+const jiraScreenId = value => {
+  const id = Number.isSafeInteger(value) ? String(value) : value;
+  return validJiraNumericId(id) ? id : undefined;
+};
+
+function jiraScreenRecord(value) {
+  const id = jiraScreenId(value?.id);
+  const name = typeof value?.name === 'string' ? value.name.trim() : '';
+  if (!id || !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) return undefined;
+  const { description } = value;
+  return { id, name, ...(typeof description === 'string' && description.length <= 4000 &&
+    !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}) };
+}
+
+function jiraScreenRecords(rows, normalize) {
+  if (!Array.isArray(rows) || rows.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
+  const records = rows.map(normalize);
+  if (records.some(row => !row) || new Set(records.map(row => row.id)).size !== records.length) return undefined;
+  return records;
+}
+
+function jiraScreenSchemeDetails(rows, ids) {
+  return jiraScreenRecords(rows, source => {
+    const record = jiraScreenRecord(source);
+    if (!record || !ids.has(record.id)) return undefined;
+    const screens = Object.fromEntries(['default', 'create', 'edit', 'view'].flatMap(operation => {
+      const id = jiraScreenId(source.screens?.[operation]);
+      return id ? [[operation, id]] : [];
+    }));
+    return screens.default ? { ...record, screens } : undefined;
+  });
+}
+
+function jiraScreenTabDetails(rows) {
+  return jiraScreenRecords(rows, source => {
+    const tab = jiraScreenRecord(source);
+    if (!tab) return undefined;
+    const fields = jiraScreenRecords(source.fields, field => {
+      const name = typeof field?.name === 'string' ? field.name.trim() : '';
+      return typeof field?.id === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(field.id) &&
+        name && name.length <= 256 && !/[\x00-\x1f\x7f]/.test(name) ? { id: field.id, name } : undefined;
+    });
+    return fields ? { ...tab, fields } : tab;
+  });
+}
+
 function jiraIssueTypeScreenScheme(value) {
   const scheme = jiraIssueTypeScheme(value && { id: value.id, name: value.name, description: value.description });
   if (!scheme) return undefined;
@@ -32,8 +78,17 @@ function jiraIssueTypeScreenScheme(value) {
   const validMappings = Array.isArray(mappings) && mappings.length <= MAX_JIRA_PROJECT_ISSUE_TYPES &&
     mappings.every(row => (row?.issueTypeId === 'default' || validJiraNumericId(row?.issueTypeId)) &&
       validJiraNumericId(row.screenSchemeId)) && new Set(mappings.map(row => row.issueTypeId)).size === mappings.length;
-  return validMappings ? { ...scheme, issueTypeMappings: mappings.map(({ issueTypeId, screenSchemeId }) =>
-    ({ issueTypeId, screenSchemeId })) } : scheme;
+  if (!validMappings) return scheme;
+  const issueTypeMappings = mappings.map(({ issueTypeId, screenSchemeId }) => ({ issueTypeId, screenSchemeId }));
+  const screenSchemes = jiraScreenSchemeDetails(value.screenSchemes, new Set(issueTypeMappings.map(row => row.screenSchemeId)));
+  const screenIds = new Set((screenSchemes || []).flatMap(row => Object.values(row.screens)));
+  const screens = jiraScreenRecords(value.screens, source => {
+    const screen = jiraScreenRecord(source);
+    if (!screen || !screenIds.has(screen.id)) return undefined;
+    const tabs = jiraScreenTabDetails(source.tabs);
+    return tabs ? { ...screen, tabs } : screen;
+  });
+  return { ...scheme, issueTypeMappings, ...(screenSchemes ? { screenSchemes } : {}), ...(screens ? { screens } : {}) };
 }
 
 function jiraWorkflowScheme(value) {
@@ -200,4 +255,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
