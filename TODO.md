@@ -303,7 +303,11 @@ not have:
   including Cloud accounts with hidden email addresses.
 - Verify scalar custom-field write-back against a live OpenProject form
   that exposes a read-only field. The unit test covers a read-only field
-  alongside a permitted edit.
+  alongside a permitted edit. A calculated field seeded in a disposable
+  OpenProject 18.0.2 community workspace returned HTTP 500 on the work
+  package and collection endpoints. The server reported a missing
+  `calculated_value_errors` method. Retry with a workspace that provides
+  a supported read-only custom field.
 - Verify hierarchy and weighted dropdown write-back against a live
   OpenProject workspace, including destination option restrictions and
   optional clears.
