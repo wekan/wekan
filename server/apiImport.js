@@ -218,7 +218,35 @@ Meteor.methods({
       cardId: _id, title, ...(includeDescription ? { description } : {}),
       ...(includeDates ? { startAt, dueAt, dueComplete } : {}),
     }));
-    await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    if (fields.includes('checklists') && records.length && records.length <= MAX_PLANNER_EXPORT_CARDS) {
+      const byCard = new Map(records.map(record => {
+        record.checklistItems = [];
+        return [record.cardId, record];
+      }));
+      const cardIds = [...byCard.keys()];
+      const checklists = await ReactiveCache.getChecklists({ cardId: { $in: cardIds },
+        $or: [{ boardId }, { boardId: { $exists: false } }] },
+      { fields: { _id: 1, cardId: 1 }, sort: { sort: 1, _id: 1 } });
+      const byChecklist = new Map(checklists.map(checklist => [checklist._id, []]));
+      const items = await ReactiveCache.getChecklistItems({ checklistId: { $in: [...byChecklist.keys()] },
+        cardId: { $in: cardIds }, $or: [{ boardId }, { boardId: { $exists: false } }] },
+      { fields: { checklistId: 1, cardId: 1, title: 1, isFinished: 1 }, sort: { sort: 1, _id: 1 } });
+      for (const item of items) byChecklist.get(item.checklistId)?.push(item);
+      for (const checklist of checklists) {
+        const record = byCard.get(checklist.cardId);
+        for (const { cardId, title, isFinished } of byChecklist.get(checklist._id)) {
+          if (cardId === checklist.cardId) record.checklistItems.push({ title, isFinished });
+        }
+      }
+    }
+    const identities = await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    if (identities) {
+      for (const record of records) {
+        for (const item of record.checklistItems ?? []) {
+          item.title = rewriteMentionsInText(item.title, identities.byUsername);
+        }
+      }
+    }
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:planner-api' });
     const canSend = async cardId => {
       try {

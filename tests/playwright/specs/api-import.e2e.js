@@ -1735,7 +1735,7 @@ test('Planner API export submits the selected card and destination bucket', asyn
     Meteor.applyAsync = function (method, args, options) {
       if (method !== 'apiExportPlanner') return apply.call(this, method, args, options);
       window.plannerExportCalls.push([method, ...args, options.noRetry]);
-      return Promise.resolve({ created: [{ id: 'Task_1' }], skippedDescriptions: 0 });
+      return Promise.resolve({ created: [{ id: 'Task_1' }], skippedDescriptions: 0, skippedChecklistItems: 2 });
     };
     Popup.open('exportCard', { dataContext: source })({
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
@@ -1751,10 +1751,11 @@ test('Planner API export submits the selected card and destination bucket', asyn
   await form.locator('[name="bucket"]').selectOption('Bucket_1');
   await form.locator('[value="export"]').click();
   await expect(form.getByText('Completed 1')).toBeVisible();
+  await expect(page.getByText('Checklists — Skipped 2')).toBeVisible();
   expect(await page.evaluate(() => window.plannerExportCalls)).toEqual([
     ['apiExportListPlanner', board.boardId, { cardId: card._id, listId: card.listId }, { token: 'fixture' }],
     ['apiExportListPlanner', board.boardId, { cardId: card._id, listId: card.listId }, { token: 'fixture' }, 'Plan_1'],
     ['apiExportPlanner', board.boardId, { cardId: card._id, listId: card.listId }, { token: 'fixture' }, 'Plan_1', 'Bucket_1',
-      expect.arrayContaining(['title']), true],
+      expect.arrayContaining(['title', 'checklists']), true],
   ]);
 });

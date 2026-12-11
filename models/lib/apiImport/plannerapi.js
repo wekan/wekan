@@ -184,7 +184,12 @@ function plannerETag(resource) {
   return etag;
 }
 
-export async function updatePlannerDescription(credentials, planId, task, request, description, assertCurrent) {
+export function updatePlannerDescription(credentials, planId, task, request, description, assertCurrent) {
+  return updatePlannerDetails(credentials, planId, task, request, { description }, assertCurrent);
+}
+
+export async function updatePlannerDetails(credentials, planId, task, request, changes, assertCurrent) {
+  const { description, checklist } = changes;
   if (!validPlannerId(task?.id) || task.planId !== planId) throw new Error('Invalid Planner task for write-back');
   const headers = graphHeaders(credentials);
   const taskUrl = GRAPH + '/planner/tasks/' + task.id;
@@ -201,12 +206,25 @@ export async function updatePlannerDescription(credentials, planId, task, reques
     : previous === null || task.hasDescription === false ? '' : undefined;
   const current = await read();
   const actual = current.description === null ? '' : current.description;
-  if (expected === undefined || actual !== expected || !await assertCurrent()) return false;
+  if (description !== undefined && (expected === undefined || actual !== expected)) return false;
+  if (checklist && (!current.checklist || Object.keys(current.checklist).some(key => key !== '@odata.type'))) return false;
+  if (!await assertCurrent()) return false;
   await request(url, { method: 'PATCH', headers: { ...headers, 'If-Match': plannerETag(current) },
-    body: { description }, emptyStatus: 204 });
+    body: changes, emptyStatus: 204 });
   const saved = await read();
-  if ((saved.description === null ? '' : saved.description) !== description) {
+  if (description !== undefined && (saved.description === null ? '' : saved.description) !== description) {
     throw new Error('Planner did not confirm the description update');
+  }
+  if (checklist) {
+    let previousHint;
+    for (const [id, item] of Object.entries(checklist)) {
+      const confirmed = saved.checklist?.[id];
+      if (!confirmed || confirmed.title !== item.title || confirmed.isChecked !== item.isChecked ||
+          typeof confirmed.orderHint !== 'string' || (previousHint !== undefined && previousHint >= confirmed.orderHint)) {
+        throw new Error('Planner did not confirm the checklist update');
+      }
+      previousHint = confirmed.orderHint;
+    }
   }
   return true;
 }

@@ -9,7 +9,7 @@ const records = [
   { cardId: 'local-2', title: 'Follow up', description: '**Needs formatting**' },
 ];
 
-function mockPlanner({ rejectNext } = {}) {
+function mockPlanner({ rejectNext, existingChecklist = {}, reverseOrder = false } = {}) {
   const calls = [];
   const tasks = [];
   const send = async (target, options) => {
@@ -21,7 +21,7 @@ function mockPlanner({ rejectNext } = {}) {
     if (pathname === '/v1.0/planner/plans/Plan_1/buckets') return { value: [{ id: bucketId, planId, name: 'Review' }] };
     if (pathname === '/v1.0/planner/tasks' && options.method === 'POST') {
       if (rejectNext) throw Object.assign(new Error('Fixture error'), { status: rejectNext });
-      const task = { ...options.body, id: 'Task_' + (tasks.length + 1), description: null };
+      const task = { ...options.body, id: 'Task_' + (tasks.length + 1), description: null, checklist: existingChecklist };
       tasks.push(task);
       return task;
     }
@@ -30,9 +30,13 @@ function mockPlanner({ rejectNext } = {}) {
     if (!pathname.endsWith('/details')) return task;
     if (options.method === 'PATCH') {
       assert.equal(options.headers['If-Match'], 'W/"details"');
-      task.description = options.body.description;
+      if (options.body.description !== undefined) task.description = options.body.description;
+      if (options.body.checklist) {
+        task.checklist = Object.fromEntries(Object.entries(options.body.checklist).map(([id, item], index) =>
+          [id, { ...item, orderHint: String.fromCharCode((reverseOrder ? 90 - index : 65 + index)) }]));
+      }
     }
-    return { id: task.id, description: task.description, '@odata.etag': 'W/"details"' };
+    return { id: task.id, description: task.description, checklist: task.checklist, '@odata.etag': 'W/"details"' };
   };
   return { calls, tasks, send };
 }
@@ -61,4 +65,38 @@ test('Planner export validates bucket ownership and stops after uncertain creati
   assert.deepEqual(await createPlannerTasks(sign, planId, bucketId, records, send, async () => true),
     { created: [], stoppedAt: 'local-1', status: 503, outcome: 'unknown', remaining: 1, skippedDescriptions: 0 });
   assert.equal(calls.filter(call => call.options.method === 'POST').length, 1);
+});
+
+test('Planner export preserves checklist order and completion and counts overflow', async () => {
+  const { createPlannerTasks } = await import('../models/lib/plannerApiExport.js');
+  const { calls, send } = mockPlanner();
+  const checklistItems = Array.from({ length: 22 }, (_, index) => ({ title: 'Step ' + index, isFinished: index % 2 === 0 }));
+  const result = await createPlannerTasks(sign, planId, bucketId, [{ ...records[0], checklistItems }], send, async () => true);
+  assert.deepEqual(result, { created: [{ cardId: 'local-1', id: 'Task_1' }], skippedDescriptions: 0, skippedChecklistItems: 2 });
+  const { body } = calls.find(call => call.options.method === 'PATCH').options;
+  assert.equal(body.description, 'Read [draft]');
+  assert.equal(Object.keys(body.checklist).length, 20);
+  Object.entries(body.checklist).forEach(([id, item], index) => {
+    assert.match(id, /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/);
+    assert.deepEqual(item, { '@odata.type': '#microsoft.graph.plannerChecklistItem',
+      title: 'Step ' + index, isChecked: index % 2 === 0, orderHint: ' !'.repeat(index + 1) });
+  });
+});
+
+test('Planner export keeps the creation receipt when checklist details conflict or cannot be confirmed', async () => {
+  const { createPlannerTasks } = await import('../models/lib/plannerApiExport.js');
+  const selection = [{ cardId: 'local-1', title: 'Release', checklistItems: [
+    { title: 'First', isFinished: true }, { title: 'Second', isFinished: false },
+  ] }];
+  const occupied = mockPlanner({ existingChecklist: { remoteItem: {} } });
+  assert.deepEqual(await createPlannerTasks(sign, planId, bucketId, selection, occupied.send, async () => true), {
+    created: [{ cardId: 'local-1', id: 'Task_1' }], skippedDescriptions: 0, skippedChecklistItems: 2,
+  });
+  assert.equal(occupied.calls.some(call => call.options.method === 'PATCH'), false);
+
+  const reordered = mockPlanner({ reverseOrder: true });
+  assert.deepEqual(await createPlannerTasks(sign, planId, bucketId, selection, reordered.send, async () => true), {
+    created: [{ cardId: 'local-1', id: 'Task_1' }], stoppedAt: 'local-1', status: 0, outcome: 'unknown',
+    remaining: 0, skippedDescriptions: 0,
+  });
 });

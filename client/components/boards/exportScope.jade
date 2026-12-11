@@ -206,6 +206,8 @@ template(name="directApiExport")
           p(role="status") {{dependencyResult this}}
         if skippedParents
           p {{_ 'export-card-subtasks'}} — {{_ 'sync-report-skipped'}} {{skippedParents}}
+        if skippedChecklistItems
+          p(role="status") {{_ 'checklists'}} — {{_ 'sync-report-skipped'}} {{skippedChecklistItems}}
         if skippedDescriptions
           p(role="status") {{_ 'description'}} — {{_ 'sync-report-skipped'}} {{skippedDescriptions}}
         if skippedWorkFields

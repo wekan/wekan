@@ -47,7 +47,7 @@ const API_IMPORT_SERVICES = [
   ] },
   { key: 'plannerapi', name: 'Microsoft Planner',
     directExport: { listMethod: 'apiExportListPlanner', writeMethod: 'apiExportPlanner', buckets: true,
-      fields: ['description', 'dates'] },
+      fields: ['description', 'dates', 'checklists'] },
     fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
