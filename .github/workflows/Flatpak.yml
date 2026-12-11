@@ -20,7 +20,7 @@ name: Flatpak
 # GitHub release; the repository is uploaded as an artifact of static files, so
 # it can be copied to a website with no server to run.
 #
-# WHICH CPUs. org.freedesktop.Platform//24.08 is built for x86_64 and aarch64,
+# WHICH CPUs. The Freedesktop runtime is built for x86_64 and aarch64,
 # and WeKan publishes Linux bundles for amd64 and arm64, so those are the two.
 # Each builds on a runner of its own CPU rather than under emulation.
 #
@@ -90,6 +90,9 @@ permissions:
 concurrency:
   group: wekan-flatpak-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
+
+env:
+  FLATPAK_RUNTIME_BRANCH: "26.08"
 
 jobs:
   release:
@@ -167,7 +170,7 @@ jobs:
           flatpak remote-add --if-not-exists --user flathub \
             https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub \
-            org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+            "org.freedesktop.Platform//$FLATPAK_RUNTIME_BRANCH" "org.freedesktop.Sdk//$FLATPAK_RUNTIME_BRANCH"
 
       - name: Fetch the release bundle for this architecture
         if: ${{ env.BUILD_THIS == 'true' }}
@@ -209,7 +212,7 @@ jobs:
 
           rm -rf build-dir repo
           flatpak build-init --arch="$arch" build-dir \
-            io.github.wekan.WeKan org.freedesktop.Sdk org.freedesktop.Platform 24.08
+            io.github.wekan.WeKan org.freedesktop.Sdk org.freedesktop.Platform "$FLATPAK_RUNTIME_BRANCH"
 
           mkdir -p build-dir/files/lib/wekan build-dir/files/bin \
                    build-dir/files/share/applications \
