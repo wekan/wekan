@@ -1643,3 +1643,37 @@ test('OpenProject API export resolves bare destination option links before confi
     assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 2, mode);
   }
 });
+
+test('OpenProject API export restores an unambiguous source relation on a selected dependency', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportRelationSource } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = [
+    { _id: 'source', name: 'OpenProject source work package', type: 'text' },
+    { _id: 'records', name: 'OpenProject source relation records', type: 'text' },
+  ];
+  const from = '/api/v3/work_packages/16', to = '/api/v3/work_packages/22';
+  const record = { id: 33, type: 'precedes', description: 'Queue after review', lag: 2,
+    _links: { from: { href: from }, to: { href: to } } };
+  const makeCards = duplicate => [
+    { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'related-to' }],
+      relationSource: openProjectExportRelationSource({ customFields: [
+        { _id: 'source', value: from },
+        { _id: 'records', value: JSON.stringify(duplicate ? [record, { ...record, id: 34 }] : [record]) },
+      ] }, definitions) },
+    { ...cards[1], relationSource: openProjectExportRelationSource({ customFields: [{ _id: 'source', value: to }] }, definitions) },
+  ];
+  for (const duplicate of [false, true]) {
+    let count = 0;
+    const writes = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', makeCards(duplicate), async (url, { body }) => {
+      if (!url.endsWith('/relations')) return packageResponse(++count);
+      writes.push(body);
+      return { _type: 'Relation', id: 1, ...body,
+        _links: { ...body._links, from: { href: '/api/v3/work_packages/1' } } };
+    });
+    assert.equal(result.createdDependencies, 1);
+    assert.deepEqual(writes, [{
+      ...(duplicate ? { type: 'relates' } : { type: 'precedes', description: 'Queue after review', lag: 2 }),
+      _links: { to: { href: '/api/v3/work_packages/2' } },
+    }]);
+  }
+});

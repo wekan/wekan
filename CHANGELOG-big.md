@@ -182,6 +182,8 @@ Import and Sync reject file link collections that identify a different
 work package. Sync retains the previously saved records.
 OpenProject import, JSON export, and List Sync preserve source relation
 records with their types, endpoints, descriptions, and scheduling lag.
+API export restores these details for an unambiguous source relation
+when both linked cards and their dependency are included in the export.
 OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
 API import and List Sync reuse embedded observed-in version names and fetch

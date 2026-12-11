@@ -582,23 +582,80 @@ async function addWorkPackageWatchers(base, headers, workPackage, people, reques
   return skipped;
 }
 
+export function openProjectExportRelationSource(card, definitions) {
+  function read(field) {
+    const { name, valid } = OPENPROJECT_TEXT_FIELDS[field];
+    const matching = definitions.filter(definition => definition.name === name && definition.type === 'text' &&
+      !definition.adminOnly && !hasOpenProjectScalarType(definition));
+    if (matching.length !== 1) return undefined;
+    const entries = (card.customFields || []).filter(entry => entry._id === matching[0]._id);
+    return entries.length === 1 && valid(entries[0].value) ? entries[0].value : undefined;
+  }
+  const reference = read('self');
+  if (!reference) return undefined;
+  const records = openProjectDurations.readOpenProjectRelationRecords(read('relationRecords'));
+  return { reference, records: records && JSON.parse(records) };
+}
+
+function sourceRelationDetails(cards, createdByCard) {
+  const destinations = new Map();
+  for (const card of cards) {
+    const source = card.relationSource;
+    const id = createdByCard.get(card.cardId);
+    if (!source?.reference || !id) continue;
+    destinations.set(source.reference, destinations.has(source.reference) ? null : id);
+  }
+  const matches = new Map();
+  for (const card of cards) {
+    for (const record of card.relationSource?.records || []) {
+      const sourceFrom = record._links.from.href;
+      if (sourceFrom !== card.relationSource.reference) continue;
+      const from = destinations.get(sourceFrom);
+      const to = destinations.get(record._links.to.href);
+      if (!from || !to || from === to) continue;
+      let key;
+      if (record.type === 'blocks' || record.type === 'duplicates') key = `${from}:${to}:${record.type}`;
+      else if (record.type === 'blocked' || record.type === 'duplicated') {
+        key = `${to}:${from}:${record.type === 'blocked' ? 'blocks' : 'duplicates'}`;
+      } else key = `${Math.min(from, to)}:${Math.max(from, to)}:relates`;
+      matches.set(key, matches.has(key) ? null : {
+        from, to, type: record.type,
+        ...(typeof record.description === 'string' ? { description: record.description } : {}),
+        ...(Number.isSafeInteger(record.lag) ? { lag: record.lag } : {}),
+      });
+    }
+  }
+  return matches;
+}
+
 async function createRelations(credentials, headers, cards, createdIds, request) {
   const byCard = new Map(cards.map((card, index) => [card.cardId, createdIds.get(index)]));
   const { links, skippedDependencies } = planExportDependencies(cards, byCard);
   if (!links.size && !skippedDependencies) return {};
 
+  const sourceDetails = sourceRelationDetails(cards, byCard);
   let createdDependencies = 0;
-  for (const { from, to, type } of links.values()) {
+  for (const [key, link] of links) {
+    const source = sourceDetails.get(key);
+    const { from, to, type, description, lag } = source || link;
     let result;
     try {
       result = await request(`${credentials.url}/api/v3/work_packages/${from}/relations`, {
-        method: 'POST', headers, body: { type, _links: { to: { href: `/api/v3/work_packages/${to}` } } },
+        method: 'POST', headers, body: {
+          type, _links: { to: { href: `/api/v3/work_packages/${to}` } },
+          ...(description !== undefined ? { description } : {}),
+          ...(lag !== undefined ? { lag } : {}),
+        },
       });
     } catch (error) {
       return { createdDependencies, skippedDependencies,
         dependencyFailure: { ...requestFailure(error), remaining: links.size - createdDependencies - 1 } };
     }
-    if (result?._type !== 'Relation' || !Number.isSafeInteger(result.id) || result.id < 1) {
+    if (result?._type !== 'Relation' || !Number.isSafeInteger(result.id) || result.id < 1 ||
+        (source && (result.type !== type || result._links?.from?.href !== `/api/v3/work_packages/${from}` ||
+          result._links?.to?.href !== `/api/v3/work_packages/${to}` ||
+          (description !== undefined && result.description !== description) ||
+          (lag !== undefined && result.lag !== lag)))) {
       return { createdDependencies, skippedDependencies,
         dependencyFailure: { ...requestFailure(), remaining: links.size - createdDependencies - 1 } };
     }
