@@ -171,6 +171,12 @@ This release improves board Sync:
   synced two columns into their mapped lists with an authenticated API
   fixture. Thanks to xet7.
 
+- [Configure Todoist, Linear and Teamwork mappings from Board Settings](https://github.com/wekan/wekan/commit/890b4509e9c0f0380803cd1a7af494f77984c27e).
+  Use one credential to assign Todoist projects, Linear teams or Teamwork
+  projects to selected WeKan lists. A local production bundle looked up,
+  configured and synced two mappings per provider with authenticated API
+  fixtures. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
