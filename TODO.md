@@ -142,8 +142,9 @@ Completed import, export and sync changes are recorded in the
 - **More Jira project records**: verify supplied SprintOpenClose events with
   a real Jira Data Center audit export. Verify supplied membership and status
   rows from a real Jira Cloud Data Lake export. Compare the reconstructed
-  snapshots with a Jira Sprint Report, including a board whose rightmost
-  column differs from the Done status category.
+  snapshots with a Jira Sprint Report using the supplied boundary column
+  configuration, including a rightmost column that differs from the Done
+  status category.
   Preserve other project-wide records. Verify field scheme import, including
   field-to-work-type associations and per-work-type settings, on a live
   tenant with the [Field Schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)
