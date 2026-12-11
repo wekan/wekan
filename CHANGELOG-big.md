@@ -129,6 +129,12 @@ when identical names cannot be distinguished by their hierarchy branch.
   denied with HTTP 403 and a concurrent description edit rejected with
   HTTP 409. The concurrent edit remained intact. Thanks to xet7.
 
+- Verified [target and observed version export](https://github.com/wekan/wekan/commit/fc84f3a1e65063d2051d7dec5502c9ba48165413)
+  against an OpenProject 18.0.2 workspace with 127 versions. The export
+  confirmed unique destination versions in both fields and reported
+  ambiguous names shared by two workspaces. Each unambiguous companion
+  field was still saved. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).
