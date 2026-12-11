@@ -691,6 +691,9 @@ blank. Enter a version to complete an older release.
 
 This release updates the following build and test checks:
 
+- [Verify minicard controls across open board tabs](https://github.com/wekan/wekan/commit/b450b31406477639cd5c4bc708260165c91bdffd).
+  Chromium covers saving Board Settings from desktop and narrow tabs, immediate updates in the other tab, and persistence after reload. Thanks to sirup and xet7.
+
 - Verified the published wena v0.09 Linux ARMv5 and MIPS64LE binaries.
   Both hosted build jobs succeeded. The downloaded ELF binaries matched
   the published SHA-256 digests and their expected architectures. Local

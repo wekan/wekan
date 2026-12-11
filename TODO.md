@@ -106,8 +106,11 @@ details; WeKan's are below.
   [November changelog](old-CHANGELOG/2026/11.md). On December 11, Google
   Chrome for Testing 159.0.8154.59 on macOS arm64 also saved both settings
   from the board's Card popup and kept them after reload. The test ran
-  headless with a fresh browser profile. Reproducing the reporter's failure
-  still needs the affected popup, board role, and any console error.
+  headless with a fresh browser profile. A separate Chromium regression
+  passed with desktop and narrow tabs open together. Each tab could save
+  a setting and see changes from the other without a reload. The reporter's
+  failure still needs their Chrome version, affected popup, board role,
+  and any console error.
 
 ## Feature requests: Import, Export and Sync with other programs
 
