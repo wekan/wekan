@@ -200,13 +200,17 @@ export class KanboardCreator {
 
   async createSwimlanes(data, boardId) {
     let sort = 0;
+    const laneColors = this.source === 'openproject'
+      ? new Map((data.swimlanes || []).map(lane => [lane.name, lane.color])) : new Map();
     for (const name of this._swimlaneNames(data)) {
+      const color = laneColors.get(name);
       const swimlaneId = await Swimlanes.direct.insertAsync({
         archived: false,
         boardId,
         createdAt: this._now(),
         title: name,
         sort,
+        ...(color ? { color } : {}),
       });
       this.swimlanes[name] = swimlaneId;
       sort += 1;

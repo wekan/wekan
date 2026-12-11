@@ -1041,6 +1041,13 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validContainerName) : []),
     ...tasks.map(task => task.swimlane_name),
   ]);
+  const laneColors = new Map();
+  if (!forSync && Array.isArray(data.wekanSwimlaneColors)) {
+    for (const entry of data.wekanSwimlaneColors) {
+      const color = importedColor(entry?.color, ALLOWED_COLORS);
+      if (validContainerName(entry?.title) && color) laneColors.set(entry.title, color);
+    }
+  }
   const boardLabels = new Map();
   if (includeLabels && !forSync && Array.isArray(data.wekanBoardLabels)) {
     for (const label of data.wekanBoardLabels) {
@@ -1061,7 +1068,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     columns: listNames.map(title => ({
       title, ...listColors.get(title), ...(listLimits.has(title) ? { wipLimit: listLimits.get(title) } : {}),
     })),
-    swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({ name })),
+    swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({
+      name, ...(laneColors.has(name) ? { color: laneColors.get(name) } : {}),
+    })),
     ...(boardLabels.size ? { boardLabels: [...boardLabels].map(([name, color]) => ({ name, color })) } : {}),
     tasks,
     ...(openProjectHierarchyLinkKeys.size ? { openProjectHierarchyLinkKeys } : {}),

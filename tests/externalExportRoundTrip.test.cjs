@@ -110,7 +110,7 @@ async function main() {
         { title: 'Empty list', color: '#a0beff', cardsUseListColor: true, wipLimit: { value: 7, enabled: true, soft: false } },
         { title: 'Doing' },
       ],
-      swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
+      swimlanes: [{ title: 'Engineering', color: 'green' }, { title: 'Empty lane', color: '#A0BEFF' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({
         ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations',
       })),
@@ -122,6 +122,7 @@ async function main() {
     assert.deepEqual(parsed.columns[1], input.lists[1]);
     assert.deepEqual(parsed.tasks.map(task => task.column_name), ['Doing', 'Done']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
+    assert.deepEqual(parsed.swimlanes.map(lane => lane.color), ['green', '#a0beff', undefined]);
     assert.deepEqual(parsed.tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
     assert.deepEqual(child(parsers.parseOpenProject(output, ['checklists']).tasks).checklists, input.items[1].checklists);
     assert.equal(child(parsers.parseOpenProject(output, ['labels']).tasks).checklists, undefined);
@@ -151,7 +152,7 @@ async function main() {
     const emptyLane = formatters.openproject({
       ...input, scoped: true, items: [], openProjectScopedSwimlane: input.swimlanes[1],
     });
-    assert.deepEqual(parsers.parseOpenProject(emptyLane).swimlanes, [{ name: 'Empty lane' }]);
+    assert.deepEqual(parsers.parseOpenProject(emptyLane).swimlanes, [{ name: 'Empty lane', color: '#a0beff' }]);
     assert.equal(emptyLane.wekanLists, undefined);
     const synced = parsers.parseOpenProject(output, [], { forSync: true });
     assert.deepEqual(synced.columns.map(list => list.title), ['Doing', 'Done']);

@@ -461,6 +461,7 @@ export const formatters = {
     const swimlanes = collected.scoped ? [collected.openProjectScopedSwimlane].filter(Boolean) : list(collected.swimlanes);
     const listColors = lists.flatMap(({ title, color, cardsUseListColor }) => color || typeof cardsUseListColor === 'boolean'
       ? [{ title, ...(color ? { color } : {}), ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}) }] : []);
+    const swimlaneColors = swimlanes.filter(lane => lane.color).map(({ title, color }) => ({ title, color }));
     const listLimits = lists.flatMap(({ title, wipLimit }) =>
       Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
         ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
@@ -604,6 +605,7 @@ export const formatters = {
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
       ...(listColors.length ? { wekanListColors: listColors } : {}),
       ...(swimlanes.length ? { wekanSwimlanes: swimlanes.map(lane => lane.title) } : {}),
+      ...(swimlaneColors.length ? { wekanSwimlaneColors: swimlaneColors } : {}),
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
         ...(choiceCatalogs.length ? { customFieldCatalogs } : {}),
