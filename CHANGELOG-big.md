@@ -124,6 +124,18 @@ This release adds the following features:
   closed issues.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4b3a1cd7858a5eae24140b2376e1bb196e94a171">Add Quire API import and List Sync</a>. Thanks to xet7.</summary>
+
+Import Quire projects with an access token or sync them into a WeKan list.
+Quire task IDs identify cards across renames and parent changes. Imports
+preserve titles, descriptions, dates, completion, labels, hierarchy, and
+dependencies. List Sync can read these fields and keeps existing cards
+when their tasks are no longer visible to the token.
+Chromium verified hierarchy and completion through board and scoped imports.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1f86d83c67">Improve OpenProject and Jira imports, exports and Sync</a>. Thanks to xet7.</summary>
 
 The [Sync guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md)
