@@ -114,6 +114,8 @@ This release adds the following features:
   Thanks to xet7.
 - [Mirror the OpenProject booked total independently of time entries](https://github.com/wekan/wekan/commit/7744a60f74fbb72502f46072217ba65cd8e84000).
   List Sync keeps the previous total when the source omits it. Thanks to xet7.
+- [Keep syncing OpenProject fields when time entries are inaccessible](https://github.com/wekan/wekan/commit/bfc5a82e4ec1d3feca3adf4092ca7214764d2d00).
+  List Sync preserves the previous time entries when the source denies access. Thanks to xet7.
 - [Preserve spacing inside Jira Cloud inline code](https://github.com/wekan/wekan/commit/1aeb60a88f676be1c98a787184505e7fc69768e6).
   Jira Cloud description write-back and API export preserve leading and trailing spaces in code spans, including linked code. Thanks to xet7.
 
