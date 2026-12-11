@@ -386,6 +386,9 @@ and waits for an active full-release build before checking missing assets.
 
 Windows release jobs verify WinSW and Caddy using the runner's `sha256sum`.
 Older macOS hosts can still verify downloads using `shasum`.
+Local staging verified the pinned WinSW and Caddy archives for x64 and
+ARM64 with `sha256sum` alone. All four staged executables had the expected
+Windows architectures.
 
 </details>
 

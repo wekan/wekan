@@ -42,6 +42,10 @@ details; WeKan's are below.
   [hosted recovery run](https://github.com/wekan/wekan/actions/runs/48494277234)
   and the [published release inventory](https://github.com/wekan/wekan/releases/tag/v13.51)
   agree on these nine missing entries.
+  The full release Windows jobs stopped in launcher staging because
+  `shasum` was absent. The corrected staging script passed locally with
+  `sha256sum` and no working `shasum`. The three source Snap jobs were
+  cancelled while waiting on Launchpad, before their variants could run.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open and predates the fix reaching the hosted branch.
