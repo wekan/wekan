@@ -860,9 +860,9 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
   }, changelog: { histories: [{ created: joined, items: [{ field: 'sprint', from: '', to: '97' }] }] } });
   const source = { board: { name: 'Jira active sprint board' }, names: { customfield_1: 'Sprint' },
     jiraProjectSprints: [{ id: '1', name: 'Jira planned sprint', state: 'future' }],
-    jiraSprintAuditEvents: [{ sprintId: 97, operation: 'OPEN', time: Date.parse(activatedAt) }],
     jiraSprintBoardColumns: [{ sprintId: 97, at: activatedAt, columns: [[61], [62], []] }],
     jiraDataLakeSprintHistory: {
+      sprints: [{ sprintId: 97, activatedAt }],
       membership: [{ issueKey: 'ACT-3', sprintId: 97, action: 'added', at: '2028-04-04T10:00:00Z' }],
       statuses: [{ issueKey: 'ACT-3', start: '2028-04-04T09:00:00Z', end: null, name: 'Review', category: 'In progress', statusId: 62 }],
     },

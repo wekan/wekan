@@ -984,3 +984,34 @@ test('Jira uses a supplied rightmost populated board column at the matching spri
   doc.jiraSprintBoardColumns = [{ sprintId: 21, at: started, columns: [[19], [19, '18']] }];
   assert.deepEqual(checks(), [categories, categories]);
 });
+
+test('Jira Cloud Data Lake dates supply actual boundaries without overriding Jira sprint dates', () => {
+  const opened = '2028-04-04T00:00:00.000Z';
+  const closed = '2028-04-09T00:00:00.000Z';
+  const equivalent = '2028-04-04T02:00:00.000+02:00';
+  const makeSprint = (id, fields) => ({ id, name: 'Cloud sprint ' + id, state: 'closed', ...fields });
+  const doc = { jiraProjectSprints: [
+    makeSprint(1), makeSprint(2, { activatedDate: equivalent }), makeSprint(3), makeSprint(4), makeSprint(5),
+  ], issues: [], jiraDataLakeSprintHistory: { sprints: [
+    { sprintId: 1, activatedAt: opened, completedAt: closed },
+    { sprintId: '1', activatedAt: equivalent },
+    { sprintId: 2, activatedAt: '2028-04-05T00:00:00.000Z', completedAt: closed },
+    { sprintId: 3, activatedAt: opened, completedAt: closed },
+    { sprintId: 4, activatedAt: '2028-04-04T00:00:00', completedAt: closed },
+    { sprintId: 5, activatedAt: closed, completedAt: opened },
+    { sprintId: 99, activatedAt: opened, completedAt: closed },
+  ] }, jiraSprintAuditEvents: [{ sprintId: 3, operation: 'OPEN', time: Date.parse(opened) + 1 }] };
+  const rows = new Map(P.jiraScrumPlanning(doc).transfer.sprints.map(row => [row.provenance.recordId, row]));
+  for (const id of ['1', '2']) {
+    assert.equal(rows.get(id).startedAt.toISOString(), opened);
+    assert.equal(rows.get(id).completedAt.toISOString(), closed);
+    assert.equal(rows.get(id).startSnapshot.partial, true);
+    assert.equal(rows.get(id).closeSnapshot.partial, true);
+  }
+  for (const id of ['3', '4', '5']) assert.equal(rows.get(id).startedAt, undefined, id);
+  assert.equal(rows.get('3').completedAt, undefined);
+  assert.equal(rows.get('4').completedAt.toISOString(), closed);
+  assert.equal(rows.get('5').completedAt, undefined);
+  assert.equal(rows.has('99'), false);
+  assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
+});

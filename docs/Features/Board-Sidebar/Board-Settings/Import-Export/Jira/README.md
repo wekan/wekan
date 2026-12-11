@@ -605,15 +605,18 @@ precedence. Raw audit entries remain outside the exported board. Recovered
 dates and any partial snapshots are included in whole-board Scrum exports.
 
 For a Jira Cloud JSON import with Scrum selected, a top-level
-`jiraDataLakeSprintHistory` object accepts `membership` and `statuses` arrays.
-Join the Data Lake tables within one workspace and use the issue key and
-numeric sprint reference from that workspace's Jira export, alongside the
-timestamps. Only export evidence for issues and sprints in the import.
+`jiraDataLakeSprintHistory` object accepts `sprints`, `membership`, and
+`statuses` arrays. Join the Data Lake tables within one workspace and use
+the issue key and numeric sprint reference from that workspace's Jira
+export alongside the timestamps. Only export evidence for issues and sprints in the import.
 For example:
 
 ```json
 {
   "jiraDataLakeSprintHistory": {
+    "sprints": [
+      { "sprintId": "97", "activatedAt": "2028-04-04T10:00:00Z", "completedAt": "2028-04-09T12:00:00Z" }
+    ],
     "membership": [
       { "issueKey": "DEMO-1", "sprintId": "97", "action": "added", "at": "2028-04-04T10:00:00Z" }
     ],
@@ -623,6 +626,12 @@ For example:
   }
 }
 ```
+
+In the `sprints` array, use `jsw_sprint.activated_at` as `activatedAt` and
+`jsw_sprint.completed_at` as `completedAt`. Use timestamps with an explicit
+timezone. WeKan uses these rows to fill missing actual dates on already known
+sprints. Existing actual dates take precedence, and conflicting evidence for
+the same sprint is ignored.
 
 Use `added` or `removed` for membership actions and `To do`, `In progress`,
 or `Done` for status categories. Use timestamps with an explicit timezone

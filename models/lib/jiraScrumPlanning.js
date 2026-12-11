@@ -226,22 +226,31 @@ function jiraVersionDateValue(value) {
   return Number.isFinite(date.getTime()) && date.getUTCFullYear() <= 9999 ? date.toISOString() : null;
 }
 
-function jiraSprintAuditBoundaries(rows) {
+function jiraSuppliedSprintBoundaries(auditRows, dataLakeRows) {
   const events = new Map();
-  if (!Array.isArray(rows) || rows.length > 20000) return events;
-  for (const row of rows) {
-    const rawId = row?.sprintId;
-    if (typeof rawId !== 'string' && !Number.isSafeInteger(rawId)) continue;
-    const id = String(rawId);
-    if (!/^[1-9]\d{0,15}$/.test(id) || !['OPEN', 'CLOSE'].includes(row.operation) ||
-        !Number.isSafeInteger(row.time) || !jiraVersionDateValue(row.time)) continue;
+  const add = (id, operation, time) => {
+    if (!id || !Number.isFinite(time)) return;
     if (!events.has(id)) events.set(id, { OPEN: new Set(), CLOSE: new Set() });
-    events.get(id)[row.operation].add(row.time);
+    events.get(id)[operation].add(time);
+  };
+  if (Array.isArray(auditRows) && auditRows.length <= 20000) {
+    for (const row of auditRows) {
+      if (!['OPEN', 'CLOSE'].includes(row?.operation) || !Number.isSafeInteger(row.time) ||
+          !jiraVersionDateValue(row.time)) continue;
+      add(jiraEvidenceId(row.sprintId), row.operation, row.time);
+    }
+  }
+  if (Array.isArray(dataLakeRows) && dataLakeRows.length <= 20000) {
+    for (const row of dataLakeRows) {
+      const id = jiraEvidenceId(row?.sprintId);
+      add(id, 'OPEN', jiraEvidenceTimestamp(row?.activatedAt));
+      add(id, 'CLOSE', jiraEvidenceTimestamp(row?.completedAt));
+    }
   }
   return events;
 }
 
-function applyJiraSprintAuditBoundaries(sprint, events) {
+function applyJiraSuppliedSprintBoundaries(sprint, events) {
   if (!events || sprint.state === 'future' || events.OPEN.size > 1 || events.CLOSE.size > 1 ||
       (sprint.state === 'active' && events.CLOSE.size)) return;
   const [opened] = events.OPEN;
@@ -480,10 +489,12 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       sprints.set(sprint.id, record);
     }
   }
-  const audit = jiraSprintAuditBoundaries(includeProjectPlanning ? data?.jiraSprintAuditEvents : undefined);
-  for (const [id, events] of audit) {
+  const dataLakeInput = includeProjectPlanning ? data?.jiraDataLakeSprintHistory : undefined;
+  const supplied = jiraSuppliedSprintBoundaries(
+    includeProjectPlanning ? data?.jiraSprintAuditEvents : undefined, dataLakeInput?.sprints);
+  for (const [id, events] of supplied) {
     const sprint = closed.get(id) || sprints.get(id);
-    if (sprint) applyJiraSprintAuditBoundaries(sprint, events);
+    if (sprint) applyJiraSuppliedSprintBoundaries(sprint, events);
   }
   // Rank: LexoRank strings order lexicographically.
   ranks.sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : a.index - b.index))
@@ -499,7 +510,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const metadataOnly = new Set([...snapshots].filter(([, row]) => row?.metadataOnly === true &&
     !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
   const active = new Map([...sprints].filter(([, sprint]) => sprint?.state === 'active' && !closed.has(sprint.id)));
-  const dataLake = jiraDataLakeSprintHistory(includeProjectPlanning ? data?.jiraDataLakeSprintHistory : undefined, issues);
+  const dataLake = jiraDataLakeSprintHistory(dataLakeInput, issues);
   const boardColumns = jiraSprintBoardColumns(includeProjectPlanning ? data?.jiraSprintBoardColumns : undefined);
   const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly, dataLake, boardColumns,
     projectStatuses: data?.jiraProjectStatuses, projectIssueTypes: data?.board?.projectIdentity?.issueTypes,
