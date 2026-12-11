@@ -218,6 +218,12 @@ This release improves board Sync:
   synced two projects per provider with authenticated API fixtures.
   Thanks to xet7.
 
+- [Configure Plane and Vikunja mappings from Board Settings](https://github.com/wekan/wekan/commit/ba8974c41cdde11ae3e798412bd4680dd828b5e7).
+  Look up projects and assign them to selected WeKan lists with one
+  server URL and credential. A local production bundle configured
+  and synced two projects per provider with authenticated API
+  fixtures served under URL subpaths. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
