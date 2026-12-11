@@ -223,6 +223,9 @@ This release adds the following features:
 - [Export Jira card priorities as native JSON fields](https://github.com/wekan/wekan/commit/f3021b2abb000ebf9285a360ef2086edd194451e).
   Jira JSON exports include the priority name and a matching project priority ID
   when available. Cards with multiple priorities retain their labels. Thanks to xet7.
+- [Keep Jira priority IDs in scoped JSON exports](https://github.com/wekan/wekan/commit/baa6ddc14f55d07e453bc1197ea89b6f90b1a9cf).
+  Card, list and swimlane exports use the board's priority catalog to resolve
+  the issue priority ID. Thanks to xet7.
 - [Preserve Jira project priority catalogs](https://github.com/wekan/wekan/commit/4cbd264acd121b68373c4772b10be5f1824a7554).
   The sidebar and board JSON retain project priorities and the default when
   supplied by Jira. Data Center imports also preserve scheme order. Thanks to xet7.
