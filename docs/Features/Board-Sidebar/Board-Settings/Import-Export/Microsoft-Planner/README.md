@@ -62,6 +62,11 @@ delegated Microsoft Graph `User.ReadBasic.All` permission. If an assigned
 profile or email is unavailable, Sync keeps previous synced members.
 An empty assignment list removes synced members and keeps manual members.
 
+Select **Checklists** in List Sync to mirror checklist titles, order and
+completion by Planner item ID. Sync keeps local edits and retains the
+previous checklist when task details are incomplete. An explicitly empty
+source checklist removes unchanged synced items.
+
 ### How to import
 
 1. In Planner, open the plan, open the **...** menu next to the plan's name

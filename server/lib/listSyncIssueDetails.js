@@ -1,4 +1,4 @@
-import { syncBusinessmapChecklists } from '/server/lib/businessmapSyncChecklists';
+import { syncBusinessmapChecklists, syncPlannerChecklists } from '/server/lib/listSyncChecklists';
 import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
 // applied after a GitHub / GitLab / Gitea / Forgejo sync of a list has
@@ -55,7 +55,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const selectedLabels = LABEL_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('labels');
   const taigaAttachments = source?.type === 'taiga' && source.fields?.includes('attachments');
   const syncChecklists = source?.fields?.includes('checklists') &&
-    { planka: syncPlankaChecklists, businessmapapi: syncBusinessmapChecklists }[source.type];
+    { planka: syncPlankaChecklists, businessmapapi: syncBusinessmapChecklists, plannerapi: syncPlannerChecklists }[source.type];
   if (!commentsOnly && !fullDetails && !selectedLabels && !taigaAttachments && !syncChecklists) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));

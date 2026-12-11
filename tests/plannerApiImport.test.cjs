@@ -170,3 +170,26 @@ test('Planner reads only assigned profiles and excludes mail from import results
   ]);
   assert.equal(sync.people, undefined);
 });
+
+test('Planner checklist Sync exposes stable item IDs only from complete task details', async () => {
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const graphChecklist = {
+    '00000000-0000-0000-0000-000000000002': { title: 'Second', isChecked: false, orderHint: 'b' },
+    '00000000-0000-0000-0000-000000000001': { title: 'First', isChecked: true, orderHint: 'a' },
+  };
+  const rows = [
+    { ...task, checklistItemCount: 2, details: { checklist: graphChecklist } },
+    { ...task, id: 'Task_2', checklistItemCount: 3, details: { checklist: graphChecklist } },
+    { ...task, id: 'Task_3', checklistItemCount: 0 },
+    { ...task, id: 'Task_4', checklistItemCount: 1, detailsUnavailable: true },
+  ];
+  const parsed = parsePlannerApi({ plannerApi: true, plan, buckets: [], tasks: rows }, ['checklists']);
+  assert.deepEqual(parsed.tasks[0].plannerChecklist, [
+    { externalId: Object.keys(graphChecklist)[1], sort: 0, title: 'First', isFinished: true },
+    { externalId: Object.keys(graphChecklist)[0], sort: 1, title: 'Second', isFinished: false },
+  ]);
+  assert.equal(parsed.tasks[1].plannerChecklist, undefined);
+  assert.deepEqual(parsed.tasks[2].plannerChecklist, []);
+  assert.equal(parsed.tasks[3].plannerChecklist, undefined);
+  assert.match(parsed.warnings[0].reason, /partly read/);
+});

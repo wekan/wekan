@@ -12,6 +12,11 @@ const ChecklistItems = new Mongo.Collection('checklistItems');
  */
 ChecklistItems.attachSchema(
   new SimpleSchema({
+    plannerSyncSourceKey: { type: String, optional: true },
+    plannerSyncBaseline: { type: Object, optional: true },
+    'plannerSyncBaseline.title': { type: String },
+    'plannerSyncBaseline.sort': { type: Number },
+    'plannerSyncBaseline.isFinished': { type: Boolean },
     businessmapSyncSourceKey: { type: String, optional: true },
     businessmapSyncBaseline: { type: Object, optional: true },
     'businessmapSyncBaseline.title': { type: String },

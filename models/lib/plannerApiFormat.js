@@ -65,6 +65,28 @@ function plannerReferenceLinks(references, path, warnings) {
   return [...links.values()];
 }
 
+function plannerChecklist(row, warnings) {
+  const values = row.details?.checklist;
+  if (!values || typeof values !== 'object' || Array.isArray(values)) {
+    if (row.checklistItemCount === 0 && values === undefined) return { snapshot: [] };
+    return {};
+  }
+  const entries = Object.entries(values).filter(([id]) => id !== '@odata.type');
+  const validItems = entries.filter(([, item]) => typeof item?.title === 'string' && item.title.trim());
+  validItems.sort(([, a], [, b]) => order(a, b));
+  const items = validItems.map(([, item]) => ({ title: item.title.trim(), done: item.isChecked === true }));
+  const complete = entries.length === validItems.length &&
+    validItems.every(([id, item]) => validPlannerId(id) && typeof item.isChecked === 'boolean') &&
+    (!Number.isSafeInteger(row.checklistItemCount) || entries.length === row.checklistItemCount);
+  if (!complete) warnings.push({
+    path: '/tasks/' + row.id + '/details/checklist', reason: 'Planner checklist items were only partly read.',
+  });
+  const snapshot = complete ? validItems.map(([externalId], sort) => ({
+    externalId, sort, title: items[sort].title, isFinished: items[sort].done,
+  })) : undefined;
+  return { items, snapshot };
+}
+
 export function parsePlannerApi(document, fields) {
   const { plan, buckets, tasks: rows } = document || {};
   if (document?.plannerApi !== true || !validPlannerId(plan?.id) || typeof plan.title !== 'string' ||
@@ -94,10 +116,7 @@ export function parsePlannerApi(document, fields) {
     const desc = details?.description;
     const description = wants('description') && (typeof desc === 'string' || desc === null || row.hasDescription === false)
       ? (desc || '').replace(/[\\`*_[\]~<>]/g, '\\$&') : undefined;
-    const checklist = details?.checklist;
-    const items = wants('checklists') && checklist && typeof checklist === 'object' && !Array.isArray(checklist)
-      ? Object.values(checklist).filter(item => typeof item?.title === 'string' && item.title.trim()).sort(order)
-        .map(item => ({ title: item.title.trim(), done: item.isChecked === true })) : [];
+    const { items, snapshot } = wants('checklists') ? plannerChecklist(row, warnings) : {};
     const due = plannerDate(row.dueDateTime);
     const start = plannerDate(row.startDateTime);
     const created = plannerDate(row.createdDateTime);
@@ -110,7 +129,8 @@ export function parsePlannerApi(document, fields) {
       ...(description !== undefined || files.length ? {
         description: files.length ? [description, files.join('\n')].filter(Boolean).join('\n\n') : description,
       } : {}),
-      ...(items.length ? { checklists: [{ title: 'Checklist', items }] } : {}),
+      ...(items?.length ? { checklists: [{ title: 'Checklist', items }] } : {}),
+      ...(snapshot ? { plannerChecklist: snapshot } : {}),
       ...(due ? { date_due: due, dueDate: due } : row.dueDateTime === null ? { dueDate: '' } : {}),
       ...(start ? { date_started: start, startDate: start } : row.startDateTime === null ? { startDate: '' } : {}),
       ...(created ? { date_creation: created } : {}),

@@ -275,8 +275,8 @@ test('Businessmap checklist Sync previews and applies complete snapshots while p
   const Checklists = collection();
   const ChecklistItems = collection();
   const Cards = { findOneAsync: async () => ({ _id: 'card' }) };
-  const source = readFileSync(join(__dirname, '../server/lib/businessmapSyncChecklists.js'), 'utf8');
-  const sync = vm.runInNewContext(source.replace(/^import .*$/gm, '').replace('export async', 'async') +
+  const source = readFileSync(join(__dirname, '../server/lib/listSyncChecklists.js'), 'utf8');
+  const sync = vm.runInNewContext(source.replace(/^import .*$/gm, '').replace(/^export /gm, '') +
     '\nsyncBusinessmapChecklists', { Checklists, ChecklistItems, Cards, Date, createHash, isDeepStrictEqual,
     require: () => require('../models/lib/exactFieldSelector.js') });
   const from = (subtasks, count = subtasks.length) => parseBusinessmapApi({
