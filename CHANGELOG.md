@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Card values and List Sync conflict previews distinguish
+OpenProject choices with the same display name, including same-name reviewers.
+Sync still resolves each choice by its stored ID.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.52 2026-12-11 WeKan ® release
 
 SAML login redemption is bound to the initiating browser, and

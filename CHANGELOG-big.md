@@ -97,6 +97,22 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Card values and List Sync conflict previews distinguish
+OpenProject choices with the same display name, including same-name reviewers.
+Sync still resolves each choice by its stored ID.
+
+This release improves OpenProject List Sync:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0e164e4001bdf2563a1d3402d4196afc9e144b2c">Distinguish same-name OpenProject choices in Sync conflicts</a>. Thanks to xet7.</summary>
+
+Card values and conflict previews use the same local numbering as the picker
+when identical names cannot be distinguished by their hierarchy branch.
+
+</details>
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and
