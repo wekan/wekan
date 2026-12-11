@@ -140,12 +140,46 @@ async function writeCardLabel(session, path, cardId, change, request) {
   }
 }
 
+function syncTarget(id) {
+  const [board, list, extra] = String(id).split('/');
+  const boardId = idOf(board);
+  const listId = idOf(list);
+  if (!boardId || extra !== undefined || (list !== undefined && !listId)) {
+    throw new Error('Choose a Planka board or board/list IDs');
+  }
+  return { boardId, listId };
+}
+
+function selectSyncList(board, boardId, listId) {
+  if (!listId) return board;
+  const included = board?.included;
+  if (idOf(board?.item?.id) !== boardId || !Array.isArray(included?.lists) || !Array.isArray(included.cards)) {
+    throw new Error('Planka did not return the selected board and its lists');
+  }
+  const lists = included.lists.filter(list => idOf(list?.id) === listId);
+  if (lists.length !== 1 || ['archive', 'trash'].includes(lists[0].type) ||
+      (lists[0].boardId !== undefined && idOf(lists[0].boardId) !== boardId)) {
+    throw new Error('Planka did not return the selected active list');
+  }
+  const ids = new Set();
+  for (const card of included.cards) {
+    const id = idOf(card?.id);
+    if (!id || ids.has(id) || !idOf(card.listId) ||
+        (card.boardId !== undefined && idOf(card.boardId) !== boardId)) {
+      throw new Error('Planka returned invalid or repeated card IDs');
+    }
+    ids.add(id);
+  }
+  const cards = included.cards.filter(card => idOf(card.listId) === listId);
+  return { ...board, included: { ...included, lists, cards } };
+}
+
 export async function writeCardChanges(credentials, id, request, plan, writeComments, writeChecklists) {
-  const boardId = idOf(id);
-  if (!boardId) throw new Error('Choose a Planka board');
+  const { boardId, listId } = syncTarget(id);
   const session = await login(credentials, request);
   try {
-    const board = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+    const raw = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+    const board = selectSyncList(raw, boardId, listId);
     if (idOf(board?.item?.id) !== boardId || !Array.isArray(board.included?.cards)) {
       throw new Error('Planka did not return the selected board and its cards');
     }
@@ -345,7 +379,8 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
 }
 
 export function fetchForSync(credentials, id, request, fields) {
-  return fetchBoard(credentials, id, request, { sync: true, comments: fields?.includes('comments') });
+  const { boardId, listId } = syncTarget(id);
+  return fetchBoard(credentials, boardId, request, { sync: true, listId, comments: fields?.includes('comments') });
 }
 
 export function fetch(credentials, id, request) {
@@ -357,8 +392,9 @@ async function fetchBoard(credentials, id, request, options) {
   if (!boardId) throw new Error('Choose a Planka board');
   const session = await login(credentials, request);
   try {
-    const planka = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
-    if (!planka || !planka.item || !planka.included) throw new Error('Planka returned an unexpected answer for the board');
+    const raw = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+    if (!raw?.item || !raw.included) throw new Error('Planka returned an unexpected answer for the board');
+    const planka = selectSyncList(raw, boardId, options.listId);
     if (!options.comments) return { planka };
     const cards = Array.isArray(planka.included.cards) ? planka.included.cards : [];
     const comments = {};

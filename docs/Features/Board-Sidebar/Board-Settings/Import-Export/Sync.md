@@ -69,6 +69,10 @@ For Nextcloud Deck, enter the instance URL, username and app password.
 Use `boardID/stackID` beside each selected WeKan list, for example
 `7/12`. Each mapping reads one stack. Existing whole-board Sync for the
 same source board takes precedence over new stack mappings.
+For Planka, enter the server URL, username and password. Use
+`boardID/listID` beside each selected WeKan list. Sync reads only the
+selected Planka list. If you enable write-back in List Sync settings,
+changes apply only to cards that are still in that source list.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

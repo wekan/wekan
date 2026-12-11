@@ -646,3 +646,34 @@ require('node:test').test('Planka member snapshots retain uncertainty for hidden
   delete included.cardMemberships;
   assert.equal(plankaMemberSnapshots(raw, 'b1'), undefined);
 });
+
+require('node:test').test('Planka list Sync scopes reads and writes to the selected list', async () => {
+  const { fetchForSync, writeCardChanges } = await import('../models/lib/apiImport/planka.js');
+  const board = v2Board();
+  const requests = [];
+  let currentList = 'L1';
+  const request = async (target, options) => {
+    const pathname = new URL(target).pathname.replace(/^\/planka/, '');
+    requests.push([options.method, pathname]);
+    if (pathname === '/api/access-tokens') return { item: 'session' };
+    if (pathname === '/api/access-tokens/me') return {};
+    if (pathname === '/api/boards/1') return board;
+    assert.equal(pathname, '/api/cards/c1');
+    return { item: { ...board.included.cards.find(card => card.id === 'c1'), boardId: '1',
+      listId: currentList, ...options.body } };
+  };
+  const raw = await fetchForSync(credentials, '1/L1', request, ['title']);
+  assert.deepEqual(raw.planka.included.lists.map(list => list.id), ['L1']);
+  assert.deepEqual(raw.planka.included.cards.map(card => card.id), ['c1']);
+  await assert.rejects(fetchForSync(credentials, '1/a', request), /selected active list/);
+  await assert.rejects(fetchForSync(credentials, '1/missing', request), /selected active list/);
+  const plan = async scoped => {
+    assert.deepEqual(scoped.included.cards.map(card => card.id), ['c1']);
+    return ['c1', 'c2'].map(id => ({ id, body: { name: 'Updated' }, stillCurrent: async () => true }));
+  };
+  await writeCardChanges(credentials, '1/L1', request, plan);
+  assert.deepEqual(requests.filter(([method]) => method === 'PATCH'), [['PATCH', '/api/cards/c1']]);
+  currentList = 'L2';
+  await writeCardChanges(credentials, '1/L1', request, plan);
+  assert.deepEqual(requests.filter(([method]) => method === 'PATCH'), [['PATCH', '/api/cards/c1']]);
+});

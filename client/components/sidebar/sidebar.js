@@ -1156,6 +1156,10 @@ Template.boardSyncPopup.helpers({
   manualBoardSyncIsGitHub() { return Template.instance().boardSyncSource.get() === 'github'; },
   manualBoardSyncIsGitLab() { return Template.instance().boardSyncSource.get() === 'gitlab'; },
   manualBoardSyncIsDeck() { return Template.instance().boardSyncSource.get() === 'deck'; },
+  manualBoardSyncIsPlanka() { return Template.instance().boardSyncSource.get() === 'planka'; },
+  manualBoardSyncNeedsServerLogin() {
+    return ['deck', 'planka'].includes(Template.instance().boardSyncSource.get());
+  },
   manualBoardSyncIsTrello() { return Template.instance().boardSyncSource.get() === 'trellolist'; },
   manualBoardSyncCanFindLists() { return boardSyncLookupTypes.includes(Template.instance().boardSyncSource.get()); },
   boardSyncTargetChoices() { return Template.instance().boardSyncTargetChoices.get(); },
