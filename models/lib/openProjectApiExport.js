@@ -1,6 +1,6 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
-import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, readOpenProjectPlanningCatalog, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -916,6 +916,19 @@ async function finalizeVersionStatus(credentials, headers, request, version, sta
 }
 
 // The selected project comes from the API import client's project listing.
+function openProjectSprintLink(reference, catalog, projectId) {
+  const matches = (catalog?.sprints || []).filter(sprint => {
+    const href = `/api/v3/sprints/${sprint.id}`;
+    const workspace = sprint._links?.definingWorkspace?.href;
+    const status = sprint._links?.status?.href;
+    return sprint._type === 'Sprint' && sprint._links?.self?.href === href &&
+      [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`].includes(workspace) &&
+      ['urn:openproject-org:api:v3:sprints:status:in_planning', 'urn:openproject-org:api:v3:sprints:status:active'].includes(status) &&
+      (reference.href ? reference.href === href : typeof reference.name === 'string' && reference.name === sprint.name);
+  });
+  return matches.length === 1 ? { href: matches[0]._links.self.href } : undefined;
+}
+
 export async function createOpenProjectWorkPackages(credentials, projectId, cards, request, { releaseCandidates = [], timeEntryActivity, readAttachment, attachmentSourceUrl } = {}) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId)) {
     throw new Error('Invalid OpenProject project ID');
@@ -979,6 +992,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const versionsWithUnconfirmedCards = new Set();
   let skippedWorkFields = 0;
   let skippedDueComplete = 0;
+  let skippedSprints = 0;
   let skippedWatchers = 0;
   let skippedComments = 0;
   let unknownComments = 0;
@@ -992,6 +1006,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedDueComplete ? { skippedDueComplete } : {}),
+    ...(skippedSprints ? { skippedSprints } : {}),
     ...(skippedWatchers ? { skippedWatchers } : {}),
     ...(skippedComments ? { skippedComments } : {}),
     ...(unknownComments ? { unknownComments } : {}),
@@ -1107,7 +1122,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     return [...eligible, ...resolved];
   };
-  let workspaceLabels;
+  let workspaceLabels, sprintCatalog;
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, complete, people, assigneeLogin, authorName, watcherPeople, principalFields, scalarFields, choiceFields } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
@@ -1338,6 +1353,24 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (!Object.keys(body._links).length) delete body._links;
       }
     }
+    const sprint = cards[index].sprint;
+    let sprintLink;
+    if (sprint?.href || sprint?.name) {
+      const get = path => request(credentials.url + path, { method: 'GET', headers });
+      sprintCatalog ??= readOpenProjectPlanningCatalog(get, projectId, ['sprint']).catch(() => undefined);
+      const link = openProjectSprintLink(sprint, await sprintCatalog, projectId);
+      if (link) {
+        const proposed = { ...body, _links: { ...body._links, sprint: link } };
+        const preview = await postToCollection('/form', proposed).catch(() => undefined);
+        const { schema, payload, validationErrors } = preview?._embedded || {};
+        if (preview?._type === 'Form' && schema?.sprint?.writable === true &&
+            !Object.keys(validationErrors || {}).length && payload?._links?.sprint?.href === link.href) {
+          sprintLink = link;
+          body._links = proposed._links;
+        }
+      }
+    }
+    if (sprint && !sprintLink) skippedSprints += 1;
     let result;
     try {
       result = await postToCollection('', body);
@@ -1352,6 +1385,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           projectPath !== `/api/v3/workspaces/${projectId}`)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
     }
+    if (sprintLink && result._links?.sprint?.href !== sprintLink.href) skippedSprints += 1;
     if (completionStatus && (!body._links?.status || result._links?.status?.href !== body._links.status.href)) {
       skippedDueComplete += 1;
     }

@@ -1784,6 +1784,71 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
   }
 });
 
+test('OpenProject API exports the selected card sprint after the destination form confirms it', async ({ boardPage: page, board }) => {
+  const sprintId = db.uid('export-sprint');
+  const sprintPath = '/api/v3/sprints/31';
+  const createPath = '/api/v3/projects/7/work_packages';
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const bodies = [];
+  let rejectsSprint = false;
+  const server = http.createServer(async (request, response) => {
+    const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
+    const path = new URL(request.url, 'http://localhost').pathname;
+    if (path === '/api/v3/projects') return reply(200, {
+      _type: 'Collection', total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
+    });
+    if (path === '/api/v3/sprints') return reply(200, { total: 1, _embedded: { elements: [{
+      _type: 'Sprint', id: 31, name: 'Sprint A', _links: {
+        self: { href: sprintPath }, definingWorkspace: { href: '/api/v3/projects/7' },
+        status: { href: 'urn:openproject-org:api:v3:sprints:status:active' },
+      },
+    }] } });
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    if (![createPath, createPath + '/form'].includes(path)) return reply(404, {});
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (path.endsWith('/form')) return reply(200, {
+      _type: 'Form', _embedded: { schema: { sprint: { type: 'Sprint', writable: !rejectsSprint } }, payload: body },
+    });
+    bodies.push(body);
+    return reply(201, { _type: 'WorkPackage', id: 20 + bodies.length, _links: {
+      project: { href: '/api/v3/projects/7' }, ...body._links,
+    } });
+  });
+  const address = await listenReachable(server);
+  try {
+    db.insertOne('scrumSprints', { _id: sprintId, name: 'Sprint A', boardId: board.boardId, state: 'active' });
+    db.updateOne('cards', { _id: card._id }, { $set: { 'scrum.sprintId': sprintId } });
+    await page.evaluate(source => Popup.open('exportCard', { dataContext: source })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    }), card);
+    for (const toggle of await page.locator('.js-export-field-toggle').all()) {
+      const expected = await toggle.getAttribute('data-field') === 'scrum';
+      if ((await toggle.getAttribute('aria-checked') === 'true') !== expected) await toggle.click();
+    }
+    const heading = page.getByText('OpenProject API', { exact: true });
+    await heading.click();
+    const form = page.locator('details').filter({ has: heading }).locator('form');
+    await form.locator('[name="url"]').fill(address);
+    await form.locator('[name="token"]').fill('fixture-token');
+    await form.locator('[value="list"]').click();
+    await form.locator('[value="export"]').click();
+    await expect(form.locator('li')).toHaveText('21');
+    expect(bodies[0]._links).toEqual({ sprint: { href: sprintPath } });
+
+    rejectsSprint = true;
+    await form.locator('[name="token"]').fill('fixture-token');
+    await form.locator('[value="list"]').click();
+    await form.locator('[value="export"]').click();
+    await expect(form.locator('li')).toHaveText('22');
+    await expect(form.getByText('Sprint — Skipped 1', { exact: true })).toBeVisible();
+    expect(bodies[1]._links).toBeUndefined();
+  } finally {
+    db.deleteMany('scrumSprints', { _id: sprintId });
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports live attachments from the selected card and reports denied files`, async ({ boardPage: page, board, request, user }) => {
   const jira = provider === 'Jira';
   const issueId = jira ? 'PROJ-9' : '21';

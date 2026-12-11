@@ -199,6 +199,8 @@ template(name="directApiExport")
           p {{_ 'scrum-releases'}} — {{_ 'completed'}} {{createdVersions}}
         if skippedVersions
           p {{_ 'scrum-releases'}} — {{_ 'sync-report-skipped'}} {{skippedVersions}}
+        if skippedSprints
+          p(role="status") {{_ 'scrum-sprint'}} — {{_ 'sync-report-skipped'}} {{skippedSprints}}
         if skippedVersionStatuses
           p {{_ 'scrum-releases'}} — {{_ 'status'}} — {{_ 'sync-report-skipped'}} {{skippedVersionStatuses}}
         if versionOutcomeUnknown

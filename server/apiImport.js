@@ -18,6 +18,7 @@ import { attachmentBytes } from '/server/lib/sandstormGrain';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import { Exporter } from '/models/exporter';
 import ScrumReleases from '/models/scrumReleases';
+import ScrumSprints from '/models/scrumSprints';
 import { cardReleaseIds } from '/models/lib/scrum';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
@@ -381,6 +382,16 @@ Meteor.methods({
         ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
+    const sprintIds = includeReleases ? [...new Set(cards.map(card => card.scrum?.sprintId).filter(Boolean))] : [];
+    const sprints = sprintIds.length ? await ScrumSprints.find({
+      boardId, _id: { $in: sprintIds }, state: { $in: ['planned', 'active'] }, scrumImportPending: { $exists: false },
+    }, { fields: { name: 1, provenance: 1 } }).fetchAsync() : [];
+    const sprintReferences = new Map(sprints.map(({ _id, name, provenance }) => {
+      const recordId = provenance?.recordId;
+      const sameServer = provenance?.system === 'openproject' && provenance.projectId === clean.url;
+      return [_id, sameServer && /^[1-9]\d{0,15}$/.test(recordId)
+        ? { href: `/api/v3/sprints/${recordId}` } : { name }];
+    }));
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
     const includeReleaseCatalog = includeReleases && createVersions && Object.keys(scope).length === 0;
     const releases = includeReleaseCatalog || releaseIds.length ? await ScrumReleases.find({
@@ -396,6 +407,7 @@ Meteor.methods({
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
       spentTime: card.spentTime, parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
+      ...(includeReleases && card.scrum?.sprintId ? { sprint: sprintReferences.get(card.scrum.sprintId) || {} } : {}),
       ...(includeDependencies && includeWorkFields ? { relationSource: openProjectExportRelationSource(card, definitions) } : {}),
       ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
         choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),

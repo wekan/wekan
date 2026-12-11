@@ -1912,3 +1912,56 @@ test('OpenProject API export restores an unambiguous source relation on a select
     }]);
   }
 });
+
+test('OpenProject export assigns only an unambiguous project sprint confirmed by the create form', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const sprint = (id, name, project = 5, status = 'active') => ({
+    _type: 'Sprint', id, name, _links: {
+      self: { href: `/api/v3/sprints/${id}` },
+      definingWorkspace: { href: `/api/v3/projects/${project}` },
+      status: { href: 'urn:openproject-org:api:v3:sprints:status:' + status },
+    },
+  });
+  const href = '/api/v3/sprints/31';
+  for (const mode of ['named', 'renamed', 'ambiguous', 'denied', 'unconfirmed']) {
+    const reference = mode === 'renamed' ? { href } : { name: 'Sprint A' };
+    const catalog = [
+      sprint(31, mode === 'renamed' ? 'Renamed' : 'Sprint A'),
+      sprint(32, 'Sprint A', 9),
+      sprint(33, 'Sprint A', 5, 'completed'),
+      ...(mode === 'ambiguous' ? [sprint(34, 'Sprint A')] : []),
+    ];
+    let createdBody;
+    let formCalls = 0;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', sprint: reference },
+    ], async (target, { method, body }) => {
+      if (method === 'GET') {
+        const url = new URL(target);
+        assert.equal(url.pathname, '/subpath/api/v3/sprints');
+        assert.deepEqual(JSON.parse(url.searchParams.get('filters')), [
+          { definingWorkspace: { operator: '=', values: ['5'] } },
+        ]);
+        return { total: catalog.length, _embedded: { elements: catalog } };
+      }
+      if (target.endsWith('/form')) {
+        formCalls++;
+        assert.deepEqual(body._links, { sprint: { href } });
+        return { _type: 'Form', _embedded: {
+          schema: { sprint: { type: 'Sprint', writable: mode !== 'denied' } }, payload: body,
+        } };
+      }
+      assert.equal(target, credentials.url + '/api/v3/projects/5/work_packages');
+      createdBody = body;
+      const response = packageResponse(1);
+      if (mode !== 'unconfirmed' && body._links?.sprint) response._links.sprint = body._links.sprint;
+      return response;
+    });
+    assert.equal(formCalls, mode === 'ambiguous' ? 0 : 1);
+    const assigned = !['ambiguous', 'denied'].includes(mode);
+    assert.deepEqual(createdBody, { subject: 'First', ...(assigned ? { _links: { sprint: { href } } } : {}) });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0,
+      ...(['named', 'renamed'].includes(mode) ? {} : { skippedSprints: 1 }),
+    });
+  }
+});

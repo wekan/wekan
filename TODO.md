@@ -213,6 +213,10 @@ not have:
 - Verify native label export and Sync write-back against a live OpenProject
   workspace. Check existing labels, new labels, explicit clears, concurrent
   source edits, and the receipt when the account cannot create labels.
+- Verify direct sprint export on a live OpenProject project with Backlogs
+  enabled. Check a planned sprint, an active sprint, an ambiguous sprint
+  name, and a create form that does not allow assigning the sprint.
+  The Chromium fixture verified assignment and the skipped-sprint receipt.
 - Verify dated time entry export against a live OpenProject workspace with
   both the default and an explicitly selected logging activity. Check the
   booked dates and durations and the receipt for permission or form errors.
