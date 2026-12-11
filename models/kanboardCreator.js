@@ -135,6 +135,7 @@ export class KanboardCreator {
     const title =
       (data.board && (data.board.name || data.board.title)) ||
       `Imported Kanboard Board ${this._now()}`;
+    const announcement = this.source === 'openproject' && data.board?.announcement;
     const boardToCreate = {
       ...plannedBoardFields(this),
       ...(['openproject', 'businessmapapi'].includes(this.source) && typeof data.board?.description === 'string' && data.board.description.trim()
@@ -144,6 +145,9 @@ export class KanboardCreator {
         ...(typeof data.board?.allowsSplitLists === 'boolean' ? { allowsSplitLists: data.board.allowsSplitLists } : {}),
         ...(data.board?.personWipLimit ? { personWipLimit: data.board.personWipLimit } : {}),
       } : {}),
+      ...(announcement ? { announcement: {
+        ...announcement, updatedAt: announcement.updatedAt ? new Date(announcement.updatedAt) : this._now(),
+      } } : {}),
       archived: false,
       color: this.source === 'openproject' && data.board?.color ? data.board.color : 'belize',
       ...(this.source === 'openproject' && data.board?.customThemeColors

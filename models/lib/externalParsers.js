@@ -4,6 +4,7 @@ import { ALLOWED_BOARD_COLORS, ALLOWED_COLORS } from '../../config/const.js';
 import { isValidCustomColors } from './themeCategories.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { normalizePolicy } from './boardFlowPolicies.js';
+import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
 import { openProjectSchemaPath, validOpenProjectCustomLink } from './apiImport/openproject.js';
@@ -1074,6 +1075,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   }
   const theme = !forSync && ALLOWED_BOARD_COLORS.includes(data.wekanBoardTheme?.color)
     ? data.wekanBoardTheme : undefined;
+  const announcement = !forSync && includesField('description') ? data.wekanAnnouncement : undefined;
+  const announcementBody = typeof announcement?.body === 'string' ? announcement.body.trim() : undefined;
   const emptyBoardCatalogs = tasks.length ? {} : catalogChoicesFor(fallbackSchema);
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);
   // Versions as releases, sprints, backlog position and story points.
@@ -1088,6 +1091,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(!forSync && Number.isInteger(data.wekanPersonWipLimit) && data.wekanPersonWipLimit >= 1 && data.wekanPersonWipLimit <= 99
         ? { personWipLimit: data.wekanPersonWipLimit } : {}),
       ...(!forSync && listNames.includes(data.wekanCommitmentList) ? { commitmentList: data.wekanCommitmentList } : {}),
+      ...(announcementBody !== undefined && announcementBody.length <= MAX_BOARD_ANNOUNCEMENT
+        ? { announcement: { body: announcementBody, enabled: announcement.enabled === true && announcementBody !== '',
+          ...(OPENPROJECT_TEXT_FIELDS.updatedAt.valid(announcement.updatedAt) ? { updatedAt: announcement.updatedAt } : {}),
+        } } : {}),
       ...(theme ? { color: theme.color,
         ...(isValidCustomColors(theme.color, theme.customColors) ? { customThemeColors: theme.customColors } : {}),
       } : {}),

@@ -612,6 +612,8 @@ export const formatters = {
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
       ...(listColors.length ? { wekanListColors: listColors } : {}),
       ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
+      ...(!collected.scoped && collected.openProjectAnnouncement
+        ? { wekanAnnouncement: collected.openProjectAnnouncement } : {}),
       ...(!collected.scoped && collected.board?.color ? {
         wekanBoardTheme: { color: collected.board.color,
           ...(collected.board.customThemeColors?.length ? { customColors: collected.board.customThemeColors } : {}),

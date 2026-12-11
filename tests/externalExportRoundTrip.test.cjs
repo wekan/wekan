@@ -188,6 +188,7 @@ async function main() {
       ...collected, items: [],
       openProjectBoardLabels: [{ name: 'Unused', color: '#A0BEFF' }, { name: 'Review', color: 'green' }],
       board: { ...collected.board, color: 'clearblue', customThemeColors: ['#a0beff', '#112233'] },
+      openProjectAnnouncement: { body: 'Review at noon', enabled: false, updatedAt: '2028-01-02T03:04:05.000Z' },
     };
     const output = formatters.openproject(input);
     assert.deepEqual(parsers.parseOpenProject(output).boardLabels,
@@ -197,9 +198,15 @@ async function main() {
     assert.equal(formatters.openproject({ ...input, scoped: true }).wekanBoardLabels, undefined);
     assert.deepEqual(parsers.parseOpenProject(output).board, {
       name: 'Plant', color: 'clearblue', customThemeColors: ['#a0beff', '#112233'],
+      announcement: input.openProjectAnnouncement,
     });
     assert.equal(formatters.openproject({ ...input, scoped: true }).wekanBoardTheme, undefined);
     assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).board.color, undefined);
+    assert.equal(formatters.openproject({ ...input, scoped: true }).wekanAnnouncement, undefined);
+    assert.equal(parsers.parseOpenProject(output, ['dates']).board.announcement, undefined);
+    assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).board.announcement, undefined);
+    output.wekanAnnouncement = { body: 'a'.repeat(2001), enabled: true };
+    assert.equal(parsers.parseOpenProject(output).board.announcement, undefined);
     output.wekanBoardTheme.customColors = ['#a0beff', 'invalid'];
     assert.equal(parsers.parseOpenProject(output).board.customThemeColors, undefined);
     output.wekanBoardTheme.color = 'invalid';
