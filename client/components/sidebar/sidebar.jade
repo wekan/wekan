@@ -83,8 +83,8 @@ template(name='homeSidebar')
                   li(title="{{description}}") {{name}}
                     if status
                       |  · {{status}}
-                    if guideline
-                      p {{guideline}}
+                    if jiraClassificationGuideline
+                      p {{jiraClassificationGuideline}}
       if issueSecurityScheme
         if issueSecurityScheme.levels.length
           details.jira-project-issue-security-scheme-details

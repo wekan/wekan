@@ -1,3 +1,4 @@
+import { adfPlainText } from '/models/lib/jiraAdfPlainText';
 import { cardAvatarNameField, showsCardAvatarNames } from '/models/lib/cardAvatarNames';
 import { currentRulesAccess } from '/client/lib/rulesAccess';
 import '/client/components/forms/dateFormatSettings';
@@ -431,6 +432,16 @@ Template.homeSidebar.onCreated(function() {
   this.showJiraStatuses = new ReactiveVar(false);
 });
 
+function classificationGuideline(level) {
+  if (level?.guideline) return level.guideline;
+  if (!level?.guidelineADF) return '';
+  try {
+    return adfPlainText(JSON.parse(level.guidelineADF));
+  } catch {
+    return '';
+  }
+}
+
 Template.homeSidebar.helpers({
   jiraProjectIdentity() {
     return Utils.getCurrentBoard()?.jiraProjectIdentity;
@@ -438,9 +449,13 @@ Template.homeSidebar.helpers({
   jiraProjectStatuses() {
     return Utils.getCurrentBoard()?.jiraProjectStatuses;
   },
+  jiraClassificationGuideline() {
+    return classificationGuideline(this);
+  },
   jiraStandaloneClassificationGuideline(level) {
-    if (level?.guideline && !this.classificationLevels?.some(entry =>
-      entry.id === level.id && entry.guideline === level.guideline)) return level.guideline;
+    const guideline = classificationGuideline(level);
+    if (guideline && !this.classificationLevels?.some(entry =>
+      entry.id === level.id && classificationGuideline(entry) === guideline)) return guideline;
   },
   showJiraStatuses() {
     return Template.instance().showJiraStatuses.get();

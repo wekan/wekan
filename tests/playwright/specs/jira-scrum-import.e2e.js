@@ -348,8 +348,9 @@ test('Jira project identity and category survive empty project import and whole-
     expect(datesBoard).not.toHaveProperty('projectCategory');
     expect(datesBoard).not.toHaveProperty('projectIdentity');
 
+    const { guideline, ...richTextLevel } = level;
     defaultOnly = await importBoard({ ...input, board: { ...input.board, name: 'Jira default classification only',
-      projectIdentity: { ...input.board.projectIdentity, classification: { defaultClassificationLevel: level } } } });
+      projectIdentity: { ...input.board.projectIdentity, classification: { defaultClassificationLevel: richTextLevel } } } });
     const defaultBoard = db.findOne('boards', { _id: defaultOnly });
     await navigateInApp(page, `/b/${defaultOnly}/${defaultBoard.slug}`);
     if (!await sidebar.evaluate(el => el.classList.contains('is-open'))) {
@@ -358,7 +359,7 @@ test('Jira project identity and category survive empty project import and whole-
     }
     await classification.locator('summary').click();
     await expect(classification.locator('.jira-project-classification-default')).toHaveText('Default · Restricted');
-    await expect(classification.getByText(level.guideline)).toBeVisible();
+    await expect(classification.getByText(guideline, { exact: true })).toBeVisible();
     await expect(classification.locator('li')).toHaveCount(0);
     await expect(organizationLevel).toHaveCount(0);
   } finally {
