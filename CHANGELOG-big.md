@@ -109,6 +109,11 @@ description write-back preserves more wiki table and rich-text formatting.
 
 This release adds the following features:
 
+- [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
+  Import active cards with their lists, swimlanes, deadlines and completion.
+  List Sync matches cards by Businessmap card ID and mirrors selected titles,
+  descriptions, deadlines and completion. Thanks to xet7.
+
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
   Thanks to xet7.
