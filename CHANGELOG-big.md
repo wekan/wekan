@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Restore attachment links in Jira and OpenProject JSON descriptions](https://github.com/wekan/wekan/commit/7a78548c7d378c5ff39df0caf9f58c65f5f9984e).
+  Board and scoped reimports point Markdown links and images to the
+  restored files. Both import paths passed in Chromium. Thanks to xet7.
 - [Round-trip selected attachments in Jira and OpenProject JSON](https://github.com/wekan/wekan/commit/d34affa4abf776870ac2f0c064a9ee4b8a6604df).
   JSON exports stream local files up to 32 MiB each. Reimport restores
   the files without contacting the source server. Chromium verified both
