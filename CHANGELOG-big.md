@@ -283,6 +283,10 @@ This release improves board Sync:
   list. A production bundle verified two mappings per provider with
   local API fixtures. Thanks to xet7.
 
+- [Find Jira saved filters and OpenProject saved queries by name](https://github.com/wekan/wekan/commit/ba5e4da9b2bfce88dd353e6f87ae19e059de0ec2).
+  In Board Settings Sync, choose a named filter or query for each list or
+  enter its ID directly. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
