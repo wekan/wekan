@@ -426,6 +426,36 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
   assert.equal(calls.length, 3);
 });
 
+test('OpenProject Sync distinguishes inaccessible time entries from an empty collection', async () => {
+  const { readOpenProjectTimeEntries } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const source = { ...config, projectKey: '12', fields: ['title', 'timeEntries'] };
+  for (const status of [200, 403, 404, 503]) {
+    const { context, calls } = harness([
+      { body: { total: 1, _embedded: { elements: [wp(1, 'Still visible')] } } },
+      { status, body: { total: 0, _embedded: { elements: [] } } },
+    ], { readOpenProjectTimeEntries });
+    const fetched = context.fetchOpenProjectWorkPackages(source, { token: 'test' });
+    if (status === 503) {
+      await assert.rejects(fetched, /HTTP 503/);
+      continue;
+    }
+    const raw = await fetched;
+    const parsed = parseOpenProject(raw, undefined, { forSync: true });
+    assert.equal(new URL(calls[1].url).pathname, '/api/v3/time_entries');
+    assert.equal(parsed.tasks[0].title, 'Still visible');
+    if (status === 200) {
+      assert.deepEqual(Array.from(raw.timeEntries), []);
+      assert.equal(raw.timeEntriesUnavailable, undefined);
+      assert.deepEqual(parsed.warnings, []);
+    } else {
+      assert.equal(raw.timeEntries, undefined);
+      assert.equal(raw.timeEntriesUnavailable, true);
+      assert.match(parsed.warnings[0].reason, /did not allow reading/);
+    }
+  }
+});
+
 test('OpenProject Sync mirrors booked totals independently of visible time entries', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { selectSyncTextFields } = require('../models/lib/listSyncTextMerge.js');

@@ -466,7 +466,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return false;
       });
     }
-    if (source.type === 'openproject' && source.fields?.includes('timeEntries')) {
+    if (source.type === 'openproject' && source.fields?.includes('timeEntries') && Array.isArray(raw.timeEntries)) {
       openProjectEntries = openProjectTimeEntriesByPackage(raw.timeEntries, parsed.tasks);
     }
     if (source.type === 'jira' && source.fields?.includes('dependencies')) {

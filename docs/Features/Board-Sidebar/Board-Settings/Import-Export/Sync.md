@@ -809,8 +809,9 @@ response includes none of its date properties, Sync leaves the checkbox alone.
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows
-are separate from WeKan’s time entries and billing. A failed fetch keeps
-the previous rows. If a work package has more than 500 completed entries,
+are separate from WeKan’s time entries and billing. If the time-entry
+endpoint denies access or returns 404, Sync keeps the previous rows and
+continues with the other selected fields. If a work package has more than 500 completed entries,
 Sync shows 500 by the latest work dates, with the total count. Members who
 can edit the card can select **View All** to browse older entries in pages
 of 50, or **Export CSV** to download the completed entries. Both fetch

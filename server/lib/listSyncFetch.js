@@ -1633,13 +1633,22 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         }
         return /^[1-9]\d*$/.test(id) ? readOpenProjectPlanningCatalog(get, id, lookupFields) : undefined;
       };
+      const readTimeEntries = async () => {
+        if (!needsTimeEntries) return undefined;
+        try {
+          return await readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id));
+        } catch (error) {
+          if (![403, 404].includes(error.status)) throw error;
+          return null;
+        }
+      };
       const [sprints, versions, workPackages, timeEntries, openProjectPlanningCatalog, openProjectPlanningLookup] = await Promise.all([
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') || fields.includes('labels')
           ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !fields.includes('releases') }) : [],
         (fields.includes('dependencies') || fields.includes('relationRecords'))
           ? readOpenProjectRelations(get, elements, { optional: !fields.includes('dependencies') }) : elements,
-        needsTimeEntries ? readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id)) : undefined,
+        readTimeEntries(),
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
         readLookup(),
       ]);
@@ -1666,6 +1675,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         ? await readOpenProjectWatcherSnapshots(get, withCompletion) : undefined;
       return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings,
         ...(watcherSnapshots ? { watcherSnapshots } : {}), ...(memberSnapshots ? { memberSnapshots } : {}), ...(timeEntries ? { timeEntries } : {}),
+        ...(timeEntries === null ? { timeEntriesUnavailable: true } : {}),
         ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog: { ...openProjectPlanningCatalog, projectId } } : {}),
         ...(openProjectPlanningLookup ? { openProjectPlanningLookup } : {}), _embedded: {
         elements: withCompletion, ...hierarchyEmbedded, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
