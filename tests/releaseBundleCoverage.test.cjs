@@ -114,4 +114,13 @@ test('release-notes needs all six native bundle jobs', () => {
   }
 });
 
+test('the full release builds both expected Flatpaks from the published Linux bundles', () => {
+  const body = job('flatpak');
+  assert.match(body, /needs: \[prepare, release, build-amd64, build-arm64\]/);
+  assert.match(body, /uses: \.\/\.github\/workflows\/Flatpak\.yml/);
+  assert.match(body, /tag: v\$\{\{ needs\.prepare\.outputs\.version \}\}/);
+  assert.match(body, /publish: true/);
+  assert.doesNotMatch(body, /only:/);
+});
+
 console.log(`\nreleaseBundleCoverage: all ${passed} tests passed`);

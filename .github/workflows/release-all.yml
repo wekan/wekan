@@ -1388,6 +1388,18 @@ jobs:
       publish: true
       only: '["x86_64-musl","aarch64-musl"]'
 
+  # Flatpak wraps the published amd64 and arm64 Linux bundles.
+  flatpak:
+    name: Flatpaks
+    needs: [prepare, release, build-amd64, build-arm64]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    uses: ./.github/workflows/Flatpak.yml
+    permissions:
+      contents: write
+    with:
+      tag: v${{ needs.prepare.outputs.version }}
+      publish: true
+
   # One executable per platform, repackaged from that platform's bundle, so it
   # waits for every bundle job (docs/Platforms/Single-File.md). A platform
   # whose bundle failed is skipped there, not here.
