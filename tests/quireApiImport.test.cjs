@@ -50,7 +50,7 @@ test('rejects duplicate task identities and incomplete pagination', async () => 
 test('maps Quire task moves and renames without changing identity', async () => {
   const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
   const before = parseQuireApi({ project, tasks: [{ ...child, parentOid: root.oid, name: 'Old name',
-    status: { name: 'Done', value: 110 }, due: '2028-04-04', start: '2028-04-01',
+    status: { name: 'Done', value: 110 }, due: '2028-04-04', start: '2028-03-31T23:59:00-03:00',
     predecessorRefs: [{ oid: root.oid }], tags: [{ name: 'Review' }],
   }] }).tasks[0];
   const after = parseQuireApi({ project, tasks: [{ ...child, parentOid: last.oid, name: 'New name',
@@ -63,7 +63,9 @@ test('maps Quire task moves and renames without changing identity', async () => 
   assert.equal(after.title, 'New name');
   assert.equal(before.dueComplete, true);
   assert.equal(after.dueComplete, false);
-  assert.equal(before.dueDate, '2028-04-04');
+  assert.equal(before.dueDate, '2028-04-04T00:00:00.000Z');
+  assert.equal(before.startDate, '2028-04-01T02:59:00.000Z');
+  assert.equal(before.date_started, before.startDate);
   assert.equal(after.dueDate, '');
   assert.equal(after.startDate, undefined);
   assert.deepEqual(before.dependencies, [{ ref: root.oid, type: 'is-blocked-by' }]);

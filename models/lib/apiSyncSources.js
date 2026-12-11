@@ -65,10 +65,10 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 }));
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
-const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi'];
-const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp', 'teamworkapi', 'quireapi'];
-const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi'];
-const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi'];
+const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi'];
+const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp', 'teamworkapi'];
+const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi', 'quireapi'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi', 'quireapi'];
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 

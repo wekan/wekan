@@ -1,15 +1,13 @@
 import { quireDate, QUIRE_PRIORITIES } from './quireCsvFormat.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
-const calendarDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) && quireDate(value)
-  ? value.slice(0, 10) : undefined;
 
 export function parseQuireApi({ project, tasks: source }) {
   const columns = new Set();
   const tasks = source.map(item => {
     const status = text(item.status?.name) || 'Imported';
-    const due = calendarDay(item.due);
-    const start = calendarDay(item.start);
+    const due = quireDate(item.due);
+    const start = quireDate(item.start);
     const completed = Number.isSafeInteger(item.status?.value) && item.status.value >= 0
       ? item.status.value >= 100 : undefined;
     const priority = Number.isInteger(item.priority?.value) ? QUIRE_PRIORITIES[item.priority.value + 1] : undefined;
@@ -27,7 +25,7 @@ export function parseQuireApi({ project, tasks: source }) {
       description: typeof item.description === 'string' ? item.description : '',
       swimlane_name: 'Default',
       date_creation: quireDate(item.createdAt),
-      date_started: quireDate(item.start), date_due: quireDate(item.due),
+      date_started: start, date_due: due,
       ...(start || item.start === null ? { startDate: start || '' } : {}),
       ...(due || item.due === null ? { dueDate: due || '' } : {}),
       ...(completed === undefined ? {} : { dueComplete: completed, due_complete: completed }),
