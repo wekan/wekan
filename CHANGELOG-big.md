@@ -235,6 +235,9 @@ This release adds the following features:
 - [Preserve card checklists in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/2d505d1c1d82cfe58b4f110996cd5f084a7f2e78).
   OpenProject JSON exports carry checklist names, items and completion for
   reimport into WeKan. Thanks to xet7.
+- [Keep selected empty containers in OpenProject JSON exports](https://github.com/wekan/wekan/commit/0c3aab182885e48e743ca883a09b8243ddf7fffe).
+  Scoped exports retain the selected list or swimlane even when empty,
+  including the list's work-in-progress limit. Thanks to xet7.
 - [Preserve list work-in-progress limits in OpenProject JSON](https://github.com/wekan/wekan/commit/4c5f194f8469eedf525363bba03d14a6972b262d).
   Board exports retain each limit's value, enabled state, and soft or hard
   setting for reimport into WeKan. Thanks to xet7.
