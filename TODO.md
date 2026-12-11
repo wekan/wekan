@@ -36,19 +36,24 @@ details; WeKan's are below.
 
 ## For the maintainer: needs a person, not code
 
-- WeKan v13.51 still needs its Windows x64 and ARM64 bundles, the
-  Windows x64 single EXE, and the wekan and wekan-ondra release Snaps for
-  armhf, s390x and riscv64. The
-  [hosted recovery run](https://github.com/wekan/wekan/actions/runs/48494277234)
-  and the [published release inventory](https://github.com/wekan/wekan/releases/tag/v13.51)
-  agree on these nine missing entries.
+- WeKan v13.51 still needs `wekan-13.51-win64.zip`,
+  `wekan-13.51-win-arm64.zip`, `WeKan-13.51-win64.exe`, and the wekan
+  and wekan-ondra release Snaps for armhf, s390x and riscv64. All nine
+  were still absent from the
+  [published asset inventory](https://github.com/wekan/wekan/releases/expanded_assets/v13.51)
+  on December 11.
   The full release Windows jobs stopped in launcher staging because
   `shasum` was absent. The corrected staging script passed locally with
-  `sha256sum` and no working `shasum`. The three source Snap jobs were
-  cancelled before their variants could run. The armhf job was in retry
-  backoff after Launchpad returned HTTP 503 while setting up its source
-  repository. The current workflow's Launchpad retry and variant planner
-  fixtures both pass.
+  `sha256sum` and no working `shasum`. Retrying the original workflow
+  uses the original revision, so recovering these Windows bundles requires
+  a build that includes the corrected staging script. The recovery planner
+  can package the single EXE once the x64 ZIP is published.
+  The three source Snap jobs in the
+  [hosted recovery run](https://github.com/wekan/wekan/actions/runs/48494277234)
+  were cancelled before their variants could run. The armhf job was in
+  retry backoff after Launchpad returned HTTP 503 while setting up its
+  source repository. The current workflow's Launchpad retry and variant
+  planner fixtures both pass.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open and predates the fix reaching the hosted branch.
