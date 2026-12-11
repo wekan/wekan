@@ -120,7 +120,8 @@ details; WeKan's are below.
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Verify the native ARM64 packer and QEMU AppImage smoke check in a
   hosted run. Build and verify the Android ARMv7 release ZIP on the
-  updated x86-64 runner.
+  updated x86-64 runner. Verify that Sharp compiles and loads against
+  the Termux libvips after the build-tool fix.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

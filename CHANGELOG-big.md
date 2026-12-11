@@ -237,6 +237,13 @@ or cancelled jobs from the current run when GitHub returns them.
 
 This release fixes platform builds:
 
+- [Isolate Sharp build tools during Android repacks](https://github.com/wekan/wekan/commit/a3b27f39cf276e8764f440c4f7f5e0e4b318bcd1).
+  npm installs node-addon-api and node-gyp in a temporary directory, and
+  Sharp and its build subprocesses resolve them from there. The v13.52
+  ARMv7 repack in a local Termux guest loaded bcrypt and Argon2, served
+  HTTP 200 with the Sharp WebAssembly fallback, and passed the bundle
+  audit. Thanks to xet7.
+
 - [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
   Launcher staging uses the runner's installed Python to extract Caddy and
   its license after verifying the ZIP checksum. It
