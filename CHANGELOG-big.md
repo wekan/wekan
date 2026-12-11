@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Limit single-category Sync lookups to singleton OpenProject collections](https://github.com/wekan/wekan/commit/0a02554a4cf57f4dcda554ba0148b73f3a6bce4e).
+  A mapped category field resolves untitled single assignments by ID and
+  skips lookups for multiple assignments. Thanks to xet7.
 - [Sync single OpenProject categories through collection links](https://github.com/wekan/wekan/commit/8fd59915b48693b3351062c08d2b6c8dec29ea06).
   List Sync reads, sets and clears single categories on servers that use
   category collections, and leaves multiple assignments intact. Thanks to xet7.
