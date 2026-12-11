@@ -75,7 +75,8 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
         if (key && !checked.has(key)) preserveTargets.add(edge.cardId);
       }
     }
-    const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId, preserveTargets);
+    const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId,
+      preserveTargets, list.syncSource?.type === 'quireapi' ? task.incompleteDependencyTypes : undefined);
     if (!changes) continue;
     if (dryRun) {
       markChanged?.(card._id);

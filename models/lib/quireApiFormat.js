@@ -37,12 +37,13 @@ export function parseQuireApi({ project, tasks: source }, fields) {
     const completed = Number.isSafeInteger(item.status?.value) && item.status.value >= 0
       ? item.status.value >= 100 : undefined;
     const priority = Number.isInteger(item.priority?.value) ? QUIRE_PRIORITIES[item.priority.value + 1] : undefined;
-    const dependencies = [
-      ...(Array.isArray(item.predecessorRefs) ? item.predecessorRefs
-        .filter(link => text(link?.oid)).map(link => ({ ref: link.oid, type: 'is-blocked-by' })) : []),
-      ...(Array.isArray(item.successorRefs) ? item.successorRefs
-        .filter(link => text(link?.oid)).map(link => ({ ref: link.oid, type: 'blocks' })) : []),
-    ];
+    const dependencies = [];
+    const incompleteDependencyTypes = [];
+    for (const [refs, type] of [[item.predecessorRefs, 'is-blocked-by'], [item.successorRefs, 'blocks']]) {
+      const known = Array.isArray(refs) ? refs.filter(link => text(link?.oid)) : [];
+      if (!Array.isArray(refs) || known.length !== refs.length) incompleteDependencyTypes.push(type);
+      for (const link of known) dependencies.push({ ref: link.oid, type });
+    }
     const people = Array.isArray(item.assignees) ? item.assignees.map(person => text(person?.name)).filter(Boolean) : [];
     const tags = Array.isArray(item.tags) && item.tags.every(tag => text(tag?.name))
       ? item.tags.map(tag => text(tag.name)) : undefined;
@@ -76,6 +77,7 @@ export function parseQuireApi({ project, tasks: source }, fields) {
       ...(people.length ? { owner_username: people[0], assignees: people.slice(1) } : {}),
       ...(tags ? { tags } : {}),
       dependencies,
+      ...(incompleteDependencyTypes.length ? { incompleteDependencyTypes } : {}),
       ...(comments ? { comments } : {}),
     };
   });

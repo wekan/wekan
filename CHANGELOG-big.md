@@ -143,6 +143,8 @@ Chromium verified stored time entries and card totals for both import paths.
 The Quire guide covers API import and one-way List Sync setup.
 List Sync preserves existing labels when Quire omits tags or returns an
 incomplete tag list. An explicit empty list clears labels added by Sync.
+Quire Sync retains previously synced dependencies when the corresponding
+predecessor or successor data is incomplete.
 
 </details>
 

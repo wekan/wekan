@@ -151,3 +151,22 @@ test('Quire Sync retains labels when tags are unavailable and accepts an explici
   assert.deepEqual(planIssueLabels({ labelIds: ['local', 'owned'], syncLabelIds: ['owned'] },
     selected({ tags: [] }), new Map()), { labelIds: ['local'], syncLabelIds: [] });
 });
+
+test('Quire Sync retains dependencies in each incomplete direction', async () => {
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const { planSyncedDependencies } = await import('../models/lib/listSyncDependencies.js');
+  const card = { _id: 'Card', cardDependencies: [], syncDependencyKeys: [] };
+  const ids = new Map([[root.oid, 'Root'], [last.oid, 'Last']]);
+  const sync = (existing, values) => {
+    const [task] = parseQuireApi({ project, tasks: [{ ...child, ...values }] }).tasks;
+    return planSyncedDependencies(existing, task.dependencies, ids, new Set(), task.incompleteDependencyTypes);
+  };
+  Object.assign(card, sync(card, { predecessorRefs: [{ oid: root.oid }], successorRefs: [{ oid: last.oid }] }));
+  assert.equal(card.cardDependencies.length, 2);
+  assert.equal(sync(card, {}), null);
+  const partial = sync(card, { predecessorRefs: [], successorRefs: [{}, { oid: root.oid }] });
+  assert.deepEqual(partial.cardDependencies.map(({ cardId, type }) => [cardId, type]),
+    [['Last', 'blocks'], ['Root', 'blocks']]);
+  assert.deepEqual(sync({ ...card, ...partial }, { predecessorRefs: [], successorRefs: [] }),
+    { cardDependencies: [], syncDependencyKeys: [] });
+});
