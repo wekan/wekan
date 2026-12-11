@@ -37,6 +37,11 @@ Jira and OpenProject API imports retain the source issue or work package
 ID on their cards. When an imported list corresponds to a single source
 status, List Sync pre-fills that status ID. Review the project and status
 before saving.
+On an imported board, **Board Settings → Sync** shows the lists that can
+be configured together. Enter the project's credential once or leave it
+blank to reuse your saved import credential. Each listed status becomes
+its own List Sync filter. Lists with existing Sync settings can still be
+edited individually.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

@@ -40,6 +40,7 @@ const SANDSTORM_GRANT_HOLDS_SIGN_IN = 'sandstorm-powerbox-grant';
 const { readSyncCredential, commitSyncConfiguration } = require('/server/lib/listSyncConfiguration');
 const { csvLine } = require('/models/lib/adminCsvExport');
 const { listCan } = require('/models/lib/listPermissions');
+const { importedSyncCandidates } = require('/models/lib/importSyncMappings');
 const { assignedOnlyAllowsCard, assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 
 const { SCOPED_SYNC_CONFLICT_FIELDS } = require('/server/lib/listSyncConflict');
@@ -215,7 +216,7 @@ async function scopedSettingsLists(userId, type, id) {
   return settings;
 }
 
-Meteor.methods({
+const listSyncMethods = {
   // Configure (or clear) a list's sync source. `token`/`username` are stored
   // separately in ListSyncCredentials; pass `token: null` to leave a
   // previously stored credential untouched only for the SAME source.
@@ -243,6 +244,7 @@ Meteor.methods({
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
       reuseImportCredential: Match.Optional(Boolean),
+      importBoardId: Match.Optional(String),
     }));
 
     const list = await Lists.findOneAsync(listId);
@@ -262,6 +264,12 @@ Meteor.methods({
         sourceKey = source && syncSourceKey(source);
       } catch (error) {
         throw new Meteor.Error('invalid-sync-source', error.message);
+      }
+      if (config?.importBoardId && (list.boardId !== config.importBoardId || list.archived ||
+          list.syncSource?.type || assignedOnlyCardScope(board, this.userId) ||
+          !board.importSyncSource || syncSourceKey(board.importSyncSource) !== sourceKey ||
+          list.importSyncStatus?.sourceKey !== sourceKey || list.importSyncStatus.statusId !== source.statusId)) {
+        throw new Meteor.Error('sync-config-changed');
       }
       // SyncBleed: never store an address the fetch would refuse.
       if (source) {
@@ -401,7 +409,8 @@ Meteor.methods({
           credential: credential && { ...credential, runAsUserId: this.userId },
           previousCredential, assertCurrent: async () => {
             await assertCurrent();
-            await assertConflictAccess(this.userId, list);
+            const assigned = await assertConflictAccess(this.userId, list);
+            if (config?.importBoardId && assigned) throw new Meteor.Error('not-authorized');
           } });
       } catch (error) {
         if (error.code === 'sync-config-changed') {
@@ -498,6 +507,43 @@ Meteor.methods({
       results.push({ listId: current._id, status });
     }
     await authorizeBoard();
+    return results;
+  },
+
+  async configureImportedBoardSync(boardId, token, username) {
+    check(boardId, String);
+    check(token, String);
+    check(username, String);
+    if (token.length > 16384 || username.length > 1024) throw new Meteor.Error('invalid-sync-source');
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    const source = board.importSyncSource;
+    if (!source || !['jira', 'openproject'].includes(source.type)) throw new Meteor.Error('invalid-sync-source');
+    const lists = await Lists.find({ boardId, archived: { $ne: true } }, {
+      sort: { sort: 1, _id: 1 },
+    }).fetchAsync();
+    const candidates = importedSyncCandidates(source, lists).filter(list => listCan(board, list, this.userId, 'write'));
+    if (!candidates.length) return [];
+    if (!token && !await readImportSyncCredential(boardId, this.userId, source)) {
+      throw new Meteor.Error('invalid-sync-source', 'Enter the Sync credential again.');
+    }
+
+    const results = [];
+    for (const list of candidates) {
+      let status;
+      try {
+        await listSyncMethods.setListSyncSource.call(this, list._id, {
+          type: source.type, url: source.url, projectKey: source.projectKey,
+          statusId: list.importSyncStatus.statusId, importBoardId: boardId,
+          token: token || null, username, reuseImportCredential: !token,
+        });
+        status = 'list-sync-enabled';
+      } catch (error) {
+        status = error.error === 'sync-config-changed' ? 'sync-report-skipped' : 'sync-report-failed';
+      }
+      results.push({ listId: list._id, status });
+    }
+    await assertWriteAccess(this.userId, boardId);
     return results;
   },
 
@@ -776,7 +822,9 @@ Meteor.methods({
     await assertConflictAccess(this.userId, list);
     return syncOneList(list, { resolution, assertConflictAccess: () => assertConflictAccess(this.userId, list) });
   },
-});
+};
+
+Meteor.methods(listSyncMethods);
 
 DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 'scopedSyncRunReports'].includes(name),
   connectionId: () => true }, 10, 10000);
@@ -790,5 +838,5 @@ DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',
 DDPRateLimiter.addRule({ type: 'method', name: name => ['exportOpenProjectCardTimeEntries', 'browseOpenProjectCardTimeEntries'].includes(name),
   connectionId: () => true }, 3, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: 'syncBoardListsNow',
+DDPRateLimiter.addRule({ type: 'method', name: name => ['configureImportedBoardSync', 'syncBoardListsNow'].includes(name),
   userId: id => Boolean(id) }, 2, 60000);

@@ -434,3 +434,22 @@ test('imported status hints require one exact status per list and one list per s
   assert.deepEqual(importedSyncCard(source, {}), {});
   assert.deepEqual(importedSyncCard(undefined, 'TEAM-1'), {});
 });
+
+test('board setup only selects unconfigured lists with an unoccupied imported status', () => {
+  const { importedStatusHint, importedSyncCandidates } = require('../models/lib/importSyncMappings');
+  const source = { type: 'jira', projectKey: 'TEAM', url: 'https://tracker.example' };
+  const same = (name, id) => ({ name, ...importedStatusHint(source, id) });
+  const retained = same('Ready', '1');
+  const result = importedSyncCandidates(source, [
+    retained,
+    { ...same('Archived', '1'), archived: true },
+    same('Duplicate A', '2'),
+    same('Duplicate B', '2'),
+    same('Occupied', '3'),
+    { name: 'Existing', syncSource: { ...source, statusId: '3', enabled: false } },
+    { ...same('Already configured', '4'), syncSource: { ...source, statusId: '4' } },
+    { name: 'Other project', ...importedStatusHint({ ...source, projectKey: 'OTHER' }, '5') },
+    { name: 'Manual list' },
+  ]);
+  assert.deepEqual(result, [retained]);
+});

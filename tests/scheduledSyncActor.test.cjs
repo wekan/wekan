@@ -88,7 +88,7 @@ test('board Sync runs every eligible list and keeps other scopes out of the batc
   const { runInNewContext } = require('node:vm');
   const source = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
   const start = source.indexOf('  async syncBoardListsNow(');
-  const end = source.indexOf('  async syncRecoveryReport(', start);
+  const end = source.indexOf('  async configureImportedBoardSync(', start);
   const app = [
     { _id: 'failed', boardId: 'target', syncSource: { type: 'jira' } },
     { _id: 'conflict', boardId: 'target', syncSource: { type: 'jira' } },

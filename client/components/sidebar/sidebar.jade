@@ -1166,6 +1166,21 @@ template(name="boardSyncPopup")
             span.quiet  ({{listSyncSwimlane}})
         if listSyncStatus
           span.quiet {{listSyncStatus}}
+  if importedBoardSyncLists.length
+    form.js-configure-imported-board-sync
+      fieldset(disabled=boardSyncBusy)
+        legend {{_ 'listSyncPopup-title'}} · {{importedBoardSyncProject}}
+        ul.pop-over-list
+          each importedBoardSyncLists
+            li {{title}}
+        label
+          | {{_ 'list-sync-credential'}}
+          input(type="password" name="token" autocomplete="new-password" placeholder="{{_ 'list-sync-credential-placeholder'}}")
+        if importedBoardSyncIsJira
+          label
+            | {{_ 'list-sync-username-placeholder'}}
+            input(type="text" name="username" autocomplete="off")
+        button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}
   if boardSyncBusy

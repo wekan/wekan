@@ -39,4 +39,22 @@ function importedSyncCard(source, externalId) {
   };
 }
 
-module.exports = { statusIdsByList, importedStatusHint, importedSyncCard };
+function importedSyncCandidates(source, lists) {
+  if (!source || !['jira', 'openproject'].includes(source.type)) return [];
+  const key = syncSourceKey(source);
+  const statuses = new Map();
+  for (const list of lists) {
+    if (list.archived) continue;
+    const hint = list.importSyncStatus;
+    const configured = list.syncSource;
+    const configuredStatus = configured?.type === source.type && configured.url === source.url &&
+      configured.projectKey === source.projectKey ? configured.statusId : undefined;
+    for (const id of new Set([hint?.sourceKey === key ? hint.statusId : undefined, configuredStatus])) {
+      if (id) statuses.set(id, (statuses.get(id) || 0) + 1);
+    }
+  }
+  return lists.filter(list => !list.archived && !list.syncSource?.type &&
+    list.importSyncStatus?.sourceKey === key && statuses.get(list.importSyncStatus.statusId) === 1);
+}
+
+module.exports = { statusIdsByList, importedStatusHint, importedSyncCard, importedSyncCandidates };

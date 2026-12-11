@@ -41,6 +41,8 @@ import CustomBoardRoles from '/models/customBoardRoles';
 const { memberCan, normalizeCustomCapabilities } = require('/models/lib/boardRoleCapabilities');
 const { listCan } = require('/models/lib/listPermissions');
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
+const { importedSyncCandidates } = require('/models/lib/importSyncMappings');
+const { listSyncProvider } = require('/models/lib/apiSyncSources');
 // What a custom role's description lists, in this order (#3022).
 const CUSTOM_ROLE_SUMMARY = [
   ['seesAllCards', 'custom-role-sees-all'],
@@ -1123,6 +1125,22 @@ function boardSyncLists() {
   ).filter(list => listCan(board, list, userId, 'write'));
 }
 
+async function runBoardSyncOperation(tpl, method, ...args) {
+  const board = Utils.getCurrentBoard();
+  if (!board || tpl.syncBusy.get()) return;
+  tpl.syncBusy.set(true);
+  tpl.syncError.set('');
+  tpl.syncResults.set([]);
+  try {
+    const results = await Meteor.callAsync(method, board._id, ...args);
+    if (!tpl.view.isDestroyed) tpl.syncResults.set(results);
+  } catch (error) {
+    if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));
+  } finally {
+    if (!tpl.view.isDestroyed) tpl.syncBusy.set(false);
+  }
+}
+
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar(false);
   this.syncResults = new ReactiveVar([]);
@@ -1131,6 +1149,19 @@ Template.boardSyncPopup.onCreated(function () {
 
 Template.boardSyncPopup.helpers({
   boardSyncLists,
+  importedBoardSyncLists() {
+    const board = Utils.getCurrentBoard();
+    return assignedOnlyCardScope(board, Meteor.userId()) ? []
+      : importedSyncCandidates(board?.importSyncSource, boardSyncLists());
+  },
+  importedBoardSyncProject() {
+    const source = Utils.getCurrentBoard()?.importSyncSource;
+    const provider = listSyncProvider(source?.type);
+    return provider && `${provider.name} · ${source.projectKey}`;
+  },
+  importedBoardSyncIsJira() {
+    return Utils.getCurrentBoard()?.importSyncSource?.type === 'jira';
+  },
   canRunBoardSync() {
     const board = Utils.getCurrentBoard();
     return !assignedOnlyCardScope(board, Meteor.userId()) &&
@@ -1148,21 +1179,18 @@ Template.boardSyncPopup.helpers({
 });
 
 Template.boardSyncPopup.events({
-  async 'click .js-run-board-sync'(event, tpl) {
+  'click .js-run-board-sync'(event, tpl) {
     event.preventDefault();
-    const board = Utils.getCurrentBoard();
-    if (!board || tpl.syncBusy.get()) return;
-    tpl.syncBusy.set(true);
-    tpl.syncError.set('');
-    tpl.syncResults.set([]);
-    try {
-      const results = await Meteor.callAsync('syncBoardListsNow', board._id);
-      if (!tpl.view.isDestroyed) tpl.syncResults.set(results);
-    } catch (error) {
-      if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));
-    } finally {
-      if (!tpl.view.isDestroyed) tpl.syncBusy.set(false);
-    }
+    return runBoardSyncOperation(tpl, 'syncBoardListsNow');
+  },
+  'submit .js-configure-imported-board-sync'(event, tpl) {
+    event.preventDefault();
+    if (tpl.syncBusy.get()) return;
+    const form = event.currentTarget;
+    const token = form.elements.token.value.trim();
+    const username = form.elements.username?.value.trim() || '';
+    form.elements.token.value = '';
+    return runBoardSyncOperation(tpl, 'configureImportedBoardSync', token, username);
   },
   'click .js-open-board-list-sync'(event) {
     event.preventDefault();
