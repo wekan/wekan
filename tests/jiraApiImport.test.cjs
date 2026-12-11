@@ -1074,6 +1074,7 @@ test('Jira Cloud imports project role definitions and falls back when details ar
       if (pathname === '/rest/api/3/project/84/notificationscheme') return undefined;
       if (pathname === '/rest/api/3/project/84/permissionscheme') return undefined;
       if (pathname === '/rest/api/3/project/84/issuesecuritylevelscheme') return undefined;
+      if (pathname === '/rest/api/3/project/84/classification-config') return undefined;
       if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', ...(mode === 'embedded' ? { roles: { Reviewers: base + '/role/20' } } : {}),
@@ -1429,4 +1430,36 @@ test('Jira Cloud imports issues and available roles when optional project scheme
   assert.deepEqual(result.board.projectIdentity, {
     id: '84', key: 'DEMO', name: 'Engineering', roles: [{ id: '20', name: 'Reviewers' }],
   });
+});
+
+test('Jira Cloud preserves project classification metadata and keeps issues when a read is denied', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const level = { id: 'ari:cloud:platform::classification-tag/5bfa70f7-4af1-44f5-9e12-1ce185f15a38',
+    name: 'Restricted', rank: 1, status: 'published', color: 'RED',
+    description: 'Restricted data', guideline: 'Use only for project work.' };
+  const orgLevel = { id: 'ari:cloud:platform::classification-tag/a82d653e-1035-4aa2-b9de-4265511fd487', name: 'Confidential' };
+  for (const mode of ['available', 'denied', 'duplicate', 'not-selected']) {
+    let calls = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const { pathname } = new URL(address);
+      if (pathname.endsWith('/search/jql')) return { issues: [{ id: '106', key: 'DEMO-1',
+        fields: { summary: 'Imported issue', project: { id: '84', key: 'DEMO' } } }], isLast: true };
+      if (pathname === '/rest/api/3/project/DEMO') return { id: '84', key: 'DEMO' };
+      if (pathname !== '/rest/api/3/project/84/classification-config') return undefined;
+      calls++;
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { classificationLevels: [{ ...level, extra: true }, ...(mode === 'duplicate' ? [level] : [])],
+        containerOverride: 'ANY', defaultClassificationLevel: level, organizationClassificationLevel: orgLevel };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
+    assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
+    assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1']);
+    const { projectIdentity } = result.board;
+    assert.deepEqual(projectIdentity.classification, ['available', 'duplicate'].includes(mode) ? {
+      ...(mode === 'available' ? { classificationLevels: [level] } : {}),
+      containerOverride: 'ANY', defaultClassificationLevel: level, organizationClassificationLevel: orgLevel,
+    } : undefined, mode);
+    assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(projectIdentity))), projectIdentity, mode);
+  }
 });

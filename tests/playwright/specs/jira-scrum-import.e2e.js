@@ -175,10 +175,16 @@ test('Jira selective import separates checklists, parent cards and dependencies'
 
 test('Jira project identity and category survive empty project import and whole-board export', async ({ loggedInPage: page, request, user }) => {
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
+  const level = { id: 'ari:cloud:platform::classification-tag/5bfa70f7-4af1-44f5-9e12-1ce185f15a38',
+    name: 'Restricted', status: 'published', description: 'Restricted data', guideline: 'Use only for project work.',
+    color: 'RED', rank: 1 };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Original Jira project', previousKeys: ['OLDTEAM', 'PROJECT_1'], style: 'CLASSIC', simplified: false,
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
+    classification: { containerOverride: 'ANY', classificationLevels: [level], defaultClassificationLevel: level,
+      organizationClassificationLevel: { id: 'ari:cloud:platform::classification-tag/a82d653e-1035-4aa2-b9de-4265511fd487',
+        name: 'Confidential', rank: 2 } },
     priorityCatalogName: 'Engineering priorities', prioritySchemeId: '51',
     priorities: [{ id: '1', name: 'Urgent', description: 'Requires immediate action', statusColor: '#ff0000' },
       { id: '2', name: 'Normal', isDefault: true }],
@@ -244,6 +250,11 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(priorities.locator('summary')).toHaveText('Engineering priorities');
     await priorities.locator('summary').click();
     await expect(priorities.locator('li')).toHaveText(['Urgent', 'Normal (Default)']);
+    const classification = sidebar.locator('.jira-project-classification');
+    await classification.locator('summary').click();
+    await expect(classification.locator('.jira-project-classification-default')).toHaveText('Default · Restricted');
+    await expect(classification.locator('li')).toHaveAttribute('title', 'Restricted data');
+    await expect(classification.getByText('Use only for project work.')).toBeVisible();
     const security = sidebar.locator('.jira-project-issue-security-scheme');
     await expect(security).toHaveText('Engineering issue security');
     await security.click();

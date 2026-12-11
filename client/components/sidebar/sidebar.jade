@@ -65,6 +65,20 @@ template(name='homeSidebar')
                   | {{id}}
                 if isDefault
                   |  ({{_ 'default'}})
+      if classification
+        with classification
+          details.jira-project-classification
+            summary Jira · {{_ 'labels'}}
+            if defaultClassificationLevel
+              p.jira-project-classification-default(title="{{defaultClassificationLevel.description}}") {{_ 'default'}} · {{defaultClassificationLevel.name}}
+            if classificationLevels.length
+              ul
+                each classificationLevels
+                  li(title="{{description}}") {{name}}
+                    if status
+                      |  · {{status}}
+                    if guideline
+                      p {{guideline}}
       if issueSecurityScheme
         if issueSecurityScheme.levels.length
           details.jira-project-issue-security-scheme-details

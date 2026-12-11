@@ -320,6 +320,38 @@ function jiraProjectRoles(value, identity) {
   return [...roles.values()];
 }
 
+function jiraClassificationLevel(value) {
+  const name = typeof value?.name === 'string' ? value.name.trim() : '';
+  const id = value?.id;
+  if (typeof id !== 'string' || !/^ari:cloud:platform::classification-tag\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ||
+      !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) return undefined;
+  const level = { id, name };
+  if (Number.isSafeInteger(value.rank) && value.rank >= 0) level.rank = value.rank;
+  for (const key of ['status', 'color']) {
+    if (typeof value[key] === 'string' && /^[a-z][a-z0-9_-]{0,31}$/i.test(value[key])) level[key] = value[key];
+  }
+  for (const key of ['description', 'guideline']) {
+    if (typeof value[key] === 'string' && value[key].length <= 4000 &&
+        !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value[key])) level[key] = value[key];
+  }
+  return level;
+}
+
+function jiraProjectClassification(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const classification = {};
+  const levels = jiraScreenRecords(value.classificationLevels, jiraClassificationLevel);
+  if (levels) classification.classificationLevels = levels;
+  for (const key of ['defaultClassificationLevel', 'organizationClassificationLevel']) {
+    const level = jiraClassificationLevel(value[key]);
+    if (level) classification[key] = level;
+  }
+  if (typeof value.containerOverride === 'string' && /^[A-Z][A-Z0-9_]{0,31}$/.test(value.containerOverride)) {
+    classification.containerOverride = value.containerOverride;
+  }
+  return Object.keys(classification).length ? classification : undefined;
+}
+
 function jiraProjectIdentity(project) {
   const key = project?.key;
   if (!validJiraProjectKey(key)) return undefined;
@@ -386,9 +418,11 @@ function jiraProjectIdentity(project) {
   if (permissions) identity.permissionScheme = permissions;
   const notifications = jiraNotificationScheme(project.notificationScheme);
   if (notifications) identity.notificationScheme = notifications;
+  const classification = jiraProjectClassification(project.classification);
+  if (classification) identity.classification = classification;
   const roles = jiraProjectRoles(project.roles, identity);
   if (roles) identity.roles = roles;
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraProjectClassification, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
