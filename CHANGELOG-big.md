@@ -224,6 +224,12 @@ This release improves board Sync:
   and synced two projects per provider with authenticated API
   fixtures served under URL subpaths. Thanks to xet7.
 
+- [Configure Kanboard and Notion mappings from Board Settings](https://github.com/wekan/wekan/commit/5862cd624294cc18197a34f9cc65b491bb57dda9).
+  Look up Kanboard projects or Notion data sources and map them to
+  selected WeKan lists. A local production bundle configured and
+  synced two mappings per provider with authenticated API fixtures.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created

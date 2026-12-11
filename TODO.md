@@ -200,7 +200,7 @@ Completed import, export and sync changes are recorded in the
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. Extend board-wide
-  setup to additional providers, including Kanboard and Notion, and
+  setup to additional providers, including Wrike and monday.com, and
   support selecting more individual lists or columns.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
