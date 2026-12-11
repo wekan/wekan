@@ -112,6 +112,12 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira project notification schemes](https://github.com/wekan/wekan/commit/23795c3096c310db22496bd1228e0a1ef30f6ba2).
+  Jira Cloud and Data Center API imports can retain the project's notification
+  scheme. Jira Cloud import includes available events and recipient types.
+  The board sidebar displays these records, and whole-board JSON export
+  preserves them. Recipient identities are omitted. Thanks to xet7.
+
 - [Preserve Jira Cloud field associations and settings](https://github.com/wekan/wekan/commit/7fb67498403a8d207d5806edb8a282d4003c378d).
   Project import carries field restrictions, descriptions, required settings,
   renderers, and per-work-type overrides from the confirmed field scheme.
