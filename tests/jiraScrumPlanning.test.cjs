@@ -921,3 +921,35 @@ test('Jira Data Center audit events recover missing sprint boundaries without ov
   assert.equal(rows.has('99'), false);
   assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
 });
+
+test('Jira Data Lake history fills sprint membership and status gaps for unrestricted imported issues', () => {
+  const sprint = { id: 98, name: 'Cloud sprint', state: 'closed',
+    activatedDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-09T00:00:00Z' };
+  const membership = (issueKey, action, day) => ({ issueKey, sprintId: 98, action, at: '2028-04-0' + day + 'T00:00:00Z' });
+  const issue = (key, security = null) => ({ key, jiraHistoryUnavailable: true, fields: {
+    security, status: { name: 'Current' },
+  } });
+  const doc = { jiraProjectSprints: [sprint], issues: [
+    issue('DATA-1'), issue('DATA-2'), issue('DATA-3'), issue('DATA-4', { id: 'secret' }),
+    { key: 'DATA-5', fields: { security: null, status: { id: '1', name: 'Doing', statusCategory: { key: 'indeterminate' } } } },
+  ], jiraDataLakeSprintHistory: {
+    membership: [
+      membership('DATA-1', 'added', 3), membership('DATA-1', 'removed', 7),
+      membership('DATA-2', 'added', 5), membership('DATA-3', 'added', 3), membership('DATA-3', 'removed', 3),
+      membership('DATA-4', 'added', 3), membership('DATA-5', 'added', 3), membership('FOREIGN-1', 'added', 3),
+    ],
+    statuses: [
+      { issueKey: 'DATA-1', start: '2028-04-02T00:00:00Z', end: '2028-04-05T00:00:00Z', name: 'Review', category: 'In progress' },
+      { issueKey: 'DATA-2', start: '2028-04-05T00:00:00Z', end: null, name: 'Released', category: 'Done' },
+      { issueKey: 'DATA-5', start: '2028-04-01T00:00:00Z', end: null, name: 'Released', category: 'Done' },
+      { issueKey: 'DATA-5', start: '2028-04-02T00:00:00Z', end: null, name: 'Review', category: 'In progress' },
+    ],
+  } };
+  const { startSnapshot, closeSnapshot } = P.jiraScrumPlanning(doc).transfer.sprints[0];
+  const rows = snapshot => snapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]);
+  assert.deepEqual(rows(startSnapshot), [['DATA-1', 'Review', false], ['DATA-5', 'Doing', false]]);
+  assert.deepEqual(rows(closeSnapshot), [['DATA-2', 'Released', true], ['DATA-5', 'Doing', false]]);
+  assert.equal(startSnapshot.partial, true);
+  assert.equal(closeSnapshot.partial, true);
+  assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
+});

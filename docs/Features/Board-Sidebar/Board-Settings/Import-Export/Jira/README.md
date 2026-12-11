@@ -604,10 +604,38 @@ identify an unambiguous opening or closing. Existing actual dates take
 precedence. Raw audit entries remain outside the exported board. Recovered
 dates and any partial snapshots are included in whole-board Scrum exports.
 
+For a Jira Cloud JSON import with Scrum selected, a top-level
+`jiraDataLakeSprintHistory` object accepts `membership` and `statuses` arrays.
+Join the Data Lake tables within one workspace and use the issue key and
+numeric sprint reference from that workspace's Jira export, alongside the
+timestamps. Only export evidence for issues and sprints in the import.
+For example:
+
+```json
+{
+  "jiraDataLakeSprintHistory": {
+    "membership": [
+      { "issueKey": "DEMO-1", "sprintId": "97", "action": "added", "at": "2028-04-04T10:00:00Z" }
+    ],
+    "statuses": [
+      { "issueKey": "DEMO-1", "start": "2028-04-04T10:30:00Z", "end": null, "name": "In Review", "category": "In progress" }
+    ]
+  }
+}
+```
+
+Use `added` or `removed` for membership actions and `To do`, `In progress`,
+or `Done` for status categories. Use timestamps with an explicit timezone
+and `null` for a status interval still open. The Jira issue must explicitly
+show that it has no issue security level (`fields.security: null`). A
+matching membership event supplies the state from that event time. An
+unambiguous status interval supplies the status at the boundary. The import
+ignores conflicting events and intervals, keeps the snapshots partial, and
+exports the resulting snapshots without the source history rows.
+
 Atlassian Insights counts completion using the Done status category. Jira's
 Sprint Report uses the rightmost board column. Compare those completion rules
-and the board's scope before treating a difference as a missing item. Cloud
-Data Lake records can be used to verify results separately.
+and the board's scope before treating a difference as a missing item.
 [Atlassian's comparison of sprint templates and Jira reports](https://support.atlassian.com/atlassian-analytics/kb/comparing-sprint-template-data-in-atlassian-analytics-and-jira/).
 
 The import reports these on the loss report:

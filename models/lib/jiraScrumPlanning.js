@@ -254,6 +254,49 @@ function applyJiraSprintAuditBoundaries(sprint, events) {
   if (sprint.state === 'closed') sprint.completeDate = completed;
 }
 
+function jiraDataLakeSprintHistory(data, issues) {
+  const members = new Map();
+  const statuses = new Map();
+  const byKey = new Map(issues.filter(issue => issue.fields?.security === null).map(issue => [issue.key, issue]));
+  const timestamp = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
+    ? Date.parse(value) : NaN;
+  if (Array.isArray(data?.membership) && data.membership.length <= 20000) {
+    for (const row of data.membership) {
+      const issue = byKey.get(row?.issueKey);
+      const id = String(row?.sprintId ?? '');
+      const at = timestamp(row?.at);
+      if (!issue || !/^[1-9]\d{0,15}$/.test(id) || !Number.isFinite(at) ||
+          !['added', 'removed'].includes(row.action)) continue;
+      if (!members.has(issue)) members.set(issue, new Map());
+      const sprints = members.get(issue);
+      if (!sprints.has(id)) sprints.set(id, new Map());
+      const events = sprints.get(id);
+      const added = row.action === 'added';
+      events.set(at, !events.has(at) || events.get(at) === added ? added : null);
+    }
+    for (const sprints of members.values()) {
+      for (const [id, events] of sprints) sprints.set(id, [...events].sort(([a], [b]) => b - a));
+    }
+  }
+  if (Array.isArray(data?.statuses) && data.statuses.length <= 20000) {
+    for (const row of data.statuses) {
+      const issue = byKey.get(row?.issueKey);
+      const start = timestamp(row?.start);
+      const end = row?.end === null ? Infinity : timestamp(row?.end);
+      const category = typeof row?.category === 'string'
+        ? { 'to do': 'new', 'in progress': 'indeterminate', done: 'done' }[row.category.toLowerCase()]
+        : undefined;
+      const name = typeof row?.name === 'string' ? row.name.trim() : '';
+      if (!issue || !Number.isFinite(start) || !(end > start) ||
+          !['new', 'indeterminate', 'done'].includes(category) ||
+          !name || name.length > 200 || /[\x00-\x1f\x7f]/.test(name)) continue;
+      if (!statuses.has(issue)) statuses.set(issue, []);
+      statuses.get(issue).push({ start, end, category, name });
+    }
+  }
+  return { members, statuses };
+}
+
 // `estimate` is { sourceId, unit } when the import maps an estimate field
 // (models/lib/jiraEstimateMapping.js), so the board's Scrum settings keep it.
 function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = true, sourceUrl } = {}) {
@@ -429,7 +472,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const metadataOnly = new Set([...snapshots].filter(([, row]) => row?.metadataOnly === true &&
     !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
   const active = new Map([...sprints].filter(([, sprint]) => sprint?.state === 'active' && !closed.has(sprint.id)));
-  const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly,
+  const dataLake = jiraDataLakeSprintHistory(includeProjectPlanning ? data?.jiraDataLakeSprintHistory : undefined, issues);
+  const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly, dataLake,
     projectStatuses: data?.jiraProjectStatuses, projectIssueTypes: data?.board?.projectIdentity?.issueTypes,
     numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   const done = records.filter(record => record.state === 'closed');
@@ -553,7 +597,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map() }) {
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map(), dataLake = { members: new Map(), statuses: new Map() } }) {
   if (!closed.size && !active.size) return [];
   const sprintByName = jiraSprintIdsByName(closed.values());
   jiraSprintIdsByName(sprints.values(), sprintByName);
@@ -571,8 +615,10 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   // Current fields can establish a boundary only if Jira reports no
   // issue update after it. Restricted issues stay out of this fallback.
   const updatedWithoutHistory = new Map();
+  const membershipOnly = new Set();
   for (const issue of issues) {
     if (!issue.fields) continue;
+    const externalMembership = dataLake.members.get(issue);
     const historyUnavailable = issue.jiraHistoryUnavailable === true;
     const history = historyUnavailable ? undefined : jiraHistoryNewestFirst(issue);
     if (!history) {
@@ -581,9 +627,15 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const updatedAt = typeof updated === 'string' ? Date.parse(updated) : NaN;
       if (security === null && Number.isFinite(createdAt) && Number.isFinite(updatedAt) && updatedAt >= createdAt) {
         updatedWithoutHistory.set(issue, updatedAt);
-      } else if (historyUnavailable || issue.changelog != null) continue;
+      } else if (historyUnavailable || issue.changelog != null) {
+        if (!externalMembership) continue;
+        membershipOnly.add(issue);
+      }
     }
-    const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
+    const ids = new Set([
+      ...(membershipOnly.has(issue) ? [] : currentSprintsByIssue.get(issue).map(sprint => sprint.id)),
+      ...(externalMembership?.keys() || []),
+    ]);
     // Jira's closedSprints lists past memberships. Its presence does not
     // establish the current Sprint value when Jira omitted that field.
     const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint));
@@ -663,7 +715,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     collectList(id, status?.name);
   }
   const estimateOf = (issue, at) => {
-    if (!estimate?.mapping) return null;
+    if (!estimate?.mapping || membershipOnly.has(issue)) return null;
     const field = estimate.mapping.estimateFieldId;
     const current = jiraEstimateValue(issue.fields, estimate.mapping);
     const previous = valueAt(issue, field, at, Object.hasOwn(issue.fields, field) ? { name: current } : undefined, numericNames);
@@ -680,10 +732,14 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     };
     const completedAt = sprint.completeDate && (!startedAt || sprint.completeDate >= startedAt)
       ? sprint.completeDate : null;
+    const dataLakeMembershipAt = (issue, at) =>
+      dataLake.members.get(issue)?.get(sprint.id)?.find(([time]) => time <= at)?.[1];
     const inSprintAt = (issue, at) => {
-      if (updatedWithoutHistory.get(issue) > at) return false;
       const created = issue.fields.created;
       if (typeof created === 'string' && new Date(created) > at) return false;
+      const membership = dataLakeMembershipAt(issue, at);
+      if (typeof membership === 'boolean') return membership;
+      if (membershipOnly.has(issue) || updatedWithoutHistory.get(issue) > at) return false;
       const changes = sprintChangesByIssue.get(issue);
       let value;
       if (changes) {
@@ -708,6 +764,11 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
       const currentStatus = issue.fields.status;
+      const observed = dataLake.statuses.get(issue)?.filter(row => row.start <= at && at < row.end);
+      if (observed?.length && observed.every(row => row.name === observed[0].name && row.category === observed[0].category)) {
+        return { cardId: issue.key, listId: observed[0].name, estimate: estimateOf(issue, at),
+          done: observed[0].category === 'done', archived: false };
+      }
       const unchangedAtBoundary = updatedWithoutHistory.get(issue) <= at;
       const observedCategory = unchangedAtBoundary ? currentStatus?.statusCategory?.key : undefined;
       const then = valueAt(issue, 'status', at,
@@ -762,7 +823,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     if (sprint.state === 'active') {
       if (!startedAt) continue;
       const committed = candidates.filter(issue => issue.fields.security === null &&
-        historyByIssue.get(issue) && inSprintAt(issue, startedAt));
+        (historyByIssue.get(issue) || dataLakeMembershipAt(issue, startedAt) === true) && inSprintAt(issue, startedAt));
       if (!committed.length) continue;
       records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'active',
         ...planned, startedAt, startSnapshot: snapshot(startedAt, committed),

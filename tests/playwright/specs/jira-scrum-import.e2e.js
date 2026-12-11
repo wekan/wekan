@@ -861,21 +861,28 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
   const source = { board: { name: 'Jira active sprint board' }, names: { customfield_1: 'Sprint' },
     jiraProjectSprints: [{ id: '1', name: 'Jira planned sprint', state: 'future' }],
     jiraSprintAuditEvents: [{ sprintId: 97, operation: 'OPEN', time: Date.parse(activatedAt) }],
+    jiraDataLakeSprintHistory: {
+      membership: [{ issueKey: 'ACT-3', sprintId: 97, action: 'added', at: '2028-04-04T10:00:00Z' }],
+      statuses: [{ issueKey: 'ACT-3', start: '2028-04-04T09:00:00Z', end: null, name: 'Released', category: 'Done' }],
+    },
     issues: [makeIssue('ACT-1', '2028-04-04T12:00:00Z'),
-      makeIssue('ACT-2', '2028-04-06T00:00:00Z', sprint)] };
+      makeIssue('ACT-2', '2028-04-06T00:00:00Z', sprint),
+      { key: 'ACT-3', jiraHistoryUnavailable: true, fields: { summary: 'ACT-3', security: null, status: { name: 'Doing' } } }] };
   const importBoard = input => page.evaluate(document => Meteor.callAsync('importBoard', document,
     { importFields: ['scrum'] }, 'jira'), input);
   const boardId = await importBoard(source);
   let restored;
   try {
     const active = db.findOne('scrumSprints', { boardId, name: sprint.name });
-    expect(active).toMatchObject({ state: 'active', startedAt: activatedAt, startSnapshot: { partial: true, rowCount: 1 } });
+    expect(active).toMatchObject({ state: 'active', startedAt: activatedAt, startSnapshot: { partial: true, rowCount: 2 } });
     const earlier = db.findOne('cards', { boardId, title: '[ACT-1] ACT-1' });
+    const fromDataLake = db.findOne('cards', { boardId, title: '[ACT-3] ACT-3' });
     expect(db.findOne('scrumSnapshotRows', { sprintId: active._id, kind: 'start' }).rows)
-      .toMatchObject([{ cardId: earlier._id }]);
+      .toMatchObject([{ cardId: earlier._id }, { cardId: fromDataLake._id, done: true }]);
     const response = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum&authToken=${encodeURIComponent(user.token)}`);
     expect(response.status()).toBe(200);
     const exported = await response.json();
+    expect(exported).not.toHaveProperty('jiraDataLakeSprintHistory');
     expect(exported.wekanSprintSnapshots).toMatchObject([{ id: '97', startSnapshot: { partial: true } }]);
     const card = db.findOne('cards', { boardId });
     const nativeSprintId = db.uniqueSuffix();
@@ -904,7 +911,7 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
       startSnapshot: { totalEstimate: 5 }, closeSnapshot: { totalEstimate: 5 },
       provenance: { system: 'wekan', recordId: nativeSprintId } });
     expect(db.findOne('scrumSprints', { boardId: restored, name: sprint.name })).toMatchObject({
-      state: 'active', startSnapshot: { partial: true, rowCount: 1 },
+      state: 'active', startSnapshot: { partial: true, rowCount: 2 },
     });
   } finally {
     db.cleanup({ boardIds: [boardId, restored].filter(Boolean) });
