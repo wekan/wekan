@@ -287,6 +287,10 @@ This release improves board Sync:
   In Board Settings Sync, choose a named filter or query for each list or
   enter its ID directly. Thanks to xet7.
 
+- [Find GitHub and GitLab milestones by name in Board Settings](https://github.com/wekan/wekan/commit/e9af1b3e814ddd8a51e11a6fb7e5fee410473cb8).
+  Choose a repository or project, then pick the milestone for each list
+  by title. Thanks to xet7.
+
 - [Sync GitLab project milestones into separate WeKan lists](https://github.com/wekan/wekan/commit/05b2f42cc5bc15ea8523a446b3bb00c2206b9d3f).
   Append the milestone ID to the project path or ID to map each list to
   one milestone. Thanks to xet7.
