@@ -1778,6 +1778,9 @@ test('OpenProject repository merge requests, branches and commits round-trip ind
   const workspace = { id: 16, subject: 'Issue links', _links: Object.fromEntries(fixtures.map(({ key, path }) => [key, { href: path }])) };
   const get = async address => {
     const path = new URL(address, 'https://tracker.example').pathname;
+    if (path === '/api/v3/repository_merge_requests/21/repository_pipelines') {
+      return { total: 0, count: 0, _embedded: { elements: [] } };
+    }
     const fixture = fixtures.find(item => item.path === path);
     assert.ok(fixture, path);
     return { total: 1, count: 1, _embedded: { elements: [fixture.row] } };
@@ -1797,6 +1800,59 @@ test('OpenProject repository merge requests, branches and commits round-trip ind
   }), [workspace], ['repositoryBranchRecords'], { requireComplete: true });
   assert.equal(wrongBranch._embedded.repositoryBranches, undefined);
   assert.equal(wrongBranch._embedded.repositoryBranchesUnavailable, true);
+});
+
+test('OpenProject imports and exports pipeline records from complete merge request collections', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const mergeRequests = '/api/v3/work_packages/16/repository_merge_requests';
+  const pipelinePath = id => `/api/v3/repository_merge_requests/${id}/repository_pipelines`;
+  const source = { id: 16, subject: 'Deploy', _links: { repositoryMergeRequests: { href: mergeRequests } } };
+  const id = 21;
+  const pipeline = { _type: 'RepositoryPipeline', id: 31, status: 'success',
+    startedAt: '2026-10-01T12:00:00Z', completedAt: '2026-10-01T12:10:00Z',
+    webUrl: 'https://tracker.example/pipeline', detailsUrl: 'https://tracker.example/jobs',
+    _links: { mergeRequest: { href: '/api/v3/repository_merge_requests/21' } } };
+  const collection = (rows, total = rows.length) => ({ total, count: rows.length, _embedded: { elements: rows } });
+  const mergeRequest = value => ({ _type: 'RepositoryMergeRequest', id: value, title: 'Deploy', displayId: String(value),
+    _links: { pipelines: { href: pipelinePath(value) } } });
+  const paths = [];
+  let mode = '';
+  const get = async address => {
+    const url = new URL(address, 'https://tracker.example');
+    paths.push(url.pathname);
+    if (url.pathname === mergeRequests) {
+      if (mode === 'empty') return collection([]);
+      const second = mergeRequest(id + 1);
+      if (mode === 'foreign') second._links.pipelines.href = pipelinePath(id + 2);
+      return collection([mergeRequest(id), second]);
+    }
+    if (url.pathname === pipelinePath(id)) {
+      const firstPage = url.searchParams.get('offset') === '1';
+      return collection([firstPage ? pipeline : { ...pipeline, id: 32, status: 'running' }], 2);
+    }
+    assert.equal(url.pathname, pipelinePath(id + 1));
+    if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+    return collection([]);
+  };
+  const read = async () => (await readOpenProjectWorkPackageDetails(get, [source], ['repositoryPipelineRecords'], { requireComplete: true }))[0];
+  const loaded = await read();
+  assert.deepEqual(paths, [mergeRequests, pipelinePath(id), pipelinePath(id), pipelinePath(id + 1)]);
+  assert.deepEqual(loaded._embedded.repositoryPipelines, [pipeline, { ...pipeline, id: 32, status: 'running' }]);
+  const field = 'OpenProject source repository pipelines';
+  const customFields = parseOpenProject([loaded]).tasks[0].custom_fields;
+  const exported = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+  assert.deepEqual(exported._embedded.elements[0]._embedded.repositoryPipelines, loaded._embedded.repositoryPipelines);
+  assert.equal(parseOpenProject(exported).tasks[0].custom_fields[field], customFields[field]);
+  for (mode of ['foreign', 'denied']) {
+    const incomplete = await read();
+    assert.equal(incomplete._embedded.repositoryPipelines, undefined);
+    assert.equal(incomplete._embedded.repositoryPipelinesUnavailable, true);
+    assert.equal(parseOpenProject([incomplete]).tasks[0].custom_fields[field], undefined);
+  }
+  mode = 'empty';
+  assert.deepEqual((await read())._embedded.repositoryPipelines, []);
 });
 
 test('OpenProject attachment Sync requires complete and correctly scoped attachment metadata', async () => {

@@ -4241,16 +4241,22 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       name: 'issues', row: { _type: 'RepositoryIssue', id: 33, displayId: '4', title: 'Linked issue', state: 'opened' } },
     { field: 'repositoryMergeRequestRecords', key: 'repositoryMergeRequests', resource: 'repository_merge_requests',
       name: 'merge requests', row: { _type: 'RepositoryMergeRequest', id: 34, displayId: '7', title: 'Repair issue',
-        _links: { latestPipeline: { href: '/api/v3/repository_pipelines/12', title: 'success' } } } },
+        _links: { pipelines: { href: '/api/v3/repository_merge_requests/34/repository_pipelines' },
+          latestPipeline: { href: '/api/v3/repository_pipelines/12', title: 'success' } } } },
     { field: 'repositoryBranchRecords', key: 'repositoryBranches', resource: 'repository_branches',
       name: 'branches', row: { _type: 'RepositoryBranch', id: 35, name: 'bug/repair',
         _links: { workPackage: { href: '/api/v3/work_packages/1' } } } },
     { field: 'repositoryCommitRecords', key: 'repositoryCommits', resource: 'repository_commits',
       name: 'commits', row: { _type: 'RepositoryCommit', id: 36, sha: '1234567890abcdef1234567890abcdef12345678',
         message: { format: 'plain', raw: 'Repair issue' } } },
-  ].map(item => ({ ...item, id: db.uid('op-' + item.resource), path: '/api/v3/work_packages/1/' + item.resource }));
-  const repositoryLinks = Object.fromEntries(repositoryCollections.map(({ key, path }) => [key, { href: path }]));
-  const repositoryRows = rows => Object.fromEntries(repositoryCollections.map(({ path, row }) => [path, rows(row)]));
+    { field: 'repositoryPipelineRecords', key: 'repositoryPipelines', resource: 'repository_pipelines',
+      name: 'pipelines', path: '/api/v3/repository_merge_requests/34/repository_pipelines',
+      row: { _type: 'RepositoryPipeline', id: 12, status: 'success',
+        _links: { mergeRequest: { href: '/api/v3/repository_merge_requests/34' } } } },
+  ].map(item => ({ ...item, id: db.uid('op-' + item.resource), path: item.path || '/api/v3/work_packages/1/' + item.resource }));
+  const repositoryLinks = Object.fromEntries(repositoryCollections.filter(({ field }) => field !== 'repositoryPipelineRecords')
+    .map(({ key, path }) => [key, { href: path }]));
+  const repositoryRows = rows => Object.fromEntries(repositoryCollections.map(({ key, path, row }) => [path, rows(row, key)]));
   const fileLinkRecordsField = db.uid('op-file-link-records');
   const fileLinksField = db.uid('op-file-links');
   const markdownField = db.uid('op-markdown');
@@ -4316,7 +4322,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], customActions: [], schema: { href: null }, revisions, fileLinks, ...repositoryLinks };
     openProjectRevisionRows = null;
     openProjectFileLinkRows = null;
-    openProjectRepositoryRows = repositoryRows(() => null);
+    openProjectRepositoryRows = repositoryRows((row, key) => key === 'repositoryMergeRequests' ? [row] : null);
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: ancestorField, value: JSON.stringify(ancestors) },

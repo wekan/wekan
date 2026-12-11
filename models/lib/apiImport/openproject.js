@@ -439,6 +439,29 @@ export function openProjectSyncAttachmentSnapshot(rows, workPackageId) {
   return files;
 }
 
+async function readRepositoryPipelines(get, mergeRequests, servicePath) {
+  if (!Array.isArray(mergeRequests)) return undefined;
+  const pipelines = [];
+  for (const mergeRequest of mergeRequests) {
+    if (mergeRequest._type !== 'RepositoryMergeRequest') return undefined;
+    const owner = `/api/v3/repository_merge_requests/${mergeRequest.id}`;
+    const endpoint = owner + '/repository_pipelines';
+    if (![endpoint, servicePath + endpoint].includes(mergeRequest._links?.pipelines?.href)) return undefined;
+    const rows = await optionalCollection(get, endpoint);
+    if (!rows || rows.some(row => {
+      const href = row._links?.mergeRequest?.href;
+      return href !== undefined && href !== owner && href !== servicePath + owner;
+    })) return undefined;
+    for (const row of rows) {
+      pipelines.push({
+        ...row,
+        _links: { ...row._links, mergeRequest: { ...row._links?.mergeRequest, href: owner } },
+      });
+    }
+  }
+  return pipelines;
+}
+
 async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
@@ -486,8 +509,11 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       }
     } else if (requireComplete) delete embedded.fileLinks;
   }
-  for (const [field, { key, resource }] of Object.entries(OPENPROJECT_REPOSITORY_FIELDS)) {
-    if (fields?.length && !fields.includes(requireComplete ? field : 'custom-fields')) continue;
+  const fetchPipelines = !fields?.length || fields.includes(requireComplete ? 'repositoryPipelineRecords' : 'custom-fields');
+  for (const [field, { key, resource, nested }] of Object.entries(OPENPROJECT_REPOSITORY_FIELDS)) {
+    if (nested) continue;
+    const selected = !fields?.length || fields.includes(requireComplete ? field : 'custom-fields');
+    if (!selected && !(fetchPipelines && field === 'repositoryMergeRequestRecords')) continue;
     const endpoint = path + '/' + resource;
     if ([endpoint, servicePath + endpoint].includes(workPackage._links?.[key]?.href)) {
       const rows = await optionalCollection(get, endpoint);
@@ -496,6 +522,21 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
         return owner !== undefined && owner !== path && owner !== servicePath + path;
       });
       if (rows && !wrongBranch) {
+        embedded[key] = rows;
+        delete embedded[key + 'Unavailable'];
+      } else {
+        delete embedded[key];
+        embedded[key + 'Unavailable'] = true;
+      }
+    } else if (requireComplete || (fetchPipelines && field === 'repositoryMergeRequestRecords' && workPackage._links?.[key]?.href)) {
+      delete embedded[key];
+    }
+  }
+  if (fetchPipelines) {
+    const { key } = OPENPROJECT_REPOSITORY_FIELDS.repositoryPipelineRecords;
+    if (workPackage._links?.repositoryMergeRequests?.href) {
+      const rows = await readRepositoryPipelines(get, embedded.repositoryMergeRequests, servicePath);
+      if (rows) {
         embedded[key] = rows;
         delete embedded[key + 'Unavailable'];
       } else {

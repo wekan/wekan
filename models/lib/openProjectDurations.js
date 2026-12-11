@@ -205,6 +205,10 @@ const OPENPROJECT_REPOSITORY_FIELDS = {
     key: 'repositoryCommits', resource: 'repository_commits', type: 'RepositoryCommit',
     name: 'OpenProject source repository commits', identity: ['sha'], text: 'message',
   },
+  repositoryPipelineRecords: {
+    key: 'repositoryPipelines', resource: 'repository_pipelines', type: 'RepositoryPipeline',
+    name: 'OpenProject source repository pipelines', identity: ['status'], nested: true,
+  },
 };
 
 function repositoryResourceUrl(value) {
@@ -230,11 +234,15 @@ function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity,
     for (const key of [...identity, 'state', 'projectName', 'authorName']) {
       if (validLinkTitle(row[key])) record[key] = row[key];
     }
-    for (const key of ['externalUpdatedAt', 'createdAt', 'updatedAt', 'authoredAt']) {
+    for (const key of ['externalUpdatedAt', 'createdAt', 'updatedAt', 'authoredAt', 'startedAt', 'completedAt']) {
       if (validOpenProjectTimestamp(row[key])) record[key] = row[key];
     }
     const webUrl = repositoryResourceUrl(row.webUrl);
     if (webUrl) record.webUrl = webUrl;
+    if (type === 'RepositoryPipeline') {
+      const detailsUrl = repositoryResourceUrl(row.detailsUrl);
+      if (detailsUrl) record.detailsUrl = detailsUrl;
+    }
     const raw = text && row[text]?.raw;
     if (typeof raw === 'string') {
       if (raw.length > openProjectRevisionTextLimit || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(raw)) return undefined;
@@ -268,6 +276,10 @@ function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity,
       if (/^\/api\/v3\/repository_pipelines\/[1-9]\d{0,15}$/.test(row._links?.latestPipeline?.href || '')) {
         copyLink('latestPipeline', row._links.latestPipeline.title);
       }
+    }
+    if (type === 'RepositoryPipeline' &&
+        /^\/api\/v3\/repository_merge_requests\/[1-9]\d{0,15}$/.test(row._links?.mergeRequest?.href || '')) {
+      copyLink('mergeRequest', row._links.mergeRequest.title);
     }
     if (Object.keys(links).length) record._links = links;
     records.push(record);
