@@ -177,7 +177,9 @@ test('Jira project identity and category survive empty project import and whole-
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
   const level = { id: 'ari:cloud:platform::classification-tag/5bfa70f7-4af1-44f5-9e12-1ce185f15a38',
     name: 'Restricted', status: 'published', description: 'Restricted data', guideline: 'Use only for project work.',
-    color: 'RED', rank: 1 };
+    color: 'RED', rank: 1,
+    guidelineADF: JSON.stringify({ type: 'doc', version: 1, content: [{ type: 'paragraph',
+      content: [{ type: 'text', text: 'Use only for project work.', marks: [{ type: 'strong' }] }] }] }) };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Original Jira project', previousKeys: ['OLDTEAM', 'PROJECT_1'], style: 'CLASSIC', simplified: false,
     assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',

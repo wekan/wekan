@@ -334,6 +334,15 @@ function jiraClassificationLevel(value) {
     if (typeof value[key] === 'string' && value[key].length <= 4000 &&
         !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value[key])) level[key] = value[key];
   }
+  const adf = value.guidelineADF;
+  if (typeof adf === 'string' && adf.length <= 4000) {
+    try {
+      const doc = JSON.parse(adf);
+      if (doc?.version === 1 && doc.type === 'doc' && Array.isArray(doc.content)) level.guidelineADF = adf;
+    } catch {
+      // A malformed rich-text guideline does not invalidate the classification.
+    }
+  }
   return level;
 }
 

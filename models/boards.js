@@ -785,6 +785,7 @@ Boards.attachSchema(
         color: { type: String, max: 32, optional: true },
         description: { type: String, max: 4000, optional: true },
         guideline: { type: String, max: 4000, optional: true },
+        guidelineADF: { type: String, max: 4000, optional: true },
       }).map(([field, schema]) => [`jiraProjectIdentity.classification.${level}.${field}`, schema]))),
     'jiraProjectIdentity.prioritySchemeId': { type: String, max: 16, optional: true },
     'jiraProjectIdentity.priorityCatalogName': { type: String, max: 256, optional: true },

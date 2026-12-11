@@ -1438,7 +1438,9 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
   const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
   const level = { id: 'ari:cloud:platform::classification-tag/5bfa70f7-4af1-44f5-9e12-1ce185f15a38',
     name: 'Restricted', rank: 1, status: 'published', color: 'RED',
-    description: 'Restricted data', guideline: 'Use only for project work.' };
+    description: 'Restricted data', guideline: 'Use only for project work.',
+    guidelineADF: JSON.stringify({ type: 'doc', version: 1, content: [{ type: 'paragraph',
+      content: [{ type: 'text', text: 'Use only for project work.', marks: [{ type: 'strong' }] }] }] }) };
   const orgLevel = { id: 'ari:cloud:platform::classification-tag/a82d653e-1035-4aa2-b9de-4265511fd487', name: 'Confidential' };
   for (const mode of ['available', 'denied', 'duplicate', 'not-selected', 'fallback', 'unset']) {
     let calls = 0;
@@ -1459,7 +1461,8 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
       if (mode === 'fallback') throw Object.assign(new Error('Unavailable'), { status: 404 });
       if (mode === 'unset') return { defaultClassificationLevel: null };
       return { classificationLevels: [{ ...level, extra: true }, ...(mode === 'duplicate' ? [level] : [])],
-        containerOverride: 'ANY', defaultClassificationLevel: level, organizationClassificationLevel: orgLevel };
+        containerOverride: 'ANY', defaultClassificationLevel: level,
+        organizationClassificationLevel: { ...orgLevel, guidelineADF: 'invalid JSON' } };
     }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
     assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
     assert.equal(fallbackCalls, ['fallback', 'denied'].includes(mode) ? 1 : 0, mode);
