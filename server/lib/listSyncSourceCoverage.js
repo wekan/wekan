@@ -173,6 +173,9 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       duedate: mapped('dueDate', true),
       ...(jiraStartDateFieldId ? { [jiraStartDateFieldId]: mapped('startDate', true) } : {}),
       assignee: timeMappings.jiraAssignee ? { ...mapped('jiraAssignee', true), includeEmpty: true } : mapped('owner_username'),
+      ...(timeMappings.jiraCreator ? { creator: {
+        ...resolutionRule('jiraCreator', fields.creator?.displayName),
+      } } : {}),
       reporter: timeMappings.jiraReporter ? { ...mapped('jiraReporter', true), includeEmpty: true } : mapped('requested_by'),
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,

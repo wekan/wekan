@@ -51,13 +51,13 @@ import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
 import { JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 export { JIRA_ENVIRONMENT_FIELD };
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
-import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import { JIRA_CREATOR_FIELD, JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 export const reservedJiraCustomFieldNames = new Set([
   ...JIRA_ESTIMATE_FIELDS.map(field => field.name),
   ...Object.values(JIRA_SYNC_TIMESTAMPS).map(field => field.name),
   JIRA_ENVIRONMENT_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_VOTES_FIELD,
-  JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, JIRA_RESOLUTION_FIELD,
+  JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, JIRA_RESOLUTION_FIELD, JIRA_CREATOR_FIELD,
 ]);
 
 const jiraFieldPlugin = 'com.atlassian.jira.plugin.system.customfieldtypes:';
@@ -144,7 +144,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
 
   const custom = {};
   const customTypes = {};
-  const peopleNames = new Set(Object.values(JIRA_SYNC_PEOPLE_FIELDS).map(field => field.name));
+  const peopleNames = new Set([JIRA_CREATOR_FIELD, ...Object.values(JIRA_SYNC_PEOPLE_FIELDS).map(field => field.name)]);
   // The source count remains useful when Jira hides voter identities.
   if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
   const watchCount = JIRA_COUNT_FIELDS.jiraWatchCount.read(fields);
@@ -208,6 +208,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   if (validJiraResolution(resolution)) custom[JIRA_RESOLUTION_FIELD] = resolution;
   Object.assign(custom, timestamps);
   if (includePeopleReferences) {
+    const creator = fields.creator?.displayName;
+    if (validJiraResolution(creator)) custom[JIRA_CREATOR_FIELD] = creator;
     for (const { remote, name, valid } of Object.values(JIRA_SYNC_PEOPLE_FIELDS)) {
       const person = fields[remote];
       // Jira JSON produced by WeKan uses local usernames in these links.

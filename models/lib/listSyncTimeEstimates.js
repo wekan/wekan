@@ -141,6 +141,11 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         else if (JIRA_SYNC_TEXT_FIELDS[field].valid(link?.name)) result[field] = link.name;
         continue;
       }
+      if (field === 'jiraCreator') {
+        const name = source.creator?.displayName;
+        if (JIRA_SYNC_TEXT_FIELDS[field].valid(name)) result[field] = name;
+        continue;
+      }
       if (field === 'jiraIssueType') {
         if (source.issuetype === undefined) continue;
         const name = source.issuetype?.name;

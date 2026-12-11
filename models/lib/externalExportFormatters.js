@@ -11,7 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
-import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import { JIRA_CREATOR_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS } from './jiraIssueExtras.js';
 import { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
@@ -826,6 +826,7 @@ export const formatters = {
       .filter(({ name }) => validJiraResolutionTimestamp(item.customFields?.[name]))
       .map(({ name, sourceField }) => [sourceField, item.customFields[name]]));
     const customFieldsOf = item => Object.entries(item.customFields || {}).filter(([name, value]) =>
+      !(name === JIRA_CREATOR_FIELD && validJiraResolution(value)) &&
       !(name === JIRA_WATCH_COUNT_FIELD && validJiraCount(value)) && !isVoteCount(name, value) && !(name === JIRA_ENVIRONMENT_FIELD && environmentOf(item)) &&
       !([JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD].includes(name) && validJiraResolution(value)) &&
       !(name === JIRA_STATUS_CATEGORY_FIELD && validJiraStatusCategory(value)) &&
@@ -929,6 +930,8 @@ export const formatters = {
           ...(has(i.createdAt) ? { created: i.createdAt } : {}),
           ...(has(i.modifiedAt) ? { updated: i.modifiedAt } : {}),
           ...timestampsOf(i),
+          ...(validJiraResolution(i.customFields?.[JIRA_CREATOR_FIELD])
+            ? { creator: { displayName: i.customFields[JIRA_CREATOR_FIELD] } } : {}),
           ...(has(i.owner) ? { assignee: { name: i.owner } } : {}),
           ...(has(i.requestedBy || i.creator) ? { reporter: { displayName: i.requestedBy || i.creator } } : {}),
           ...(keys.has(i.parentCardId) ? { parent: { key: keys.get(i.parentCardId) } } : {}),

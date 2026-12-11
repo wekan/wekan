@@ -536,6 +536,8 @@ Cards.attachSchema(
     'syncLastSource.jiraVotes': { type: SimpleSchema.Integer, optional: true, min: 0, max: 1e12 },
     'syncLastSource.jiraEnvironment': { type: String, optional: true, max: 10000 },
     'syncLastSource.jiraEnvironmentMapping': { type: String, optional: true },
+    'syncLastSource.jiraCreator': { type: String, optional: true, max: 255 },
+    'syncLastSource.jiraCreatorMapping': { type: String, optional: true },
     'syncLastSource.jiraIssueType': { type: String, optional: true, max: 255 },
     'syncLastSource.jiraIssueTypeMapping': { type: String, optional: true },
     'syncLastSource.jiraStatus': { type: String, optional: true, max: 255 },

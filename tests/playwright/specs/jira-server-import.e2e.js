@@ -325,6 +325,7 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
       environment: '*Staging*',
       assignee: person('source-owner'),
       reporter: person('source-reporter'),
+      creator: { displayName: 'Gateway Creator', accountId: 'creator-id', emailAddress: 'private@jira.invalid' },
       versions: [{ name: '2.0' }],
       votes: { votes: 3, hasVoted: false, voters: [person('voter')] },
       worklog: { startAt: 0, maxResults: 20, total: 2, worklogs: [
@@ -367,6 +368,8 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
     const card = db.find('cards', { boardId }).find(c => c.title.includes('OPS-9'));
     expect(card.description).toBe('### Why\n\n**Links**\n\n- [Build 9](https://ci.invalid/build/9)');
     expect(card.spentTime).toBe(2);
+    const creator = db.findOne('customFields', { boardIds: boardId, name: 'Jira creator' });
+    expect(card.customFields).toContainEqual({ _id: creator._id, value: 'Gateway Creator' });
     expect(typedFields(boardId, card)).toEqual(expectedTypes);
     for (const [name, value] of [['customfield_51', 'Reviewed'], ['Jira original estimate (hours)', 2], ...Object.entries(longNameValues), ...Object.entries(review)]) {
       const field = db.findOne('customFields', { boardIds: boardId, name });
@@ -437,6 +440,7 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
       expect(exported.issues[0].fields[key]).toBe(value);
     }
     expect(exported.issues[0].fields.environment).toBe('**Staging**');
+    expect(exported.issues[0].fields.creator).toEqual({ displayName: 'Gateway Creator' });
     for (const [name, value] of Object.entries({ ...references, ...review })) {
       const key = Object.keys(exported.names).find(key => exported.names[key] === name);
       expect(exported.issues[0].fields[key]).toBe(value);
@@ -446,6 +450,7 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
     const selectedExport = await withoutPeople.json();
     expect(Object.values(selectedExport.names || {})).not.toContain('Jira assignee');
     expect(selectedExport.board.description).toBeUndefined();
+    expect(selectedExport.issues[0].fields.creator).toBeUndefined();
     expect(exported.issues[0].fields.votes).toEqual({ votes: 3, voters: [{ name: expect.stringMatching(/^voter/i) }] });
     db.updateOne('cards', { _id: card._id }, { $set: { 'vote.public': false } });
     const privateExport = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);

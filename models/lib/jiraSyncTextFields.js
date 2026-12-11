@@ -36,6 +36,8 @@ const JIRA_SYNC_TIMESTAMPS = {
   jiraUpdatedTimestamp: { name: 'Jira source update time', sourceField: 'updated' },
 };
 
+const JIRA_CREATOR_FIELD = 'Jira creator';
+
 const JIRA_SYNC_TEXT_FIELDS = {
   jiraResolution: { name: JIRA_RESOLUTION_FIELD, valid: validJiraResolution },
   jiraStatus: { name: JIRA_STATUS_FIELD, valid: validJiraResolution },
@@ -43,12 +45,13 @@ const JIRA_SYNC_TEXT_FIELDS = {
   ...Object.fromEntries(Object.entries(JIRA_SYNC_TIMESTAMPS).map(([field, spec]) =>
     [field, { ...spec, valid: validJiraResolutionTimestamp, readOnly: true }])),
   jiraEnvironment: { name: JIRA_ENVIRONMENT_FIELD, valid: validJiraEnvironment },
+  jiraCreator: { name: JIRA_CREATOR_FIELD, valid: validJiraResolution, readOnly: true },
   jiraIssueType: { name: JIRA_ISSUE_TYPE_FIELD, valid: validJiraIssueType },
   ...JIRA_SYNC_PEOPLE_FIELDS,
 };
 
 function isJiraPersonField(field) {
-  return Object.values(JIRA_SYNC_PEOPLE_FIELDS).some(({ name }) => field?.name === name);
+  return field?.name === JIRA_CREATOR_FIELD || Object.values(JIRA_SYNC_PEOPLE_FIELDS).some(({ name }) => field?.name === name);
 }
 
 function jiraPersonUpdate(id, key, metadata) {
@@ -57,4 +60,4 @@ function jiraPersonUpdate(id, key, metadata) {
   return validJiraUserId(id) ? { [key]: id } : undefined;
 }
 
-module.exports = { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, jiraResolutionOption, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TIMESTAMPS, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, isJiraPersonField, jiraPersonUpdate };
+module.exports = { JIRA_CREATOR_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, jiraResolutionOption, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TIMESTAMPS, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, isJiraPersonField, jiraPersonUpdate };

@@ -41,6 +41,28 @@ test('Jira Environment maps rich text, explicit clears and missing values throug
     after: { ...after, customFields: [{ _id: 'unmapped', value: 'extra' }] } }), /unmapped-field-change/);
 });
 
+test('Jira creator maps a display name through the Sync journal as a read-only field', () => {
+  const { validateStep } = require('../server/lib/syncOperationJournal');
+  const source = { type: 'jira', fields: ['jiraCreator'], writeBack: true };
+  const definition = { _id: 'creator', type: 'text', name: 'Jira creator' };
+  const mappings = time.syncTimeMappings(source, [definition]);
+  assert.equal(mappings.jiraCreator.jiraReadOnly, true);
+  const externalId = 'DEMO-1';
+  const parse = creator => time.addSyncTimeEstimates([{ externalId }], { issues: [{ key: externalId,
+    fields: { creator, reporter: { displayName: 'Different person' } },
+  }] }, mappings)[0];
+  const mapped = parse({ displayName: 'Source Creator', accountId: 'private-id', emailAddress: 'private@example.test' });
+  assert.deepEqual(mapped, { externalId, jiraCreator: 'Source Creator' });
+  for (const creator of [null, undefined, { accountId: 'private-id' }]) {
+    assert.deepEqual(parse(creator), { externalId });
+  }
+  const card = { _id: 'card', boardId: 'board', listId: 'list', syncSourceType: 'jira',
+    ...time.syncValueChanges({ jiraCreator: mapped.jiraCreator }, null, null, mappings),
+    syncLastSource: time.syncTimeBaseline(mapped, mappings) };
+  assert.deepEqual(time.cardSyncTimes(card, mappings), { jiraCreator: 'Source Creator' });
+  assert.doesNotThrow(() => validateStep({ kind: 'create', cardId: 'card', before: null, after: card }));
+});
+
 test('Jira issue type maps through the Sync journal and resolves only an allowed same-level type', () => {
   const { jiraIssueTypeChange } = require('../models/lib/jiraIssueType');
   const { validateStep } = require('../server/lib/syncOperationJournal');

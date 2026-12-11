@@ -43,6 +43,17 @@ function harness(responses, extras = {}) {
   return { context, calls };
 }
 
+test('Jira Cloud and Data Center search request the creator when selected', async () => {
+  for (const url of ['https://example.atlassian.net', 'https://jira.example.test']) {
+    const cloud = url.includes('atlassian.net');
+    const page = cloud ? { isLast: true, issues: [] } : { startAt: 0, total: 0, issues: [] };
+    const { context, calls } = harness([{ body: page }]);
+    await context.fetchJiraIssues({ url, projectKey: 'DEMO', fields: ['jiraCreator'] },
+      { token: 'fixture', username: 'name@example.test' });
+    assert.ok(new URL(calls[0].url).searchParams.get('fields').split(',').includes('creator'));
+  }
+});
+
 test('Jira workflow transitions require one available destination and a current issue and card', async () => {
   const { applyJiraStatusTransition } = await import('../models/lib/jiraStatusTransition.js');
   const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
