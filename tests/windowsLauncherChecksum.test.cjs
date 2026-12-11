@@ -55,3 +55,48 @@ IFS=' ' read -r hash file
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Windows Caddy staging extracts the verified ZIP without unzip', () => {
+  const tempRoot = path.join(root, '.tools', 'tmp');
+  fs.mkdirSync(tempRoot, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tempRoot, 'windows-caddy-test-'));
+  try {
+    const releases = path.join(dir, 'releases');
+    const bundle = path.join(dir, 'bundle with spaces');
+    const bin = path.join(dir, 'bin');
+    for (const folder of [releases, bundle, bin]) {
+      fs.mkdirSync(folder);
+    }
+    for (const file of ['add-standalone-launcher.sh', 'server-launch-settings.cjs',
+      'standalone-service.cjs', 'standalone-updates.cjs']) {
+      fs.copyFileSync(path.join(root, 'releases', file), path.join(releases, file));
+    }
+    fs.writeFileSync(path.join(releases, 'tools-env.sh'), '');
+    fs.writeFileSync(path.join(releases, 'fetch.sh'), `python3 - "$2" <<'PYTHON'
+import sys
+from zipfile import ZipFile
+with ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("caddy.exe", "Caddy")
+    archive.writestr("LICENSE", "Caddy license")
+PYTHON
+`);
+    fs.writeFileSync(path.join(bin, 'unzip'), '#!/bin/sh\nexit 127\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, 'sha256sum'), `#!/bin/sh
+[ "$*" = '-c -' ] || exit 2
+IFS=' ' read -r hash file
+[ -s "$file" ] && [ "$hash" = ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472 ]
+`, { mode: 0o755 });
+
+    const result = spawnSync('bash', [path.join(releases, 'add-standalone-launcher.sh'), bundle, 'win64'], {
+      env: { ...process.env, TMPDIR: dir, PATH: bin + path.delimiter + process.env.PATH, VERSION: '13.52' },
+      encoding: 'utf8',
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.readFileSync(path.join(bundle, 'caddy.exe'), 'utf8'), 'Caddy');
+    assert.equal(fs.readFileSync(path.join(bundle, 'Caddy-LICENSE.txt'), 'utf8'), 'Caddy license');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(bundle, 'launcher-release.json'))).target, 'win64');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -47,7 +47,17 @@ if [ -n "$sha" ]; then
   bash "$here/fetch.sh" -o "$scratch/caddy.$archive" "${base}_$flavor.$archive"
   echo "$sha  $scratch/caddy.$archive" | sha256sum -c -
   if [ "$archive" = zip ]; then
-    unzip -q "$scratch/caddy.zip" "$executable" LICENSE -d "$scratch"
+    # The Windows runner already uses Python; Git Bash may have no unzip.
+    python3 - "$scratch" "$executable" <<'PYTHON'
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+
+scratch = Path(sys.argv[1])
+with ZipFile(scratch / "caddy.zip") as archive:
+    for name in (sys.argv[2], "LICENSE"):
+        archive.extract(name, scratch)
+PYTHON
   else
     tar -xzf "$scratch/caddy.tar.gz" -C "$scratch" "$executable" LICENSE
   fi
