@@ -72,11 +72,18 @@ test('uploads selected local attachments as multipart and reports rejected or un
   const bytes = Buffer.from([0x00, 0x80, 0xff, 0x0d, 0x0a]);
   const files = ['Résumé.png', 'Denied.bin', 'Uncertain.bin', 'Wrong parent.bin', 'Missing.bin'];
   const received = [];
+  const comments = [];
   const reads = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
-    { ...cards[0], attachments: files.map((name, id) => ({ id: String(id), name, type: 'image/png' })) },
+    { ...cards[0], comments: [{ text: '[Saved](/cdn/storage/attachments/0) [Unconfirmed](/cdn/storage/attachments/3)' }],
+      attachments: files.map((name, id) => ({ id: String(id), name, type: 'image/png' })) },
     cards[1],
   ], async (url, { method, body, multipartBoundary }) => {
+    if (url.endsWith('/activities?notify=false')) {
+      assert.equal(received.length, 4);
+      comments.push(body.comment.raw);
+      return { id: 21, comment: body.comment, _links: { workPackage: { href: '/api/v3/work_packages/1' } } };
+    }
     if (!multipartBoundary) return packageResponse(received.length ? 2 : 1);
     assert.equal(url, credentials.url + '/api/v3/work_packages/1/attachments');
     assert.equal(method, 'POST');
@@ -92,10 +99,13 @@ test('uploads selected local attachments as multipart and reports rejected or un
     if (fileName === 'Uncertain.bin') throw new Error();
     const href = fileName === 'Wrong parent.bin' ? '/api/v3/work_packages/99' : '/api/v3/work_packages/1';
     return { _type: 'Attachment', id: 8, fileSize: bytes.length, _links: { container: { href } } };
-  }, { readAttachment: async (cardId, id) => {
+  }, { attachmentSourceUrl: 'https://wekan.example.test', readAttachment: async (cardId, id) => {
     reads.push([cardId, id]);
     return id === '4' ? null : bytes;
   } });
+  assert.deepEqual(comments, [
+    `[Saved](${credentials.url}/api/v3/attachments/8/content) [Unconfirmed](https://wekan.example.test/cdn/storage/attachments/3)`,
+  ]);
   assert.deepEqual(reads, files.map((name, id) => ['one', String(id)]));
   assert.deepEqual(received, files.slice(0, -1));
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }],

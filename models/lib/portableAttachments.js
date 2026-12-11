@@ -69,6 +69,13 @@ function mapMarkdownDestinations(markdown, resolve) {
 
 export function portableAttachmentLinkExporter(attachments, rootUrl) {
   const links = new Map(attachments.map(({ id }, index) => [id, attachmentReference(index)]));
+  return wekanAttachmentLinkExporter(rootUrl, (id, suffix) => {
+    const reference = links.get(id);
+    return reference && reference + suffix;
+  });
+}
+
+export function wekanAttachmentLinkExporter(rootUrl, resolve) {
   const root = new URL(rootUrl);
   const rootPath = root.pathname.replace(/\/$/, '');
   return markdown => mapMarkdownDestinations(markdown, destination => {
@@ -77,8 +84,7 @@ export function portableAttachmentLinkExporter(attachments, rootUrl) {
       if (url.origin !== root.origin || url.username || url.password) return undefined;
       const path = rootPath && url.pathname.startsWith(rootPath + '/') ? url.pathname.slice(rootPath.length) : url.pathname;
       const match = /^\/cdn\/storage\/attachments\/([a-zA-Z0-9_-]+)(\/thumbnail)?$/.exec(path);
-      const reference = links.get(match?.[1]);
-      return reference && reference + (match[2] || '');
+      return match && resolve(match[1], match[2] || '', url);
     } catch {
       return undefined;
     }

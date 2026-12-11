@@ -1,4 +1,4 @@
-import { exportCardAttachments } from './apiAttachmentExport.js';
+import { exportCardAttachments, rewriteAttachmentComments } from './apiAttachmentExport.js';
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
@@ -557,7 +557,7 @@ export async function assignJiraProjectCategory(credentials, projectKey, categor
 }
 
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId,
-  { releaseCandidates = [], getProjectCategory, readAttachment } = {}) {
+  { releaseCandidates = [], getProjectCategory, readAttachment, attachmentSourceUrl } = {}) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
   if (subtaskTypeId && (subtaskTypeId === issueTypeId || !/^[1-9]\d{0,15}$/.test(subtaskTypeId))) {
@@ -776,19 +776,27 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         saved.fields?.project?.key?.toUpperCase() === projectKey.toUpperCase();
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
     }
-    const comments = await exportIssueComments(client, base, key, cards[index].comments || [], eligibleCommentProject);
-    skippedComments += comments.skipped;
-    unknownComments += comments.unknown;
+    let commentRecords = cards[index].comments || [];
     if (readAttachment && cards[index].attachments?.length) {
       const files = await exportCardAttachments(cards[index], {
         readAttachment,
         send: (body, boundary) => client.uploadAttachment(`${base}/issue/${key}/attachments`, body, boundary),
-        confirmed: (result, { fileName, size }) => Array.isArray(result) && result.length === 1 &&
-          /^[1-9]\d{0,19}$/.test(String(result[0]?.id)) && result[0].filename === fileName && result[0].size === size,
+        confirmed: (result, { fileName, size }) => {
+          if (!Array.isArray(result) || result.length !== 1) return undefined;
+          const file = result[0];
+          if (!/^[1-9]\d{0,19}$/.test(String(file?.id)) || file.filename !== fileName || file.size !== size) return undefined;
+          if (cloud) return `${credentials.url}${base}/attachment/content/${file.id}`;
+          const name = encodeURIComponent(fileName).replace(/[()]/g, character => character === '(' ? '%28' : '%29');
+          return `${credentials.url}/secure/attachment/${file.id}/${name}`;
+        },
       });
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
+      commentRecords = rewriteAttachmentComments(commentRecords, attachmentSourceUrl, files.links);
     }
+    const comments = await exportIssueComments(client, base, key, commentRecords, eligibleCommentProject);
+    skippedComments += comments.skipped;
+    unknownComments += comments.unknown;
     if (cards[index].jiraRemoteLinks?.length) {
       const links = await exportIssueWebLinks(client, base, key, cards[index].jiraRemoteLinks);
       skippedWebLinks += links.skipped;

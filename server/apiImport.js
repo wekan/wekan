@@ -447,7 +447,7 @@ Meteor.methods({
       })) : [];
       return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest, {
         timeEntryActivity,
-        readAttachment,
+        readAttachment, attachmentSourceUrl: Meteor.absoluteUrl(),
         releaseCandidates: secureTransfer(releaseCandidates, { direction: 'export', source: 'export:openproject-api' }),
       });
     } catch (error) {
@@ -580,7 +580,7 @@ Meteor.methods({
         return currentBoard?.hasAdmin(this.userId) ? currentBoard.jiraProjectCategory?.name : undefined;
       } : undefined;
       return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
-        includeSubtasks ? subtaskTypeId : undefined, { releaseCandidates, getProjectCategory, readAttachment });
+        includeSubtasks ? subtaskTypeId : undefined, { releaseCandidates, getProjectCategory, readAttachment, attachmentSourceUrl: Meteor.absoluteUrl() });
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }

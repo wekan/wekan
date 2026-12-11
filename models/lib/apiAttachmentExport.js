@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import filenameSanitizer from './filenameSanitizer.js';
 
-import { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType } from './portableAttachments.js';
+import { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType, wekanAttachmentLinkExporter } from './portableAttachments.js';
 
 export async function exportCardAttachments(card, { readAttachment, send, confirmed, jsonMetadata = false }) {
+  const links = new Map();
   let skipped = 0;
   let unknown = 0;
   for (const attachment of card.attachments || []) {
@@ -26,12 +27,20 @@ export async function exportCardAttachments(card, { readAttachment, send, confir
     ]);
     try {
       const result = await send(body, multipartBoundary);
-      if (!confirmed(result, { fileName, size: bytes.length })) unknown += 1;
+      const link = confirmed(result, { fileName, size: bytes.length });
+      if (link) links.set(attachment.id, link);
+      else unknown += 1;
     } catch (error) {
       const status = error?.status;
       if (Number.isSafeInteger(status) && status >= 400 && status < 500 && status !== 408) skipped += 1;
       else unknown += 1;
     }
   }
-  return { skipped, unknown };
+  return { skipped, unknown, links };
+}
+
+export function rewriteAttachmentComments(comments, rootUrl, links) {
+  if (!rootUrl || !comments.length) return comments;
+  const rewrite = wekanAttachmentLinkExporter(rootUrl, (id, suffix, url) => links.get(id) || url.href);
+  return comments.map(comment => ({ ...comment, text: rewrite(comment.text) }));
 }
