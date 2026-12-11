@@ -78,23 +78,29 @@ test('OpenProject release previews show only supplied version metadata changes',
 
 test('OpenProject label preview keeps previously synced labels on partial responses', () => {
   const { previewIssueLabels } = require('../server/lib/listSyncPreview');
-  const boardLabels = [
-    { _id: 'old', name: 'observed-in:Existing' },
-    { _id: 'new', name: 'observed-in:Resolved' },
-  ];
-  const cards = [{ _id: 'card', syncExternalId: '1', labelIds: ['old', 'new'], syncLabelIds: ['old', 'new'] }];
-  const plan = { toCreate: [], toUpdate: [], toArchive: [] };
-  const previews = [
-    [{ partialVersionLabels: { observedVersionLabels: ['observed-in:Resolved'] } }, 0],
-    [{ partialVersionLabels: { observedVersionLabels: ['observed-in:Another'] } }, 1],
-    [{ observedVersionLabels: ['observed-in:Resolved'] }, 1],
-    [{ observedVersionLabels: [] }, 1],
-  ];
-  for (const [fields, updated] of previews) {
-    const tasks = [{ externalId: '1', ...fields }];
-    const issueLabels = previewIssueLabels(tasks, 'openproject', boardLabels, cards);
-    const preview = describeSyncPreview({ plan, cards, issueLabels });
-    assert.equal(preview.updated, updated);
-    assert.deepEqual(syncCoverage({ tasks }, { type: 'openproject', fields: ['labels'] }).rows, []);
+  for (const [field, prefix] of [
+    ['observedVersionLabels', 'observed-in:'],
+    ['openProjectLabels', 'OpenProject label: '],
+    ['openProjectCategoryLabels', 'OpenProject category: '],
+  ]) {
+    const boardLabels = [
+      { _id: 'old', name: prefix + 'Existing' },
+      { _id: 'new', name: prefix + 'Resolved' },
+    ];
+    const cards = [{ _id: 'card', syncExternalId: '1', labelIds: ['old', 'new'], syncLabelIds: ['old', 'new'] }];
+    const plan = { toCreate: [], toUpdate: [], toArchive: [] };
+    const previews = [
+      [{ partialOpenProjectLabels: { [field]: [prefix + 'Resolved'] } }, 0],
+      [{ partialOpenProjectLabels: { [field]: [prefix + 'Another'] } }, 1],
+      [{ [field]: [prefix + 'Resolved'] }, 1],
+      [{ [field]: [] }, 1],
+    ];
+    for (const [fields, updated] of previews) {
+      const tasks = [{ externalId: '1', ...fields }];
+      const issueLabels = previewIssueLabels(tasks, 'openproject', boardLabels, cards);
+      const preview = describeSyncPreview({ plan, cards, issueLabels });
+      assert.equal(preview.updated, updated);
+      assert.deepEqual(syncCoverage({ tasks }, { type: 'openproject', fields: ['labels'] }).rows, []);
+    }
   }
 });

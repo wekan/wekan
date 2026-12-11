@@ -440,6 +440,11 @@ card's **OpenProject budget name**, **OpenProject project phase**, and
 allow the selected value. A mapped phase or category value takes precedence
 over its imported labels. If the card has no mapped value or recorded clear,
 select labels to export its imported phase or category labels.
+When OpenProject returns only some label or category names, List Sync
+adds the names it can resolve and keeps the existing synced assignments.
+A complete response replaces the synced assignments, and an empty collection
+clears them.
+
 OpenProject API export checks native label assignments against the destination
 form before creating a work package. When the destination exposes a complete
 workspace label catalog, export reuses a case-insensitive match or asks

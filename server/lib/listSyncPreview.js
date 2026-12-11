@@ -67,7 +67,7 @@ function syncCoverage(parsed, source) {
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const sourceLabels = (field === 'tags' && ['jira', 'notionapi', 'redmineapi'].includes(source.type)) ||
         (field === 'redmineTrackerLabels' && source.type === 'redmineapi') ||
-        (source.type === 'openproject' && (field === 'partialVersionLabels' ||
+        (source.type === 'openproject' && (field === 'partialOpenProjectLabels' ||
           OPENPROJECT_LABEL_COLLECTIONS.some(collection => collection.field === field))) ||
         (field === 'microsoftTodoLabels' && source.type === 'mstodo') ||
         (field === 'plankaLabels' && source.type === 'planka');

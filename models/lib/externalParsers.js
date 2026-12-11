@@ -899,7 +899,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     }).filter(Boolean);
 
     const labelCollections = {};
-    const partialVersionLabels = {};
+    const partialOpenProjectLabels = {};
     const sourceLabels = [];
     const versions = new Map(openProjectEmbeddedVersions(wp).map(version => [String(version?.id), version?.name]));
     const observedVersions = new Map(openProjectEmbeddedObservedVersions(wp)
@@ -933,7 +933,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       const names = [...new Set(titles.filter(Boolean))].map(title => prefix + title);
       sourceLabels.push(...names);
       if (titles.every(Boolean)) labelCollections[field] = names;
-      else if (versionCollection && names.length) partialVersionLabels[field] = names;
+      else if (names.length) partialOpenProjectLabels[field] = names;
     }
     const tags = includeLabels ? [openProjectTextValue(wp, 'type'), ...sourceLabels].filter(Boolean) : [];
     const journal = openProjectJournal(wp);
@@ -963,7 +963,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       requested_by: halTitle(links.author),
       tags,
       ...labelCollections,
-      ...(Object.keys(partialVersionLabels).length ? { partialVersionLabels } : {}),
+      ...(Object.keys(partialOpenProjectLabels).length ? { partialOpenProjectLabels } : {}),
       custom_fields: { ...custom },
       ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
       ...(Object.keys(choiceFieldTypes).length ? { openProjectChoiceFieldTypes: choiceFieldTypes } : {}),

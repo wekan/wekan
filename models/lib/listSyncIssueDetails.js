@@ -68,7 +68,7 @@ function selectedIssueLabelNames(task, type, previous = []) {
     return [...new Set(labels)];
   }
   if (type === 'openproject') {
-    const partial = task.partialVersionLabels;
+    const partial = task.partialOpenProjectLabels;
     if (!OPENPROJECT_LABEL_COLLECTIONS.some(({ field }) => Array.isArray(task[field]) || partial?.[field]?.length)) return undefined;
     return OPENPROJECT_LABEL_COLLECTIONS.flatMap(({ field, prefix }) =>
       task[field] || [...new Set([...(partial?.[field] || []), ...previous.filter(name => name.startsWith(prefix))])]);

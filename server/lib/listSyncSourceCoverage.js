@@ -325,6 +325,8 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
         const target = Object.hasOwn(links, 'targetVersions') ? 'targetVersions' : 'version';
         for (const [key, field] of [
           ['observedInVersions', 'observedVersionLabels'],
+          ['labels', 'openProjectLabels'],
+          ['categories', 'openProjectCategoryLabels'],
           ...(!selected.has('releases') ? [[target, 'openProjectTargetVersionLabels']] : []),
         ]) {
           if (!Object.hasOwn(links, key)) continue;
@@ -332,7 +334,7 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
             rules._links[key] = { ...mapped('labels', true), includeEmpty: true };
           } else {
             rules._links[key] = { reason: 'unmapped' };
-            if (task.partialVersionLabels?.[field]?.length) add(issuePath + '/_links/' + key, 'converted', 'labels');
+            if (task.partialOpenProjectLabels?.[field]?.length) add(issuePath + '/_links/' + key, 'converted', 'labels');
           }
         }
       }
