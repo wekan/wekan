@@ -88,10 +88,10 @@ jobs:
       run:
         shell: bash
     steps:
+      # Recovery uses the current build tools with the selected tag's ZIP.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.plan.outputs.tag }}
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -112,7 +112,6 @@ jobs:
           [ -f "$zip.sha256sum" ] || { echo "::error::$zip has no published .sha256sum; a single file is never built from an unverified bundle."; exit 1; }
           case "$TARGET" in windows-*) bun=bun.exe ext=.exe ;; *) bun=bun ext= ;; esac
           # Windows Git Bash does not guarantee external checksum and ZIP tools.
-          # Keep this inline so recovery also works when checkout uses an older tag.
           python - "$zip" "$bun" <<'PYTHON'
           import hashlib
           from pathlib import Path

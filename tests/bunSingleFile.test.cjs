@@ -181,11 +181,13 @@ test('the launcher runs the bundle with itself as Bun, and needs a database', ()
 
 test('the workflow builds each target on its own platform, with the bundle\'s own Bun', () => {
   const wf = read('.github/workflows/bun-single-file.yml');
+  assert.doesNotMatch(wf, /^\s*ref:.*needs\.plan\.outputs\.tag/m, 'recovery uses corrected build tools');
   assert.match(wf, /runs-on: \$\{\{ matrix\.runner \}\}/);
   assert.match(wf, /t\["kind"\] in \("native", "musl"\)/);
   assert.match(wf, /alpine:3\.23/, 'musl in Alpine, as bun.yml builds it');
   assert.match(wf, /uses: actions\/setup-python@/);
   assert.match(wf, /python - "\$zip" "\$bun" <<'PYTHON'/);
+  assert.match(read('releases/single-file/bun/build-and-check.sh'), /WEKAN_SINGLE_FILE_OUTPUT="\$OUT" "\$BUN" -e/);
   assert.match(read('releases/single-file/bun/build-and-check.sh'), /env -u MONGO_URL -u ROOT_URL "\$exe"/);
   assert.match(read('.github/workflows/release-all.yml'), /uses: \.\/\.github\/workflows\/bun-single-file\.yml/);
 });

@@ -39,5 +39,15 @@ if [ -n "$plat" ] && [ -n "$arch" ] && [ -f "$dir/bun-native-packages.json" ]; t
     || { echo "::error::$TARGET: native addons do not load under the single file"; exit 1; }
 fi
 
-if command -v sha256sum >/dev/null; then sha256sum "$OUT" > "$OUT.sha256sum"; else shasum -a 256 "$OUT" > "$OUT.sha256sum"; fi
+# Use the verified build runtime on every target, including Windows Git Bash.
+WEKAN_SINGLE_FILE_OUTPUT="$OUT" "$BUN" -e '
+  const { createHash } = require("node:crypto");
+  const { createReadStream, writeFileSync } = require("node:fs");
+  const { basename } = require("node:path");
+  const output = process.env.WEKAN_SINGLE_FILE_OUTPUT;
+  const hash = createHash("sha256");
+  createReadStream(output).on("data", chunk => hash.update(chunk)).on("end", () => {
+    writeFileSync(output + ".sha256sum", hash.digest("hex") + "  " + basename(output) + "\n");
+  });
+'
 ls -la "$OUT" "$OUT.sha256sum"
