@@ -214,6 +214,9 @@ This release adds the following features:
 - [Verify OpenProject JSON round trips through the board API](https://github.com/wekan/wekan/commit/fa66d5727e983ebab1c2de2b17720a6ec518af43).
   The Chromium test covers list and swimlane order, labels, blocked cards,
   checklist details and export field selection. Thanks to xet7.
+- [Preserve recurring cards in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/ccbc0e60a257bec32e2e65c043ff789e6f78f6e3).
+  JSON export and reimport keep daily, weekly and monthly recurrence when
+  Dates are selected. Thanks to xet7.
 - [Preserve blocked cards in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/db82d1cd7191e9b3fc185715195c0d7d0a2e00c4).
   OpenProject JSON exports carry the WeKan blocked state and its reason for
   reimport. Thanks to xet7.
