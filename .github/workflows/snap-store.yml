@@ -53,6 +53,9 @@ on:
         type: string
         required: false
         default: 'stable,candidate,beta,edge'
+      only_latest:
+        type: boolean
+        default: false
     secrets:
       SNAP_AUTH:
         required: true
@@ -75,6 +78,7 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       snaps: ${{ steps.plan.outputs.snaps }}
       channels: ${{ steps.plan.outputs.channels }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
       - name: Which release, which snaps, which channels
         id: plan
@@ -83,11 +87,18 @@ jobs:
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_SNAPS: ${{ inputs.snaps }}
           INPUT_CHANNELS: ${{ inputs.channels }}
+          ONLY_LATEST: ${{ inputs.only_latest }}
         run: |
           set -euo pipefail
           tag="${INPUT_TAG:-}"
-          if [ -z "$tag" ]; then
-            tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          if [ -z "$tag" ] || [ "${ONLY_LATEST:-}" = true ]; then
+            newest="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+            tag="${tag:-$newest}"
+            if [ "$tag" != "$newest" ]; then
+              echo "::notice::$tag is a historical release. Leaving the Snap Store channels unchanged."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
           case "$tag" in v[0-9]*) ;; *) echo "::error::'$tag' is not a release tag like v13.20."; exit 1 ;; esac
           snaps="${INPUT_SNAPS:-wekan wekan-ondra}"
@@ -96,6 +107,7 @@ jobs:
           done
           channels="${INPUT_CHANNELS:-stable,candidate,beta,edge}"
           case "$channels" in *[!a-z0-9/,.-]*) echo "::error::'$channels' is not a channel list."; exit 1 ;; esac
+          echo "publish=true" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "snaps=$(printf '%s\n' $snaps | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
           echo "channels=$channels" >> "$GITHUB_OUTPUT"
@@ -103,6 +115,7 @@ jobs:
 
   push:
     needs: [plan]
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     # One snap name per job; its architectures one after another. A store
     # still processing may take the whole wait of snap-store-push.sh.

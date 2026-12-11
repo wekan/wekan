@@ -92,9 +92,12 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          V="$VERSION"
-          [ -n "$V" ] || V="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
-          python3 releases/retry-failed-release.py "$V"
+          newest="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          if [ "v${VERSION#v}" != "$newest" ]; then
+            echo "::notice::v${VERSION#v} is a historical release. Skipping full-release reruns that could republish its Snaps."
+            exit 0
+          fi
+          python3 releases/retry-failed-release.py "$VERSION"
 
   # With no version, dispatch recovery only if the newest release is incomplete.
   scan:
@@ -660,6 +663,7 @@ jobs:
       tag: v${{ needs.plan.outputs.version }}
       snaps: wekan wekan-ondra
       channels: stable,candidate,beta,edge
+      only_latest: true
     secrets:
       SNAP_AUTH: ${{ secrets.SNAP_AUTH }}
 

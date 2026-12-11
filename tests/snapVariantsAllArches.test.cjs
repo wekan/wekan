@@ -259,3 +259,39 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('historical recovery leaves Snap Store publishing to the newest release', () => {
+  const recovery = yaml.load(read('.github/workflows/release-all-missing.yml'));
+  assert.equal(recovery.jobs['snap-store'].with.only_latest, true);
+  assert.match(snapStore.jobs.push.if, /needs\.plan\.outputs\.publish == 'true'/);
+  const retry = recovery.jobs.recover.steps.find(step => step.name?.startsWith('Retry failed')).run;
+  const plan = snapStore.jobs.plan.steps.find(step => step.id === 'plan').run;
+  const mockCommands = 'gh() { printf "%s\\n" v13.52; }\n'
+    + 'python3() { printf "rerun %s\\n" "$2"; }\n';
+  const tempRoot = path.join(ROOT, '.tools', 'tmp');
+  fs.mkdirSync(tempRoot, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tempRoot, 'snap-history-'));
+  try {
+    const output = path.join(dir, 'output');
+    for (const [version, latest] of [['13.51', false], ['13.52', true]]) {
+      const env = {
+        ...process.env,
+        VERSION: version,
+        INPUT_TAG: 'v' + version,
+        ONLY_LATEST: 'true',
+        GITHUB_REPOSITORY: 'wekan/wekan',
+        GITHUB_OUTPUT: output,
+      };
+      const run = script => spawnSync('bash', ['-c', mockCommands + script], { env, encoding: 'utf8' });
+      const rerun = run(retry);
+      assert.equal(rerun.status, 0, rerun.stderr);
+      assert.equal(rerun.stdout.includes('rerun ' + version), latest);
+      fs.writeFileSync(output, '');
+      const store = run(plan);
+      assert.equal(store.status, 0, store.stderr);
+      assert.match(fs.readFileSync(output, 'utf8'), new RegExp('^publish=' + latest + '$', 'm'));
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
