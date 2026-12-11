@@ -148,6 +148,12 @@ This release improves board Sync:
   A local production bundle configured and synced two lists per provider
   with authenticated API fixtures. Thanks to xet7.
 
+- [Configure ClickUp and Asana mappings from Board Settings](https://github.com/wekan/wekan/commit/af5e64d5d7222d5566e73d9104393229477af44e).
+  Use one access token to look up ClickUp lists or Asana projects and
+  map them to selected WeKan lists. A local production bundle configured
+  and synced two mappings per provider with authenticated API fixtures.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
