@@ -7945,3 +7945,36 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   expect(await call(page, 'syncSwimlaneNow', story.swimlaneId)).toMatchObject([{ updated: 1 }]);
   expect(attachments().map(file => file._id)).toEqual([localId]);
 });
+
+test('OpenProject List Sync conflict preview distinguishes repeated hierarchy choices by branch', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('op-hierarchy-conflict');
+  const href = id => '/api/v3/custom_field_items/' + id;
+  const item = (id, label, parent) => ({ label, weight: null, _links: {
+    self: { href: href(id) }, ...(parent ? { parent: { href: href(parent) } } : {}),
+  } });
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'dropdown', name: 'Impact',
+    settings: { dropdownItems: [{ _id: 'initial', name: 'High', openProjectHref: href(30) }] } });
+  hierarchySelection = href(30);
+  hierarchyExtraOptions = [item(32, 'Engineering'), item(33, 'Product'), item(34, 'Review', 32), item(35, 'Review', 33)];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '12',
+      token: 'fixture', fields: ['title', 'openProjectHierarchy'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, hierarchyCardsUpdated: 1 });
+    const options = db.findOne('customFields', { _id: fieldId }).settings.dropdownItems;
+    const engineering = options.find(option => option.openProjectHref === href(34));
+    const product = options.find(option => option.openProjectHref === href(35));
+    const card = db.findOne('cards', { listId, syncExternalId: '1' });
+    db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: engineering._id }] } });
+    hierarchySelection = href(35);
+    const [conflict] = (await call(page, 'previewListSync', listId)).conflicts;
+    expect(conflict).toMatchObject({ fieldName: 'Impact', local: 'Engineering › Review', incoming: 'Product › Review' });
+    expect(await call(page, 'resolveListSyncConflict', listId, {
+      cardId: card._id, field: conflict.field, fingerprint: conflict.fingerprint, choice: 'source',
+    })).toMatchObject({ resolved: true });
+    expect(db.getCard(card._id).customFields).toContainEqual({ _id: fieldId, value: product._id });
+  } finally {
+    hierarchySelection = undefined;
+    hierarchyExtraOptions = undefined;
+  }
+});

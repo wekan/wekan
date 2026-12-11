@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import CustomFields from '/models/customFields';
 import Cards from '/models/cards';
 import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
+import { dropdownPickerItems } from '/models/lib/customFieldsWD';
 import { openProjectExportScalarFields, scalarWorkValue } from '/models/lib/openProjectApiExport';
 import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
@@ -334,11 +335,13 @@ export async function inspectOpenProjectCustomConflicts(boardId, sourceKey, task
     customCardFields(current, card.syncLastSource?.openProjectCustomFields || [], task, definitions, scalarDefinitions, change => {
       const { field } = change;
       const local = current.find(value => value._id === field._id)?.value;
+      const options = ['dropdown', 'dropdownMultiSelect'].includes(field.type)
+        ? new Map(dropdownPickerItems(field.settings.dropdownItems, { indent: false }).map(option => [option._id, option.name]))
+        : null;
       const display = value => {
         if (value == null || value === '') return '';
-        if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {
-          return (Array.isArray(value) ? value : [value])
-            .map(id => field.settings.dropdownItems.find(option => option._id === id)?.name || id).join(', ');
+        if (options) {
+          return (Array.isArray(value) ? value : [value]).map(id => options.get(id) || id).join(', ');
         }
         return value instanceof Date ? value.toISOString() : String(value);
       };
