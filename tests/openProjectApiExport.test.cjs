@@ -2057,3 +2057,39 @@ test('OpenProject API export confirms an untitled principal choice only when the
     assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 2);
   }
 });
+
+test('OpenProject export resolves duplicate hierarchy labels by the source branch', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
+  const path = id => '/api/v3/custom_field_items/' + id;
+  const source = [{ _id: 'p', name: 'Engineering', openProjectHref: path(80) },
+    { _id: 'c', name: 'Review', openProjectHref: path(81), openProjectParentHref: path(80) }];
+  const fields = openProjectExportChoiceFields({ customFields: [{ _id: 'area', value: 'c' }] },
+    [{ _id: 'area', name: 'Area', type: 'dropdown', settings: { dropdownItems: source } }]);
+  assert.deepEqual(fields[0].choices[0].trail, ['Engineering', 'Review']);
+  const collection = '/api/v3/custom_fields/9/items?project=5';
+  const schema = { customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item', writable: true,
+    _links: { allowedValues: { href: collection } } } };
+  const entry = (id, label, parent) => ({ label, _links: {
+    self: { href: path(id) }, ...(parent ? { parent: { href: path(parent) } } : {}),
+  } });
+  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle']) {
+    const linked = { customField9: { href: path(7) } };
+    const catalog = [entry(5, 'Engineering', mode === 'cycle' ? 7 : undefined),
+      entry(6, mode === 'ambiguous' ? 'Engineering' : 'Product'),
+      entry(7, 'Review', 5), entry(8, 'Review', mode === 'missing-parent' ? 99 : 6)];
+    let created;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'item', title: 'Review', choiceFields: fields },
+    ], async (url, { method, body }) => {
+      if (method === 'GET') {
+        assert.ok(url.endsWith(collection));
+        return { _type: 'Collection', total: catalog.length, _embedded: { elements: catalog } };
+      }
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: { _links: body._links } } };
+      created = body;
+      return { ...packageResponse(1), _links: body._links };
+    });
+    assert.deepEqual(created?._links, mode === 'matched' ? linked : undefined, mode);
+    assert.equal(result.skippedWorkFields, mode === 'matched' ? undefined : 1, mode);
+  }
+});

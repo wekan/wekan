@@ -2389,3 +2389,49 @@ test('Jira Data Center API imports project role descriptions without copying act
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('OpenProject API exports the selected hierarchy branch when leaf labels repeat', async ({ boardPage: page, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const choice = db.uid('op-export-hierarchy');
+  const itemPath = id => '/api/v3/custom_field_items/' + id;
+  db.insertOne('customFields', { _id: choice, boardIds: [board.boardId], name: 'External area', type: 'dropdown',
+    settings: { dropdownItems: [
+      { _id: 'p', name: 'Engineering', openProjectHref: itemPath(72) },
+      { _id: 'c', name: 'Review', openProjectHref: itemPath(73), openProjectParentHref: itemPath(72) },
+    ] } });
+  db.updateOne('cards', { _id: card._id }, { $push: { customFields: { _id: choice, value: 'c' } } });
+  const create = '/api/v3/projects/7/work_packages';
+  const catalog = '/api/v3/custom_fields/9/items?project=7';
+  const sent = [];
+  const item = (id, label, parent) => ({ label, _links: {
+    self: { href: itemPath(id) }, ...(parent ? { parent: { href: itemPath(parent) } } : {}),
+  } });
+  const elements = [item(5, 'Engineering'), item(6, 'Product'), item(7, 'Review', 5), item(8, 'Review', 6)];
+  const server = http.createServer(async (request, response) => {
+    const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
+    if (request.url === catalog) return reply(200, { _type: 'Collection', total: elements.length, _embedded: { elements } });
+    if ([create, create + '/form'].includes(request.url) && request.method === 'POST') {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const body = JSON.parse(raw);
+      if (request.url.endsWith('/form')) return reply(200, { _type: 'Form', _embedded: { schema: {
+        customField9: { name: 'External area', type: 'CustomField::Hierarchy::Item', writable: true,
+          _links: { allowedValues: { href: catalog } } },
+      }, payload: body } });
+      sent.push(body._links);
+      return reply(201, { _type: 'WorkPackage', id: 21, _links: body._links });
+    }
+    return reply(404, { _type: 'Error' });
+  });
+  const url = await listenReachable(server);
+  try {
+    const result = await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportOpenProject',
+      boardId, { cardId }, { url, token: 'fixture-token' }, '7', ['title', 'custom-fields']),
+    { boardId: board.boardId, cardId: card._id, url });
+    expect(result.created).toEqual([{ cardId: card._id, id: 21 }]);
+    expect(result.skippedWorkFields).toBeUndefined();
+    expect(sent).toEqual([{ customField9: { href: itemPath(7) } }]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

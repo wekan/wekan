@@ -199,6 +199,18 @@ const customChoicePaths = {
   'CustomField::Hierarchy::Item': /^\/api\/v3\/custom_field_items\/[1-9]\d{0,15}$/,
 };
 
+function hierarchyTrail(choice, choicesByPath) {
+  const trail = [];
+  const seen = new Set();
+  for (let item = choice; item; item = choicesByPath.get(item.parent)) {
+    if (seen.has(item.href) || trail.length === 100) return undefined;
+    if (typeof item.title !== 'string' || !item.title.trim()) break;
+    seen.add(item.href);
+    trail.unshift(item.title);
+  }
+  return trail.length > 1 ? trail : undefined;
+}
+
 export function openProjectExportChoiceFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
   return (card.customFields || []).flatMap(({ _id, value }) => {
@@ -218,9 +230,14 @@ export function openProjectExportChoiceFields(card, definitions) {
     }
     const items = selected.map(id => options.get(id));
     if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
-    return [{ name: field.name, multi, choices: items.map(item => ({
-      title: item?.name, path: openProjectChoicePath(item?.openProjectHref),
-    })) }];
+    const hierarchy = customChoicePaths['CustomField::Hierarchy::Item'];
+    const byPath = new Map([...options.values()].filter(item => hierarchy.test(item.openProjectHref || ''))
+      .map(item => [item.openProjectHref, { href: item.openProjectHref, title: item.name, parent: item.openProjectParentHref }]));
+    return [{ name: field.name, multi, choices: items.map(item => {
+      const path = openProjectChoicePath(item?.openProjectHref);
+      const trail = hierarchyTrail(byPath.get(path), byPath);
+      return { title: item?.name, path, ...(trail ? { trail } : {}) };
+    }) }];
   });
 }
 
@@ -255,8 +272,13 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
         choices.some(choice => typeof choice.title !== 'string' || !choice.title.trim())) continue;
     const allowed = await loadChoices(key, type, property, path);
     if (!allowed) continue;
-    const links = choices.map(({ title }) => {
-      const hrefs = new Set(allowed.filter(choice => choice.titles.includes(title)).map(choice => choice.href));
+    const links = choices.map(({ title, trail }) => {
+      let matches = allowed.filter(choice => choice.titles.includes(title));
+      if (matches.length > 1 && type === 'CustomField::Hierarchy::Item' && trail &&
+          matches.every(choice => choice.trail?.length >= trail.length)) {
+        matches = matches.filter(choice => choice.trail.slice(-trail.length).every((name, index) => name === trail[index]));
+      }
+      const hrefs = new Set(matches.map(choice => choice.href));
       return hrefs.size === 1 ? { href: hrefs.values().next().value } : undefined;
     });
     if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) continue;
@@ -1134,6 +1156,17 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       })) : []),
     ];
     const eligible = candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
+    if (type === 'CustomField::Hierarchy::Item' && Array.isArray(embedded)) {
+      const byPath = new Map();
+      for (const item of embedded) {
+        const href = item?._links?.self?.href;
+        if (!path.test(href || '')) continue;
+        if (byPath.has(href)) return undefined;
+        byPath.set(href, { href, title: item.label ?? item.name ?? item._links.self.title,
+          parent: item._links.parent?.href });
+      }
+      return eligible.map(choice => ({ ...choice, trail: hierarchyTrail(byPath.get(choice.href), byPath) }));
+    }
     if (type !== 'CustomOption' && type !== 'Version') return eligible;
     const readName = type === 'Version' ? readOpenProjectCustomVersion : readOpenProjectCustomOption;
     const named = new Set(eligible.filter(candidate => candidate.titles.some(title =>
