@@ -1104,6 +1104,11 @@ in GitHub Actions.
 
 This release fixes the following bugs:
 
+- [Skip disputed Basecamp attachments during import and Sync](https://github.com/wekan/wekan/commit/14a004a7f150f523cd6c80118975fb2b73f2f5cf).
+  Conflicting or malformed records for the same attachment ID keep that file
+  out of the transfer. List Sync retains saved files while the inventory is
+  incomplete. Thanks to xet7.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4c06fdfaab762dbaf1e87550085991c0485cf98f">Fix Telegram and Discord ZIP imports</a>. Thanks to AhmedLukman.</summary>
 

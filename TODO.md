@@ -209,7 +209,8 @@ not have:
   and write-back for completing and reopening a to-do. Check card title and
   due-date write-back, including date clears, permission errors, and a
   concurrent edit between the source read and update. Verify attachment import
-  and Sync with real Basecamp download redirects and restricted file inventories.
+  and Sync with real Basecamp download redirects, restricted file inventories,
+  and repeated attachment references.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible
