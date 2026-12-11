@@ -68,7 +68,7 @@ details; WeKan's are below.
   Linux, Linux musl, macOS, Android, and Windows are also published
   on x64 and ARM64, along with the Bun FreeBSD x64 bundle. Their
   [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
-  GitHub's reported digests. The macOS ARM64 DMG and the aarch64,
+  GitHub's reported digests. The macOS x64 and ARM64 DMGs and the aarch64,
   aarch64-musl, i686, x86_64 and x86_64-musl AppImages also have matching
   published checksums. The hosted SBOM job passed, and the
   published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
