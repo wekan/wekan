@@ -1051,6 +1051,16 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/af3259f32d24cceaca5d58ed5362d052853e2df3">Preserve local OpenProject custom field edits during List Sync</a>. Thanks to xet7.</summary>
+
+After a field's first sync, WeKan compares dropdown selections and scalar
+values with the last agreed value. Source-only changes and explicit clears
+still apply. Local edits survive when OpenProject repeats the old value or
+sends a conflicting change.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e7a8546328f0f02dfb9ce99f0d8945b07d091c51">Resolve bare OpenProject edit form choices during write-back</a>. Thanks to xet7.</summary>
 
 List Sync resolves missing names on allowed references for work package
