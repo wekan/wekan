@@ -14,6 +14,8 @@ import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import { businessmapOrigin } from '/models/lib/apiImport/businessmapapi';
+import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/plannerapi';
+import { apiImportRequest } from '/server/lib/apiImportRequest';
 import CustomFields from '/models/customFields';
 const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
 const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
@@ -756,6 +758,28 @@ const listSyncMethods = {
     return choices;
   },
 
+  async listBoardSyncPlannerBuckets(boardId, planId, token) {
+    check(boardId, String);
+    check(planId, String);
+    check(token, String);
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    token = token.trim();
+    if (!validPlannerId(planId) || !token || token.length > 4096) {
+      throw new Meteor.Error('invalid-sync-source');
+    }
+    if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
+    let buckets;
+    try {
+      buckets = await listPlannerBuckets({ token }, planId, apiImportRequest);
+    } catch (error) {
+      throw new Meteor.Error('sync-report-failed', error.message);
+    }
+    const currentBoard = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(currentBoard, this.userId)) throw new Meteor.Error('not-authorized');
+    return buckets.slice(0, 1000).map(({ id, name }) => ({ id: planId + '/' + id, name: name.slice(0, 300) }));
+  },
+
   async syncRecoveryReport(query) {
     check(query, { search: String, status: String, page: Number });
     const assertAdmin = async () => {
@@ -1041,7 +1065,7 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 's
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: 'listBoardSyncRepositories',
+DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets'].includes(name),
   userId: id => Boolean(id) }, 3, 30000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',

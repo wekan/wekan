@@ -469,3 +469,38 @@ test('board repository lookup authorizes before fetching and lists only unique v
   await assert.rejects(call('writer', 'fixture'), /not-authorized/);
   assert.equal(calls.length, 2);
 });
+
+test('board Planner lookup returns bucket mapping IDs and rechecks authorization', async () => {
+  const { runInNewContext } = require('node:vm');
+  const { validPlannerId } = await import('../models/lib/apiImport/plannerapi.js');
+  const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
+  const start = text.indexOf('  async listBoardSyncPlannerBuckets(');
+  const end = text.indexOf('  async syncRecoveryReport(', start);
+  let reads = 0;
+  let revoked = false;
+  const { listBoardSyncPlannerBuckets } = runInNewContext('({' + text.slice(start, end) + '})', {
+    check() {},
+    Meteor: { Error },
+    assertWriteAccess: async userId => {
+      if (revoked || userId !== 'writer') throw new Error('not-authorized');
+      return { _id: 'board' };
+    },
+    assignedOnlyCardScope: () => false,
+    validPlannerId,
+    apiImportRequest() {},
+    async listPlannerBuckets({ token }, planId) {
+      reads++;
+      assert.equal(planId, 'Plan_1');
+      if (token === 'revoked') revoked = true;
+      return [{ id: 'Bucket_1', name: 'Ready' }];
+    },
+  });
+  const call = (userId, id, token) => listBoardSyncPlannerBuckets.call({ userId }, 'board', id, token);
+  await assert.rejects(call('outsider', 'Plan_1', 'fixture'), /not-authorized/);
+  await assert.rejects(call('writer', 'Plan_1/other', 'fixture'), /invalid-sync-source/);
+  assert.equal(reads, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(await call('writer', 'Plan_1', 'fixture'))),
+    [{ id: 'Plan_1/Bucket_1', name: 'Ready' }]);
+  await assert.rejects(call('writer', 'Plan_1', 'revoked'), /not-authorized/);
+  assert.equal(reads, 2);
+});
