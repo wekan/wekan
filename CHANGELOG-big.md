@@ -112,6 +112,12 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve OpenProject merge requests, branches, and commits](https://github.com/wekan/wekan/commit/051344ff19ec1d8917e96114e1b838762248eb6a).
+  Import and List Sync preserve these repository records in separate card
+  custom fields, and OpenProject JSON export restores each collection.
+  List Sync keeps saved records when access is denied and clears a collection
+  when OpenProject returns it empty. Thanks to xet7.
+
 - [Preserve OpenProject repository issues in import, export and Sync](https://github.com/wekan/wekan/commit/d06cd825acdbbf2bec53a5d2199967a35ba796b9).
   Work packages retain linked repository issues in a card custom field and
   in OpenProject JSON export. List Sync keeps the saved collection when
