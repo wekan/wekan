@@ -66,6 +66,7 @@ async function main() {
       ['2026-10-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z', 'alice', ['bob'], 'carol']);
     assert.deepEqual(t.custom_fields, { Pressure: 42, Room: 'B12', 'OpenProject author name': 'carol', 'OpenProject source creation time': '2026-09-01T00:00:00.000Z', 'OpenProject work package status': 'Done' });
     assert.ok(t.tags.some(tag => tag.name === 'urgent' && tag.color === 'red'));
+    assert.equal(t.date_end, collected.items[1].endAt);
     assert.deepEqual(t.checklists, collected.items[1].checklists);
     assert.deepEqual(t.comments, [{ text: 'Looks good', author: 'bob', date: '2026-09-02T00:00:00.000Z' }]);
   }
@@ -143,6 +144,20 @@ async function main() {
     const synced = parsers.parseOpenProject(output, [], { forSync: true });
     assert.deepEqual(synced.columns.map(list => list.title), ['Doing', 'Done']);
     assert.deepEqual(synced.swimlanes, [{ name: 'Default' }]);
+  }
+  {
+    const receivedAt = '2028-01-02T03:04:05.000Z';
+    const reminderAt = '2028-02-02T03:04:05.000Z';
+    const output = formatters.openproject({
+      ...collected, items: [{ ...collected.items[0], receivedAt, reminderAt }],
+    });
+    const [task] = parsers.parseOpenProject(output, ['dates']).tasks;
+    assert.equal(task.date_received, receivedAt);
+    assert.equal(task.date_reminder, reminderAt);
+    assert.equal(parsers.parseOpenProject(output, ['labels']).tasks[0].date_reminder, undefined);
+    assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).tasks[0].date_received, undefined);
+    output._embedded.elements[0].wekanReminderAt = '2028-02-31T03:04:05.000Z';
+    assert.equal(parsers.parseOpenProject(output).tasks[0].date_reminder, undefined);
   }
   {
     for (const estimate of [0, 5, 2.5, '5']) {

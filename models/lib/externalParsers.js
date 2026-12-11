@@ -955,6 +955,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         .map(name => labelColors.has(name) ? { name, color: labelColors.get(name) } : name) : [];
     const journal = openProjectJournal(wp);
     const color = forSync ? undefined : importedColor(wp.wekanCardColor, ALLOWED_COLORS);
+    const portableDate = value => !forSync && includesField('dates') && OPENPROJECT_TEXT_FIELDS.updatedAt.valid(value)
+      ? value : undefined;
     const closed = !forSync && typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
       ...(files.length ? { attachments: files } : {}),
@@ -969,6 +971,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         openProjectTextValue(wp, 'status') || 'Imported',
       swimlane_name: !forSync && validContainerName(wp.wekanSwimlane) ? wp.wekanSwimlane : 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
+      date_received: portableDate(wp.wekanReceivedAt),
+      date_end: portableDate(wp.wekanEndAt),
+      date_reminder: portableDate(wp.wekanReminderAt),
       ...(typeof closed === 'boolean' ? { dueComplete: closed, due_complete: closed } : {}),
       ...(color ? { color } : {}),
       ...(!forSync && includesField('dates') && RECURRENCES.includes(wp.wekanRecurrence)
