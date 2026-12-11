@@ -284,6 +284,9 @@ This release adds the following features:
 - [Keep WeKan card labels in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/651c1fb112497521ed3cdea51d4b4a0a32c6d38b).
   OpenProject JSON exports carry WeKan labels for reimport alongside native
   OpenProject label links. Thanks to xet7.
+- [Preserve Jira JSON checklist names and groups](https://github.com/wekan/wekan/commit/dbe97c59b9e758ed905f4079e5dafcea33c0984c).
+  Jira JSON reimport restores each WeKan checklist with its original title,
+  items and completion. Thanks to xet7.
 - [Preserve Jira affected version IDs in JSON exports](https://github.com/wekan/wekan/commit/05e5e7ba1043e1b000b54bf64269271379ed8026).
   Board and scoped exports include the Jira ID for affected versions with
   a unique catalog match when Scrum data is included. Thanks to xet7.
