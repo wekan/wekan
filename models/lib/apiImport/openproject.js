@@ -412,6 +412,11 @@ export async function readOpenProjectWorkPackageDetails(get, workPackages, field
   return elements;
 }
 
+function unavailableOpenProjectStatus(error) {
+  const status = error?.status;
+  return !error?.rateLimited && ([403, 404, 408, 410, 429].includes(status) || (status >= 500 && status < 600));
+}
+
 export async function readOpenProjectLinkTitles(get, workPackages, fields) {
   const principal = {
     path: /^\/api\/v3\/(?:users|groups|placeholder_users)\/([1-9]\d{0,15})$/,
@@ -491,7 +496,7 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
             typeof self === 'string' && (exactSelf ? self === href : path.exec(self)?.[1] === id) &&
             typeof name === 'string' && name.trim()) names.set(href, name);
       } catch (error) {
-        if (![403, 404, 410].includes(error.status)) throw error;
+        if (type === 'Status' ? !unavailableOpenProjectStatus(error) : ![403, 404, 410].includes(error.status)) throw error;
       }
     }));
   }
@@ -579,9 +584,7 @@ export async function readOpenProjectCompletion(get, workPackages) {
   try {
     page = await get('/api/v3/statuses');
   } catch (error) {
-    if (error?.rateLimited) throw error;
-    const status = error?.status;
-    if ([403, 404, 408, 410, 429].includes(status) || (status >= 500 && status < 600)) return workPackages;
+    if (unavailableOpenProjectStatus(error)) return workPackages;
     throw error;
   }
   const rows = page?._embedded?.elements;

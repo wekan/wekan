@@ -1224,14 +1224,16 @@ test('OpenProject Dates import reads work package completion from the status col
   const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
   const paths = [];
   let statusError;
+  let statusTitle = 'Closed';
   const statusPath = '/api/v3/statuses/6';
   const request = async address => {
     const path = new URL(address).pathname;
     paths.push(path);
     if (path === '/api/v3/statuses' && statusError) throw statusError;
+    if (path === statusPath) throw Object.assign(new Error('Status detail is unavailable'), { status: 503 });
     if (path === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (path === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
-      { id: 1, subject: 'Closed without a due date', _links: { status: { href: statusPath, title: 'Closed' } } },
+      { id: 1, subject: 'Closed without a due date', _links: { status: { href: statusPath, title: statusTitle } } },
     ] } };
     if (path === '/api/v3/statuses') return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
       { _type: 'Status', id: 6, isClosed: true, _links: { self: { href: statusPath } } },
@@ -1255,6 +1257,12 @@ test('OpenProject Dates import reads work package completion from the status col
     assert.equal(availableTask.title, 'Closed without a due date');
     assert.equal(availableTask.due_complete, undefined);
   }
+  statusTitle = undefined;
+  statusError = undefined;
+  const [withoutStatusTitle] = parseOpenProject(await fetch(credentials, '7', request, ['dates'])).tasks;
+  assert.equal(withoutStatusTitle.title, 'Closed without a due date');
+  assert.equal(withoutStatusTitle.due_complete, true);
+  assert.ok(paths.includes(statusPath));
   statusError = Object.assign(new Error('Unauthorized'), { status: 401 });
   await assert.rejects(() => fetch(credentials, '7', request, ['dates']), /Unauthorized/);
 });
