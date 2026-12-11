@@ -836,6 +836,27 @@ test('OpenProject same-name choice fields keep separate catalogs in a board JSON
   }
 });
 
+test('OpenProject scoped import saves undated completion with Dates selected', async ({ loggedInPage: page, board }) => {
+  const scope = { boardId: board.boardId, listId: board.listIds[0] };
+  const importStatus = (subject, fields, complete, viaApi) => {
+    const source = { _embedded: { elements: [{ id: 1, subject, openProjectStatusClosed: complete }] } };
+    const document = viaApi ? { scopedApiSource: 'openproject', scopedApiDocument: source } : source;
+    return page.evaluate(({ scope, fields, document }) => Meteor.callAsync('importScoped', scope, document, fields),
+      { scope, fields, document });
+  };
+  for (const [title, fields, complete, viaApi] of [
+    ['Closed JSON issue', ['dates'], true, false],
+    ['Closed API issue', ['dates'], true, true],
+    ['Open without a due date', ['dates'], false, true],
+    ['Dates excluded', ['description'], true, true],
+  ]) {
+    expect(await importStatus(title, fields, complete, viaApi)).toMatchObject({ cards: 1 });
+    const card = db.findOne('cards', { boardId: board.boardId, title });
+    expect(card.dueComplete === true).toBe(complete && fields.includes('dates'));
+    expect(card.dueAt).toBeFalsy();
+  }
+});
+
 test('OpenProject scoped import keeps same-name scalar fields with different types', async ({ loggedInPage: page, board }) => {
   const name = 'Scoped review date';
   const nativeId = db.uid('scoped-text');

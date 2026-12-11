@@ -295,6 +295,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
     const openProjectAssignee = sourceKey === 'openproject' && task.owner_username
       ? resolve(task.owner_username) : undefined;
+    const statusCompletion = ['openproject', 'redmineapi'].includes(sourceKey);
+    const dueComplete = statusCompletion ? (includeDates ? task.due_complete : undefined) : task.due_complete === true;
     cards.push({
       _id: cardId, title: task.title, description: task.description, labelIds,
       customFields: [...importedCustomFieldValues(task, fields).map(field => ({ _id: fieldIds.get(field.name), value: field.value })),
@@ -305,8 +307,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       receivedAt: importedDate(task.date_received), createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       modifiedAt: importedDate(task.date_modified), reminderAt: importedDate(task.date_reminder),
       endAt: importedDate(task.date_end),
-      ...(sourceKey !== 'redmineapi' ? { dueComplete: task.due_complete === true }
-        : includeDates && typeof task.due_complete === 'boolean' ? { dueComplete: task.due_complete } : {}),
+      ...(typeof dueComplete === 'boolean' ? { dueComplete } : {}),
       archived: task.archived === true,
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),

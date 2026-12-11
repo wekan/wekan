@@ -254,6 +254,9 @@ records.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.
+Scoped OpenProject imports preserve explicit completion when Dates is selected,
+including for work packages without a due date. Chromium verified JSON and API
+import data through the scoped importer.
 Jira import preserves Markdown formatting from Atlassian Document Format
 custom fields, including fields with multiple values. Chromium, Docker
 Firefox, and WebKit verified the saved single-document value using a Jira
