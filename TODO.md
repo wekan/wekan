@@ -56,8 +56,11 @@ details; WeKan's are below.
   skipped the variant jobs because the source Snaps were absent. This
   recovery workflow leaves cancelled full runs stopped. The armhf job was in
   retry backoff after Launchpad returned HTTP 503 while setting up its
-  source repository. The current workflow's Launchpad retry and variant
-  planner fixtures both pass.
+  source repository. The v13.51
+  [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-fff919ba874d8cb00b34d633aa5d8664/+build/3381574)
+  is still queued, with an estimated finish on December 12. Recover
+  that build after Launchpad finishes. The current workflow's Launchpad
+  retry and variant planner fixtures both pass.
 - Verify the published v13.52 release assets when the
   [corrected hosted run](https://github.com/wekan/wekan/actions/runs/48802125238)
   finishes. The Linux amd64, arm64, i386, armhf, armv7, armv6, s390x and
@@ -83,7 +86,7 @@ details; WeKan's are below.
   armhf and s390x. Both RISC-V packages remained at 13.37 in the
   Store. The v13.52
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f224133ad03562c95ec8c41b3301f879/+build/3383783)
-  was queued, with an estimated start on December 13. If the hosted
+  was queued, with an estimated finish on December 13. If the hosted
   job exhausts its five-hour wait, rerun that job after Launchpad
   finishes so it can recover the same build and publish its Snap.
   Docker Hub, GHCR
