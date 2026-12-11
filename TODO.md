@@ -258,6 +258,9 @@ color, Blocked), and a WeKan board's every field by
 `tests/wekanCardFields.test.cjs`. What is left needs what this checkout does
 not have:
 
+- Verify TickTick API import and List Sync against a live Kanban project
+  with several columns. Check task column IDs, unassigned tasks, and the
+  behavior when a task is completed or moved to another column.
 - Verify Fizzy API import and List Sync against an account with published,
   closed, and postponed cards, including steps, comments, and assignees.
   Verify attachment import and Sync against live Fizzy disk and CDN storage.

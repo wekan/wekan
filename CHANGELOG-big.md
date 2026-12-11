@@ -287,6 +287,11 @@ This release improves board Sync:
   In Board Settings Sync, choose a named filter or query for each list or
   enter its ID directly. Thanks to xet7.
 
+- [Map TickTick project columns to separate WeKan lists](https://github.com/wekan/wekan/commit/c78d001dcc35514c760f9450c6c1fdd16d5edd03).
+  Choose columns by name in Board Settings. Cards from a new TickTick
+  API import retain their source identity when their lists are mapped
+  to columns. Thanks to xet7.
+
 - [Import and sync TickTick projects through the Open API](https://github.com/wekan/wekan/commit/ea592ab415b77a6cfdd5e9e9b0f4c92d7b14fd3e).
   Import visible tasks, columns, and checklists with a TickTick OAuth token.
   List Sync uses stable task IDs and retains cards for tasks that disappear
