@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira project issue security schemes](https://github.com/wekan/wekan/commit/51b95a6f23e32d30761047b3b3b6a64b96839208).
+  Jira Cloud and Data Center project import retains the assigned scheme and
+  its level definitions. The board sidebar shows the default level and
+  whole-board JSON preserves the scheme. Membership stays in Jira. Thanks to xet7.
+
 - [Preserve Jira Cloud project features](https://github.com/wekan/wekan/commit/bb4098f13e0fff98968a5d1e0db52175ca3c0f9c).
   Jira Software Cloud import records project feature states, prerequisites,
   and locked toggles. The board sidebar shows feature states, and whole-board

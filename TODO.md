@@ -292,6 +292,8 @@ not have:
   company-managed projects, including disabled features and locked toggles.
 - Verify issue type hierarchy import on a live Jira Cloud team-managed project,
   including its named levels and issue types.
+- Verify assigned issue security schemes on live Jira Cloud and Data Center
+  projects, including a default level and a project without an assigned scheme.
 - Verify assigned permission scheme and grant import on live Jira Cloud and
   Data Center projects with project administration access.
 - Verify notification scheme import on live Jira Cloud and Data Center projects.
