@@ -134,6 +134,8 @@ Completed import, export and sync changes are recorded in the
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
     Nested multiline quote macros still need a Data Center renderer test
     before WeKan writes that combination.
+    Verify that a live Data Center project accepts description edits around
+    an inline image with a Unicode filename, spaces, and thumbnail options.
 - **More Jira project records**: find independent evidence of commitments
   and completion for sprint boundaries where issue timestamps, category
   change dates, and changelogs cannot establish the historical state.

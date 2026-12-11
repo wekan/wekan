@@ -1111,6 +1111,11 @@ in GitHub Actions.
 
 This release fixes the following bugs:
 
+- [Preserve Jira Data Center image attachment filenames](https://github.com/wekan/wekan/commit/e527a96c24da077c27d54e3a2c4bbf2d1af860bc).
+  Wiki images with Unicode names, spaces, or parentheses resolve to their
+  imported files. Description write-back keeps the original filename and
+  image options in prose and tables. Thanks to xet7.
+
 - [Skip disputed Basecamp attachments during import and Sync](https://github.com/wekan/wekan/commit/14a004a7f150f523cd6c80118975fb2b73f2f5cf).
   Conflicting or malformed records for the same attachment ID keep that file
   out of the transfer. List Sync retains saved files while the inventory is
