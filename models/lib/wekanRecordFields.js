@@ -39,7 +39,7 @@ export const RECORDS = {
     copied: ['hideAllChecklistItems', 'hideCheckedChecklistItems', 'showChecklistAtMinicard', 'resetInterval'],
     notCopied: { plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC },
   },
-  checklistItems: { copied: [], notCopied: { plannerSyncSourceKey: SYNC, plannerSyncBaseline: SYNC, businessmapSyncSourceKey: SYNC, businessmapSyncBaseline: SYNC, plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC, plankaSyncFinished: SYNC } },
+  checklistItems: { copied: [], notCopied: { fizzySyncSourceKey: SYNC, fizzySyncBaseline: SYNC, plannerSyncSourceKey: SYNC, plannerSyncBaseline: SYNC, businessmapSyncSourceKey: SYNC, businessmapSyncBaseline: SYNC, plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC, plankaSyncFinished: SYNC } },
   customFields: { copied: ['adminOnly', 'readOnly', 'cardKinds', 'showSumAtTopOfList'], notCopied: {} },
   cardComments: {
     copied: [],

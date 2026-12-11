@@ -152,3 +152,33 @@ test('Fizzy mirrors only complete comment snapshots from the intended card', asy
   comments = [];
   assert.deepEqual(planIssueComments(await read(), [mirrored, local], 'fizzyapi').removeComments, [mirrored]);
 });
+
+test('Fizzy exposes assignee names to import and keeps matching addresses on the Sync server', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { parseFizzyApi } = await import('../models/lib/fizzyApiFormat.js');
+  const { request } = requestFixture();
+  const person = { id: 'person1', name: 'Fizzy member', email_address: ' ASSIGNEE@example.test ', active: true };
+  const card = { id: 'cardA', title: 'Review', board, assignees: [person], has_more_assignees: false };
+  const get = async (target, options) => {
+    const url = new URL(target);
+    if (url.pathname === '/42/cards') return { data: url.searchParams.get('indexed_by') === 'all' ? [card] : [] };
+    return request(target, options);
+  };
+  const imported = await fetch(credentials, board.id, get, ['people']);
+  assert.doesNotMatch(JSON.stringify(imported), /example\.test/);
+  const task = parseFizzyApi(imported, ['people']).tasks[0];
+  assert.deepEqual(task.assignees, ['fizzy:person1']);
+  assert.deepEqual(task.assigneeNames, { 'fizzy:person1': 'Fizzy member' });
+  assert.equal((await fetchForSync(credentials, board.id, get, ['title'])).memberSnapshots, undefined);
+  const read = async () => (await fetchForSync(credentials, board.id, get, ['fizzyPeople'])).memberSnapshots.get(card.id);
+  assert.deepEqual(await read(), { emails: ['assignee@example.test'], complete: true });
+  card.has_more_assignees = true;
+  assert.deepEqual(await read(), { emails: ['assignee@example.test'], complete: false });
+  card.has_more_assignees = false;
+  card.assignees = [{ ...person, email_address: null }];
+  assert.deepEqual(await read(), { emails: [], complete: false });
+  card.assignees = [];
+  assert.deepEqual(await read(), { emails: [], complete: true });
+  delete card.assignees;
+  assert.equal(await read(), undefined);
+});

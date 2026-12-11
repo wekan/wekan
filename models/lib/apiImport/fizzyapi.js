@@ -82,7 +82,15 @@ async function readComments(client, card) {
   return result;
 }
 
-export async function fetch(credentials, boardId, request, fields) {
+export function fetch(credentials, boardId, request, fields) {
+  return fetchBoard(credentials, boardId, request, fields);
+}
+
+export function fetchForSync(credentials, boardId, request, fields) {
+  return fetchBoard(credentials, boardId, request, fields || ['title'], fields?.includes('fizzyPeople'));
+}
+
+async function fetchBoard(credentials, boardId, request, fields, syncPeople = false) {
   if (!validId(boardId)) throw new Error('Choose a Fizzy board');
   const client = fizzyClient(credentials, request);
   const path = '/boards/' + boardId;
@@ -97,13 +105,28 @@ export async function fetch(credentials, boardId, request, fields) {
     cards.push(...group);
   }
   const ids = new Set();
+  const memberSnapshots = new Map();
+  const importPeople = !fields?.length || fields.includes('people');
   const tasks = cards.map(card => {
     if (!validId(card?.id) || card.board?.id !== boardId || !validName(card.title) || ids.has(card.id)) {
       throw new Error('Invalid, repeated or out-of-board Fizzy card');
     }
     ids.add(card.id);
     const { id, title, description, tags, closed, postponed, created_at, last_active_at } = card;
+    let assignees;
+    if ((importPeople || syncPeople) && Array.isArray(card.assignees)) {
+      const known = card.assignees.filter(person => validId(person?.id) && person.active !== false);
+      if (importPeople) assignees = known.filter(person => validName(person.name))
+        .map(person => ({ id: person.id, name: person.name.trim() }));
+      if (syncPeople) {
+        const emails = known.map(person => typeof person.email_address === 'string'
+          ? person.email_address.trim().toLowerCase() : '').filter(email => /^[^\s@]+@[^\s@]+$/.test(email));
+        memberSnapshots.set(id, { emails: [...new Set(emails)],
+          complete: card.has_more_assignees === false && emails.length === card.assignees.length });
+      }
+    }
     return { id, title, description, tags, closed, postponed, created_at, last_active_at,
+      ...(assignees?.length ? { assignees } : {}),
       ...(validId(card.column?.id) && validName(card.column.name) ? {
         column: { id: card.column.id, name: card.column.name.trim() },
       } : {}),
@@ -145,5 +168,6 @@ export async function fetch(credentials, boardId, request, fields) {
       tasks[index].comments = comments;
     }
   }
-  return { fizzyApi: true, board: { id: boardId, name: sourceBoard.name.trim() }, columns, tasks };
+  return { fizzyApi: true, board: { id: boardId, name: sourceBoard.name.trim() }, columns, tasks,
+    ...(syncPeople ? { memberSnapshots } : {}) };
 }

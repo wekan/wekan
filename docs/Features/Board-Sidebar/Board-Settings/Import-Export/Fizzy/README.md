@@ -71,6 +71,12 @@ Select **Comments** to import plain-text comments with their author names
 and creation times. List Sync uses Fizzy comment IDs to apply updates and
 removals from a complete response. WeKan comments and comments from an
 unavailable source response stay in place.
+
+Select **Members** to map Fizzy assignees on import. List Sync uses
+verified email addresses to match visible assignees to active WeKan board
+members. Fizzy currently returns up to five assignees per card. When the
+source list is incomplete or an address is unavailable, Sync keeps
+existing assignments and adds any verified matches it can make.
 [Fizzy API documentation](https://github.com/basecamp/fizzy/blob/main/docs/api/README.md)
 
 ### How to export

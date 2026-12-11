@@ -438,6 +438,8 @@ Cards.attachSchema(
     'taigaSyncedMemberIds.$': { type: String },
     kanboardSyncedMemberIds: { type: Array, optional: true },
     'kanboardSyncedMemberIds.$': { type: String },
+    fizzySyncedMemberIds: { type: Array, optional: true },
+    'fizzySyncedMemberIds.$': { type: String },
     plannerSyncedMemberIds: { type: Array, optional: true },
     'plannerSyncedMemberIds.$': { type: String },
     businessmapSyncedMemberIds: { type: Array, optional: true },
@@ -1560,6 +1562,7 @@ Cards.helpers({
     delete cardData.meistertaskSyncedMemberIds;
     delete cardData.businessmapSyncedMemberIds;
     delete cardData.plannerSyncedMemberIds;
+    delete cardData.fizzySyncedMemberIds;
     delete cardData.redmineSyncedMemberIds;
     delete cardData.basecampSyncedMemberIds;
     delete cardData.planeSyncedMemberIds;
@@ -4660,7 +4663,7 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'asanaSyncedMemberIds',
-    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'taigaSyncedMemberIds', 'kanboardSyncedMemberIds', 'redmineSyncedMemberIds', 'meistertaskSyncedMemberIds', 'businessmapSyncedMemberIds', 'plannerSyncedMemberIds', 'basecampSyncedMemberIds', 'planeSyncedMemberIds', 'deckSyncedMemberIds', 'todoistSyncedMemberIds', 'kanbanflowSyncedMemberIds', 'trelloSyncedMemberIds', 'jiraSyncedMemberIds',
+    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'taigaSyncedMemberIds', 'kanboardSyncedMemberIds', 'redmineSyncedMemberIds', 'meistertaskSyncedMemberIds', 'businessmapSyncedMemberIds', 'plannerSyncedMemberIds', 'fizzySyncedMemberIds', 'basecampSyncedMemberIds', 'planeSyncedMemberIds', 'deckSyncedMemberIds', 'todoistSyncedMemberIds', 'kanbanflowSyncedMemberIds', 'trelloSyncedMemberIds', 'jiraSyncedMemberIds',
     'openProjectSyncedMemberIds', 'openProjectSyncedWatcherIds'];
   Cards.deny({
     insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraRemoteLinks !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || memberOwnershipFields.some(field => doc[field] !== undefined) || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },

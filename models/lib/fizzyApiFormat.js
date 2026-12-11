@@ -21,8 +21,12 @@ export function parseFizzyApi({ board, columns, tasks: source }, fields) {
     const steps = includeSteps && Array.isArray(card.steps) ? card.steps.map((step, sort) => ({
       externalId: step.id, title: step.content, sort, isFinished: step.completed,
     })) : undefined;
+    const people = (!fields?.length || fields.includes('people')) && Array.isArray(card.assignees)
+      ? card.assignees : [];
+    const assigneeNames = Object.fromEntries(people.map(person => ['fizzy:' + person.id, person.name]));
     return {
       externalId: card.id, ref: card.id, title: card.title.trim(),
+      ...(people.length ? { assignees: Object.keys(assigneeNames), assigneeNames } : {}),
       column_name: column, swimlane_name: 'Default',
       ...(typeof card.description === 'string' ? { description: plainDescription(card.description) } : {}),
       ...(typeof card.closed === 'boolean' ? { dueComplete: card.closed, due_complete: card.closed } : {}),
