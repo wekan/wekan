@@ -139,6 +139,8 @@ Import can map assignees and comment authors from the project member
 list, and Sync displays comment authors when their names are available.
 Imported and newly synced labels retain their MeisterTask colors.
 Chromium verified label colors in whole-board and scoped imports.
+Sync keeps the saved author and text when a comment author cannot be
+resolved from the project member list.
 
 </details>
 

@@ -144,3 +144,21 @@ test('MeisterTask uses project member names for assignments and comments without
   assert.equal(task.comments[0].author, 'Casey Smith (MeisterTask #9)');
   assert.equal(task.comments[0].authorName, 'Casey Smith');
 });
+
+test('MeisterTask Sync keeps existing attribution during an author lookup outage', async () => {
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails');
+  const source = { project, sections: [section], tasks: [{ ...open, comments: [
+    { id: 9, person_id: 7, text: 'Updated notes.' },
+    { id: 10, person_id: 7, text: 'New comment.' },
+  ] }] };
+  const existing = [{ _id: 'Existing', syncCommentId: 'meistertask:9', text: 'Casey: Original notes.' }];
+  const [unavailable] = parseMeisterTaskApi(source).tasks;
+  const partial = planIssueComments(unavailable, existing, 'meistertaskapi');
+  assert.deepEqual(partial.updateComments, []);
+  assert.deepEqual(partial.removeComments, []);
+  assert.equal(partial.insertComments[0].text, 'New comment.');
+  const [available] = parseMeisterTaskApi({ ...source, people: [{ id: 7, name: 'Casey' }] }).tasks;
+  const complete = planIssueComments(available, existing, 'meistertaskapi');
+  assert.deepEqual(complete.updateComments, [{ _id: 'Existing', text: 'Casey: Updated notes.' }]);
+});

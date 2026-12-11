@@ -153,6 +153,8 @@ function planIssueComments(task, comments = [], sourceType) {
     const text = commentText(comment);
     if (!text) continue;
     const existing = byId.get(String(comment.externalId));
+    // A member directory outage must not remove the author already shown on a synced comment.
+    if (sourceType === 'meistertaskapi' && existing && comment.authorUnavailable) continue;
     const detailLengths = sourceType === 'openproject' ? openProjectActivityDetailLengths(comment.openProjectActivityDetails) : [];
     const detailsChanged = sourceType === 'openproject' &&
       JSON.stringify(existing?.openProjectActivityDetailLengths || []) !== JSON.stringify(detailLengths);

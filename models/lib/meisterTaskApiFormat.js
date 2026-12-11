@@ -23,13 +23,16 @@ export function parseMeisterTaskApi({ project, sections, tasks: source, subtasks
     const due = parseDate(item.due);
     const complete = item.status === 2 || item.status === 18;
     const spent = Number.isSafeInteger(item.tracked_time) && item.tracked_time >= 0 ? item.tracked_time / 3600 : undefined;
-    const comments = Array.isArray(item.comments) ? item.comments.flatMap(comment =>
-      Number.isSafeInteger(comment?.id) && comment.id > 0 && typeof comment.text === 'string' && comment.text.trim()
-        ? [{ externalId: 'meistertask:' + comment.id, text: comment.text, date: parseDate(comment.created_at),
-          ...(peopleNames.has(comment.person_id) ? {
-            author: memberKey(comment.person_id), authorName: peopleNames.get(comment.person_id),
-          } : {}),
-        }] : []) : undefined;
+    const comments = Array.isArray(item.comments) ? item.comments.flatMap(comment => {
+      if (!Number.isSafeInteger(comment?.id) || comment.id < 1 ||
+          typeof comment.text !== 'string' || !comment.text.trim()) return [];
+      const record = { externalId: 'meistertask:' + comment.id, text: comment.text, date: parseDate(comment.created_at) };
+      const personId = comment.person_id;
+      const name = peopleNames.get(personId);
+      if (name) return [{ ...record, author: memberKey(personId), authorName: name }];
+      if (Number.isSafeInteger(personId) && personId > 0) record.authorUnavailable = true;
+      return [record];
+    }) : undefined;
     const tags = Array.isArray(item.labels) && item.labels.every(label => typeof label?.name === 'string' && label.name.trim())
       ? item.labels.map(label => {
         const name = label.name.trim();
