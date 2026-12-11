@@ -23,7 +23,7 @@ const SYNC_PROVIDERS = {
   openproject: { writeBack: ['title', 'description', 'card-start', 'due-date', 'due-complete',
     'sync-original-time', 'sync-remaining-time', 'scrum-estimate', 'type', 'billing-budget', 'scrum-releases', 'scrum-sprint'] },
   plannerapi: { url: 'https://graph.microsoft.com', sign: 'token', archiveMissing: false,
-    writeBack: ['title', 'due-complete', 'card-start', 'due-date'] },
+    writeBack: ['title', 'description', 'due-complete', 'card-start', 'due-date'] },
   mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
   onenote: { url: 'https://graph.microsoft.com', sign: 'token' },
   // Keep lists the notes visible to the token. Losing access is not a deletion.

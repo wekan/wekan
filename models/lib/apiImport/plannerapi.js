@@ -150,6 +150,41 @@ async function fetchPlan(credentials, planId, request, fields, syncPeople = fals
   return data;
 }
 
+function plannerETag(resource) {
+  const etag = resource['@odata.etag'];
+  if (typeof etag !== 'string' || !/^(?:W\/)?"[^"\x00-\x1f\x7f]{1,512}"$/.test(etag)) {
+    throw new Error('Planner did not provide a task version');
+  }
+  return etag;
+}
+
+export async function updatePlannerDescription(credentials, planId, task, request, description, assertCurrent) {
+  if (!validPlannerId(task?.id) || task.planId !== planId) throw new Error('Invalid Planner task for write-back');
+  const headers = graphHeaders(credentials);
+  const taskUrl = GRAPH + '/planner/tasks/' + task.id;
+  const row = await request(taskUrl, { method: 'GET', headers });
+  if (row?.id !== task.id || row.planId !== planId) throw new Error('Planner did not confirm the task for write-back');
+  const url = taskUrl + '/details';
+  const read = async () => {
+    const details = await request(url, { method: 'GET', headers });
+    if (details?.id !== task.id) throw new Error('Planner did not confirm the task details for write-back');
+    return details;
+  };
+  const previous = task.details?.description;
+  const expected = typeof previous === 'string' ? previous
+    : previous === null || task.hasDescription === false ? '' : undefined;
+  const current = await read();
+  const actual = current.description === null ? '' : current.description;
+  if (expected === undefined || actual !== expected || !await assertCurrent()) return false;
+  await request(url, { method: 'PATCH', headers: { ...headers, 'If-Match': plannerETag(current) },
+    body: { description }, emptyStatus: 204 });
+  const saved = await read();
+  if ((saved.description === null ? '' : saved.description) !== description) {
+    throw new Error('Planner did not confirm the description update');
+  }
+  return true;
+}
+
 export async function updatePlannerTask(credentials, planId, task, request, changes, assertCurrent) {
   if (!validPlannerId(task?.id) || task.planId !== planId) throw new Error('Invalid Planner task for write-back');
   const headers = graphHeaders(credentials);
@@ -160,10 +195,7 @@ export async function updatePlannerTask(credentials, planId, task, request, chan
     return row;
   };
   const current = await read();
-  const etag = current['@odata.etag'];
-  if (typeof etag !== 'string' || !/^(?:W\/)?"[^"\x00-\x1f\x7f]{1,512}"$/.test(etag)) {
-    throw new Error('Planner did not provide a task version');
-  }
+  const etag = plannerETag(current);
   const payload = {
     ...(changes.title !== undefined ? { title: changes.title } : {}),
     ...(changes.dueComplete !== undefined ? { percentComplete: changes.dueComplete ? 100 : 0 } : {}),

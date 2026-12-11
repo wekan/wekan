@@ -68,11 +68,15 @@ previous checklist when task details are incomplete. An explicitly empty
 source checklist removes unchanged synced items.
 
 Enable **Write back** with a token that has `Tasks.ReadWrite` to send
-changes to selected titles, start dates, due dates and completion back to
-Planner. WeKan accepts explicit date clears and uses a Graph ETag to guard
+changes to selected titles, plain-text descriptions, start dates, due dates
+and completion back to Planner. WeKan accepts explicit date clears and uses a Graph ETag to guard
 each write. If Planner and WeKan changed the same field, Sync leaves the
 edit for review. Completing a task sends 100 percent and reopening sends
 0 percent.
+
+Planner stores descriptions as plain text. If a local description uses
+Markdown formatting that Planner cannot retain, Sync keeps the edit in
+WeKan and reports it.
 
 ### How to import
 

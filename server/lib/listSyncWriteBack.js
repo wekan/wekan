@@ -21,8 +21,8 @@ import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminde
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTeamworkProject, updateTask as updateTeamworkTask, teamworkWriteEstimateMinutes } from '/models/lib/apiImport/teamworkapi';
 import { parseTeamworkApi } from '/models/lib/teamworkApiFormat';
-import { fetchForSync as fetchPlannerProject, updatePlannerTask } from '/models/lib/apiImport/plannerapi';
-import { parsePlannerApi } from '/models/lib/plannerApiFormat';
+import { fetchForSync as fetchPlannerProject, updatePlannerTask, updatePlannerDescription } from '/models/lib/apiImport/plannerapi';
+import { parsePlannerApi, plannerPlainDescription } from '/models/lib/plannerApiFormat';
 import { fetch as fetchMeisterTaskProject, updateTask as updateMeisterTask } from '/models/lib/apiImport/meistertaskapi';
 import { parseMeisterTaskApi } from '/models/lib/meisterTaskApiFormat';
 import { fetchForSync as fetchVikunjaProject, updateTask as updateVikunjaTask, vikunjaCanWriteCompletion } from '/models/lib/apiImport/vikunjaapi';
@@ -517,7 +517,7 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
 export async function writeBackToPlanner({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'plannerapi' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Microsoft Planner List Sync is not available in Sandstorm.');
-  const fields = (source.fields || ['title']).filter(field => ['title', 'dueComplete', 'startDate', 'dueDate'].includes(field));
+  const fields = (source.fields || ['title']).filter(field => ['title', 'description', 'dueComplete', 'startDate', 'dueDate'].includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const raw = await fetchPlannerProject(sign, source.projectKey, request, fields);
@@ -530,7 +530,7 @@ export async function writeBackToPlanner({ list, source, sourceKey, credential, 
   });
   const tasks = parsePlannerApi(raw, fields).tasks.map(normalize);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null, ...cardScope };
-  const tracked = ['syncExternalId', 'title', 'startAt', 'dueAt', 'dueComplete', 'archived', 'syncLastSource'];
+  const tracked = ['syncExternalId', 'title', 'description', 'startAt', 'dueAt', 'dueComplete', 'archived', 'syncLastSource'];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } }, {
     transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])),
   }).fetchAsync();
@@ -538,13 +538,22 @@ export async function writeBackToPlanner({ list, source, sourceKey, credential, 
   const datedCards = cards.map(card => ({ ...card, syncLastSource: normalize(card.syncLastSource),
     startDate: card.startAt instanceof Date ? card.startAt.toISOString() : '',
     dueDate: card.dueAt instanceof Date ? card.dueAt.toISOString() : '' }));
+  let skippedDescriptions = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(snapshots.get(card._id), tracked) };
-    await updatePlannerTask(sign, source.projectKey, remote.get(card.syncExternalId), request, body, async () => {
+    const stillCurrent = async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
-    });
+    };
+    const { description, ...taskChanges } = body;
+    const task = remote.get(card.syncExternalId);
+    if (Object.keys(taskChanges).length) await updatePlannerTask(sign, source.projectKey, task, request, taskChanges, stillCurrent);
+    if (description === undefined) continue;
+    const text = plannerPlainDescription(description);
+    if (text === undefined) skippedDescriptions++;
+    else await updatePlannerDescription(sign, source.projectKey, task, request, text, stillCurrent);
   }
+  if (skippedDescriptions) throw new Error('Planner skipped ' + skippedDescriptions + ' description edit(s) that require Markdown formatting.');
 }
 
 export async function writeBackToMeisterTask({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {

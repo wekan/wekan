@@ -1,7 +1,20 @@
+import MarkdownIt from 'markdown-it';
 import { validPlannerId, plannerAssigneeIds } from './apiImport/plannerapi.js';
 import issueDates from './listSyncIssueDueDates.js';
 
 const { isCalendarDate } = issueDates;
+
+const markdownParser = new MarkdownIt('commonmark', { html: false });
+const plannerDescription = text => text.replace(/[\\`*_[\]~<>]/g, '\\$&');
+
+export function plannerPlainDescription(markdown) {
+  const text = markdown.replace(/\\([\\`*_[\]~<>])/g, '$1');
+  if (plannerDescription(text) !== markdown) return undefined;
+  const plain = markdownParser.parse(markdown, {}).every(token =>
+    ['paragraph_open', 'paragraph_close'].includes(token.type) ||
+    (token.type === 'inline' && token.children.every(child => ['text', 'softbreak'].includes(child.type))));
+  return plain ? text : undefined;
+}
 
 function plannerDate(value) {
   return typeof value === 'string' &&
@@ -115,7 +128,7 @@ export function parsePlannerApi(document, fields) {
       ? plannerReferenceLinks(details?.references, '/tasks/' + row.id + '/details/references', warnings) : [];
     const desc = details?.description;
     const description = wants('description') && (typeof desc === 'string' || desc === null || row.hasDescription === false)
-      ? (desc || '').replace(/[\\`*_[\]~<>]/g, '\\$&') : undefined;
+      ? plannerDescription(desc || '') : undefined;
     const { items, snapshot } = wants('checklists') ? plannerChecklist(row, warnings) : {};
     const due = plannerDate(row.dueDateTime);
     const start = plannerDate(row.startDateTime);

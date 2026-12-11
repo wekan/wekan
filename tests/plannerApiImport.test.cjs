@@ -229,3 +229,29 @@ test('Planner date Sync compares equivalent Graph and WeKan timestamps', () => {
   assert.deepEqual(result.conflicts, []);
   assert.equal(result.tasks[0].dueDate, '2026-12-12T07:00:00Z');
 });
+
+test('Planner description write-back uses the details ETag and accepts reversible plain text', async () => {
+  const { plannerPlainDescription } = await import('../models/lib/plannerApiFormat.js');
+  const { updatePlannerDescription } = await import('../models/lib/apiImport/plannerapi.js');
+  assert.equal(plannerPlainDescription('Review \\[draft\\]\nNext line'), 'Review [draft]\nNext line');
+  assert.equal(plannerPlainDescription(''), '');
+  for (const formatted of ['**Bold**', '# Heading', '- item']) assert.equal(plannerPlainDescription(formatted), undefined);
+  const remote = { ...task, details: { description: 'Original' } };
+  let details = { id: task.id, description: 'Original', references: { keep: {} }, '@odata.etag': 'W/"details-3"' };
+  const writes = [];
+  const request = async (target, options) => {
+    if (target.endsWith('/Task_1')) return remote;
+    assert.ok(target.endsWith('/Task_1/details'));
+    if (options.method === 'GET') return details;
+    assert.equal(options.headers['If-Match'], 'W/"details-3"');
+    assert.equal(options.emptyStatus, 204);
+    writes.push(options.body);
+    details = { ...details, ...options.body };
+  };
+  assert.equal(await updatePlannerDescription(credentials, plan.id, remote, request, 'Edited', async () => false), false);
+  assert.equal(await updatePlannerDescription(credentials, plan.id, remote, request, 'Edited', async () => true), true);
+  assert.deepEqual(writes, [{ description: 'Edited' }]);
+  assert.deepEqual(details.references, { keep: {} });
+  assert.equal(await updatePlannerDescription(credentials, plan.id, remote, request, 'Another edit', async () => true), false);
+  assert.equal(writes.length, 1);
+});
