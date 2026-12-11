@@ -2,6 +2,18 @@ import { quireDate, QUIRE_PRIORITIES } from './quireCsvFormat.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 
+function quireAttachmentLinks(attachments) {
+  const links = new Set();
+  for (const attachment of Array.isArray(attachments) ? attachments : []) {
+    const url = attachment?.url;
+    if (typeof url === 'string' && /^https:\/\/quire\.io\/att\/[A-Za-z0-9._~%/-]+$/.test(url)) {
+      if (new URL(url).pathname.startsWith('/att/')) links.add(url);
+    }
+  }
+  return [...links];
+}
+
+
 function parseTimeLogs(logs, includePeople, includeNotes) {
   if (!Array.isArray(logs)) return undefined;
   const worklogs = [];
@@ -63,7 +75,10 @@ export function parseQuireApi({ project, tasks: source, taskCountWarnings }, fie
     return {
       externalId: item.oid, ref: item.oid, parent_ref: item.parentOid,
       title: text(item.nameText) || text(item.name), column_name: status,
-      description: typeof item.description === 'string' ? item.description : '',
+      description: [
+        typeof item.description === 'string' ? item.description : '',
+        ...quireAttachmentLinks(item.attachments),
+      ].filter(Boolean).join('\n\n'),
       swimlane_name: 'Default',
       date_creation: quireDate(item.createdAt),
       date_started: start, date_due: due,

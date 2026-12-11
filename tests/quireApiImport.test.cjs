@@ -188,3 +188,13 @@ test('Quire reports task count differences without dropping available nested tas
     [[root.oid, null], [child.oid, root.oid], [grandchild.oid, child.oid]]);
   assert.deepEqual(parsed.warnings.map(warning => warning.path), ['/tasks', '/tasks/8/subtasks']);
 });
+
+test('Quire keeps direct attachment links alongside the task description', async () => {
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const url = 'https://quire.io/att/Ta/Folder_1/File_1/notes%20final.pdf';
+  const [task] = parseQuireApi({ project, tasks: [{ ...child, description: 'Read this.',
+    attachments: [url, url, url + '?token=private', 'https://quire.io.other/att/Ta/external', 'https://quire.io/att/%2e%2e/external'].map(url => ({ url })),
+  }] }).tasks;
+  assert.equal(task.description, 'Read this.\n\n' + url);
+  assert.equal(task.attachments, undefined);
+});
