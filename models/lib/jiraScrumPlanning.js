@@ -226,6 +226,34 @@ function jiraVersionDateValue(value) {
   return Number.isFinite(date.getTime()) && date.getUTCFullYear() <= 9999 ? date.toISOString() : null;
 }
 
+function jiraSprintAuditBoundaries(rows) {
+  const events = new Map();
+  if (!Array.isArray(rows) || rows.length > 20000) return events;
+  for (const row of rows) {
+    const rawId = row?.sprintId;
+    if (typeof rawId !== 'string' && !Number.isSafeInteger(rawId)) continue;
+    const id = String(rawId);
+    if (!/^[1-9]\d{0,15}$/.test(id) || !['OPEN', 'CLOSE'].includes(row.operation) ||
+        !Number.isSafeInteger(row.time) || !jiraVersionDateValue(row.time)) continue;
+    if (!events.has(id)) events.set(id, { OPEN: new Set(), CLOSE: new Set() });
+    events.get(id)[row.operation].add(row.time);
+  }
+  return events;
+}
+
+function applyJiraSprintAuditBoundaries(sprint, events) {
+  if (!events || sprint.state === 'future' || events.OPEN.size > 1 || events.CLOSE.size > 1 ||
+      (sprint.state === 'active' && events.CLOSE.size)) return;
+  const [opened] = events.OPEN;
+  const [closed] = events.CLOSE;
+  if (opened > closed) return;
+  const activated = sprint.activatedDate ?? (opened === undefined ? null : new Date(opened));
+  const completed = sprint.completeDate ?? (closed === undefined ? null : new Date(closed));
+  if (activated && completed && activated > completed) return;
+  sprint.activatedDate = activated;
+  if (sprint.state === 'closed') sprint.completeDate = completed;
+}
+
 // `estimate` is { sourceId, unit } when the import maps an estimate field
 // (models/lib/jiraEstimateMapping.js), so the board's Scrum settings keep it.
 function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = true, sourceUrl } = {}) {
@@ -381,6 +409,11 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       if (closed.has(sprint.id)) continue;
       sprints.set(sprint.id, record);
     }
+  }
+  const audit = jiraSprintAuditBoundaries(includeProjectPlanning ? data?.jiraSprintAuditEvents : undefined);
+  for (const [id, events] of audit) {
+    const sprint = closed.get(id) || sprints.get(id);
+    if (sprint) applyJiraSprintAuditBoundaries(sprint, events);
   }
   // Rank: LexoRank strings order lexicographically.
   ranks.sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : a.index - b.index))

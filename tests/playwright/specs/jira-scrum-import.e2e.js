@@ -852,13 +852,15 @@ test('Jira imports historical sprint status IDs into archived lists when needed'
 
 test('Jira active sprint commitment survives board JSON export and import', async ({ loggedInPage: page, request, user }) => {
   const sprint = { id: 97, name: 'Active Jira sprint', state: 'active',
-    startDate: '2028-04-04T00:00:00Z', activatedDate: '2028-04-05T00:00:00Z' };
+    startDate: '2028-04-04T00:00:00Z' };
+  const activatedAt = '2028-04-05T00:00:00.000Z';
   const makeIssue = (key, joined, sprintReference) => ({ key, fields: {
     summary: key, security: null, status: { name: 'Doing' },
     ...(sprintReference ? { customfield_1: [sprintReference] } : { closedSprints: [] }),
   }, changelog: { histories: [{ created: joined, items: [{ field: 'sprint', from: '', to: '97' }] }] } });
   const source = { board: { name: 'Jira active sprint board' }, names: { customfield_1: 'Sprint' },
     jiraProjectSprints: [{ id: '1', name: 'Jira planned sprint', state: 'future' }],
+    jiraSprintAuditEvents: [{ sprintId: 97, operation: 'OPEN', time: Date.parse(activatedAt) }],
     issues: [makeIssue('ACT-1', '2028-04-04T12:00:00Z'),
       makeIssue('ACT-2', '2028-04-06T00:00:00Z', sprint)] };
   const importBoard = input => page.evaluate(document => Meteor.callAsync('importBoard', document,
@@ -867,7 +869,7 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
   let restored;
   try {
     const active = db.findOne('scrumSprints', { boardId, name: sprint.name });
-    expect(active).toMatchObject({ state: 'active', startSnapshot: { partial: true, rowCount: 1 } });
+    expect(active).toMatchObject({ state: 'active', startedAt: activatedAt, startSnapshot: { partial: true, rowCount: 1 } });
     const earlier = db.findOne('cards', { boardId, title: '[ACT-1] ACT-1' });
     expect(db.findOne('scrumSnapshotRows', { sprintId: active._id, kind: 'start' }).rows)
       .toMatchObject([{ cardId: earlier._id }]);

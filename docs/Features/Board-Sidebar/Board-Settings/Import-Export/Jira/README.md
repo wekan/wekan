@@ -584,11 +584,30 @@ Jira administrators can check the reconstructed snapshots against these sources:
   dates. Issue membership and status still require separate evidence.
   [Jira sprint date and audit entry documentation](https://support.atlassian.com/jira/kb/how-to-update-the-dates-of-a-closed-sprint-in-jira/).
 
+For a Jira Data Center JSON import with Scrum selected, add a top-level
+`jiraSprintAuditEvents` array to the issue document. From each relevant
+`SprintOpenClose` audit entry, use `ENTITY_ID` as `sprintId`, the operation
+in `DATA` as `operation` (`OPEN` or `CLOSE`), and `TIME` as `time`
+(integer Unix milliseconds). Export only events for sprints in the import.
+
+```json
+{
+  "jiraSprintAuditEvents": [
+    { "sprintId": "3", "operation": "OPEN", "time": 1685137938152 },
+    { "sprintId": "3", "operation": "CLOSE", "time": 1685150997718 }
+  ]
+}
+```
+
+WeKan fills missing actual dates for known sprints when the audit events
+identify an unambiguous opening or closing. Existing actual dates take
+precedence. Raw audit entries remain outside the exported board. Recovered
+dates and any partial snapshots are included in whole-board Scrum exports.
+
 Atlassian Insights counts completion using the Done status category. Jira's
 Sprint Report uses the rightmost board column. Compare those completion rules
-and the board's scope before treating a difference as a missing item. WeKan's
-Jira JSON and API imports currently read issue and sprint data. The Data Lake
-and Data Center audit records can be used to verify results separately.
+and the board's scope before treating a difference as a missing item. Cloud
+Data Lake records can be used to verify results separately.
 [Atlassian's comparison of sprint templates and Jira reports](https://support.atlassian.com/atlassian-analytics/kb/comparing-sprint-template-data-in-atlassian-analytics-and-jira/).
 
 The import reports these on the loss report:

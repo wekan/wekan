@@ -175,6 +175,7 @@ function pruneImportDocument(doc, fields, source) {
     delete doc.jiraProjectVersions;
     delete doc.jiraProjectVersionsUnavailable;
     delete doc.jiraProjectSprints;
+    delete doc.jiraSprintAuditEvents;
     delete doc.jiraProjectStatuses;
     delete doc.jiraProjectSprintsUnavailable;
     delete doc.wekanLocalSprintIds;

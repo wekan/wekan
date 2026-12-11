@@ -875,3 +875,49 @@ test('Jira past sprint lists do not mask historical membership when current Spri
   const previous = result.transfer.sprints.find(sprint => sprint.state === 'closed');
   assert.deepEqual(previous.closeSnapshot.cards.map(card => card.cardId), ['SPLIT-1', 'SPLIT-2', 'SPLIT-3', 'SPLIT-4']);
 });
+
+test('Jira Data Center audit events recover missing sprint boundaries without overriding source dates', () => {
+  const start = Date.parse('2028-04-04T00:00:00Z');
+  const end = Date.parse('2028-04-08T00:00:00Z');
+  const makeSprint = (id, fields) => ({ id, name: 'Sprint ' + id, state: 'closed', ...fields });
+  const doc = {
+    jiraProjectSprints: [
+      makeSprint(1), makeSprint(2, { activatedDate: new Date(start + 1).toISOString() }),
+      makeSprint(3), makeSprint(4), makeSprint(5, { completeDate: new Date(start - 1).toISOString() }),
+      makeSprint(6, { state: 'future' }), makeSprint(7),
+    ],
+    jiraSprintAuditEvents: [
+      { sprintId: 1, operation: 'OPEN', time: start },
+      { sprintId: '1', operation: 'OPEN', time: start },
+      { sprintId: 1, operation: 'CLOSE', time: end },
+      { sprintId: 2, operation: 'OPEN', time: start },
+      { sprintId: 2, operation: 'CLOSE', time: end },
+      { sprintId: 3, operation: 'OPEN', time: start },
+      { sprintId: 3, operation: 'OPEN', time: start + 1 },
+      { sprintId: 3, operation: 'CLOSE', time: end },
+      { sprintId: 4, operation: 'OPEN', time: end },
+      { sprintId: 4, operation: 'CLOSE', time: start },
+      { sprintId: 5, operation: 'OPEN', time: start },
+      { sprintId: 6, operation: 'OPEN', time: start },
+      { sprintId: 7, operation: 'OPEN', time: 'invalid' },
+      { sprintId: 99, operation: 'OPEN', time: start },
+    ],
+    issues: [{ key: 'AUDIT-1', fields: { security: null, customfield_1: ['1'], status: { name: 'Doing' } },
+      changelog: { histories: [{ created: new Date(start + 1000).toISOString(), items: [{ field: 'Sprint', from: '', to: '1' }] }] } }],
+    names: { customfield_1: 'Sprint' },
+  };
+  const { transfer } = P.jiraScrumPlanning(doc);
+  const rows = new Map(transfer.sprints.map(row => [row.provenance.recordId, row]));
+  assert.equal(+rows.get('1').startedAt, start);
+  assert.equal(+rows.get('1').completedAt, end);
+  assert.deepEqual(rows.get('1').startSnapshot.cards, []);
+  assert.equal(rows.get('1').closeSnapshot.cards[0].cardId, 'AUDIT-1');
+  assert.equal(rows.get('1').closeSnapshot.partial, true);
+  assert.equal(+rows.get('2').startedAt, start + 1);
+  assert.equal(+rows.get('2').completedAt, end);
+  for (const id of ['3', '4', '5', '6', '7']) assert.equal(rows.get(id).startedAt, undefined, id);
+  assert.equal(+rows.get('5').completedAt, start - 1);
+  assert.equal(rows.get('6').state, 'planned');
+  assert.equal(rows.has('99'), false);
+  assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
+});
