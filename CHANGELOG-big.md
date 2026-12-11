@@ -1074,6 +1074,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/620f10ea71a0ad5a2f5d3aba878f2a19890de5b2">Make checklist add controls visible on dark cards</a>. Thanks to xet7.</summary>
+
+Clean Dark shows the top Add checklist control. The plus icons for adding
+checklists and items keep their contrast on dark card surfaces, including
+on hover.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/647c1c9ef5ed784a22d9667d377a1985b163470c">Keep OpenProject custom field baselines tied to their source field</a>. Thanks to xet7.</summary>
 
 When another OpenProject custom field takes over an existing name, List Sync
