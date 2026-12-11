@@ -76,6 +76,12 @@ members by verified email address. An incomplete assignee response preserves
 current assignments. When Teamwork explicitly clears the assignees, Sync
 removes the members it added and preserves members assigned in WeKan.
 
+For Quire, enter an access token and choose a project. List Sync uses
+Quire task IDs to track changes to the same cards. Select **Comments** to
+mirror discussions, and **Spent time** to update the logged-hour total
+when Quire supplies time logs. Cards stay in place when Quire omits a
+task. See the [Quire guide](./Quire/README.md#how-to-import-or-sync-through-the-quire-api).
+
 For ClickUp, Asana, Linear and Planka, select **Members** to match task
 assignees or Planka card members to active WeKan board members by verified
 email. ClickUp and Planka can match multiple people on a card. Hidden or

@@ -3,7 +3,8 @@
 ## What it is
 
 WeKan imports boards from [Quire](https://quire.io) and exports boards to it as
-a Quire project CSV. The import reads both the columns Quire's Import CSV takes
+a Quire project CSV. WeKan can also import or sync a project directly through
+the Quire API. The CSV import reads both the columns Quire's Import CSV takes
 and the longer file Quire's own Export CSV writes. Statuses become lists, tasks
 become cards, and subtasks become child cards. The export writes the columns
 Quire's Import CSV reads, so the file can be imported back into Quire.
@@ -44,6 +45,24 @@ The import page says: *In Quire, open the project menu and choose Export CSV,
 then paste the CSV.* A CSV filled in by hand in the layout of Quire's
 [sample file](https://gist.github.com/jimmyshiau/40cb35dce4a7bf663abc4c53d2fb9941)
 imports the same way.
+
+### How to import or sync through the Quire API
+
+1. Open **Import** and choose **Quire (API)**. Use the board creation menu
+   for a new board, or the board, swimlane, list, or card menu for an import
+   into an existing board.
+2. Enter a Quire access token and choose a project.
+3. Choose the fields to import and confirm the import. Statuses become
+   lists in a whole-board import. Nested tasks retain their parent links
+   when both tasks are imported. Time logs can include the date and
+   duration, the author with **People**, and the note with **Comments**.
+
+To keep a list up to date, open its **Sync** settings, choose Quire, and
+select the project and fields. WeKan uses Quire task IDs to match cards
+across renames and parent changes. Available fields include description,
+dates, completion, logged hours, subtasks, dependencies, labels, and
+comments. A task missing from a later response stays in WeKan. Changes
+made in WeKan stay in WeKan.
 
 ### How to import many boards at once
 

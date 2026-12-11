@@ -81,6 +81,7 @@ sources of the format.
 | [Pivotal Tracker](./Pivotal-Tracker/README.md) | Stories CSV | Pivotal Tracker CSV |
 | [MeisterTask](./MeisterTask/README.md) | Project CSV | MeisterTask CSV |
 | [Quire](./Quire/README.md) | Export CSV, or its Import CSV shape | Quire Import CSV |
+| [Quire (API)](./Quire/README.md#how-to-import-or-sync-through-the-quire-api) | Choose a project with an access token | — |
 | [Todoist](./Todoist/README.md) | Project template CSV | Todoist CSV |
 | [Todoist (API)](./Todoist/README.md) | Choose a project with an API token | — |
 | [TickTick](./TickTick/README.md) | Backup CSV | TickTick backup CSV |

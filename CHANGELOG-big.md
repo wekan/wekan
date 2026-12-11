@@ -140,6 +140,7 @@ updates logged hours when Quire provides the time logs.
 Imports also keep individual time entries with their day, mapped member,
 and note when the corresponding import fields are selected.
 Chromium verified stored time entries and card totals for both import paths.
+The Quire guide covers API import and one-way List Sync setup.
 
 </details>
 
