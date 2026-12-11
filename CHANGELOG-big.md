@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Preserve OpenProject phase and phase definition references](https://github.com/wekan/wekan/commit/ce2fb0454390591407c1956051c19ab8195614d6).
+  Import, JSON export, and List Sync preserve the paths independently of
+  display names. An explicit clear removes the synced path. Thanks to xet7.
 - [Preserve OpenProject attachment and available watcher paths](https://github.com/wekan/wekan/commit/cedb3f45d28febd3c790926ec046dbc6340b826f).
   Import, List Sync, and JSON exports retain the two collection paths as
   text fields. Thanks to xet7.
