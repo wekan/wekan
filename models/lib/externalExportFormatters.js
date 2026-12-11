@@ -665,6 +665,7 @@ export const formatters = {
               ? { date: day(i.dueAt) ?? null } : { dueDate: i.dueAt }),
             ...(typeof i.dueComplete === 'boolean'
               ? { wekanDueComplete: i.dueComplete } : {}),
+            ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
             ...(has(i.startAt) ? { startDate: i.startAt } : {}),
             ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
             ...(has(i.modifiedAt) ? { updatedAt: i.modifiedAt } : {}),

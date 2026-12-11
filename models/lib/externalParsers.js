@@ -937,7 +937,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       if (titles.every(Boolean)) labelCollections[field] = names;
       else if (names.length) partialOpenProjectLabels[field] = names;
     }
-    const tags = includeLabels ? [openProjectTextValue(wp, 'type'), ...sourceLabels].filter(Boolean) : [];
+    const portableLabels = !forSync && Array.isArray(wp.wekanLabels)
+      ? wp.wekanLabels.filter(name => typeof name === 'string' && name.trim()) : [];
+    const tags = includeLabels
+      ? [...new Set([openProjectTextValue(wp, 'type'), ...sourceLabels, ...portableLabels].filter(Boolean))] : [];
     const journal = openProjectJournal(wp);
     const closed = typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {

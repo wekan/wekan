@@ -65,7 +65,20 @@ async function main() {
     assert.deepEqual([t.date_started, t.date_creation, t.owner_username, t.assignees, t.requested_by],
       ['2026-10-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z', 'alice', ['bob'], 'carol']);
     assert.deepEqual(t.custom_fields, { Pressure: 42, Room: 'B12', 'OpenProject author name': 'carol', 'OpenProject source creation time': '2026-09-01T00:00:00.000Z', 'OpenProject work package status': 'Done' });
+    assert.ok(t.tags.includes('urgent'));
     assert.deepEqual(t.comments, [{ text: 'Looks good', author: 'bob', date: '2026-09-02T00:00:00.000Z' }]);
+  }
+  {
+    const input = {
+      ...collected,
+      items: [{ ...collected.items[0], labels: ['urgent', 'OpenProject label: External', 'urgent'] }],
+    };
+    const output = formatters.openproject(input);
+    assert.deepEqual(output._embedded.elements[0]._links.labels, [{ title: 'External' }]);
+    assert.deepEqual(parsers.parseOpenProject(output).tasks[0].tags, ['OpenProject label: External', 'urgent']);
+    assert.deepEqual(parsers.parseOpenProject(output, ['dates']).tasks[0].tags, []);
+    assert.deepEqual(parsers.parseOpenProject(output, ['labels'], { forSync: true }).tasks[0].tags,
+      ['OpenProject label: External']);
   }
   {
     for (const estimate of [0, 5, 2.5, '5']) {
