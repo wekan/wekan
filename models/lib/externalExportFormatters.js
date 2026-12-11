@@ -841,6 +841,15 @@ export const formatters = {
     }
     const fieldNames = [...typesByName.keys()];
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
+    const priorityOf = labels => {
+      const priorities = [...new Set(list(labels).filter(label => /^priority:\S/.test(label)))];
+      if (priorities.length !== 1) return undefined;
+      const [label] = priorities;
+      const name = label.slice('priority:'.length);
+      const matches = list(jiraProjectIdentity?.priorities).filter(priority => priority.name === name);
+      const id = matches.length === 1 ? matches[0].id : undefined;
+      return { name, ...(id ? { id } : {}) };
+    };
     const estimateKey = jiraEstimateMapping?.estimateFieldId;
     const usedFieldKeys = new Set([estimateKey]);
     const fieldKeys = new Map();
@@ -874,6 +883,7 @@ export const formatters = {
       }
     }
     const webLinks = new Map(items.map(item => [item.cardId, jiraRemoteLinkRecords(item.jiraRemoteLinks)]));
+    const priorities = new Map(items.map(item => [item.cardId, priorityOf(item.labels)]));
     return {
       board: { name: board.title, ...(jiraBoardLabels?.length ? { labels: jiraBoardLabels } : {}),
         ...(jiraProjectCategory ? { projectCategory: jiraProjectCategory } : {}),
@@ -918,7 +928,9 @@ export const formatters = {
           ...(i.jiraScrum?.fixVersions ? { fixVersions: i.jiraScrum.fixVersions } : {}),
           ...(i.jiraSprint ? { [sprintKey]: [i.jiraSprint] } : {}),
           ...(i.jiraEstimate || {}),
-          labels: list(i.labels).filter(label => !versionLabel(label)),
+          ...(priorities.get(i.cardId) ? { priority: priorities.get(i.cardId) } : {}),
+          labels: list(i.labels).filter(label => !versionLabel(label) &&
+            (!priorities.get(i.cardId) || label !== `priority:${priorities.get(i.cardId).name}`)),
           versions: list(i.labels).filter(versionLabel).map(label => ({ name: label.slice(JIRA_AFFECTED_VERSION_PREFIX.length) })),
           ...(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD]) || list(i.voters).length
             ? { votes: {

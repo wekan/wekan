@@ -133,6 +133,24 @@ async function main() {
   // Negative: an item with none of the extras emits none of their keys, so
   // an export without comments or people says nothing about them.
   const bare = { ...collected, items: [collected.items[0]] };
+  {
+    const input = {
+      ...collected,
+      jiraProjectIdentity: { priorities: [{ id: '2', name: 'High' }] },
+      items: collected.items.map(item => ({ ...item, labels: ['priority:High', 'urgent'] })),
+    };
+    const [issue] = formatters.jira(input).issues;
+    assert.deepEqual(issue.fields.priority, { id: '2', name: 'High' });
+    assert.ok(jiraIssueExtras(issue).tags.includes('priority:High'));
+    assert.deepEqual(issue.fields.labels, ['urgent']);
+    const [withoutCatalog] = formatters.jira({ ...input, jiraProjectIdentity: undefined }).issues;
+    assert.deepEqual(withoutCatalog.fields.priority, { name: 'High' });
+    input.items[0].labels.push('priority:Low');
+    const [ambiguous] = formatters.jira(input).issues;
+    assert.equal(ambiguous.fields.priority, undefined);
+    assert.deepEqual(ambiguous.fields.labels, ['priority:High', 'urgent', 'priority:Low']);
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {
