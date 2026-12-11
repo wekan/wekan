@@ -139,9 +139,11 @@ Completed import, export and sync changes are recorded in the
     border, and a hover title. Check a clickable image in a table cell.
     Verify inline comment images and file references from a live Data Center
     export with attachments, including duplicate filenames.
-- **More Jira project records**: find independent evidence of commitments
-  and completion for sprint boundaries where issue timestamps, category
-  change dates, and changelogs cannot establish the historical state.
+- **More Jira project records**: verify and support the documented Jira Cloud
+  Data Lake and Data Center evidence sources for sprint boundaries that
+  cannot be reconstructed from the issue data. Compare a real Jira Sprint
+  Report against membership and status history, including a board whose
+  rightmost column differs from the Done status category.
   Preserve other project-wide records. Verify field scheme import, including
   field-to-work-type associations and per-work-type settings, on a live
   tenant with the [Field Schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)

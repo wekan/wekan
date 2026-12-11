@@ -558,17 +558,38 @@ with a `names` map. With an estimate mapping it also writes
 
 ### What is not kept
 
-A closed sprint's report: Jira's sprint report has no documented API, so the
-import rebuilds it from documented issue data. Committed at the start are the
-issues whose Sprint field named the sprint at its start date; at the close,
-those naming it at its completion, each done when its status was in Jira's
-Done category then. Both come from each issue's change history - export with
-`expand=changelog` (`GET /rest/api/3/search/jql?fields=*all&expand=changelog`)
-for that; without it, the issues naming the sprint now, done when resolved by
-the close. The list is the status then, or the status now when that one has no
-list on the board, and the estimate is the estimate now. The snapshots are
-marked partial, because a rebuilt one cannot see what changed between two
-history entries.
+WeKan reconstructs partial sprint snapshots from issue data, including
+timestamped Sprint and status changes when Jira supplies them. A present-day
+Sprint assignment or status alone cannot establish the state at a historical
+boundary. Estimates at the boundary can be reconstructed when the issue's
+estimate history supplies them.
+
+#### Independent sprint history in Jira
+
+Jira administrators can check the reconstructed snapshots against these sources:
+
+- **Jira Cloud with Atlassian Insights (formerly Analytics).** In the Data Lake,
+  use `jsw_sprint.activated_at` and `completed_at` for actual sprint boundaries
+  and `jsw_issue_sprint_history` for additions and removals. Join on workspace
+  and sprint IDs. To find the work item's state at a boundary, join its
+  `jira_issue_status_history` by workspace and issue IDs and use the status
+  interval that contains the boundary. The status history includes the initial
+  status at issue creation. Check coverage before relying on an empty result.
+  [Jira Software schema](https://support.atlassian.com/analytics/docs/schema-for-jira-software/)
+  and [Jira status history schema](https://support.atlassian.com/analytics/docs/schema-for-jira-family-of-products/).
+- **Jira Data Center.** The Sprint Report and scope change log show dates and
+  recorded activity. A database administrator can also corroborate the actual
+  start and close in the Jira Software `SprintOpenClose` audit events, when
+  those events are present for that sprint. These events establish the sprint
+  dates. Issue membership and status still require separate evidence.
+  [Jira sprint date and audit entry documentation](https://support.atlassian.com/jira/kb/how-to-update-the-dates-of-a-closed-sprint-in-jira/).
+
+Atlassian Insights counts completion using the Done status category. Jira's
+Sprint Report uses the rightmost board column. Compare those completion rules
+and the board's scope before treating a difference as a missing item. WeKan's
+Jira JSON and API imports currently read issue and sprint data. The Data Lake
+and Data Center audit records can be used to verify results separately.
+[Atlassian's comparison of sprint templates and Jira reports](https://support.atlassian.com/atlassian-analytics/kb/comparing-sprint-template-data-in-atlassian-analytics-and-jira/).
 
 The import reports these on the loss report:
 
@@ -577,8 +598,9 @@ The import reports these on the loss report:
 - a parent or Epic Link to an issue that is not in the file;
 - more result pages than the file holds (`nextPageToken`, or a `total`
   larger than the issues in the file);
-- active sprints (imported as planned), closed sprints rebuilt from the issues,
-  and closed sprints without dates (not imported);
+- active sprints without enough data to establish a commitment (imported as
+  planned), and closed sprint snapshots rebuilt from the issues or unavailable
+  because a boundary date is missing;
 - more than 50 custom fields.
 
 Invalid estimate values, invalid issue types and conflicting status categories
