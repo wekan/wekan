@@ -425,12 +425,16 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const more = jiraIssueExtras(rich, { importedKeys: new Set(['OPS-9']) });
   assert.ok(more.tags.includes('affects:2.0') && more.tags.includes('version:2.1'));
   assert.deepEqual(more.watchers, ['anna', 'wendy']);
-  assert.deepEqual(more.remoteLinks, [{ title: 'Build  9', url: 'https://ci.invalid/build/9' }], 'web addresses only, no brackets in the title');
+  assert.deepEqual(more.remoteLinks, [{ title: 'Build [9]', url: 'https://ci.invalid/build/9' }], 'web addresses only, with the original title');
   assert.equal(more.custom_fields['Jira votes'], 3);
   assert.deepEqual(more.voters, ['leo']);
   assert.deepEqual(more.worklogs.map(w => [w.seconds, w.day, w.author, w.note]),
     [[5400, '2026-11-20', 'anna', 'Fixed **it**'], [1800, '2026-11-21', 'zoe', '']]);
-  assert.deepEqual(more.unsupported, [{ path: '/issues/OPS-9/worklog', reason: '1 worklog entries are not in the export; the issue\'s total time spent is kept' }]);
+  assert.deepEqual(more.unsupported, [
+    { path: '/issues/OPS-9/worklog', reason: "1 worklog entries are not in the export; the issue's total time spent is kept" },
+    { path: '/issues/OPS-9/remotelinks/1', reason: 'Invalid Jira web link.' },
+    { path: '/issues/OPS-9/remotelinks/2', reason: 'Invalid Jira web link.' },
+  ]);
   // Watchers also from GET /issue/<key>/watchers' { watchers: [] } and fields.watches.
   assert.deepEqual(jiraIssueExtras({ key: 'A', watchers: { watchers: [server('rita')] }, fields: {} }).watchers, ['rita']);
   assert.deepEqual(jiraIssueExtras({ key: 'A', fields: { watches: { watchCount: 1, watchers: [server('carl')] } } }).watchers, ['carl']);

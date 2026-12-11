@@ -305,7 +305,10 @@ export class JiraCreator {
         labelIds: [],
       };
       // The issue's web links (GET /issue/<key>/remotelink), under its text.
-      if (this.includeDescription) cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);
+      if (this.includeDescription && extra.remoteLinks.length) {
+        cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);
+        cardToCreate.jiraRemoteLinks = extra.remoteLinks;
+      }
       // Watchers who are mapped to WeKan users.
       const watchers = [...new Set(extra.watchers.map(key => this.members[key]).filter(Boolean))];
       if (this.includePeople && watchers.length) cardToCreate.watchers = watchers;

@@ -124,6 +124,27 @@ async function main() {
   assert.deepEqual(scopedExternalDocument(typedFile).customFields.map(({ name, type }) => [name, type]),
     [['Review day', 'date'], ['Channel', 'dropdown'], ['Targets', 'dropdownMultiSelect']]);
 
+  const { jiraDescriptionWithLinks } = await import('../models/lib/jiraIssueExtras.js');
+  const webLink = { object: { title: 'Build [9]', url: 'https://ci.invalid/build/(9)?one=1&two=2',
+    summary: 'CI receipt', icon: { url16x16: 'https://ci.invalid/icon' } }, relationship: 'builds' };
+  const expectedLink = { object: { title: webLink.object.title, url: webLink.object.url, summary: webLink.object.summary },
+    relationship: webLink.relationship };
+  const linksIssue = { key: 'X-3', fields: { summary: 'Web links' }, remotelinks: [
+    webLink, { object: { url: 'https://user:password@ci.invalid/private' } },
+  ] };
+  const linkExtras = jiraIssueExtras(linksIssue);
+  assert.equal(linkExtras.remoteLinks.length, 1);
+  assert.match(linkExtras.unsupported[0].reason, /Invalid Jira web link/);
+  const linksText = jiraDescriptionWithLinks('Build notes', linkExtras.remoteLinks);
+  assert.equal(linksText, 'Build notes\n\n**Links**\n\n- [Build  9](<https://ci.invalid/build/(9)?one=1&two=2>)');
+  const linksFile = formatters.jira({ board: { title: 'Links' }, items: [{ cardId: 'one', title: 'Web links',
+    description: linksText, jiraRemoteLinks: linkExtras.remoteLinks }] });
+  assert.equal(linksFile.issues[0].fields.description, 'Build notes');
+  assert.deepEqual(linksFile.issues[0].remotelinks, [expectedLink]);
+  const linksBoard = scopedExternalDocument(linksFile);
+  assert.equal(linksBoard.cards[0].description, linksText);
+  assert.deepEqual(linksBoard.cards[0].jiraRemoteLinks, linkExtras.remoteLinks);
+
   const duplicateNames = { customfield_51: 'Risk', customfield_52: 'Risk ', customfield_53: 'customfield_51' };
   const sharedPrefix = 'R'.repeat(100);
   const longNames = { customfield_54: `${sharedPrefix} first`, customfield_55: `${sharedPrefix} second` };

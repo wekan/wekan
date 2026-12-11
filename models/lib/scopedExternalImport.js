@@ -40,6 +40,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
       ref: issue.key,
       ...(includeScrum ? { scrum: jiraScrumMetadata(issue.fields).card } : {}),
       description: jiraDescriptionWithLinks(task.description, extra.remoteLinks),
+      jiraRemoteLinks: extra.remoteLinks,
       comments: extra.comments,
       attachments: extra.attachments,
       watchers: extra.watchers,
@@ -321,6 +322,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       ...(openProjectAssignee ? { assignees: [openProjectAssignee] } : {}),
       watchers: [...new Set(watchers.map(resolve).filter(Boolean))],
       scrum: task.scrum,
+      ...(jira && task.jiraRemoteLinks?.length ? { jiraRemoteLinks: task.jiraRemoteLinks } : {}),
       ...(jira && task.jiraHistory?.length ? {
         jiraIssueHistory: includePeople ? task.jiraHistory : task.jiraHistory.map(({ author, ...event }) => event),
       } : {}),

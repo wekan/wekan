@@ -381,6 +381,8 @@ class ScopedImporter {
         members: [],
         assignees: [],
         ...this._externalScrumFields(card),
+        ...(this._externalSource === 'jira' && this.hasField('description') && card.jiraRemoteLinks?.length
+          ? { jiraRemoteLinks: card.jiraRemoteLinks } : {}),
         ...(this._externalSource === 'jira' && this.hasField('comments') && card.jiraIssueHistory?.length
           ? { jiraIssueHistory: card.jiraIssueHistory } : {}),
       };

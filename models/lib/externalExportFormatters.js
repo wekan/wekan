@@ -13,7 +13,7 @@
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { JIRA_CREATOR_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
-import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS } from './jiraIssueExtras.js';
+import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD, jiraDescriptionWithoutLinks, jiraRemoteLinkRecords, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS } from './jiraIssueExtras.js';
 import { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -873,6 +873,7 @@ export const formatters = {
         schema[fieldKey(name)] = JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS[type];
       }
     }
+    const webLinks = new Map(items.map(item => [item.cardId, jiraRemoteLinkRecords(item.jiraRemoteLinks)]));
     return {
       board: { name: board.title, ...(jiraBoardLabels?.length ? { labels: jiraBoardLabels } : {}),
         ...(jiraProjectCategory ? { projectCategory: jiraProjectCategory } : {}),
@@ -904,9 +905,12 @@ export const formatters = {
           })),
         } } : {}),
         ...(list(i.watchers).length ? { watchers: { watchers: i.watchers.map(name => ({ name })) } } : {}),
+        ...(webLinks.get(i.cardId).length ? { remotelinks: webLinks.get(i.cardId).map(({ relationship, ...object }) => ({
+          object, ...(relationship ? { relationship } : {}),
+        })) } : {}),
         fields: {
           summary: i.title,
-          description: i.description,
+          description: jiraDescriptionWithoutLinks(i.description, webLinks.get(i.cardId)),
           ...(environmentOf(i) ? { environment: environmentOf(i) } : {}),
           ...(validJiraResolution(resolutionOf(i)) ? { resolution: { name: resolutionOf(i) } } : {}),
           status: { name: statusNameOf(i), ...(statusCategoryOf(i) ? { statusCategory: statusCategoryOf(i) } : {}) },

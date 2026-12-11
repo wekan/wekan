@@ -500,6 +500,8 @@ Cards.attachSchema(
     'jiraLabelBaseline.remote.$.name': { type: String },
     syncIssueState: { type: String, optional: true, allowedValues: ['open', 'closed'] },
     syncLastSource: { type: Object, optional: true },
+    jiraRemoteLinks: { type: Array, optional: true },
+    'jiraRemoteLinks.$': { type: Object, blackbox: true },
     jiraIssueHistory: { type: Array, optional: true },
     'jiraIssueHistory.$': { type: Object, blackbox: true },
     jiraSyncedVoterIds: { type: Array, optional: true },
@@ -1538,6 +1540,7 @@ Cards.helpers({
     delete cardData.jiraLabelBaseline;
     delete cardData.plankaLabelBaseline;
     delete cardData.msTodoLabelBaseline;
+    delete cardData.jiraRemoteLinks;
     delete cardData.jiraIssueHistory;
     delete cardData.jiraSyncedVoterIds;
     delete cardData.openProjectTimeEntries;
@@ -4660,7 +4663,7 @@ if (Meteor.isServer) {
     'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'taigaSyncedMemberIds', 'kanboardSyncedMemberIds', 'redmineSyncedMemberIds', 'meistertaskSyncedMemberIds', 'businessmapSyncedMemberIds', 'plannerSyncedMemberIds', 'basecampSyncedMemberIds', 'planeSyncedMemberIds', 'deckSyncedMemberIds', 'todoistSyncedMemberIds', 'kanbanflowSyncedMemberIds', 'trelloSyncedMemberIds', 'jiraSyncedMemberIds',
     'openProjectSyncedMemberIds', 'openProjectSyncedWatcherIds'];
   Cards.deny({
-    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || memberOwnershipFields.some(field => doc[field] !== undefined) || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
+    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraRemoteLinks !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || memberOwnershipFields.some(field => doc[field] !== undefined) || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
     update(userId, doc, fields, modifier) {
       const isMemberOwnership = field => typeof field === 'string' &&
         memberOwnershipFields.some(name => field === name || field.startsWith(name + '.'));
@@ -4674,6 +4677,7 @@ if (Meteor.isServer) {
         || field === 'plankaLabelBaseline' || field.startsWith('plankaLabelBaseline.')
         || field === 'msTodoLabelBaseline' || field.startsWith('msTodoLabelBaseline.')
         || field === 'jiraLabelBaseline' || field.startsWith('jiraLabelBaseline.')
+        || field === 'jiraRemoteLinks' || field.startsWith('jiraRemoteLinks.')
         || field === 'jiraIssueHistory' || field.startsWith('jiraIssueHistory.')
         || isMemberOwnership(field)
         || field === 'jiraSyncedVoterIds' || field.startsWith('jiraSyncedVoterIds.')

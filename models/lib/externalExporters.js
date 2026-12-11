@@ -443,6 +443,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     return {
       ...(format === 'jira' ? { jiraEstimate: jiraEstimateExportValue(c, estimateMapping) } : {}),
       ...(format === 'jira' ? { timetracking: jiraTimeTrackingExport(c, timeFields, wanted) } : {}),
+      ...(format === 'jira' && !light && !anonymized && want('description') && c.jiraRemoteLinks?.length
+        ? { jiraRemoteLinks: c.jiraRemoteLinks } : {}),
       ...(format === 'jira' && !light && !anonymized && want('comments') && c.jiraIssueHistory?.length
         ? { jiraIssueHistory: want('people') ? c.jiraIssueHistory : c.jiraIssueHistory.map(({ author, ...event }) => event) } : {}),
       ...(jiraSprintsById.has(c.scrum?.sprintId) ? { jiraSprint: jiraSprintsById.get(c.scrum.sprintId) } : {}),

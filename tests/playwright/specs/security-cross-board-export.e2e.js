@@ -80,10 +80,11 @@ test('"Anonymize export users" leaves no real name in the streaming CSV/TSV or t
   const realName = db.findOne('users', { _id: user.id }).username;
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   db.updateOne('cards', { _id: card._id }, { $set: { title: `Alpha Card for @${realName}`, members: [user.id],
-    assignees: [user.id], requestedBy: realName, assignedBy: realName } });
+    assignees: [user.id], requestedBy: realName, assignedBy: realName,
+    jiraRemoteLinks: [{ title: 'Build link', url: 'https://ci.invalid/build/9', summary: `Run by @${realName}` }] } });
   const bodies = await withSetting('anonymizeExportUsers', true, async () => {
     const out = {};
-    for (const route of ['export/csv', 'export/kanboard']) {
+    for (const route of ['export/csv', 'export/kanboard', 'export/jira']) {
       const response = await request.get(url(board.boardId, route, user.token, route === 'export/csv' ? '&delimiter=%09' : ''));
       out[route] = [response.status(), await response.text()];
     }
@@ -98,4 +99,8 @@ test('"Anonymize export users" leaves no real name in the streaming CSV/TSV or t
   // above is about anonymization and not about a missing column.
   const plain = await (await request.get(url(board.boardId, 'export/csv', user.token))).text();
   expect(plain).toContain(realName);
+  const jira = await request.get(url(board.boardId, 'export/jira', user.token));
+  expect(jira.status()).toBe(200);
+  expect((await jira.json()).issues.find(issue => issue.fields.summary.startsWith('Alpha Card')).remotelinks)
+    .toContainEqual({ object: { title: 'Build link', url: 'https://ci.invalid/build/9', summary: `Run by @${realName}` } });
 });

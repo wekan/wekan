@@ -228,6 +228,7 @@
       "googleTaskParentBaseline",
       "jiraIssueHistory",
       "jiraLabelBaseline",
+      "jiraRemoteLinks",
       "jiraSyncedMemberIds",
       "jiraSyncedVoterIds",
       "kanboardSyncedMemberIds",

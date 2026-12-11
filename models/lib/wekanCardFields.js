@@ -50,6 +50,7 @@ export const NOT_COPIED = {
   syncDependencyKeys: 'external sync bookkeeping',
   syncMsTodoPreviousStatus: 'external sync bookkeeping',
   syncArchivedFromSourceAt: 'external sync bookkeeping',
+  jiraRemoteLinks: 'read-only Jira source web links created through Jira import',
   jiraIssueHistory: 'read-only Jira source history created through Jira import',
   asanaSyncedMemberIds: 'Asana Sync member ownership is rebuilt from the destination board and its Sync source',
   linearSyncedMemberIds: 'Linear Sync member ownership is rebuilt from the destination board and its Sync source',

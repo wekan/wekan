@@ -314,7 +314,7 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
     names: { customfield_51: 'Jira original estimate (hours)',
       customfield_52: `${sharedPrefix}for rollout`, customfield_53: `${sharedPrefix}for follow-up`, customfield_54: 'Acceptance notes', customfield_55: 'Review day', customfield_56: 'Channel', customfield_57: 'Targets', customfield_58: 'Review time' }, issues: [{
     key: 'OPS-9',
-    remotelinks: [{ object: { url: 'https://ci.invalid/build/9', title: 'Build 9' } }],
+    remotelinks: [{ object: { url: 'https://ci.invalid/build/9', title: 'Build 9', summary: 'Build receipt' }, relationship: 'builds' }],
     fields: {
       summary: 'Patch the gateway', status: { name: 'Open' },
       customfield_51: 'Reviewed', timetracking: { originalEstimateSeconds: 7200 },
@@ -368,6 +368,8 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
     const card = db.find('cards', { boardId }).find(c => c.title.includes('OPS-9'));
     expect(card.description).toBe('### Why\n\n**Links**\n\n- [Build 9](https://ci.invalid/build/9)');
     expect(card.spentTime).toBe(2);
+    expect(card.jiraRemoteLinks).toEqual([{ url: 'https://ci.invalid/build/9', title: 'Build 9',
+      summary: 'Build receipt', relationship: 'builds' }]);
     const creator = db.findOne('customFields', { boardIds: boardId, name: 'Jira creator' });
     expect(card.customFields).toContainEqual({ _id: creator._id, value: 'Gateway Creator' });
     expect(typedFields(boardId, card)).toEqual(expectedTypes);
@@ -440,6 +442,7 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
       expect(exported.issues[0].fields[key]).toBe(value);
     }
     expect(exported.issues[0].fields.environment).toBe('**Staging**');
+    expect(exported.issues[0].remotelinks).toEqual(source.issues[0].remotelinks);
     expect(exported.issues[0].fields.creator).toEqual({ displayName: 'Gateway Creator' });
     for (const [name, value] of Object.entries({ ...references, ...review })) {
       const key = Object.keys(exported.names).find(key => exported.names[key] === name);
@@ -461,7 +464,7 @@ westernTimeZoneTest('a Jira Server issue brings its affected versions, votes, we
     expect(db.findOne('boards', { _id: copy }).description).toBe(overview);
     const back = db.find('cards', { boardId: copy }).find(c => c.title.includes('Patch the gateway'));
     placeholders.push(...(back.vote?.positive || []));
-    expect(back.description).toBe('# Heading\n- item');
+    expect(back.description).toBe('# Heading\n- item\n\n**Links**\n\n- [Build 9](https://ci.invalid/build/9)');
     expect(typedFields(copy, back)).toEqual(expectedTypes);
     const copiedEnvironment = db.findOne('customFields', { boardIds: copy, name: 'Jira environment' });
     expect(back.customFields).toContainEqual({ _id: copiedEnvironment._id, value: '**Staging**' });
