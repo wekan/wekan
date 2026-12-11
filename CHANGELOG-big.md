@@ -195,6 +195,8 @@ This release adds the following features:
   When issue search reports time spent and omits the worklog collection, import fetches the dated entries and keeps the total if Jira denies access. Thanks to xet7.
 - [Export dated WeKan time entries as Jira worklogs](https://github.com/wekan/wekan/commit/ba820d5d9299acb48a93288f48d3d6d913526b8c).
   Jira API export sends dated worklogs when Dates is selected, preserves the remaining estimate and reports skipped or unconfirmed posts. Thanks to xet7.
+- [Reuse OpenProject labels across capitalization changes](https://github.com/wekan/wekan/commit/44177d6f76b66278d97781221f1763719a621371).
+  Sync and its preview reuse the same native board label when OpenProject changes only the capitalization. Thanks to xet7.
 - [Keep rejected OpenProject label removals pending](https://github.com/wekan/wekan/commit/78aac1cdd7205d395eeab7ef4b99ad26e79971bc).
   A refused label removal stays pending for the next Sync when OpenProject's assignments still match the last successful Sync. Thanks to xet7.
 - [Show planned OpenProject label edits in Sync previews](https://github.com/wekan/wekan/commit/a5c2fb7129871472673b069e33aafd6978256f7d).
