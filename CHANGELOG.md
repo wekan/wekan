@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.52 2026-12-11 WeKan ® release
 
 SAML login redemption is bound to the initiating browser, and
 comment reactions follow per-list permissions. API documentation builds
@@ -18,7 +18,7 @@ dark cards, and admins can opt in to card assignments through write-scoped
 personal API tokens. Windows launcher and release recovery checks were also
 updated.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.52](CHANGELOG-big.md#v1352-2026-12-11-wekan--release)
 
 # v13.51 2026-12-10 WeKan ® release
 
@@ -69,14 +69,3 @@ noformat macros and local anchor links when writing back a description edit.
 of Markdown. **Desktop list headers** fit the title and controls on one row.
 
 [All changes in v13.48](CHANGELOG-big.md#v1348-2026-12-08-wekan--release)
-
-# v13.47 2026-12-07 WeKan ® release
-
-WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs**
-can edit cards with WeKan's revision checks in place. The **card REST API**
-returns HTTP 403 for protected custom-field edits, and personal API token
-labels are present in every catalog. **Checklist text edits** now have a
-preview and can be undone through History. **List role restrictions** also
-apply to rule-driven card changes and comment edits and deletions.
-
-[All changes in v13.47](CHANGELOG-big.md#v1347-2026-12-07-wekan--release)

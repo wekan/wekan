@@ -1022,7 +1022,20 @@ def downlevel_js(data):
     data = data.replace('&&=', '  =')
     data = data.replace('??', '||')
     data = re.sub(r'\bcatch\s*\{', 'catch (_) {', data)
-    data = re.sub(r'\bfor\s+await\s*\(', 'for (', data)
+    data = re.sub(r'\bfor[^\S\n]+await[^\S\n]*\(', 'for (', data)
+    # Numeric separators and BigInt suffixes affect evaluation, not the
+    # shape of the schema AST. Keep literals numeric and leave line breaks.
+    data = re.sub(r'(?<![\w$])(0[xX][\da-fA-F](?:_?[\da-fA-F])*|'
+                  r'0[bB][01](?:_?[01])*|0[oO][0-7](?:_?[0-7])*|[0-9](?:_?[0-9])*)(n?)(?![\w$])',
+                  lambda token: token[1].replace('_', ''), data)
+    # Esprima accepts async functions but not async generators. Preserve the
+    # function body and yielded expressions for the documentation walker.
+    data, generators = re.subn(
+        r'\b(async[^\S\n]+function[^\S\n]*)\*|\b(async[^\S\n]+)\*(?=[^\S\n]*[\w$]+[^\S\n]*\()',
+        lambda match: (match[1] or match[2]) + ' ', data)
+    if generators:
+        data = re.sub(r'(^|[;)}{])([^\S\n]*)yield(?:[^\S\n]*\*)?(?=[^\S\n])',
+                      r'\1\2await', data, flags=re.MULTILINE)
     return data
 
 

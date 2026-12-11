@@ -16,6 +16,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const yaml = require('js-yaml');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -67,6 +68,11 @@ test('the whole generator runs and documents notificationDelivery (python + espr
   assert.strictEqual(gen.status, 0, gen.stderr.slice(-1500));
   assert.ok(!/AttributeError|Traceback/.test(gen.stderr), gen.stderr.slice(-1500));
   assert.match(gen.stdout, /^swagger: '2\.0'/);
+  // Redocly rejects duplicate YAML keys, even when generation succeeds.
+  const spec = yaml.load(gen.stdout);
+  assert.strictEqual(spec.swagger, '2.0');
+  assert.ok(spec.paths['/api/boards']);
+
   const defs = gen.stdout.slice(gen.stdout.indexOf('\ndefinitions:'));
   // One definition: from "  Name:" to the next line indented two spaces.
   const block = name => {

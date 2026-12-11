@@ -56,6 +56,11 @@ details; WeKan's are below.
   retry backoff after Launchpad returned HTTP 503 while setting up its
   source repository. The current workflow's Launchpad retry and variant
   planner fixtures both pass.
+- Verify the v13.52 release build from the corrected source. The
+  [failed hosted run](https://github.com/wekan/wekan/actions/runs/48795140994)
+  stopped when Redocly rejected duplicate OpenAPI YAML keys. The full spec
+  now parses locally and Redocly renders it. The original run used the
+  previous generator revision.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
