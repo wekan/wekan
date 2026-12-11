@@ -136,7 +136,7 @@ Completed import, export and sync changes are recorded in the
     before WeKan writes that combination.
     Verify that a live Data Center project accepts description edits around
     an inline image with a Unicode filename, spaces, a thumbnail, a colored
-    border, and a hover title.
+    border, and a hover title. Check a clickable image in a table cell.
 - **More Jira project records**: find independent evidence of commitments
   and completion for sprint boundaries where issue timestamps, category
   change dates, and changelogs cannot establish the historical state.
