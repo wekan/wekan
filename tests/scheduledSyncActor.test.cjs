@@ -187,6 +187,20 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', statusId: '17' }]);
 
   writes.length = 0;
+  await assert.rejects(call([{ listId: 'ready', filterId: '29' }]), /invalid-sync-source/);
+  const filters = (mappings) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { ...config, projectKey: 'OTHER' }, mappings);
+  await assert.rejects(filters([{ listId: 'ready', filterId: '29' }, { listId: 'done', filterId: '29' }]),
+    /invalid-sync-source/);
+  await assert.rejects(filters([{ listId: 'ready', filterId: '29' }, { listId: 'done', statusId: '30' }]),
+    /invalid-sync-source/);
+  assert.deepEqual(writes, []);
+  await filters([{ listId: 'ready', filterId: '29' }, { listId: 'done', filterId: '30' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', filterId: '29' }, { listId: 'done', filterId: '30' },
+  ]);
+
+  writes.length = 0;
   const github = (mappings) => configureBoardSync.call({ userId: 'writer' }, 'board',
     { type: 'github', projectKey: '', url: '', token: '', username: '' }, mappings);
   await assert.rejects(github([{ listId: 'ready', projectKey: 'WeKan/Existing' }]), /invalid-sync-source/);

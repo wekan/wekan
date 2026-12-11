@@ -1148,6 +1148,7 @@ const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
   this.boardSyncSource = new ReactiveVar('jira');
+  this.boardSyncUsesFilter = new ReactiveVar(false);
   this.boardSyncTargetChoices = new ReactiveVar([]);
   this.boardSyncLookupProjects = new ReactiveVar([]);
   this.syncResults = new ReactiveVar([]);
@@ -1186,6 +1187,7 @@ Template.boardSyncPopup.helpers({
   manualBoardSyncIsBasecamp() { return Template.instance().boardSyncSource.get() === 'basecamp'; },
   boardSyncLookupProjects() { return Template.instance().boardSyncLookupProjects.get(); },
   boardSyncTargetChoices() { return Template.instance().boardSyncTargetChoices.get(); },
+  manualBoardSyncUsesFilter() { return Template.instance().boardSyncUsesFilter.get(); },
   manualBoardSyncUsesStatus() {
     return boardSyncStatusTypes.includes(Template.instance().boardSyncSource.get());
   },
@@ -1243,12 +1245,16 @@ Template.boardSyncPopup.events({
   },
   'change .js-configure-board-sync select[name=type]'(event, tpl) {
     tpl.boardSyncSource.set(event.currentTarget.value);
+    tpl.boardSyncUsesFilter.set(false);
     tpl.boardSyncTargetChoices.set([]);
     tpl.boardSyncLookupProjects.set([]);
   },
   'input .js-board-sync-lookup-credential'(event, tpl) {
     tpl.boardSyncTargetChoices.set([]);
     tpl.boardSyncLookupProjects.set([]);
+  },
+  'change [name=syncMappingType]'(event, tpl) {
+    tpl.boardSyncUsesFilter.set(event.currentTarget.value === 'filterId');
   },
   'input .js-board-sync-project-choice'(event, tpl) {
     tpl.boardSyncTargetChoices.set([]);
@@ -1316,7 +1322,7 @@ Template.boardSyncPopup.events({
       .filter(field => field.value.trim())
       .map(field => ({
         listId: field.dataset.listId,
-        [['jira', 'openproject'].includes(config.type) ? 'statusId' : 'projectKey']: field.value.trim(),
+        [boardSyncStatusTypes.includes(config.type) ? form.elements.syncMappingType.value : 'projectKey']: field.value.trim(),
       }));
     form.elements.token.value = '';
     if (config.type === 'trellolist') form.elements.username.value = '';

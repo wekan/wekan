@@ -50,6 +50,10 @@ Use **List what can be imported** to find projects, then choose a
 project and run the lookup again to find status IDs by name. Jira
 shows statuses for the selected project. OpenProject shows its
 instance-wide status catalog.
+To map saved queries, select **Filter** and enter one Jira saved filter
+ID or OpenProject saved query ID per list. Use distinct queries whose
+results do not overlap if the same source item should appear only once.
+Board setup rejects a mix of statuses and filters for the same project.
 For GitHub, fill in a different `owner/repo` beside each selected list.
 Leave the credential blank for public repositories or enter one token
 with read access to all the selected repositories. Existing list Sync

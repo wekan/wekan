@@ -1252,6 +1252,11 @@ template(name="boardSyncPopup")
             label
               | {{_ 'list-sync-username-placeholder'}}
               input.js-board-sync-lookup-credential(type="text" name="username" autocomplete="off")
+            label
+              | {{_ 'filter'}}
+              select(name="syncMappingType")
+                option(value="statusId") {{_ 'status'}}
+                option(value="filterId") {{_ 'filter'}}
           if manualBoardSyncIsTrello
             label
               | {{_ 'trello-api-key'}}
@@ -1285,7 +1290,10 @@ template(name="boardSyncPopup")
               if listSyncSwimlane
                 span.quiet  ({{listSyncSwimlane}})
               if manualBoardSyncUsesStatus
-                input(type="text" list="board-sync-source-lists" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
+                if manualBoardSyncUsesFilter
+                  input(type="text" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'filter'}} #")
+                else
+                  input(type="text" list="board-sync-source-lists" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
               else
                 if manualBoardSyncIsGitLab
                   input(type="text" list="board-sync-source-lists" maxlength="255" data-list-id=_id placeholder="{{_ 'list-sync-project-key-placeholder'}}")
