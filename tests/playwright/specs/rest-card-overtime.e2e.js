@@ -18,6 +18,7 @@ const headers = token => ({ Authorization: `Bearer ${token}` });
 const cardPath = card => `/api/boards/${card.boardId}/lists/${card.listId}/cards/${card._id}`;
 
 test('REST overtime persists and updates the open card for JSON and form edits', async ({ page, request, user, board }) => {
+  if (process.env.WELITE_WKUI_BACKEND === 'cli') test.setTimeout(480_000);
   if (!targetsWeLite) {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);

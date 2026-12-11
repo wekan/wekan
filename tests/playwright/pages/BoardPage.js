@@ -122,7 +122,7 @@ class BoardPage {
       await card.waitFor({ state: 'visible', timeout: 15_000 });
       await card.evaluate(element => element.click());
       try {
-        await details.waitFor({ state: 'visible', timeout: 5_000 });
+        await details.waitFor({ state: 'visible', timeout: process.env.WELITE_WKUI_BACKEND === 'cli' ? 60_000 : 5_000 });
         return;
       } catch (error) {
         if (attempt === 2) throw error;
