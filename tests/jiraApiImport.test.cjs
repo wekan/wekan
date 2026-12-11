@@ -354,8 +354,10 @@ test('Jira Data Center import recovers truncated history from the same issue sna
   const histories = [{ id: '1' }, { id: '2' }];
   const issue = { id: '10', key: 'DEMO-1', fields, changelog: { startAt: 0, total: 2, histories: histories.slice(0, 1) } };
   const detail = { ...issue, changelog: { ...issue.changelog, histories } };
-  for (const [reply, expected] of [
+  for (const [reply, expected, searchIssue = issue] of [
     [detail, true],
+    [detail, true, { ...issue, changelog: undefined }],
+    [{ ...detail, changelog: { startAt: 0, total: 1, histories: histories.slice(0, 1) } }, false],
     [{ ...detail, fields: { ...fields, updated: '2026-09-11T00:00:00Z' } }, false],
     [{ ...detail, fields: { ...fields, security: { id: 'private' } } }, false],
     [{ ...detail, fields: { ...fields, project: { key: 'OTHER' } } }, false],
@@ -366,7 +368,7 @@ test('Jira Data Center import recovers truncated history from the same issue sna
     let detailsRead = 0;
     const result = await fetch(credentials, 'DEMO', async url => {
       const { pathname, searchParams } = new URL(url);
-      if (pathname.endsWith('/search')) return { issues: [issue], startAt: 0, total: 1 };
+      if (pathname.endsWith('/search')) return { issues: [searchIssue], startAt: 0, total: 1 };
       assert.equal(pathname, '/rest/api/2/issue/DEMO-1');
       assert.equal(searchParams.get('expand'), 'changelog');
       detailsRead += 1;
