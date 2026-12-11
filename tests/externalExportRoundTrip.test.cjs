@@ -165,6 +165,24 @@ async function main() {
     assert.deepEqual(jiraIssueExtras(issue).tags, ['Platform', 'component:Platform', 'Legacy', 'component:Legacy']);
   }
 
+  {
+    const input = {
+      ...collected,
+      jiraProjectVersions: [{ name: '2.0', id: '42' }],
+      items: [{ ...collected.items[0], labels: ['version:2.0', 'version:2.0', 'affects:1.0', 'urgent'] }],
+    };
+    const [labelOnly] = formatters.jira(input).issues;
+    assert.deepEqual(labelOnly.fields.fixVersions, [{ name: '2.0' }]);
+    assert.deepEqual(labelOnly.fields.labels, ['urgent']);
+    assert.deepEqual(jiraIssueExtras(labelOnly).tags, ['version:2.0', 'affects:1.0']);
+    const release = { name: '3.0', id: '43', released: true };
+    input.items[0].jiraScrum = { fixVersions: [release] };
+    input.items[0].labels = ['version:2.0', 'version:3.0'];
+    const [assigned] = formatters.jira(input).issues;
+    assert.deepEqual(assigned.fields.fixVersions, [release]);
+    assert.deepEqual(assigned.fields.labels, ['version:2.0']);
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {

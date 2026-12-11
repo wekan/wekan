@@ -868,6 +868,15 @@ export const formatters = {
       }
       return { components, representedLabels };
     };
+    const fixVersionPrefix = 'version:';
+    const fixVersionsOf = item => {
+      const releases = list(item.jiraScrum?.fixVersions);
+      if (releases.length) return releases;
+      // Label-only imports have a version name but no release assignment ID.
+      return [...new Set(list(item.labels))]
+        .filter(label => label.startsWith(fixVersionPrefix) && label.slice(fixVersionPrefix.length).trim())
+        .map(label => ({ name: label.slice(fixVersionPrefix.length) }));
+    };
     const estimateKey = jiraEstimateMapping?.estimateFieldId;
     const usedFieldKeys = new Set([estimateKey]);
     const fieldKeys = new Map();
@@ -903,6 +912,7 @@ export const formatters = {
     const webLinks = new Map(items.map(item => [item.cardId, jiraRemoteLinkRecords(item.jiraRemoteLinks)]));
     const priorities = new Map(items.map(item => [item.cardId, priorityOf(item.labels)]));
     const issueComponents = new Map(items.map(item => [item.cardId, componentsOf(item.labels)]));
+    const issueFixVersions = new Map(items.map(item => [item.cardId, fixVersionsOf(item)]));
     return {
       board: { name: board.title, ...(jiraBoardLabels?.length ? { labels: jiraBoardLabels } : {}),
         ...(jiraProjectCategory ? { projectCategory: jiraProjectCategory } : {}),
@@ -944,13 +954,14 @@ export const formatters = {
           ...(validJiraResolution(resolutionOf(i)) ? { resolution: { name: resolutionOf(i) } } : {}),
           status: { name: statusNameOf(i), ...(statusCategoryOf(i) ? { statusCategory: statusCategoryOf(i) } : {}) },
           ...(i.jiraScrum?.issuetype ? { issuetype: i.jiraScrum.issuetype } : {}),
-          ...(i.jiraScrum?.fixVersions ? { fixVersions: i.jiraScrum.fixVersions } : {}),
+          ...(issueFixVersions.get(i.cardId).length ? { fixVersions: issueFixVersions.get(i.cardId) } : {}),
           ...(i.jiraSprint ? { [sprintKey]: [i.jiraSprint] } : {}),
           ...(i.jiraEstimate || {}),
           ...(priorities.get(i.cardId) ? { priority: priorities.get(i.cardId) } : {}),
           ...(issueComponents.get(i.cardId).components.length ? { components: issueComponents.get(i.cardId).components } : {}),
           labels: list(i.labels).filter(label => !versionLabel(label) && !issueComponents.get(i.cardId).representedLabels.has(label) &&
-            (!priorities.get(i.cardId) || label !== `priority:${priorities.get(i.cardId).name}`)),
+            (!priorities.get(i.cardId) || label !== `priority:${priorities.get(i.cardId).name}`) &&
+            !issueFixVersions.get(i.cardId).some(version => label === fixVersionPrefix + version.name)),
           versions: list(i.labels).filter(versionLabel).map(label => ({ name: label.slice(JIRA_AFFECTED_VERSION_PREFIX.length) })),
           ...(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD]) || list(i.voters).length
             ? { votes: {
