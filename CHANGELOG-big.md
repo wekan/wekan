@@ -109,6 +109,10 @@ description write-back preserves more wiki table and rich-text formatting.
 
 This release adds the following features:
 
+- [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
+  A card with zero booked hours retains that value when imported again.
+  Thanks to xet7.
+
 - Redmine List Sync can mirror issue tracker names as card labels.
   Tracker changes replace the previous synced label and preserve local labels.
   Chromium verified changes against a local Redmine API fixture.
