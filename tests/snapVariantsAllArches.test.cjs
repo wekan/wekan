@@ -209,3 +209,50 @@ test('the recovery planner schedules packaging only when its source assets are p
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the final recovery check fails for missing Snaps, bundles, and checksums', () => {
+  const verify = yaml.load(read('.github/workflows/release-all-missing.yml'))
+    .jobs.done.steps.find(step => step.name === 'Verify the published release assets').run;
+  const catalog = spawnSync('bash', ['releases/expected-assets.sh', '13.51'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.equal(catalog.status, 0, catalog.stderr);
+  const assets = catalog.stdout.trim().split('\n').flatMap(row => {
+    const [, , asset, sums] = row.split(' ');
+    return sums === 'sums' ? [asset, asset + '.sha256sum'] : [asset];
+  });
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'release-verify-'));
+  try {
+    fs.symlinkSync(path.join(ROOT, 'releases'), path.join(dir, 'releases'));
+    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\ncat assets\n', { mode: 0o755 });
+    const summary = path.join(dir, 'summary');
+    for (const [missing, diagnostic] of [
+      ['wekan_13.51_armhf.snap', /still missing: snap\/wekan:armhf/],
+      ['wekan-ondra_13.51_s390x.snap', /still missing: variant\/wekan-ondra:s390x/],
+      ['WeKan-13.51-win64.exe.sha256sum', /still missing: windows\/win64/],
+      ['wekan-13.51-win64.zip', /only release-all\.yml builds: repack\/win64/],
+      [null, /v13\.51 is complete/],
+    ]) {
+      assert.ok(missing === null || assets.includes(missing));
+      fs.writeFileSync(path.join(dir, 'assets'),
+        assets.filter(asset => asset !== missing).join('\n') + '\n');
+      fs.writeFileSync(summary, '');
+      const result = spawnSync('bash', ['-c', verify], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: dir + path.delimiter + process.env.PATH,
+          V: '13.51',
+          GITHUB_STEP_SUMMARY: summary,
+        },
+      });
+      assert.equal(result.status, missing ? 1 : 0, result.stderr + result.stdout);
+      assert.match(result.stdout, diagnostic);
+      assert.match(fs.readFileSync(summary, 'utf8'), missing ? /Still missing/ : /is complete/);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

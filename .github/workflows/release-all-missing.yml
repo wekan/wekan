@@ -145,7 +145,6 @@ jobs:
       variant: ${{ steps.plan.outputs.variant }}
       snap: ${{ steps.plan.outputs.snap }}
       manual: ${{ steps.plan.outputs.manual }}
-      total: ${{ steps.plan.outputs.total }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -199,7 +198,6 @@ jobs:
           done < expected.txt
 
           total="$(wc -l < missing.txt | tr -d ' ')"
-          echo "total=$total" >> "$GITHUB_OUTPUT"
 
           for kind in extra appimage mac flatpak windows bun variant snap; do
             sels="$(awk -v k="$kind" '$1 == k { print $2 }' missing.txt)"
@@ -658,16 +656,12 @@ jobs:
         shell: bash
         run: python3 ./releases/check-telemetry.py --source .
 
-      - env:
+      - name: Verify the published release assets
+        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           V: ${{ needs.plan.outputs.version }}
-          BEFORE: ${{ needs.plan.outputs.total }}
         run: |
           set -euo pipefail
-          if [ "$BEFORE" = "0" ]; then
-            echo "::notice::v$V was already complete - nothing was built."
-            exit 0
-          fi
           . releases/list-release-assets.sh
           if assets="$(list_release_assets "${GITHUB_REPOSITORY:-wekan/wekan}" "v$V")"; then
             printf '%s' "$assets" | sort > now.txt
@@ -688,16 +682,16 @@ jobs:
           if [ -z "$still" ]; then
             echo "v$V is complete."
             echo "**v$V is complete.**" >> "$GITHUB_STEP_SUMMARY"
-          else
-            # A warning, not a failure: what is left may be the parts this
-            # workflow never claimed to build.
-            echo "::warning::v$V is still missing:${still}"
-            echo "Still missing:\`${still# }\`" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-          # What only release-all.yml can build, still missing: red here,
-          # once everything that could be built has been.
+          echo "Still missing:\`${still# }\`" >> "$GITHUB_STEP_SUMMARY"
+          # Report missing full-release prerequisites separately from assets
+          # that should have been produced during recovery.
           case " $still" in
             *" meteor/"*|*" repack/"*|*" sandstorm/"*)
               echo "::error::v$V still lacks what only release-all.yml builds:${still}. Inspect the matching full-release run."
+              exit 1 ;;
+            *)
+              echo "::error::v$V is still missing:${still}. Inspect the recovery jobs and their prerequisites."
               exit 1 ;;
           esac
