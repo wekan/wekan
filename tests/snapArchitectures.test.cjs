@@ -179,9 +179,12 @@ test('a version filter publishes what was built, not whatever was uploaded last'
   const rows = [
     { revision: 40, arch: 'amd64', version: '10.76' },
     { revision: 39, arch: 'amd64', version: '10.75' },
+    { revision: 41, arch: 'amd64', version: '10.75' },
+    { revision: 42, arch: 'amd64,arm64', version: '10.9' },
   ];
-  assert.strictEqual(pickRevision(rows, 'amd64', '10.75'), 39);
-  assert.strictEqual(pickRevision(rows, 'amd64'), 40, 'and without one, the newest');
+  assert.strictEqual(pickRevision(rows, 'amd64', '10.75'), 41);
+  assert.strictEqual(pickRevision(rows, 'amd64'), 40, 'the highest version wins');
+  assert.strictEqual(pickRevision(rows, 'arm64'), 42, 'multi-architecture rows apply to every named architecture');
 });
 
 test('the bundle spelling works here too', () => {

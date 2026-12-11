@@ -156,10 +156,8 @@ function releaseTargets() {
  * different uploads - which is why one revision number can never be released to
  * every architecture at once, and why this exists at all.
  *
- * The highest revision wins, not the first row: the store's ordering is not
- * something to depend on. When `version` is given, only that version's rows are
- * considered, so a release publishes what it built rather than whatever was
- * uploaded last.
+ * Select the highest numeric WeKan version and use the revision number
+ * to break ties. An explicit version selects only that version's rows.
  *
  * @param {Array<{revision: number, arch: string, version: string}>} rows
  * @param {string} arch a Snap Store architecture
@@ -172,14 +170,22 @@ function pickRevision(rows, arch, version) {
   if (!want) return null;
 
   const candidates = rows.filter(r => {
-    if (!r || snapArchOf(r.arch) !== want) return false;
+    if (!r || typeof r.arch !== 'string' || !r.arch.split(',').some(name => snapArchOf(name) === want)) return false;
     if (!Number.isFinite(Number(r.revision))) return false;
-    if (version && String(r.version) !== String(version)) return false;
-    return true;
+    return version ? String(r.version) === String(version) : /^\d+\.\d+$/.test(r.version);
   });
 
   if (!candidates.length) return null;
-  return candidates.reduce((best, r) => Math.max(best, Number(r.revision)), -Infinity);
+  candidates.sort((a, b) => {
+    if (!version) {
+      const [majorA, minorA] = a.version.split('.').map(Number);
+      const [majorB, minorB] = b.version.split('.').map(Number);
+      const byVersion = majorB - majorA || minorB - minorA;
+      if (byVersion) return byVersion;
+    }
+    return Number(b.revision) - Number(a.revision);
+  });
+  return Number(candidates[0].revision);
 }
 
 /**

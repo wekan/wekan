@@ -41,7 +41,7 @@
 # than keeping a second copy in bash.
 #
 # Usage:
-#   releases/snap-release-all-channels.sh                 # newest revision of each
+#   releases/snap-release-all-channels.sh                 # highest version of each
 #   releases/snap-release-all-channels.sh 10.75           # only that version's
 #   releases/snap-release-all-channels.sh --dry-run       # print, do not release
 #   releases/snap-release-all-channels.sh --snap wekan    # one snap only
@@ -101,7 +101,7 @@ fi
 echo "Channels:      $channels"
 echo "Snaps:         ${only_snap:-$snaps}"
 echo "Architectures: ${only_arch:-$arches}"
-echo "Version:       ${version:-<newest uploaded>}"
+echo "Version:       ${version:-<highest available version>}"
 # Say what is NOT being published, every run. "It is missing" and "it cannot
 # be there" look identical from the outside, and this is the difference.
 "$node_bin" -e 'const n = require(process.argv[1] + "/models/lib/snapArchitectures").NOT_SNAP_ARCHITECTURES;'\
@@ -117,7 +117,7 @@ for snap in $snaps; do
     [ -n "$only_snap" ] && [ "$snap" != "$only_snap" ] && continue
 
     # One store round-trip per snap, not one per architecture.
-    revisions="$(snapcraft list-revisions "$snap" 2>/dev/null)"
+    revisions="$(snapcraft revisions "$snap" 2>/dev/null || snapcraft list-revisions "$snap" 2>/dev/null)"
     if [ -z "$revisions" ]; then
         echo "  $snap: could not list revisions (not logged in, or no such snap) - skipping"
         skipped=$((skipped + 1))
