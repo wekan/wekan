@@ -20,7 +20,7 @@ import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedBlockedFlow, importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
-function jiraTasks(document, includeScrum, planning, estimateMapping, includePeopleReferences) {
+function jiraTasks(document, includeScrum, planning, estimateMapping, includePeopleReferences, includeDates) {
   const issues = document.issues;
   if (!Array.isArray(issues) || !issues.every(issue => issue && typeof issue.key === 'string' &&
       issue.fields && typeof issue.fields.summary === 'string')) throw new Error('Invalid Jira issue collection');
@@ -29,7 +29,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
   const importedKeys = new Set(issues.map(issue => issue.key));
   return tasks.map((task, index) => {
     const issue = issues[index];
-    const extra = jiraIssueExtras(issue, { importedKeys, resolveReference, names: document.names ?? {}, schema: document.schema, markdown: jiraTextIsMarkdown(document), includePeopleReferences,
+    const extra = jiraIssueExtras(issue, { importedKeys, resolveReference, names: document.names ?? {}, schema: document.schema, markdown: jiraTextIsMarkdown(document), includePeopleReferences, includeChecklistDates: includeDates,
       skipFields: [...(planning?.skipFields || []), ...(estimateMapping ? [estimateMapping.estimateFieldId] : [])] });
     const time = jiraTimeTracking(issue.fields);
     const estimates = JIRA_ESTIMATE_FIELDS
@@ -177,7 +177,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     : parser(document, ['openproject', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'fizzyapi'].includes(sourceKey) ? importFields : undefined);
   if (apiSource && !(jira ? document.issues.length : parsed.tasks.length)) throw new Error('API import contains no cards');
   if (!apiSource && (parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
-  const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping, includePeople && !anonymizePeople) : parsed.tasks;
+  const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping, includePeople && !anonymizePeople, includeDates) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {
     const used = new Set(tasks.flatMap(task => task.tags.map(tag => {

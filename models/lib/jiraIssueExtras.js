@@ -72,7 +72,7 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
 };
 
-export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false, resolveReference = jiraIssueReferenceKey } = {}) {
+export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false, includeChecklistDates = true, resolveReference = jiraIssueReferenceKey } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
@@ -155,7 +155,11 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       .map(checklist => ({
         title: checklist.title,
         items: checklist.items.filter(item => typeof item?.title === 'string' && item.title.trim())
-          .map(({ title, done }) => ({ title, done: done === true })),
+          .map(({ title, done, due, assignee }) => ({
+            title, done: done === true,
+            ...(includeChecklistDates && typeof due === 'string' ? { due } : {}),
+            ...(includePeopleReferences && typeof assignee === 'string' && assignee.trim() ? { assignee } : {}),
+          })),
       })).filter(checklist => checklist.items.length)
     : [];
   const checklists = portableChecklists.length ? portableChecklists

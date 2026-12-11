@@ -224,6 +224,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const timestampNames = [OPENPROJECT_TEXT_FIELDS.createdAt.name, OPENPROJECT_TEXT_FIELDS.updatedAt.name];
   const openProjectPeopleNames = OPENPROJECT_PERSON_FIELD_KEYS.map(field => OPENPROJECT_TEXT_FIELDS[field].name);
   const wantsOpenProjectPeople = format === 'openproject' && want('people');
+  const keepChecklistDetails = ['jira', 'openproject'].includes(format);
+  const keepChecklistPeople = keepChecklistDetails && want('people');
   const dedicatedNames = [
     ...(wantsOpenProjectTimestamp ? timestampNames : []),
     ...(wantsOpenProjectPeople ? openProjectPeopleNames : []),
@@ -267,7 +269,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   }
   const userIds = new Set();
   if (want('people')) cards.forEach(c => [c.userId, ...(c.assignees || []), ...(c.members || [])].forEach(id => id && userIds.add(id)));
-  if (wantsOpenProjectPeople) {
+  if (keepChecklistPeople) {
     for (const item of checklistItems) if (item.assigneeId) userIds.add(item.assigneeId);
   }
   for (const watchers of watchersByCard.values()) watchers.forEach(id => userIds.add(id));
@@ -340,8 +342,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     const cardChecklists = checklists.filter(cl => cl.cardId === c._id).map(cl => ({
       title: cl.title,
       items: checklistItems.filter(it => it.checklistId === cl._id).map(it => {
-        const assignee = wantsOpenProjectPeople ? username(it.assigneeId) : undefined;
-        const due = format === 'openproject' && want('dates') ? iso(it.dueAt) : undefined;
+        const assignee = keepChecklistPeople ? username(it.assigneeId) : undefined;
+        const due = keepChecklistDetails && want('dates') ? iso(it.dueAt) : undefined;
         return { title: it.title, done: Boolean(it.isFinished), ...(due ? { due } : {}), ...(assignee ? { assignee } : {}) };
       }),
     }));

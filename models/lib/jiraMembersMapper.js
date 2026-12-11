@@ -1,3 +1,4 @@
+import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { jiraComponentPeople } from './jiraProjectComponents.js';
 
 // Extract the distinct people of a Jira export so the import "map members"
@@ -27,11 +28,20 @@ export function jiraGetMembersToMap(data) {
       wekanId: null,
     };
   };
+  const portable = jiraTextIsMarkdown(data);
   issues.forEach(issue => {
     const fields = (issue && issue.fields) || {};
     add(fields.assignee);
     add(fields.reporter);
     add(fields.creator);
+    if (portable && Array.isArray(issue?.wekanChecklists)) {
+      for (const checklist of issue.wekanChecklists) {
+        if (!Array.isArray(checklist?.items)) continue;
+        for (const item of checklist.items) {
+          if (typeof item?.assignee === 'string' && item.assignee.trim()) add({ name: item.assignee });
+        }
+      }
+    }
     const comments = fields.comment && Array.isArray(fields.comment.comments) ? fields.comment.comments : [];
     comments.forEach(comment => add(comment && comment.author));
     // Watchers and worklog authors, whom the import also maps

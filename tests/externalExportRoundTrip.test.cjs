@@ -269,10 +269,17 @@ async function main() {
       Pressure: 42, Room: 'B12', 'Jira source creation time': '2026-09-01T00:00:00.000Z', 'Jira source status': 'Done',
     });
     assert.deepEqual(extras.checklists[0].items, [{ title: 'Check valve', done: true }, { title: 'Test pump', done: false }]);
-    const checklists = [...collected.items[1].checklists, { title: 'Closeout', items: [{ title: 'Sign off', done: false }] }];
-    const [withChecklists] = formatters.jira({ ...collected, items: [{ ...collected.items[1], checklists }] }).issues;
+    const checklists = [...collected.items[1].checklists, {
+      title: 'Closeout', items: [{ title: 'Sign off', done: false, due: '2028-01-02T03:04:05.000Z', assignee: 'reviewer' }],
+    }];
+    const portable = formatters.jira({ ...collected, items: [{ ...collected.items[1], checklists }] });
+    const [withChecklists] = portable.issues;
     assert.equal(withChecklists.fields.subtasks.length, 3);
-    assert.deepEqual(jiraIssueExtras(withChecklists, { markdown: true }).checklists, checklists);
+    assert.deepEqual(jiraIssueExtras(withChecklists, { markdown: true, includePeopleReferences: true }).checklists, checklists);
+    const limited = jiraIssueExtras(withChecklists, { markdown: true, includeChecklistDates: false });
+    assert.deepEqual(limited.checklists[1].items, [{ title: 'Sign off', done: false }]);
+    const { jiraGetMembersToMap } = await import('../models/lib/jiraMembersMapper.js');
+    assert.ok(jiraGetMembersToMap(portable).some(person => person.id === 'reviewer'));
     assert.equal(jiraIssueExtras(withChecklists).checklists[0].title, 'Sub-tasks');
     withChecklists.wekanChecklists = [null];
     assert.equal(jiraIssueExtras(withChecklists, { markdown: true }).checklists[0].title, 'Sub-tasks');

@@ -122,7 +122,7 @@ export class JiraCreator {
         ...(this.planning ? this.planning.skipFields : [])];
       this.extras.set(issue, jiraIssueExtras(issue, {
         names: data?.names ?? {}, schema: data?.schema, importedKeys, skipFields, resolveReference: this.resolveIssueReference,
-        markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences,
+        markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences, includeChecklistDates: this.includeDates,
       }));
     }
     return this.extras.get(issue);
@@ -168,7 +168,7 @@ export class JiraCreator {
       stars: 0,
       title,
     };
-    for (const userId of this.voterPlaceholderIds || []) {
+    for (const userId of this.peoplePlaceholderIds || []) {
       boardToCreate.members.push({ userId, wekanId: userId, isActive: false, isAdmin: false,
         isNoComments: false, isCommentOnly: false, swimlaneId: false });
     }
@@ -370,7 +370,7 @@ export class JiraCreator {
       }
       const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
       if (issue.key) this.cardsByKey[issue.key] = cardId;
-      if (this.includeChecklists) await insertImportedChecklists(importedChecklists(extra.checklists), { boardId, cardId, now: this._now() });
+      if (this.includeChecklists) await insertImportedChecklists(importedChecklists(extra.checklists, this.members), { boardId, cardId, now: this._now() });
       if (this.includeComments) {
         const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
         await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
@@ -527,12 +527,17 @@ export class JiraCreator {
       if (this.planning.transfer) normalizeScrumTransfer(this.planning.transfer);
     } catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
     if (Meteor.isServer && this.includePeople && this.membersMode !== 'me') {
-      const keys = new Set(this._issues(board).flatMap(issue => this._extras(board, issue).voters));
+      const keys = new Set(this._issues(board).flatMap(issue => {
+        const { voters, checklists } = this._extras(board, issue);
+        return this.includeChecklists
+          ? [...voters, ...checklists.flatMap(checklist => checklist.items.map(item => item.assignee).filter(Boolean))]
+          : voters;
+      }));
       if (keys.size) {
         const people = jiraGetMembersToMap(board).filter(person => keys.has(person.id))
           .map(person => ({ key: person.id, name: person.username }));
         const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
-        this.voterPlaceholderIds = await createImportPlaceholders(people, this.members, { source: 'jira' });
+        this.peoplePlaceholderIds = await createImportPlaceholders(people, this.members, { source: 'jira' });
       }
     }
     const isSandstorm =

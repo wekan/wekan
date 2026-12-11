@@ -200,7 +200,7 @@ async function main() {
   assert.doesNotMatch(creator, /sort: -1/);
   assert.match(creator, /\.\.\.extra\.tags/);
   assert.match(creator, /importedCustomFieldValues\(extra, fieldPlan\)/);
-  assert.match(creator, /insertImportedChecklists\(importedChecklists\(extra\.checklists\)/);
+  assert.match(creator, /insertImportedChecklists\(importedChecklists\(extra\.checklists, this\.members\)/);
   assert.match(creator, /insertImportedComments\(comments,/);
   assert.match(creator, /\$set: \{ parentId \}/);
 
