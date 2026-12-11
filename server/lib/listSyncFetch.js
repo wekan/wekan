@@ -23,10 +23,10 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
-import { sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
-import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
+import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
+import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
@@ -1500,6 +1500,44 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (!confirmed) warnings.push('OpenProject did not confirm the requested labels.');
     }
   }
+  if (Object.hasOwn(fields, 'observedInVersions')) {
+    const field = 'observedInVersions';
+    const names = fields[field];
+    const current = workPackage._links?.[field];
+    if (source.statusId || source.filterId || !Array.isArray(current) || !Array.isArray(names) ||
+        new Set(names).size !== names.length || names.some(name => !validOpenProjectLabelName(name))) {
+      warnings.push('OpenProject could not represent the requested observed versions.');
+    } else {
+      let form;
+      try {
+        form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
+      } catch (error) {
+        if (![403, 404, 405, 422].includes(error.status)) throw error;
+      }
+      if (stillCurrent && !await stillCurrent()) return;
+      let property = form?._type === 'Form' ? form._embedded?.schema?.[field] : undefined;
+      const allowedPath = property?._links?.allowedValues?.href;
+      const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/.exec(workPackage._links?.project?.href || '')?.[1];
+      if (names.length && property?.writable === true && allowedPath) {
+        const get = async path => (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body;
+        const allowedValues = await readOpenProjectVersionChoices(get, allowedPath, projectId).catch(error => {
+          if (![403, 404, 410].includes(error.status)) throw error;
+        });
+        if (stillCurrent && !await stillCurrent()) return;
+        property = allowedValues ? { ...property, _embedded: { ...property._embedded, allowedValues } } : undefined;
+      }
+      const links = names.map(name => allowedWorkLink(name, property, OPENPROJECT_VERSION_PATH));
+      if (property?.writable !== true || (!links.length && property.required === true) ||
+          links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) {
+        warnings.push('OpenProject could not resolve the requested observed versions.');
+      } else {
+        const confirmed = await confirmPlanningLink(field, links,
+          preview => sameCustomChoice(preview?._links?.[field], links));
+        if (confirmed === undefined) return;
+        if (!confirmed) warnings.push('OpenProject did not confirm the requested observed versions.');
+      }
+    }
+  }
   const sameSprint = item => {
     const link = item?._links?.sprint;
     return (link === null ? null : link?.href) === fields.sprint;
@@ -1580,6 +1618,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
         if (field === 'sprint') return !sameSprint(updated);
         if (field === 'labels') return !sameOpenProjectLabels(updated._links?.labels, link, true);
+        if (field === 'observedInVersions') return !sameCustomChoice(updated._links?.[field], link);
         if (/^customField[1-9]\d{0,15}$/.test(field)) return false; // Confirmed by the custom field matcher above.
         const confirmed = updated._links?.[field];
         if (field === 'categories') return !Array.isArray(confirmed) || confirmed.length !== link.length ||

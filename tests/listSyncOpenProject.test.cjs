@@ -1780,6 +1780,58 @@ test('OpenProject plans native label edits against the last synced assignments',
   }
 });
 
+test('OpenProject plans observed version label edits against the last synced names', () => {
+  const { planOpenProjectObservedVersionWriteBack } = require('../models/lib/openProjectVersions');
+  const board = new Map([['old', 'observed-in:Old'], ['new', 'observed-in:New'], ['local', 'Local']]);
+  const card = { syncLastSource: {}, syncLabelIds: ['old'], labelIds: ['new', 'local'] };
+  const existing = { href: '/api/v3/versions/1', title: 'Old' };
+  const remote = { _links: { observedInVersions: [existing] } };
+  assert.deepEqual(planOpenProjectObservedVersionWriteBack(card, board, remote), ['New']);
+  assert.deepEqual(planOpenProjectObservedVersionWriteBack({ ...card, labelIds: ['local'] }, board, remote), []);
+  for (const observedInVersions of [undefined, [], [existing, { href: '/api/v3/versions/2', title: 'Concurrent' }]]) {
+    assert.equal(planOpenProjectObservedVersionWriteBack(card, board, { _links: { observedInVersions } }), undefined);
+  }
+  assert.equal(planOpenProjectObservedVersionWriteBack({ ...card, labelIds: ['old'] }, board, remote), undefined);
+});
+
+test('OpenProject validates and confirms observed version write-back without discarding other edits', async () => {
+  const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const { readOpenProjectVersionChoices } = await import('../models/lib/apiImport/openproject.js');
+  const workPackage = { id: 41, lockVersion: 7, _links: {
+    project: { href: '/api/v3/workspaces/5' },
+    observedInVersions: [{ href: '/api/v3/versions/1', title: 'Old' }],
+  } };
+  for (const mode of ['add', 'catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed']) {
+    const names = mode === 'clear' ? [] : ['New'];
+    const links = mode === 'clear' ? [] : [{ href: '/api/v3/versions/2' }];
+    const allowedValues = [{ href: '/api/v3/versions/2', title: 'New' }];
+    if (mode === 'ambiguous') allowedValues.push({ href: '/api/v3/versions/3', title: 'New' });
+    const catalog = mode === 'catalog' || mode === 'foreign';
+    const choices = catalog ? { href: `/api/v3/workspaces/${mode === 'catalog' ? 5 : 6}/versions` } : allowedValues;
+    const wroteVersions = !['ambiguous', 'denied', 'foreign'].includes(mode);
+    const title = 'Independent edit';
+    const patch = { lockVersion: 7, subject: title, ...(wroteVersions ? { _links: { observedInVersions: links } } : {}) };
+    const responses = [
+      mode === 'denied' ? { status: 403 } : { body: { _type: 'Form', _embedded: {
+        schema: { observedInVersions: { writable: true, required: false, _links: { allowedValues: choices } } },
+      } } },
+      ...(mode === 'catalog' ? [{ body: { _type: 'Collection', total: 1, count: 1, _embedded: {
+        elements: [{ id: 2, name: 'New', _links: { self: { href: '/api/v3/versions/2' } } }],
+      } } }] : []),
+      ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: patch } } }] : []),
+      { body: { id: 41, subject: title,
+        _links: { observedInVersions: mode === 'unconfirmed' ? [] : links } } },
+    ];
+    const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice, readOpenProjectVersionChoices });
+    const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { title, observedInVersions: names });
+    assert.equal(calls.length, (wroteVersions ? 3 : 2) + Number(mode === 'catalog'));
+    if (mode === 'catalog') assert.match(calls[1].url, /workspaces\/5\/versions$/);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    if (['add', 'catalog', 'clear'].includes(mode)) assert.equal(result, undefined);
+    else assert.match(result, /could not resolve|did not confirm/);
+  }
+});
+
 test('OpenProject checks label edits on the versioned form and preserves independent edits', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7, _links: { labels: [{ href: '/api/v3/labels/1', title: 'Previous' }] } };

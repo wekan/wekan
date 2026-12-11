@@ -158,4 +158,24 @@ function planOpenProjectLabelWriteBack(card, boardLabels, remote) {
     ? { href: assigned.get(keys[index]) } : { href: null, title });
 }
 
-module.exports = { planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+const OPENPROJECT_VERSION_PATH = /^\/api\/v3\/versions\/[1-9]\d{0,15}$/;
+
+function planOpenProjectObservedVersionWriteBack(card, boardLabels, remote) {
+  const links = remote?._links?.observedInVersions;
+  if (card.archived || card.deletedAt || !card.syncLastSource || remote?.readonly === true || !Array.isArray(links)) return;
+  const assigned = new Set(links.map(link => link?.title));
+  if (assigned.size !== links.length || new Set(links.map(link => link?.href)).size !== links.length ||
+      links.some(link => !validOpenProjectLabelName(link?.title) || !OPENPROJECT_VERSION_PATH.test(link?.href || ''))) return;
+  const versionNames = ids => (ids || []).map(id => boardLabels.get(id))
+    .filter(name => name?.startsWith(OPENPROJECT_OBSERVED_VERSION_PREFIX))
+    .map(name => name.slice(OPENPROJECT_OBSERVED_VERSION_PREFIX.length));
+  const baseline = versionNames(card.syncLabelIds);
+  if (baseline.length !== assigned.size || new Set(baseline).size !== baseline.length ||
+      baseline.some(name => !assigned.has(name))) return;
+  const desired = versionNames(card.labelIds);
+  if (desired.some(name => !validOpenProjectLabelName(name)) || new Set(desired).size !== desired.length ||
+      (desired.length === assigned.size && desired.every(name => assigned.has(name)))) return;
+  return desired;
+}
+
+module.exports = { planOpenProjectObservedVersionWriteBack, OPENPROJECT_VERSION_PATH, planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

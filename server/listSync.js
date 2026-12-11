@@ -1,6 +1,6 @@
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 import { jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraRemoteLinks';
-import { planOpenProjectLabelWriteBack } from '/models/lib/openProjectVersions';
+import { planOpenProjectLabelWriteBack, planOpenProjectObservedVersionWriteBack } from '/models/lib/openProjectVersions';
 import '/server/notifications/storedRulePlans';
 import '/server/notifications/storedWebhooks';
 import '/server/notifications/storedDelivery';
@@ -869,8 +869,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (plan && openProjectLabelPreviewPackages && boardLabels) {
       const byId = new Map(boardLabels.map(label => [label._id, label.name]));
       for (const card of existingCards) {
+        const remote = openProjectLabelPreviewPackages.get(card.syncExternalId);
         if (!plan.toArchive.includes(card._id) &&
-            planOpenProjectLabelWriteBack(card, byId, openProjectLabelPreviewPackages.get(card.syncExternalId))) {
+            (planOpenProjectLabelWriteBack(card, byId, remote) || planOpenProjectObservedVersionWriteBack(card, byId, remote))) {
           openProjectLabelWrites.add(card._id);
         }
       }

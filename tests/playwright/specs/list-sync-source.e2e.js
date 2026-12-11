@@ -663,6 +663,7 @@ test.beforeAll(async () => {
             assignee: { writable: true, required: false },
             responsible: { writable: true, required: false },
             dueDate: { type: 'Date' },
+            observedInVersions: { writable: true, required: false, _links: { allowedValues: writablePackage?.observedVersionChoices } },
             budget: { writable: true, required: writablePackage?.requireBudget === true, _links: { allowedValues: { href: '/api/v3/projects/10/budgets' } } },
             category: { writable: true, required: false, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
             projectPhase: { writable: true, required: false, _links: { allowedValues: [{ href: '/api/v3/project_phases/9', title: 'Delivery' }] } },
@@ -730,6 +731,10 @@ test.beforeAll(async () => {
           writablePackage._links.labels = body._links.labels.map(link => link.href === null
             ? { href: '/api/v3/labels/2', title: link.title.toLowerCase() }
             : priorLabels.find(prior => prior.href === link.href));
+        }
+        if (body._links?.observedInVersions) {
+          writablePackage._links.observedInVersions = body._links.observedInVersions.map(link =>
+            writablePackage.observedVersionChoices.find(choice => choice.href === link.href));
         }
         if (body.description !== undefined) writablePackage.description = body.description;
         for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'percentageDone']) {
@@ -7364,6 +7369,50 @@ test('OpenProject scoped label write-back respects concurrent upstream assignmen
     writablePackage = undefined;
     openProjectWrites = undefined;
     rejectFirstOpenProjectPatch = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject scoped observed version edits write back and preserve concurrent upstream changes', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+  const original = { href: '/api/v3/versions/1', title: 'Original' };
+  const added = { href: '/api/v3/versions/2', title: 'Next release' };
+  const concurrent = { href: '/api/v3/versions/3', title: 'Upstream' };
+  const addedLabel = { _id: db.uid('op-observed-next'), name: 'observed-in:Next release', color: 'blue' };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: addedLabel } });
+  writablePackage = { id: 41, lockVersion: 7, subject: 'Tracked package',
+    _links: { observedInVersions: [original] }, observedVersionChoices: [original, added, concurrent] };
+  openProjectWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+      token: 'fixture', fields: ['title', 'labels'], writeBack: true });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
+    const [originalId] = card().syncLabelIds;
+    expect(originalId).toBeTruthy();
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [addedLabel._id] } });
+    const preview = await call(page, 'previewCardListSync', card()._id);
+    expect(preview.preview.items).toContainEqual(expect.objectContaining({ externalId: '41', openProjectLabelWriteBack: true }));
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectWrites.map(row => row.body)).toEqual([
+      { lockVersion: 7, _links: { observedInVersions: [{ href: added.href }] } },
+    ]);
+    expect(card().syncLabelIds).toEqual([addedLabel._id]);
+
+    writablePackage._links.observedInVersions.push(concurrent);
+    writablePackage.lockVersion++;
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites).toHaveLength(1);
+    expect(card().syncLabelIds).toHaveLength(2);
+
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites[1].body).toEqual({ lockVersion: 9, _links: { observedInVersions: [] } });
+    expect(card().syncLabelIds).toEqual([]);
+  } finally {
+    writablePackage = undefined;
+    openProjectWrites = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

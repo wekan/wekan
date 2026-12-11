@@ -356,7 +356,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   return { payload, skipped, automatic };
 }
 
-function allowedWorkLink(value, property, path, titleField = 'name') {
+export function allowedWorkLink(value, property, path, titleField = 'name') {
   if (property?.writable !== true) return undefined;
   const links = property._links?.allowedValues;
   const embedded = property._embedded?.allowedValues;

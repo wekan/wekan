@@ -189,24 +189,27 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         plankaSnapshot.operations.some(operation => attachedIds.has(operation.labelId) !== (operation.action === 'add')));
     if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit && !pendingPlankaEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
-      if (source.type === 'openproject' && source.writeBack && !source.statusId && !source.filterId &&
-          Array.isArray(task.openProjectLabels)) {
-        // A confirmed native label is source-managed even if WeKan added it first.
+      if (source.type === 'openproject' && source.writeBack && !source.statusId && !source.filterId) {
+        const { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX } = require('/models/lib/openProjectVersions');
+        const managedCollections = [
+          [OPENPROJECT_LABEL_PREFIX, task.openProjectLabels, name => name.toLowerCase()],
+          [OPENPROJECT_OBSERVED_VERSION_PREFIX, task.observedVersionLabels, name => name],
+        ];
+        const confirmed = managedCollections.flatMap(([, names]) =>
+          (names || []).map(name => labelIdByName.get(name)).filter(Boolean));
         const owned = changes.syncLabelIds || card.syncLabelIds || [];
-        const confirmed = task.openProjectLabels.map(name => labelIdByName.get(name)).filter(Boolean);
         if (confirmed.some(id => !owned.includes(id))) changes.syncLabelIds = [...new Set([...owned, ...confirmed])];
-      }
-      if (source.type === 'openproject' && source.writeBack && source.writeBackSince &&
-          !source.statusId && !source.filterId && changes.labelIds) {
-        const { OPENPROJECT_LABEL_PREFIX } = require('/models/lib/openProjectVersions');
-        const priorIds = (card.syncLabelIds || []).filter(id => labelNameById.get(id)?.startsWith(OPENPROJECT_LABEL_PREFIX));
-        const prior = new Set(priorIds.map(id => labelNameById.get(id).toLowerCase()));
-        const upstream = task.openProjectLabels;
-        if (!upstream || same(prior, new Set(upstream.map(name => name.toLowerCase())))) {
-          // Keep the removal pending while upstream still has the old assignments.
+        if (source.writeBackSince && changes.labelIds) {
           const current = new Set(card.labelIds || []);
-          const removed = new Set(priorIds.filter(id => !current.has(id)));
-          changes.labelIds = changes.labelIds.filter(id => !removed.has(id));
+          for (const [prefix, upstream, nameKey] of managedCollections) {
+            const priorIds = (card.syncLabelIds || []).filter(id => labelNameById.get(id)?.startsWith(prefix));
+            const prior = new Set(priorIds.map(id => nameKey(labelNameById.get(id))));
+            if (!upstream || same(prior, new Set(upstream.map(nameKey)))) {
+              // Keep the removal pending while upstream still has the old assignments.
+              const removed = new Set(priorIds.filter(id => !current.has(id)));
+              changes.labelIds = changes.labelIds.filter(id => !removed.has(id));
+            }
+          }
           if (same(current, new Set(changes.labelIds))) delete changes.labelIds;
         }
       }
