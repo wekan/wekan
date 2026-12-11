@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Verify OpenProject attachment checksums before replacement](https://github.com/wekan/wekan/commit/133d38f7f1a4cd206856a105359760f02c59a917).
+  Sync keeps the prior file when the downloaded bytes fail the checksum,
+  even if the file size matches. Thanks to xet7.
 - [Mirror OpenProject work package attachments into WeKan](https://github.com/wekan/wekan/commit/fc0a8576162af2997ab482ddb481b77ff084d0bb).
   List and card Sync copy files and reconcile verified remote changes.
   Local uploads and files with denied source reads are preserved.
