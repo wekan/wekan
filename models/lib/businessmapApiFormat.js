@@ -24,6 +24,8 @@ function placementNames(records) {
   }));
 }
 
+const plainMarkdown = value => htmlToText(value).replace(/[\\`*_[\]~<>]/g, '\\$&');
+
 export function parseBusinessmapApi(document) {
   const { board, tasks: rows } = document || {};
   if (document?.businessmapApi !== true || !Number.isSafeInteger(board?.board_id) ||
@@ -51,11 +53,21 @@ export function parseBusinessmapApi(document) {
       path: '/tasks/' + id + '/tag_ids', reason: 'One or more Businessmap tags were unavailable.',
     });
     const description = typeof row.description === 'string'
-      ? htmlToText(row.description).replace(/[\\`*_[\]~<>]/g, '\\$&') : undefined;
+      ? plainMarkdown(row.description) : undefined;
+    if (row.commentsUnavailable) warnings.push({
+      path: '/tasks/' + id + '/comments', reason: 'Businessmap comments were unavailable or only partly read.',
+    });
+    const comments = Array.isArray(row.comments) ? row.comments.flatMap(comment =>
+      Number.isSafeInteger(comment?.comment_id) && comment.comment_id > 0 ? [{
+        externalId: 'businessmap:' + comment.comment_id,
+        text: typeof comment.text === 'string' ? plainMarkdown(comment.text) : '',
+        date: businessmapDate(comment.created_at),
+      }] : []) : undefined;
     return {
       externalId: id, ref: id, title: row.title.trim(),
       column_name: columns.get(String(row.column_id)) || 'Imported',
       swimlane_name: lanes.get(String(row.lane_id)) || 'Default',
+      ...(comments ? { comments } : {}),
       ...(cardTags?.every(Boolean) ? { tags: cardTags } : {}),
       ...(description !== undefined ? { description } : {}),
       ...(due ? { date_due: due, dueDate: due } : row.deadline === null ? { dueDate: '' } : {}),

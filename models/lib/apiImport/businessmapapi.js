@@ -39,6 +39,39 @@ async function readTags(get, tasks) {
   return tags;
 }
 
+async function readComments(get, tasks) {
+  let requests = 0;
+  let count = 0;
+  for (const card of tasks) {
+    if (card.comment_count === 0) {
+      card.comments = [];
+      continue;
+    }
+    const rows = requests < 900 && count < MAX_CARDS
+      ? await get('/cards/' + card.card_id + '/comments').catch(error => {
+        if (![403, 404].includes(error.status)) throw error;
+        return undefined;
+      }) : undefined;
+    requests++;
+    const ids = new Set();
+    if (!Array.isArray(rows) || count + rows.length > MAX_CARDS ||
+        (Number.isSafeInteger(card.comment_count) && card.comment_count !== rows.length) ||
+        rows.some(comment => {
+          if (!id(comment?.comment_id) || ids.has(comment.comment_id) ||
+              !['plain', 'sent as email'].includes(comment.type)) return true;
+          ids.add(comment.comment_id);
+          return false;
+        })) {
+      card.commentsUnavailable = true;
+      continue;
+    }
+    count += rows.length;
+    card.comments = rows.filter(comment => comment.type === 'plain').map(comment => ({
+      comment_id: comment.comment_id, text: comment.text, created_at: comment.created_at,
+    }));
+  }
+}
+
 export async function fetch(credentials, boardId, request, fields) {
   if (!/^[1-9]\d{0,14}$/.test(boardId)) throw new Error('Choose a Businessmap board');
   const get = businessmapClient(credentials, request);
@@ -46,7 +79,9 @@ export async function fetch(credentials, boardId, request, fields) {
   if (String(board?.board_id) !== boardId || !title(board.name)) throw new Error('Businessmap did not confirm the board');
   const tasks = [];
   const seen = new Set();
-  const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at';
+  const includeComments = !fields?.length || fields.includes('comments');
+  const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at' +
+    (includeComments ? ',comment_count' : '');
   const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
   const includeTags = !fields?.length || fields.includes('labels');
   if (includeTags) query.set('expand', 'tag_ids');
@@ -71,6 +106,7 @@ export async function fetch(credentials, boardId, request, fields) {
     }
     if (page >= pages) {
       const tags = includeTags ? await readTags(get, tasks) : undefined;
+      if (includeComments) await readComments(get, tasks);
       return { businessmapApi: true, board, tasks, ...(tags ? { tags } : {}) };
     }
   }

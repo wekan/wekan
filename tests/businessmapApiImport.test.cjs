@@ -31,7 +31,7 @@ test('Businessmap API imports all active pages and List Sync uses stable card ID
       : page([card, { ...card, card_id: 202, section: 3, deadline: null }], 2, 2);
   };
   assert.deepEqual(await client.list(credentials, request), [{ id: '12', name: 'Development' }]);
-  const parsed = parseBusinessmapApi(await client.fetch(credentials, '12', request));
+  const parsed = parseBusinessmapApi(await client.fetch(credentials, '12', request, ['dates', 'description']));
   assert.deepEqual(parsed.columns, [{ title: 'Review' }]);
   assert.deepEqual(parsed.swimlanes, [{ name: 'Engineering' }]);
   assert.equal(parsed.tasks.length, 202);
@@ -53,7 +53,7 @@ test('Businessmap API rejects unexpected board IDs and malformed page snapshots'
   const client = await import('../models/lib/apiImport/businessmapapi.js');
   await assert.rejects(client.list({ ...credentials, url: url + '.example' }, () => assert.fail()), /address/);
   const fetchWith = response => client.fetch(credentials, '12', async target =>
-    new URL(target).pathname.endsWith('/currentStructure') ? { data: board } : response);
+    new URL(target).pathname.endsWith('/currentStructure') ? { data: board } : response, ['dates']);
   await assert.rejects(fetchWith(page([{ ...card, board_id: 14 }])), /invalid or repeated/i);
   await assert.rejects(fetchWith(page([card, card])), /invalid or repeated/i);
   await assert.rejects(fetchWith(page([card], 1, 2)), /pagination/);
@@ -92,4 +92,41 @@ test('Businessmap imports tag colors and preserves prior labels when tag details
       assert.equal(paths.includes('/api/v2/tags'), false);
     }
   }
+});
+
+test('Businessmap refreshes plain comments by ID and preserves comments after an incomplete read', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails.js');
+  const existing = [{ _id: 'synced', syncCommentId: 'businessmap:2', text: 'Original' },
+    { _id: 'local', text: 'Local note' }];
+  const raw = await client.fetch(credentials, '12', async target => {
+    const endpoint = new URL(target);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+    if (endpoint.pathname.endsWith('/cards')) {
+      assert.ok(endpoint.searchParams.get('fields').split(',').includes('comment_count'));
+      return page([
+        { ...card, comment_count: 2 }, { ...card, card_id: 202, comment_count: 0 },
+        { ...card, card_id: 203, comment_count: 1 }, { ...card, card_id: 204, comment_count: 1 },
+      ]);
+    }
+    if (endpoint.pathname.endsWith('/201/comments')) return { data: [
+      { comment_id: 2, type: 'plain', text: '<p>Edited</p>', created_at: '2026-12-11T08:30:00+02:00' },
+      { comment_id: 3, type: 'sent as email', text: 'Email body', recipients: { to: ['private'] } },
+    ] };
+    if (endpoint.pathname.endsWith('/203/comments')) throw Object.assign(new Error('Denied'), { status: 403 });
+    assert.ok(endpoint.pathname.endsWith('/204/comments'));
+    return { data: [] };
+  }, ['comments']);
+  assert.doesNotMatch(JSON.stringify(raw), /Email body|recipients|private/);
+  const { tasks, warnings } = parseBusinessmapApi(raw);
+  assert.deepEqual(tasks[0].comments, [{ externalId: 'businessmap:2', text: 'Edited', date: '2026-12-11T08:30:00+02:00' }]);
+  assert.deepEqual(planIssueComments(tasks[0], existing, 'businessmapapi').updateComments,
+    [{ _id: 'synced', text: 'Edited' }]);
+  assert.deepEqual(planIssueComments(tasks[1], existing, 'businessmapapi').removeComments, [existing[0]]);
+  for (const task of tasks.slice(2)) {
+    assert.equal(task.comments, undefined);
+    assert.deepEqual(planIssueComments(task, existing, 'businessmapapi').removeComments, []);
+  }
+  assert.equal(warnings.length, 2);
 });

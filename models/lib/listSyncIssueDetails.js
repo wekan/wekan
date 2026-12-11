@@ -130,6 +130,7 @@ function planIssueLabels(card, names, labelIdByName, preserveLocalOwnership = fa
 }
 
 const MIRRORED_COMMENT_IDS = {
+  businessmapapi: /^businessmap:[1-9]\d{0,15}$/,
   meistertaskapi: /^meistertask:[1-9]\d{0,15}$/,
   teams: /^teams:[A-Za-z0-9_-]{1,128}(?::[A-Za-z0-9_-]{1,128})?$/,
   planka: /^planka:[A-Za-z0-9_-]{1,64}$/,
