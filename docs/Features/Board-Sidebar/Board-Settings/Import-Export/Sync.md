@@ -258,6 +258,15 @@ wiki markup on Data Center. Jira Service Management comments require
 a separate customer or internal visibility choice and are skipped.
 The export lists skipped comments and posts whose result is unknown.
 
+With **Dates** selected in Jira API export, dated positive time entries
+become Jira worklogs. Jira records them under the exporting account and
+keeps the existing remaining estimate. Each worklog starts at midnight UTC
+on the entry's date and carries its duration. Notes and original authors
+stay in WeKan. If positive entries
+would exceed the card's corrected time total, WeKan skips those entries.
+The receipt counts skipped and unconfirmed worklogs. Unconfirmed posts
+are never retried automatically.
+
 For OpenProject, **Comments** also mirrors public journal changes. On the
 card, each journal groups its field changes under **OpenProject · Activity**.
 An OpenProject JSON export keeps those changes and the accompanying note

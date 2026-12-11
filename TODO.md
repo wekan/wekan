@@ -199,6 +199,9 @@ not have:
   the token owner with the account scope and assignments to other members.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
+- Verify dated worklog export against live Jira Cloud and Data Center projects
+  with time tracking enabled. Check the logged day and duration, the remaining
+  estimate, and the receipt when the account cannot log work.
 - Verify that live Jira Cloud and Data Center projects accept release date
   clears through the version API and explicitly confirm both fields.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
