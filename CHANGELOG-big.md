@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Report skipped attachments from List Sync runs](https://github.com/wekan/wekan/commit/2986b0c0763835f322835cbb3a0788b5efdf08a6).
+  Sync history shows skipped downloads. OpenProject source coverage also
+  reports attachment lists it could not read. Thanks to xet7.
 - [Honor OpenProject URL prefixes during attachment Sync](https://github.com/wekan/wekan/commit/cd343f3bd1dd790ae448569eb9db6c58270c0165).
   Attachments download from the configured OpenProject path. Chromium
   verified Sync against an instance under a URL prefix. Thanks to xet7.
