@@ -2313,6 +2313,11 @@ and fixes the following build and test checks:
   Check the full Jira API URLs and replace all matching markers in the
   malformed import fixtures. Thanks to xet7.
 
+- [Fix Android staging portability and reconcile import and Sync checks](https://github.com/wekan/wekan/commit/c5cf7dc0b8bdf00a9ba27b72b72f79b8f7d3777d).
+  Use the shared temporary directory and a portable header edit for
+  Android staging. Make repository matching literal and update the
+  import, permission, and Sync tests for current behavior. Thanks to xet7.
+
 - [Verify named Board Settings Sync mappings in Chromium](https://github.com/wekan/wekan/commit/dbf137de528d00bc24b9f1eea9cee629f78ed459).
   Check GitLab milestone lookup and Sync into separate lists, and check
   that switching from status mapping clears the old suggestions before
