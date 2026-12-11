@@ -1097,6 +1097,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
+    let skippedLabels = false;
     const skippedVersionFields = new Set();
     const wantsAuthor = authorName !== undefined;
     let authorLink;
@@ -1286,15 +1287,23 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           if (!completionStatus) skipped += 1;
         }
       }
-      const labels = body._links?.labels;
-      if (labels?.length) {
-        const form = await postToCollection('/form', body).catch(() => undefined);
-        const { validationErrors, payload } = form?._embedded || {};
-        if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
-            !sameOpenProjectLabels(payload?._links?.labels, labels, false)) {
-          delete body._links.labels;
-          if (!Object.keys(body._links).length) delete body._links;
-          skipped += 1;
+      if (body._links?.labels?.length) {
+        const checkLabels = async () => {
+          const form = await postToCollection('/form', body).catch(() => undefined);
+          const { validationErrors, payload } = form?._embedded || {};
+          return form?._type === 'Form' && !Object.keys(validationErrors || {}).length &&
+            sameOpenProjectLabels(payload?._links?.labels, body._links.labels, false);
+        };
+        if (!await checkLabels()) {
+          skippedLabels = true;
+          const labels = body._links.labels;
+          const existing = labels.filter(label => label.href !== null);
+          // A token may be able to assign existing labels but lack permission to create new ones.
+          body._links.labels = existing;
+          if (!existing.length || existing.length === labels.length || !await checkLabels()) {
+            delete body._links.labels;
+            if (!Object.keys(body._links).length) delete body._links;
+          }
         }
       }
       // Some releases expose array fields but accept fewer assignments.
@@ -1331,7 +1340,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skippedDueComplete += 1;
     }
     if (wantsAuthor && (!authorLink || result._links?.author?.href !== authorLink.href)) skipped += 1;
-    if (body._links?.labels && !sameOpenProjectLabels(result._links?.labels, body._links.labels, true)) skipped += 1;
+    if (body._links?.labels && !sameOpenProjectLabels(result._links?.labels, body._links.labels, true)) skippedLabels = true;
     for (const field of confirmedWorkLinks) {
       const expected = body._links?.[field];
       if (!expected) continue;
@@ -1344,7 +1353,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         skippedVersionFields.add(field === 'version' ? 'targetVersions' : field);
       }
     }
-    skippedWorkFields += skipped + skippedVersionFields.size + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
+    skippedWorkFields += skipped + Number(skippedLabels) + skippedVersionFields.size + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
       !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
       !sameCustomChoice(result._links?.[key], body._links[key])).length;
     if (pendingVersionStatuses.size) {

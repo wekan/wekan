@@ -444,9 +444,10 @@ OpenProject API export checks native label assignments against the destination
 form before creating a work package. When the destination exposes a complete
 workspace label catalog, export reuses a case-insensitive match or asks
 OpenProject to create a missing label alongside the work package. This applies
-to imported native labels with the `OpenProject label: ` prefix. The receipt
-reports a skipped label field if the form rejects an assignment or the
-created work package omits it.
+to imported native labels with the `OpenProject label: ` prefix. If the
+form declines a request that mixes new and existing labels, export checks
+the existing labels on their own and keeps them when confirmed. The receipt
+reports a skipped label field if any requested assignment is missing.
 [OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/)
 For custom list fields, export resolves unlabeled options from the
 destination's allowed choices. It sends a selection only when the label

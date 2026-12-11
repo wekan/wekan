@@ -868,7 +868,9 @@ test('OpenProject API export can create a missing workspace label with the work 
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const existing = { href: '/api/v3/labels/8' };
   const pending = { href: null, title: 'Release' };
-  for (const mode of ['confirmed', 'renamed-in-form', 'omitted-on-create', 'duplicate-id']) {
+  for (const mode of ['confirmed', 'renamed-in-form', 'omitted-on-create', 'duplicate-id', 'creation-denied', 'denied-and-omitted']) {
+    const creationDenied = ['creation-denied', 'denied-and-omitted'].includes(mode);
+    let fallbackChecks = 0;
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', workFields: { labels: ['urgent', 'Release'] } },
     ], async (url, { method, body }) => {
@@ -883,19 +885,26 @@ test('OpenProject API export can create a missing workspace label with the work 
         if (!body._links) return { _type: 'Form', _embedded: { schema: {
           labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/5/labels' } } },
         } } };
+        if (body._links.labels.length === 1) {
+          fallbackChecks += 1;
+          assert.deepEqual(body._links.labels, [existing]);
+          return { _type: 'Form', _embedded: { payload: { _links: { labels: creationDenied ? [existing] : [] } } } };
+        }
         assert.deepEqual(body._links.labels, [existing, pending]);
+        if (creationDenied) return { _type: 'Form', _embedded: { validationErrors: { labels: { message: 'Cannot create label' } } } };
         return { _type: 'Form', _embedded: { payload: { _links: { labels: [
           mode === 'renamed-in-form' ? { ...pending, title: 'Other' } : pending, existing,
         ] } } } };
       }
       assert.equal(pathname, new URL(credentials.url).pathname + '/api/v3/projects/5/work_packages');
-      assert.deepEqual(body._links?.labels, mode === 'renamed-in-form' ? undefined : [existing, pending]);
+      assert.deepEqual(body._links?.labels, mode === 'renamed-in-form' ? undefined : creationDenied ? [existing] : [existing, pending]);
       const labels = mode === 'confirmed' || mode === 'duplicate-id'
-        ? [existing, { href: mode === 'confirmed' ? '/api/v3/labels/9' : existing.href, title: 'release' }] : [existing];
+        ? [existing, { href: mode === 'confirmed' ? '/api/v3/labels/9' : existing.href, title: 'release' }] : mode === 'denied-and-omitted' ? [] : [existing];
       return { _type: 'WorkPackage', id: 1, _links: { labels } };
     });
     assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
     assert.equal(result.skippedWorkFields, mode === 'confirmed' ? undefined : 1);
+    assert.equal(fallbackChecks, creationDenied || mode === 'renamed-in-form' ? 1 : 0);
   }
 });
 
