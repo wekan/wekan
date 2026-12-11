@@ -572,6 +572,18 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           const catalog = jiraProjectRoles(await read('/role'), projectIdentity);
           if (catalog) projectIdentity.roles = catalog;
         }
+        if (!cloud && projectIdentity.roles?.length) {
+          // Data Center has one request per role. Build each request from the
+          // confirmed project and numeric role ID, never the supplied link.
+          for (const [index, role] of projectIdentity.roles.slice(0, 50).entries()) {
+            if (role.description !== undefined) continue;
+            const detail = await read('/role/' + role.id);
+            const [confirmed] = jiraProjectRoles([detail], projectIdentity) || [];
+            if (confirmed?.id === role.id && confirmed.name === role.name) {
+              projectIdentity.roles[index] = { ...role, ...confirmed };
+            }
+          }
+        }
       }
       if (cloud && projectIdentity.id && project.simplified !== true &&
           (!fields?.length || fields.includes('scrum')) && !projectIdentity.issueTypeScheme) {

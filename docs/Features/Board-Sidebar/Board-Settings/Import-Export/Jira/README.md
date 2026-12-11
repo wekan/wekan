@@ -409,11 +409,13 @@ present.
 WeKan keeps the Jira project's role IDs and names as reference information.
 When **Description** and **People** are selected, API import also checks the
 project's role catalog. On Jira Cloud it reads role details when the
-account can administer the project. The sidebar lists role names and
-their descriptions. Whole-board Jira and WeKan JSON exports also retain
-the role type, translated name, and configuration flags when available.
+account can administer the project. On Data Center it reads descriptions
+for up to 50 project roles. The sidebar shows role names and descriptions.
+Whole-board Jira and WeKan JSON exports also retain the role type,
+translated name, and configuration flags when available.
 WeKan board roles and membership still use the board's own permissions.
 [Jira Cloud project roles API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-project-roles/)
+[Jira Data Center project role API](https://developer.atlassian.com/server/jira/platform/rest/v11003/api-group-project/)
 
 #### Project activity snapshot
 

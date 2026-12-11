@@ -1969,3 +1969,37 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
   }
 });
+
+test('Jira Data Center API imports project role descriptions without copying actors', async ({ loggedInPage: page, request, user }) => {
+  const role = { id: 20, name: 'Release reviewers', description: 'Review releases' };
+  const path = '/rest/api/2/project/84';
+  const upstream = http.createServer((req, res) => {
+    if (req.headers.authorization !== 'Bearer jira-role-fixture') return res.writeHead(401).end();
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const documents = {
+      '/rest/api/2/search': { total: 0, startAt: 0, issues: [] },
+      '/rest/api/2/project/DEMO': { id: '84', key: 'DEMO', name: 'Data Center' },
+      [path + '/role']: { [role.name]: path + '/role/20' },
+      [path + '/role/20']: { ...role, self: path + '/role/20', actors: [{ name: 'private identity' }] },
+    };
+    const body = documents[pathname];
+    res.writeHead(body ? 200 : 404, { 'Content-Type': 'application/json' }).end(JSON.stringify(body || {}));
+  });
+  const url = await listenReachable(upstream);
+  let boardId;
+  try {
+    boardId = await page.evaluate(async (url) => {
+      const fields = ['description', 'people'];
+      const doc = await Meteor.callAsync('apiImportFetch', 'jira', { url, token: 'jira-role-fixture' }, 'DEMO', fields);
+      return Meteor.callAsync('importBoard', doc, { membersMode: 'me', importFields: fields }, 'jira');
+    }, url);
+    const expected = [{ ...role, id: '20' }];
+    expect(db.findOne('boards', { _id: boardId }).jiraProjectIdentity.roles).toEqual(expected);
+    const result = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}&fields=description`);
+    expect(result.ok()).toBe(true);
+    expect((await result.json()).board.projectIdentity.roles).toEqual(expected);
+  } finally {
+    upstream.close();
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});
