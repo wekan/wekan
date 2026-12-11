@@ -143,6 +143,11 @@ This release improves board Sync:
   two lists through a Trello API fixture and synced one card per list.
   Thanks to xet7.
 
+- [Configure Google Tasks and Microsoft To Do mappings from Board Settings](https://github.com/wekan/wekan/commit/16ad2c8c7c6df6eb291f378d5b5bbfeaba783f35).
+  Use one access token to look up and assign individual task lists.
+  A local production bundle configured and synced two lists per provider
+  with authenticated API fixtures. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created

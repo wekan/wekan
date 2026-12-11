@@ -201,7 +201,7 @@ Completed import, export and sync changes are recorded in the
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. Extend board-wide
   setup to more API sources, including providers with their own column
-  IDs and task-list providers beyond Trello.
+  IDs and services with other project or credential formats.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
