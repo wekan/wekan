@@ -634,8 +634,29 @@ ignores conflicting events and intervals, keeps the snapshots partial, and
 exports the resulting snapshots without the source history rows.
 
 Atlassian Insights counts completion using the Done status category. Jira's
-Sprint Report uses the rightmost board column. Compare those completion rules
-and the board's scope before treating a difference as a missing item.
+Sprint Report uses the last board column with statuses mapped to it. When you
+have the board configuration from the actual sprint boundary, supply it as a
+top-level `jiraSprintBoardColumns` array:
+
+```json
+{
+  "jiraSprintBoardColumns": [
+    { "sprintId": "97", "at": "2028-04-04T10:00:00Z", "columns": [["1", "4"], ["3"], ["5"]] }
+  ]
+}
+```
+
+Copy the Jira status IDs from each column in order, and use the exact start or
+close timestamp for `at`. To match Data Lake status intervals, include the
+Jira status ID as `statusId` on those rows. WeKan uses the configuration
+only for the matching sprint boundary and statuses mapped on that board.
+Duplicate records for the same boundary and configurations that place a
+status in multiple columns are ignored. A board's current configuration is
+evidence for a past boundary only if you can establish that it was the same
+then. See [Jira board configuration](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/#api-rest-agile-1-0-board-boardid-configuration-get).
+
+Compare the board scope and these completion rules before treating a
+difference in counts as a missing item.
 [Atlassian's comparison of sprint templates and Jira reports](https://support.atlassian.com/atlassian-analytics/kb/comparing-sprint-template-data-in-atlassian-analytics-and-jira/).
 
 The import reports these on the loss report:

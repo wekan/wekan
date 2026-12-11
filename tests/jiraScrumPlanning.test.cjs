@@ -953,3 +953,34 @@ test('Jira Data Lake history fills sprint membership and status gaps for unrestr
   assert.equal(closeSnapshot.partial, true);
   assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
 });
+
+test('Jira uses a supplied rightmost populated board column at the matching sprint boundary', () => {
+  const started = '2028-04-04T00:00:00Z';
+  const completed = '2028-04-09T00:00:00Z';
+  const statusStart = '2028-04-03T00:00:00Z';
+  const sprint = { id: 21, name: 'Board columns', state: 'closed', activatedDate: started, completeDate: completed };
+  const doc = { jiraProjectSprints: [sprint], issues: [
+    { key: 'COLUMN-1', jiraHistoryUnavailable: true, fields: { security: null, status: { name: 'Current' } } },
+    { key: 'COLUMN-2', fields: { security: null, sprint, status: { id: '18', name: 'Done', statusCategory: { key: 'done' } } },
+      changelog: { histories: [] } },
+    { key: 'COLUMN-3', fields: { security: null, sprint, status: { id: '42', name: 'Other done', statusCategory: { key: 'done' } } },
+      changelog: { histories: [] } },
+  ], jiraDataLakeSprintHistory: {
+    membership: [{ issueKey: 'COLUMN-1', sprintId: 21, action: 'added', at: statusStart }],
+    statuses: [{ issueKey: 'COLUMN-1', start: statusStart, end: null, name: 'Review', category: 'In progress', statusId: 19 }],
+  }, jiraSprintBoardColumns: [
+    { sprintId: 21, at: started, columns: [['18'], [19], []] },
+    { sprintId: 21, at: '2028-04-08T00:00:00Z', columns: [['18'], ['19']] },
+  ] };
+  const checks = () => {
+    const { startSnapshot, closeSnapshot } = P.jiraScrumPlanning(doc).transfer.sprints[0];
+    const done = snapshot => Object.fromEntries(snapshot.cards.map(row => [row.cardId, row.done]));
+    return [done(startSnapshot), done(closeSnapshot)];
+  };
+  const categories = { 'COLUMN-1': false, 'COLUMN-2': true, 'COLUMN-3': true };
+  assert.deepEqual(checks(), [{ 'COLUMN-1': true, 'COLUMN-2': false, 'COLUMN-3': true }, categories]);
+  doc.jiraSprintBoardColumns.push({ sprintId: 21, at: started, columns: [['19'], ['18']] });
+  assert.deepEqual(checks(), [categories, categories]);
+  doc.jiraSprintBoardColumns = [{ sprintId: 21, at: started, columns: [[19], [19, '18']] }];
+  assert.deepEqual(checks(), [categories, categories]);
+});

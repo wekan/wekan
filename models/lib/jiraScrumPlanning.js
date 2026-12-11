@@ -254,18 +254,45 @@ function applyJiraSprintAuditBoundaries(sprint, events) {
   if (sprint.state === 'closed') sprint.completeDate = completed;
 }
 
+function jiraEvidenceTimestamp(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
+    ? Date.parse(value) : NaN;
+}
+
+function jiraEvidenceId(value) {
+  const id = Number.isSafeInteger(value) ? String(value) : value;
+  return typeof id === 'string' && /^[1-9]\d{0,15}$/.test(id) ? id : undefined;
+}
+
+function jiraSprintBoardColumns(values) {
+  const boundaries = new Map();
+  if (!Array.isArray(values) || values.length > 20000) return boundaries;
+  for (const row of values) {
+    const id = jiraEvidenceId(row?.sprintId);
+    const at = jiraEvidenceTimestamp(row?.at);
+    const columns = row?.columns;
+    if (!id || !Number.isFinite(at) || !Array.isArray(columns) || columns.length > 100) continue;
+    if (!columns.every(column => Array.isArray(column) && column.length <= 1000)) continue;
+    const mapped = columns.map(column => column.map(jiraEvidenceId)).filter(column => column.length);
+    const ids = mapped.flat();
+    if (!ids.length || ids.some(id => !id) || new Set(ids).size !== ids.length) continue;
+    const done = new Set(mapped.at(-1));
+    const key = id + '/' + at;
+    boundaries.set(key, boundaries.has(key) ? null : new Map(ids.map(id => [id, done.has(id)])));
+  }
+  return boundaries;
+}
+
 function jiraDataLakeSprintHistory(data, issues) {
   const members = new Map();
   const statuses = new Map();
   const byKey = new Map(issues.filter(issue => issue.fields?.security === null).map(issue => [issue.key, issue]));
-  const timestamp = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
-    ? Date.parse(value) : NaN;
   if (Array.isArray(data?.membership) && data.membership.length <= 20000) {
     for (const row of data.membership) {
       const issue = byKey.get(row?.issueKey);
-      const id = String(row?.sprintId ?? '');
-      const at = timestamp(row?.at);
-      if (!issue || !/^[1-9]\d{0,15}$/.test(id) || !Number.isFinite(at) ||
+      const id = jiraEvidenceId(row?.sprintId);
+      const at = jiraEvidenceTimestamp(row?.at);
+      if (!issue || !id || !Number.isFinite(at) ||
           !['added', 'removed'].includes(row.action)) continue;
       if (!members.has(issue)) members.set(issue, new Map());
       const sprints = members.get(issue);
@@ -281,8 +308,8 @@ function jiraDataLakeSprintHistory(data, issues) {
   if (Array.isArray(data?.statuses) && data.statuses.length <= 20000) {
     for (const row of data.statuses) {
       const issue = byKey.get(row?.issueKey);
-      const start = timestamp(row?.start);
-      const end = row?.end === null ? Infinity : timestamp(row?.end);
+      const start = jiraEvidenceTimestamp(row?.start);
+      const end = row?.end === null ? Infinity : jiraEvidenceTimestamp(row?.end);
       const category = typeof row?.category === 'string'
         ? { 'to do': 'new', 'in progress': 'indeterminate', done: 'done' }[row.category.toLowerCase()]
         : undefined;
@@ -291,7 +318,7 @@ function jiraDataLakeSprintHistory(data, issues) {
           !['new', 'indeterminate', 'done'].includes(category) ||
           !name || name.length > 200 || /[\x00-\x1f\x7f]/.test(name)) continue;
       if (!statuses.has(issue)) statuses.set(issue, []);
-      statuses.get(issue).push({ start, end, category, name });
+      statuses.get(issue).push({ start, end, category, name, id: jiraEvidenceId(row.statusId) });
     }
   }
   return { members, statuses };
@@ -473,7 +500,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
   const active = new Map([...sprints].filter(([, sprint]) => sprint?.state === 'active' && !closed.has(sprint.id)));
   const dataLake = jiraDataLakeSprintHistory(includeProjectPlanning ? data?.jiraDataLakeSprintHistory : undefined, issues);
-  const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly, dataLake,
+  const boardColumns = jiraSprintBoardColumns(includeProjectPlanning ? data?.jiraSprintBoardColumns : undefined);
+  const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly, dataLake, boardColumns,
     projectStatuses: data?.jiraProjectStatuses, projectIssueTypes: data?.board?.projectIdentity?.issueTypes,
     numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   const done = records.filter(record => record.state === 'closed');
@@ -597,7 +625,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map(), dataLake = { members: new Map(), statuses: new Map() } }) {
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, projectIssueTypes, numericNames, metadataOnly = new Set(), active = new Map(), dataLake = { members: new Map(), statuses: new Map() }, boardColumns = new Map() }) {
   if (!closed.size && !active.size) return [];
   const sprintByName = jiraSprintIdsByName(closed.values());
   jiraSprintIdsByName(sprints.values(), sprintByName);
@@ -764,10 +792,13 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
       const currentStatus = issue.fields.status;
+      const boardDone = boardColumns.get(sprint.id + '/' + Number(at));
       const observed = dataLake.statuses.get(issue)?.filter(row => row.start <= at && at < row.end);
       if (observed?.length && observed.every(row => row.name === observed[0].name && row.category === observed[0].category)) {
-        return { cardId: issue.key, listId: observed[0].name, estimate: estimateOf(issue, at),
-          done: observed[0].category === 'done', archived: false };
+        const { id, name, category } = observed[0];
+        const done = observed.every(row => row.id === id) ? boardDone?.get(id) : undefined;
+        return { cardId: issue.key, listId: name, estimate: estimateOf(issue, at),
+          done: done ?? (category === 'done'), archived: false };
       }
       const unchangedAtBoundary = updatedWithoutHistory.get(issue) <= at;
       const observedCategory = unchangedAtBoundary ? currentStatus?.statusCategory?.key : undefined;
@@ -798,7 +829,9 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const boundaryCategory = observedCategory ?? currentCategory;
       // A timestamped category on the issue is evidence about the boundary.
       // The project's status catalog describes the workflow at import time.
-      if (['new', 'indeterminate', 'done'].includes(boundaryCategory)) isDone = boundaryCategory === 'done';
+      const mappedDone = boardDone?.get(historicalId);
+      if (typeof mappedDone === 'boolean') isDone = mappedDone;
+      else if (['new', 'indeterminate', 'done'].includes(boundaryCategory)) isDone = boundaryCategory === 'done';
       else if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else {
         const currentResolution = unchangedAtBoundary ? issue.fields.resolution : undefined;

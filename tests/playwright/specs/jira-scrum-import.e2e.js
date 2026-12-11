@@ -861,9 +861,10 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
   const source = { board: { name: 'Jira active sprint board' }, names: { customfield_1: 'Sprint' },
     jiraProjectSprints: [{ id: '1', name: 'Jira planned sprint', state: 'future' }],
     jiraSprintAuditEvents: [{ sprintId: 97, operation: 'OPEN', time: Date.parse(activatedAt) }],
+    jiraSprintBoardColumns: [{ sprintId: 97, at: activatedAt, columns: [[61], [62], []] }],
     jiraDataLakeSprintHistory: {
       membership: [{ issueKey: 'ACT-3', sprintId: 97, action: 'added', at: '2028-04-04T10:00:00Z' }],
-      statuses: [{ issueKey: 'ACT-3', start: '2028-04-04T09:00:00Z', end: null, name: 'Released', category: 'Done' }],
+      statuses: [{ issueKey: 'ACT-3', start: '2028-04-04T09:00:00Z', end: null, name: 'Review', category: 'In progress', statusId: 62 }],
     },
     issues: [makeIssue('ACT-1', '2028-04-04T12:00:00Z'),
       makeIssue('ACT-2', '2028-04-06T00:00:00Z', sprint),
@@ -883,6 +884,7 @@ test('Jira active sprint commitment survives board JSON export and import', asyn
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported).not.toHaveProperty('jiraDataLakeSprintHistory');
+    expect(exported).not.toHaveProperty('jiraSprintBoardColumns');
     expect(exported.wekanSprintSnapshots).toMatchObject([{ id: '97', startSnapshot: { partial: true } }]);
     const card = db.findOne('cards', { boardId });
     const nativeSprintId = db.uniqueSuffix();
