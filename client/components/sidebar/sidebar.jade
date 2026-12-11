@@ -1193,6 +1193,8 @@ template(name="boardSyncPopup")
               option(value="openproject") OpenProject
               option(value="github") GitHub
               option(value="gitlab") GitLab
+              option(value="gitea") Gitea
+              option(value="forgejo") Forgejo
               option(value="trellolist") Trello
               option(value="googletasks") Google Tasks
               option(value="mstodo") Microsoft To Do
@@ -1229,6 +1231,10 @@ template(name="boardSyncPopup")
             label
               | {{_ 'username'}}
               input.js-board-sync-lookup-credential(type="text" name="username" autocomplete="off" required)
+          if manualBoardSyncIsSelfHostedForge
+            label
+              | {{_ 'list-sync-url'}}
+              input(type="url" name="url" required)
           if manualBoardSyncIsGitLab
             label
               | {{_ 'list-sync-url'}}
@@ -1294,7 +1300,7 @@ template(name="boardSyncPopup")
                           if manualBoardSyncIsKanbanFlow
                             input(type="text" maxlength="129" data-list-id=_id placeholder="board/column")
                           else
-                            input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
+                            input(type="text" maxlength="201" data-list-id=_id placeholder="owner/repo")
           button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}

@@ -380,6 +380,19 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await taskList('mondayapi', [{ listId: 'ready', projectKey: '9007199254740993' }]);
   assert.equal(writes[0].projectKey, '9007199254740993');
 
+  for (const type of ['gitea', 'forgejo']) {
+    writes.length = 0;
+    const run = mappings => configureBoardSync.call({ userId: 'writer' }, 'board',
+      { type, url: 'https://forge.example/git/', projectKey: '', token: 'fixture', username: '' }, mappings);
+    await assert.rejects(run([{ listId: 'ready', projectKey: '../repo' }]), /invalid-sync-source/);
+    await assert.rejects(run([{ listId: 'ready', projectKey: 'Org/Repo' },
+      { listId: 'done', projectKey: 'org/repo' }]), /invalid-sync-source/);
+    await run([{ listId: 'ready', projectKey: 'Org/Repo-1' }, { listId: 'done', projectKey: 'Org/Repo_2' }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+      { listId: 'ready', projectKey: 'Org/Repo-1' }, { listId: 'done', projectKey: 'Org/Repo_2' },
+    ]);
+  }
+
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
     await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: 'team/project' }]), /invalid-sync-source/);

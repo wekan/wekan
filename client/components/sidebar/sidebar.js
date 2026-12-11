@@ -1155,6 +1155,9 @@ Template.boardSyncPopup.helpers({
   boardSyncLists,
   manualBoardSyncIsGitHub() { return Template.instance().boardSyncSource.get() === 'github'; },
   manualBoardSyncIsGitLab() { return Template.instance().boardSyncSource.get() === 'gitlab'; },
+  manualBoardSyncIsSelfHostedForge() {
+    return ['gitea', 'forgejo'].includes(Template.instance().boardSyncSource.get());
+  },
   manualBoardSyncIsDeck() { return Template.instance().boardSyncSource.get() === 'deck'; },
   manualBoardSyncIsPlanka() { return Template.instance().boardSyncSource.get() === 'planka'; },
   manualBoardSyncIsKanbanFlow() { return Template.instance().boardSyncSource.get() === 'kanbanflow'; },
