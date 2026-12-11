@@ -357,7 +357,10 @@ This release adds the following features:
   xet7.
 - [Upload selected WeKan attachments to Jira issues](https://github.com/wekan/wekan/commit/a70440ff1ecc6c658244274f9549bc352791e3c1).
   Jira Cloud and Data Center API exports send local card files up to 32 MiB
-  each and report skipped and unconfirmed uploads. Thanks to xet7.
+  each and report skipped and unconfirmed uploads. The
+  [Chromium API fixture](https://github.com/wekan/wekan/commit/1e3f8411d9f31eb7999e19bf9dea02373d6079de)
+  verifies file bytes, Unicode names, card scope and rejected uploads.
+  Thanks to xet7.
 - [Upload selected WeKan attachments to OpenProject work packages](https://github.com/wekan/wekan/commit/c2dd6f42df800efac6c834d0bc26cb0c29e17417).
   OpenProject API export can send local card files up to 32 MiB each and
   reports skipped and unconfirmed uploads. The

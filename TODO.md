@@ -237,6 +237,8 @@ not have:
 - Verify API attachment export on live Jira Cloud and Data Center projects.
   Check a Unicode filename, the attachment bytes, and the receipt for an
   account without permission to attach files.
+  Chromium passed against the local Data Center API fixture. Node fixtures
+  passed for both Cloud and Data Center.
 - Verify web link export and List Sync on live Jira Cloud and Data Center
   projects with issue linking enabled. Check the export receipt when the
   account cannot link issues and confirm that a denied Sync lookup keeps
