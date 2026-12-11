@@ -163,6 +163,12 @@ when identical names cannot be distinguished by their hierarchy branch.
   clearing, and preservation of intervening edits for observed versions
   and single categories. Thanks to xet7.
 
+- Verified [priority and phase label write-back](https://github.com/wekan/wekan/commit/cb31b915b17cbe363d53e36ca0b3a2f91a7a6d31)
+  against OpenProject 18.0.2. Sync used the edit form to change the
+  required priority and assign an optional phase. Removing those labels
+  cleared the phase and preserved the required priority on the work
+  package. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).

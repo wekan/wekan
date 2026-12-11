@@ -314,8 +314,6 @@ not have:
 - Verify category label write-back on a live OpenProject workspace with
   multiple categories per work package. The API fixture covers that shape.
   OpenProject 18.0.2 exposed a single category per work package.
-  Verify priority and phase label write-back with required priority and
-  optional project phase fields.
   Verify target and observed version export against a live destination
   that returns a paginated version catalog. The API fixture covers this
   response shape. OpenProject 18.0.2 returned all 127 versions at once,
