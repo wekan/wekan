@@ -57,6 +57,17 @@ function jiraProjectFeatures(value) {
   });
 }
 
+function jiraIssueSecurityScheme(value) {
+  const scheme = jiraScreenRecord(value);
+  if (!scheme) return undefined;
+  const levels = jiraScreenRecords(value.levels, jiraScreenRecord);
+  const defaultLevelId = jiraScreenId(value.defaultLevelId);
+  return { ...scheme,
+    ...(levels ? { levels } : {}),
+    ...(defaultLevelId ? { defaultLevelId } : {}),
+  };
+}
+
 function jiraPermissionScheme(value) {
   const scheme = jiraScreenRecord(value);
   if (!scheme) return undefined;
@@ -367,6 +378,8 @@ function jiraProjectIdentity(project) {
       !/[\x00-\x1f\x7f]/.test(schemeName)) identity.priorityCatalogName = schemeName.trim();
   const workflow = jiraWorkflowScheme(project.workflowScheme);
   if (workflow) identity.workflowScheme = workflow;
+  const security = jiraIssueSecurityScheme(project.issueSecurityScheme);
+  if (security) identity.issueSecurityScheme = security;
   const permissions = jiraPermissionScheme(project.permissionScheme);
   if (permissions) identity.permissionScheme = permissions;
   const notifications = jiraNotificationScheme(project.notificationScheme);
@@ -376,4 +389,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };

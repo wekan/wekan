@@ -197,6 +197,8 @@ test('Jira project identity and category survive empty project import and whole-
       screens: [{ id: '101', name: 'General', tabs: [{ id: '9', name: 'Overview',
         fields: [{ id: 'summary', name: 'Summary' }, { id: 'customfield_51', name: 'Risk' }] }] },
         { id: '102', name: 'Review' }] },
+    issueSecurityScheme: { id: '55', name: 'Engineering issue security', defaultLevelId: '21',
+      levels: [{ id: '21', name: 'Reporter Only', description: 'Limited visibility' }] },
     permissionScheme: { id: '54', name: 'Engineering permissions', description: 'Project permissions',
       grants: [{ id: '2', permission: 'BROWSE_PROJECTS', holderType: 'projectRole' }] },
     notificationScheme: { id: '45', name: 'Engineering notifications', description: 'Project notifications',
@@ -240,6 +242,10 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(priorities.locator('summary')).toHaveText('Engineering priorities');
     await priorities.locator('summary').click();
     await expect(priorities.locator('li')).toHaveText(['Urgent', 'Normal (Default)']);
+    const security = sidebar.locator('.jira-project-issue-security-scheme');
+    await expect(security).toHaveText('Engineering issue security');
+    await security.click();
+    await expect(sidebar.locator('.jira-project-issue-security-scheme-details li')).toHaveText('Reporter Only (Default)');
     const permissions = sidebar.locator('.jira-project-permission-scheme');
     await expect(permissions).toHaveText('Engineering permissions');
     await permissions.click();

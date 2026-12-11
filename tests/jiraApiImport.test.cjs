@@ -854,6 +854,7 @@ test('Jira Data Center imports role details through confirmed project and role I
       if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84' };
       if (pathname === '/rest/api/2/project/84/notificationscheme') return undefined;
       if (pathname === '/rest/api/2/project/84/permissionscheme') return undefined;
+      if (pathname === '/rest/api/2/project/84/issuesecuritylevelscheme') return undefined;
       if (pathname === '/rest/api/2/project/84/role') {
         if (!available) throw Object.assign(new Error('Forbidden'), { status: 403 });
         return roles;
@@ -868,7 +869,7 @@ test('Jira Data Center imports role details through confirmed project and role I
       assert.equal(pathname, '/rest/api/2/project/84/role/12');
       return { id: 12, name: 'Builders', description: 'Wrong project', self: '/rest/api/2/project/OTHER/role/12' };
     }, ['description', 'people']);
-    assert.equal(calls.length, available ? 8 : 5);
+    assert.equal(calls.length, available ? 9 : 6);
     assert.deepEqual(result.board.projectIdentity.roles, available ? [
       { id: '11', name: 'Reviewers', description: 'Reviews changes' }, { id: '12', name: 'Builders' },
       { id: '15', name: 'Maintainers' },
@@ -1072,6 +1073,7 @@ test('Jira Cloud imports project role definitions and falls back when details ar
       const { pathname } = new URL(address);
       if (pathname === '/rest/api/3/project/84/notificationscheme') return undefined;
       if (pathname === '/rest/api/3/project/84/permissionscheme') return undefined;
+      if (pathname === '/rest/api/3/project/84/issuesecuritylevelscheme') return undefined;
       if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', ...(mode === 'embedded' ? { roles: { Reviewers: base + '/role/20' } } : {}),
@@ -1363,6 +1365,37 @@ test('Jira Cloud software import preserves project feature states and dependenci
     assert.equal(calls, ['business', 'not-selected'].includes(mode) ? 0 : 1, mode);
     const identity = result.board.projectIdentity;
     assert.deepEqual(identity.features, mode === 'matched' ? expected : undefined, mode);
+    assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
+  }
+});
+
+test('Jira project import preserves issue security level definitions without membership', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const level = { id: '21', name: 'Reporter Only', description: 'Limited visibility' };
+  const expected = { id: '45', name: 'Project issue security', defaultLevelId: '21' };
+  for (const mode of ['cloud', 'data-center', 'denied', 'duplicate', 'not-selected']) {
+    const cloud = mode !== 'data-center';
+    const root = '/rest/api/' + (cloud ? '3' : '2');
+    const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
+      username: 'admin@example.test', token: 'fixture' };
+    let calls = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname === root + '/search/jql') return { issues: [], isLast: true };
+      if (url.pathname === root + '/search') return { issues: [], startAt: 0, total: 0 };
+      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84' };
+      if (url.pathname !== root + '/project/84/issuesecuritylevelscheme') return undefined;
+      calls++;
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { id: 45, name: expected.name, defaultSecurityLevelId: 21,
+        levels: [{ ...level, members: [{ accountId: 'private-account' }] },
+          ...(mode === 'duplicate' ? [level] : [])] };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
+    assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
+    const identity = result.board.projectIdentity;
+    assert.deepEqual(identity.issueSecurityScheme, ['cloud', 'data-center'].includes(mode) ? { ...expected, levels: [level] }
+      : mode === 'duplicate' ? expected : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });

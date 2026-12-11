@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -566,6 +566,11 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           if (error.status !== 401 && !temporaryJiraReadFailure(error)) throw error;
           return undefined;
         });
+        if (!projectIdentity.issueSecurityScheme) {
+          const source = await read('/issuesecuritylevelscheme');
+          const scheme = jiraIssueSecurityScheme({ ...source, defaultLevelId: source?.defaultSecurityLevelId });
+          if (scheme) projectIdentity.issueSecurityScheme = scheme;
+        }
         if (!projectIdentity.permissionScheme) {
           const source = await read('/permissionscheme?expand=permissions');
           const grants = Array.isArray(source?.permissions) && source.permissions.map(row => ({

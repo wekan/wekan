@@ -431,6 +431,10 @@ Template.homeSidebar.helpers({
   jiraProjectIdentity() {
     return Utils.getCurrentBoard()?.jiraProjectIdentity;
   },
+  jiraIssueSecurityLevels() {
+    const scheme = this.issueSecurityScheme;
+    return scheme?.levels?.map(level => ({ ...level, isDefault: scheme.defaultLevelId === level.id }));
+  },
   jiraSchemeIssueTypes() {
     const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
     return this.issueTypeScheme?.issueTypeIds?.map(id => names.get(id) || id);

@@ -65,6 +65,17 @@ template(name='homeSidebar')
                   | {{id}}
                 if isDefault
                   |  ({{_ 'default'}})
+      if issueSecurityScheme
+        if issueSecurityScheme.levels.length
+          details.jira-project-issue-security-scheme-details
+            summary.jira-project-issue-security-scheme(title="{{issueSecurityScheme.description}}") {{issueSecurityScheme.name}}
+            ul
+              each jiraIssueSecurityLevels
+                li(title="{{description}}") {{name}}
+                  if isDefault
+                    |  ({{_ 'default'}})
+        else
+          p.jira-project-issue-security-scheme(title="{{issueSecurityScheme.description}}") {{issueSecurityScheme.name}}
       if permissionScheme
         if permissionScheme.grants.length
           details.jira-project-permission-scheme-details
