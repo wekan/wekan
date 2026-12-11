@@ -104,6 +104,7 @@ OpenProject choices with the same display name, including same-name reviewers.
 Sync still resolves each choice by its stored ID. Windows bundle staging
 uses Python to extract Caddy. ARMHF AppImage packing uses a native ARM64
 packer, and the Android ARMv7 build uses QEMU to start Termux.
+Keycloak group sync works on repeat sign-ins.
 
 This release improves OpenProject integration:
 
@@ -212,6 +213,17 @@ This release improves Jira project import and export:
   when Jira supplies only the project default and
   [displays the organization default](https://github.com/wekan/wekan/commit/38e5221f216cc53b43572d560bd11fe4c48030cf)
   with its guideline when supplied. Thanks to xet7.
+
+This release fixes OAuth2 group sync:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/524e9ec36f7baeb569cc5c5a0e00aa68c5ba70e9">Fix Keycloak group sync on repeat sign-in</a>. Thanks to mercedesllpontaut and xet7.</summary>
+
+With OIDC data propagation enabled, Keycloak group names add users to
+matching WeKan teams. Repeat sign-ins preserve team settings and avoid
+duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
+
+</details>
 
 This release fixes platform builds:
 
