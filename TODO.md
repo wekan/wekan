@@ -135,7 +135,8 @@ Completed import, export and sync changes are recorded in the
     Nested multiline quote macros still need a Data Center renderer test
     before WeKan writes that combination.
     Verify that a live Data Center project accepts description edits around
-    an inline image with a Unicode filename, spaces, and thumbnail options.
+    an inline image with a Unicode filename, spaces, a thumbnail, a colored
+    border, and a hover title.
 - **More Jira project records**: find independent evidence of commitments
   and completion for sprint boundaries where issue timestamps, category
   change dates, and changelogs cannot establish the historical state.

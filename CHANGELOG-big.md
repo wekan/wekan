@@ -1111,6 +1111,10 @@ in GitHub Actions.
 
 This release fixes the following bugs:
 
+- [Preserve Jira Data Center image borders and titles](https://github.com/wekan/wekan/commit/4066c221fc761f8d24eeab3d1587ea39161f8313).
+  Description import and write-back retain image border width, border color,
+  and hover titles in prose and tables. Thanks to xet7.
+
 - [Preserve Jira Data Center image attachment filenames](https://github.com/wekan/wekan/commit/e527a96c24da077c27d54e3a2c4bbf2d1af860bc).
   Wiki images with Unicode names, spaces, or parentheses resolve to their
   imported files. Description write-back keeps the original filename and
