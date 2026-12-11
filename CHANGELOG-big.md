@@ -183,6 +183,12 @@ This release improves board Sync:
   configured and synced two mappings per provider with authenticated API
   fixtures. Thanks to xet7.
 
+- [Sync individual Microsoft Planner buckets from Board Settings](https://github.com/wekan/wekan/commit/9cde6e12186d14c4c11106a9161da8d151dea3c3).
+  Map each selected WeKan list to a Planner plan and bucket ID.
+  A local production bundle synced two buckets from one basic plan.
+  Write-back tests verified that tasks already moved to another bucket
+  are skipped. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
