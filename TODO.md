@@ -66,7 +66,7 @@ details; WeKan's are below.
   Windows ARM64 and 32-bit bundles, and the Android x64, ARM64 and
   x86 bundles are published. The Bun bundles for
   Linux, Linux musl, macOS, Android, and Windows are also published
-  on x64 and ARM64, along with the Bun FreeBSD x64 bundle. Their
+  on x64 and ARM64, including FreeBSD. Their
   [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
   GitHub's reported digests. The macOS x64 and ARM64 DMGs and the aarch64,
   aarch64-musl, i686, x86_64 and x86_64-musl AppImages also have matching
@@ -78,7 +78,7 @@ details; WeKan's are below.
   wekan-ondra Snaps for AMD64 and ARM64 also match their release page
   digests. The Snap Store reports 13.52 for both packages on both
   architectures in stable, candidate, beta and edge. Both ppc64el
-  downloads and the main armhf download also match GitHub's digests.
+  and both armhf downloads also match GitHub's digests.
   The main ppc64el and armhf Snaps are at 13.52 in all four channels.
   Store publishing for the corresponding variants was still in progress.
   Docker Hub, GHCR
@@ -90,8 +90,8 @@ details; WeKan's are below.
   browser tests. The
   [single-file publish job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150068856191)
   succeeded and attached 19 executables. All 19 published checksums
-  match GitHub's digests. Verify the Bun FreeBSD ARM64 bundle and the
-  remaining Snaps once the FreeBSD VM and Launchpad jobs finish.
+  match GitHub's digests. Verify the remaining Snaps once the
+  Launchpad jobs finish.
   The two Flatpaks are absent from v13.52 and can be built by Release
   All Missing. The new Flatpak job in Release All needs a hosted run.
   The
