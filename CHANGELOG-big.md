@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Preserve the Jira JSON commitment point and per-person WIP limit](https://github.com/wekan/wekan/commit/5e82da9b7d8108040687e1a4b97b48836b8d8577).
+  Board reimport restores the commitment point on its matching list and
+  the per-person work-in-progress limit. Thanks to xet7.
 - [Preserve Jira JSON list flow settings and Done markers](https://github.com/wekan/wekan/commit/0c620ca8263762ad7a1323746147660ab35ceea5).
   Board and scoped reimport preserve list policies and split settings.
   Cards marked Done keep the marker on their imported split list. Thanks to xet7.
