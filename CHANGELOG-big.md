@@ -236,6 +236,12 @@ This release improves board Sync:
   and synced two mappings per provider with authenticated API
   fixtures. Thanks to xet7.
 
+- [Configure Gitea and Forgejo mappings from Board Settings](https://github.com/wekan/wekan/commit/3c847a3ed3406ee489fd674021603b36275146f4).
+  Use one server URL and API token to map repositories to selected
+  WeKan lists. A local production bundle configured and synced two
+  repositories per provider with authenticated API fixtures on server
+  subpaths. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
