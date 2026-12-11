@@ -263,6 +263,12 @@ with the plain text renderer will display the markup literally.
 The exporter reads the created issue to check the saved values and reports
 omitted or unconfirmed fields in the receipt.
 
+Select **Jira creator** in List Sync to copy the issue creator's display
+name to a board-visible text field named **Jira creator**. The creator is
+read-only in Jira. If Jira hides the display name, Sync keeps the saved
+value. Jira import and JSON export carry the display name when People is
+selected and anonymization is off.
+
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It
 converts supported formatting to Atlassian Document Format on Cloud and
