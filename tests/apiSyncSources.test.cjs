@@ -64,6 +64,10 @@ const documents = {
       { id: '902', name: 'Post a letter', group: { id: 'todo' } }] },
   teamworkapi: { project: { id: 70, name: 'Errands' }, tasklists: [{ id: 71, name: 'Milestones' }],
     tasks: [{ id: 72, tasklistId: 71, name: 'Buy milk' }, { id: 73, tasklistId: 71, name: 'Post a letter' }] },
+  ticktickapi: { project: { id: 'list-1', name: 'Errands' }, tasks: [
+    { id: 'task-1', projectId: 'list-1', title: 'Buy milk' },
+    { id: 'task-2', projectId: 'list-1', title: 'Post a letter' },
+  ] },
   googlekeep: { googlekeep: true, notes: [{ name: 'notes/N1', title: 'First note' },
     { name: 'notes/N2', title: 'Second note' }] },
   teams: { teams: true, chats: [{ id: 'C1', topic: 'First chat', messages: [] },

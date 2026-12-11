@@ -42,7 +42,7 @@ const MEMBERS = {
     'wrikeworkflow', 'teamwork', 'teamworkapi', 'businessmap', 'businessmapapi', 'clickup', 'clickupapi', 'notion', 'notionapi', 'plane', 'planeapi', 'taiga', 'focalboard', 'nullboard', 'kanri',
     'obsidian', 'meistertask', 'meistertaskapi', 'quire', 'quireapi'],
   issues: ['gitlab', 'gitea', 'forgejo', 'redmine', 'redmineapi', 'wrikeapi', 'linear', 'linearapi', 'pivotal'],
-  tasks: ['todoist', 'todoistapi', 'ticktick', 'tasksorg', 'superproductivity', 'todotxt', 'taskwarrior', 'vikunja', 'vikunjaapi'],
+  tasks: ['todoist', 'todoistapi', 'ticktick', 'ticktickapi', 'tasksorg', 'superproductivity', 'todotxt', 'taskwarrior', 'vikunja', 'vikunjaapi'],
   spreadsheets: ['csv'],
   text: ['markdown', 'leo', 'opml', 'orgmode'],
   messages: ['mail', 'mbox', 'ical', 'slack', 'mattermost', 'telegram', 'whatsapp', 'discord', 'rocketchat', 'evernote', 'enex'],

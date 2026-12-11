@@ -35,6 +35,7 @@ import { applyJiraStatusTransition } from '/models/lib/jiraStatusTransition';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as onenoteClient from '/models/lib/apiImport/onenote';
+import * as ticktickapiClient from '/models/lib/apiImport/ticktickapi';
 import * as googlekeepClient from '/models/lib/apiImport/googlekeep';
 import * as teamsClient from '/models/lib/apiImport/teams';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
@@ -1948,6 +1949,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 export const LIST_SYNC_FETCHERS = {
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
   onenote: apiSyncFetcher('onenote', () => onenoteClient),
+  ticktickapi: apiSyncFetcher('ticktickapi', () => ticktickapiClient),
   googlekeep: apiSyncFetcher('googlekeep', () => googlekeepClient),
   teams: apiSyncFetcher('teams', () => teamsClient),
   googletasks: apiSyncFetcher('googletasks', () => googletasksClient),

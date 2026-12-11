@@ -1922,6 +1922,14 @@ its card stays in WeKan. Use the Google Keep board import to create native
 WeKan checklists from list notes.
 [Google Keep API reference](https://developers.google.com/workspace/keep/api/reference/rest/v1/notes/list)
 
+For **TickTick**, use an OAuth access token with the `tasks:read` scope.
+Select a project to import its visible tasks, columns, and checklists.
+List Sync uses the task ID to mirror the title, description, start and due
+dates, and completion when TickTick returns it. The API can omit completed
+tasks, so a missing task leaves its WeKan card in place. Use the CSV backup
+import when you need completed tasks that the API omits.
+[TickTick Open API](https://developer.ticktick.com/docs#/openapi)
+
 ### API packages on npm (checked 2026-11-28)
 
 Ready-made API clients exist for many of these services. None is a WeKan

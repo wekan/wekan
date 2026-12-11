@@ -30,6 +30,7 @@ const SYNC_PROVIDERS = {
   googlekeep: { url: 'https://keep.googleapis.com', sign: 'token', archiveMissing: false },
   teams: { url: 'https://graph.microsoft.com', sign: 'token' },
   googletasks: { url: 'https://tasks.googleapis.com', sign: 'token', writeBack: ['title', 'description', 'due-date'] },
+  ticktickapi: { url: 'https://api.ticktick.com', sign: 'token', archiveMissing: false },
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
   teamworkapi: { url: null, sign: 'urltoken', writeBack: ['title', 'due-complete', 'estimate'] },
   basecamp: { url: null, sign: 'accounttoken', writeBack: ['title', 'due-date', 'due-complete'] },
@@ -72,8 +73,8 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi'];
 const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp', 'teamworkapi'];
-const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi', 'quireapi', 'plannerapi'];
-const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
+const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi', 'quireapi', 'plannerapi', 'ticktickapi'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'ticktickapi'];
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 
@@ -134,7 +135,7 @@ function apiSyncItemCount(type, raw) {
       count + (table.lists || []).reduce((total, list) => total + (list.cards || []).length, 0), 0) +
       (raw.todolists || []).reduce((count, list) => count + (list.todos || []).length, 0);
   }
-  if (type === 'kanbanflow' || type === 'todoistapi') {
+  if (['kanbanflow', 'todoistapi', 'ticktickapi'].includes(type)) {
     return (Array.isArray(raw.tasks) ? raw.tasks.length : 0);
   }
   if (['clickupapi', 'wrikeapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
@@ -181,6 +182,7 @@ function listSyncFields(type) {
   if (type === 'fizzyapi') return ['title', 'description', 'dueComplete', 'labels', 'checklists', 'comments', 'fizzyPeople', 'attachments'];
   if (type === 'quireapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'dependencies', 'labels', 'comments'];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
+  if (type === 'ticktickapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'];
   if (type === 'planeapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'subtasks', 'planePeople'];

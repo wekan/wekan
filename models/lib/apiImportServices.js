@@ -91,6 +91,9 @@ const API_IMPORT_SERVICES = [
   { key: 'googlekeep', name: 'Google Keep', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'ticktickapi', name: 'TickTick', fields: [
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'todoistapi', name: 'Todoist', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },

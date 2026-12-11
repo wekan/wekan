@@ -31,6 +31,7 @@ import { parseMeisterTaskCsv } from './meistertaskCsvFormat.js';
 import { parseObsidianKanban } from './obsidianKanbanFormat.js';
 import { parseLinearCsv } from './linearCsvFormat.js';
 import { parseMeisterTaskApi } from './meisterTaskApiFormat.js';
+import { parseTickTickApi } from './ticktickApiFormat.js';
 import { parseTickTickCsv } from './ticktickCsvFormat.js';
 import { parseClickUpCsv } from './clickupCsvFormat.js';
 import { parseNullboard } from './nullboardFormat.js';
@@ -1899,6 +1900,7 @@ export const EXTERNAL_PARSERS = {
   linear: parseLinearCsv,
   // TickTick's backup CSV (ticktickCsvFormat.js).
   ticktick: parseTickTickCsv,
+  ticktickapi: parseTickTickApi,
   // ClickUp's task CSV, export or importer shape (clickupCsvFormat.js).
   clickup: parseClickUpCsv,
   // A Nullboard .nbx board file, JSON text (nullboardFormat.js).

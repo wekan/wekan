@@ -241,7 +241,11 @@
     "models/lib/apiImport/mondayapi.js": [
       "https://api\\.monday\\.com/v2"
     ],
+    "models/lib/apiImport/ticktickapi.js": [
+      "https://api\\.ticktick\\.com/open/v1"
+    ],
     "models/lib/apiSyncSources.js": [
+      "https://api\\.ticktick\\.com",
       "https://quire\\.io",
       "https://www\\.meistertask\\.com",
       "https://3\\.basecampapi\\.com/",
