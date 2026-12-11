@@ -252,10 +252,12 @@ Sync also reads Jira description and Environment edits back in their source
 format. It reports either field as unconfirmed if the saved value differs.
 
 With **Custom Fields** selected, Jira API export matches board-visible
-numbers, single-line text, and calendar dates to writable Jira custom
-fields of the same name and type. Each match must be unique. The exporter
-reads the created issue to check the saved values and reports omitted or
-unconfirmed fields in the receipt.
+numbers, single-line text, calendar dates, and single- and multi-select
+dropdowns to writable Jira custom fields of the same name and type. Each
+match must be unique. Dropdown options match by name within the destination
+field. If any selected option is unavailable, the export skips that field.
+The exporter reads the created issue to check the saved values and reports
+omitted or unconfirmed fields in the receipt.
 
 When **Comments** is selected in Jira API export, WeKan posts comments
 after creating the issue in a verified software or business project. It
