@@ -109,7 +109,7 @@ test('NEGATIVE: loginHandler no longer relies on a leaked `users` global', () =>
   );
 });
 
-// Stub the Meteor/Org/Team globals the handler expects, recording every
+// Stub the Meteor and the app’s group lookup bridge the handler expects, recording every
 // Users-collection write per user id.
 const updatesByUser = {};
 function resetUpdates() {
@@ -121,7 +121,8 @@ global.Meteor = {
   users: {
     async updateAsync(selector, modifier) {
       await tick(); // widen the interleaving window, like a real DB write
-      (updatesByUser[selector._id] = updatesByUser[selector._id] || [])
+      const id = selector._id || selector;
+      (updatesByUser[id] = updatesByUser[id] || [])
         .push(modifier);
     },
     // The teams before the push, for the team-board sync (#4178).
@@ -130,21 +131,18 @@ global.Meteor = {
       return { _id: selector._id, teams: [] };
     },
   },
-  async callAsync() {
+  async callAsync(...args) {
     await tick();
+    groupCalls.push(args);
   },
 };
-global.Org = {
-  async findOneAsync(sel) {
-    await tick();
-    return { _id: 'org-' + sel.orgDisplayName };
-  },
-};
-global.Team = {
-  async findOneAsync(sel) {
-    await tick();
-    return { _id: 'team-' + sel.teamDisplayName };
-  },
+const groupCalls = [];
+global.__wekanFindOidcGroup = async (isOrg, name) => {
+  await tick();
+  if (isOrg && name === 'engineering') {
+    return { _id: 'org-engineering', orgAutoAddUsersWithDomainName: 'example.org' };
+  }
+  if (name !== 'missing') return { _id: (isOrg ? 'org-' : 'team-') + name };
 };
 // #4178: the app's team-board sync, reached through a global by the package.
 const boardSyncCalls = [];
@@ -175,8 +173,8 @@ const {
     ]);
 
     const teamsPushedTo = (id) => {
-      const push = updatesByUser[id].find((m) => m.$push && m.$push.teams);
-      return push.$push.teams.$each.map((t) => t.teamId);
+      const push = updatesByUser[id].find((m) => m.$addToSet && m.$addToSet.teams);
+      return push.$addToSet.teams.$each.map((t) => t.teamId);
     };
     // Before the fix teamArray/isAdmin were implicit globals: the interleaved
     // logins pushed each other's teams and admin flags onto the same arrays.
@@ -195,6 +193,32 @@ const {
     assert.strictEqual(isAdminSet('userA'), true);
     assert.strictEqual(isAdminSet('userB'), false,
       'userB inherited userA\'s admin flag — shared login state (#4897)');
+  });
+
+  await testAsync('Keycloak group names add existing teams and leave their settings alone', async () => {
+    resetUpdates();
+    const before = groupCalls.length;
+    const user = { _id: 'keycloak-user', teams: [{ teamId: 'team-existing' }] };
+    await addGroupsWithAttributes(user, ['existing', 'new', 'new', 'missing', null,
+      { displayName: { $ne: null } }]);
+    const changes = updatesByUser[user._id];
+    assert.deepStrictEqual(changes.find(update => update.$addToSet).$addToSet.teams.$each,
+      [{ teamId: 'team-new', teamDisplayName: 'new' }]);
+    assert.ok(!changes.some(update => update.$set && 'isAdmin' in update.$set));
+    assert.strictEqual(groupCalls.length, before);
+  });
+
+  await testAsync('attributed organization updates preserve the domain and named admin policy', async () => {
+    resetUpdates();
+    const user = { _id: 'org-user', orgs: [{ orgId: 'org-engineering' }] };
+    await addGroupsWithAttributes(user, [{
+      displayName: 'engineering', isOrganisation: true, isAdmin: true,
+      website: 'https://engineering.example', isActive: true,
+    }], false);
+    assert.deepStrictEqual(groupCalls.at(-1), ['setOrgAllFieldsFromOidc',
+      { _id: 'org-engineering', orgAutoAddUsersWithDomainName: 'example.org' },
+      'engineering', 'engineering', 'engineering', 'example.org', 'https://engineering.example', true]);
+    assert.ok(!updatesByUser[user._id].some(update => update.$set && 'isAdmin' in update.$set));
   });
 
   await testAsync('POSITIVE: two CONCURRENT addEmail calls write each email to its own user', async () => {

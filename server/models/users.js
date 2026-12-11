@@ -20,6 +20,8 @@ import { CollectionHooks } from 'meteor/matb33:collection-hooks';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { debounce } from '/imports/lib/collectionHelpers';
 import { boardMemberRestriction } from '/server/lib/orgTeamRestriction';
+import Org from '/models/org';
+import Team from '/models/team';
 // Multitenancy option D: per-tenant Global Admin rules, shared with the client, the
 // publications and the tests (docs/Design/Multitenancy/Multitenancy.md).
 import * as tenantAdmin from '/models/lib/tenantAdmin';
@@ -231,6 +233,11 @@ const syncUserOrgBoards = (userId, oldOrgs, newOrgs) => syncUserGroupBoards(user
 // never made members of the team's boards).
 export { addUserToTeamBoards, syncUserOrgBoards, syncUserGroupBoards };
 globalThis.__wekanAddUserToTeamBoards = addUserToTeamBoards;
+
+// The OIDC Meteor package cannot import application collections directly.
+globalThis.__wekanFindOidcGroup = (isOrg, displayName) => isOrg
+  ? Org.findOneAsync({ orgDisplayName: displayName })
+  : Team.findOneAsync({ teamDisplayName: displayName });
 
 const getTAPi18n = () => require('/imports/i18n').TAPi18n;
 const isSandstorm =

@@ -6,7 +6,9 @@ const provider = process.env.WEKAN_TEST_IDENTITY_URL;
 test.use({ launchOptions: { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] } });
 const hosts = { 'accounts.google.com': 'google', 'github.com': 'github', 'www.facebook.com': 'facebook',
   'api.twitter.com': 'twitter', 'www.meteor.com': 'meteor-developer', 'api.weibo.com': 'weibo', 'secure.meetup.com': 'meetup' };
-async function control(request, mode = 'allow', user = 'alice') { await request.post(`${provider}/__control`, { data: { mode, user } }); }
+async function control(request, mode = 'allow', user = 'alice', groups = null) {
+  await request.post(`${provider}/__control`, { data: { mode, user, groups } });
+}
 async function events(request) { return (await request.get(`${provider}/__events`)).json(); }
 async function session(page) { return page.evaluate(() => window.Meteor?.userId() || null); }
 async function signIn(page) { await page.goto('/sign-in'); await waitForMeteor(page); }
@@ -137,6 +139,44 @@ test.describe('real identity provider protocol contracts', () => {
       }
     });
   }
+
+  test('#7022: repeat OIDC sign-in syncs Keycloak group names without changing team metadata', async ({ page, request, adminUser, browser }) => {
+    const teamId = db.uid('keycloak-team');
+    const displayName = '/engineering/' + teamId;
+    const metadata = { teamDisplayName: displayName, teamShortName: teamId, teamDesc: 'Managed in WeKan', teamIsActive: true };
+    db.insertOne('team', { _id: teamId, ...metadata });
+    await control(request, 'allow', 'alice', [displayName, 'unmapped-group']);
+    const adminContext = await browser.newContext();
+    const admin = await adminContext.newPage();
+    const { loginWithToken } = require('../helpers/auth');
+    let previous;
+    try {
+      await loginWithToken(admin, adminUser.id, adminUser.token);
+      previous = (await admin.evaluate(() => Meteor.callAsync('getAuthConfigSources', 'oidc'))).overrides;
+      await admin.evaluate(() => Meteor.callAsync('saveAuthConfigSettings', 'oidc', { propagateOidcData: true }));
+
+      await signIn(page);
+      const first = await loginOutcome(page, startLogin(page, 'loginWithOidc'));
+      expect(first.userId).toBeTruthy();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await page.evaluate(() => new Promise((resolve, reject) => Meteor.logout(error => error ? reject(error) : resolve())));
+        await signIn(page);
+        expect(await loginOutcome(page, startLogin(page, 'loginWithOidc'))).toEqual({ userId: first.userId });
+        expect(db.findOne('users', { _id: first.userId }).teams).toEqual([
+          { teamId, teamDisplayName: displayName },
+        ]);
+        expect(db.findOne('team', { _id: teamId })).toMatchObject(metadata);
+        expect(db.findOne('team', { teamDisplayName: 'unmapped-group' })).toBeNull();
+      }
+    } finally {
+      if (previous) {
+        await admin.evaluate(value => Meteor.callAsync('saveAuthConfigSettings', 'oidc', { propagateOidcData: value }),
+          previous.propagateOidcData ?? '');
+      }
+      await adminContext.close();
+      db.deleteOne('team', { _id: teamId });
+    }
+  });
 
   for (const mode of ['allow', 'unsigned', 'tampered', 'expired']) {
     test(`SAML signed assertion and mapped account: ${mode}`, async ({ page, request }) => {

@@ -116,6 +116,7 @@ module.exports.startProvider = async ({ privateKey, certificate }) => {
       const name = identity.user, key = identity.service, email = `${name}.${key}@example.invalid`;
       const profile = { id: `${name}-${key}`, sub: `${name}-${key}`, login: `${name}.${key}`, username: `${name}.${key}`,
         name: `Alice ${key}`, displayName: `Alice ${key}`, email, email_verified: true, verified_email: true, screen_name: `${name}.${key}`, lang: 'en' };
+      if (key === 'oidc' && Array.isArray(state.groups)) profile.groups = state.groups;
       if (state.mode === 'empty-userinfo') return json(null);
       if (path.endsWith('/user/emails')) return json([{ email, primary: true, verified: true }]);
       if (path.endsWith('/tokeninfo')) return json({ audience: 'fixture-client', user_id: profile.id, scope: 'openid email profile' });

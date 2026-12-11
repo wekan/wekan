@@ -236,31 +236,6 @@ OAuth.registerService('oidc', 2, null, async function (query) {
 
   //temporarily store data from oidc in user.services.oidc.groups to update groups
   serviceData.groups = (userinfo["groups"] && userinfo["wekanGroups"]) ? userinfo["wekanGroups"] : userinfo["groups"];
-  // groups arriving as array of strings indicate there is no scope set in oidc privider
-  // to assign teams and keep admin privileges
-  // data needs to be treated  differently.
-  // use case: in oidc provider no scope is set, hence no group attributes.
-  //    therefore: keep admin privileges for wekan as before
-  if(Array.isArray(serviceData.groups) && serviceData.groups.length && typeof serviceData.groups[0] === "string" )
-  {
-    // #4897: `user` was an implicit global shared by concurrent logins.
-    const user = await Meteor.users.findOneAsync({'_id':  serviceData.id});
-
-    serviceData.groups.forEach(function(groupName, i)
-    {
-      if(user?.isAdmin && i == 0)
-      {
-        // keep information of user.isAdmin since in loginHandler the user will // be updated regarding group admin privileges provided via oidc
-        serviceData.groups[i] = {"isAdmin": true};
-        serviceData.groups[i]["displayName"]= groupName;
-      }
-      else
-      {
-        serviceData.groups[i] = {"displayName": groupName};
-      }
-    });
-  }
-
   // Fix OIDC login loop for integer user ID. Thanks to danielkaiser.
   // https://github.com/wekan/wekan/issues/4795
   await Meteor.callAsync('groupRoutineOnLogin',serviceData, ""+serviceData.id);
@@ -498,13 +473,11 @@ Meteor.methods({
     // This mirrors LDAP_SYNC_ADMIN_GROUPS and is independent of
     // PROPAGATE_OIDC_DATA. When OAUTH2_ADMIN_GROUPS is empty/unset (default),
     // isAdmin is left untouched, so existing behavior is unchanged.
-    {
-      const adminStatus = oauth2AdminStatusFromGroups(info.groups);
-      if (adminStatus.manage) {
-        const adminUser = await Meteor.users.findOneAsync({'services.oidc.id': userId});
-        if (adminUser) {
-          await Meteor.users.updateAsync({_id: adminUser._id}, {$set: {isAdmin: adminStatus.isAdmin}});
-        }
+    const adminStatus = oauth2AdminStatusFromGroups(info.groups);
+    if (adminStatus.manage) {
+      const adminUser = await Meteor.users.findOneAsync({'services.oidc.id': userId});
+      if (adminUser) {
+        await Meteor.users.updateAsync({_id: adminUser._id}, {$set: {isAdmin: adminStatus.isAdmin}});
       }
     }
 
@@ -522,7 +495,7 @@ Meteor.methods({
       if(user) {
         //updates/creates Groups and user admin privileges accordingly if not undefined
         if (info.groups) {
-          await addGroupsWithAttributes(user, info.groups);
+          await addGroupsWithAttributes(user, info.groups, !adminStatus.manage);
         }
 
         if(info.email) await addEmail(user, info.email);
