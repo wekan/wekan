@@ -65,6 +65,15 @@ template(name='homeSidebar')
                   | {{id}}
                 if isDefault
                   |  ({{_ 'default'}})
+      if permissionScheme
+        if permissionScheme.grants.length
+          details.jira-project-permission-scheme-details
+            summary.jira-project-permission-scheme(title="{{permissionScheme.description}}") {{permissionScheme.name}}
+            ul
+              each permissionScheme.grants
+                li {{permission}} · {{holderType}}
+        else
+          p.jira-project-permission-scheme(title="{{permissionScheme.description}}") {{permissionScheme.name}}
       if notificationScheme
         if notificationScheme.events.length
           details.jira-project-notification-scheme-details

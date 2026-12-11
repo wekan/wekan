@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -566,6 +566,14 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           if (error.status !== 401 && !temporaryJiraReadFailure(error)) throw error;
           return undefined;
         });
+        if (!projectIdentity.permissionScheme) {
+          const source = await read('/permissionscheme?expand=permissions');
+          const grants = Array.isArray(source?.permissions) && source.permissions.map(row => ({
+            id: row?.id, permission: row?.permission, holderType: row?.holder?.type,
+          }));
+          const scheme = jiraPermissionScheme({ ...source, grants });
+          if (scheme) projectIdentity.permissionScheme = scheme;
+        }
         if (!projectIdentity.notificationScheme) {
           const source = await read('/notificationscheme' + (cloud ? '?expand=notificationSchemeEvents' : ''));
           const events = Array.isArray(source?.notificationSchemeEvents) && source.notificationSchemeEvents.map(row => ({

@@ -39,6 +39,20 @@ function jiraScreenRecord(value) {
     !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}) };
 }
 
+function jiraPermissionScheme(value) {
+  const scheme = jiraScreenRecord(value);
+  if (!scheme) return undefined;
+  const grants = jiraScreenRecords(value.grants, row => {
+    const id = jiraScreenId(row?.id);
+    const permission = row?.permission;
+    const holderType = row?.holderType;
+    if (!id || typeof permission !== 'string' || !/^[a-z][a-z0-9_]{0,127}$/i.test(permission) ||
+        typeof holderType !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/i.test(holderType)) return undefined;
+    return { id, permission, holderType };
+  });
+  return grants ? { ...scheme, grants } : scheme;
+}
+
 function jiraNotificationScheme(value) {
   const scheme = jiraScreenRecord(value);
   if (!scheme) return undefined;
@@ -312,6 +326,8 @@ function jiraProjectIdentity(project) {
       !/[\x00-\x1f\x7f]/.test(schemeName)) identity.priorityCatalogName = schemeName.trim();
   const workflow = jiraWorkflowScheme(project.workflowScheme);
   if (workflow) identity.workflowScheme = workflow;
+  const permissions = jiraPermissionScheme(project.permissionScheme);
+  if (permissions) identity.permissionScheme = permissions;
   const notifications = jiraNotificationScheme(project.notificationScheme);
   if (notifications) identity.notificationScheme = notifications;
   const roles = jiraProjectRoles(project.roles, identity);
@@ -319,4 +335,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };

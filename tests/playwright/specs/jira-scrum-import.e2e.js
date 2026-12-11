@@ -197,6 +197,8 @@ test('Jira project identity and category survive empty project import and whole-
       screens: [{ id: '101', name: 'General', tabs: [{ id: '9', name: 'Overview',
         fields: [{ id: 'summary', name: 'Summary' }, { id: 'customfield_51', name: 'Risk' }] }] },
         { id: '102', name: 'Review' }] },
+    permissionScheme: { id: '54', name: 'Engineering permissions', description: 'Project permissions',
+      grants: [{ id: '2', permission: 'BROWSE_PROJECTS', holderType: 'projectRole' }] },
     notificationScheme: { id: '45', name: 'Engineering notifications', description: 'Project notifications',
       events: [{ id: '1', name: 'Issue created', recipientTypes: ['CurrentAssignee', 'ProjectRole'] }] },
     roles: [{ id: '20', name: 'Reviewers', description: 'Reviews changes',
@@ -234,6 +236,10 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(priorities.locator('summary')).toHaveText('Engineering priorities');
     await priorities.locator('summary').click();
     await expect(priorities.locator('li')).toHaveText(['Urgent', 'Normal (Default)']);
+    const permissions = sidebar.locator('.jira-project-permission-scheme');
+    await expect(permissions).toHaveText('Engineering permissions');
+    await permissions.click();
+    await expect(sidebar.locator('.jira-project-permission-scheme-details li')).toHaveText('BROWSE_PROJECTS · projectRole');
     const notifications = sidebar.locator('.jira-project-notification-scheme');
     await expect(notifications).toHaveText('Engineering notifications');
     await notifications.click();
