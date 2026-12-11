@@ -102,7 +102,9 @@ Which databases WeKan supports
 **In short:** Jira imports keep workflow status descriptions and category names
 for the board sidebar and whole-board JSON export. Sprint imports also recover
 commitments from changelogs when Jira omits the current Sprint field, and
-fill missing actual dates from supplied Jira Data Center audit events.
+fill missing actual dates from supplied Jira Data Center audit events. Jira
+Cloud JSON imports can use supplied Data Lake membership and status history
+to reconstruct partial sprint snapshots.
 
 This release improves Jira import and export:
 
@@ -140,6 +142,15 @@ column rule can produce different counts from the Data Lake's Done category.
 Jira Data Center JSON imports can use SprintOpenClose events to fill missing
 actual sprint start and close dates. Recovered dates allow reconstruction of
 partial snapshots from the available issue history.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/80a79139acdd223b6a2f4413dd23646d0ee79627">Use supplied Jira Cloud Data Lake sprint history</a>. Thanks to xet7.</summary>
+
+Jira Cloud JSON imports can use Data Lake membership events and status
+intervals for imported issues without a Jira security level. The resulting
+partial snapshots survive board export.
 
 </details>
 
