@@ -932,8 +932,13 @@ test('Jira Data Lake historical estimates survive board JSON export and import',
       key: 'EST-1', jiraHistoryUnavailable: true, fields: {
         summary: 'Estimated issue', security: null, status: { name: 'Doing' }, customfield_10: 7,
       },
+    }, {
+      key: 'EST-2', jiraHistoryUnavailable: true, fields: {
+        summary: 'Updated after sprint start', security: null, created: earlier, updated: changed,
+        status: { id: '18', name: 'Released', statusCategory: { key: 'done' } }, customfield_10: 7,
+      },
     }], jiraDataLakeSprintHistory: {
-      membership: [{ issueKey: 'EST-1', sprintId: 21, action: 'added', at: earlier }],
+      membership: ['EST-1', 'EST-2'].map(issueKey => ({ issueKey, sprintId: 21, action: 'added', at: earlier })),
       estimates: [
         { issueKey: 'EST-1', fieldId: 'customfield_10', start: earlier, end: changed, value: 0 },
         { issueKey: 'EST-1', fieldId: 'customfield_10', start: changed, end: null, value: 3.5 },
@@ -949,13 +954,14 @@ test('Jira Data Lake historical estimates survive board JSON export and import',
     const exported = await response.json();
     expect(exported).not.toHaveProperty('jiraDataLakeSprintHistory');
     expect(exported.wekanSprintSnapshots).toMatchObject([{ id: '21',
-      startSnapshot: { partial: true, totalEstimate: 0, missingEstimates: 0, cards: [{ estimate: 0 }] },
-      closeSnapshot: { partial: true, totalEstimate: 3.5, cards: [{ estimate: 3.5 }] },
+      startSnapshot: { partial: true, totalEstimate: 0, missingEstimates: 1,
+        cards: [{ estimate: 0 }, { estimate: null, done: false }] },
+      closeSnapshot: { partial: true, totalEstimate: 10.5, cards: [{ estimate: 3.5 }, { estimate: 7, done: true }] },
     }]);
     restored = await importBoard(exported);
     expect(db.findOne('scrumSprints', { boardId: restored, name: sprint.name })).toMatchObject({
-      startSnapshot: { partial: true, totalEstimate: 0, rowCount: 1 },
-      closeSnapshot: { partial: true, totalEstimate: 3.5, rowCount: 1 },
+      startSnapshot: { partial: true, totalEstimate: 0, rowCount: 2 },
+      closeSnapshot: { partial: true, totalEstimate: 10.5, rowCount: 2 },
     });
   } finally {
     db.cleanup({ boardIds: [boardId, restored].filter(Boolean) });

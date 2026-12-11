@@ -770,7 +770,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     if (!estimate?.mapping) return null;
     const observed = dataLake.estimates.get(issue)?.filter(row => row.start <= at && at < row.end);
     if (observed?.length && observed.every(row => row.value === observed[0].value)) return observed[0].value;
-    if (membershipOnly.has(issue)) return null;
+    if (membershipOnly.has(issue) || updatedWithoutHistory.get(issue) > at) return null;
     const field = estimate.mapping.estimateFieldId;
     const current = jiraEstimateValue(issue.fields, estimate.mapping);
     const previous = valueAt(issue, field, at, Object.hasOwn(issue.fields, field) ? { name: current } : undefined, numericNames);
@@ -817,8 +817,9 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       return false;
     };
     const row = (issue, at) => {
-      const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
-      const currentStatus = issue.fields.status;
+      const updatedAfterBoundary = updatedWithoutHistory.get(issue) > at;
+      const currentStatus = updatedAfterBoundary ? undefined : issue.fields.status;
+      const current = currentStatus?.name || 'Imported';
       const boardDone = boardColumns.get(sprint.id + '/' + Number(at));
       const observed = dataLake.statuses.get(issue)?.filter(row => row.start <= at && at < row.end);
       if (observed?.length && observed.every(row => row.name === observed[0].name && row.category === observed[0].category)) {
@@ -839,7 +840,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       // The category can be known even when there is no evidence for the
       // exact historical status within that category.
       const currentCategory = !issue.fields.security && Number.isFinite(categoryChanged) &&
-        categoryChanged <= at && !(categoryChanged < createdAt) ? currentStatus?.statusCategory?.key : undefined;
+        categoryChanged <= at && !(categoryChanged < createdAt) ? issue.fields.status?.statusCategory?.key : undefined;
       const issueType = issue.fields.issuetype;
       const historicalType = (doneByTypeAndId.size || statusListByTypeAndId.size) && historicalId
         ? valueAt(issue, 'issue type', at, issueType ? { id: issueType.id, name: issueType.name } : undefined, undefined, 'issuetype')

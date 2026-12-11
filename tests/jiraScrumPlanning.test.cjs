@@ -1046,3 +1046,26 @@ test('Jira Data Lake estimate intervals use the mapped field and preserve zero a
   assert.equal(closeSnapshot.totalEstimate, 17.5);
   assert.equal(closeSnapshot.missingEstimates, 2);
 });
+
+test('Jira Data Lake membership does not backdate current fields after an issue update', () => {
+  const started = '2028-04-04T00:00:00Z';
+  const completed = '2028-04-09T00:00:00Z';
+  const earlier = '2028-04-03T00:00:00Z';
+  const fieldId = 'customfield_10';
+  const sprint = { id: 21, name: 'Historical fields', state: 'closed', activatedDate: started, completeDate: completed };
+  const makeIssue = (key, categoryChangedAt) => ({ key, jiraHistoryUnavailable: true, fields: {
+    security: null, created: earlier, updated: '2028-04-06T00:00:00Z', [fieldId]: 7,
+    ...(categoryChangedAt ? { statuscategorychangedate: categoryChangedAt } : {}),
+    status: { id: '18', name: 'Released', statusCategory: { key: 'done' } },
+  } });
+  const doc = { jiraProjectSprints: [sprint], issues: [
+    makeIssue('LATE-1'), makeIssue('LATE-2', earlier),
+  ], jiraDataLakeSprintHistory: {
+    membership: ['LATE-1', 'LATE-2'].map(issueKey => ({ issueKey, sprintId: 21, action: 'added', at: earlier })),
+  }, jiraSprintBoardColumns: [{ sprintId: 21, at: started, columns: [['18']] }] };
+  const estimate = { sourceId: 'jira-estimate', unit: 'points', mapping: { estimateFieldId: fieldId } };
+  const { startSnapshot, closeSnapshot } = P.jiraScrumPlanning(doc, { estimate }).transfer.sprints[0];
+  const rows = snapshot => snapshot.cards.map(({ cardId, listId, estimate, done }) => [cardId, listId, estimate, done]);
+  assert.deepEqual(rows(startSnapshot), [['LATE-1', 'Imported', null, false], ['LATE-2', 'Imported', null, true]]);
+  assert.deepEqual(rows(closeSnapshot), [['LATE-1', 'Released', 7, true], ['LATE-2', 'Released', 7, true]]);
+});
