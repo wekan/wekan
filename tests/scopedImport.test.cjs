@@ -290,4 +290,12 @@ test('OpenProject scoped import restores Done only in the resolved destination s
   assert.match(importer, /flow = \{ \.\.\.toCreate\.flow, splitDoneListId: listId \}/);
 });
 
+test('scoped OpenProject imports carry only declared containers and their list settings', () => {
+  const normalize = read('models/lib/scopedExternalImport.js');
+  assert.match(normalize, /sourceKey === 'openproject' && includeLists && Array\.isArray\(document\.wekanLists\)/);
+  assert.match(normalize, /if \(!exportedListNames\.has\(column\.title\)\) continue/);
+  assert.match(normalize, /if \(!exportedLaneNames\.has\(name\)\) continue/);
+  assert.match(importer, /this\._externalSource === 'openproject' \? \{\s+\.\.\.\(list\.wipLimit \? \{ wipLimit: list\.wipLimit \}/);
+});
+
 console.log(`\nscopedImport: ${passed} tests passed`);

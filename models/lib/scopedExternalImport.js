@@ -218,11 +218,25 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       });
     }
   }
+  if (sourceKey === 'openproject' && includeLists && Array.isArray(document.wekanLists)) {
+    const exportedListNames = new Set(document.wekanLists);
+    for (const column of parsed.columns) {
+      if (!exportedListNames.has(column.title)) continue;
+      lists.set(column.title, { ...column, _id: `list-${lists.size + 1}` });
+    }
+  }
   const swimlanes = new Map();
   if (sourceKey === 'kanboard' && includeLists && document.swimlanes?.length) {
     for (const { name } of parsed.swimlanes) {
       if (!name || swimlanes.has(name)) continue;
       swimlanes.set(name, { _id: `lane-${swimlanes.size + 1}`, title: name });
+    }
+  }
+  if (sourceKey === 'openproject' && includeLists && Array.isArray(document.wekanSwimlanes)) {
+    const exportedLaneNames = new Set(document.wekanSwimlanes);
+    for (const { name, color } of parsed.swimlanes) {
+      if (!exportedLaneNames.has(name)) continue;
+      swimlanes.set(name, { _id: `lane-${swimlanes.size + 1}`, title: name, ...(color ? { color } : {}) });
     }
   }
   const labels = new Map();

@@ -299,6 +299,12 @@ class ScopedImporter {
         ...(typeof list.collapsed === 'boolean' ? { collapsed: list.collapsed } : {}),
         ...(this._externalSource === 'kanboard' && list.wipLimit
           ? { wipLimit: { value: list.wipLimit, enabled: true, soft: false } } : {}),
+        ...(this._externalSource === 'openproject' ? {
+          ...(list.wipLimit ? { wipLimit: list.wipLimit } : {}),
+          ...(list.policy ? { policy: list.policy } : {}),
+          ...(typeof list.split === 'boolean' ? { split: list.split } : {}),
+          ...(typeof list.cardsUseListColor === 'boolean' ? { cardsUseListColor: list.cardsUseListColor } : {}),
+        } : {}),
         ...this._externalScrumFields(list),
       });
       this._listIdMap[list._id] = newId;
