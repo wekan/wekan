@@ -4,7 +4,7 @@ import { LIST_COLORS, SWIMLANE_COLORS } from '/models/metadata/colors';
 import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { adfPlainText } from './lib/externalParsers';
-import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedImages, jiraWikiImageFilename } from './lib/jiraWikiMarkup';
+import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedJiraAttachments, jiraWikiAttachmentName } from './lib/jiraWikiMarkup';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
@@ -430,13 +430,13 @@ export class JiraCreator {
         const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean)
           .map(comment => {
             const restored = restorePortableAttachmentComment(comment, urls);
-            return { ...restored, text: linkImportedImages(restored.text, urls) };
+            return { ...restored, text: linkImportedJiraAttachments(restored.text, urls) };
           });
         await insertImportedComments(threadImportedComments(comments), { boardId, cardId, now: this._now(), importerId: this._user() });
       }
       if (this.includeDates) await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
       if (Object.keys(urls).length) {
-        const description = linkImportedImages(restorePortableAttachmentLinks(cardToCreate.description, urls), urls);
+        const description = linkImportedJiraAttachments(restorePortableAttachmentLinks(cardToCreate.description, urls), urls);
         if (description !== cardToCreate.description) {
           await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
         }
@@ -544,7 +544,7 @@ export class JiraCreator {
         }, true);
         if (!fileRef?._id) continue;
         if (att.reference) files[att.reference] = fileRef._id;
-        if (att.name && jiraWikiImageFilename(att.name) === att.name) files[att.name] = Object.hasOwn(files, att.name) ? null : fileRef._id;
+        if (jiraWikiAttachmentName(att.name)) files[att.name] = Object.hasOwn(files, att.name) ? null : fileRef._id;
       } catch (error) {
         lost(`download failed (${(error && error.message) || error})`);
       }

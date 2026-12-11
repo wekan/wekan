@@ -1,6 +1,6 @@
 'use strict';
 
-import { mapMarkdownDestinations } from './portableAttachments.js';
+import { mapMarkdownDestinations, mapMarkdownOutsideCode } from './portableAttachments.js';
 
 // Jira's wiki markup as WeKan's Markdown.
 //
@@ -24,10 +24,13 @@ export const JIRA_WIKI_INLINE_LITERAL = /(?<!\\)\{\{([^\n]*?)\}\}/g;
 const PLACEHOLDER = '\u0000';
 const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
 const anchorLink = /\[#([\p{L}\p{M}\p{N}_.-]+)\]/gu;
-export const JIRA_WIKI_ATTACHMENT = /\[\^([\p{L}\p{M}\p{N} ._()@+'-]{1,255})\]/gu;
+const jiraWikiAttachmentCharacters = /[\p{L}\p{M}\p{N} ._()@+'-]{1,255}/u.source;
+export const JIRA_WIKI_ATTACHMENT = new RegExp(`\\[\\^(${jiraWikiAttachmentCharacters})\\]`, 'gu');
+const jiraWikiAttachmentFilename = new RegExp(`^${jiraWikiAttachmentCharacters}$`, 'u');
 
 export function jiraWikiAttachmentName(name) {
-  return typeof name === 'string' && name.trim() === name && /[\p{L}\p{N}]/u.test(name);
+  return typeof name === 'string' && name.trim() === name &&
+    jiraWikiAttachmentFilename.test(name) && /[\p{L}\p{N}]/u.test(name);
 }
 
 const anchorMacro = /\{anchor:([\p{L}\p{M}\p{N}_.-]+)\}/gu;
@@ -1251,4 +1254,19 @@ export function linkImportedImages(markdown, files) {
     const url = Object.hasOwn(files, filename) ? files[filename] : null;
     return typeof url === 'string' && url ? url : undefined;
   }, /(!\[[^\]\n]*\]\(<?)([^\s)>]+)/g);
+}
+
+
+// Link Jira file references only when the importer stored an unambiguous file.
+const importedJiraFileReference = new RegExp(
+  `(?<![!\\\\])${JIRA_WIKI_ATTACHMENT.source}(?![\\[(])`, 'gu',
+);
+
+export function linkImportedJiraAttachments(markdown, files) {
+  if (!files) return markdown;
+  const images = linkImportedImages(markdown, files);
+  return mapMarkdownOutsideCode(images, text => text.replace(importedJiraFileReference, (reference, name) => {
+    const url = jiraWikiAttachmentName(name) && Object.hasOwn(files, name) && files[name];
+    return url ? `[${escapeAdfSpanText(name)}](${url})` : reference;
+  }));
 }

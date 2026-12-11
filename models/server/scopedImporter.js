@@ -17,7 +17,7 @@ import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
 import { importedBlockedFlow, importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
 import { insertImportedComments, recordImportLosses } from '/models/lib/importedCardChildren';
-import { linkImportedImages, jiraWikiImageFilename } from '/models/lib/jiraWikiMarkup';
+import { linkImportedJiraAttachments, jiraWikiAttachmentName } from '/models/lib/jiraWikiMarkup';
 import { CARD_COLORS, LABEL_COLORS } from '/models/metadata/colors';
 import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -668,7 +668,7 @@ class ScopedImporter {
           true,
         );
         this._counts.attachments += 1;
-        const filename = this._externalSource === 'jira' && jiraWikiImageFilename(attachment.name) === attachment.name
+        const filename = this._externalSource === 'jira' && jiraWikiAttachmentName(attachment.name)
           ? attachment.name : undefined;
         if (attachmentUrls && written?._id && (attachment.reference || filename)) {
           const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
@@ -694,7 +694,7 @@ class ScopedImporter {
         const urls = attachmentUrls.get(cardId);
         if (!urls) continue;
         const resolved = restorePortableAttachmentLinks(card.description, urls);
-        const description = this._externalSource === 'jira' ? linkImportedImages(resolved, urls) : resolved;
+        const description = this._externalSource === 'jira' ? linkImportedJiraAttachments(resolved, urls) : resolved;
         if (description === card.description) continue;
         await Cards.direct.updateAsync({ _id: cardId, boardId: this._target.boardId, description: card.description },
           { $set: { description } }, { getAutoValues: false });
@@ -909,7 +909,7 @@ class ScopedImporter {
       const urls = attachmentUrls?.get(cardId);
       const linked = urls ? comments.map(comment => {
         const restored = restorePortableAttachmentComment(comment, urls);
-        return this._externalSource === 'jira' ? { ...restored, text: linkImportedImages(restored.text, urls) } : restored;
+        return this._externalSource === 'jira' ? { ...restored, text: linkImportedJiraAttachments(restored.text, urls) } : restored;
       }) : comments;
       await insertImportedComments(threadImportedComments(linked), {
         boardId: this._target.boardId,

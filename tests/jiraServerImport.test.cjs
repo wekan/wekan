@@ -1232,6 +1232,15 @@ require('node:test').test('Jira Data Center round-trips image attachment filenam
   assert.throws(() => jiraDataCenterDescription('![Image](..%2FKuva.png)', null, jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira imports resolve file references while preserving code and ambiguous references', async () => {
+  const { jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const markdown = jiraWikiToMarkdown('Review *[^Test results.txt]*; {{[^Test results.txt]}}; [^missing.txt].');
+  assert.equal(linkImportedJiraAttachments(markdown, { 'Test results.txt': '/files/report', 'missing.txt': null }),
+    'Review **[Test results.txt](/files/report)**; `[^Test results.txt]`; [^missing.txt].');
+  const literal = 'Example \\[^Test results.txt] and [^Test results.txt](https://example.test).';
+  assert.equal(linkImportedJiraAttachments(literal, { 'Test results.txt': '/files/report' }), literal);
+});
+
 require('node:test').test('Jira Data Center preserves linked wiki images in descriptions and tables', async () => {
   const { jiraWikiToMarkdown, linkImportedImages } = await import('../models/lib/jiraWikiMarkup.js');
   const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');

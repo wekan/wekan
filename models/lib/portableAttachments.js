@@ -27,6 +27,13 @@ function attachmentReference(index) {
 
 // The editor emits inline Markdown destinations, optionally angle wrapped.
 export function mapMarkdownDestinations(markdown, resolve, pattern = /(\]\(<?)([^\s)>]+)/g) {
+  return mapMarkdownOutsideCode(markdown, text => text.replace(pattern, (original, prefix, destination) => {
+    const replacement = resolve(destination);
+    return replacement ? prefix + replacement : original;
+  }));
+}
+
+export function mapMarkdownOutsideCode(markdown, rewrite) {
   if (typeof markdown !== 'string' || !markdown) return markdown;
   let fence;
   return markdown.split('\n').map(line => {
@@ -40,10 +47,6 @@ export function mapMarkdownDestinations(markdown, resolve, pattern = /(\]\(<?)([
       return line;
     }
     if (/^(?: {4}|\t)/.test(line)) return line;
-    const rewrite = text => text.replace(pattern, (original, prefix, destination) => {
-      const replacement = resolve(destination);
-      return replacement ? prefix + replacement : original;
-    });
     const runs = [...line.matchAll(/`+/g)];
     const nextByLength = new Map();
     const closers = [];
