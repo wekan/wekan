@@ -9,10 +9,11 @@ const { jiraIssueHistory } = require('../../models/lib/jiraIssueHistory');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
+const openProjectEmbeddedText = { revisions: 'revisionRecords', fileLinks: 'fileLinkRecords' };
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',
-  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
+  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText, ...Object.values(openProjectEmbeddedText), ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
   'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
@@ -110,7 +111,14 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       } : undefined,
       storyPoints: { ...mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
         includeEmpty: estimateMapping?.provider === 'openproject' && issue.storyPoints === null },
-      _embedded: { relations: mapped('dependencies', true) },
+      _embedded: {
+        relations: mapped('dependencies', true),
+        ...Object.fromEntries(Object.entries(openProjectEmbeddedText).map(([key, field]) => {
+          const value = openProjectTextValue(issue, field);
+          return [key, value === undefined ? { reason: 'unmapped' }
+            : { ...mapped(timeMappings[field] ? field : 'custom_fields', true), includeEmpty: value === '[]' }];
+        })),
+      },
       _links: { ...customLinks, ...linkedText,
         ...(timeMappings.projectReference && OPENPROJECT_TEXT_FIELDS.projectReference.valid(issue._links?.project?.href)
           ? { project: { href: link('projectReference'), title: linkedText.project } } : {}),

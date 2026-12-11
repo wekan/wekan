@@ -327,3 +327,19 @@ test('OpenProject version label coverage distinguishes converted, partial and cl
   assert.equal(row(result, path + 'observedInVersions', 'unmapped').count, 2);
   assert.doesNotMatch(JSON.stringify(result), /Private|versions\/7[123]/);
 });
+
+test('OpenProject coverage reports complete and empty file link collections without exposing records', () => {
+  const file = { id: 2, _type: 'FileLink', originData: { id: 'secret-id', name: 'Private report' } };
+  const raw = { _embedded: { elements: [
+    { id: 1, _embedded: { fileLinks: [file] } },
+    { id: 2, _embedded: { fileLinks: [] } },
+    { id: 3, _embedded: { fileLinks: { total: 3, _embedded: { elements: [file] } } } },
+  ] } };
+  const path = '/_embedded/elements/*/_embedded/fileLinks';
+  const mappings = { fileLinkRecords: {} };
+  const result = report('openproject', raw, ['fileLinkRecords'], null, mappings);
+  assert.equal(row(result, path, 'converted').count, 2);
+  assert.equal(row(result, path, 'unmapped').count, 1);
+  assert.equal(row(report('openproject', raw, [], null, mappings), path, 'excluded').count, 2);
+  assert.doesNotMatch(JSON.stringify(result), /secret-id|Private report/);
+});
