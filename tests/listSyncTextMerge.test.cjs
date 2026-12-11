@@ -169,3 +169,18 @@ test('OpenProject custom conflict fingerprints are bound to the reviewed scope a
   assert.notEqual(cardReview.fingerprint, describe(['swimlane', 'lane', 'version']).fingerprint);
   assert.notEqual(cardReview.fingerprint, describe(undefined).fingerprint);
 });
+
+test('a standard card field conflict can only be resolved within the reviewed scope', () => {
+  const { describeSyncConflict, planSyncConflictResolution } = require('../server/lib/listSyncConflict');
+  const existing = { ...card, title: 'Local' };
+  const incoming = { ...task, title: 'Source' };
+  const conflict = { cardId: card._id, externalId: '1', field: 'title', resolutionScope: ['swimlane', 'lane', 'version'] };
+  const list = { _id: 'list', boardId: 'board', syncRevision: 1 };
+  const preview = describeSyncConflict(conflict, existing, incoming, list, 'jira');
+  assert.equal(preview.listId, list._id);
+  assert.equal(preview.resolutionScope, undefined);
+  const resolution = { cardId: card._id, field: 'title', fingerprint: preview.fingerprint, choice: 'source' };
+  assert.equal(planSyncConflictResolution([conflict], [existing], [incoming], list, 'jira', resolution).changes.title, 'Source');
+  assert.equal(planSyncConflictResolution([{ ...conflict, resolutionScope: ['swimlane', 'other', 'version'] }],
+    [existing], [incoming], list, 'jira', resolution), null);
+});

@@ -56,7 +56,7 @@ const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningReco
   planCardPlanning, planJiraCatalogSprintEdits } = require('/models/lib/listSyncPlanning');
 import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, recordPlanningHistory } from '/server/lib/listSyncPlanning';
 const { readSyncCredential, sweepSyncCredentials } = require('/server/lib/listSyncConfiguration');
-const { describeSyncConflict, planSyncConflictResolution } = require('/server/lib/listSyncConflict');
+const { describeSyncConflict, planSyncConflictResolution, SCOPED_SYNC_CONFLICT_FIELDS } = require('/server/lib/listSyncConflict');
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewIssueLabels, previewMirroredComments } = require('/server/lib/listSyncPreview');
 const { MIRRORED_COMMENT_IDS } = require('/models/lib/listSyncIssueDetails');
@@ -220,8 +220,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const scopeId = targetCard ? targetCard.cardId : targetSwimlane?.swimlaneId;
   const scopedSettings = scoped ? await readScopedSyncSettings(list, scopeType, scopeId) : undefined;
   const source = scopedSettings ? applyScopedSyncSettings(list.syncSource, scopedSettings) : list.syncSource;
-  const scopedCustomResolution = resolution?.field.startsWith('openProjectCustom:') && source?.type === 'openproject';
-  if (scopedRun && ((resolution && !scopedCustomResolution) || scheduled || !assertConflictAccess || !canApplyScopedSync(source))) {
+  const scopedResolutionAllowed = resolution && (SCOPED_SYNC_CONFLICT_FIELDS.includes(resolution.field) ||
+    (resolution.field.startsWith('openProjectCustom:') && source?.type === 'openproject'));
+  if (scopedRun && (scheduled || !assertConflictAccess ||
+      (resolution ? !scopedResolutionAllowed : !canApplyScopedSync(source)))) {
     return { error: 'Run List Sync to use these settings.' };
   }
   if (dryRun && resolution) return { error: 'Preview cannot resolve conflicts.' };
@@ -732,7 +734,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const customConflicts = hierarchySelected && hierarchyAllowed && !merge.conflicts.length
     ? await inspectOpenProjectCustomConflicts(list.boardId, sourceKey, parsed.tasks, existingCards) : [];
   if (scoped) {
-    for (const conflict of customConflicts) conflict.resolutionScope = [scopeType, scopeId, scopedSettings?.version];
+    for (const conflict of [...merge.conflicts, ...customConflicts]) {
+      if (conflict.customField || SCOPED_SYNC_CONFLICT_FIELDS.includes(conflict.field)) {
+        conflict.resolutionScope = [scopeType, scopeId, scopedSettings?.version];
+      }
+    }
   }
   const plan = merge.conflicts.length || customConflicts.length ? null
     : planListSyncReconcile({ externalTasks: merge.tasks, existingCards });
@@ -955,10 +961,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => {
         const card = cardsById.get(conflict.cardId);
-        if (!targetSwimlane) return describeSyncConflict(conflict, card,
-          tasksById.get(conflict.externalId), list, sourceKey, existingCards);
-        return { ...(conflict.customField ? describeSyncConflict(conflict, card, null, list, sourceKey)
-          : { field: conflict.field }), title: card?.title || '' };
+        if (targetSwimlane && !conflict.resolutionScope) return { field: conflict.field, title: card?.title || '' };
+        const preview = describeSyncConflict(conflict, card, tasksById.get(conflict.externalId), list, sourceKey, existingCards);
+        return targetSwimlane ? { ...preview, title: card?.title || '' } : preview;
       }) };
   }
   if (resolution) {
@@ -1000,7 +1005,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const currentScope = assertConflictAccess ? await assertConflictAccess() : null;
     await assertCurrent();
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run Sync again.' };
-    const selector = syncTextSelector(plan.card, list.boardId, list._id);
+    await assertTimeMappings();
+    await assertEstimateMapping();
+    const selector = { ...syncTextSelector(plan.card, list.boardId, list._id),
+      ...(scoped ? { deletedAt: null } : {}), ...(targetSwimlane ? { swimlaneId: targetSwimlane.swimlaneId } : {}) };
     // This snapshot selector is built from persisted server data, not a field
     // search from the caller. Keep it exact; the driver still checks write access.
     // Assignment loss between the read and write must fail the same atomic

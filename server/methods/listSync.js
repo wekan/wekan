@@ -42,6 +42,8 @@ const { csvLine } = require('/models/lib/adminCsvExport');
 const { listCan } = require('/models/lib/listPermissions');
 const { assignedOnlyAllowsCard, assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 
+const { SCOPED_SYNC_CONFLICT_FIELDS } = require('/server/lib/listSyncConflict');
+
 const openProjectCustomConflictField = Match.Where(field =>
   typeof field === 'string' && /^openProjectCustom:[A-Za-z0-9_-]{1,128}$/.test(field));
 
@@ -704,7 +706,7 @@ Meteor.methods({
     check(type, Match.OneOf('card', 'swimlane'));
     check(id, String);
     check(listId, String);
-    check(resolution, { cardId: String, field: openProjectCustomConflictField,
+    check(resolution, { cardId: String, field: Match.OneOf(...SCOPED_SYNC_CONFLICT_FIELDS, openProjectCustomConflictField),
       choice: Match.OneOf('local', 'source'), fingerprint: String });
     if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');
     if (type === 'card') {
@@ -722,7 +724,7 @@ Meteor.methods({
 
   async resolveListSyncConflict(listId, resolution) {
     check(listId, String);
-    check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'reminderDate', 'dueComplete', 'syncExternalId', 'archive', 'creation',
+    check(resolution, { cardId: String, field: Match.OneOf(...SCOPED_SYNC_CONFLICT_FIELDS, 'syncExternalId', 'archive', 'creation',
       openProjectCustomConflictField),
       choice: Match.OneOf('local', 'source', 'detach', 'replace'), fingerprint: String });
     if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');

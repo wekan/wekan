@@ -2,6 +2,11 @@ const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { createHash } = require('node:crypto');
 const { compareSyncCardIds, setSyncDescriptionBaseline } = require('../../models/lib/listSyncTextMerge');
 
+const SCOPED_SYNC_CONFLICT_FIELDS = [
+  'title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS,
+  'dueDate', 'startDate', 'reminderDate', 'dueComplete',
+];
+
 function normalizedNotionBaseline(card) {
   if (card.syncSourceType !== 'notionapi' || typeof card.syncLastSource?.description !== 'string') return card;
   return { ...card, syncLastSource: setSyncDescriptionBaseline({ ...card.syncLastSource }, 'notionapi', card.syncLastSource.description) };
@@ -33,15 +38,16 @@ function describeSyncConflict(conflict, card, task, list, sourceKey, cards = [])
     const text = row => [row.title || '', row.description || ''].filter(Boolean).join('\n\n');
     return { ...conflict, duplicate: true, local: text(card), retained: text(group[0]), fingerprint };
   }
-  if (!['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'reminderDate', 'dueComplete'].includes(conflict.field) || !card || !task) return conflict;
-  const field = conflict.field;
+  if (!SCOPED_SYNC_CONFLICT_FIELDS.includes(conflict.field) || !card || !task) return conflict;
+  const { field, resolutionScope, ...identity } = conflict;
   const local = card[field], incoming = task[field];
   const fingerprint = createHash('sha256').update(JSON.stringify([
     list._id, list.boardId, list.syncRevision, sourceKey, conflict.cardId,
     conflict.externalId, field, local, incoming, normalizedNotionBaseline(card).syncLastSource, task.startDateMapping,
-    card.archived, Object.hasOwn(card, field),
+    card.archived, Object.hasOwn(card, field), ...(resolutionScope ? [resolutionScope] : []),
   ])).digest('hex');
-  return { ...conflict, local: local ?? '', incoming: incoming ?? '', fingerprint };
+  return { ...identity, field, ...(resolutionScope ? { listId: list._id } : {}),
+    local: local ?? '', incoming: incoming ?? '', fingerprint };
 }
 
 function planSyncConflictResolution(conflicts, cards, tasks, list, sourceKey, resolution, estimateMapping = null, timeMappings = {}) {
@@ -67,4 +73,4 @@ function planSyncConflictResolution(conflicts, cards, tasks, list, sourceKey, re
   } };
 }
 
-module.exports = { describeSyncConflict, planSyncConflictResolution };
+module.exports = { describeSyncConflict, planSyncConflictResolution, SCOPED_SYNC_CONFLICT_FIELDS };

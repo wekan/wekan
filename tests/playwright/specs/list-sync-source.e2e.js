@@ -4818,6 +4818,39 @@ test('resolves a field conflict from the card menu without syncing the other car
   }
 });
 
+test('Swimlane Sync resolves a Jira title conflict without applying another card’s edit', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const otherLaneId = db.uid('conflict-other-lane');
+  try {
+    await call(page, 'setListSyncSource', listId, {
+      type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'],
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    const second = db.findOne('cards', { listId, syncExternalId: 'SAME-2' });
+    db.insertOne('swimlanes', { _id: otherLaneId, boardId: board.boardId, title: 'Other lane', archived: false, sort: 100 });
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Local first title' } });
+    db.updateOne('cards', { _id: second._id }, { $set: { title: 'Local second title', swimlaneId: otherLaneId } });
+    cardScopeTitles = ['Remote first title', 'Remote second title'];
+    await page.locator('.js-open-swimlane-menu:visible').first().click();
+    await page.locator('.js-preview-swimlane-sync').click();
+    const popup = page.locator('.js-pop-over');
+    await expect(popup).toContainText('Local first title');
+    await expect(popup).toContainText('Remote first title');
+    await expect(popup).not.toContainText('Remote second title');
+    await popup.getByRole('button', { name: 'Use source value' }).click();
+    await expect(popup).toContainText('No results');
+    expect(db.findOne('cards', { _id: first._id }).title).toBe('[SAME-1] Remote first title');
+    expect(db.findOne('cards', { _id: second._id }).title).toBe('Local second title');
+    expect((await call(page, 'previewSwimlaneListSync', otherLaneId))[0].conflicts).toContainEqual(
+      expect.objectContaining({ cardId: second._id, field: 'title', incoming: '[SAME-2] Remote second title' }),
+    );
+  } finally {
+    cardScopeTitles = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('previews linked cards in a swimlane across lists without including other swimlanes', async ({ boardPage: page, board }) => {
   const [firstList, secondList] = board.listIds;
   const config = { type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'] };
