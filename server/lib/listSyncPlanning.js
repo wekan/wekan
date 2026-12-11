@@ -46,8 +46,8 @@ export async function readBoardPlanningRecords(boardId) {
 // nothing made nothing, and records no History. Each creation is a Scrum
 // History row of the actor's, like a sprint or release made by hand. Linked source release
 // metadata changes use the same lock and history as new records.
-export async function createPlanningRecords({ boardId, create, releaseMetadataUpdates = [], actorId, now = new Date(), assertCurrent }) {
-  if (!create.length && !releaseMetadataUpdates.length) return 0;
+export async function createPlanningRecords({ boardId, create, releaseMetadataUpdates = [], sprintMetadataUpdates = [], actorId, now = new Date(), assertCurrent }) {
+  if (!create.length && !releaseMetadataUpdates.length && !sprintMetadataUpdates.length) return 0;
   return withScrumBoardLock(boardId, async () => {
     let made = 0;
     for (const { kind, document } of create) {
@@ -86,6 +86,20 @@ export async function createPlanningRecords({ boardId, create, releaseMetadataUp
       });
       if (updated) await recordScrumChange(boardId, 'scrum-release', before,
         { ...before, ...changes, revision: before.revision + 1 }, actorId);
+    }
+    for (const { _id, provenance, previous, metadata, changes } of sprintMetadataUpdates) {
+      const selector = { _id, boardId, state: 'planned', provenance: { $eq: provenance },
+        ...Object.fromEntries(Object.entries(previous).map(([field, value]) =>
+          [field, value === undefined ? { $exists: false } : { $eq: value }])) };
+      const before = await ScrumSprints.findOneAsync(selector);
+      if (!before) continue;
+      const clean = normalizeScrumRecord('sprint', { ...changes, provenance: { ...provenance, ...metadata } });
+      await assertCurrent();
+      const updated = await ScrumSprints.updateAsync({ ...selector, revision: before.revision }, {
+        $set: { ...clean, updatedAt: now, updatedBy: actorId }, $inc: { revision: 1 },
+      });
+      if (updated && Object.keys(changes).length) await recordScrumChange(boardId, 'scrum-sprint', before,
+        { ...before, ...clean, updatedAt: now, updatedBy: actorId, revision: before.revision + 1 }, actorId);
     }
     return made;
   });

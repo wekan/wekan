@@ -111,7 +111,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [], sprintMetadataUpdates = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -196,6 +196,12 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   for (const cardId of plan.toArchive) {
     const card = byId.get(cardId);
     append({ action: 'archive', externalId: String(card.syncExternalId), title: (card.title || '').slice(0, 500), fields: [] });
+  }
+  for (const { previous, changes } of sprintMetadataUpdates) {
+    const fields = Object.keys(changes);
+    if (fields.length) append({ action: 'update', sprintMetadata: true, title: previous.name,
+      sprintName: changes.name, sprintStartChanged: fields.includes('plannedStart'),
+      sprintEndChanged: fields.includes('plannedEnd'), fields });
   }
   for (const { name, metadata, rename, notes, dates, state } of releaseMetadataUpdates) {
     const title = (name || '').slice(0, 500);

@@ -155,7 +155,11 @@ function sourceProjectPlanning(type, raw, fields) {
     if (fields.includes('sprint')) {
       for (const sprint of sprints) {
         const record = openProjectSprintRecord(String(sprint.id), sprint);
-        if (record) records.push(record);
+        if (record) {
+          const catalogDates = Object.fromEntries([['plannedStart', 'startDate'], ['plannedEnd', 'finishDate']]
+            .map(([field, key]) => [field, sprint[key] === null ? null : sourceDate(sprint[key])?.toISOString().slice(0, 10)]));
+          records.push({ ...record, fromCatalog: true, catalogDates });
+        }
       }
     }
     if (fields.includes('releases')) {
@@ -467,6 +471,33 @@ function reconcileCatalogRelease(record, existing, metadata) {
   return changes;
 }
 
+function reconcileOpenProjectSprint(record, existing) {
+  if (!record.fromCatalog || existing.state !== 'planned') return undefined;
+  const previous = { name: existing.name, plannedStart: existing.plannedStart, plannedEnd: existing.plannedEnd };
+  const incoming = { name: record.name, ...record.catalogDates };
+  const metadata = {};
+  const changes = {};
+  for (const field of Object.keys(previous)) {
+    const value = incoming[field];
+    const local = localCatalogField(existing, field);
+    if (value === undefined || local === undefined) continue;
+    const baseline = RELEASE_CATALOG_BASELINES[field];
+    const hash = catalogHash(value);
+    const old = existing.provenance[baseline];
+    if (old === hash || (value !== local && old !== catalogHash(local))) continue;
+    metadata[baseline] = hash;
+    if (value !== local) changes[field] = value;
+  }
+  const localDates = Object.fromEntries(CATALOG_DATE_FIELDS.map(field => [field, localCatalogField(existing, field)]));
+  if (!catalogDateRangeValid(localDates, changes)) {
+    for (const field of CATALOG_DATE_FIELDS) {
+      delete changes[field];
+      delete metadata[RELEASE_CATALOG_BASELINES[field]];
+    }
+  }
+  if (Object.keys(metadata).length) return { _id: existing._id, provenance: existing.provenance, previous, metadata, changes };
+}
+
 const fold = name => (typeof name === 'string' ? name.trim().toLowerCase() : '');
 const sameOrigin = (provenance, system, origin) => !!provenance && provenance.system === system &&
   (provenance.projectId === origin || provenance.projectId === undefined || provenance.projectId === null);
@@ -483,6 +514,7 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
   if (typeof boardId !== 'string' || !boardId) invalid('A board is required.');
   const resolved = new Map(), create = [];
   const releaseMetadataUpdates = [];
+  const sprintMetadataUpdates = [];
   const pools = {
     sprint: (existing?.sprints || []).filter(row => row && row.boardId === boardId && typeof row._id === 'string'),
     release: (existing?.releases || []).filter(row => row && row.boardId === boardId && typeof row._id === 'string'),
@@ -513,7 +545,10 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
         .filter(field => record[field] !== undefined)
         .map(field => [field, record[field]]));
     if (found) {
-      if (byId && origin && byId.provenance.projectId === origin) {
+      if (byId && origin && byId.provenance.projectId === origin && record.kind === 'sprint' && system === 'openproject') {
+        const update = reconcileOpenProjectSprint(record, byId);
+        if (update) sprintMetadataUpdates.push(update);
+      } else if (byId && origin && byId.provenance.projectId === origin && record.kind === 'release') {
         const changes = Object.fromEntries(Object.entries(metadata)
           .filter(([field, value]) => value !== byId.provenance[field]));
         const catalogFields = reconcileCatalogRelease(record, byId, changes);
@@ -554,7 +589,7 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     // A new historical sprint or release keeps its source state.
     resolved.set(key, { _id, kind: record.kind, state: document.state, created: true });
   }
-  return { resolved, create, releaseMetadataUpdates };
+  return { resolved, create, releaseMetadataUpdates, sprintMetadataUpdates };
 }
 // The source records an issue planning names, for resolvePlanningRecords.
 function planningRecords(planningByIssue) {

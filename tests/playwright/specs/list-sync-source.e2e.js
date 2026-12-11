@@ -37,6 +37,7 @@ let jiraServicePosts, jiraServiceEdits;
 let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
+let openProjectSharedSprintMetadata;
 let openProjectCatalogRequests = 0;
 let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage, rejectFirstOpenProjectPatch, ignoreOpenProjectPatchAt;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
@@ -588,7 +589,8 @@ test.beforeAll(async () => {
         ...(openProjectCatalogWorkPackage ? [{ id: 84, name: openProjectCatalogWorkPackage._embedded?.version?.name || 'Unrelated version' }] : []),
       ] : [
         { id: 82, name: 'Unassigned OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/811' } } },
-        { id: 83, name: 'Shared OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
+        { id: 83, name: 'Shared OpenProject sprint', startDate: '2028-02-01', finishDate: '2028-03-01',
+          ...openProjectSharedSprintMetadata, _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
       ];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
@@ -6741,6 +6743,20 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     ]);
     expect(releases).toMatchObject([{ name: 'Unassigned OpenProject version',
       provenance: { system: 'openproject', recordId: '81', openProjectVersionLocked: true, openProjectVersionSharing: 'tree' } }]);
+    const sharedSprintId = sprints.find(sprint => sprint.provenance.recordId === '83')._id;
+    const sharedSprint = () => db.findOne('scrumSprints', { _id: sharedSprintId });
+    openProjectSharedSprintMetadata = { name: 'Renamed shared sprint', startDate: '2028-02-02', finishDate: '2028-03-02' };
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-preview').click();
+    await expect(page.locator('.sync-preview-sprint-metadata')).toContainText('Renamed shared sprint');
+    await page.evaluate(() => Popup.close());
+    await call(page, 'syncListNow', listId);
+    expect(sharedSprint().name).toBe('Renamed shared sprint');
+    expect(new Date(sharedSprint().plannedEnd).toISOString()).toBe('2028-03-02T00:00:00.000Z');
+    db.updateOne('scrumSprints', { _id: sharedSprintId }, { $set: { name: 'Local sprint name' } });
+    openProjectSharedSprintMetadata.name = 'Edited at source';
+    await call(page, 'syncListNow', listId);
+    expect(sharedSprint().name).toBe('Local sprint name');
     const readRelease = () => db.findOne('scrumReleases', { _id: releases[0]._id });
     openProjectVersionMetadata = { status: 'open', sharing: 'none' };
     await openSync(page, listId);
@@ -6759,11 +6775,11 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
       .toEqual(sprints.map(row => row._id).sort());
     openProjectCatalogWorkPackage = { id: 1, subject: 'Title-only planning', _links: {
-      version: { title: releases[0].name }, sprint: { title: sprints[0].name },
+      version: { title: releases[0].name }, sprint: { title: openProjectSharedSprintMetadata.name },
     } };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const assignments = () => db.findOne('cards', { listId, syncExternalId: '1' }).scrum;
-    const expected = { releaseId: releases[0]._id, sprintId: sprints[0]._id };
+    const expected = { releaseId: releases[0]._id, sprintId: sharedSprintId };
     expect(assignments()).toMatchObject(expected);
     openProjectVersionMetadata = { name: 'Renamed in OpenProject', description: { raw: 'Remote description' } };
     openProjectCatalogWorkPackage._links.version.title = openProjectVersionMetadata.name;
@@ -6851,6 +6867,7 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
       .toEqual(sprints.map(row => row._id).sort());
   } finally {
+    openProjectSharedSprintMetadata = undefined;
     openProjectVersionMetadata = undefined;
     openProjectCatalogWorkPackage = undefined;
     db.deleteMany('scrumReleases', { boardId: board.boardId });

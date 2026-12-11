@@ -768,9 +768,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // card's planning merged against its baseline. An explicitly selected project
   // catalog can also supply records independently of card assignments.
   const creationPlanning = new Map();
-  let planningCreate = [], releaseMetadataUpdates = [];
+  let planningCreate = [], releaseMetadataUpdates = [], sprintMetadataUpdates = [];
   if (plan && !conflicts.length && planningFields.length) {
-    const { resolved, create, releaseMetadataUpdates: metadataUpdates } = resolvePlanningRecords({ boardId: list.boardId, system: source.type,
+    const { resolved, create, releaseMetadataUpdates: releaseUpdates, sprintMetadataUpdates: sprintUpdates } = resolvePlanningRecords({ boardId: list.boardId, system: source.type,
       origin: normalizeSyncSource(source).url, records: [...projectPlanning, ...planningRecords(planningByIssue)],
       existing: await readBoardPlanningRecords(list.boardId) });
     const named = new Set(projectPlanning.map(record => resolved.get(`${record.kind}:${record.recordId}`)._id));
@@ -801,7 +801,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       creationPlanning.set(String(task.externalId), result);
     }
     planningCreate = create.filter(row => named.has(row.document._id));
-    if (!conflictScope && !resolution && !scoped) releaseMetadataUpdates = metadataUpdates;
+    if (!conflictScope && !resolution && !scoped) {
+      releaseMetadataUpdates = releaseUpdates;
+      sprintMetadataUpdates = sprintUpdates;
+    }
   }
   const scopedCards = scoped ? {
     _id: { $in: existingCards.map(card => card._id) }, archived: false, deletedAt: null,
@@ -924,7 +927,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -1197,7 +1200,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       return result;
     }
   };
-  if (planningCreate.length || releaseMetadataUpdates.length ||
+  if (planningCreate.length || releaseMetadataUpdates.length || sprintMetadataUpdates.length ||
       (scopedRun && planningFields.length && plan.toUpdate.some(row => row.changes.scrum))) {
     // The board must still take planning when its records are made; the card
     // writes below compare each card's planning themselves.
@@ -1208,7 +1211,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       return { error };
     }
     await assertCurrent();
-    await createPlanningRecords({ boardId: list.boardId, create: planningCreate, releaseMetadataUpdates, actorId: runActor, now, assertCurrent });
+    await createPlanningRecords({ boardId: list.boardId, create: planningCreate, releaseMetadataUpdates, sprintMetadataUpdates, actorId: runActor, now, assertCurrent });
   }
   // Only when something is created: finding the default swimlane may create one.
   const swimlaneId = plan.toCreate.length ? list.swimlaneId || (board && (await board.getDefaultSwimlineAsync())._id) || '' : '';

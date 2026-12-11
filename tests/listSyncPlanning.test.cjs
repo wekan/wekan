@@ -794,3 +794,34 @@ test('provider catalog edits retain their original baseline until the provider c
   assert.throws(() => editReleaseCatalog(provenance, 'planned', { jiraArchived: true }), /Unsupported field/);
   assert.throws(() => editReleaseCatalog(document.provenance, 'released', { openProjectVersionLocked: true }), /planned releases/);
 });
+
+test('OpenProject project Sync updates planned sprint names and dates without overwriting local edits', () => {
+  const date = value => new Date(value + 'T00:00:00Z');
+  const sprint = (name, startDate, finishDate) => ({ id: 21, name, startDate, finishDate });
+  const plan = (remote, sprints = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'openproject', origin: ORIGIN,
+    existing: { sprints }, records: P.sourceProjectPlanning('openproject', {
+      openProjectPlanningCatalog: { sprints: [remote] },
+    }, ['sprint']),
+  });
+  const initial = plan(sprint('First', '2026-12-01', '2026-12-15')).create[0].document;
+  const changed = sprint('Renamed', '2026-12-02', '2026-12-16');
+  const [update] = plan(changed, [initial]).sprintMetadataUpdates;
+  assert.deepEqual(update.changes, { name: 'Renamed', plannedStart: '2026-12-02', plannedEnd: '2026-12-16' });
+  assert.equal(update.previous.plannedStart.toISOString(), '2026-12-01T00:00:00.000Z');
+  const after = { ...initial, name: 'Renamed', plannedStart: date('2026-12-02'),
+    plannedEnd: date('2026-12-16'), provenance: { ...initial.provenance, ...update.metadata } };
+  assert.deepEqual(plan(changed, [after]).sprintMetadataUpdates, []);
+  assert.deepEqual(plan(sprint('Renamed', '2026-12-02', null), [after]).sprintMetadataUpdates[0].changes,
+    { plannedEnd: null });
+  assert.deepEqual(plan(changed, [{ ...initial, state: 'active' }]).sprintMetadataUpdates, []);
+  assert.deepEqual(plan(changed, [{ ...initial, name: 'Edited locally' }]).sprintMetadataUpdates[0].changes,
+    { plannedStart: '2026-12-02', plannedEnd: '2026-12-16' });
+  assert.deepEqual(plan(sprint('First', '2026-12-12', '2026-12-16'),
+    [{ ...initial, plannedEnd: date('2026-12-09') }]).sprintMetadataUpdates, []);
+  const older = { ...initial, provenance: { system: 'openproject', projectId: ORIGIN, recordId: '21' } };
+  assert.deepEqual(plan(changed, [older]).sprintMetadataUpdates, []);
+  const [baseline] = plan(sprint('First', '2026-12-01', '2026-12-15'), [older]).sprintMetadataUpdates;
+  assert.deepEqual(baseline.changes, {});
+  assert.equal(Object.keys(baseline.metadata).length, 3);
+});

@@ -636,6 +636,15 @@ template(name="listSyncPopup")
                     |  {{_ 'yes'}}
                   else
                     |  {{_ 'no'}}
+              else if sprintMetadata
+                p.sync-preview-sprint-metadata
+                  strong {{_ actionLabel}} — {{_ 'scrum-sprint'}}: {{title}}
+                  if sprintName
+                    |  → {{sprintName}}
+                  if sprintStartChanged
+                    |  · {{_ 'start'}}
+                  if sprintEndChanged
+                    |  · {{_ 'card-end'}}
               else if releaseMetadata
                 p.sync-preview-release-metadata
                   strong {{_ actionLabel}} — {{_ 'scrum-release'}}: {{title}}
