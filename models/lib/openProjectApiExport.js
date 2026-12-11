@@ -668,9 +668,11 @@ async function createRelations(credentials, headers, cards, createdIds, request)
   if (!links.size && !skippedDependencies) return {};
 
   const sourceDetails = sourceRelationDetails(cards, byCard);
-  let createdDependencies = 0;
+  let createdDependencies = 0, skippedDetails = 0;
+  const counts = () => ({ createdDependencies, skippedDependencies, skippedDetails });
   for (const [key, link] of links) {
     const source = sourceDetails.get(key);
+    if (source === null) skippedDetails += 1;
     const { from, to, type, description, lag } = source || link;
     let result;
     try {
@@ -682,17 +684,17 @@ async function createRelations(credentials, headers, cards, createdIds, request)
         },
       });
     } catch (error) {
-      return { createdDependencies, skippedDependencies,
+      return { ...counts(),
         dependencyFailure: { ...requestFailure(error), remaining: links.size - createdDependencies - 1 } };
     }
     if (result?._type !== 'Relation' || !Number.isSafeInteger(result.id) || result.id < 1 ||
         (source && !confirmsSourceRelation(result, source))) {
-      return { createdDependencies, skippedDependencies,
+      return { ...counts(),
         dependencyFailure: { ...requestFailure(), remaining: links.size - createdDependencies - 1 } };
     }
     createdDependencies++;
   }
-  return { createdDependencies, skippedDependencies };
+  return counts();
 }
 
 async function applyAutomaticScheduling(base, headers, id, request) {
@@ -1259,7 +1261,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     unknownComments += comments.unknown;
     skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
   }
-  const relations = await createRelations(credentials, headers, cards, createdIds, request);
+  const { skippedDetails = 0, ...relations } = await createRelations(credentials, headers, cards, createdIds, request);
+  skippedWorkFields += skippedDetails;
   // Automatic mode is validated only after parents, children and relations exist.
   for (const [index, id] of createdIds) {
     if (requests[index].work.automatic && await applyAutomaticScheduling(credentials.url, headers, id, request)) {

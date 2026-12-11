@@ -1677,6 +1677,7 @@ test('OpenProject API export restores an unambiguous source relation on a select
         _links: { from: body._links.to, to: { href: '/api/v3/work_packages/1' } } };
     });
     assert.equal(result.createdDependencies, 1);
+    assert.equal(result.skippedWorkFields, duplicate ? 1 : undefined);
     assert.deepEqual(writes, [{
       ...(!useSource ? { type: 'relates' } : { type: 'precedes', description: 'Queue after review', lag: -2 }),
       _links: { to: { href: '/api/v3/work_packages/2' } },
