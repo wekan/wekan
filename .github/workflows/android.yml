@@ -138,6 +138,12 @@ jobs:
           VERSION="$version" bash releases/add-standalone-launcher.sh bundle "$TARGET"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Set up QEMU for 32-bit ARM Termux
+        if: steps.fetch.outputs.skip != 'true' && matrix.target == 'android-armv7'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm
+
       - name: Rebuild and start it in Termux
         if: steps.fetch.outputs.skip != 'true'
         env:
@@ -152,7 +158,11 @@ jobs:
           # v12.51), so the checkout is handed to that user. Package takes the
           # bundle back.
           chmod -R a+rwX .
-          owner="$(docker run --rm "termux/termux-docker:$TERMUX_ARCH" sh -c 'echo "$(id -u):$(id -g)"' | tr -d '\r' | tail -n1)"
+          set -o pipefail
+          if ! owner="$(docker run --rm "termux/termux-docker:$TERMUX_ARCH" sh -c 'echo "$(id -u):$(id -g)"' | tr -d '\r' | tail -n1)"; then
+            echo "::error::Failed to start the $TERMUX_ARCH Termux container to read its user."
+            exit 1
+          fi
           case "$owner" in
             *[0-9]:[0-9]*) sudo chown -R "$owner" . ;;
             *) echo "::error::Could not read the uid of Termux's user (got: $owner)."; exit 1 ;;

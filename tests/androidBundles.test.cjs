@@ -113,4 +113,13 @@ test('negative: an LD_PRELOAD already set is not replaced', () => {
   assert.match(build, /if \[ -z "\$\{LD_PRELOAD:-\}" \]/);
 });
 
+test('Android ARMv7 registers QEMU before starting Termux and reports Docker errors', () => {
+  const wf = read('.github/workflows/android.yml');
+  const qemu = wf.indexOf('- name: Set up QEMU for 32-bit ARM Termux');
+  const termux = wf.indexOf('- name: Rebuild and start it in Termux');
+  assert(qemu >= 0 && qemu < termux);
+  assert.match(wf.slice(qemu, termux), /matrix\.target == 'android-armv7'[\s\S]+platforms: arm/);
+  assert.match(wf.slice(termux), /set -o pipefail\s+if ! owner=.*docker run/);
+});
+
 console.log(`androidBundles: ${passed} tests passed`);

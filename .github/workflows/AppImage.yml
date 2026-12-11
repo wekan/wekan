@@ -23,10 +23,8 @@ name: AppImage
 # WHICH CPUs. An AppImage needs a runtime binary for its architecture, and those
 # exist for x86_64, aarch64, armhf and i686. WeKan publishes Linux bundles for
 # amd64 and arm64, so those are the two that can be wrapped: x86_64 from amd64,
-# aarch64 from arm64. Each is built on a runner of its own CPU, because
-# appimagetool has to run on the architecture it is packing for. If a bundle for
-# another architecture appears on a release, add it to the matrix and it will be
-# wrapped the same way.
+# aarch64 from arm64. The packer runs on the runner's CPU. ARCH selects
+# the runtime to embed, which can differ from the packer's architecture.
 #
 # WHERE THE DATA GOES. A .deb or a container has somewhere obvious to put its
 # data; an AppImage is one file that may live on a USB stick, and the one place
@@ -162,13 +160,10 @@ jobs:
           - appimage_arch: i686
             bundle_arch: i386
             runs_on: ubuntu-24.04
-          # armhf builds on the aarch64 runner, which runs 32-bit ARM only if
-          # the kernel was built with CONFIG_COMPAT and the 32-bit loader is
-          # installed. GitHub does not promise either, so this one is allowed to
-          # fail without taking the release with it - the same treatment TSC
-          # gives its emulated armhf job. If it turns out to work reliably,
-          # drop the flag; if it never does, drop the entry.
+          # Use the native packer even when this ARM64 runner cannot
+          # execute 32-bit ARM code. ARCH still selects the armhf runtime.
           - appimage_arch: armhf
+            tool_arch: aarch64
             bundle_arch: armhf
             runs_on: ubuntu-24.04-arm
             tolerate_failure: true
@@ -415,6 +410,7 @@ jobs:
         env:
           NEEDS_RELEASE_VERSION: ${{ needs.release.outputs.version }}
           MATRIX_APPIMAGE_ARCH: ${{ matrix.appimage_arch }}
+          MATRIX_TOOL_ARCH: ${{ matrix.tool_arch || matrix.appimage_arch }}
         run: |
           set -euo pipefail
           version="${NEEDS_RELEASE_VERSION}"
@@ -422,7 +418,7 @@ jobs:
           name="WeKan-${version}-${NAME_ARCH}"
 
           curl -fSL --retry 5 --retry-delay 10 -o appimagetool \
-            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${arch}.AppImage"
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${MATRIX_TOOL_ARCH}.AppImage"
           chmod +x appimagetool
 
           mkdir -p dist

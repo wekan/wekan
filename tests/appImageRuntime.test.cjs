@@ -113,4 +113,11 @@ test('the full release waits for every bundle that an AppImage wraps', () => {
   assert.match(job[1], /publish: true/);
 });
 
+test('armhf AppImages use the native aarch64 packer and embed the armhf runtime', () => {
+  assert.match(workflow, /appimage_arch: armhf\s+tool_arch: aarch64\s+bundle_arch: armhf\s+runs_on: ubuntu-24\.04-arm/);
+  const pack = workflow.slice(workflow.indexOf('- name: Pack the AppImage'));
+  assert.match(pack, /appimagetool-\$\{MATRIX_TOOL_ARCH\}\.AppImage/);
+  assert.match(pack, /ARCH="\$arch"\s+\\\s+\.\/appimagetool/);
+});
+
 console.log(`\nappImageRuntime: ${passed} tests passed`);
