@@ -117,6 +117,8 @@ This release adds the following features:
   Import preserves names and colors, and List Sync keeps previous labels when tag details are unavailable. Thanks to xet7.
 - [Import and mirror plain Businessmap card comments](https://github.com/wekan/wekan/commit/2440566b2f4f5b932522cf92128b26d3fe416e1a).
   List Sync applies changes by comment ID and keeps previous comments when the source response is incomplete. Thanks to xet7.
+- [Import Businessmap subtasks into card checklists](https://github.com/wekan/wekan/commit/89d6a979a709b67bbb589d1cf235b77661181686).
+  API import preserves their order, titles, completion and due dates. Thanks to xet7.
 
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
