@@ -79,9 +79,9 @@ details; WeKan's are below.
   digests. The Snap Store reports 13.52 for both packages on both
   architectures in stable, candidate, beta and edge. Both packages'
   ppc64el, armhf and s390x downloads also match GitHub's digests.
-  Both ppc64el and armhf Snaps and the main s390x Snap are at
-  13.52 in all four channels. The wekan-ondra s390x Store release
-  was still pending.
+  Both packages are at 13.52 in all four channels on ppc64el,
+  armhf and s390x. The RISC-V build was still running, and both
+  RISC-V packages remained at 13.37 in the Store.
   Docker Hub, GHCR
   and Quay serve the same multi-architecture v13.52 manifest for
   Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
