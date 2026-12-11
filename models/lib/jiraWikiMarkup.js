@@ -510,8 +510,14 @@ function wikiBlocks(text, renderInline, preserveTableLiterals) {
     }
     flushTable(line);
     let match;
-    if ((match = /^\s*h([1-6])\.\s+(.*)$/.exec(line))) {
-      out.push(`${'#'.repeat(Number(match[1]))} ${renderInline(match[2])}`);
+    if ((match = /^\s*h([1-6])\.([ \t]*)(\S.*)$/.exec(line))) {
+      const [, level, spacing, heading] = match;
+      const before = Boolean(lines[index - 1]?.trim());
+      const after = Boolean(lines[index + 1]?.trim());
+      if (spacing !== ' ' || before || after) {
+        out.push(`<!-- jira-wiki-heading:${encodeURIComponent(spacing)}:${Number(before)}:${Number(after)} -->`);
+      }
+      out.push(`${'#'.repeat(Number(level))} ${renderInline(heading)}`);
     } else if ((match = /^\s*bq\.\s+(.*)$/.exec(line))) {
       const before = Boolean(lines[index - 1]?.trim());
       const after = Boolean(lines[index + 1]?.trim());

@@ -638,9 +638,11 @@ Use `<u>text</u>` for inline underline in either format. On Data Center, use
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown
 line breaks write back as Jira wiki forced line breaks. Jira wiki en and
 em dashes separated from surrounding text by whitespace keep their original
-notation during write-back, including a standalone em dash. On Data Center,
-quotes can also contain headings, horizontal rules and basic tables. The Data
-Center wiki renderer also accepts inline Markdown images with HTTP(S) URLs
+notation during write-back, including a standalone em dash. Data Center
+headings keep the spacing after the wiki prefix and line breaks around
+adjacent prose. Quotes can also contain headings, horizontal rules and basic
+tables. The Data Center wiki renderer also accepts inline Markdown images
+with HTTP(S) URLs
 or an existing Jira attachment filename, and preserves plain alternative
 text. Imported images keep their thumbnail, alignment, pixel size and
 spacing options when surrounding text is edited and written back.

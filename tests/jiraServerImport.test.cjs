@@ -2195,3 +2195,20 @@ require('node:test').test('Jira Data Center keeps wiki dashes distinct from rule
   assert.equal(written, previous.replace('Before', 'Start'));
   assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
 });
+
+require('node:test').test('Jira Data Center preserves compact headings and adjoining prose in write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = 'Intro\nh2.Compact *heading*\nNext paragraph\n\nh3.  Another heading';
+  const markdown = jiraWikiToMarkdown(previous);
+  assert.match(markdown, /^Intro\n<!-- jira-wiki-heading::1:1 -->\n## Compact \*\*heading\*\*\nNext paragraph/m);
+  const edited = markdown.replace('Compact', 'Updated');
+  const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+  assert.equal(written, previous.replace('Compact', 'Updated'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  assert.throws(() => jiraDataCenterDescription(edited.replace('## Updated', 'Updated'), previous, jiraWikiToMarkdown), /formatting/);
+
+  const quoted = '{quote}\n' + previous + '\n{quote}';
+  const quotedEdit = jiraWikiToMarkdown(quoted).replace('Compact', 'Updated');
+  assert.equal(jiraDataCenterDescription(quotedEdit, quoted, jiraWikiToMarkdown), quoted.replace('Compact', 'Updated'));
+});

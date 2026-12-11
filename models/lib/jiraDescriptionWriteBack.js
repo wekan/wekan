@@ -480,6 +480,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?>$/;
+const wikiHeadingMarker = /^<!-- jira-wiki-heading:((?:%20|%09)*):([01]):([01]) -->$/;
 const wikiTableMarker = /^<!-- jira-wiki-table:([01]):([01])(:body)?(?::headers=([01]+))?(?::widths=([1-9]\d*(?:,[1-9]\d*)*))? -->$/;
 const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
@@ -770,7 +771,12 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       : endType === 'list_item_close' ? 'list' : undefined);
     const content = [];
     while (index < tokens.length && tokens[index].type !== endType) {
-      const token = tokens[index++];
+      let token = tokens[index++];
+      const wikiHeading = wiki && token.type === 'html_block' && wikiHeadingMarker.exec(token.content.trim());
+      if (wikiHeading) {
+        token = tokens[index++];
+        if (token?.type !== 'heading_open') unsupported();
+      }
       const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<details data-jira-expand="true"(?: data-jira-expand-id="([^"<>\s]+)")?>(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
       const panel = wiki && (!endType || endType === 'blockquote_close' || endType === 'jira_color_block_close') && token.type === 'html_block' &&
@@ -906,6 +912,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         if (textBlockId && (close?.type !== 'html_inline' || close.content !== '</span>')) unsupported();
         const attrs = {
           ...(type === 'heading' ? { level: Number(token.tag.slice(1)) } : {}),
+          ...(wikiHeading ? { wikiHeadingSpacing: decodeURIComponent(wikiHeading[1]),
+            joinBefore: wikiHeading[2] === '1' || undefined, joinAfter: wikiHeading[3] === '1' || undefined } : {}),
           ...readLocalIdAttribute(textBlockId?.[1]),
         };
         const children = textBlockId ? inline.children.slice(2) : inline.children;
@@ -1293,7 +1301,7 @@ function wikiBlock(block) {
     return `{code${language ? ':' + language : ''}}\n${text}{code}`;
   }
   const text = wikiInline(block.content);
-  return block.type === 'heading' ? `h${block.attrs.level}. ${text}` : text;
+  return block.type === 'heading' ? `h${block.attrs.level}.${block.attrs.wikiHeadingSpacing ?? ' '}${text}` : text;
 }
 
 function jiraDataCenterDescription(markdown, previous, readWiki) {
@@ -1311,6 +1319,7 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && wikiParagraphQuoteMarker.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && wikiTableMarker.test(token.content.trim())) return [token.content.trim()];
+      if (token.type === 'html_block' && wikiHeadingMarker.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-color-block:\S+ -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'inline') return token.children.flatMap(child => {
         if (child.type === 'html_inline' && wikiAnchorTag.test(child.content)) return [child.content];
