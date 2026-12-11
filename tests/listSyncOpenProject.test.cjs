@@ -1344,7 +1344,7 @@ test('OpenProject completion Sync reads closed status by ID and leaves unknown s
   const elements = [4, 6, 8].map(id => ({ ...wp(id, 'Work package'), _links: { status: { href: statusPath + id } } }));
   const project = { body: { _type: 'WorkPackageCollection', total: 3, count: 3, offset: 1, _embedded: { elements } } };
   const statuses = [4, 6].map(id => ({
-    _type: 'Status', id, isClosed: id === 6, _links: { self: { href: statusPath + id } },
+    _type: 'Status', id, name: 'Status ' + id, isClosed: id === 6, _links: { self: { href: statusPath + id } },
   }));
   const catalog = { body: { _type: 'Collection', total: 2, count: 2, _embedded: { elements: statuses } } };
   const fixture = harness([project, catalog], { readOpenProjectCompletion });
@@ -1359,6 +1359,12 @@ test('OpenProject completion Sync reads closed status by ID and leaves unknown s
   await assert.rejects(limited.context.fetchOpenProjectWorkPackages({ ...config, fields: ['dueComplete'] },
     { token: 'fixture' }), /rate limit reached/);
   assert.equal(limited.calls.length, 2);
+  const statusOnly = harness([project, { status: 503 }, { status: 503 }, { status: 503 }, catalog],
+    { readOpenProjectCompletion });
+  const statusesOnly = await statusOnly.context.fetchOpenProjectWorkPackages({ ...config, fields: ['status'] }, { token: 'fixture' });
+  assert.deepEqual(Array.from(parseOpenProject(statusesOnly).tasks, task => task.column_name),
+    ['Status 4', 'Status 6', 'Imported']);
+  assert.ok(parseOpenProject(statusesOnly).tasks.every(task => !Object.hasOwn(task, 'dueComplete')));
 });
 
 test('OpenProject completion writes a unique confirmed workflow status in either direction', async () => {

@@ -577,9 +577,12 @@ export async function readOpenProjectMemberSnapshots(get, workPackages, roles = 
     .map(([key, { emails, resolved, expected }]) => [key, { emails: [...new Set(emails)], complete: resolved === expected }]));
 }
 
-export async function readOpenProjectCompletion(get, workPackages) {
+export async function readOpenProjectCompletion(get, workPackages, { includeCompletion = true } = {}) {
   const statusPath = /^\/api\/v3\/statuses\/[1-9]\d{0,15}$/;
-  if (!workPackages.some(row => statusPath.test(row?._links?.status?.href))) return workPackages;
+  const { valid } = openProjectDurations.OPENPROJECT_TEXT_FIELDS.status;
+  const needsName = row => !valid(row._links?.status?.title) && !valid(row.status);
+  if (!workPackages.some(row => statusPath.test(row?._links?.status?.href) &&
+      (includeCompletion || needsName(row)))) return workPackages;
   let page;
   try {
     page = await get('/api/v3/statuses');
@@ -590,17 +593,25 @@ export async function readOpenProjectCompletion(get, workPackages) {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length > 1000 ||
       page.count !== rows.length || page.total !== rows.length) return workPackages;
-  const closedByPath = new Map();
+  const statusesByPath = new Map();
   for (const status of rows) {
     const href = status?._links?.self?.href;
     if (status?._type !== 'Status' || !Number.isSafeInteger(status.id) ||
         href !== '/api/v3/statuses/' + status.id || !statusPath.test(href) ||
-        typeof status.isClosed !== 'boolean' || closedByPath.has(href)) return workPackages;
-    closedByPath.set(href, status.isClosed);
+        typeof status.isClosed !== 'boolean' || statusesByPath.has(href)) return workPackages;
+    statusesByPath.set(href, status);
   }
   return workPackages.map(workPackage => {
-    const closed = closedByPath.get(workPackage?._links?.status?.href);
-    return closed === undefined ? workPackage : { ...workPackage, openProjectStatusClosed: closed };
+    const links = workPackage?._links;
+    const status = statusesByPath.get(links?.status?.href);
+    if (!status) return workPackage;
+    const title = needsName(workPackage) && valid(status.name) ? status.name : undefined;
+    if (!includeCompletion && title === undefined) return workPackage;
+    return {
+      ...workPackage,
+      ...(title === undefined ? {} : { _links: { ...links, status: { ...links.status, title } } }),
+      ...(includeCompletion ? { openProjectStatusClosed: status.isClosed } : {}),
+    };
   });
 }
 
@@ -758,8 +769,9 @@ export async function fetch(credentials, id, request, fields) {
   else if (includeCustomFields) linkFields.push('author');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
   const withLinkTitles = await readOpenProjectLinkTitles(get, details, linkFields);
-  const elements = !fields?.length || fields.includes('dates')
-    ? await readOpenProjectCompletion(get, withLinkTitles) : withLinkTitles;
+  const elements = await readOpenProjectCompletion(get, withLinkTitles, {
+    includeCompletion: !fields?.length || fields.includes('dates'),
+  });
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
     ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas) : {};
   let timeEntries, timeEntriesUnavailable;

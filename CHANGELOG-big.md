@@ -265,6 +265,8 @@ List Sync honors rate-limit responses from the status catalog even when
 OpenProject uses HTTP 403 to signal the retry delay.
 OpenProject still imports and syncs work packages if an individual status
 name cannot be fetched during a temporary outage.
+When the status catalog is available, import and Status Sync use its name
+for a work package whose status name could not be read individually.
 Jira import preserves Markdown formatting from Atlassian Document Format
 custom fields, including fields with multiple values. Chromium, Docker
 Firefox, and WebKit verified the saved single-document value using a Jira

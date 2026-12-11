@@ -1614,8 +1614,9 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
         ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};
-      const withCompletion = fields.includes('dueComplete')
-        ? await readOpenProjectCompletion(get, withLinkTitles) : withLinkTitles;
+      const withCompletion = fields.includes('dueComplete') || fields.includes('status')
+        ? await readOpenProjectCompletion(get, withLinkTitles, { includeCompletion: fields.includes('dueComplete') })
+        : withLinkTitles;
       const memberRoles = [];
       if (fields.includes('openProjectPeople')) memberRoles.push('assignee');
       if (fields.includes('openProjectResponsiblePeople')) memberRoles.push('responsible');

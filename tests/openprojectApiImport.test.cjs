@@ -1236,7 +1236,7 @@ test('OpenProject Dates import reads work package completion from the status col
       { id: 1, subject: 'Closed without a due date', _links: { status: { href: statusPath, title: statusTitle } } },
     ] } };
     if (path === '/api/v3/statuses') return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
-      { _type: 'Status', id: 6, isClosed: true, _links: { self: { href: statusPath } } },
+      { _type: 'Status', id: 6, name: 'Verified closed', isClosed: true, _links: { self: { href: statusPath } } },
     ] } };
     if (path === '/api/v3/time_entries') return { total: 0, _embedded: { elements: [] } };
     assert.fail('Unexpected OpenProject read: ' + path);
@@ -1246,6 +1246,7 @@ test('OpenProject Dates import reads work package completion from the status col
   const [task] = parseOpenProject(raw).tasks;
   assert.equal(planImportedTask(task, { source: 'openproject' }).card.dueComplete, true);
   assert.equal(task.date_due, undefined);
+  assert.equal(task.column_name, 'Closed');
   assert.ok(paths.includes('/api/v3/statuses'));
   paths.length = 0;
   const filtered = await fetch(credentials, '7', request, ['titles']);
@@ -1263,6 +1264,10 @@ test('OpenProject Dates import reads work package completion from the status col
   assert.equal(withoutStatusTitle.title, 'Closed without a due date');
   assert.equal(withoutStatusTitle.due_complete, true);
   assert.ok(paths.includes(statusPath));
+  assert.equal(withoutStatusTitle.column_name, 'Verified closed');
+  const [titleOnly] = parseOpenProject(await fetch(credentials, '7', request, ['titles'])).tasks;
+  assert.equal(titleOnly.column_name, 'Verified closed');
+  assert.equal(titleOnly.due_complete, undefined);
   statusError = Object.assign(new Error('Unauthorized'), { status: 401 });
   await assert.rejects(() => fetch(credentials, '7', request, ['dates']), /Unauthorized/);
 });
