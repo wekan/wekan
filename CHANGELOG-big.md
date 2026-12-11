@@ -137,6 +137,8 @@ Quire API import and List Sync read task comments with stable comment IDs.
 Chromium verified stored comment text and timestamps for both import paths.
 Quire API imports keep estimated hours and total logged time. List Sync
 updates logged hours when Quire provides the time logs.
+Imports also keep individual time entries with their day, mapped member,
+and note when the corresponding import fields are selected.
 
 </details>
 

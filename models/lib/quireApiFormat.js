@@ -2,26 +2,36 @@ import { quireDate, QUIRE_PRIORITIES } from './quireCsvFormat.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 
-function loggedHours(logs) {
+function parseTimeLogs(logs, includePeople, includeNotes) {
   if (!Array.isArray(logs)) return undefined;
-  let milliseconds = 0;
+  const worklogs = [];
   for (const log of logs) {
     const start = Date.parse(quireDate(log?.start));
     const end = Date.parse(quireDate(log?.end));
     if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return undefined;
-    milliseconds += end - start;
+    const authorName = includePeople ? text(log.user?.name) : '';
+    const author = includePeople ? text(log.user?.oid) || authorName : '';
+    worklogs.push({
+      seconds: Math.round((end - start) / 1000),
+      day: /^\d{4}-\d{2}-\d{2}T/.test(log.start) ? log.start.slice(0, 10) : null,
+      ...(author ? { author } : {}),
+      ...(authorName ? { authorName } : {}),
+      ...(includeNotes && typeof log.note === 'string' ? { note: log.note } : {}),
+    });
   }
-  return milliseconds / 3600000;
+  return worklogs;
 }
 
-export function parseQuireApi({ project, tasks: source }) {
+export function parseQuireApi({ project, tasks: source }, fields) {
+  const wants = field => !fields?.length || fields.includes(field);
   const columns = new Set();
   const warnings = [];
   const tasks = source.map(item => {
     const status = text(item.status?.name) || 'Imported';
     const due = quireDate(item.due);
     const start = quireDate(item.start);
-    const spent = loggedHours(item.timelogs);
+    const worklogs = parseTimeLogs(item.timelogs, wants('people'), wants('comments'));
+    const spent = worklogs && worklogs.reduce((seconds, log) => seconds + log.seconds, 0) / 3600;
     const estimate = Number.isSafeInteger(item.etc) && item.etc >= 0 && item.etc <= 864000000
       ? item.etc / 3600 : undefined;
     const completed = Number.isSafeInteger(item.status?.value) && item.status.value >= 0
@@ -56,6 +66,7 @@ export function parseQuireApi({ project, tasks: source }) {
       ...(due || item.due === null ? { dueDate: due || '' } : {}),
       ...(completed === undefined ? {} : { dueComplete: completed, due_complete: completed }),
       ...(spent === undefined ? {} : { spentTime: spent, spent_hours: spent }),
+      ...(worklogs?.length && wants('dates') ? { worklogs } : {}),
       ...(priority || estimate !== undefined ? { custom_fields: {
         ...(priority ? { Priority: priority } : {}),
         ...(estimate !== undefined ? { 'Quire estimated hours': estimate } : {}),

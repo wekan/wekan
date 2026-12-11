@@ -120,3 +120,20 @@ test('Quire keeps logged hours and the estimate while leaving hidden or invalid 
   assert.equal(task({}).spentTime, undefined);
   assert.equal(task({ timelogs: [timestamp('11:00', '09:00')] }).spentTime, undefined);
 });
+
+test('Quire records completed time logs with their day, owner and note', async () => {
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const { jiraTimeEntries } = require('../models/lib/jiraTimeEntries');
+  const item = { ...child, timelogs: [{
+    start: '2028-04-04T23:30:00-03:00', end: '2028-04-05T00:00:00-03:00',
+    user: { oid: 'User_1', name: 'Casey' }, note: 'Reviewed release notes',
+  }] };
+  const full = parseQuireApi({ project, tasks: [item] }).tasks[0];
+  assert.deepEqual(jiraTimeEntries(full.worklogs, { User_1: 'member' }, full.spentTime), [
+    { date: '2028-04-04', hours: 0.5, note: 'Reviewed release notes', source: 'manual', userId: 'member' },
+  ]);
+  assert.deepEqual(parseQuireApi({ project, tasks: [item] }, ['dates']).tasks[0].worklogs, [
+    { day: '2028-04-04', seconds: 1800 },
+  ]);
+  assert.equal(parseQuireApi({ project, tasks: [item] }, ['titles']).tasks[0].worklogs, undefined);
+});
