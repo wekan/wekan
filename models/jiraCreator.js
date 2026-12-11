@@ -120,7 +120,7 @@ export class JiraCreator {
       const skipFields = [...(this.estimateMapping ? [this.estimateMapping.estimateFieldId] : []),
         ...(this.planning ? this.planning.skipFields : [])];
       this.extras.set(issue, jiraIssueExtras(issue, {
-        names: (data && !Array.isArray(data) && data.names) || {}, importedKeys, skipFields,
+        names: data?.names ?? {}, schema: data?.schema, importedKeys, skipFields,
         markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences,
       }));
     }

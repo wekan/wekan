@@ -28,7 +28,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
   const importedKeys = new Set(issues.map(issue => issue.key));
   return tasks.map((task, index) => {
     const issue = issues[index];
-    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document), includePeopleReferences,
+    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names ?? {}, schema: document.schema, markdown: jiraTextIsMarkdown(document), includePeopleReferences,
       skipFields: [...(planning?.skipFields || []), ...(estimateMapping ? [estimateMapping.estimateFieldId] : [])] });
     const time = jiraTimeTracking(issue.fields);
     const estimates = JIRA_ESTIMATE_FIELDS

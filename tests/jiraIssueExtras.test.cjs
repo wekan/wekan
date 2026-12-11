@@ -70,6 +70,30 @@ async function main() {
   const multipleDocuments = jiraIssueExtras({ fields: { customfield_42: [document, 'Follow-up'] } });
   assert.deepEqual(multipleDocuments.custom_fields.customfield_42, ['**Approved**', 'Follow-up']);
 
+  const textarea = { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' };
+  const names = { customfield_42: 'Review notes', customfield_43: 'Reference' };
+  const schema = { customfield_42: textarea, customfield_43: {
+    type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield',
+  } };
+  const wikiFields = { fields: { customfield_42: '*Approved*\n\nNext line', customfield_43: '*Literal*' } };
+  assert.deepEqual(jiraIssueExtras(wikiFields, { names, schema }).custom_fields, {
+    'Review notes': '**Approved**\n\nNext line', Reference: '*Literal*',
+  });
+  assert.equal(jiraIssueExtras(wikiFields, { names }).custom_fields['Review notes'], '*Approved*\n\nNext line');
+  assert.equal(jiraIssueExtras({ fields: { customfield_42: '**Local**' } }, { names, schema, markdown: true })
+    .custom_fields['Review notes'], '**Local**');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const scoped = scopedExternalDocument({
+    issues: [{ key: 'X-1', fields: { summary: 'Issue', ...wikiFields.fields } }], names, schema,
+  });
+  const review = scoped.customFields.find(field => field.name === 'Review notes');
+  const stored = scoped.cards[0].customFields.find(field => field._id === review._id).value;
+  assert.equal(stored, '**Approved**\n\nNext line');
+  const { jiraDataCenterDescription } = require('../models/lib/jiraDescriptionWriteBack.js');
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  assert.equal(jiraDataCenterDescription(stored, null, jiraWikiToMarkdown),
+    wikiFields.fields.customfield_42);
+
   const duplicateNames = { customfield_51: 'Risk', customfield_52: 'Risk ', customfield_53: 'customfield_51' };
   const sharedPrefix = 'R'.repeat(100);
   const longNames = { customfield_54: `${sharedPrefix} first`, customfield_55: `${sharedPrefix} second` };

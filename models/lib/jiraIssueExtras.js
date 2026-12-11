@@ -59,7 +59,7 @@ export const reservedJiraCustomFieldNames = new Set([
   JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, JIRA_RESOLUTION_FIELD,
 ]);
 
-export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
+export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
@@ -158,7 +158,11 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   }
   Object.keys(fields).filter(key => customFieldKeys.has(key)).forEach(key => {
     const sourceValue = fields[key];
-    let value = jiraName(sourceValue, text);
+    const metadata = schema?.[key];
+    const multiline = metadata?.type === 'string' &&
+      metadata.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:textarea';
+    let value = multiline && typeof sourceValue === 'string'
+      ? text(sourceValue) : jiraName(sourceValue, text);
     if (sourceValue?.value != null && sourceValue.child) {
       const child = jiraName(sourceValue.child, text);
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
