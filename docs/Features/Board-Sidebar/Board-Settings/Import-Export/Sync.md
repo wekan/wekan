@@ -114,6 +114,9 @@ WeKan lists.
 For Wrike, enter the API server URL and access token to look up folders
 or projects. For monday.com, enter an API token to look up boards.
 Assign them to the selected WeKan lists.
+For OneNote or Teams, use one Microsoft Graph access token to look up
+notebooks or conversations and map them to selected WeKan lists.
+Enable **Comments** in a Teams list's Sync settings to include messages.
 For Microsoft Planner, use an access token to look up basic plans.
 To Sync one bucket, choose a plan in **Project key**, then use
 **List what can be imported** again to look up that plan's buckets.
