@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira Cloud field associations and settings](https://github.com/wekan/wekan/commit/7fb67498403a8d207d5806edb8a282d4003c378d).
+  Project import carries field restrictions, descriptions, required settings,
+  renderers, and per-work-type overrides from the confirmed field scheme.
+  The board sidebar and whole-board JSON retain these details. Thanks to xet7.
+
 - [Preserve Jira Cloud project field schemes](https://github.com/wekan/wekan/commit/788e3c891ceddcc827c226f7b1d2e4d9af31cb11).
   Company-managed project imports retain the field scheme confirmed by
   Jira Cloud's Field Schemes beta API. The board sidebar shows the scheme,
