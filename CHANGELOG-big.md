@@ -244,11 +244,13 @@ This release fixes platform builds:
   and remove the NDK-only include from the temporary header copy for
   Termux's compiler. An ARMv7 Termux guest compiled Sharp 0.35.6 against
   libvips 8.19.0. Android Node.js 26.15.0 loaded the native addon and
-  produced a PNG. The separately recovered v13.52
-  ARMv7 repack in a local Termux guest loaded bcrypt and Argon2, served
-  HTTP 200 with the Sharp WebAssembly fallback, and passed the bundle
-  audit. The recovered ZIP passed its SHA-256 and archive checks. It
-  contains underscore 1.13.8 and omits the build-time tar package.
+  produced a PNG.
+  [Build Sharp in a temporary directory](https://github.com/wekan/wekan/commit/346461edd832afe4c55bc3a96778e9fb17d5e300)
+  and copy the native addon into the bundle. The local v13.52 ARMv7
+  recovery bundle loaded bcrypt and Argon2 and served HTTP 200 with
+  native Sharp and with the WebAssembly fallback. The two recovered ZIPs
+  differ only by the native addon. Both passed their archive and SHA-256
+  checks, contain underscore 1.13.8 and omit the build-time tar package.
   Thanks to xet7.
 
 - [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
