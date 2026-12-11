@@ -256,6 +256,9 @@ numbers, single-line text, calendar dates, and single- and multi-select
 dropdowns to writable Jira custom fields of the same name and type. Each
 match must be unique. Dropdown options match by name within the destination
 field. If any selected option is unavailable, the export skips that field.
+For multiline text fields, WeKan sends Atlassian Document Format to Jira
+Cloud and wiki markup to Jira Data Center. A Data Center field configured
+with the plain text renderer will display the markup literally.
 The exporter reads the created issue to check the saved values and reports
 omitted or unconfirmed fields in the receipt.
 
