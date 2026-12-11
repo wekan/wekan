@@ -246,6 +246,28 @@ async function main() {
     assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).portableDropdownCatalogs, undefined);
   }
   {
+    const linked = { title: 'Linked', href: '/api/v3/custom_options/10' };
+    const catalog = [{ name: 'Team', type: 'dropdownMultiSelect', options: [
+      'Local', linked, { title: 'Other', href: '/api/v3/custom_options/11' },
+    ] }];
+    const output = formatters.openproject({
+      ...collected, portableDropdownCatalogs: catalog,
+      items: [{ ...collected.items[0], customFields: { Team: ['Linked', 'Local'] },
+        customFieldTypes: { Team: 'dropdownMultiSelect' },
+        openProjectChoiceLinks: { Team: [linked, { title: 'Local' }] } }],
+    });
+    const parsed = parsers.parseOpenProject(output);
+    const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+    const plan = planImportedCustomFields(parsed.tasks, parsed.portableDropdownCatalogs, { allowLinkedCatalogs: true });
+    assert.deepEqual(plan.fields.find(field => field.name === 'Team').settings.dropdownItems, [
+      { _id: '1', name: 'Local' },
+      { _id: '2', name: 'Linked', openProjectHref: '/api/v3/custom_options/10' },
+      { _id: '3', name: 'Other', openProjectHref: '/api/v3/custom_options/11' },
+    ]);
+    assert.deepEqual(importedCustomFieldValues(parsed.tasks[0], plan.fields).find(field => field.name === 'Team'),
+      { name: 'Team', value: ['2', '1'] });
+  }
+  {
     for (const estimate of [0, 5, 2.5, '5']) {
       const input = { ...collected, items: [{ ...collected.items[0], customFields: { 'Story points': estimate } }] };
       const output = formatters.openproject(input);

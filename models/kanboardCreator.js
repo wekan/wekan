@@ -366,7 +366,7 @@ export class KanboardCreator {
   // One board custom field per source field name (see planImportedCustomFields).
   async createCustomFields(tasks, boardId, openProjectChoiceCatalogs, portableDropdownCatalogs) {
     const fieldSources = openProjectChoiceCatalogs ? [...tasks, { custom_fields: {}, openProjectChoiceCatalogs }] : tasks;
-    const customFieldPlan = planImportedCustomFields(fieldSources, portableDropdownCatalogs);
+    const customFieldPlan = planImportedCustomFields(fieldSources, portableDropdownCatalogs, { allowLinkedCatalogs: this.source === 'openproject' });
     this.customFieldPlan = customFieldPlan.fields;
     this.losses.push(...customFieldPlan.unsupported);
     const ids = this.customFieldIds;

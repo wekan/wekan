@@ -2,7 +2,7 @@ import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
 import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
 import { isValidCustomColors } from './themeCategories.js';
 import { normalizePolicy } from './boardFlowPolicies.js';
-import { openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 'use strict';
 
 // What KanboardCreator writes for one normalized task, decided without a
@@ -389,7 +389,7 @@ function isEmptyDropdownValue(type, value) {
 
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
-export function planImportedCustomFields(tasks, dropdownCatalogs) {
+export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedCatalogs = false } = {}) {
   const values = new Map();
   const fieldHints = new Map();
   const unsupported = [];
@@ -500,24 +500,41 @@ export function planImportedCustomFields(tasks, dropdownCatalogs) {
       field.settings = { ...field.settings, openProjectCommentKey: key };
     }
   }
-  return applyDropdownCatalogs({ fields, unsupported }, dropdownCatalogs);
+  return applyDropdownCatalogs({ fields, unsupported }, dropdownCatalogs, allowLinkedCatalogs);
 }
 
-function applyDropdownCatalogs(plan, catalogs) {
+function applyDropdownCatalogs(plan, catalogs, allowLinkedCatalogs) {
   if (!Array.isArray(catalogs)) return plan;
   const fields = new Map(plan.fields.map(field => [field.name, field]));
   for (const entry of catalogs) {
     if (!['dropdown', 'dropdownMultiSelect'].includes(entry?.type) || !Array.isArray(entry.options)) continue;
     const name = importedCustomFieldName(entry.name);
     const field = fields.get(name);
-    if (!name || (field && field.type !== entry.type) || (!field && fields.size >= MAX_IMPORTED_CUSTOM_FIELDS) ||
-        field?.settings?.dropdownItems?.some(item => item.openProjectHref)) continue;
-    const options = [...new Set([...entry.options.filter(option => typeof option === 'string' && option.trim()),
-      ...(field?.settings?.dropdownItems || []).map(item => item.name)])];
-    if (!options.length) continue;
+    if (!name || (field && field.type !== entry.type) || (!field && fields.size >= MAX_IMPORTED_CUSTOM_FIELDS)) continue;
+    const items = new Map();
+    for (const option of entry.options) {
+      if (typeof option === 'string') {
+        if (option.trim()) items.set(dropdownChoiceKey({ title: option }), { name: option });
+        continue;
+      }
+      if (!allowLinkedCatalogs) continue;
+      const [choice] = importedDropdownChoices(option?.title, [option]);
+      if (!choice?.href || isOpenProjectPrincipalPath(choice.href)) continue;
+      const { title, href, weight, parent, label, short } = choice;
+      items.set(dropdownChoiceKey(choice), { name: title, openProjectHref: href,
+        ...(weight === null ? { openProjectUnweighted: true } : weight !== undefined ? { openProjectWeight: weight } : {}),
+        ...(parent ? { openProjectParentHref: parent } : {}),
+        ...(label ? { openProjectLabel: label } : {}), ...(short ? { openProjectShort: short } : {}),
+      });
+    }
+    if (!items.size) continue;
+    for (const item of field?.settings?.dropdownItems || []) {
+      const key = dropdownChoiceKey({ title: item.name, href: item.openProjectHref });
+      items.set(key, { ...items.get(key), ...item });
+    }
     fields.set(name, { name, type: entry.type, settings: {
       ...field?.settings,
-      dropdownItems: options.map((option, index) => ({ _id: String(index + 1), name: option })),
+      dropdownItems: [...items.values()].map((item, index) => ({ ...item, _id: String(index + 1) })),
     } });
   }
   return { ...plan, fields: [...fields.values()] };

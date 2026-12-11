@@ -325,8 +325,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         (scopedChoiceFieldIds && !scopedChoiceFieldIds.has(field._id)) ||
         (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
     const items = field.settings?.dropdownItems || [];
-    if (format === 'openproject' && (!exportNames.has(field._id) || items.some(option => option.openProjectHref))) return [];
-    const options = items.map(option => option.name).filter(Boolean);
+    if (format === 'openproject' && (!exportNames.has(field._id) ||
+        items.every(option => option.openProjectHref) ||
+        items.some(option => isOpenProjectPrincipalPath(option.openProjectHref)))) return [];
+    const options = items.map(option => {
+      const href = format === 'openproject' ? openProjectChoicePath(option.openProjectHref) : undefined;
+      return href ? { title: option.name, href, ...hierarchyChoiceDetails(href, option) } : option.name;
+    }).filter(Boolean);
     return options.length ? [{ name: exportNames.get(field._id) ?? field.name, type: field.type, options }] : [];
   }) : [];
 
