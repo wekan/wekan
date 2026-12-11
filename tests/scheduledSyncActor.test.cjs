@@ -166,6 +166,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
       { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
       { _id: 'github-configured', syncSource: { type: 'github', url: 'https://api.github.com',
         projectKey: 'WeKan/Existing', enabled: false } },
+      { _id: 'github-milestone', syncSource: { type: 'github', url: 'https://api.github.com',
+        projectKey: 'Org/Scoped', filterId: '4', enabled: false } },
       { _id: 'gitlab-configured', syncSource: { type: 'gitlab', url: 'https://gitlab.example/git',
         projectKey: 'group/Sub/Existing', enabled: false } },
       { _id: 'taiga-configured', syncSource: { type: 'taiga', url: 'https://taiga.example/api/v1',
@@ -208,6 +210,18 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await assert.rejects(github([{ listId: 'ready', projectKey: 'WeKan/New' },
     { listId: 'done', projectKey: 'wekan/new' }]), /invalid-sync-source/);
   assert.deepEqual(writes, []);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'wekan/existing/4' }]), /invalid-sync-source/);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'org/scoped' }]), /invalid-sync-source/);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'org/scoped/4' }]), /invalid-sync-source/);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'org/milestones' },
+    { listId: 'done', projectKey: 'org/milestones/7' }]), /invalid-sync-source/);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'org/milestones/07' }]), /invalid-sync-source/);
+  await github([{ listId: 'ready', projectKey: 'Org/Milestones/7' },
+    { listId: 'done', projectKey: 'org/milestones/8' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'org/milestones/7' }, { listId: 'done', projectKey: 'org/milestones/8' },
+  ]);
+  writes.length = 0;
   await github([{ listId: 'ready', projectKey: 'WeKan/First' }, { listId: 'done', projectKey: 'wekan/second' }]);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: 'wekan/first' }, { listId: 'done', projectKey: 'wekan/second' },

@@ -449,9 +449,19 @@ async function withRepositoryMembers(source, issues, readProfile) {
 // in one paged list, each naming its issue - rather than one call per issue
 // (models/lib/listSyncIssueDetails.js).
 export async function fetchGithubIssues(syncSource, credential) {
-  const url = `https://api.github.com/repos/${syncSource.projectKey}/issues?state=all&per_page=100`;
+  const milestone = syncSource.filterId;
+  if (milestone && !/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid GitHub milestone number.');
+  const url = `https://api.github.com/repos/${syncSource.projectKey}/issues?state=all&per_page=100` +
+    (milestone ? '&milestone=' + milestone : '');
   const headers = githubHeaders(credential.token);
+  if (milestone) {
+    const record = await fetchGithubApi('/repos/' + syncSource.projectKey + '/milestones/' + milestone, credential.token);
+    if (String(record?.number) !== milestone) throw new Error('GitHub did not confirm the configured milestone.');
+  }
   let issues = await fetchArrayPages(url, headers);
+  if (milestone && issues.some(issue => String(issue?.milestone?.number) !== milestone)) {
+    throw new Error('GitHub returned an issue outside the configured milestone.');
+  }
   if (syncSource.issueDetails) {
     const comments = await fetchArrayPages(`https://api.github.com/repos/${syncSource.projectKey}/issues/comments?per_page=100`, headers);
     issues = attachRepositoryComments(issues, comments);

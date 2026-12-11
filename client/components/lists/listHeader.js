@@ -1300,7 +1300,9 @@ Template.listSyncPopup.helpers({
     const list = Template.currentData();
     const tpl = Template.instance();
     const source = list?.syncSource || tpl.importSyncSource.get();
-    return source?.type === tpl.selectedSyncType.get() ? source.projectKey : '';
+    if (source?.type !== tpl.selectedSyncType.get()) return '';
+    return source.type === 'github' && source.filterId
+      ? [source.projectKey, source.filterId].join('/') : source.projectKey;
   },
   supportsSyncStatus() {
     return ['jira', 'openproject'].includes(Template.instance().selectedSyncType.get());

@@ -3,7 +3,7 @@
 // A provider's item ID is meaningful only within its server and project.
 // Keep this tuple readable and deterministic; it contains no credential.
 function normalizeSyncSource(source) {
-  const projectKey = String(source.projectKey || '').trim();
+  let projectKey = String(source.projectKey || '').trim();
   if (!projectKey) throw new Error('A Sync project is required.');
   if (source.type === 'deck' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {
     throw new Error('Use a Nextcloud Deck board ID or board/stack IDs.');
@@ -28,7 +28,16 @@ function normalizeSyncSource(source) {
   const { statusId: requestedStatus, filterId: requestedFilter, ...rest } = source;
   const statusId = ['jira', 'openproject'].includes(source.type) ? String(requestedStatus || '').trim() : '';
   if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid Sync status ID.');
-  const filterId = ['jira', 'openproject'].includes(source.type) ? String(requestedFilter || '').trim() : '';
+  let filterId = ['jira', 'openproject', 'github'].includes(source.type) ? String(requestedFilter || '').trim() : '';
+  if (source.type === 'github' && (filterId || projectKey.split('/').length > 2)) {
+    const target = /^([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})(?:\/([1-9]\d{0,15}))?$/i.exec(projectKey);
+    if (!target || /\/\.{1,2}$/.test(target[1]) ||
+        (target[2] && filterId && filterId !== target[2])) {
+      throw new Error('Use a GitHub owner/repo or owner/repo/milestone number.');
+    }
+    projectKey = target[1];
+    filterId = target[2] || filterId;
+  }
   if (filterId && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid Sync filter ID.');
   if (source.type === 'openproject' && statusId && filterId) {
     throw new Error('Use the saved OpenProject query or a status ID.');

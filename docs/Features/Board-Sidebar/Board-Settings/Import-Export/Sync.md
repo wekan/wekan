@@ -59,7 +59,10 @@ your favorites, and OpenProject shows saved queries for the selected project.
 Use distinct queries whose results do not overlap if the same source item
 should appear only once.
 Board setup rejects a mix of statuses and filters for the same project.
-For GitHub, fill in a different `owner/repo` beside each selected list.
+For GitHub, enter `owner/repo` for a whole repository or
+`owner/repo/7` for milestone number 7. Distinct milestones in the same
+repository can map to separate lists. Choose either the whole repository
+or milestone mappings for that repository.
 Leave the credential blank for public repositories or enter one token
 with read access to all the selected repositories. Existing list Sync
 settings are kept.

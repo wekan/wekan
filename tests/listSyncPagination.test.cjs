@@ -163,3 +163,25 @@ test('repository member Sync skips pull requests and clears confidential GitLab 
   }, credential)).memberSnapshots], [['2', { emails: [], complete: true }]]);
   assert.equal(github.calls.length, 1);
 });
+
+test('GitHub milestone Sync keeps the repository identity and checks the fetched scope', async () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
+  const repo = { type: 'github', projectKey: 'team/project' };
+  const milestone = normalizeSyncSource({ ...repo, projectKey: 'team/project/7' });
+  assert.equal(milestone.projectKey, repo.projectKey);
+  assert.equal(milestone.filterId, '7');
+  assert.equal(syncSourceKey(milestone), syncSourceKey(repo));
+  assert.deepEqual(normalizeSyncSource(milestone), milestone);
+  const match = harness([{ body: { number: 7 } }, { body: [{ number: 19, milestone: { number: 7 } }] }]);
+  assert.equal((await match.context.fetchGithubIssues(milestone, {})).length, 1);
+  assert.equal(new URL(match.calls[0].url).pathname, '/repos/team/project/milestones/7');
+  const endpoint = new URL(match.calls[1].url);
+  assert.equal(endpoint.pathname, '/repos/team/project/issues');
+  assert.equal(endpoint.searchParams.get('milestone'), '7');
+  assert.equal(endpoint.searchParams.get('state'), 'all');
+  const missing = harness([{ status: 404, body: {} }]);
+  await assert.rejects(missing.context.fetchGithubIssues(milestone, {}), /404/);
+  assert.equal(missing.calls.length, 1);
+  const mismatch = harness([{ body: { number: 7 } }, { body: [{ number: 20, milestone: { number: 8 } }] }]);
+  await assert.rejects(mismatch.context.fetchGithubIssues(milestone, {}), /outside the configured milestone/);
+});
