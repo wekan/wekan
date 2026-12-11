@@ -291,7 +291,7 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
   }
 }
 
-function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
+function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaReferencesAsText) {
   const active = [];
   const content = [];
   for (let index = 0; index < tokens.length; index++) {
@@ -454,6 +454,13 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
     } else if (wiki && token.type === 'jira_wiki_attachment') {
       if (active.some(mark => !['strong', 'em', 'strike', 'underline', 'citation', 'textColor'].includes(mark.type))) unsupported();
       content.push({ type: 'wikiAttachment', name: token.content, ...(active.length ? { marks: [...active] } : {}) });
+    } else if (!wiki && mediaReferencesAsText && token.type === 'image') {
+      const href = token.attrGet('src');
+      if (!supportedLink(href) || !/^https?:/i.test(href)) unsupported();
+      const text = token.children?.map(child => child.content).join('') || href;
+      const marks = [...active];
+      if (!marks.some(mark => mark.type === 'link')) marks.push({ type: 'link', attrs: { href } });
+      content.push({ type: 'text', text, marks });
     } else if (wiki && token.type === 'image' && !active.length) {
       const src = token.attrGet('src');
       const children = token.children || [];
@@ -513,7 +520,7 @@ function jiraPanelFromMarkup(marker, content, allowMedia = false) {
   return { type: 'panel', attrs: { panelType, ...readLocalIdAttribute(id), ...readPanelOverrides(overrides) }, content };
 }
 
-function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGroup) {
+function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGroup, mediaReferencesAsText) {
   let index = 0;
   const isHtml = (token, source) => token?.type === 'html_inline' && token.content === source;
   function readCellBlock(allowContainers = true) {
@@ -585,7 +592,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
           return { type: 'codeBlock', ...(Object.keys(attrs).length ? { attrs } : {}),
             ...(code ? { content: [{ type: 'text', text: code }] } : {}) };
         }
-        const content = inlineContent(children, false, inlineCards, restoreInlineMedia);
+        const content = inlineContent(children, false, inlineCards, restoreInlineMedia, mediaReferencesAsText);
         const attrs = readLocalIdAttribute(encodedId);
         return kind === 'p' ? { type: 'paragraph', ...(encodedId ? { attrs } : {}), ...(content.length ? { content } : {}) }
           : { type: 'heading', attrs: { level: Number(kind[1]), ...attrs }, content };
@@ -750,9 +757,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           if (!wiki && children.some(child => child.type === 'html_inline' &&
               (nestedExpandStart.test(child.content) || jiraPanelStart.test(child.content) || jiraQuoteStart.test(child.content) ||
                 jiraRuleTag.test(child.content) || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
-            cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia, nextTableMedia);
+            cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia, nextTableMedia, mediaReferencesAsText);
           } else {
-            const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia);
+            const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia, mediaReferencesAsText);
             cell.content = [{ type: 'paragraph', ...(content.length ? { content } : {}) }];
           }
           cells.push(cell);
@@ -935,7 +942,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         content.push({
           type,
           ...(Object.keys(attrs).length ? { attrs } : {}),
-          content: inlineContent(children, wiki, inlineCards, restoreInlineMedia),
+          content: inlineContent(children, wiki, inlineCards, restoreInlineMedia, mediaReferencesAsText),
         });
       } else if (htmlBreak) {
         const node = wiki ? { type: 'wikiHardBreak' }

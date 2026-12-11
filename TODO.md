@@ -236,8 +236,9 @@ not have:
   single- and multi-select dropdowns in each issue type's option context,
   and multiline text with Cloud ADF and the Data Center wiki renderer.
 - Verify API attachment export on live Jira Cloud and Data Center projects.
-  Check a Unicode filename, the attachment bytes, the exported comment link,
-  and the receipt for an account without permission to attach files.
+  Check a Unicode filename, the attachment bytes, and exported comment links
+  including one for an inline image. Check the receipt for an account without
+  permission to attach files.
   Chromium passed against the local Data Center API fixture. Node fixtures
   passed for both Cloud and Data Center.
 - Verify web link export and List Sync on live Jira Cloud and Data Center

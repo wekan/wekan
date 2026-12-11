@@ -142,7 +142,7 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const bytes = Buffer.from([0x00, 0x80, 0xff]);
   const names = ['Résumé.txt', 'Denied.bin', 'Unconfirmed.bin', 'Missing.bin'];
-  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '[Saved](/cdn/storage/attachments/0) [Denied](/cdn/storage/attachments/1)' }],
+  const cards = [{ cardId: 'one', title: 'Card', comments: [{ text: '![Saved](/cdn/storage/attachments/0/thumbnail) [Download](/cdn/storage/attachments/0) [Denied](/cdn/storage/attachments/1)' }],
     attachments: names.map((name, id) => ({ id: String(id), name, type: 'text/plain' })) }];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const sent = [];
@@ -182,6 +182,12 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
       : url + '/secure/attachment/81/R%C3%A9sum%C3%A9.txt';
     const serialized = typeof comment === 'string' ? comment : JSON.stringify(comment);
     assert.ok(serialized.includes(link));
+    if (version === '3') {
+      assert.deepEqual(comment.content[0].content[0], {
+        type: 'text', text: 'Saved', marks: [{ type: 'link', attrs: { href: link } }],
+      });
+    }
+    assert.ok(!serialized.includes('/thumbnail'));
     assert.ok(serialized.includes('https://wekan.example.test/cdn/storage/attachments/1'));
     assert.deepEqual(sent, names.slice(0, -1));
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
