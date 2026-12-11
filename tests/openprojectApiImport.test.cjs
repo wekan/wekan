@@ -1649,3 +1649,21 @@ test('OpenProject reads full target planning details when only an observed versi
     throw Object.assign(new Error('Forbidden'), { status: 403 });
   }, workPackages, 'version'), [summary]);
 });
+
+test('OpenProject typed choice imports reject a different resource or cardinality', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const schemas = [{ customField1: { name: 'Release choice', type: 'Version' } }];
+  const option = { href: '/api/v3/custom_options/2', title: 'Unrelated option' };
+  const version = { href: '/api/v3/versions/3', title: 'Milestone 3' };
+  const elements = [option, [version], version, { href: null }, []].map((link, index) => ({
+    id: index + 1, subject: 'Work package ' + index, _links: { customField1: link },
+  }));
+  const { tasks, unsupported } = parseOpenProject({ _embedded: { schemas, elements } });
+  assert.deepEqual(tasks.map(task => task.custom_fields), [
+    {}, {}, { 'Release choice': 'Milestone 3' }, { 'Release choice': '' }, {},
+  ]);
+  assert.deepEqual(unsupported.map(row => row.path), [
+    '/_embedded/elements/0/_links/customField1', '/_embedded/elements/1/_links/customField1',
+    '/_embedded/elements/4/_links/customField1',
+  ]);
+});

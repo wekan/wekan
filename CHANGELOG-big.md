@@ -254,6 +254,8 @@ records.
 OpenProject JSON import and export preserve explicitly empty rich-text
 custom fields along with their field type.
 Chromium verified the stored value and exported JSON through the board API.
+OpenProject import reports invalid typed choice selections instead of
+turning values from a different resource or field type into local choices.
 Scoped OpenProject imports preserve explicit completion when Dates is selected,
 including for work packages without a due date. Chromium verified JSON and API
 import data through the scoped importer.

@@ -773,6 +773,19 @@ export function parseOpenProject(data, importFields) {
         (kind && paths.every(path => path?.startsWith('/api/v3/' + kind + '/'))));
       const clearsSelection = (resource || principal) && validShape &&
         (multi ? link.length === 0 : link === null || link?.href === null);
+      // WeKan JSON can have display-only choices. Preserve those and any
+      // valid entries in a partially readable list without syncing a partial selection.
+      const displayChoices = resource || principal ? references.filter((choice, index) => {
+        if (!validShape) return false;
+        const href = selectedLinks[index]?.href;
+        if (href === undefined) return Boolean(choice.title);
+        return principal ? isOpenProjectPrincipalPath(choice.href) && href === choice.href
+          : choice.href?.startsWith('/api/v3/' + resource + '/');
+      }) : references;
+      if (!clearsSelection && (!validShape || displayChoices.length !== references.length) && (resource || principal)) {
+        unsupported.push({ path: `${at}/_links/${key}`, reason: 'Selection does not match the OpenProject choice field type.' });
+        if (!displayChoices.length) return;
+      }
       if (hasSelection || clearsSelection) {
         const name = resolvedFieldName(key);
         hierarchySelections[name] = hasSelection ? paths : [];
@@ -784,10 +797,10 @@ export function parseOpenProject(data, importFields) {
         openProjectHierarchyLinkKeys.set(index, keys);
       }
       if (Array.isArray(link)) {
-        const selected = references.filter(choice => choice.title);
+        const selected = displayChoices.filter(choice => choice.title);
         if (selected.length || clearsSelection) addField(key, selected.map(choice => choice.title), 'dropdownMultiSelect', selected);
       } else {
-        const [reference] = references;
+        const [reference] = displayChoices;
         if (clearsSelection) addField(key, '', 'dropdown');
         else addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
       }
