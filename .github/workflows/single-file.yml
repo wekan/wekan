@@ -136,8 +136,7 @@ jobs:
           rm -f "$zip"
           node_bin=bundle/node
           [ -f "$node_bin" ] || node_bin=bundle/node.exe
-          node_version="$(grep -aoE 'nodejs\.org/download/release/v[0-9]+\.[0-9]+\.[0-9]+/' "$node_bin" | head -n1 | sed -E 's#.*/(v[0-9.]+)/#\1#')"
-          [ -n "$node_version" ] || { echo "::error::Could not read the Node.js version of $node_bin."; exit 1; }
+          node_version="$(bash releases/read-bundled-node-version.sh "$node_bin")"
           echo "node_version=$node_version" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "$TARGET: bundle Node.js $node_version"

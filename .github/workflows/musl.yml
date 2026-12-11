@@ -109,8 +109,7 @@ jobs:
           fi
           rm -f "$zip" "$zip.sha256sum"
           # The musl Node.js of exactly the bundle's version.
-          node_version="$(grep -aoE 'nodejs\.org/download/release/v[0-9]+\.[0-9]+\.[0-9]+/' bundle/node | head -n1 | sed -E 's#.*/(v[0-9.]+)/#\1#')"
-          [ -n "$node_version" ] || { echo "::error::Could not read the Node.js version of bundle/node."; exit 1; }
+          node_version="$(bash releases/read-bundled-node-version.sh bundle/node)"
           rc=0; out="$(bash releases/resolve-node-source.sh "$NODE_PLATFORM" "$node_version")" || rc=$?
           if [ "$rc" = 3 ] || ! printf '%s\n' "$out" | grep -q '^node_found=true'; then
             echo "::notice::$TARGET: no musl Node.js $node_version is published yet; skipped."

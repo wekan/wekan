@@ -79,6 +79,35 @@ test('negative: nothing is built from an unverified download, and a missing Node
   assert.match(all, /build-extra-arches, bsd, android\]/, 'single files wait for the Android bundles');
 });
 
+test('repack workflows read one exact Node.js version from the executable', () => {
+  const { spawnSync } = require('node:child_process');
+  for (const workflow of ['android', 'musl', 'single-file']) {
+    assert.match(read(`.github/workflows/${workflow}.yml`), /bash releases\/read-bundled-node-version.sh /);
+  }
+  const tempRoot = path.join(ROOT, '.tools', 'tmp');
+  fs.mkdirSync(tempRoot, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tempRoot, 'node-version-test-'));
+  const binary = path.join(dir, 'node');
+  const releaseUrl = version => `https://nodejs.org/download/release/${version}/SHASUMS256.txt\0\n`;
+  const run = () => spawnSync('bash', ['releases/read-bundled-node-version.sh', binary],
+    { cwd: ROOT, encoding: 'utf8' });
+  try {
+    fs.writeFileSync(path.join(dir, '.node_version.txt'), 'v26.13.1\n');
+    fs.writeFileSync(binary, releaseUrl('v26.15.0').repeat(30000));
+    const valid = run();
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.equal(valid.stdout.trim(), 'v26.15.0');
+    for (const data of ['no release marker', releaseUrl('v26.15.0') + releaseUrl('v26.13.1')]) {
+      fs.writeFileSync(binary, data);
+      const invalid = run();
+      assert.equal(invalid.status, 1);
+      assert.match(invalid.stderr, /Could not determine one Node.js release version/);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the checkout is OWNED by Termux\'s user, not only writable, and handed back', () => {
   // npm chmods each package's bin on install, and only a file's owner may chmod
   // it: a+rwX alone ended every Android build of v12.51 with EPERM.
