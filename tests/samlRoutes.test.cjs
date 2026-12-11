@@ -16,6 +16,8 @@ class SamlStub {
 vm.runInNewContext(source, {
   require(name) { assert.equal(name, '@node-saml/node-saml'); return { SAML: SamlStub }; },
   URL, console,
+  AsyncLocalStorage: require('node:async_hooks').AsyncLocalStorage,
+  ...require('../packages/wekan-accounts-saml/credentials'),
   ...require('../packages/wekan-accounts-saml/responseReplay'),
   bodyParser: { urlencoded: () => (_req, _res, next) => next() },
   ServiceConfiguration: { configurations: { findOneAsync: async () => config } },

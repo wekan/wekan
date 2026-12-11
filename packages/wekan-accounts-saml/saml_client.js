@@ -50,11 +50,18 @@ function storage() {
 Meteor.loginWithSaml = function (options, callback) {
   options = options || {};
   var provider = options.provider || 'default';
-  var credentialToken = Random.id();
+  var verifier = Random.secret();
+  var credentialToken = SHA256(verifier);
 
   if (samlLoginFlow() === 'redirect') {
     var store = storage();
-    if (store) store.setItem(SAML_PENDING_TOKEN, credentialToken);
+    try {
+      if (!store) throw new Error();
+      store.setItem(SAML_PENDING_TOKEN, verifier);
+    } catch (error) {
+      reportSamlResult({ error: 'saml-login-not-started' });
+      return;
+    }
     window.location.assign(
       '/_saml/authorize?provider=' + encodeURIComponent(provider) +
       '&credentialToken=' + encodeURIComponent(credentialToken)
@@ -93,7 +100,7 @@ Meteor.loginWithSaml = function (options, callback) {
         return;
       }
       Accounts.callLoginMethod({
-        methodArguments: [{ saml: { credentialToken: credentialToken } }],
+        methodArguments: [{ saml: { credentialToken: credentialToken, verifier: verifier } }],
         userCallback: function (err) {
           if (callback) callback(err);
         },
@@ -115,18 +122,18 @@ Meteor.startup(function () {
   var query = params.toString();
   window.history.replaceState({}, document.title, window.location.pathname + (query ? '?' + query : ''));
   var store = storage();
-  var expected = store && store.getItem(SAML_PENDING_TOKEN);
+  var verifier = store && store.getItem(SAML_PENDING_TOKEN);
   if (store) store.removeItem(SAML_PENDING_TOKEN);
   if (samlError) {
     reportSamlResult({ reason: samlError });
     return;
   }
-  if (!expected || expected !== credentialToken) {
+  if (!verifier || SHA256(verifier) !== credentialToken) {
     reportSamlResult({ error: 'saml-login-not-started' });
     return;
   }
   Accounts.callLoginMethod({
-    methodArguments: [{ saml: { credentialToken: credentialToken } }],
+    methodArguments: [{ saml: { credentialToken: credentialToken, verifier: verifier } }],
     userCallback: function (err) {
       if (err) {
         reportSamlResult(err);

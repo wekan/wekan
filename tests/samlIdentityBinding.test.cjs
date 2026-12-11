@@ -32,6 +32,8 @@ function harness(initial = [], config = {}) {
   let login, race;
   class MeteorError extends Error { constructor(code, reason) { super(reason || code); this.error = code; } }
   const context = vm.createContext({
+    AsyncLocalStorage: require('node:async_hooks').AsyncLocalStorage,
+    ...require('../packages/wekan-accounts-saml/credentials'),
     ...identity, ...require('../packages/wekan-accounts-saml/responseReplay'), console,
     global: { __wekanTripCanary: (...args) => { events.push(args); if (config.logThrows) throw Error('logger unavailable'); } },
     bodyParser: { urlencoded: () => () => {} }, WebApp: { connectHandlers: { use() {} } },
@@ -56,9 +58,13 @@ function harness(initial = [], config = {}) {
   });
   vm.runInContext(source.replace(/^import .*;$/gm, ''), context);
   return { users, events, race(fn) { race = fn; }, async login(profile) {
+    const { createHash, randomBytes } = require('node:crypto');
+    const verifier = randomBytes(32).toString('hex');
+    const credentialToken = createHash('sha256').update(verifier).digest('hex');
     context.testProfile = profile;
-    vm.runInContext("_storeCredential('test', { profile: testProfile })", context);
-    return login({ saml: { credentialToken: 'test' } });
+    context.testChallenge = credentialToken;
+    vm.runInContext('credentials.complete(testChallenge, { ...testProfile, inResponseTo: credentials.begin(testChallenge) })', context);
+    return login({ saml: { credentialToken, verifier } });
   } };
 }
 function victim() { return { _id: 'victim', username: subject.email, authenticationMethod: 'saml', services: { saml: identity.samlIdentity(subject) } }; }

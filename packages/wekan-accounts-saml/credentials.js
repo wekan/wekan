@@ -1,0 +1,52 @@
+'use strict';
+
+const { createHash, randomBytes } = require('node:crypto');
+
+const challengePattern = /^[a-f0-9]{64}$/;
+const verifierPattern = /^[A-Za-z0-9_-]{32,128}$/;
+const requestLifetime = 8 * 60 * 60 * 1000;
+const credentialLifetime = 5 * 60 * 1000;
+
+function createSamlCredentials(now = Date.now) {
+  const attempts = new Map();
+
+  function get(challenge) {
+    const attempt = attempts.get(challenge);
+    if (!attempt || attempt.expiresAt > now()) return attempt;
+    attempts.delete(challenge);
+    return undefined;
+  }
+
+  return {
+    begin(challenge) {
+      if (typeof challenge !== 'string' || !challengePattern.test(challenge) || get(challenge)) return;
+      const at = now();
+      for (const [key, attempt] of attempts) {
+        if (attempt.expiresAt <= at) attempts.delete(key);
+      }
+      if (attempts.size >= 10000) return;
+      const requestId = '_' + randomBytes(20).toString('hex');
+      attempts.set(challenge, { requestId, expiresAt: at + requestLifetime });
+      return requestId;
+    },
+    discard(challenge, requestId) {
+      if (get(challenge)?.requestId === requestId) attempts.delete(challenge);
+    },
+    complete(challenge, profile) {
+      const attempt = get(challenge);
+      if (!attempt || attempt.profile || profile?.inResponseTo !== attempt.requestId) return false;
+      attempt.profile = profile;
+      attempt.expiresAt = now() + credentialLifetime;
+      return true;
+    },
+    redeem(challenge, verifier) {
+      const attempt = get(challenge);
+      if (!attempt?.profile || typeof verifier !== 'string' || !verifierPattern.test(verifier) ||
+          createHash('sha256').update(verifier).digest('hex') !== challenge) return;
+      attempts.delete(challenge);
+      return attempt.profile;
+    },
+  };
+}
+
+module.exports = { createSamlCredentials };

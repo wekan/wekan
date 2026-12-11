@@ -2,16 +2,18 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm');
+const { createHash } = require('node:crypto');
+const SHA256 = value => createHash('sha256').update(value).digest('hex');
 const source = fs.readFileSync('packages/wekan-accounts-saml/saml_client.js', 'utf8');
 function setup() {
   let tick, result, calls = 0, cleared = 0;
   const popup = { closed: false, focus() {}, close() { this.closed = true; }, document: { getElementById: () => null } };
   const Meteor = { Error: class extends Error { constructor(code, reason) { super(reason); this.error = code; this.reason = reason; } }, startup() {} };
-  vm.runInNewContext(source, { Meteor, Random: { id: () => 'token' }, window: { screenX: 0, screenY: 0, outerWidth: 1000, outerHeight: 800, open: () => popup },
+  vm.runInNewContext(source, { Meteor, SHA256, Random: { secret: () => 'token' }, window: { screenX: 0, screenY: 0, outerWidth: 1000, outerHeight: 800, open: () => popup },
     // This suite is about the popup flow: redirect is the default since
     // 2026-10-08, so the configuration asks for the popup.
     ServiceConfiguration: { configurations: { findOne: () => ({ service: 'saml', loginFlow: 'popup' }) } }, URLSearchParams,
-    Accounts: { callLoginMethod({ methodArguments, userCallback }) { calls++; assert.equal(methodArguments[0].saml.credentialToken, 'token'); userCallback(); } },
+    Accounts: { callLoginMethod({ methodArguments, userCallback }) { calls++; assert.equal(methodArguments[0].saml.credentialToken, SHA256('token')); assert.equal(methodArguments[0].saml.verifier, 'token'); userCallback(); } },
     setInterval(fn) { tick = fn; return 1; }, clearInterval() { cleared++; } });
   Meteor.loginWithSaml({}, error => { result = error || 'success'; });
   return { popup, tick: () => tick(), result: () => result, calls: () => calls, cleared: () => cleared };
@@ -52,10 +54,10 @@ function redirectSetup({ search = '', stored = null } = {}) {
     dispatchEvent: event => events.push(event.detail.error),
   };
   vm.runInNewContext(source, {
-    Meteor, Random: { id: () => 'fresh-token' }, window, document: { title: 't' }, URLSearchParams,
+    Meteor, SHA256, Random: { secret: () => 'fresh-token' }, window, document: { title: 't' }, URLSearchParams,
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
     ServiceConfiguration: { configurations: { findOne: () => ({ service: 'saml', loginFlow: 'redirect' }) } },
-    Accounts: { callLoginMethod({ methodArguments, userCallback }) { logins.push(methodArguments[0].saml.credentialToken); userCallback(); } },
+    Accounts: { callLoginMethod({ methodArguments, userCallback }) { logins.push(methodArguments[0].saml.verifier); userCallback(); } },
     setInterval() { throw new Error('no popup polling in redirect mode'); }, clearInterval() {},
   });
   return { Meteor, startup: () => startup(), events, assigned, replaced, logins, store };
@@ -63,11 +65,11 @@ function redirectSetup({ search = '', stored = null } = {}) {
 test('redirect flow leaves the page and remembers the token in this tab', () => {
   const f = redirectSetup();
   f.Meteor.loginWithSaml({ provider: 'idp' });
-  assert.deepEqual(f.assigned, ['/_saml/authorize?provider=idp&credentialToken=fresh-token']);
+  assert.deepEqual(f.assigned, ['/_saml/authorize?provider=idp&credentialToken=' + SHA256('fresh-token')]);
   assert.equal(f.store.get('wekan-saml-pending-token'), 'fresh-token');
 });
 test('the returning token this tab started is exchanged, then the page opens /', () => {
-  const f = redirectSetup({ search: '?samlToken=abc&x=1', stored: 'abc' });
+  const f = redirectSetup({ search: '?samlToken=' + SHA256('abc') + '&x=1', stored: 'abc' });
   f.startup();
   assert.deepEqual(f.replaced, ['/sign-in?x=1'], 'the token leaves the address bar first');
   assert.deepEqual(f.logins, ['abc']);
@@ -76,7 +78,7 @@ test('the returning token this tab started is exchanged, then the page opens /',
 });
 test('a token this tab did not start is not exchanged (negative)', () => {
   for (const stored of [null, 'other']) {
-    const f = redirectSetup({ search: '?samlToken=abc', stored });
+    const f = redirectSetup({ search: '?samlToken=' + SHA256('abc'), stored });
     f.startup();
     assert.deepEqual(f.logins, []);
     assert.deepEqual(f.events.map(e => e.error), ['saml-login-not-started']);
@@ -137,7 +139,7 @@ test('SAML browser-tab error has no English fallback in any non-English locale',
 function flowSetup(config) {
   const opened = [], assigned = [];
   const Meteor = { Error: class extends Error {}, startup() {} };
-  vm.runInNewContext(source, { Meteor, Random: { id: () => 'token' }, URLSearchParams,
+  vm.runInNewContext(source, { Meteor, SHA256, Random: { secret: () => 'token' }, URLSearchParams,
     window: { screenX: 0, screenY: 0, outerWidth: 1000, outerHeight: 800, open: url => { opened.push(url); return { closed: false, focus() {} }; },
       location: { assign: url => assigned.push(url) }, sessionStorage: { setItem() {}, getItem() { return null; }, removeItem() {} } },
     ServiceConfiguration: { configurations: { findOne: () => config } },
@@ -152,7 +154,7 @@ test('the popup opens only when the loaded configuration asks for it', () => {
   for (const config of [undefined, { service: 'saml' }, { service: 'saml', loginFlow: 'redirect' }]) {
     const flow = flowSetup(config);
     assert.equal(flow.opened.length, 0); assert.equal(flow.assigned.length, 1);
-    assert.match(flow.assigned[0], /^\/_saml\/authorize\?provider=p&credentialToken=token$/);
+    assert.match(flow.assigned[0], /^\/_saml\/authorize\?provider=p&credentialToken=[a-f0-9]{64}$/);
   }
 });
 test('every browser spec that drives the real SAML popup asks for it and waits for the configuration', () => {

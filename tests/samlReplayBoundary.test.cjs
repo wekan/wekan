@@ -39,5 +39,5 @@ test('signed response is accepted once; replay, unsolicited, unsigned and tamper
  const another=new SAML({...opts,validateInResponseTo:mode});await assert.rejects(another.validatePostResponseAsync(body),/InResponseTo/);
  for(const mode of ['unsigned','tampered']){provider.state.mode=mode;const bad=await response(saml);await assert.rejects(saml.validatePostResponseAsync(bad));}
  assert.match(source,/if \(!acceptLoginResponse\(profile\)\)/);
- assert.ok(source.indexOf('acceptLoginResponse(profile)')<source.indexOf('_storeCredential(credentialToken, { profile })'));
+ assert.ok(source.indexOf('acceptLoginResponse(profile)')<source.indexOf('credentials.complete(credentialToken, profile)'));
 });

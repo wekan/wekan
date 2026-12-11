@@ -12,6 +12,7 @@ Package.onUse(function(api) {
   // The client reads the published login flow (popup or redirect).
   api.use('service-configuration', ['client', 'server']);
   api.use('random', 'client');
+  api.use('sha', 'client');
   api.use('accounts-base', ['client', 'server']);
   // Export Accounts (etc) to packages using this one.
   api.imply('accounts-base', ['client', 'server']);

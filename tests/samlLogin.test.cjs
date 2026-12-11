@@ -73,11 +73,11 @@ test('the server never reimplements XML signature verification itself', () => {
 test('the ACS (assertion consumer) endpoint validates the response through node-saml, keyed by a per-request credential token', () => {
   assert.match(samlServer, /validatePostResponseAsync\(body\)/);
   assert.match(samlServer, /body\.RelayState/);
-  assert.match(samlServer, /_storeCredential\(credentialToken/);
+  assert.match(samlServer, /credentials\.complete\(credentialToken, profile\)/);
 });
 
 test('a login attempt without a stored, validated credential is rejected', () => {
-  assert.match(samlServer, /if \(!_hasCredential\(options\.saml\.credentialToken\)\)/);
+  assert.match(samlServer, /const profile = credentials\.redeem\(credentialToken, verifier\);\s*if \(!profile\)/);
   assert.match(samlServer, /no matching SAML login attempt found/);
 });
 
@@ -96,7 +96,7 @@ test('SAML still refuses silent takeover of a non-SAML username', () => {
 test('Meteor.loginWithSaml opens the authorize popup and exchanges a credential token', () => {
   assert.match(samlClient, /Meteor\.loginWithSaml = function/);
   assert.match(samlClient, /\/_saml\/authorize\?provider=/);
-  assert.match(samlClient, /Accounts\.callLoginMethod\(\{\s*\n\s*methodArguments: \[\{ saml: \{ credentialToken: credentialToken \} \}\]/);
+  assert.match(samlClient, /Accounts\.callLoginMethod\(\{\s*\n\s*methodArguments: \[\{ saml: \{ credentialToken: credentialToken, verifier: verifier \} \}\]/);
 });
 
 test('the login button only renders visibly when SAML is enabled (same conditional-render pattern as OAuth2)', () => {

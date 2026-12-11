@@ -131,8 +131,8 @@ async function main() {
   // Redirect unless the configuration says popup (popup was the fallback
   // before 2026-10-08), so a configuration not loaded yet still redirects.
   assert.match(client, /config && config\.loginFlow === 'popup' \? 'popup' : 'redirect'/);
-  assert.match(client, /setItem\(SAML_PENDING_TOKEN, credentialToken\)/);
-  assert.match(client, /if \(!expected \|\| expected !== credentialToken\)/, 'a token this tab did not start is not exchanged');
+  assert.match(client, /setItem\(SAML_PENDING_TOKEN, verifier\)/);
+  assert.match(client, /if \(!verifier \|\| SHA256\(verifier\) !== credentialToken\)/, 'a token this tab did not start is not exchanged');
   assert.match(client, /window\.history\.replaceState/);
   assert.match(read('packages/wekan-accounts-saml/package.js'), /api\.use\('service-configuration', \['client', 'server'\]\)/);
   assert.match(read('client/components/settings/authProviderSettings.jade'), /else if choiceField/);

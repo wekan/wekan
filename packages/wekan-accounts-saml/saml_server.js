@@ -11,13 +11,17 @@
 // into Meteor's accounts system. See ../LICENSE and
 // docs/Features/Login-Page/SAML.md.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomBytes } from 'node:crypto';
+import { createSamlCredentials } from './credentials';
 import { createResponseReplayGuard } from './responseReplay';
 import { samlIdentity, samlIdentitySelector, samlIdentityNormalization, samlEmailVerified, samlLinkRefusal, GENERIC_CONFLICT } from './identity';
 import bodyParser from 'body-parser';
 
 const urlEncodedParser = bodyParser.urlencoded({ extended: false });
 
-let _samlCredentialTokens = {};
+const credentials = createSamlCredentials();
+const authorizationRequest = new AsyncLocalStorage();
 let _samlInstanceCacheKey = null;
 let _samlInstance = null;
 const acceptLoginResponse = createResponseReplayGuard();
@@ -81,23 +85,11 @@ async function getSaml() {
     // than accepting a still-valid assertion again under a new RelayState.
     validateInResponseTo: 'always',
     requestIdExpirationPeriodMs: 8 * 60 * 60 * 1000,
+    generateUniqueId: () => authorizationRequest.getStore() || '_' + randomBytes(20).toString('hex'),
   });
   _samlInstanceCacheKey = cacheKey;
   return { saml: _samlInstance, config };
 }
-
-const _hasCredential = (credentialToken) =>
-  Object.prototype.hasOwnProperty.call(_samlCredentialTokens, credentialToken);
-
-const _storeCredential = (credentialToken, data) => {
-  _samlCredentialTokens[credentialToken] = data;
-};
-
-const _retrieveCredential = (credentialToken) => {
-  const result = _samlCredentialTokens[credentialToken];
-  delete _samlCredentialTokens[credentialToken];
-  return result;
-};
 
 // With SAML_LOGIN_FLOW=redirect the whole page went to the identity provider,
 // so the ACS sends it back to the sign-in page with the credential token - a
@@ -156,11 +148,19 @@ WebApp.connectHandlers.use('/_saml/authorize', (req, res) => {
         (isRedirectFlow(current) ? redirectError : sendError)(res, 'SAML is not configured');
         return;
       }
-      const redirectUrl = await saml.getAuthorizeUrlAsync(
-        credentialToken,
-        undefined,
-        { additionalParams: { provider: config.provider || provider } },
-      );
+      const requestId = req.method === 'GET' && credentials.begin(credentialToken);
+      if (!requestId) throw new Error('Invalid SAML login attempt');
+      let redirectUrl;
+      try {
+        redirectUrl = await authorizationRequest.run(requestId, () => saml.getAuthorizeUrlAsync(
+          credentialToken,
+          undefined,
+          { additionalParams: { provider: config.provider || provider } },
+        ));
+      } catch (error) {
+        credentials.discard(credentialToken, requestId);
+        throw error;
+      }
       res.writeHead(302, { Location: redirectUrl });
       res.end();
     } catch (err) {
@@ -198,7 +198,9 @@ WebApp.connectHandlers.use('/_saml/validate', (req, res) => {
           } catch (e) { /* logging must never break the guard */ }
           throw new Error('SAML login response has already been consumed or is unavailable');
         }
-        _storeCredential(credentialToken, { profile });
+        if (!credentials.complete(credentialToken, profile)) {
+          throw new Error('No matching SAML login attempt found');
+        }
         if (isRedirectFlow(config)) finishLogin(res, credentialToken);
         else closePopup(res);
       } catch (err) {
@@ -212,21 +214,21 @@ WebApp.connectHandlers.use('/_saml/validate', (req, res) => {
 /*
  * Register a server-side login handler. It is called after
  * Accounts.callLoginMethod() is called from the client with a
- * `saml.credentialToken`, once the popup flow above has validated the
+ * `saml.credentialToken` and its browser-held verifier, once the popup flow above has validated the
  * assertion for that token.
  */
 Accounts.registerLoginHandler(async (options) => {
   if (!options.saml) return undefined;
 
-  if (!_hasCredential(options.saml.credentialToken)) {
+  const { credentialToken, verifier } = options.saml;
+  const profile = credentials.redeem(credentialToken, verifier);
+  if (!profile) {
     throw new Meteor.Error(
       Accounts.LoginCancelledError.numericError,
       'no matching SAML login attempt found',
     );
   }
 
-  const result = _retrieveCredential(options.saml.credentialToken);
-  const profile = (result && result.profile) || {};
   const config = await getSamlServiceConfig();
 
   if (!config || config.enabled === false) throw new Meteor.Error('saml-disabled');
