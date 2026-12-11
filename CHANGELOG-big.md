@@ -238,6 +238,9 @@ This release adds the following features:
 - [Preserve card checklists in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/2d505d1c1d82cfe58b4f110996cd5f084a7f2e78).
   OpenProject JSON exports carry checklist names, items and completion for
   reimport into WeKan. Thanks to xet7.
+- [Preserve board announcements in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/1957f1ce4434708de6866a9244148d4f0cf26abd).
+  Whole-board exports retain announcement text, visibility and the saved
+  timestamp when Description is selected. Thanks to xet7.
 - [Preserve board themes in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/a39abc645f4e7712247ac14771d1b8fe4359a0b4).
   Whole-board exports retain the theme and valid custom theme colors.
   Thanks to xet7.
