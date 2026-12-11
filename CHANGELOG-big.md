@@ -125,6 +125,12 @@ This release improves board Sync:
   Local DDP checks verified both providers, retries and board permissions.
   Thanks to xet7.
 
+- [Configure GitHub repository mappings from Board Settings](https://github.com/wekan/wekan/commit/a5a0a93a8a79df6e33d1fe322e46ea4186007107).
+  Assign a different repository to each selected list and supply one
+  token if the repositories need it. A local production bundle configured
+  two public repositories in one call and synced an issue without a token.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
