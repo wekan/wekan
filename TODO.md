@@ -179,7 +179,8 @@ not have:
   profiles and explicit unassignment. Verify checklist Sync with edits,
   removals and incomplete task details. Verify write-back for titles, plain-text
   descriptions, start and due dates, completion and concurrent edits.
-  Verify direct export to a selected bucket and its creation receipts.
+  Verify direct export to a selected bucket, creation receipts, and checklist
+  ordering, completion and skipped-item counts.
 - Verify Businessmap API import and List Sync against a live board with
   multiple card pages, workflows, lanes, tags, plain comments, subtasks, and
   completed, reopened and archived cards. Verify card and subtask owner mapping,

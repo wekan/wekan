@@ -128,6 +128,8 @@ This release adds the following features:
   API import retains task IDs, priorities, progress and completion metadata for the matching workbook columns. Thanks to xet7.
 - [Export selected WeKan cards to a Microsoft Planner bucket](https://github.com/wekan/wekan/commit/dff114e016b964864dae09a6321f4df1dc227b69).
   Choose a plan and bucket from the Export menu. Export carries selected dates, completion and plain-text descriptions and shows the confirmed task IDs. Thanks to xet7.
+- [Export WeKan checklist items to Microsoft Planner](https://github.com/wekan/wekan/commit/69eb2a6d34aabe971c928186e9bc745ba6722178).
+  Export preserves checklist item order and completion and reports items skipped beyond Planner's limit. Thanks to xet7.
 
 - [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
   Import active cards with their lists, swimlanes, deadlines and completion.

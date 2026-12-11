@@ -90,8 +90,12 @@ In a board, list, swimlane or card Export menu, open **Microsoft Planner
 API**. Enter a delegated Graph token with `Tasks.ReadWrite`, select a basic
 plan and bucket, then export up to 100 active cards. The export creates new
 tasks with their titles and the selected dates, completion and plain-text
-descriptions. It lists confirmed task IDs and stops if Planner cannot
-confirm a creation. See the [Graph task creation documentation](https://learn.microsoft.com/graph/api/planner-post-tasks).
+descriptions. Select **Checklists** to copy item titles and completion.
+Planner puts the first 20 items into one checklist in WeKan's checklist and
+item order. The export reports items it skipped. Planner checklist items
+carry titles and completion, so checklist names, item dates and assignees
+stay in WeKan. The export lists confirmed task IDs and stops if Planner
+cannot confirm a creation or a details update. See the [Graph task creation documentation](https://learn.microsoft.com/graph/api/planner-post-tasks).
 
 ### How to import
 
