@@ -226,7 +226,9 @@ This release fixes platform builds:
   Release jobs check that each required launcher file is present once and
   non-empty, then read the archive contents before writing the checksum.
   The published v13.52 Windows ARM64 and x86 ZIPs passed this check and
-  matched their published SHA-256 files. Thanks to xet7.
+  matched their published SHA-256 files. The locally recovered v13.51
+  Windows x64 and ARM64 ZIPs passed the audit and started under Wine
+  with FerretDB SQLite. Thanks to xet7.
 
 - [Extract native DLLs from the Windows single-file release](https://github.com/wekan/wekan/commit/f04fdf2eb19f9d86f9ff7b2acf138d69c0b43f0c).
   The launcher extracts DLLs alongside native addons such as Sharp. It
