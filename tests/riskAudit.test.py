@@ -77,6 +77,24 @@ class RiskAudit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'suspicious keyword'):
             r.inspect(self.root, self.policy)
 
+    def test_jira_role_url_parser_allows_only_its_placeholder_base(self):
+        policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
+        self.policy['allowUrlPatternsByFile'] = policy['allowUrlPatternsByFile']
+        relative = 'models/lib/jiraProjectIdentity.js'
+        module = self.root/relative
+        module.parent.mkdir(parents=True)
+        module.write_text('new URL(href, "https://jira.invalid");')
+        r.inspect(self.root, self.policy)
+        self.file.write_text(module.read_text())
+        with self.assertRaisesRegex(ValueError, 'main.js: new URL'):
+            r.inspect(self.root, self.policy)
+        self.file.unlink()
+        for url in ['https://jira.invalid/other', 'https://jira.invalid.example', 'https://jiraXinvalid']:
+            with self.subTest(url=url):
+                module.write_text(f'new URL(href, "{url}");')
+                with self.assertRaisesRegex(ValueError, f'{relative}: new URL'):
+                    r.inspect(self.root, self.policy)
+
     def test_sync_identity_allows_only_the_existing_github_api_origin(self):
         policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
         self.policy['allowUrlPatternsByFile'] = policy['allowUrlPatternsByFile']
