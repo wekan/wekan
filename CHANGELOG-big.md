@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bec119d4f579d0514efc872115a96aa4ff954824">Keep OpenProject file and revision paths tied to their work package</a>. Thanks to xet7.</summary>
+
+Import and List Sync reject file-link and revision paths for a different
+work package when the source ID is known. JSON exports retain paths tied
+to the original work package even when the export assigns new local IDs.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e6a85674a0c9227ced3abb020b6f5536ae79ea9e">Fail release recovery when expected assets remain missing</a>. Thanks to xet7.</summary>
 
 Release All Missing checks the published inventory after recovery and fails
