@@ -23,6 +23,11 @@ function setSyncDescriptionBaseline(baseline, sourceType, text) {
 // Compare selected scalar fields to the last accepted source values.
 // Legacy cards without a baseline must first agree with the source; guessing
 // would make an old local edit indistinguishable from an upstream change.
+function samePlannerInstant(a, b) {
+  return a === b || (typeof a === 'string' && typeof b === 'string' &&
+    Number.isFinite(Date.parse(a)) && Date.parse(a) === Date.parse(b));
+}
+
 function planSyncTextMerge(tasks, cards, estimateMapping = null, timeMappings = {}) {
   const byId = new Map(), baselines = new Map(), conflicts = [];
   for (const card of [...cards].sort(compareSyncCardIds)) {
@@ -61,7 +66,8 @@ function planSyncTextMerge(tasks, cards, estimateMapping = null, timeMappings = 
         continue;
       }
       const known = Object.prototype.hasOwnProperty.call(baseline, field);
-      const same = field === 'duration' ? sameOpenProjectDuration : (a, b) => a === b;
+      const plannerDate = card.syncSourceType === 'plannerapi' && ['startDate', 'dueDate'].includes(field);
+      const same = field === 'duration' ? sameOpenProjectDuration : plannerDate ? samePlannerInstant : (a, b) => a === b;
       if (same(local, incoming)) baseline[field] = incoming;
       else if (known && same(local, baseline[field])) baseline[field] = incoming;
       else if (!known && field === 'reminderDate' && local === '') baseline[field] = incoming;
@@ -93,7 +99,7 @@ const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MA
 const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'asanaPeople', 'clickupPeople', 'linearPeople', 'plankaPeople', 'wrikePeople', 'mondayPeople', 'repositoryPeople', 'taigaPeople', 'kanboardPeople', 'redminePeople', 'meistertaskPeople', 'businessmapPeople', 'plannerPeople', 'basecampPeople', 'planePeople', 'deckPeople', 'todoistPeople', 'kanbanflowPeople', 'trelloPeople', 'jiraPeople', 'openProjectPeople',
   'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries', 'comments', 'labels', 'checklists'];
 
-const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'meistertaskapi', 'kanboard', 'vikunjaapi', 'planka', 'trellolist', 'gitlab', 'mstodo', 'googletasks', 'todoistapi']);
+const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'meistertaskapi', 'plannerapi', 'kanboard', 'vikunjaapi', 'planka', 'trellolist', 'gitlab', 'mstodo', 'googletasks', 'todoistapi']);
 
 function canApplyScopedSync(source) {
   return Boolean(source?.type && source.enabled !== false &&

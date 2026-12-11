@@ -149,3 +149,35 @@ async function fetchPlan(credentials, planId, request, fields, syncPeople = fals
   }
   return data;
 }
+
+export async function updatePlannerTask(credentials, planId, task, request, changes, assertCurrent) {
+  if (!validPlannerId(task?.id) || task.planId !== planId) throw new Error('Invalid Planner task for write-back');
+  const headers = graphHeaders(credentials);
+  const url = GRAPH + '/planner/tasks/' + task.id;
+  const read = async () => {
+    const row = await request(url, { method: 'GET', headers });
+    if (row?.id !== task.id || row.planId !== planId) throw new Error('Planner did not confirm the task for write-back');
+    return row;
+  };
+  const current = await read();
+  const etag = current['@odata.etag'];
+  if (typeof etag !== 'string' || !/^(?:W\/)?"[^"\x00-\x1f\x7f]{1,512}"$/.test(etag)) {
+    throw new Error('Planner did not provide a task version');
+  }
+  const payload = {
+    ...(changes.title !== undefined ? { title: changes.title } : {}),
+    ...(changes.dueComplete !== undefined ? { percentComplete: changes.dueComplete ? 100 : 0 } : {}),
+    ...(changes.startDate !== undefined ? { startDateTime: changes.startDate || null } : {}),
+    ...(changes.dueDate !== undefined ? { dueDateTime: changes.dueDate || null } : {}),
+  };
+  const matches = (field, a, b) => a === b ||
+    (['startDateTime', 'dueDateTime'].includes(field) && typeof a === 'string' && typeof b === 'string' &&
+      Number.isFinite(Date.parse(a)) && Date.parse(a) === Date.parse(b));
+  const fields = Object.keys(payload);
+  if (!fields.length || fields.some(field => !matches(field, current[field], task[field]))) return false;
+  if (!await assertCurrent()) return false;
+  await request(url, { method: 'PATCH', headers: { ...headers, 'If-Match': etag }, body: payload, emptyStatus: 204 });
+  const saved = await read();
+  if (fields.some(field => !matches(field, saved[field], payload[field]))) throw new Error('Planner did not confirm the task update');
+  return true;
+}

@@ -158,6 +158,7 @@ import './listSyncGoogleTasksWriteBack.tests';
 import './listSyncMicrosoftToDoWriteBack.tests';
 import './listSyncTrelloWriteBack.tests';
 import './listSyncChecklists.tests';
+import './listSyncPlannerWriteBack.tests';
 import './listSyncMeisterTaskWriteBack.tests';
 import './notificationDelivery.tests';
 import './customFieldLinks.tests';

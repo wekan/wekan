@@ -193,3 +193,39 @@ test('Planner checklist Sync exposes stable item IDs only from complete task det
   assert.equal(parsed.tasks[3].plannerChecklist, undefined);
   assert.match(parsed.warnings[0].reason, /partly read/);
 });
+
+test('Planner PATCH uses the current ETag, checks plan and local state, and verifies date clears', async () => {
+  const { updatePlannerTask } = await import('../models/lib/apiImport/plannerapi.js');
+  const current = { ...task, '@odata.etag': 'W/"version-1"' };
+  const writes = [];
+  let row = current;
+  const request = async (target, options) => {
+    assert.equal(target, 'https://graph.microsoft.com/v1.0/planner/tasks/Task_1');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    if (options.method === 'GET') return row;
+    assert.equal(options.method, 'PATCH');
+    assert.equal(options.headers['If-Match'], 'W/"version-1"');
+    assert.equal(options.emptyStatus, 204);
+    writes.push(options.body);
+    row = { ...row, ...options.body, startDateTime: '2026-12-11T07:00:00Z' };
+  };
+  const changes = { title: 'Edited', dueComplete: false, dueDate: '', startDate: '2026-12-11T07:00:00.000Z' };
+  assert.equal(await updatePlannerTask(credentials, plan.id, task, request, changes, async () => false), false);
+  assert.equal(await updatePlannerTask(credentials, plan.id, { ...task, title: 'Old' }, request, changes, async () => true), false);
+  assert.equal(writes.length, 0);
+  assert.equal(await updatePlannerTask(credentials, plan.id, task, request, changes, async () => true), true);
+  assert.deepEqual(writes, [{ title: 'Edited', percentComplete: 0, dueDateTime: null,
+    startDateTime: '2026-12-11T07:00:00.000Z' }]);
+  row = { ...current, planId: 'Other' };
+  await assert.rejects(updatePlannerTask(credentials, plan.id, task, request, changes, async () => true), /confirm the task/);
+  assert.equal(writes.length, 1);
+});
+
+test('Planner date Sync compares equivalent Graph and WeKan timestamps', () => {
+  const { planSyncTextMerge } = require('../models/lib/listSyncTextMerge.js');
+  const card = { _id: 'card', syncExternalId: 'Task_1', syncSourceType: 'plannerapi',
+    dueDate: '2026-12-11T07:00:00.000Z', syncLastSource: { dueDate: task.dueDateTime } };
+  const result = planSyncTextMerge([{ externalId: 'Task_1', dueDate: '2026-12-12T07:00:00Z' }], [card]);
+  assert.deepEqual(result.conflicts, []);
+  assert.equal(result.tasks[0].dueDate, '2026-12-12T07:00:00Z');
+});
