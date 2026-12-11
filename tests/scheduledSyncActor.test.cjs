@@ -403,6 +403,13 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     assert.deepEqual(JSON.parse(JSON.stringify(writes)).map(row => row.projectKey), ids);
   }
 
+  writes.length = 0;
+  await assert.rejects(taskList('googlekeep', [{ listId: 'ready', projectKey: 'notebook' }]), /invalid-sync-source/);
+  await assert.rejects(taskList('googlekeep', [{ listId: 'ready', projectKey: 'all' },
+    { listId: 'done', projectKey: 'all' }]), /invalid-sync-source/);
+  await taskList('googlekeep', [{ listId: 'ready', projectKey: 'all' }]);
+  assert.equal(writes[0].projectKey, 'all');
+
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
     await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: 'team/project' }]), /invalid-sync-source/);

@@ -1143,7 +1143,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
 
 const boardSyncRepositoryLookupTypes = ['github', 'gitlab', 'gitea', 'forgejo'];
 const boardSyncStatusTypes = ['jira', 'openproject'];
-const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams'];
+const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep'];
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
@@ -1296,7 +1296,7 @@ Template.boardSyncPopup.events({
       if (!tpl.view.isDestroyed) {
         if (projectField && !projectId) tpl.boardSyncLookupProjects.set(choices);
         tpl.boardSyncTargetChoices.set(!projectId && (statusLookup || (lookupProject && ['deck', 'planka'].includes(type)))
-          ? [] : choices.filter(({ id }) => id !== 'all' && id !== '@default'));
+          ? [] : choices.filter(({ id }) => type === 'googlekeep' || (id !== 'all' && id !== '@default')));
       }
     } catch (error) {
       if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));

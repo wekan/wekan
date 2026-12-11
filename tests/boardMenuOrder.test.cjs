@@ -288,3 +288,11 @@ test('#2217: a member who may read Rules gets the Rules entry alone', () => {
     .filter(Boolean);
   assert.deepStrictEqual(entries, ['js-open-rules-view', 'hr']);
 });
+
+test('Board Sync offers every List Sync source', () => {
+  const { SYNC_CAPABLE_SOURCES } = require('../models/lib/apiSyncSources');
+  const template = jade.split('form.js-configure-board-sync')[1];
+  const options = template.split('          if manualBoardSyncLookupNeedsUrl')[0];
+  const types = [...options.matchAll(/option\(value="([^"]+)"/g)].map(([, type]) => type);
+  assert.deepEqual(types.sort(), [...SYNC_CAPABLE_SOURCES].sort());
+});
