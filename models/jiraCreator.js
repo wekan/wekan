@@ -316,7 +316,7 @@ export class JiraCreator {
       fieldIds[field.name] = await writeImportedEntity(CustomFields, {
         boardIds: [boardId], name: field.name, type: field.type, settings: field.settings || {},
         showOnCard: false, automaticallyOnCard: false, alwaysOnCard: false,
-        showLabelOnMiniCard: false, createdAt: this._now(),
+        showLabelOnMiniCard: false, ...field.display, createdAt: this._now(),
       });
     }
     const labelColors = this.includeLabels ? jiraPortableLabelColors(data) : new Map();

@@ -586,6 +586,26 @@ async function main() {
     assert.equal(formatters.openproject({ ...input, scoped: true }).wekanCustomFieldDefinitions, undefined);
   }
 
+  {
+    const input = {
+      ...collected, items: [{ ...collected.items[0], customFields: { Reviewed: false } }],
+      portableFieldDefinitions: [{ name: 'Reviewed', type: 'checkbox', showOnCard: true,
+        automaticallyOnCard: false, alwaysOnCard: true, showLabelOnMiniCard: true, adminOnly: true }],
+    };
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+    const jira = formatters.jira(input);
+    const issue = jiraIssueExtras(jira.issues[0], jira);
+    const project = parsers.parseOpenProject(formatters.openproject(input));
+    const plans = [planJiraCustomFields([issue], jira),
+      planImportedCustomFields(project.tasks, undefined, { fieldDefinitions: project.portableFieldDefinitions })];
+    for (const { fields } of plans) {
+      assert.deepEqual(fields.find(field => field.name === 'Reviewed').display, {
+        showOnCard: true, automaticallyOnCard: false, alwaysOnCard: true, showLabelOnMiniCard: true,
+      });
+    }
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {

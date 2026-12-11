@@ -389,7 +389,8 @@ function isEmptyDropdownValue(type, value) {
 
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
-export const PORTABLE_SCALAR_FIELD_TYPES = ['text', 'number', 'date', 'checkbox'];
+export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect'];
+export const PORTABLE_FIELD_DISPLAY_FLAGS = ['showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard'];
 
 export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedCatalogs = false, fieldDefinitions } = {}) {
   const values = new Map();
@@ -503,13 +504,21 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
     }
   }
   const plan = applyDropdownCatalogs({ fields, unsupported }, dropdownCatalogs, allowLinkedCatalogs);
-  const names = new Set(plan.fields.map(field => field.name));
+  const definitions = new Map(plan.fields.map(field => [field.name, field]));
   for (const entry of Array.isArray(fieldDefinitions) ? fieldDefinitions : []) {
-    if (plan.fields.length >= MAX_IMPORTED_CUSTOM_FIELDS) break;
     const name = importedCustomFieldName(entry?.name);
-    if (!name || names.has(name) || !PORTABLE_SCALAR_FIELD_TYPES.includes(entry.type)) continue;
-    plan.fields.push({ name, type: entry.type });
-    names.add(name);
+    if (!name || !PORTABLE_CUSTOM_FIELD_TYPES.includes(entry.type)) continue;
+    let field = definitions.get(name);
+    if (!field && plan.fields.length < MAX_IMPORTED_CUSTOM_FIELDS) {
+      field = { name, type: entry.type,
+        ...(['dropdown', 'dropdownMultiSelect'].includes(entry.type) ? { settings: { dropdownItems: [] } } : {}) };
+      plan.fields.push(field);
+      definitions.set(name, field);
+    }
+    if (!field || field.type !== entry.type) continue;
+    const display = Object.fromEntries(PORTABLE_FIELD_DISPLAY_FLAGS.filter(key => typeof entry[key] === 'boolean')
+      .map(key => [key, entry[key]]));
+    if (Object.keys(display).length) field.display = display;
   }
   return plan;
 }

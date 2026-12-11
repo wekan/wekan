@@ -1,4 +1,4 @@
-import { PORTABLE_SCALAR_FIELD_TYPES } from './importedTaskPlan.js';
+import { PORTABLE_CUSTOM_FIELD_TYPES, PORTABLE_FIELD_DISPLAY_FLAGS } from './importedTaskPlan.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -338,11 +338,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
 
   const portableFieldDefinitions = ['jira', 'openproject'].includes(format) && !cardSelector && want('custom-fields')
     ? definitions.flatMap(field => {
-      if (field.adminOnly || !PORTABLE_SCALAR_FIELD_TYPES.includes(field.type) ||
+      if (field.adminOnly || !PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) ||
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
           (format === 'openproject' && !exportNames.has(field._id)) ||
           (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
-      return [{ name: exportNames.get(field._id) ?? field.name, type: field.type }];
+      const display = Object.fromEntries(PORTABLE_FIELD_DISPLAY_FLAGS.filter(key => typeof field[key] === 'boolean')
+        .map(key => [key, field[key]]));
+      return [{ name: exportNames.get(field._id) ?? field.name, type: field.type, ...display }];
     }) : [];
 
   const voterUsername = id => {
