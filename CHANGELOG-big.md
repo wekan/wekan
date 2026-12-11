@@ -118,6 +118,8 @@ This release adds the following features:
   a due date.
   Chromium verified that a scoped import saves the completed card without
   adding a due date.
+  The full-board API import also passed in Chromium with both open and
+  closed issues.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1f86d83c67">Improve OpenProject and Jira imports, exports and Sync</a>. Thanks to xet7.</summary>

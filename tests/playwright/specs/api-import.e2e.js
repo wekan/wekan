@@ -427,6 +427,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
     const documents = {
       '/projects.json': { offset: 0, total_count: 1, projects: [project] },
       '/projects/4.json': { project },
+      '/issue_statuses.json': { issue_statuses: [{ id: 1, is_closed: false }, { id: 2, is_closed: true }] },
       '/issues/12.json': { issue: { id: 12, project, journals: [
         { id: 29, notes: note, private_notes: privateNote, created_on: '2026-10-01T12:00:00Z',
           details: [{ property: 'attr', name: 'subject', old_value: 'Inspect pump', new_value: 'Check pump' }] },
@@ -434,9 +435,9 @@ test('Redmine imports a selected project and syncs the same source into a list',
       ] } },
       '/issues/13.json': { issue: { id: 13, project, journals: [] } },
       '/issues.json': { offset: 0, total_count: 2, issues: [
-        { id: 12, project: { id: 4 }, subject, start_date: start, due_date: due, ...relationFields,
+        { id: 12, project: { id: 4 }, subject, status: { id: 1, name: 'Active' }, start_date: start, due_date: due, ...relationFields,
           attachments: [{ filename: 'outside.txt', content_url: 'https://other.example/outside.txt' }] },
-        { id: 13, project: { id: 4 }, subject: 'Open valve', parent, ...relationFields },
+        { id: 13, project: { id: 4 }, subject: 'Open valve', status: { id: 2, name: 'Resolved' }, parent, ...relationFields },
       ] },
     };
     res.writeHead(documents[pathname] ? 200 : 404, { 'Content-Type': 'application/json' });
@@ -450,7 +451,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
   let importedBoardId;
   try {
     expect(await call('apiImportList', 'redmineapi', { url, token })).toEqual([{ id: '4', name: project.name }]);
-    const imported = await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments', 'attachments'], 'me');
+    const imported = await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments', 'attachments', 'dates'], 'me');
     expect(imported).toEqual([{ id: '4', ok: true, boardId: expect.any(String) }]);
     importedBoardId = imported[0].boardId;
     expect(db.findOne('boards', { _id: importedBoardId })?.title).toBe(project.name);
@@ -458,6 +459,9 @@ test('Redmine imports a selected project and syncs the same source into a list',
     const valve = db.findOne('cards', { boardId: importedBoardId, title: 'Open valve' });
     expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[valve._id, 'blocks']]);
     expect(valve.cardDependencies || []).toEqual([]);
+    expect(pump.dueComplete).toBe(false);
+    expect(valve.dueComplete).toBe(true);
+    expect(valve.dueAt).toBeFalsy();
     expect(db.find('card_comments', { boardId: importedBoardId }).map(comment => comment.text)).toEqual(['Pump inspected\n\nRedmine journal\n\n    "attr" "subject": "Inspect pump" → "Check pump"']);
     const report = await call('importReportForBoard', importedBoardId);
     expect(JSON.stringify(report)).toContain('not on the configured Redmine origin');
