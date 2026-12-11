@@ -556,17 +556,28 @@ function wikiBlocks(text, renderInline, preserveTableLiterals) {
   return out.join('\n');
 }
 
-function adfLink(marks) {
-  const { href, title } = marks?.find(mark => mark?.type === 'link')?.attrs || {};
-  if (typeof href !== 'string' || !/^(?:https?:\/\/|mailto:)/i.test(href) ||
-      /[\s<>\\\x00-\x1f\x7f]/.test(href)) return null;
-  return { href, title: typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title) ? title : undefined };
+const jiraLinkMetadataKeys = ['collection', 'id', 'occurrenceKey'];
+
+export function jiraAdfLinkMetadata(attrs) {
+  const entries = jiraLinkMetadataKeys.filter(key => Object.hasOwn(attrs, key)).map(key => [key, attrs[key]]);
+  if (entries.some(([, value]) => typeof value !== 'string' || /[\x00-\x1f\x7f]/.test(value))) return undefined;
+  return Object.fromEntries(entries);
 }
 
-function markdownLink(body, { href, title }) {
+function adfLink(marks) {
+  const attrs = marks?.find(mark => mark?.type === 'link')?.attrs || {};
+  const { href, title } = attrs;
+  if (typeof href !== 'string' || !/^(?:https?:\/\/|mailto:)/i.test(href) ||
+      /[\s<>\\\x00-\x1f\x7f]/.test(href)) return null;
+  return { href, metadata: jiraAdfLinkMetadata(attrs), title: typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title) ? title : undefined };
+}
+
+function markdownLink(body, { href, title, metadata }) {
   const titleEntities = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', '\\': '&#92;' };
   const suffix = title === undefined ? '' : ` "${title.replace(/[&"<>\\]/g, character => titleEntities[character])}"`;
-  return `[${body}](<${escapeMarkdownUrlEntities(href)}>${suffix})`;
+  const marker = metadata && Object.keys(metadata).length
+    ? `<!-- jira-link-metadata:${encodeURIComponent(JSON.stringify(metadata)).replace(/-/g, '%2D')} -->` : '';
+  return `[${marker}${body}](<${escapeMarkdownUrlEntities(href)}>${suffix})`;
 }
 
 function adfMarkedText(text, marks, wrapLink = true, htmlEmphasis = false) {
@@ -892,7 +903,8 @@ function adfMarkdownContent(nodes, readText) {
     }
     const link = node?.type === 'text' && typeof node.text === 'string' &&
       Array.isArray(node.marks) && adfLink(node.marks);
-    if (!link || link.href !== previousLink?.href || link.title !== previousLink?.title) flush();
+    if (!link || link.href !== previousLink?.href || link.title !== previousLink?.title ||
+        JSON.stringify(link.metadata) !== JSON.stringify(previousLink?.metadata)) flush();
     if (link) {
       previousLink = link;
       linkedText += adfMarkedText(node.text, node.marks, false, htmlEmphasis);

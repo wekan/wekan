@@ -561,6 +561,39 @@ test('exports Jira Cloud code spans with their original spaces and link', async 
   assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
 });
 
+test('preserves Jira Cloud link metadata through description edits and export', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const shared = { href: 'https://example.test/guide', title: 'Guide' };
+  const original = { version: 1, type: 'doc', content: [
+    { type: 'paragraph', content: [
+      { type: 'text', text: 'First', marks: [{ type: 'link', attrs: {
+        ...shared, collection: 'docs--archive', id: 'one', occurrenceKey: 'révision > 1',
+      } }] },
+      { type: 'text', text: 'Second', marks: [{ type: 'link', attrs: { ...shared, id: 'two' } }] },
+      { type: 'text', text: 'Third', marks: [{ type: 'link', attrs: shared }] },
+    ] },
+  ] };
+  const description = jiraTextToMarkdown(original, adfPlainText);
+  const localEdit = description.replace('Second', 'Updated');
+  const expected = structuredClone(original);
+  expected.content[0].content[1].text = 'Updated';
+  assert.deepEqual(jiraCloudDescription(localEdit, original), expected);
+  assert.throws(() => jiraCloudDescription(
+    localEdit.replace(/jira-link-metadata:[^ ]+/, 'jira-link-metadata:%7B%22href%22%3A%22invalid%22%7D'), original),
+  /does not support this formatting/);
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Issue', description: localEdit }], async (_endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.deepEqual(body.fields.description, expected);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+});
+
 test('exports the optional Jira Cloud hard break text attribute', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };

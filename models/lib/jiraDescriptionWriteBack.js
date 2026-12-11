@@ -1,7 +1,7 @@
 'use strict';
 
 const {
-  jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
+  jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfLinkMetadata,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfUrlCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   JIRA_WIKI_ATTACHMENT, jiraWikiAttachmentName, jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
@@ -31,6 +31,7 @@ const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 const jiraBreakTag = /^<br(?: data-jira-hard-break-text="(true)")?\s*\/?>$/;
 const jiraCloudCodeFence = /^(?:([a-zA-Z0-9_+.#-]{1,32}) )?(?:jira-code-id:([^:\s]+)(:no-eol)?|(jira-code-no-eol)|jira-code-unique-id:([^:\s]+)(?::local:([^:\s]+))?(:no-eol)?)$/;
 const wikiAnchorTag = /^<span data-jira-anchor="([A-Za-z0-9%_.-]+)">$/;
+const jiraLinkMetadataMarker = /^<!-- jira-link-metadata:([^\s<>]+) -->$/;
 const wikiAnchorHref = /^#jira-anchor-([A-Za-z0-9%_.-]+)$/;
 
 function wikiAnchorLinkName(href) {
@@ -284,7 +285,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
               node.marks.some(other => other?.type === 'code' || (mark.type === 'textColor' && other?.type === 'link')))) ||
             (mark.type === 'underline' && mark.attrs !== undefined) ||
             (mark.type === 'subsup' && (!['sub', 'sup'].includes(mark.attrs?.type) || Object.keys(mark.attrs).length !== 1)) ||
-            (mark.type === 'link' && (!supportedLink(mark.attrs?.href) || Object.keys(mark.attrs).some(attr => !['href', 'title'].includes(attr)) ||
+            (mark.type === 'link' && (!supportedLink(mark.attrs?.href) || Object.keys(mark.attrs).some(attr => !['href', 'title', 'collection', 'id', 'occurrenceKey'].includes(attr)) ||
+              !jiraAdfLinkMetadata(mark.attrs) ||
               (mark.attrs.title !== undefined && !supportedLinkTitle(mark.attrs.title))))) unsupported();
       }
     }
@@ -447,7 +449,20 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
         if ((!wiki && active.some(mark => mark.type === 'textColor')) ||
             !(wiki ? supportedWikiLink(href) || wikiAnchorLinkName(href) : supportedLink(href)) ||
             (title !== null && (wiki ? !jiraWikiIssueAnchorTarget(href, title) : !supportedLinkTitle(title)))) unsupported();
-        active.push({ type, attrs: { href, ...(title !== null ? { title } : {}) } });
+        const next = tokens[index + 1];
+        const marker = !wiki && next?.type === 'html_inline' && jiraLinkMetadataMarker.exec(next.content);
+        let metadata;
+        if (marker) {
+          try {
+            const attrs = JSON.parse(decodeURIComponent(marker[1]));
+            metadata = attrs && jiraAdfLinkMetadata(attrs);
+            if (!metadata || !Object.keys(metadata).length || JSON.stringify(metadata) !== JSON.stringify(attrs)) unsupported();
+          } catch {
+            unsupported();
+          }
+          index += 1;
+        }
+        active.push({ type, attrs: { href, ...(title !== null ? { title } : {}), ...metadata } });
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
       if (active.pop()?.type !== type) unsupported();
