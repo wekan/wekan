@@ -197,6 +197,9 @@
       "https://3\\.basecampapi\\.com(/.*)?",
       "https://github\\.com/basecamp/.*"
     ],
+    "models/lib/apiImport/quireapi.js": [
+      "https://quire\\.io/api"
+    ],
     "models/lib/apiImport/googlekeep.js": [
       "https://keep\\.googleapis\\.com/.*",
       "https://www\\.googleapis\\.com/auth/keep\\.readonly"
@@ -233,6 +236,7 @@
       "https://api\\.monday\\.com/v2"
     ],
     "models/lib/apiSyncSources.js": [
+      "https://quire\\.io",
       "https://3\\.basecampapi\\.com/",
       "https://api\\.monday\\.com",
       "https://api\\.linear\\.app",

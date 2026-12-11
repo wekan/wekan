@@ -59,6 +59,7 @@ import { parseBasecampApi } from './basecampApiFormat.js';
 import { parseTodoistApi } from './todoistApiFormat.js';
 import { parseGoogleTasksApi } from './googletasksApiFormat.js';
 import { parseTrelloListApi } from './trelloListApiFormat.js';
+import { parseQuireApi } from './quireApiFormat.js';
 import { parseGoogleKeepApi } from './googlekeepApiFormat.js';
 import { issueAttachments } from './issueAttachments.js';
 import { parseICalendar } from './icalendarFormat.js';
@@ -1832,6 +1833,7 @@ export const EXTERNAL_PARSERS = {
   todoistapi: parseTodoistApi,
   trellolist: parseTrelloListApi,
   googlekeep: parseGoogleKeepApi,
+  quireapi: parseQuireApi,
   // Calendars and chats. Mail, Slack, Google Takeout and Evernote are read on
   // the server (models/import.js): their decoders are server-only.
   ical: parseICalendar,

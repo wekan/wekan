@@ -31,6 +31,7 @@ const SYNC_PROVIDERS = {
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
   teamworkapi: { url: null, sign: 'urltoken', writeBack: ['title', 'due-complete', 'estimate'] },
   basecamp: { url: null, sign: 'accounttoken' },
+  quireapi: { url: 'https://quire.io', sign: 'token', archiveMissing: false },
   kanbanflow: { url: 'https://kanbanflow.com', sign: 'token' },
   linearapi: { url: 'https://api.linear.app', sign: 'token' },
   clickupapi: { url: 'https://api.clickup.com', sign: 'token' },
@@ -64,8 +65,8 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 }));
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
-const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi'];
-const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp', 'teamworkapi'];
+const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi'];
+const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp', 'teamworkapi', 'quireapi'];
 const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi'];
 const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi'];
 
@@ -120,7 +121,7 @@ function apiSyncItemCount(type, raw) {
   if (type === 'onenote') return (raw.notebooks || []).reduce((total, notebook) =>
     total + (notebook.sections || []).reduce((count, section) => count + (section.pages || []).length, 0), 0);
   if (type === 'teamworkapi') return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
-  if (['kanboard', 'vikunjaapi', 'planeapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
+  if (['kanboard', 'vikunjaapi', 'planeapi', 'quireapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   if (type === 'deck') return (raw.stacks || []).reduce((count, stack) =>
     count + (stack.cards || []).length, 0);
   if (type === 'basecamp') {
@@ -152,11 +153,11 @@ function apiSyncItemCount(type, raw) {
   return 0;
 }
 
-const DEPENDENCY_SYNC_SOURCES = ['vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi'];
+const DEPENDENCY_SYNC_SOURCES = ['vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi', 'quireapi'];
 
-const LABEL_SYNC_SOURCES = ['planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi'];
+const LABEL_SYNC_SOURCES = ['planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'quireapi'];
 const COMMENT_SYNC_SOURCES = ['teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
-const SUBTASK_SYNC_SOURCES = ['onenote', 'planeapi', 'vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi'];
+const SUBTASK_SYNC_SOURCES = ['onenote', 'planeapi', 'vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi'];
 
 const SOURCE_PLANNING = {
   jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],
@@ -169,6 +170,7 @@ function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'onenote') return ['title', 'description', 'subtasks'];
+  if (type === 'quireapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'dependencies', 'labels'];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'];

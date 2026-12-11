@@ -34,6 +34,7 @@ import * as onenote from '/models/lib/apiImport/onenote';
 import * as teams from '/models/lib/apiImport/teams';
 import * as kanbanflow from '/models/lib/apiImport/kanbanflow';
 import * as basecamp from '/models/lib/apiImport/basecamp';
+import * as quireapi from '/models/lib/apiImport/quireapi';
 import * as googletasks from '/models/lib/apiImport/googletasks';
 import * as googlekeep from '/models/lib/apiImport/googlekeep';
 import * as trellolist from '/models/lib/apiImport/trellolist';
@@ -52,7 +53,7 @@ import * as taiga from '/models/lib/apiImport/taiga';
 
 const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
+const CLIENTS = { planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, quireapi, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {

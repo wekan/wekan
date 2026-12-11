@@ -1,0 +1,80 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const credentials = { token: 'fixture' };
+const project = { oid: 'Project_1', id: 'release-notes', name: 'Release notes' };
+const root = { oid: 'Root_1', id: 8, name: 'Review', childCount: 1 };
+const child = { oid: 'Child_1', id: 12, name: 'Read changelog', childCount: 0 };
+const last = { oid: 'Root_2', id: 13, name: 'Confirm checklist', childCount: 0 };
+
+test('reads Quire projects and paginated tasks with stable IDs and parent links', async () => {
+  const { fetch, list } = await import('../models/lib/apiImport/quireapi.js');
+  const calls = [];
+  const request = async (address, options) => {
+    const url = new URL(address);
+    calls.push(url.pathname);
+    assert.equal(url.origin, 'https://quire.io');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    if (url.pathname === '/api/project/list') return [project];
+    if (url.pathname === '/api/project/Project_1') return project;
+    assert.equal(url.searchParams.get('limit'), '100');
+    if (url.pathname.endsWith('/release-notes/8')) return [child];
+    assert.equal(url.pathname, '/api/task/list/id/release-notes');
+    const cursor = url.searchParams.get('cursor');
+    if (cursor === null) return [{ ...root, cursor: 'next & page' }];
+    assert.equal(cursor, 'next & page');
+    return [last];
+  };
+  assert.deepEqual(await list(credentials, request), [{ id: project.oid, name: project.name }]);
+  assert.deepEqual((await fetch(credentials, project.oid, request)).tasks,
+    [{ ...root, parentOid: null }, { ...last, parentOid: null }, { ...child, parentOid: root.oid }]);
+  assert.equal(calls.length, 5);
+});
+
+test('rejects duplicate task identities and incomplete pagination', async () => {
+  const { fetch } = await import('../models/lib/apiImport/quireapi.js');
+  for (const [secondPage, error] of [
+    [[root], /repeated Quire task/],
+    [[{ ...last, cursor: 'first' }], /repeated Quire task cursor/],
+    [null, /Invalid Quire task page/],
+  ]) {
+    await assert.rejects(() => fetch(credentials, project.oid, async address => {
+      const url = new URL(address);
+      if (url.pathname.startsWith('/api/project/')) return project;
+      return url.searchParams.get('cursor') ? secondPage : [{ ...root, cursor: 'first' }];
+    }), error);
+  }
+});
+
+test('maps Quire task moves and renames without changing identity', async () => {
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const before = parseQuireApi({ project, tasks: [{ ...child, parentOid: root.oid, name: 'Old name',
+    status: { name: 'Done', value: 110 }, due: '2028-04-04', start: '2028-04-01',
+    predecessorRefs: [{ oid: root.oid }], tags: [{ name: 'Review' }],
+  }] }).tasks[0];
+  const after = parseQuireApi({ project, tasks: [{ ...child, parentOid: last.oid, name: 'New name',
+    status: { name: 'Review', value: 30 }, due: null,
+  }] }).tasks[0];
+  assert.equal(before.ref, after.ref);
+  assert.equal(before.externalId, after.externalId);
+  assert.equal(before.parent_ref, root.oid);
+  assert.equal(after.parent_ref, last.oid);
+  assert.equal(after.title, 'New name');
+  assert.equal(before.dueComplete, true);
+  assert.equal(after.dueComplete, false);
+  assert.equal(before.dueDate, '2028-04-04');
+  assert.equal(after.dueDate, '');
+  assert.equal(after.startDate, undefined);
+  assert.deepEqual(before.dependencies, [{ ref: root.oid, type: 'is-blocked-by' }]);
+  const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
+  const plan = planListSyncReconcile({ externalTasks: [after], existingCards: [{
+    _id: 'Card_1', syncExternalId: before.externalId, title: before.title, description: before.description,
+    dueDate: before.dueDate, dueComplete: before.dueComplete, column_name: before.column_name,
+  }] });
+  assert.deepEqual(plan.toCreate, []);
+  assert.deepEqual(plan.toArchive, []);
+  assert.deepEqual(plan.toUpdate, [{ cardId: 'Card_1',
+    changes: { title: 'New name', column_name: 'Review', dueDate: '', dueComplete: false },
+  }]);
+});

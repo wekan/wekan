@@ -44,6 +44,7 @@ import * as wrikeapiClient from '/models/lib/apiImport/wrikeapi';
 import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as basecampClient from '/models/lib/apiImport/basecamp';
+import * as quireapiClient from '/models/lib/apiImport/quireapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as kanboardClient from '/models/lib/apiImport/kanboard';
 import * as deckClient from '/models/lib/apiImport/deck';
@@ -1713,6 +1714,7 @@ export const LIST_SYNC_FETCHERS = {
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
   teamworkapi: apiSyncFetcher('teamworkapi', () => teamworkapiClient),
   basecamp: apiSyncFetcher('basecamp', () => basecampClient),
+  quireapi: apiSyncFetcher('quireapi', () => quireapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   kanboard: apiSyncFetcher('kanboard', () => kanboardClient),
   deck: apiSyncFetcher('deck', () => deckClient),

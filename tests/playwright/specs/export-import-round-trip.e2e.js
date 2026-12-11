@@ -1220,3 +1220,37 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Quire API project and scoped imports preserve hierarchy and completion', async ({ loggedInPage: page, board, request, user }) => {
+  const project = { oid: 'Project_1', id: 'release-notes', name: 'Quire release notes' };
+  const data = { quire: true, project, tasks: [
+    { oid: 'Root_1', id: 8, name: 'Review', parentOid: null,
+      description: 'Review release notes', status: { name: 'Done', value: 110 }, tags: [{ name: 'Release' }] },
+    { oid: 'Child_1', id: 12, name: 'Read changelog', parentOid: 'Root_1',
+      status: { name: 'Open', value: 0 }, due: '2028-04-04', predecessorRefs: [{ oid: 'Root_1' }] },
+  ] };
+  const response = await request.post('/api/boards/import/quireapi', {
+    headers: headers(user.token), data: { board: data },
+  });
+  expect(response.status()).toBe(200);
+  const { _id } = await response.json();
+  expect(_id).toBeTruthy();
+  const assertCards = boardId => {
+    const parent = db.findOne('cards', { boardId, title: 'Review' });
+    const child = db.findOne('cards', { boardId, title: 'Read changelog' });
+    expect(parent.dueComplete).toBe(true);
+    expect(child.parentId).toBe(parent._id);
+    expect(child.dueComplete).toBe(false);
+  };
+  try {
+    assertCards(_id);
+    const scope = { boardId: board.boardId, listId: board.listIds[0] };
+    const imported = await page.evaluate(({ scope, source }) => Meteor.callAsync('importScoped', scope,
+      { scopedApiSource: 'quireapi', scopedApiDocument: source }, ['dates', 'subtasks', 'labels', 'dependencies']),
+    { scope, source: data });
+    expect(imported).toMatchObject({ cards: 2 });
+    assertCards(board.boardId);
+  } finally {
+    db.cleanup({ boardIds: [_id] });
+  }
+});

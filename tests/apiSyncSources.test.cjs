@@ -33,6 +33,10 @@ const documents = {
     { id: 101, stackId: 12, title: 'Buy milk', duedate: '2026-12-01T10:00:00+02:00', done: true },
     { id: 102, stackId: 12, title: 'Post a letter', duedate: null, done: false },
   ] }] },
+  quireapi: { quire: true, project: { oid: 'Project_1', name: 'Errands' }, tasks: [
+    { oid: 'Task_1', id: 1, name: 'Buy milk', parentOid: null },
+    { oid: 'Task_2', id: 2, name: 'Post a letter', parentOid: 'Task_1' },
+  ] },
   basecamp: { basecamp: true, project: { id: '77', name: 'Errands' }, cardTables: [
     { id: '1', lists: [{ id: '2', cards: [{ id: '101', title: 'Buy milk' }] }] },
   ], todolists: [{ id: '3', todos: [{ id: '102', title: 'Post a letter' }] }] },

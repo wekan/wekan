@@ -40,7 +40,7 @@ const MEMBERS = {
   sandstorm: ['sandstormwekan', 'sandstormprioritize', 'sandstormyatl', 'sandstormmutodo', 'sandstormsandchat', 'sandstormethercalc', 'sandstormradicalecalendar', 'sandstormradicalecontacts', 'sandstormdavros', 'sandstormhackercms', 'sandstormgogs', 'sandstormwordpress'],
   kanban: ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'monday', 'mondayapi', 'wrike',
     'wrikeworkflow', 'teamwork', 'teamworkapi', 'businessmap', 'clickup', 'clickupapi', 'notion', 'notionapi', 'plane', 'planeapi', 'taiga', 'focalboard', 'nullboard', 'kanri',
-    'obsidian', 'meistertask', 'quire'],
+    'obsidian', 'meistertask', 'quire', 'quireapi'],
   issues: ['gitlab', 'gitea', 'forgejo', 'redmine', 'redmineapi', 'wrikeapi', 'linear', 'linearapi', 'pivotal'],
   tasks: ['todoist', 'todoistapi', 'ticktick', 'tasksorg', 'superproductivity', 'todotxt', 'taskwarrior', 'vikunja', 'vikunjaapi'],
   spreadsheets: ['csv'],

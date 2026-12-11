@@ -68,6 +68,9 @@ const API_IMPORT_SERVICES = [
   { key: 'googletasks', name: 'Google Tasks', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'quireapi', name: 'Quire', fields: [
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'googlekeep', name: 'Google Keep', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
