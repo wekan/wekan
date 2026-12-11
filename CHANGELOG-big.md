@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4d9c89830d59f231831e31bfd6c7633e0cce894b">Wait for the Windows bundle before scheduling single EXE recovery</a>. Thanks to xet7.</summary>
+
+Release All Missing reports the prerequisite and schedules packaging once the
+x64 ZIP and its checksum are published. The EXE remains in the missing asset
+report until it is published.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/334d353a04e305a4e1195de128d956955673e065">Allow the Jira role parser placeholder in the release audit</a>. Thanks to xet7.</summary>
 
 The exact placeholder URL is permitted only in the Jira project identity parser.

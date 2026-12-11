@@ -46,8 +46,8 @@ details; WeKan's are below.
   `shasum` was absent. The corrected staging script passed locally with
   `sha256sum` and no working `shasum`. Retrying the original workflow
   uses the original revision, so recovering these Windows bundles requires
-  a build that includes the corrected staging script. The recovery planner
-  can package the single EXE once the x64 ZIP and its checksum are published.
+  a build that includes the corrected staging script. After publishing the
+  x64 ZIP and its checksum, run Release All Missing to build the single EXE.
   The three source Snap jobs were cancelled in attempt 2 of the
   [full release run](https://github.com/wekan/wekan/actions/runs/48452107275).
   [Release All Missing](https://github.com/wekan/wekan/actions/runs/48494277234)
