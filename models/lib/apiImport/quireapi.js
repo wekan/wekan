@@ -36,9 +36,11 @@ export async function fetch(credentials, projectOid, request, fields) {
   const taskOids = new Set();
   const taskIds = new Set();
   const parents = [null];
+  const taskCountWarnings = [];
   for (const parent of parents) {
     const path = parent ? taskPath + '/' + parent.id : taskPath;
     const tokens = new Set();
+    const firstTaskIndex = tasks.length;
     const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
     while (true) {
       const page = await get(path + '?' + query);
@@ -65,6 +67,10 @@ export async function fetch(credentials, projectOid, request, fields) {
       tokens.add(cursor);
       query.set('cursor', cursor);
     }
+    const expected = parent ? parent.childCount : project.rootCount;
+    if (Number.isSafeInteger(expected) && expected >= 0 && expected !== tasks.length - firstTaskIndex) {
+      taskCountWarnings.push(parent ? '/tasks/' + parent.id + '/subtasks' : '/tasks');
+    }
   }
   if (!fields?.length || fields.includes('comments')) {
     const commentPath = '/comment/list/id/' + encodeURIComponent(project.id);
@@ -89,5 +95,5 @@ export async function fetch(credentials, projectOid, request, fields) {
       task.comments = comments;
     }
   }
-  return { quire: true, project, tasks };
+  return { quire: true, project, tasks, ...(taskCountWarnings.length ? { taskCountWarnings } : {}) };
 }

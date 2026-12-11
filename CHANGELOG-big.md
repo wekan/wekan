@@ -146,6 +146,8 @@ incomplete tag list. An explicit empty list clears labels added by Sync.
 Quire Sync retains previously synced dependencies when the corresponding
 predecessor or successor data is incomplete. A task can still link to a
 previously synced card in the same list when Quire omits that card’s task.
+Quire imports report discrepancies between task counts and the tasks
+returned while keeping the available tasks and parent links.
 
 </details>
 

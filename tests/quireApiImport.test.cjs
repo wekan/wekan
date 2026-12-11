@@ -170,3 +170,21 @@ test('Quire Sync retains dependencies in each incomplete direction', async () =>
   assert.deepEqual(sync({ ...card, ...partial }, { predecessorRefs: [], successorRefs: [] }),
     { cardDependencies: [], syncDependencyKeys: [] });
 });
+
+test('Quire reports task count differences without dropping available nested tasks', async () => {
+  const { fetch } = await import('../models/lib/apiImport/quireapi.js');
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const grandchild = { oid: 'Nested_1', id: 21, name: 'Check the source', childCount: 0 };
+  const raw = await fetch(credentials, project.oid, async address => {
+    const path = new URL(address).pathname;
+    if (path === '/api/project/Project_1') return { ...project, rootCount: 2 };
+    if (path === '/api/task/list/id/release-notes') return [{ ...root, childCount: 2 }];
+    if (path === '/api/task/list/id/release-notes/8') return [{ ...child, childCount: 1 }];
+    assert.equal(path, '/api/task/list/id/release-notes/12');
+    return [grandchild];
+  }, ['title']);
+  const parsed = parseQuireApi(raw);
+  assert.deepEqual(parsed.tasks.map(task => [task.externalId, task.parent_ref]),
+    [[root.oid, null], [child.oid, root.oid], [grandchild.oid, child.oid]]);
+  assert.deepEqual(parsed.warnings.map(warning => warning.path), ['/tasks', '/tasks/8/subtasks']);
+});

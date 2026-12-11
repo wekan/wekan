@@ -22,10 +22,12 @@ function parseTimeLogs(logs, includePeople, includeNotes) {
   return worklogs;
 }
 
-export function parseQuireApi({ project, tasks: source }, fields) {
+export function parseQuireApi({ project, tasks: source, taskCountWarnings }, fields) {
   const wants = field => !fields?.length || fields.includes(field);
   const columns = new Set();
-  const warnings = [];
+  const warnings = (Array.isArray(taskCountWarnings) ? taskCountWarnings : [])
+    .filter(path => typeof path === 'string' && /^\/tasks(?:\/[1-9]\d*\/subtasks)?$/.test(path))
+    .map(path => ({ path, reason: 'Quire reported a different task count from the tasks it returned.' }));
   const tasks = source.map(item => {
     const status = text(item.status?.name) || 'Imported';
     const due = quireDate(item.due);
