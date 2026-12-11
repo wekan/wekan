@@ -441,7 +441,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!planningActive) planningFields = [];
     parsed = source.type === 'todoistapi'
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true })
-      : source.type === 'googletasks' ? parser(raw, {
+      : source.type === 'openproject' ? parser(raw, undefined, { forSync: true })
+        : source.type === 'googletasks' ? parser(raw, {
         syncSubtasks: source.fields?.includes('subtasks'), syncOrder: source.fields?.includes('taskOrder'),
       }) : ['jira', 'onenote', 'teams', 'googlekeep'].includes(source.type) ? parser(raw, { forSync: true }) : parser(raw);
     if (source.type === 'taiga' && source.fields?.includes('subtasks')) {

@@ -426,15 +426,20 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
   assert.equal(calls.length, 3);
 });
 
-test('OpenProject Sync distinguishes a zero spent total from unavailable time', async () => {
+test('OpenProject Sync mirrors booked totals independently of visible time entries', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { selectSyncTextFields } = require('../models/lib/listSyncTextMerge.js');
-  const result = parseOpenProject({ _embedded: { elements: [
-    { ...wp(1, 'One'), spentTime: 'PT1H30M' },
-    { ...wp(2, 'Two'), spentTime: 'PT0H' }, wp(3, 'Three'),
-  ] } });
-  assert.deepEqual(result.tasks.map(task => task.spentTime), [1.5, 0, undefined]);
-  assert.deepEqual(selectSyncTextFields(result.tasks, ['title']).map(task => task.spentTime), [undefined, undefined, undefined]);
+  const timeEntries = [{ hours: 'PT2H', spentOn: '2026-12-01' }];
+  const raw = { _embedded: { elements: [
+    { ...wp(1, 'One'), spentTime: 'PT1H30M', _embedded: { timeEntries } },
+    { ...wp(2, 'Two'), spentTime: 'PT0H', _embedded: { timeEntries } },
+    { ...wp(3, 'Three'), _embedded: { timeEntries } },
+    { ...wp(4, 'Four'), spentTime: 'invalid', _embedded: { timeEntries } },
+  ] } };
+  const { tasks } = parseOpenProject(raw, undefined, { forSync: true });
+  assert.deepEqual(tasks.map(task => task.spentTime), [1.5, 0, undefined, undefined]);
+  assert.deepEqual(selectSyncTextFields(tasks, ['title']).map(task => task.spentTime), Array(4).fill(undefined));
+  assert.deepEqual(parseOpenProject(raw).tasks.map(task => task.spentTime), [2, 2, 2, 2]);
 });
 
 test('OpenProject Sync applies a status filter without changing the source identity', async () => {

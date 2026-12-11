@@ -582,7 +582,7 @@ function openProjectScalarSelection(type, value) {
   return { type, localType, value };
 }
 
-export function parseOpenProject(data, importFields) {
+export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const includeLabels = !importFields?.length || importFields.includes('labels');
   const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference']);
   const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
@@ -870,7 +870,8 @@ export function parseOpenProject(data, importFields) {
       `${at}/timeEntries`, unsupported, warnings);
     const logHours = worklogs.reduce((sum, entry) => sum + Math.round(entry.seconds / 3600 * 10000), 0) / 10000;
     const sourceHours = isoDurationHours(wp.spentTime, 10000);
-    const spentHours = worklogs.length ? Math.max(sourceHours || 0, logHours) : sourceHours;
+    // Sync mirrors the reported total. Visible time entries can be incomplete.
+    const spentHours = !forSync && worklogs.length ? Math.max(sourceHours || 0, logHours) : sourceHours;
     const dependencies = [];
     embeddedElements(wp, 'relations').forEach(rel => {
       const relLinks = (rel && rel._links) || {};

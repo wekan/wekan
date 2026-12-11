@@ -400,6 +400,11 @@ Sync can clear it when OpenProject marks duration writable and optional and
 the two schedule dates do not determine it. A skipped duration edit is
 reported while other valid updates are sent.
 
+OpenProject booked hours mirror the total reported by the work package.
+If the source omits the total, Sync keeps the previous value. The
+completed entries shown under **Time by day** depend on the credential's
+access and can cover only part of the total.
+
 For OpenProject, select **Time by day** and enable write-back, then enter the
 numeric OpenProject time-entry activity ID. New manual WeKan entries are
 posted under the configured OpenProject credential. Changing the activity
