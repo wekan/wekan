@@ -141,7 +141,9 @@ export function parseBusinessmapApi(document, fields) {
     Number.isSafeInteger(tag?.tag_id) && typeof tag.label === 'string' && tag.label.trim()
       ? [[tag.tag_id, { name: tag.label.trim(), ...(/^[a-f0-9]{6}$/i.test(tag.color) ? { color: '#' + tag.color.toLowerCase() } : {}) }]]
       : []));
-  const warnings = [];
+  const warnings = document.archivedUnavailable ? [{
+    path: '/tasks', reason: 'Businessmap did not allow reading archived cards.',
+  }] : [];
   const ids = new Set();
   const positions = new Map();
   const cardIds = new Set(rows.map(row => row?.card_id));
@@ -152,8 +154,9 @@ export function parseBusinessmapApi(document, fields) {
     }
     ids.add(row.card_id);
     const id = String(row.card_id);
-    const column = columns.get(String(row.column_id)) || 'Imported';
-    const lane = lanes.get(String(row.lane_id)) || 'Default';
+    const archived = row.archived === true;
+    const column = columns.get(String(archived ? row.last_column_id : row.column_id)) || 'Imported';
+    const lane = lanes.get(String(archived ? row.last_lane_id : row.lane_id)) || 'Default';
     if (!positions.has(column)) positions.set(column, new Map());
     const lanesInColumn = positions.get(column);
     if (!lanesInColumn.has(lane)) lanesInColumn.set(lane, new Map());
@@ -195,6 +198,7 @@ export function parseBusinessmapApi(document, fields) {
       externalId: id, ref: id, title: row.title.trim(),
       ...businessmapLinks(row, cardIds, fields, warnings),
       column_name: column, swimlane_name: lane,
+      ...(archived ? { archived: true } : {}),
       ...(owner ? { owner_id: owner, owner_name: people.get(row.owner_user_id) } : {}),
       ...(color ? { color } : {}),
       ...(blocked ? { blocked, blocked_reason: row.block_reason?.comment } : {}),

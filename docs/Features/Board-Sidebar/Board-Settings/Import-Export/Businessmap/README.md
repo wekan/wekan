@@ -314,8 +314,11 @@ Choose **Businessmap (API)** in the Import menu. In the List Sync settings,
 choose **Businessmap**. Enter the HTTPS address of your Businessmap account
 on kanbanize.com and an API key, then choose a board accessible to the key.
 
-Import reads active cards and uses the board structure to place them in
-lists and swimlanes. It carries titles, plain-text descriptions, deadlines,
+Import reads active and archived cards and uses the board structure to
+place them in lists and swimlanes. Archived cards stay archived and use
+their last lane and column when those are still available. If the API key
+cannot read archived cards, the import reports that and continues with
+active cards. It carries titles, plain-text descriptions, deadlines,
 creation times, tag names and colors, and completion from the Done and Ready to Archive sections.
 List Sync mirrors the selected title, description, deadline and completion
 fields by stable card ID. Select **Labels** to mirror tags. If a tag detail

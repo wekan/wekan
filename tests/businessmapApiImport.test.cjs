@@ -13,6 +13,14 @@ const card = { card_id: 201, board_id: 12, column_id: 3, lane_id: 5, title: 'Rev
 const page = (data, current_page = 1, all_pages = 1) =>
   ({ data: { pagination: { current_page, all_pages, results_per_page: 200 }, data } });
 
+function fetchWithEmptyArchive(client, request, fields) {
+  return client.fetch(credentials, '12', (address, options) => {
+    const endpoint = new URL(address);
+    if (endpoint.pathname === '/api/v2/cards' && endpoint.searchParams.get('state') === 'archived') return page([], 1, 0);
+    return request(address, options);
+  }, fields);
+}
+
 test('Businessmap API imports all active pages and List Sync uses stable card IDs', async () => {
   const client = await import('../models/lib/apiImport/businessmapapi.js');
   const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
@@ -31,7 +39,7 @@ test('Businessmap API imports all active pages and List Sync uses stable card ID
       : page([card, { ...card, card_id: 202, section: 3, deadline: null }], 2, 2);
   };
   assert.deepEqual(await client.list(credentials, request), [{ id: '12', name: 'Development' }]);
-  const parsed = parseBusinessmapApi(await client.fetch(credentials, '12', request, ['dates', 'description']), ['dates', 'description']);
+  const parsed = parseBusinessmapApi(await fetchWithEmptyArchive(client, request, ['dates', 'description']), ['dates', 'description']);
   assert.deepEqual(parsed.columns, [{ title: 'Review' }]);
   assert.deepEqual(parsed.swimlanes, [{ name: 'Engineering' }]);
   assert.equal(parsed.tasks.length, 202);
@@ -52,7 +60,7 @@ test('Businessmap API imports all active pages and List Sync uses stable card ID
 test('Businessmap API rejects unexpected board IDs and malformed page snapshots', async () => {
   const client = await import('../models/lib/apiImport/businessmapapi.js');
   await assert.rejects(client.list({ ...credentials, url: url + '.example' }, () => assert.fail()), /address/);
-  const fetchWith = response => client.fetch(credentials, '12', async target =>
+  const fetchWith = response => fetchWithEmptyArchive(client, async target =>
     new URL(target).pathname.endsWith('/currentStructure') ? { data: board } : response, ['dates']);
   await assert.rejects(fetchWith(page([{ ...card, board_id: 14 }])), /invalid or repeated/i);
   await assert.rejects(fetchWith(page([card, card])), /invalid or repeated/i);
@@ -67,7 +75,7 @@ test('Businessmap imports tag colors and preserves prior labels when tag details
   const second = { ...card, card_id: 202 };
   for (const fields of [['labels'], ['title']]) {
     const paths = [];
-    const raw = await client.fetch(credentials, '12', async target => {
+    const raw = await fetchWithEmptyArchive(client, async target => {
       const endpoint = new URL(target);
       paths.push(endpoint.pathname);
       if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
@@ -100,7 +108,7 @@ test('Businessmap refreshes plain comments by ID and preserves comments after an
   const { planIssueComments } = require('../models/lib/listSyncIssueDetails.js');
   const existing = [{ _id: 'synced', syncCommentId: 'businessmap:2', text: 'Original' },
     { _id: 'local', text: 'Local note' }];
-  const raw = await client.fetch(credentials, '12', async target => {
+  const raw = await fetchWithEmptyArchive(client, async target => {
     const endpoint = new URL(target);
     if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
     if (endpoint.pathname.endsWith('/cards')) {
@@ -141,7 +149,7 @@ test('Businessmap subtasks import as ordered checklist items with due dates in b
     { subtask_id: 21, description: ' First ', finished_at: '2026-12-10T08:30:00Z', deadline: card.deadline, position: 0 },
     { subtask_id: 21, description: 'Repeated', position: 1 },
   ];
-  const raw = await client.fetch(credentials, '12', async target => {
+  const raw = await fetchWithEmptyArchive(client, async target => {
     const endpoint = new URL(target);
     if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
     assert.equal(endpoint.pathname, '/api/v2/cards');
@@ -168,7 +176,7 @@ test('Businessmap subtask owners use the board and scoped import member maps', a
   const { importedChecklists } = await import('../models/lib/importedTaskPlan.js');
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const fields = ['checklists', 'people'];
-  const raw = await client.fetch(credentials, '12', async target => {
+  const raw = await fetchWithEmptyArchive(client, async target => {
     const endpoint = new URL(target);
     if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
     if (endpoint.pathname.endsWith('/cards')) return page([{ ...card, subtasks: [
@@ -201,7 +209,7 @@ test('Businessmap subtask attachment links come only from the selected account a
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const fields = ['description', 'attachments'];
   const file = { file_name: 'Design [draft].pdf', link: '/files/AB12_cd' };
-  const raw = await client.fetch(credentials, '12', async target => {
+  const raw = await fetchWithEmptyArchive(client, async target => {
     const endpoint = new URL(target);
     if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
     assert.equal(endpoint.pathname, '/api/v2/cards');
@@ -307,7 +315,7 @@ test('Businessmap import preserves card order, color, blocking and selected cust
   const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const fields = ['description', 'custom-fields'];
-  const raw = await client.fetch(credentials, '12', async target => {
+  const raw = await fetchWithEmptyArchive(client, async target => {
     const endpoint = new URL(target);
     if (endpoint.pathname.endsWith('/currentStructure')) return { data: { ...board, description: '<p>Release board</p>', workflows: { 10: { name: 'Core' } } } };
     const selected = endpoint.searchParams.get('fields').split(',');
@@ -355,7 +363,7 @@ test('Businessmap owner lookup uses distinct import and Sync fields and retains 
       { user_id: 11, username: 'alex', email: 'unconfirmed@example.test', is_enabled: 1, is_confirmed: 0 },
     ] };
   };
-  const raw = await client.fetch(credentials, '12', request, ['people']);
+  const raw = await fetchWithEmptyArchive(client, request, ['people']);
   assert.doesNotMatch(JSON.stringify(raw), /@example/);
   assert.deepEqual(importedPeople(parseBusinessmapApi(raw, ['people']).tasks), [
     { key: 'businessmap:10', name: 'taylor' }, { key: 'businessmap:11', name: 'alex' },
@@ -396,7 +404,7 @@ test('Businessmap imports card parents and dependency directions and skips incom
   const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
   const { planImportedLinks } = await import('../models/lib/importedTaskPlan.js');
   const fields = ['subtasks', 'dependencies'];
-  const raw = await client.fetch(credentials, '12', async address => {
+  const raw = await fetchWithEmptyArchive(client, async address => {
     const endpoint = new URL(address);
     if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
     assert.equal(endpoint.searchParams.get('expand'), 'linked_cards');
@@ -422,4 +430,42 @@ test('Businessmap imports card parents and dependency directions and skips incom
   assert.equal(tasks[5].dependencies, undefined);
   assert.equal(warnings.length, 2);
   assert.equal(parseBusinessmapApi(raw, ['title']).tasks[1].parent_ref, undefined);
+});
+
+test('Businessmap imports archived cards into their last known lane and list while Sync reads active cards', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const states = [];
+  let archiveDenied = false;
+  const request = async address => {
+    const endpoint = new URL(address);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+    const state = endpoint.searchParams.get('state');
+    states.push(state);
+    if (state === 'active') return page([card]);
+    assert.equal(state, 'archived');
+    const fields = endpoint.searchParams.get('fields').split(',');
+    assert.ok(fields.includes('last_column_id') && fields.includes('last_lane_id'));
+    if (archiveDenied) throw Object.assign(new Error('Denied'), { status: 403 });
+    return page([{ ...card, card_id: 902, column_id: null, lane_id: null, last_column_id: 3, last_lane_id: 5 }]);
+  };
+  const raw = await client.fetch(credentials, '12', request, ['description']);
+  assert.deepEqual(states, ['active', 'archived']);
+  const [active, archived] = parseBusinessmapApi(raw).tasks;
+  assert.equal(active.archived, undefined);
+  assert.equal(archived.archived, true);
+  assert.equal(archived.column_name, 'Review');
+  assert.equal(archived.swimlane_name, 'Engineering');
+  assert.equal(planImportedTask(archived, { source: 'businessmapapi' }).card.archived, true);
+  const scope = { scopedApiSource: 'businessmapapi', scopedApiDocument: raw };
+  assert.deepEqual(scopedExternalDocument(scope).cards.map(card => card.archived), [false, true]);
+  archiveDenied = true;
+  const partial = parseBusinessmapApi(await client.fetch(credentials, '12', request, ['description']));
+  assert.equal(partial.tasks.length, 1);
+  assert.match(partial.warnings[0].reason, /archived cards/);
+  states.length = 0;
+  assert.equal((await client.fetchForSync(credentials, '12', request, ['title'])).tasks.length, 1);
+  assert.deepEqual(states, ['active']);
 });

@@ -105,38 +105,9 @@ async function readComments(get, tasks) {
   }
 }
 
-export function fetchForSync(credentials, boardId, request, fields) {
-  const selected = fields?.length ? fields : ['title', 'description'];
-  return fetchBoard(credentials, boardId, request, selected, selected.includes('businessmapPeople'));
-}
-
-export function fetch(credentials, boardId, request, fields) {
-  return fetchBoard(credentials, boardId, request, fields);
-}
-
-async function fetchBoard(credentials, boardId, request, fields, syncPeople = false) {
-  if (!/^[1-9]\d{0,14}$/.test(boardId)) throw new Error('Choose a Businessmap board');
-  const get = businessmapClient(credentials, request);
-  const board = await get('/boards/' + boardId + '/currentStructure');
-  if (String(board?.board_id) !== boardId || !title(board.name)) throw new Error('Businessmap did not confirm the board');
+async function readCards(get, boardId, query) {
   const tasks = [];
   const seen = new Set();
-  const includeComments = !fields?.length || fields.includes('comments');
-  const includePeople = !fields?.length || fields.includes('people');
-  const includeChecklists = !fields?.length || fields.includes('checklists');
-  const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at,position,color,is_blocked,block_reason' +
-    ((!fields?.length || fields.includes('custom-fields')) ? ',custom_id,priority,size,workflow_id' : '') +
-    (includeChecklists ? ',finished_subtask_count,unfinished_subtask_count' : '') +
-    (includePeople || syncPeople ? ',owner_user_id' : '') +
-    (includeComments ? ',comment_count' : '');
-  const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
-  const includeTags = !fields?.length || fields.includes('labels');
-  const includeAttachmentLinks = !fields?.length || (fields.includes('attachments') && fields.includes('description'));
-  const expansions = [];
-  if (includeTags) expansions.push('tag_ids');
-  if (includeChecklists || includeAttachmentLinks) expansions.push('subtasks');
-  if (!fields?.length || fields.includes('dependencies') || fields.includes('subtasks')) expansions.push('linked_cards');
-  if (expansions.length) query.set('expand', expansions.join(','));
   let pages;
   for (let page = 1; page <= MAX_CARDS / PAGE_SIZE; page++) {
     query.set('page', String(page));
@@ -154,29 +125,79 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
         throw new Error('Invalid or repeated Businessmap card');
       }
       seen.add(card.card_id);
-      tasks.push(card);
+      tasks.push({ ...card, archived: query.get('state') === 'archived' });
     }
-    if (page >= pages) {
-      const tags = includeTags ? await readTags(get, tasks) : undefined;
-      if (includeComments) await readComments(get, tasks);
-      const data = { businessmapApi: true, board, tasks,
-        ...(includeAttachmentLinks ? { attachmentOrigin: businessmapOrigin(credentials.url) } : {}),
-        ...(tags ? { tags } : {}) };
-      if (syncPeople) {
-        const owners = await readOwners(get, tasks.map(card => card.owner_user_id), true);
-        const byId = new Map(owners.map(owner => [owner.id, owner]));
-        data.memberSnapshots = syncMembers.assigneeEmailSnapshots(
-          tasks.map(card => ({ id: String(card.card_id), owner: card.owner_user_id })), 'id', ({ owner }) => {
-            if (owner === null) return [];
-            if (id(owner)) return [byId.get(owner)];
-          });
-      } else if (includePeople) {
-        const owners = tasks.flatMap(card => [card.owner_user_id, ...(includeChecklists && Array.isArray(card.subtasks)
-          ? card.subtasks.map(subtask => subtask?.owner_user_id) : [])]);
-        data.people = await readOwners(get, owners, false);
-      }
-      return data;
-    }
+    if (page >= pages) return tasks;
   }
   throw new Error('Businessmap card pagination did not finish');
+}
+
+export function fetchForSync(credentials, boardId, request, fields) {
+  const selected = fields?.length ? fields : ['title', 'description'];
+  return fetchBoard(credentials, boardId, request, selected, true);
+}
+
+export function fetch(credentials, boardId, request, fields) {
+  return fetchBoard(credentials, boardId, request, fields);
+}
+
+async function fetchBoard(credentials, boardId, request, fields, forSync = false) {
+  if (!/^[1-9]\d{0,14}$/.test(boardId)) throw new Error('Choose a Businessmap board');
+  const get = businessmapClient(credentials, request);
+  const board = await get('/boards/' + boardId + '/currentStructure');
+  if (String(board?.board_id) !== boardId || !title(board.name)) throw new Error('Businessmap did not confirm the board');
+  const syncPeople = forSync && fields.includes('businessmapPeople');
+  const includeComments = !fields?.length || fields.includes('comments');
+  const includePeople = !fields?.length || fields.includes('people');
+  const includeChecklists = !fields?.length || fields.includes('checklists');
+  const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at,position,color,is_blocked,block_reason' +
+    ((!fields?.length || fields.includes('custom-fields')) ? ',custom_id,priority,size,workflow_id' : '') +
+    (includeChecklists ? ',finished_subtask_count,unfinished_subtask_count' : '') +
+    (includePeople || syncPeople ? ',owner_user_id' : '') +
+    (includeComments ? ',comment_count' : '') +
+    (forSync ? '' : ',last_column_id,last_lane_id');
+  const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
+  const includeTags = !fields?.length || fields.includes('labels');
+  const includeAttachmentLinks = !fields?.length || (fields.includes('attachments') && fields.includes('description'));
+  const expansions = [];
+  if (includeTags) expansions.push('tag_ids');
+  if (includeChecklists || includeAttachmentLinks) expansions.push('subtasks');
+  if (!fields?.length || fields.includes('dependencies') || fields.includes('subtasks')) expansions.push('linked_cards');
+  if (expansions.length) query.set('expand', expansions.join(','));
+  const tasks = await readCards(get, boardId, query);
+  let archivedUnavailable = false;
+  if (!forSync) {
+    query.set('state', 'archived');
+    const archived = await readCards(get, boardId, query).catch(error => {
+      if (![403, 404].includes(error.status)) throw error;
+      return undefined;
+    });
+    if (archived) {
+      const activeIds = new Set(tasks.map(card => card.card_id));
+      if (tasks.length + archived.length > MAX_CARDS || archived.some(card => activeIds.has(card.card_id))) {
+        throw new Error('Businessmap card limit exceeded or card archived during import');
+      }
+      tasks.push(...archived);
+    } else archivedUnavailable = true;
+  }
+  const tags = includeTags ? await readTags(get, tasks) : undefined;
+  if (includeComments) await readComments(get, tasks);
+  const data = { businessmapApi: true, board, tasks,
+    ...(archivedUnavailable ? { archivedUnavailable } : {}),
+    ...(includeAttachmentLinks ? { attachmentOrigin: businessmapOrigin(credentials.url) } : {}),
+    ...(tags ? { tags } : {}) };
+  if (syncPeople) {
+    const owners = await readOwners(get, tasks.map(card => card.owner_user_id), true);
+    const byId = new Map(owners.map(owner => [owner.id, owner]));
+    data.memberSnapshots = syncMembers.assigneeEmailSnapshots(
+      tasks.map(card => ({ id: String(card.card_id), owner: card.owner_user_id })), 'id', ({ owner }) => {
+        if (owner === null) return [];
+        if (id(owner)) return [byId.get(owner)];
+      });
+  } else if (includePeople) {
+    const owners = tasks.flatMap(card => [card.owner_user_id, ...(includeChecklists && Array.isArray(card.subtasks)
+      ? card.subtasks.map(subtask => subtask?.owner_user_id) : [])]);
+    data.people = await readOwners(get, owners, false);
+  }
+  return data;
 }
