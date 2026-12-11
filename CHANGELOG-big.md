@@ -112,6 +112,12 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve OpenProject repository pipeline records](https://github.com/wekan/wekan/commit/ce61969a163fe5c7c264f6b3c51c769fbc687b5f).
+  Import and List Sync read CI pipeline records linked through merge requests.
+  OpenProject JSON export retains their status, timestamps, links, and merge
+  request references. Sync keeps saved pipelines when the source collection
+  is unavailable. Thanks to xet7.
+
 - [Preserve OpenProject merge requests, branches, and commits](https://github.com/wekan/wekan/commit/051344ff19ec1d8917e96114e1b838762248eb6a).
   Import and List Sync preserve these repository records in separate card
   custom fields, and OpenProject JSON export restores each collection.
