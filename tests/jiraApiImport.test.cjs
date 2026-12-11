@@ -379,6 +379,48 @@ test('Jira Data Center import recovers truncated history from the same issue sna
   }
 });
 
+test('Recovered Data Center history establishes the Jira sprint opening and closing snapshots', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
+  const sprint = { id: 8, name: 'Sprint 8', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const doing = { id: '2', name: 'Doing', statusCategory: { key: 'indeterminate' } };
+  const released = { id: '4', name: 'Released', statusCategory: { key: 'done' } };
+  const change = (id, day, from, to) => ({ id, created: `2028-04-${day}T00:00:00Z`,
+    items: [{ field: 'status', from: from.id, fromString: from.name, to: to.id, toString: to.name }],
+  });
+  const histories = [change('1', '08', doing, released), change('2', '13', released, doing)];
+  const issue = { id: '10', key: 'DEMO-1', fields: {
+    security: null, created: '2028-04-01T00:00:00Z', updated: '2028-04-13T00:00:00Z',
+    project: { key: 'DEMO' }, customfield_1: [sprint], status: doing,
+  }, changelog: { startAt: 0, total: 2, histories: histories.slice(0, 1) } };
+  const credentials = { url: 'https://jira.example.test', token: 'fixture' };
+  for (const available of [true, false]) {
+    const data = await fetch(credentials, 'DEMO', async url => {
+      const path = new URL(url).pathname;
+      if (path.endsWith('/search')) return { issues: [issue], total: 1, startAt: 0, names: { customfield_1: 'Sprint' } };
+      if (path.endsWith('/issue/DEMO-1')) {
+        if (!available) throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return { ...issue, changelog: { ...issue.changelog, histories } };
+      }
+      if (path.endsWith('/versions')) return [];
+      if (path.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
+      assert.equal(path, '/rest/api/2/project/DEMO/statuses');
+      return [{ statuses: [doing, released] }];
+    }, ['scrum']);
+    const { startSnapshot, closeSnapshot } = jiraScrumPlanning(data).transfer.sprints[0];
+    if (available) {
+      assert.deepEqual(startSnapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]), [['DEMO-1', 'Doing', false]]);
+      assert.deepEqual(closeSnapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]), [['DEMO-1', 'Released', true]]);
+      assert.equal(startSnapshot.partial && closeSnapshot.partial, true);
+    } else {
+      assert.deepEqual(startSnapshot.cards, []);
+      assert.deepEqual(closeSnapshot.cards, []);
+      assert.equal(startSnapshot.partial && closeSnapshot.partial, true);
+    }
+  }
+});
+
 test('Jira Cloud component import follows a paginated Compass catalog', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://jira.atlassian.net', username: 'name@example.com', token: 'test' };
