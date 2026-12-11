@@ -252,8 +252,9 @@ Sync also reads Jira description and Environment edits back in their source
 format. It reports either field as unconfirmed if the saved value differs.
 
 With **Custom Fields** selected, Jira API export matches board-visible
-numbers, single-line text, calendar dates, and single- and multi-select
-dropdowns to writable Jira custom fields of the same name and type. Each
+numbers, single-line text, calendar dates, date-times, and single- and
+multi-select dropdowns to writable Jira custom fields of the same name
+and type. WeKan verifies saved date-times by their instant. Each
 match must be unique. Dropdown options match by name within the destination
 field. If any selected option is unavailable, the export skips that field.
 For multiline text fields, WeKan sends Atlassian Document Format to Jira

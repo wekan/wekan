@@ -171,6 +171,8 @@ This release adds the following features:
   Import uses Jira's schema to keep date pickers and single- and multi-select fields typed, and JSON export keeps their schemas and selections. Thanks to xet7.
 - [Keep Jira dropdown selections in scoped imports](https://github.com/wekan/wekan/commit/870f2b8178e0121b6f48f4f30ce095c353c83733).
   Board admins can import missing options into board-local dropdowns while preserving existing option IDs. Shared dropdown catalogs stay unchanged. Thanks to xet7.
+- [Preserve Jira date-time custom fields](https://github.com/wekan/wekan/commit/b8da6e5664a9941e27fdae4d4479a163f966fef4).
+  Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Export dated WeKan time entries as Jira worklogs](https://github.com/wekan/wekan/commit/ba820d5d9299acb48a93288f48d3d6d913526b8c).
   Jira API export sends dated worklogs when Dates is selected, preserves the remaining estimate and reports skipped or unconfirmed posts. Thanks to xet7.
 - [Export dated WeKan time entries to OpenProject](https://github.com/wekan/wekan/commit/26ea693259f7b143b56790ba7c7db6e25fdf8bd0).

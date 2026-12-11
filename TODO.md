@@ -205,7 +205,7 @@ not have:
 - Verify dated worklog export against live Jira Cloud and Data Center projects
   with time tracking enabled. Check the logged day and duration, the remaining
   estimate, and the receipt when the account cannot log work.
-- Verify numeric, single-line text, and date custom field export on live Jira
+- Verify numeric, single-line text, date, and date-time field export on live Jira
   Cloud and Data Center create screens, including same-name fields of
   different types and a field missing from the create screen. Verify
   single- and multi-select dropdowns in each issue type's option context,

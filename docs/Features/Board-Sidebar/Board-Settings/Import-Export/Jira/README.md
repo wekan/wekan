@@ -270,9 +270,11 @@ What the current code does (`models/jiraCreator.js`,
   response's `names` map when it is there. Include `expand=names,schema`
   for Data Center multiline text fields that use the wiki renderer. WeKan
   converts those values to Markdown and keeps single-line fields literal.
-  The schema also identifies date pickers and single- and multi-select
-  dropdowns. WeKan stores them as matching custom field types and includes
-  those types in Jira JSON exports so a re-import preserves them.
+  The schema also identifies date pickers, date-time pickers, and single-
+  and multi-select dropdowns. WeKan stores them as matching custom field
+  types and includes those types in Jira JSON exports. Date-time values
+  are stored and exported in UTC so their instant survives re-import,
+  even when the source offset changes the calendar day.
   In a scoped import, a board admin can add missing options to an existing
   dropdown used only on the destination board. Shared dropdowns keep their
   existing options. The import report counts selections it could not match.
