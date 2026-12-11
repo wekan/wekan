@@ -160,7 +160,7 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
     field(12, 'Review day', 'date', 'datepicker'),
     field(13, 'Ambiguous', 'number', 'float'),
     field(14, 'Ambiguous', 'number', 'float'),
-    field(15, 'Long text', 'string', 'textarea'),
+    field(15, 'Long text', 'string', 'url'),
     field(16, 'Cost', 'string', 'textfield'),
   ];
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
@@ -179,6 +179,37 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
         return { id: '101', key: 'PROJ-9', fields: { ...submitted, customfield_11: null, project: { key: 'PROJ' } } };
       });
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorkFields: 3 });
+  }
+});
+
+test('Jira exports multiline custom fields in the destination rich-text format', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const customFieldValues = [{ name: 'Acceptance notes', type: 'text', value: '**Ready**\n\nSecond test' }];
+  const marks = [{ type: 'strong' }];
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'Second test' }] },
+  ] };
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const expected = version === '3' ? doc : '*Ready*\n\nSecond test';
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) {
+          const field = { fieldId: 'customfield_10', name: 'Acceptance notes', operations: ['set'],
+            schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' } };
+          return { startAt: 0, total: 1, [version === '3' ? 'fields' : 'values']: [field] };
+        }
+        if (options.method === 'POST') {
+          assert.deepEqual(options.body.fields.customfield_10, expected);
+          return { id: '101', key: 'PROJ-9' };
+        }
+        const saved = structuredClone(expected);
+        if (version === '3') saved.content[0].content = [
+          { type: 'text', text: 'Rea', marks }, { type: 'text', text: 'dy', marks },
+        ];
+        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };
+      });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
   }
 });
 

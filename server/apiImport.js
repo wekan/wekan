@@ -519,6 +519,13 @@ Meteor.methods({
     }));
     if (includeDates) await prepareExportTimeEntries(boardId, records);
     const anonymized = await prepareExportComments(boardId, records, user, fields?.includes('comments'));
+    if (anonymized) {
+      for (const record of records) {
+        for (const field of record.customFieldValues ?? []) {
+          if (field.type === 'text') field.value = rewriteMentionsInText(field.value, anonymized.byUsername);
+        }
+      }
+    }
     if (includePeople && !anonymized) {
       const peopleMappings = peopleFields.map(({ name, remote }) => [remote, fieldId(name)]).filter(([, id]) => id);
       cards.forEach((card, index) => {

@@ -54,7 +54,7 @@ export function secureTransfer(value, context = {}) {
         if (path === '' && context.direction === 'import' &&
             (context.source === 'import:wordpress' || context.source === 'import:blogger')) return input;
         const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&
-          /^\/\d+\/(?:description|environment|comments\/\d+\/text)$/.test(path);
+          /^\/\d+\/(?:description|environment|comments\/\d+\/text|customFieldValues\/\d+\/value)$/.test(path);
         // sanitize-html removes comments. Keep the standalone markers the
         // Jira converters need while sanitizing the surrounding markup.
         const jiraMarkers = new Map();

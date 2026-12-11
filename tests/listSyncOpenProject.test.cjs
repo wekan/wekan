@@ -22,6 +22,7 @@ function harness(responses, extras = {}) {
   const calls = [];
   const context = { URL, Buffer, AbortController, setTimeout, clearTimeout, process: { env: {} },
     ...require('../models/lib/listSyncIssueDetails.js'),
+    ...require('../models/lib/jiraDescriptionWriteBack.js'),
     ...require('../models/lib/openProjectDurations.js'),
     readOpenProjectProject: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectProject(...args),

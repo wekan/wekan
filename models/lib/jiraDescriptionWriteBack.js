@@ -1361,4 +1361,42 @@ function assertEquivalentDescription(markdown, canonical) {
   if (render(markdown, true) !== render(canonical)) unsupported();
 }
 
-module.exports = { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription };
+// Jira can reorder marks or regroup adjacent text after saving an ADF field.
+function normalizeJiraAdfText(node, equal) {
+  if (!node || typeof node !== 'object') return node;
+  const normalized = { ...node };
+  if (node.type === 'text' && Array.isArray(node.marks)) {
+    if (node.marks.length) {
+      normalized.marks = [...node.marks].sort((a, b) => String(a?.type).localeCompare(String(b?.type)));
+    } else {
+      delete normalized.marks;
+    }
+  }
+  if (Array.isArray(node.content)) {
+    normalized.content = [];
+    for (const child of node.content) {
+      const current = normalizeJiraAdfText(child, equal);
+      const previous = normalized.content.at(-1);
+      if (previous?.type === 'text' && current?.type === 'text' &&
+          typeof previous.text === 'string' && typeof current.text === 'string') {
+        const { text: left, ...leftProperties } = previous;
+        const { text: right, ...rightProperties } = current;
+        if (equal(leftProperties, rightProperties)) {
+          previous.text = left + right;
+          continue;
+        }
+      }
+      normalized.content.push(current);
+    }
+  }
+  return normalized;
+}
+
+function sameJiraRichText(actual, expected, cloud, equal) {
+  if (cloud && expected?.type === 'doc' && actual?.type === 'doc') {
+    return equal(normalizeJiraAdfText(actual, equal), normalizeJiraAdfText(expected, equal));
+  }
+  return equal(actual, expected);
+}
+
+module.exports = { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription, sameJiraRichText };

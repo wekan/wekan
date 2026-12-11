@@ -144,6 +144,10 @@ function response() {
     assert.deepEqual(secureTransfer([{ description: colored }], {
       direction: 'export', source: 'export:wekan',
     }), [{ description: 'Warning' }]);
+    const customValues = [{ customFieldValues: [{ name: 'Acceptance notes', value: colored }] }];
+    assert.deepEqual(secureTransfer(customValues, { direction: 'export', source: 'export:jira-api' }), customValues);
+    assert.deepEqual(secureTransfer(customValues, { direction: 'export', source: 'export:wekan' }),
+      [{ customFieldValues: [{ name: 'Acceptance notes', value: 'Warning' }] }]);
     assert.equal(sanitizeInput('<span style="color:red;position:fixed">One</span><span style="position:fixed">Two</span>',
       { allowJiraTextColor: true }), '<span style="color:red">One</span>Two');
     const inlineMarks = '<u class="discard">Underlined</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>';

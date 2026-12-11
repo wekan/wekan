@@ -1,7 +1,8 @@
+import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
 import { jiraApiClient, jiraCreateMetadataTotal, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectVersions } from './apiImport/jira.js';
-import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescriptionWriteBack.js';
+import { jiraCloudDescription, jiraDataCenterDescription, sameJiraRichText } from './jiraDescriptionWriteBack.js';
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
@@ -16,6 +17,7 @@ const jiraCustomFieldId = /^customfield_[1-9]\d{0,15}$/;
 const jiraCustomFieldTypes = {
   number: { type: 'number', plugin: 'float' },
   text: { type: 'string', plugin: 'textfield' },
+  richText: { type: 'string', plugin: 'textarea' },
   date: { type: 'date', plugin: 'datepicker' },
   dropdown: { type: 'option', plugin: 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', plugin: 'multiselect' },
@@ -39,8 +41,18 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
   });
 }
 
-function jiraCustomFieldValue(value, target) {
+function jiraCustomFieldValue(value, target, cloud) {
   const { type, allowedValues, required } = target;
+  if (target.richText) {
+    if (typeof value !== 'string' || value.includes('\0')) return undefined;
+    if (!value.trim()) return required === false ? null : undefined;
+    try {
+      return cloud ? jiraCloudDescription(value, null, { mediaReferencesAsText: true })
+        : jiraDataCenterDescription(value, null, jiraWikiToMarkdown) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }
   if (type === 'text') {
     return typeof value === 'string' && value.length <= 255 && !/[\r\n\x00]/.test(value) ? value : undefined;
   }
@@ -62,7 +74,7 @@ function jiraCustomFieldValue(value, target) {
   return multi ? choices : choices[0];
 }
 
-function jiraCustomFieldAssignments(values, targets, fields) {
+function jiraCustomFieldAssignments(values, targets, fields, cloud) {
   const candidates = new Map();
   for (const { name, type, value } of values) {
     if (typeof name !== 'string' || jiraCustomFieldId.test(name)) continue;
@@ -70,7 +82,7 @@ function jiraCustomFieldAssignments(values, targets, fields) {
     if (matches.length !== 1 || Object.hasOwn(fields, matches[0].id)) continue;
     const target = matches[0];
     const entries = candidates.get(target.id) || [];
-    entries.push(jiraCustomFieldValue(value, target));
+    entries.push(jiraCustomFieldValue(value, target, cloud));
     candidates.set(target.id, entries);
   }
   return [...candidates].filter(([, values]) => values.length === 1 && values[0] !== undefined)
@@ -83,6 +95,7 @@ function sameJiraCustomFieldValue(actual, expected) {
     const ids = new Set(actual.map(value => value?.id));
     return expected.every(value => ids.has(value.id));
   }
+  if (expected?.type === 'doc') return sameJiraRichText(actual, expected, true, isDeepStrictEqual);
   if (expected && typeof expected === 'object') return actual?.id === expected.id;
   return actual === expected;
 }
@@ -125,7 +138,8 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       for (const [type, spec] of Object.entries(jiraCustomFieldTypes)) {
         if (metadata.schema?.type === spec.type && (!spec.items || metadata.schema.items === spec.items) &&
             metadata.schema.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:' + spec.plugin) {
-          customFieldTargets.push({ id: field, name: importedCustomFieldName(metadata.name), type,
+          customFieldTargets.push({ id: field, name: importedCustomFieldName(metadata.name),
+            type: type === 'richText' ? 'text' : type, richText: type === 'richText',
             allowedValues: metadata.allowedValues, required: metadata.required });
         }
       }
@@ -696,7 +710,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       if (person) fields[field] = person;
       else omittedPeople += 1;
     }
-    const assignments = jiraCustomFieldAssignments(customFieldValues, available.get('customFieldValues') || [], fields);
+    const assignments = jiraCustomFieldAssignments(customFieldValues, available.get('customFieldValues') || [], fields, cloud);
     for (const [id, value] of assignments) fields[id] = value;
     let result;
     try {
