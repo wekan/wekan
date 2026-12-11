@@ -255,3 +255,44 @@ test('Planner description write-back uses the details ETag and accepts reversibl
   assert.equal(await updatePlannerDescription(credentials, plan.id, remote, request, 'Another edit', async () => true), false);
   assert.equal(writes.length, 1);
 });
+
+test('Planner API completion metadata, priority and source identifiers reach workbook export', async () => {
+  const client = await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { formatPlannerRows, PLANNER_COLUMNS } = await import('../models/lib/plannerFormat.js');
+  const author = '11111111-2222-4444-8888-555555555555';
+  const closer = '11111111-2222-4444-8888-555555555556';
+  const fields = ['custom-fields', 'people', 'dates'];
+  const request = async (address, options) => {
+    if (address.endsWith('/Plan_1')) return plan;
+    if (address.endsWith('/buckets')) return { value: [] };
+    if (address.endsWith('/tasks')) return { value: [
+      { ...task, priority: 1, createdBy: { user: { id: author } }, completedBy: { user: { id: closer } },
+        completedDateTime: '2026-12-11T08:30:00Z' },
+      { ...task, id: 'Task_2', priority: 7, percentComplete: 42 },
+    ] };
+    assert.ok(address.endsWith('/$batch'));
+    assert.deepEqual(options.body.requests.map(request => request.id), [author, closer]);
+    return { responses: [
+      { id: closer, status: 200, body: { id: closer, displayName: 'Drew' } },
+      { id: author, status: 200, body: { id: author, displayName: 'Alex' } },
+    ] };
+  };
+  const { tasks } = parsePlannerApi(await client.fetch(credentials, plan.id, request, fields), fields);
+  assert.deepEqual(tasks[0].custom_fields, { 'Planner task ID': 'Task_1', 'Planner progress (%)': 100,
+    Progress: 'Completed', Priority: 'Urgent', 'Completed By': 'Drew' });
+  assert.equal(tasks[0].requested_by, 'Alex');
+  assert.equal(tasks[0].date_end, '2026-12-11T08:30:00Z');
+  assert.equal(tasks[1].custom_fields['Planner progress (%)'], 42);
+  assert.equal(tasks[1].custom_fields.Progress, 'In progress');
+  assert.equal(tasks[1].custom_fields.Priority, 'Medium');
+  const formatted = formatPlannerRows({ items: tasks.map(task => ({
+    cardId: 'wekan-' + task.externalId, title: task.title, customFields: task.custom_fields, endAt: task.date_end,
+    creator: 'Importer', requestedBy: task.requested_by,
+  })) });
+  const first = formatted.rows[5];
+  for (const [field, value] of Object.entries({
+    'Task ID': 'Task_1', Progress: 'Completed', Priority: 'Urgent', 'Completed By': 'Drew', 'Created By': 'Alex',
+  })) assert.equal(first[PLANNER_COLUMNS.indexOf(field)], value);
+  assert.ok(first[PLANNER_COLUMNS.indexOf('Completed Date')]);
+});

@@ -228,6 +228,8 @@ export function formatPlannerRows(collected = {}, now = new Date()) {
   ] : [];
   for (const item of items) {
     const fields = item.customFields || {};
+    const sourceId = typeof fields['Planner task ID'] === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(fields['Planner task ID'])
+      ? fields['Planner task ID'] : undefined;
     const completed = fields.Progress === 'Completed' || (!PLANNER_PROGRESS.includes(fields.Progress) && Boolean(item.endAt));
     const progress = PLANNER_PROGRESS.includes(fields.Progress) ? fields.Progress : completed ? 'Completed' : 'Not started';
     const checklist = (Array.isArray(item.checklists) ? item.checklists : [])
@@ -235,13 +237,13 @@ export function formatPlannerRows(collected = {}, now = new Date()) {
     const people = [item.owner, ...(Array.isArray(item.assignees) ? item.assignees : [])].filter(Boolean);
     const due = item.dueAt ? new Date(item.dueAt) : null;
     const values = {
-      'Task ID': item.cardId || '',
+      'Task ID': sourceId || item.cardId || '',
       'Task Name': String(item.title || '').trim() || 'Untitled',
       'Bucket Name': item.listTitle || NO_BUCKET,
       Progress: progress,
       Priority: PLANNER_PRIORITY.includes(fields.Priority) ? fields.Priority : 'Medium',
       'Assigned To': people.join(SEPARATOR),
-      'Created By': item.creator || item.requestedBy || '',
+      'Created By': (sourceId && item.requestedBy) || item.creator || item.requestedBy || '',
       'Created Date': plannerDateText(item.createdAt),
       'Start Date': plannerDateText(item.startAt),
       'Due Date': plannerDateText(item.dueAt),

@@ -22,7 +22,10 @@ export function plannerAssigneeIds(assignments) {
 }
 
 async function readPlannerPeople(tasks, headers, request, syncPeople) {
-  const ids = [...new Set(tasks.flatMap(task => plannerAssigneeIds(task.assignments) || []))];
+  const ids = [...new Set(tasks.flatMap(task => [
+    ...(plannerAssigneeIds(task.assignments) || []),
+    ...(!syncPeople ? [task.createdBy, task.completedBy].filter(id => plannerUserId.test(id || '')) : []),
+  ]))];
   const people = new Map();
   const select = syncPeople ? 'id,mail' : 'id,displayName';
   for (let offset = 0; offset < Math.min(ids.length, MAX_TASKS); offset += 20) {
@@ -105,10 +108,16 @@ async function fetchPlan(credentials, planId, request, fields, syncPeople = fals
     }
     taskIds.add(task.id);
     const { id, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount, referenceCount, appliedCategories, assignments } = task;
+      createdDateTime, completedDateTime, priority, createdBy, completedBy,
+      hasDescription, checklistItemCount, referenceCount, appliedCategories, assignments } = task;
+    const userId = identity => {
+      const key = identity?.user?.id;
+      return typeof key === 'string' && plannerUserId.test(key) ? key.toLowerCase() : undefined;
+    };
     return { id, planId, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount, referenceCount, ...(labels ? { appliedCategories } : {}),
-      ...(includePeople || syncPeople ? { assignments } : {}) };
+      createdDateTime, completedDateTime, priority, hasDescription, checklistItemCount, referenceCount, ...(labels ? { appliedCategories } : {}),
+      ...(includePeople || syncPeople ? { assignments } : {}),
+      ...(includePeople ? { createdBy: userId(createdBy), completedBy: userId(completedBy) } : {}) };
   });
   let categoryDescriptions;
   if (labels && tasks.some(task => task.appliedCategories && Object.values(task.appliedCategories).includes(true))) {

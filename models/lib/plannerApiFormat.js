@@ -100,6 +100,14 @@ function plannerChecklist(row, warnings) {
   return { items, snapshot };
 }
 
+function plannerPriority(value) {
+  if (!Number.isInteger(value) || value < 0 || value > 10) return undefined;
+  if (value <= 1) return 'Urgent';
+  if (value <= 4) return 'Important';
+  if (value <= 7) return 'Medium';
+  return 'Low';
+}
+
 export function parsePlannerApi(document, fields) {
   const { plan, buckets, tasks: rows } = document || {};
   if (document?.plannerApi !== true || !validPlannerId(plan?.id) || typeof plan.title !== 'string' ||
@@ -133,8 +141,19 @@ export function parsePlannerApi(document, fields) {
     const due = plannerDate(row.dueDateTime);
     const start = plannerDate(row.startDateTime);
     const created = plannerDate(row.createdDateTime);
+    const ended = plannerDate(row.completedDateTime);
     const progress = row.percentComplete;
     const complete = Number.isInteger(progress) && progress >= 0 && progress <= 100 ? progress === 100 : undefined;
+    const priority = plannerPriority(row.priority);
+    const createdBy = wants('people') && people.get(row.createdBy);
+    const completedBy = wants('people') && people.get(row.completedBy);
+    const customFields = wants('custom-fields') ? {
+      'Planner task ID': row.id,
+      ...(complete !== undefined ? { 'Planner progress (%)': progress,
+        Progress: complete ? 'Completed' : progress > 0 ? 'In progress' : 'Not started' } : {}),
+      ...(priority ? { Priority: priority } : {}),
+      ...(completedBy ? { 'Completed By': completedBy } : {}),
+    } : undefined;
     return {
       externalId: row.id, ref: row.id, title: row.title.trim(), column_name: columns.get(row.bucketId) || 'Imported',
       ...(tags ? { tags } : {}),
@@ -147,6 +166,9 @@ export function parsePlannerApi(document, fields) {
       ...(due ? { date_due: due, dueDate: due } : row.dueDateTime === null ? { dueDate: '' } : {}),
       ...(start ? { date_started: start, startDate: start } : row.startDateTime === null ? { startDate: '' } : {}),
       ...(created ? { date_creation: created } : {}),
+      ...(ended ? { date_end: ended } : {}),
+      ...(createdBy ? { requested_by: createdBy } : {}),
+      ...(customFields ? { custom_fields: customFields } : {}),
       ...(complete !== undefined ? { due_complete: complete, dueComplete: complete } : {}),
     };
   });

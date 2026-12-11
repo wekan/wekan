@@ -78,6 +78,12 @@ Planner stores descriptions as plain text. If a local description uses
 Markdown formatting that Planner cannot retain, Sync keeps the edit in
 WeKan and reports it.
 
+Select **Custom Fields** to preserve the Planner task ID, priority,
+progress status and exact completion percentage. With **People** and
+**Dates** selected, import also preserves available creator and completer
+names and the completion time. Planner workbook export uses the source
+task ID and writes priority, progress status and completion metadata.
+
 ### How to import
 
 1. In Planner, open the plan, open the **...** menu next to the plan's name
