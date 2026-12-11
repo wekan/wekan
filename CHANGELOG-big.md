@@ -263,6 +263,11 @@ This release improves board Sync:
   Authenticated API fixtures verified lookup and Sync for two mappings
   per provider. Thanks to xet7.
 
+- [Look up Jira and OpenProject statuses from Board Settings](https://github.com/wekan/wekan/commit/610f10df9e4f1e6e4ed75f37c3b482b3da8370b3).
+  Select project statuses by name when mapping WeKan lists. A local
+  production bundle verified both status lookups and filtered Sync
+  using authenticated API fixtures. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
