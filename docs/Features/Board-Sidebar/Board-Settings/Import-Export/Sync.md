@@ -269,6 +269,13 @@ read-only in Jira. If Jira hides the display name, Sync keeps the saved
 value. Jira import and JSON export carry the display name when People is
 selected and anonymization is off.
 
+Select **Jira · Link** in List Sync to show Jira web links in the card's
+Description section. List, card, and swimlane Sync can preview and apply
+link changes. The links are read-only and stored separately from editable
+description text. A complete empty response clears the synced links. If
+Jira returns an error or an incomplete response, Sync keeps the saved
+links. WeKan requests the link records from Jira.
+
 With **Description** selected, Jira API export recreates saved Jira web
 links on the new issue. The export checks their titles, URLs, summaries,
 and relationships through the destination Jira API and reports skipped or

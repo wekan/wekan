@@ -210,9 +210,10 @@ not have:
   different types and a field missing from the create screen. Verify
   single- and multi-select dropdowns in each issue type's option context,
   and multiline text with Cloud ADF and the Data Center wiki renderer.
-- Verify web link export on live Jira Cloud and Data Center projects with
-  issue linking enabled, including the receipt when the account cannot link
-  issues.
+- Verify web link export and List Sync on live Jira Cloud and Data Center
+  projects with issue linking enabled. Check the export receipt when the
+  account cannot link issues and confirm that a denied Sync lookup keeps
+  saved links.
 - Verify that live Jira Cloud and Data Center projects accept release date
   clears through the version API and explicitly confirm both fields.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
