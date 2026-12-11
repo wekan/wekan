@@ -272,7 +272,13 @@ async function main() {
     const revisions = { href: '/api/v3/work_packages/16/revisions' };
     const project = { href: '/api/v3/workspaces/11', title: 'Linked workspace' };
     const fileLinkRecord = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 },
-      _links: { storage: { href: '/api/v3/storages/42' } } };
+      _links: {
+        storage: { href: '/api/v3/storages/42' }, container: { href: '/api/v3/work_package/16' },
+        self: { href: '/api/v3/work_package/16/file_links/21' },
+        staticOriginOpen: { href: '/api/v3/file_links/21/open' },
+        staticOriginOpenLocation: { href: '/api/v3/file_links/21/open?location=true' },
+        staticOriginDownload: { href: '/api/v3/file_links/21/download' },
+      } };
     const source = { id: 16, subject: 'Linked package',
       _embedded: { fileLinks: [{ ...fileLinkRecord, _links: { ...fileLinkRecord._links,
         originOpen: { href: 'https://other.invalid/private?token=secret' } } }] },
@@ -340,6 +346,14 @@ async function main() {
     assert.equal(row.wekanSourceMarkdown, markdown.href);
     assert.equal(row.wekanSourceFileLinks, fileLinks.href);
     assert.deepEqual(row._embedded.fileLinks, [fileLinkRecord]);
+    const badRecord = { ...fileLinkRecord, _links: { ...fileLinkRecord._links,
+      staticOriginOpen: { href: '/api/v3/file_links/22/open' },
+      staticOriginDownload: { href: '/api/v3/file_links/21/download?secret=1' },
+    } };
+    const filtered = parseOpenProject([{ ...source, _embedded: { fileLinks: [badRecord] } }])
+      .tasks[0].custom_fields['OpenProject source file link records'];
+    assert.equal(JSON.parse(filtered)[0]._links.staticOriginOpen, undefined);
+    assert.equal(JSON.parse(filtered)[0]._links.staticOriginDownload, undefined);
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source file link records'], JSON.stringify([fileLinkRecord]));
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source file links path'], fileLinks.href);
     assert.equal(parseOpenProject([{ ...source, _links: { fileLinks: { href: fileLinks.href + '?key=secret' } } }])

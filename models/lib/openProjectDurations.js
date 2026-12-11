@@ -199,6 +199,25 @@ function normalizeOpenProjectFileLinks(rows) {
         !(validLinkTitle(origin.id) || (Number.isSafeInteger(origin.id) && origin.id >= 0))) return undefined;
     ids.add(row.id);
     const storage = row._links?.storage?.href;
+    const links = {};
+    if (typeof storage === 'string' && /^\/api\/v3\/storages?\/[1-9]\d{0,15}$/.test(storage)) {
+      links.storage = { href: storage };
+    }
+    const container = row._links?.container?.href;
+    const validContainer = typeof container === 'string' && /^\/api\/v3\/work_packages?\/[1-9]\d{0,15}$/.test(container);
+    const canonicalPath = '/api/v3/file_links/' + row.id;
+    const paths = [canonicalPath];
+    if (validContainer) {
+      links.container = { href: container };
+      paths.push(container + '/file_links/' + row.id);
+    }
+    for (const [key, suffix] of Object.entries({
+      self: '', staticOriginOpen: '/open', staticOriginOpenLocation: '/open?location=true',
+      staticOriginDownload: '/download',
+    })) {
+      const href = row._links?.[key]?.href;
+      if (paths.some(path => href === path + suffix)) links[key] = { href };
+    }
     records.push({
       _type: 'FileLink', id: row.id,
       originData: {
@@ -210,8 +229,7 @@ function normalizeOpenProjectFileLinks(rows) {
       },
       ...Object.fromEntries(['createdAt', 'updatedAt'].filter(key => validOpenProjectTimestamp(row[key]))
         .map(key => [key, row[key]])),
-      ...(typeof storage === 'string' && /^\/api\/v3\/storages?\/[1-9]\d{0,15}$/.test(storage)
-        ? { _links: { storage: { href: storage } } } : {}),
+      ...(Object.keys(links).length ? { _links: links } : {}),
     });
   }
   return JSON.stringify(records).length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? records : undefined;
