@@ -238,6 +238,9 @@ This release adds the following features:
 - [Preserve card checklists in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/2d505d1c1d82cfe58b4f110996cd5f084a7f2e78).
   OpenProject JSON exports carry checklist names, items and completion for
   reimport into WeKan. Thanks to xet7.
+- [Preserve the commitment point and per-person WIP in OpenProject JSON](https://github.com/wekan/wekan/commit/6d3a3d3229e5829fba905a644dd3da15c794cb89).
+  Board reimport sets the commitment point on the matching imported list
+  and restores the per-person work-in-progress limit. Thanks to xet7.
 - [Preserve list flow settings in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/c991ece163909a2e9f163957424332299bdb382b).
   Board reimport restores list policies, Doing and Done splits, and cards
   marked Done in their current split list. Thanks to xet7.
