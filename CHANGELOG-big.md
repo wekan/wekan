@@ -165,6 +165,8 @@ This release adds the following features:
   API export matches options within each destination field and verifies the saved selections. Thanks to xet7.
 - [Export formatted Jira multiline custom fields](https://github.com/wekan/wekan/commit/007efbb480bc36d61c022ec5bda4820e0a03ef6d).
   API export uses ADF on Cloud and wiki markup on Data Center, then checks the saved text. Thanks to xet7.
+- [Preserve Jira Data Center wiki dashes in write-back](https://github.com/wekan/wekan/commit/7b20da831c52fe9d675d0cdc7e3dec4c259a24c1).
+  Whitespace-separated en and em dashes render as punctuation and keep their wiki notation when written back. Thanks to xet7.
 - [Preserve Jira Data Center multiline formatting on import](https://github.com/wekan/wekan/commit/6406b529607cfd4d09220ef9e861d8227c22b633).
   Import converts schema-identified multiline wiki fields to Markdown and keeps their formatting through Jira JSON export and re-import. Thanks to xet7.
 - [Preserve Jira date and dropdown types through JSON round trips](https://github.com/wekan/wekan/commit/711ba4c6e71f6946b6326eb2d105fcdf110d6c5f).
