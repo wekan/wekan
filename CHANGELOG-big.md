@@ -246,7 +246,9 @@ This release fixes platform builds:
   libvips 8.19.0. Android Node.js 26.15.0 loaded the native addon and
   produced a PNG.
   [Build Sharp in a temporary directory](https://github.com/wekan/wekan/commit/346461edd832afe4c55bc3a96778e9fb17d5e300)
-  and copy the native addon into the bundle. The local v13.52 ARMv7
+  and copy the native addon into the bundle. A repeat ARMv7 build
+  generated a PNG with the copied addon and confirmed the compiler
+  intermediates stayed outside the bundle. The local v13.52 ARMv7
   recovery bundle loaded bcrypt and Argon2 and served HTTP 200 with
   native Sharp and with the WebAssembly fallback. The two recovered ZIPs
   differ only by the native addon. Both passed their archive and SHA-256
