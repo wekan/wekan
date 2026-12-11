@@ -462,7 +462,7 @@ Meteor.methods({
     const labelsById = new Map((board?.labels || []).map(({ _id, name }) => [_id, name]));
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
-        ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
+        ...(includeDates ? { startAt: 1, dueAt: 1, spentTime: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
         ...(textNames.length || includeCustomFields ? { customFields: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}), ...(includeReleases ? { scrum: 1 } : {}) },
@@ -479,8 +479,8 @@ Meteor.methods({
       return [_id, provenance?.system === 'jira' && provenance.projectId === clean.url && /^[1-9]\d{0,15}$/.test(id)
         ? { id } : name];
     }));
-    const records = cards.map(({ _id, title, description, startAt, dueAt, labelIds, customFields, cardDependencies, parentId, parentIds, scrum }) => ({
-      cardId: _id, title, description, startAt, dueAt, cardDependencies, parentId, parentIds,
+    const records = cards.map(({ _id, title, description, startAt, dueAt, spentTime, labelIds, customFields, cardDependencies, parentId, parentIds, scrum }) => ({
+      cardId: _id, title, description, startAt, dueAt, spentTime, cardDependencies, parentId, parentIds,
       ...(includeCustomFields ? { timetracking: jiraTimeTrackingExport({ customFields }, timeFields, estimateSelection) } : {}),
       ...(estimateMapping?.estimateUnit === 'points'
         ? { storyPoints: jiraEstimateExportValue({ customFields }, estimateMapping)[estimateMapping.estimateFieldId] } : {}),
@@ -491,6 +491,17 @@ Meteor.methods({
         ? { fixVersions: cardReleaseIds(scrum).map(id => jiraVersions.get(id) ?? null) } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
+    if (includeDates && records.length) {
+      const byId = new Map(records.map(record => [record.cardId, record]));
+      const TimeEntries = require('/models/timeEntries').default;
+      const entries = await TimeEntries.find({ boardId, cardId: { $in: [...byId.keys()] },
+        openProjectTimeRemovedAt: { $exists: false }, date: { $type: 'string' }, hours: { $gt: 0 } },
+      { fields: { cardId: 1, date: 1, hours: 1 }, sort: { date: 1, _id: 1 } }).fetchAsync();
+      for (const { cardId, date, hours } of entries) {
+        const record = byId.get(cardId);
+        (record.timeEntries ||= []).push({ date, hours });
+      }
+    }
     const anonymized = await prepareExportComments(boardId, records, user, fields?.includes('comments'));
     if (includePeople && !anonymized) {
       const peopleMappings = peopleFields.map(({ name, remote }) => [remote, fieldId(name)]).filter(([, id]) => id);

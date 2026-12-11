@@ -8,6 +8,8 @@ import { planImportedLinks } from './importedTaskPlan.js';
 import { jiraPersonUpdate, jiraResolutionOption, validJiraResolution } from './jiraSyncTextFields.js';
 import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
+import { isCalendarDate } from './listSyncIssueDueDates.js';
+
 const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
 const peopleFields = ['assignee', 'reporter'];
 const optionFields = new Set(['priority', 'resolution', ...Object.keys(optionLabels)]);
@@ -352,6 +354,37 @@ async function exportIssueComments(client, base, key, comments, eligibleProject)
   return { skipped, unknown };
 }
 
+async function exportIssueWorklogs(client, base, key, issueId, entries, spentTime) {
+  const worklogs = entries.flatMap(({ date, hours }) => {
+    const timeSpentSeconds = Math.round(hours * 3600);
+    return isCalendarDate(date) && Number.isSafeInteger(timeSpentSeconds) && timeSpentSeconds > 0 && hours <= 1000
+      ? [{ started: date + 'T00:00:00.000+0000', timeSpentSeconds }]
+      : [];
+  });
+  const total = worklogs.reduce((sum, row) => sum + row.timeSpentSeconds, 0);
+  // A negative correction cannot be represented as a Jira worklog.
+  if (!Number.isFinite(spentTime) || total > Math.round(spentTime * 3600)) {
+    return { skipped: entries.length, unknown: 0 };
+  }
+  let skipped = entries.length - worklogs.length;
+  let unknown = 0;
+  const path = `${base}/issue/${key}/worklog?adjustEstimate=leave${client.cloud ? '&notifyUsers=false' : ''}`;
+  for (const body of worklogs) {
+    try {
+      const result = await client.post(path, body);
+      if (typeof result?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(result.id) ||
+          result.issueId !== issueId || result.timeSpentSeconds !== body.timeSpentSeconds ||
+          typeof result.started !== 'string' || Date.parse(result.started) !== Date.parse(body.started)) {
+        unknown++;
+      }
+    } catch (error) {
+      if (error?.status >= 400 && error.status < 500 && error.status !== 408) skipped++;
+      else unknown++;
+    }
+  }
+  return { skipped, unknown };
+}
+
 export async function assignJiraProjectCategory(credentials, projectKey, categoryName, request) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof categoryName !== 'string' || !categoryName.trim()) return 'skipped';
@@ -493,6 +526,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedPeople = 0;
   let skippedComments = 0;
   let unknownComments = 0;
+  let skippedWorklogs = 0;
+  let unknownWorklogs = 0;
   // Service Management comments need an explicit customer/internal visibility policy.
   const commentProject = cards.some(card => card.comments?.length)
     ? await client.get(`${base}/project/${encodeURIComponent(projectKey)}`).catch(() => undefined) : undefined;
@@ -507,6 +542,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     ...(skippedPeople ? { skippedPeople } : {}),
     ...(skippedComments ? { skippedComments } : {}),
     ...(unknownComments ? { unknownComments } : {}),
+    ...(skippedWorklogs ? { skippedWorklogs } : {}),
+    ...(unknownWorklogs ? { unknownWorklogs } : {}),
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedDueDates ? { skippedDueDates } : {}),
     ...(skippedStartDates ? { skippedStartDates } : {}),
@@ -587,6 +624,14 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const comments = await exportIssueComments(client, base, key, cards[index].comments || [], eligibleCommentProject);
     skippedComments += comments.skipped;
     unknownComments += comments.unknown;
+    const { timeEntries, spentTime } = cards[index];
+    if (timeEntries?.length) {
+      if (typeof result.id === 'string' && /^[1-9]\d{0,19}$/.test(result.id)) {
+        const worklogs = await exportIssueWorklogs(client, base, key, result.id, timeEntries, spentTime);
+        skippedWorklogs += worklogs.skipped;
+        unknownWorklogs += worklogs.unknown;
+      } else skippedWorklogs += timeEntries.length;
+    }
     let transitionedResolution = false;
     if (validJiraResolution(workflowStatus)) {
       // The issue already exists, so never retry its creation if the transition fails.

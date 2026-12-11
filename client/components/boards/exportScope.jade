@@ -220,6 +220,10 @@ template(name="directApiExport")
           p(role="status") {{_ 'comments'}} — {{_ 'sync-report-skipped'}} {{skippedComments}}
         if unknownComments
           p(role="status") {{_ 'comments'}} — {{_ 'flow-unknown'}} {{unknownComments}}
+        if skippedWorklogs
+          p(role="status") {{_ 'time-entries'}} — {{_ 'sync-report-skipped'}} {{skippedWorklogs}}
+        if unknownWorklogs
+          p(role="status") {{_ 'time-entries'}} — {{_ 'flow-unknown'}} {{unknownWorklogs}}
         if skippedTimeEstimates
           p(role="status") {{_ 'workload-estimated-hours'}} — {{_ 'sync-report-skipped'}} {{skippedTimeEstimates}}
         if skippedStartDates

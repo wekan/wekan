@@ -138,6 +138,49 @@ test('exports formatted Jira comments only after creating issues in verified pro
   }
 });
 
+test('exports dated Jira worklogs without adjusting estimates or retrying uncertain posts', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const timeEntries = [
+    { date: '2026-03-01', hours: 1.25, note: 'Private note', author: 'Somebody' },
+    { date: '2026-03-02', hours: 1 },
+    { date: '2026-03-03', hours: 0.5 },
+    { date: '2026-02-30', hours: 0.5 },
+  ];
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const calls = [];
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', spentTime: 3, timeEntries }], async (target, options) => {
+        if (target.endsWith('/issue')) return { key: 'PROJ-9', id: '10003' };
+        calls.push(options.body);
+        assert.equal(target, url + `/rest/api/${version}/issue/PROJ-9/worklog?adjustEstimate=leave` +
+          (version === '3' ? '&notifyUsers=false' : ''));
+        assert.equal(options.method, 'POST');
+        if (calls.length === 2) throw Object.assign(new Error('Unavailable'), { status: 503 });
+        if (calls.length === 3) throw Object.assign(new Error('No permission'), { status: 403 });
+        return { ...options.body, id: '21', issueId: '10003' };
+      });
+    assert.deepEqual(calls, [
+      { started: '2026-03-01T00:00:00.000+0000', timeSpentSeconds: 4500 },
+      { started: '2026-03-02T00:00:00.000+0000', timeSpentSeconds: 3600 },
+      { started: '2026-03-03T00:00:00.000+0000', timeSpentSeconds: 1800 },
+    ]);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      skippedWorklogs: 2, unknownWorklogs: 1 });
+  }
+});
+
+test('skips Jira worklogs when they would inflate a corrected total', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const result = await createJiraIssues({ url: 'https://jira.example.test', token: 'fixture' }, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Card', spentTime: 0.5, timeEntries: [{ date: '2026-03-01', hours: 1 }] }],
+    async (url, options) => {
+      assert.equal(url, 'https://jira.example.test/rest/api/2/issue');
+      assert.equal(options.method, 'POST');
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorklogs: 1 });
+});
+
 test('round-trips Jira Environment and reports when the destination does not allow it', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const { jiraIssueExtras, JIRA_ENVIRONMENT_FIELD } = await import('../models/lib/jiraIssueExtras.js');

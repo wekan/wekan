@@ -1182,6 +1182,9 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, auth: request.headers.authorization, body: JSON.parse(body) });
+      if (url.pathname === '/rest/api/2/issue/PROJ-9/worklog') {
+        return includeDescription ? json(201, { ...JSON.parse(body), id: '39', issueId: '101' }) : json(403, {});
+      }
       if (url.pathname === '/rest/api/2/issue/PROJ-9/comment') return json(201, { id: '36' });
       if (url.pathname === '/rest/api/2/issue/101/transitions') {
         status = { id: '2', name: 'Review' };
@@ -1210,6 +1213,9 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    db.insertOne('timeEntries', { _id: db.uid('jira-export-worklog'), boardId: board.boardId, cardId: card._id,
+      date: '2026-12-07', hours: 1.25, note: 'Local note', source: 'manual' });
+    db.updateOne('cards', { _id: card._id }, { $set: { spentTime: 1.25 } });
     db.insertOne('card_comments', { _id: db.uid('jira-export-note'), boardId: board.boardId, cardId: card._id,
       userId: card.userId, createdAt: new Date(), text: 'Ready to <u>review</u>' });
     db.updateOne('boards', { _id: board.boardId }, { $set: {
@@ -1303,6 +1309,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       await expect(form.getByText(/Subtasks.*Skipped 1/i)).toBeVisible();
     }
     if (exportMode === 'hidden in Jira') {
+      await expect(form.getByText('Time by day — Skipped 1')).toBeVisible();
       await expect(form.getByText('Start Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Estimated hours — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
@@ -1330,6 +1337,10 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], customfield_10600: 0, timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(includeDescription ? [
         { path: '/rest/api/2/issue/PROJ-9/comment', method: 'POST', auth: 'Bearer test-token', body: { body: 'Ready to +review+' } },
+      ] : []),
+      ...(includeDates ? [{ path: '/rest/api/2/issue/PROJ-9/worklog?adjustEstimate=leave', method: 'POST', auth: 'Bearer test-token',
+        body: { started: '2026-12-07T00:00:00.000+0000', timeSpentSeconds: 4500 } }] : []),
+      ...(includeDescription ? [
         { path: '/rest/api/2/issue/101?fields=status,project,resolution', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/101/transitions?expand=transitions.fields', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issue/101?fields=status,project', method: 'GET', auth: 'Bearer test-token' },
@@ -1348,6 +1359,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       ] : []),
     ]);
   } finally {
+    db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     await new Promise(resolve => server.close(resolve));
   }
