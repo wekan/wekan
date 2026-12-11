@@ -1977,3 +1977,43 @@ test('OpenProject export assigns only an unambiguous project sprint confirmed by
     });
   }
 });
+
+test('OpenProject API export confirms an untitled principal choice only when the name is unique', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const user = '/api/v3/users/16';
+  const other = '/api/v3/users/98';
+  const group = '/api/v3/groups/24';
+  const field = { name: 'Reviewer', type: 'User', writable: true };
+  const makeCard = cardId => ({ cardId, title: 'Review', principalFields: [
+    { name: 'Reviewer', multi: false, complete: true, choices: [{ title: 'Sam', kind: 'users' }] },
+  ] });
+  for (const [mode, collection] of [['unique', false], ['unique', true], ['duplicate', false], ['denied', false]]) {
+    const reads = [];
+    const saves = [];
+    const principals = '/api/v3/principals?pageSize=-1';
+    const allowed = [user, other, group].map(href => ({ href }));
+    const result = await createOpenProjectWorkPackages(credentials, '5', [makeCard('a'), makeCard('b')],
+      async (address, { method, body }) => {
+        const path = address.slice(credentials.url.length);
+        if (path === principals) return { _type: 'Collection', total: allowed.length,
+          _embedded: { elements: allowed.map(self => ({ _links: { self } })) } };
+        if (method === 'GET') {
+          reads.push(path);
+          assert.ok([user, other].includes(path));
+          if (path === other && mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+          return { _type: 'User', id: Number(path.split('/').pop()),
+            name: path === user || mode === 'duplicate' ? 'Sam' : 'Lee', _links: { self: { href: path } } };
+        }
+        if (path.endsWith('/form')) return { _type: 'Form', _embedded: { payload: body,
+          schema: { customField7: { ...field, _links: { allowedValues: collection ? { href: principals } : allowed } } },
+        } };
+        saves.push(body._links?.customField7);
+        const created = packageResponse(saves.length);
+        return { ...created, _links: { ...created._links, ...body._links } };
+      });
+    assert.deepEqual(reads, [user, other]);
+    const expected = mode === 'unique' ? { href: user } : undefined;
+    assert.deepEqual(saves, [expected, expected]);
+    assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 2);
+  }
+});

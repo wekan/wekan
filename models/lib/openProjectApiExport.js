@@ -1,6 +1,6 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
-import { openProjectApiHeaders, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -479,13 +479,12 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
       continue;
     }
     if (!choices.length || (!multi && choices.length !== 1)) continue;
-    const allowed = property._links?.allowedValues;
-    const remote = Array.isArray(allowed)
-      ? allowed.filter(choice => typeof choice?.href === 'string').map(({ href, title }) => ({ href, titles: [title] }))
-      : await loadPrincipals(allowed?.href);
+    const remote = await loadPrincipals(property._links?.allowedValues, new Set(choices.map(choice => choice.kind)));
+    if (!remote) continue;
     const links = choices.map(({ title, kind }) => {
-      const hrefs = new Set((remote || []).filter(choice => choice.titles.includes(title) &&
-        principalPath.exec(choice.href)?.[1] === kind).map(choice => choice.href));
+      const candidates = remote.filter(choice => principalPath.exec(choice.href)?.[1] === kind);
+      if (candidates.some(choice => !choice.titles.length)) return undefined;
+      const hrefs = new Set(candidates.filter(choice => choice.titles.includes(title)).map(choice => choice.href));
       return hrefs.size === 1 ? { href: hrefs.values().next().value } : undefined;
     });
     if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) continue;
@@ -1029,7 +1028,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     return assigneeChoices.get(path);
   };
   const principalChoices = new Map();
-  const loadPrincipals = href => {
+  const loadPrincipalCollection = href => {
     if (typeof href !== 'string' || !/^\/api\/v3\/principals(?:\?[^#\s]*)?$/.test(href)) return undefined;
     if (!principalChoices.has(href)) {
       principalChoices.set(href, request(credentials.url + href, { method: 'GET', headers }).then(page => {
@@ -1044,6 +1043,32 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }).catch(() => undefined));
     }
     return principalChoices.get(href);
+  };
+  const principalNames = new Map();
+  const loadPrincipals = async (allowed, kinds) => {
+    const candidates = Array.isArray(allowed)
+      ? allowed.filter(choice => typeof choice?.href === 'string')
+        .map(({ href, title }) => ({ href, titles: [title] }))
+      : await loadPrincipalCollection(allowed?.href);
+    if (!candidates) return undefined;
+    const eligible = candidates.filter(choice => kinds.has(principalPath.exec(choice.href)?.[1]));
+    const named = new Set(eligible.filter(choice => choice.titles.some(title =>
+      typeof title === 'string' && title.trim())).map(choice => choice.href));
+    const read = path => request(credentials.url + path, { method: 'GET', headers });
+    const unresolved = [...new Set(eligible.map(choice => choice.href).filter(href => !named.has(href)))];
+    for (let offset = 0; offset < unresolved.length; offset += 4) {
+      await Promise.all(unresolved.slice(offset, offset + 4).map(href => {
+        if (!principalNames.has(href)) {
+          principalNames.set(href, readOpenProjectCustomPrincipal(read, href).catch(() => undefined));
+        }
+        return principalNames.get(href);
+      }));
+    }
+    const resolved = await Promise.all(unresolved.map(async href => {
+      const name = await principalNames.get(href);
+      return { href, titles: name ? [name] : [] };
+    }));
+    return [...eligible.filter(choice => choice.titles.some(title => typeof title === 'string' && title.trim())), ...resolved];
   };
   const budgetPath = `/api/v3/projects/${projectId}/budgets`;
   let budgetChoices;
