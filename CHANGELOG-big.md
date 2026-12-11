@@ -1624,6 +1624,17 @@ an updated driver, and security reports show cancelled jobs. **Jira** and
 **OpenProject** sync release dates and status in both directions, and
 **OneNote**, **Teams** and **Google Keep** can sync into WeKan lists.
 
+This release improves OpenProject export:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1fa752b4f527516af5e10f482d7b7a8dd120698b">Match repeated OpenProject hierarchy labels by branch during export</a>. Thanks to xet7.</summary>
+
+When identical labels appear under different hierarchy parents, API export
+uses the parent links to select the matching destination branch. Ambiguous
+choices are skipped and reported.
+
+</details>
+
 This release fixes the following CRITICAL SECURITY ISSUE in a dependency:
 
 <details>

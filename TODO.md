@@ -246,6 +246,9 @@ not have:
   user, version, hierarchy and weighted choices. Check destination option
   restrictions and optional clears. Chromium verified a single selection,
   multiple reviewers, explicit clears, and preservation of conflicting edits.
+- Verify hierarchy choice export on a live OpenProject workspace with duplicate
+  leaf labels in different branches and destination IDs that differ from the
+  source. The local API fixture confirmed that the selected branch is retained.
 - Verify native label export and Sync write-back against a live OpenProject
   workspace. Check existing labels, new labels, explicit clears, concurrent
   source edits, and the receipt when the account cannot create labels.
