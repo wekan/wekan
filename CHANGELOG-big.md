@@ -284,6 +284,9 @@ This release adds the following features:
 - [Keep WeKan card labels in OpenProject JSON round trips](https://github.com/wekan/wekan/commit/651c1fb112497521ed3cdea51d4b4a0a32c6d38b).
   OpenProject JSON exports carry WeKan labels for reimport alongside native
   OpenProject label links. Thanks to xet7.
+- [Preserve Jira JSON swimlane placement and order](https://github.com/wekan/wekan/commit/e9003b2aac396c87f655e74e55a2074d0621146e).
+  Board reimport restores card placement and swimlane order, including
+  empty swimlanes. Thanks to xet7.
 - [Preserve Jira JSON card completion independently of status](https://github.com/wekan/wekan/commit/a84d09302d1add68f5f70aaf257361af4f9b7113).
   Board and scoped reimport restore the WeKan completion checkbox when
   Dates are selected, including cards without a due date. Thanks to xet7.
