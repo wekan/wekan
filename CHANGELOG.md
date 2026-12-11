@@ -7,14 +7,15 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Fixed launcher downloads in Windows builds, limited default
-release recovery to the newest release, and added controls to cancel
-active WeKan builds and replace duplicate recovery runs in GitHub Actions.
-Release preflight now retries interrupted GitHub release listings.
-Four release and conformance checks were also updated. OpenProject import,
-export and List Sync preserve more version and custom field data. Jira
-description write-back preserves more wiki table and rich-text formatting.
-The release audit accepts the Jira role parser’s placeholder URL.
+Basecamp import and List Sync now carry more card and to-do
+data, including attachments, comments and checklist items. List Sync can
+write back supported Basecamp edits and lets board administrators resolve
+field conflicts from card and swimlane previews. OpenProject transfers
+preserve more planning and custom field data, and Jira description
+write-back preserves more table formatting and link metadata. Telegram and
+Discord ZIP imports work with uploaded archives, and checklist add controls
+are visible on dark cards. Windows launcher downloads, release recovery and
+GitHub Actions build cancellation were also improved.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

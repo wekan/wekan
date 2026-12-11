@@ -104,16 +104,16 @@ data, including attachments, comments and checklist items. List Sync can
 write back supported Basecamp edits and lets board administrators resolve
 field conflicts from card and swimlane previews. OpenProject transfers
 preserve more planning and custom field data, and Jira description
-write-back preserves more wiki table and rich-text formatting. Telegram
-and Discord ZIP imports work with uploaded archives, and checklist add
-controls are visible on dark cards. Windows launcher downloads, release
-recovery and GitHub Actions build cancellation were also improved.
+write-back preserves more table formatting and link metadata. Telegram and
+Discord ZIP imports work with uploaded archives, and checklist add controls
+are visible on dark cards. Windows launcher downloads, release recovery and
+GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
 - [Preserve Jira Cloud description link metadata](https://github.com/wekan/wekan/commit/acc7d1e1c57c1837c19759c2a3b4bf5be8c218a1).
-  API import, description write-back, and API export retain a link's collection,
-  ID, and occurrence key. Adjacent links with different metadata remain distinct.
+  API import, description write-back and API export retain a link's collection,
+  ID and occurrence key. Adjacent links with different metadata remain distinct.
   Thanks to xet7.
 - [Sync inline Basecamp card and to-do attachments](https://github.com/wekan/wekan/commit/998ca526b3f4d109a33a3f09651b44a9de5df6e8).
   List Sync can copy attachments from descriptions and comments. It removes
@@ -1105,11 +1105,12 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/pull/7019">Fix Telegram and Discord ZIP imports</a>. Thanks to AhmedLukman.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/4c06fdfaab762dbaf1e87550085991c0485cf98f">Fix Telegram and Discord ZIP imports</a>. Thanks to AhmedLukman.</summary>
 
 Import accepts Telegram and Discord ZIP uploads with messages and
 attachments. Both uploaded and inline archives respect size limits, and
-server-side files must belong to the current import upload.
+server-side files must belong to the current import upload. See
+[PR #7019](https://github.com/wekan/wekan/pull/7019).
 
 </details>
 
