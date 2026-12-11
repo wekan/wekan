@@ -1367,6 +1367,28 @@ test('OpenProject completion Sync reads closed status by ID and leaves unknown s
   assert.ok(parseOpenProject(statusesOnly).tasks.every(task => !Object.hasOwn(task, 'dueComplete')));
 });
 
+test('OpenProject person write-back accepts explicit clears and keeps independent edits after validation errors', async () => {
+  const credential = { token: 'fixture' };
+  const item = { id: 41, lockVersion: 7 };
+  for (const [preview, confirmed] of [
+    [{ body: { _type: 'Form', _embedded: {
+      schema: { assignee: { writable: true, required: false } }, payload: { _links: { assignee: null } },
+    } } }, true],
+    [{ status: 422 }, false],
+  ]) {
+    const saved = { id: 41, subject: 'Independent edit', _links: { assignee: null } };
+    const { context, calls } = harness([preview, { body: saved }]);
+    const warning = await context.updateOpenProjectWorkPackage(config, credential, item,
+      { title: saved.subject, assignee: null });
+    assert.deepEqual(calls.map(call => call.options.method), ['POST', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls[1].options.body), {
+      lockVersion: 7, subject: saved.subject, ...(confirmed ? { _links: { assignee: { href: null } } } : {}),
+    });
+    if (confirmed) assert.equal(warning, undefined);
+    else assert.match(warning, /did not allow this assignee assignment/);
+  }
+});
+
 test('OpenProject completion writes a unique confirmed workflow status in either direction', async () => {
   const { openProjectWorkspaceResourceChoices, openProjectCompletionStatus } = await import('../models/lib/apiImport/openproject.js');
   const status = (id, name, isClosed) => ({

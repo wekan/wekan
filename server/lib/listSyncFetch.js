@@ -1362,12 +1362,17 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     const link = { href: value };
     const form = await writeSyncJson(base + '/api/v3/work_packages/' + id + '/form', 'POST', auth,
-      { lockVersion, _links: { [field]: link } });
+      { lockVersion, _links: { [field]: link } }).catch(error => {
+      if (![400, 422].includes(error.status)) throw error;
+      return undefined;
+    });
     if (stillCurrent && !await stillCurrent()) return;
     const { schema, payload: preview, validationErrors } = form?._embedded || {};
     const property = schema?.[field];
+    const confirmedLink = preview?._links?.[field];
+    const confirmedValue = confirmedLink === null ? null : confirmedLink?.href;
     if (form?._type === 'Form' && property?.writable === true && (value !== null || property.required === false) &&
-        preview?._links?.[field]?.href === value && !Object.keys(validationErrors || {}).length) {
+        confirmedValue === value && !Object.keys(validationErrors || {}).length) {
       (payload._links ||= {})[field] = link;
     } else {
       warnings.push('OpenProject did not allow this ' + field + ' assignment.');
