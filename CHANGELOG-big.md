@@ -147,6 +147,8 @@ The board import people picker includes worklog-only contributors when
 Dates and People are selected. Chromium verified this for MeisterTask.
 MeisterTask List Sync matches assignees to active board members by
 verified email. Hidden addresses keep existing assignments.
+A full-app test verified assignment, preview, and clear behavior while
+preserving members assigned in WeKan.
 
 </details>
 
