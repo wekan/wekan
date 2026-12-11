@@ -43,12 +43,8 @@ details; WeKan's are below.
   [published asset inventory](https://github.com/wekan/wekan/releases/expanded_assets/v13.51)
   on December 11.
   The full release Windows jobs stopped in launcher staging because
-  `shasum` was absent. The current staging scripts verified the real
-  WinSW and Caddy downloads and staged the correct x64 and ARM64
-  executables locally with both `shasum` and `unzip` disabled.
-  Retrying the original workflow uses the original revision, so
-  recovering these Windows bundles requires a build that includes both
-  staging fixes. After publishing the
+  `shasum` was absent. Recover the ZIPs with a Windows build that
+  includes the current launcher staging fixes. After publishing the
   x64 ZIP and its checksum, run Release All Missing to build the single EXE.
   The three source Snap jobs were cancelled in attempt 2 of the
   [full release run](https://github.com/wekan/wekan/actions/runs/48452107275).

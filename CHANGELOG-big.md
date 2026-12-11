@@ -143,7 +143,10 @@ This release fixes platform builds:
 
 - [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
   Launcher staging uses the runner's installed Python to extract Caddy and
-  its license after verifying the ZIP checksum. Thanks to xet7.
+  its license after verifying the ZIP checksum. It
+  [removes the inherited Linux Caddy](https://github.com/wekan/wekan/commit/243666a7eed8e24be5ffd5614a64edf002edf99a)
+  after installing the Windows executable. Local staging verified x64,
+  ARM64 and x86 Caddy and WinSW. Thanks to xet7.
 
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
