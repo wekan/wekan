@@ -50,6 +50,7 @@ test('OpenProject API import fills untitled links from their matching resources'
   const assignee = '/api/v3/groups/15';
   const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
     const { pathname } = new URL(url);
+    if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type },
@@ -136,6 +137,7 @@ test('OpenProject lists projects and imports all pages of the selected project',
   const credentials = { url: 'https://example.test/work', token: 'test-key' };
   const request = async (url, { method, headers }) => {
     const { pathname, searchParams, origin } = new URL(url);
+    if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     assert.equal(origin, 'https://example.test');
     assert.equal(method, 'GET');
     assert.equal(headers.Authorization, 'Basic ' + Buffer.from('apikey:test-key').toString('base64'));
@@ -303,6 +305,7 @@ test('OpenProject uses one schema request per work package type and preserves na
   let schemaRequests = 0;
   const request = async url => {
     const { origin, pathname } = new URL(url);
+    if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     assert.equal(origin, 'https://example.test');
     if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Project' };
     if (pathname.endsWith('/work_packages')) return { total: 4, _embedded: { elements: [1, 2, 3, 4].map(id => ({
@@ -763,6 +766,7 @@ test('OpenProject API import and JSON round trips preserve hierarchy metadata an
   const requests = [];
   const request = async url => {
     const { origin, pathname } = new URL(url);
+    if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     assert.equal(origin, 'https://example.test');
     requests.push(pathname);
     if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Planning' };
@@ -803,6 +807,7 @@ test('OpenProject warns once for unavailable weight metadata and keeps the selec
   ];
   const request = async url => {
     const { pathname } = new URL(url);
+    if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Planning' };
     if (pathname.endsWith('/work_packages')) return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Task', _links: { customField1: choices } },
@@ -837,6 +842,7 @@ test('OpenProject board import brings unselected hierarchy choices without assig
   const expected = new Set(['/api/v3/projects/1', '/api/v3/projects/1/work_packages', schemaHref, '/api/v3/custom_fields/7/items']);
   const request = async url => {
     const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     assert.ok(expected.delete(pathname), pathname);
     if (pathname === '/api/v3/projects/1') return { id: 1, name: 'Planning' };
     if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [
@@ -1608,6 +1614,7 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
   const source = { id: 16, subject: 'Changes', _links: { revisions: { href } } };
   const requests = [];
   const get = async url => {
+    if (url.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     requests.push(url.split('?')[0]);
     return { total: 1, count: 1, _embedded: { elements: [wireRecord] } };
   };
@@ -1778,6 +1785,7 @@ test('OpenProject repository merge requests, branches and commits round-trip ind
   const workspace = { id: 16, subject: 'Issue links', _links: Object.fromEntries(fixtures.map(({ key, path }) => [key, { href: path }])) };
   const get = async address => {
     const path = new URL(address, 'https://tracker.example').pathname;
+    if (path.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     if (path === '/api/v3/repository_merge_requests/21/repository_pipelines') {
       return { total: 0, count: 0, _embedded: { elements: [] } };
     }
@@ -1976,4 +1984,39 @@ test('OpenProject resolves untitled custom principal choices without copying acc
   const [synced] = parseOpenProject(document, ['custom-fields'], { forSync: true }).tasks;
   assert.deepEqual(synced.openProjectHierarchySelections.Reviewer, [user.href]);
   assert.equal(synced.openProjectHierarchySelections['Review team'], undefined);
+});
+
+test('OpenProject activity reactions round-trip as counts and preserve the distinction between empty and unavailable', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations');
+  const field = 'OpenProject activity reactions';
+  const selection = ['activityReactionRecords'];
+  const source = { id: 8, subject: 'Add activity reactions' };
+  const row = {
+    _type: 'EmojiReaction', id: '32-thumbs_up', reaction: 'thumbs_up', emoji: '👍',
+    reactionsCount: 2, firstReactionAt: '2024-04-08T15:37:19.275Z',
+    _links: { reactable: { href: '/api/v3/activities/32' }, reactingUsers: [{ href: '/api/v3/users/12', title: 'Pat' }] },
+  };
+  const response = elements => ({ _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements } });
+  const read = async get => (await readOpenProjectWorkPackageDetails(get, [source], selection, { requireComplete: true }))[0];
+  const detail = await read(async address => {
+    assert.equal(address, '/api/v3/work_packages/8/activities_emoji_reactions');
+    return response([row]);
+  });
+  const customFields = parseOpenProject([detail]).tasks[0].custom_fields;
+  const records = JSON.parse(customFields[field]);
+  assert.deepEqual(records, [{ ...row, _links: { reactable: row._links.reactable } }]);
+  const written = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+  assert.deepEqual(written._embedded.elements[0]._embedded.activityEmojiReactions, records);
+  assert.equal(parseOpenProject(written).tasks[0].custom_fields[field], customFields[field]);
+  const empty = await read(async () => response([]));
+  assert.equal(openProjectTextValue(empty, selection[0]), '[]');
+  const unavailable = await read(async () => { throw Object.assign(new Error('Forbidden'), { status: 403 }); });
+  const partial = await read(async () => ({ ...response([row]), total: 2 }));
+  const invalid = await read(async () => response([{ ...row, id: '34-thumbs_up' }]));
+  for (const result of [unavailable, partial, invalid]) {
+    assert.equal(openProjectTextValue(result, selection[0]), undefined);
+  }
 });

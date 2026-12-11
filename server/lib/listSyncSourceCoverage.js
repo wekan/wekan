@@ -11,7 +11,7 @@ const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITO
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 const openProjectEmbeddedText = {
-  revisions: 'revisionRecords', fileLinks: 'fileLinkRecords',
+  revisions: 'revisionRecords', fileLinks: 'fileLinkRecords', activityEmojiReactions: 'activityReactionRecords',
   ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { key }]) => [key, field])),
 };
 

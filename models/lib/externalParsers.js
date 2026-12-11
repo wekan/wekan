@@ -850,6 +850,13 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       } else if (remote === 'duration' && value === null) {
         custom[name] = null;
         customTypes[name] = 'openProjectDuration';
+      } else if (remote === 'activityReactionRecords') {
+        const path = at + '/_embedded/activityEmojiReactions';
+        if (wp._embedded?.activityEmojiReactionsUnavailable === true) {
+          warnings.push({ path, reason: 'OpenProject did not provide a complete activity reaction collection.' });
+        } else if (Object.hasOwn(wp._embedded || {}, 'activityEmojiReactions')) {
+          unsupported.push({ path, reason: 'The OpenProject activity reaction collection is invalid or too large to store.' });
+        }
       } else if (remote === 'fileLinkRecords' && includeLabelMetadata) {
         const path = `${at}/_embedded/fileLinks`;
         if (wp._embedded?.fileLinksUnavailable === true) {

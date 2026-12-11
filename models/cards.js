@@ -632,6 +632,8 @@ Cards.attachSchema(
     'syncLastSource.repositoryPipelineRecordsMapping': { type: String, optional: true },
     'syncLastSource.fileLinkRecords': { type: String, optional: true, max: 10000 },
     'syncLastSource.fileLinkRecordsMapping': { type: String, optional: true },
+    'syncLastSource.activityReactionRecords': { type: String, optional: true, max: 10000 },
+    'syncLastSource.activityReactionRecordsMapping': { type: String, optional: true },
     'syncLastSource.relationRecords': { type: String, optional: true, max: 10000 },
     'syncLastSource.relationRecordsMapping': { type: String, optional: true },
     'syncLastSource.revisions': { type: String, optional: true, max: 64 },

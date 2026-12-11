@@ -108,6 +108,33 @@ const OPENPROJECT_UNDISCLOSED_PRINCIPAL = 'urn:openproject-org:api:v3:undisclose
 // Match the imported custom text field limit so stored JSON stays whole.
 const OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT = 10000;
 
+function normalizeOpenProjectActivityReactions(rows) {
+  if (!Array.isArray(rows) || rows.length > 200) return undefined;
+  const records = new Map();
+  for (const row of rows) {
+    const id = typeof row?.id === 'string' && /^([1-9]\d{0,15})-([a-z0-9_+-]{1,60})$/i.exec(row.id);
+    if (!id || row.reaction !== id[2] || row._links?.reactable?.href !== '/api/v3/activities/' + id[1] ||
+        !validLinkTitle(row.emoji) || row.emoji.length > 40 || !Number.isSafeInteger(row.reactionsCount) ||
+        row.reactionsCount < 1 || !validOpenProjectTimestamp(row.firstReactionAt) || records.has(row.id)) return undefined;
+    records.set(row.id, {
+      _type: 'EmojiReaction', id: row.id, reaction: row.reaction, emoji: row.emoji,
+      reactionsCount: row.reactionsCount, firstReactionAt: row.firstReactionAt,
+      _links: { reactable: { href: row._links.reactable.href } },
+    });
+  }
+  const normalized = [...records.values()].sort((first, second) => first.id.localeCompare(second.id));
+  return JSON.stringify(normalized).length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? normalized : undefined;
+}
+
+function readOpenProjectActivityReactions(value) {
+  if (typeof value !== 'string' || value.length > OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT) return undefined;
+  try {
+    return normalizeOpenProjectActivityReactions(JSON.parse(value));
+  } catch {
+    return undefined;
+  }
+}
+
 function openProjectLinks(links, field) {
   if (!Array.isArray(links) || !Object.hasOwn(OPENPROJECT_LINK_COLLECTION_PATHS, field)) return undefined;
   const path = OPENPROJECT_LINK_COLLECTION_PATHS[field];
@@ -423,6 +450,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
   fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/file_links$/.test(value) },
+  activityReactionRecords: { name: 'OpenProject activity reactions', valid: value => Boolean(readOpenProjectActivityReactions(value)) },
   revisionRecords: { name: 'OpenProject source revisions', valid: value => Boolean(readOpenProjectRevisionRecords(value)) },
   revisions: { name: 'OpenProject source revisions path', linked: true, sourceHrefProperty: 'wekanSourceRevisions', sameWorkPackage: true,
     valid: value => typeof value === 'string' && value === value.trim() &&
@@ -490,6 +518,13 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     const rows = Array.isArray(source) ? source : source?._embedded?.elements ?? source?.elements;
     if (!Array.isArray(rows) || (!Array.isArray(source) && source.total !== rows.length)) return undefined;
     const records = repositoryField ? normalizeOpenProjectRepositoryRecords(rows, repositoryField) : normalizeOpenProjectFileLinks(rows);
+    return records ? JSON.stringify(records) : undefined;
+  }
+  if (field === 'activityReactionRecords') {
+    const source = workPackage?._embedded?.activityEmojiReactions;
+    const rows = Array.isArray(source) ? source : source?._embedded?.elements ?? source?.elements;
+    if (!Array.isArray(rows) || (!Array.isArray(source) && source.total !== rows.length)) return undefined;
+    const records = normalizeOpenProjectActivityReactions(rows);
     return records ? JSON.stringify(records) : undefined;
   }
   if (field === 'revisionRecords') {
@@ -632,4 +667,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectFileLinks, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

@@ -90,6 +90,8 @@ function pruneOpenProject(doc, wanted) {
       if (details) {
         delete details.schema;
         delete details.revisions;
+        delete details.activityEmojiReactions;
+        delete details.activityEmojiReactionsUnavailable;
         delete details.fileLinks;
         delete details.fileLinksUnavailable;
         for (const { key } of Object.values(OPENPROJECT_REPOSITORY_FIELDS)) {

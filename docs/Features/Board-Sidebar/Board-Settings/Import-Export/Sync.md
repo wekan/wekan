@@ -492,6 +492,14 @@ or **OpenProject source time entries path** in List Sync to refresh those
 fields. A missing path keeps the saved value. These fields retain the
 references without requesting the linked pages.
 
+Select **OpenProject activity reactions** to mirror the reaction emoji,
+count, activity reference, and first reaction time into the board-visible
+text field of that name. OpenProject API import and OpenProject JSON export
+preserve the same summaries. Sync retains the previous field value when the
+source collection is unavailable or incomplete. A complete empty collection
+is saved as an empty list.
+[OpenProject activity reactions API](https://www.openproject.org/docs/api/endpoints/work-packages/#list-emoji-reactions-by-work-package-activities).
+
 Select **OpenProject source revisions path** to mirror the work package's
 read-only revisions link in a board-visible text field of that name. JSON
 import and export preserve the source path. Sync keeps the existing value

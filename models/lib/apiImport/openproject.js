@@ -509,6 +509,20 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       }
     } else if (requireComplete) delete embedded.fileLinks;
   }
+  if (!fields?.length || fields.includes(requireComplete ? 'activityReactionRecords' : 'custom-fields')) {
+    if (requireComplete || !embedded.activityEmojiReactions) {
+      delete embedded.activityEmojiReactions;
+      try {
+        const reactions = await get(path + '/activities_emoji_reactions');
+        if (reactions?._type === 'Collection' && reactions.count === reactions.total &&
+            reactions.count === reactions._embedded?.elements?.length) embedded.activityEmojiReactions = reactions;
+        else embedded.activityEmojiReactionsUnavailable = true;
+      } catch (error) {
+        if (![403, 404, 410].includes(error.status)) throw error;
+        if (error.status === 403) embedded.activityEmojiReactionsUnavailable = true;
+      }
+    }
+  }
   const fetchPipelines = !fields?.length || fields.includes(requireComplete ? 'repositoryPipelineRecords' : 'custom-fields');
   for (const [field, { key, resource, nested }] of Object.entries(OPENPROJECT_REPOSITORY_FIELDS)) {
     if (nested) continue;
