@@ -114,6 +114,9 @@ This release adds the following features:
   Import preserves columns and published cards, including closed and postponed
   cards. List Sync mirrors titles, descriptions, labels, and completion by
   Fizzy card ID. Thanks to xet7.
+- [Import signed Fizzy attachments through the API](https://github.com/wekan/wekan/commit/bb646b379ffb230a747d2de177ee2f6df3f1f6bc).
+  Import copies card header images and files embedded in descriptions and
+  comments. The file requests use the signed links. Thanks to xet7.
 - [Import and sync visible Fizzy card assignees](https://github.com/wekan/wekan/commit/c52c8e3b999d0caa39fccf5673bc17df6cad8242).
   Import offers assignee mapping. List Sync uses verified WeKan email addresses
   and preserves assignments when Fizzy returns an incomplete list. Thanks to xet7.
