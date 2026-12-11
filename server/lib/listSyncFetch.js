@@ -1646,7 +1646,10 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       ]);
       const detailFields = fields.filter(field => ['comments', 'attachments', 'revisionRecords', 'fileLinkRecords'].includes(field));
       const withDetails = detailFields.length
-        ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, { requireComplete: true }) : workPackages;
+        ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, {
+          requireComplete: true,
+          ...(detailFields.includes('attachments') ? { servicePath: new URL(base).pathname.replace(/\/+$/, '') } : {}),
+        }) : workPackages;
       const linkFields = fields.includes('labels')
         ? ['labels', 'categories', 'category', 'priority', 'projectPhase', 'observedInVersions'] : [];
       for (const field of ['status', 'type', 'priority', 'category', 'budget', 'projectPhase', 'projectPhaseDefinition', 'project', 'author', 'reporter']) {

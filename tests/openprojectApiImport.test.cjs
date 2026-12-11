@@ -1730,7 +1730,7 @@ test('OpenProject reads advertised file link records for import and Sync', async
 });
 
 test('OpenProject attachment Sync requires complete and correctly scoped attachment metadata', async () => {
-  const { openProjectSyncAttachmentSnapshot } = await import('../models/lib/apiImport/openproject.js');
+  const { openProjectSyncAttachmentSnapshot, readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const file = {
     _type: 'Attachment', id: 12, fileName: 'Report.txt', fileSize: 10, status: 'uploaded',
@@ -1740,6 +1740,12 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
     name: 'Report.txt', size: 10, path: '/api/v3/attachments/12/content', revision: '["Report.txt",10,""]',
   }];
   assert.deepEqual(openProjectSyncAttachmentSnapshot([file], 9), expected);
+  for (const [prefix, result] of [['/openproject', expected], ['/other', undefined]]) {
+    const [row] = await readOpenProjectWorkPackageDetails(async () => ({ total: 1, _embedded: { elements: [{
+      ...file, _links: { container: { href: prefix + '/api/v3/work_packages/9' } },
+    }] } }), [{ id: 9 }], ['attachments'], { requireComplete: true, servicePath: '/openproject' });
+    assert.deepEqual(openProjectSyncAttachmentSnapshot(row._embedded.attachments, 9), result);
+  }
   const parse = attachments => parseOpenProject([{ id: 9, subject: 'Package', _embedded: { attachments } }],
     undefined, { forSync: true }).tasks[0].attachments;
   assert.deepEqual(parse([file]), expected);

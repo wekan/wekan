@@ -217,10 +217,11 @@ not have:
   both the default and an explicitly selected logging activity. Check the
   booked dates and durations and the receipt for permission or form errors.
 - Verify OpenProject attachment List Sync with a live workspace using local
-  or external file storage. Check repeated Sync, replacement, remote
-  removal, and read and download permission errors. Chromium passed these
+  or external file storage, including an installation under a URL prefix.
+  Check repeated Sync, replacement, remote removal, and read and download
+  permission errors. Chromium passed these
   reconciliation cases and rejected a same-size download with the wrong
-  checksum against the local API fixture.
+  checksum against the local API fixture mounted under `/openproject`.
 - Jira attachment List Sync still needs a way to identify files restricted to
   private comments before copying them into a shared WeKan board. Jira's
   [attachment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/)

@@ -406,7 +406,7 @@ export function openProjectSyncAttachmentSnapshot(rows, workPackageId) {
   return files;
 }
 
-async function readWorkPackageDetails(get, workPackage, fields, requireComplete) {
+async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const embedded = { ...workPackage._embedded };
@@ -426,8 +426,13 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
         (Array.isArray(initial?.elements) && initial.total === initial.elements.length))) continue;
     const read = requireComplete && !['revisions', 'attachments'].includes(key) ? collection : optionalCollection;
     const rows = await read(get, `${path}/${key}`);
-    if (rows) embedded[key] = rows;
-    else if (key === 'revisions' || (requireComplete && key === 'attachments')) delete embedded[key];
+    if (rows) {
+      embedded[key] = key === 'attachments' && servicePath ? rows.map(row => {
+        const container = row._links?.container;
+        return container?.href === servicePath + path
+          ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
+      }) : rows;
+    } else if (key === 'revisions' || (requireComplete && key === 'attachments')) delete embedded[key];
   }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
     const endpoint = path + '/file_links';
@@ -451,11 +456,11 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
   return { ...workPackage, _embedded: embedded };
 }
 
-export async function readOpenProjectWorkPackageDetails(get, workPackages, fields, { requireComplete = false } = {}) {
+export async function readOpenProjectWorkPackageDetails(get, workPackages, fields, { requireComplete = false, servicePath = '' } = {}) {
   const elements = [];
   for (let at = 0; at < workPackages.length; at += 4) {
     elements.push(...await Promise.all(workPackages.slice(at, at + 4)
-      .map(workPackage => readWorkPackageDetails(get, workPackage, fields, requireComplete))));
+      .map(workPackage => readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath }))));
   }
   return elements;
 }

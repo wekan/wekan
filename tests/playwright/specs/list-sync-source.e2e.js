@@ -1,5 +1,5 @@
-const { createHash } = require('node:crypto');
 'use strict';
+const { createHash } = require('node:crypto');
 const http = require('node:http');
 const { test, expect } = require('../fixtures');
 const { listenReachable } = require('../helpers/reachable-server.cjs');
@@ -69,6 +69,9 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    const attachmentMount = openProjectAttachmentFixture?.mount;
+    const servedUnderMount = attachmentMount && url.pathname.startsWith(attachmentMount + '/');
+    if (servedUnderMount) url.pathname = url.pathname.slice(attachmentMount.length);
     const repositoryPath = '/api/v1/repos/scoped/reports/issues';
     if (repositoryIssueDetails && [repositoryPath, repositoryPath + '/comments'].includes(url.pathname)) {
       const fixture = repositoryIssueDetails;
@@ -805,18 +808,18 @@ test.beforeAll(async () => {
       }));
       return;
     }
-    if (openProjectAttachmentFixture && url.pathname === '/api/v3/work_packages/1/attachments') {
+    if (servedUnderMount && url.pathname === '/api/v3/work_packages/1/attachments') {
       const fixture = openProjectAttachmentFixture;
       if (fixture.unavailable) return res.writeHead(403).end();
       const elements = fixture.files.map(({ id, name, contents }) => ({
         _type: 'Attachment', id, fileName: name, fileSize: Buffer.byteLength(contents), status: 'uploaded',
         digest: { algorithm: 'md5', hash: createHash('md5').update(contents).digest('hex') },
-        _links: { container: { href: '/api/v3/work_packages/1' } },
+        _links: { container: { href: attachmentMount + '/api/v3/work_packages/1' } },
       }));
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(
         JSON.stringify({ total: elements.length, _embedded: { elements } }));
     }
-    if (openProjectAttachmentFixture && url.pathname.startsWith('/api/v3/attachments/')) {
+    if (servedUnderMount && url.pathname.startsWith('/api/v3/attachments/')) {
       const fixture = openProjectAttachmentFixture;
       const file = fixture.files.find(({ id }) => url.pathname === `/api/v3/attachments/${id}/content`);
       if (req.headers.authorization !== 'Basic ' + Buffer.from('apikey:fixture').toString('base64')) {
@@ -5713,11 +5716,11 @@ test('Jira Service Management sends new comments only after public opt-in', asyn
 
 test('OpenProject List Sync mirrors verified attachments and preserves files on denied reads', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
-  const fixture = { files: [{ id: 17, name: 'Report.txt', contents: 'first version' }], downloads: 0 };
+  const fixture = { mount: '/openproject', files: [{ id: 17, name: 'Report.txt', contents: 'first version' }], downloads: 0 };
   openProjectAttachmentFixture = fixture;
   try {
     await call(page, 'setListSyncSource', listId, {
-      type: 'openproject', url: base, projectKey: 'dates', token: 'fixture', fields: ['title', 'attachments'],
+      type: 'openproject', url: base + fixture.mount, projectKey: 'dates', token: 'fixture', fields: ['title', 'attachments'],
     });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { files: 1 } });
     const card = db.findOne('cards', { listId, syncExternalId: '1' });

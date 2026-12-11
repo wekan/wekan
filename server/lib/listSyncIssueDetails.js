@@ -342,7 +342,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         // eslint-disable-next-line no-await-in-loop
         const downloaded = selectedAttachments
           ? await downloadImportAttachment(source.type, file, { url: source.url, token: credential.token },
-            openProjectAttachments ? { allowPrivateHost: operatorAllowedHost } : undefined)
+            openProjectAttachments ? { allowPrivateHost: operatorAllowedHost, useServiceBase: true } : undefined)
           : await fetchImportedAttachment(file.url);
         if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length ||
             (openProjectAttachments && downloaded.buffer.length !== file.size) ||
