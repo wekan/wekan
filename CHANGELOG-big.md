@@ -121,6 +121,14 @@ when identical names cannot be distinguished by their hierarchy branch.
   confirmed the saved dates and durations with default and explicit
   activities, and the skip receipt for a rejected activity. Thanks to xet7.
 
+- Verified [attachment export](https://github.com/wekan/wekan/commit/c2dd6f42df800efac6c834d0bc26cb0c29e17417)
+  and [description link updates](https://github.com/wekan/wekan/commit/bcd152eb17bf9bb471aed0394d7b90c073b5d480)
+  against OpenProject 18.0.2. The downloaded file matched the original
+  bytes and retained its Unicode letters. Comment and description links
+  resolved to the uploaded file. The export receipt reported an upload
+  denied with HTTP 403 and a concurrent description edit rejected with
+  HTTP 409. The concurrent edit remained intact. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).
