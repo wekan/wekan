@@ -228,6 +228,11 @@ This release fixes platform builds:
   The published v13.52 Windows ARM64 and x86 ZIPs passed this check and
   matched their published SHA-256 files. Thanks to xet7.
 
+- [Extract native DLLs from the Windows single-file release](https://github.com/wekan/wekan/commit/f04fdf2eb19f9d86f9ff7b2acf138d69c0b43f0c).
+  The launcher extracts DLLs alongside native addons such as Sharp. It
+  repairs a same-version extraction when a required file is missing.
+  Thanks to xet7.
+
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
   and the Android ARMv7 build registers QEMU before launching Termux.

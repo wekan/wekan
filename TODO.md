@@ -108,8 +108,13 @@ details; WeKan's are below.
   The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
-  was unavailable. The single EXE job was skipped. A hosted x64 build
-  with the Python-based launcher extraction still needs verification.
+  was unavailable. The single EXE job was skipped. An x64 ZIP and a
+  single-file EXE have been staged with their SHA-256 files in
+  `.tools/recovery/v13.52-windows-x64/`. The ZIP passed the archive audit
+  and started under x64 Wine with FerretDB SQLite. The cross-compiled
+  EXE passed embedded ZIP verification. Verify first-run extraction
+  and startup on Windows before attaching the EXE, and attach the ZIP
+  and its checksum to the release.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Verify the native ARM64 packer and QEMU AppImage smoke check in a
