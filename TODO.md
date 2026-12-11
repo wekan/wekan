@@ -69,8 +69,8 @@ details; WeKan's are below.
   published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
   components, and matches GitHub's reported digest. The Sandstorm build
   passed, and the downloaded SPK matches the job's reported byte count
-  and the release page's SHA-256 digest. The downloaded wekan-ondra
-  ARM64 Snap also matches the release page's digest. Verify the
+  and the release page's SHA-256 digest. The downloaded wekan and
+  wekan-ondra ARM64 Snaps also match their release page digests. Verify the
   remaining platform assets once the downstream jobs finish. The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
