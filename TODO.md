@@ -247,6 +247,8 @@ not have:
   single-category and multiple-category work packages.
   Verify priority and phase label write-back with required priority and
   optional project phase fields.
+  Verify target and observed version export against a destination with a
+  paginated version catalog and duplicate version names.
 - Verify direct sprint export on a live OpenProject project with Backlogs
   enabled. Check a planned sprint, an active sprint, a shared sprint, an
   ambiguous name, and a create form that does not allow assigning the sprint.

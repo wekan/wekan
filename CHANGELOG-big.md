@@ -1145,6 +1145,11 @@ in GitHub Actions.
 
 This release fixes the following bugs:
 
+- [Export OpenProject versions from paginated destination catalogs](https://github.com/wekan/wekan/commit/fc84f3a1e65063d2051d7dec5502c9ba48165413).
+  API export finds target and observed versions on later pages of the
+  workspace catalog. Incomplete catalogs and ambiguous names still produce
+  a skipped-fields receipt. Thanks to xet7.
+
 - [Link Jira file references to their imported attachments](https://github.com/wekan/wekan/commit/3352d40d9cbef913bf733263394eeb9535aa4709).
   Descriptions and comments turn file references into download links when a
   single matching file was imported onto the card. Code examples and ambiguous
