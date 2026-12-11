@@ -287,6 +287,11 @@ This release improves board Sync:
   In Board Settings Sync, choose a named filter or query for each list or
   enter its ID directly. Thanks to xet7.
 
+- [Preserve OpenProject activity reaction summaries](https://github.com/wekan/wekan/commit/58cde433cc9325ea3a728f30e48d3dd522fe468c).
+  Import, JSON export, and List Sync preserve the emoji, count, activity
+  reference, and first reaction time. An unavailable source collection
+  leaves the saved summary in place. Thanks to xet7.
+
 - [Find and sync Gitea and Forgejo repository milestones](https://github.com/wekan/wekan/commit/4b302c4aa3cc1eaa8578d4db7b7d1cefdd81dbb0).
   Choose milestones by name or enter their IDs to map separate WeKan
   lists. Renaming a milestone keeps the mapping. Thanks to xet7.
