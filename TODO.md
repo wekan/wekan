@@ -62,12 +62,15 @@ details; WeKan's are below.
   [corrected hosted run](https://github.com/wekan/wekan/actions/runs/48802125238)
   finishes. The Linux amd64, arm64, i386, armhf, armv7, armv6, s390x and
   ppc64le, riscv64 and loong64 bundles, the Linux musl x64 and arm64 bundles, the macOS x64
-  and arm64 bundles, the FreeBSD and OpenBSD x64 bundles, and the
-  Windows ARM64 and 32-bit bundles are published. The Bun bundles for
+  and arm64 bundles, the FreeBSD, NetBSD and OpenBSD x64 bundles, the
+  Windows ARM64 and 32-bit bundles, and the Android x64 and ARM64
+  bundles are published. The Bun bundles for
   Linux, Linux musl, macOS, Android, and Windows are also published
   on x64 and ARM64, along with the Bun FreeBSD x64 bundle. Their
   [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
-  GitHub's reported digests. The hosted SBOM job passed, and the
+  GitHub's reported digests. The macOS ARM64 DMG and the aarch64,
+  aarch64-musl, i686, x86_64 and x86_64-musl AppImages also have matching
+  published checksums. The hosted SBOM job passed, and the
   published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
   components, and matches GitHub's reported digest. The Sandstorm build
   passed, and the downloaded SPK matches the job's reported byte count
