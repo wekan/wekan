@@ -1221,7 +1221,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
   }
 });
 
-test('Quire API project and scoped imports preserve hierarchy, completion and comments', async ({ loggedInPage: page, board, request, user }) => {
+test('Quire API project and scoped imports preserve task details, comments and worklogs', async ({ loggedInPage: page, board, request, user }) => {
   const project = { oid: 'Project_1', id: 'release-notes', name: 'Quire release notes' };
   const data = { quire: true, project, tasks: [
     { oid: 'Root_1', id: 8, name: 'Review', parentOid: null,
@@ -1229,7 +1229,9 @@ test('Quire API project and scoped imports preserve hierarchy, completion and co
     { oid: 'Child_1', id: 12, name: 'Read changelog', parentOid: 'Root_1',
       status: { name: 'Open', value: 0 }, due: '2028-04-04', predecessorRefs: [{ oid: 'Root_1' }],
       comments: [{ oid: 'Comment_1', description: '**Notes reviewed**', createdAt: '2028-04-04T10:00:00Z',
-        createdBy: { name: 'Casey' } }] },
+        createdBy: { name: 'Casey' } }],
+      timelogs: [{ start: '2028-04-04T23:30:00-03:00', end: '2028-04-05T00:00:00-03:00',
+        user: { oid: 'User_1', name: 'Casey' }, note: 'Checked the migration notes' }] },
   ] };
   const response = await request.post('/api/boards/import/quireapi', {
     headers: headers(user.token), data: { board: data },
@@ -1246,6 +1248,11 @@ test('Quire API project and scoped imports preserve hierarchy, completion and co
     const [comment] = db.find('card_comments', { boardId, cardId: child._id });
     expect(comment.text).toContain('**Notes reviewed**');
     expect(comment.createdAt).toBe('2028-04-04T10:00:00.000Z');
+    expect(child.spentTime).toBe(0.5);
+    const entries = db.find('timeEntries', { boardId, cardId: child._id });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ date: '2028-04-04', hours: 0.5, source: 'manual' });
+    expect(entries[0].note).toContain('Checked the migration notes');
   };
   try {
     assertCards(_id);
@@ -1256,6 +1263,7 @@ test('Quire API project and scoped imports preserve hierarchy, completion and co
     expect(imported).toMatchObject({ cards: 2 });
     assertCards(board.boardId);
   } finally {
+    db.deleteMany('timeEntries', { boardId: { $in: [_id, board.boardId] } });
     db.cleanup({ boardIds: [_id] });
   }
 });
