@@ -57,10 +57,12 @@ test('RTL date popup keeps its bottom-left grip and moves with physical pointer 
   const title = await popup.locator('.header-title').boundingBox();
   await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
   await page.mouse.down();
-  await page.mouse.move(title.x + title.width / 2 + 30, title.y + title.height / 2 + 20);
+  // In RTL the popup opens near the right edge. Drag inward so the
+  // viewport clamp does not mask the physical pointer displacement.
+  await page.mouse.move(title.x + title.width / 2 - 30, title.y + title.height / 2 + 20);
   await page.mouse.up();
   const moved = await popup.boundingBox();
-  expect(moved.x).toBeCloseTo(original.x + 30, 0);
+  expect(moved.x).toBeCloseTo(original.x - 30, 0);
   expect(moved.y).toBeCloseTo(original.y + 20, 0);
   expect(moved.width).toBeCloseTo(original.width, 0);
 });
