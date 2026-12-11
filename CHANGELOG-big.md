@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e6a85674a0c9227ced3abb020b6f5536ae79ea9e">Fail release recovery when expected assets remain missing</a>. Thanks to xet7.</summary>
+
+Release All Missing checks the published inventory after recovery and fails
+if a required package or checksum is missing. The final job lists the
+remaining targets and identifies those that need the full release workflow.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4d9c89830d59f231831e31bfd6c7633e0cce894b">Wait for the Windows bundle before scheduling single EXE recovery</a>. Thanks to xet7.</summary>
 
 Release All Missing reports the prerequisite and schedules packaging once the
