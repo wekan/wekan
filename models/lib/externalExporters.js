@@ -464,7 +464,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       // How the card repeats, for formats with a repeat rule (models/lib/recurrenceMap.js).
       ...(want('dates') && ['daily', 'weekly', 'monthly'].includes(c.recurrenceInterval) ? { recurrence: c.recurrenceInterval } : {}),
       // Hours spent, for formats with a place for tracked time (Super Productivity).
-      ...(want('dates') && Number(c.spentTime) > 0 ? { spentTime: Number(c.spentTime) } : {}),
+      ...(want('dates') && (Number(c.spentTime) > 0 || (format === 'openproject' && c.spentTime === 0))
+        ? { spentTime: Number(c.spentTime) } : {}),
       ...(timeEntriesByCard.has(c._id) ? { timeEntries: timeEntriesByCard.get(c._id).map(entry => ({
         date: entry.date, hours: entry.hours,
         ...(want('people') && entry.userId ? { author: username(entry.userId) } : {}),

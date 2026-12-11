@@ -674,7 +674,8 @@ export const formatters = {
               ? { wekanSourceBacklogPosition: sourcePosition } : {}),
             ...(localParent !== undefined ? { wekanSourceParent: null } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
-            ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
+            ...(Number(i.spentTime) > 0 || i.spentTime === 0
+              ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
             ...workPackageFields,
             ...customValues,
             ...(sourceStatus && has(i.listTitle) && sourceStatus !== i.listTitle

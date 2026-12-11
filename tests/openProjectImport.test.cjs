@@ -241,12 +241,19 @@ async function main() {
     assert.equal(one.tasks[0].custom_fields['Remaining time (hours)'], 2.5);
     assert.equal(one.tasks[0].custom_fields['Estimated time (hours)'], 4);
     const out = formatters.openproject({ board: { title: 'B' }, lists: [{ title: 'L' }], swimlanes: [], items: [
-      { cardId: 'c', title: 'Spent', listTitle: 'L', labels: [], spentTime: 1.5 }, { cardId: 'd', title: 'None', listTitle: 'L', labels: [] }] });
-    const [spent, none] = out._embedded.elements;
+      { cardId: 'c', title: 'Spent', listTitle: 'L', labels: [], spentTime: 1.5 }, { cardId: 'd', title: 'None', listTitle: 'L', labels: [] },
+      { cardId: 'e', title: 'Zero', listTitle: 'L', labels: [], spentTime: 0 }] });
+    const [spent, none, zero] = out._embedded.elements;
     assert.equal(spent.spentTime, 'PT1.5H');
     assert.equal(none.spentTime, undefined, 'negative: no spent time, none written');
     assert.equal(isoDurationHours(spent.spentTime), 1.5);
-    assert.equal(parseOpenProject(out).tasks[0].spent_hours, 1.5);
+    assert.equal(zero.spentTime, 'PT0H');
+    const roundTrip = parseOpenProject(out).tasks;
+    assert.equal(roundTrip[0].spent_hours, 1.5);
+    assert.equal(roundTrip[1].spentTime, undefined);
+    assert.equal(roundTrip[2].spentTime, 0);
+    const { pruneImportDocument } = await import('../models/lib/importParts.js');
+    assert.equal(parseOpenProject(pruneImportDocument(out, ['description'], 'openproject')).tasks[2].spentTime, undefined);
     console.log('  ok - OpenProject remaining time imports, spent time exports and comes back');
   }
   {
