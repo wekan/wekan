@@ -9,14 +9,22 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...taskById.keys()] } }, {
     transform: null, fields: { syncExternalId: 1, cardDependencies: 1, syncDependencyKeys: 1 },
   }).fetchAsync();
-  const references = cardScope ? await Cards.find({ ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
-    syncExternalId: { $in: [...taskById.keys()] },
+  const quire = list.syncSource?.type === 'quireapi';
+  const referenceIds = new Set(taskById.keys());
+  if (quire) {
+    for (const task of tasks) {
+      for (const edge of task.dependencies || []) referenceIds.add(edge.ref);
+    }
+  }
+  const references = cardScope || quire ? await Cards.find({
+    ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
+    syncExternalId: { $in: [...referenceIds] },
   }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
   const cardIdByExternalId = new Map();
   const ambiguous = new Set();
   const verifiedTargets = new Map();
   for (const card of references) {
-    if (cardScope && cardIdByExternalId.has(card.syncExternalId)) ambiguous.add(card.syncExternalId);
+    if ((cardScope || quire) && cardIdByExternalId.has(card.syncExternalId)) ambiguous.add(card.syncExternalId);
     cardIdByExternalId.set(card.syncExternalId, card._id);
     if (cardScope) verifiedTargets.set(card.syncExternalId, {
       _id: card._id, syncExternalId: card.syncExternalId, listId: list._id, syncSourceKey: sourceKey,
@@ -76,7 +84,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       }
     }
     const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId,
-      preserveTargets, list.syncSource?.type === 'quireapi' ? task.incompleteDependencyTypes : undefined);
+      preserveTargets, quire ? task.incompleteDependencyTypes : undefined);
     if (!changes) continue;
     if (dryRun) {
       markChanged?.(card._id);

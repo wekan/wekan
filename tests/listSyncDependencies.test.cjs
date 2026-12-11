@@ -27,7 +27,7 @@ test('List Sync mirrors owned dependencies while preserving locally created and 
   }, [], ids), { cardDependencies: [local, styled], syncDependencyKeys: [] });
 });
 
-test('Notion Sync resolves cross-source relations on the same board and keeps ambiguous links untouched', async () => {
+test('List Sync resolves Notion cross-source relations and Quire references to retained cards', async () => {
   const { registerHooks } = require('node:module');
   const { pathToFileURL } = require('node:url');
   const { resolve } = require('node:path');
@@ -86,6 +86,28 @@ test('Notion Sync resolves cross-source relations on the same board and keeps am
     options.tasks[0].checkedRelationSourceIds = [sourceId];
     assert.equal(await syncDependencies(options), 1);
     assert.deepEqual(doc.cardDependencies, []);
+
+    const quireTarget = { _id: 'target', syncExternalId: 'target-oid' };
+    globalThis.testNotionDependencyCards.find = selector => {
+      assert.equal(selector.boardId, 'board');
+      assert.equal(selector.listId, 'list');
+      if (selector.syncSourceType) {
+        assert.equal(selector.syncSourceType, 'quireapi');
+        assert.equal(selector.deletedAt, null);
+        assert.deepEqual(selector.syncExternalId.$in, ['original', 'target-oid']);
+        return { fetchAsync: async () => [doc, quireTarget] };
+      }
+      assert.deepEqual(selector.syncExternalId.$in, ['original']);
+      return { fetchAsync: async () => [doc] };
+    };
+    const quire = {
+      ...options, list: { ...options.list, syncSource: { type: 'quireapi' } },
+      notionCrossSources: false,
+      tasks: [{ externalId: 'original', dependencies: [{ ref: 'target-oid', type: 'blocks' }] }],
+    };
+    assert.equal(await syncDependencies(quire), 1);
+    assert.deepEqual(doc.cardDependencies.map(({ cardId }) => cardId), ['target']);
+    assert.equal(await syncDependencies(quire), 0);
   } finally {
     hook.deregister();
     delete globalThis.testNotionDependencyCards;
