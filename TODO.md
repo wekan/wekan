@@ -80,8 +80,12 @@ details; WeKan's are below.
   architectures in stable, candidate, beta and edge. Both packages'
   ppc64el, armhf and s390x downloads also match GitHub's digests.
   Both packages are at 13.52 in all four channels on ppc64el,
-  armhf and s390x. The RISC-V build was still running, and both
-  RISC-V packages remained at 13.37 in the Store.
+  armhf and s390x. Both RISC-V packages remained at 13.37 in the
+  Store. The v13.52
+  [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f224133ad03562c95ec8c41b3301f879/+build/3383783)
+  was queued, with an estimated start on December 13. If the hosted
+  job exhausts its five-hour wait, rerun that job after Launchpad
+  finishes so it can recover the same build and publish its Snap.
   Docker Hub, GHCR
   and Quay serve the same multi-architecture v13.52 manifest for
   Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
