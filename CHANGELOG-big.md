@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Keep OpenProject phase labels in step with imported phase changes](https://github.com/wekan/wekan/commit/96737b607df89e6b4d52de996fa00799d834d104).
+  An updated or cleared phase link takes precedence over saved phase labels.
+  If the link cannot be resolved, the saved labels are kept. Thanks to xet7.
 - [Replace stale labels when OpenProject categories change](https://github.com/wekan/wekan/commit/2101b9b7cbdf7a5d63d03b54457f8d43cb19e540).
   A complete category list takes precedence during reimport. If a link
   cannot be resolved, saved category labels are kept. Thanks to xet7.
