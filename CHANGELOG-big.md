@@ -125,7 +125,9 @@ This release improves Jira project import and export:
   Board JSON carries the permitted levels, project and organization
   defaults, and override setting. The Jira sidebar displays the
   project default, available levels and their guidelines as source
-  metadata. Thanks to xet7.
+  metadata. The import can also read the project default from Jira's
+  [separate endpoint](https://github.com/wekan/wekan/commit/3fda9d307b10a6b3a5bb77b8c7e2a35f3396ceaa)
+  when the full configuration is unavailable. Thanks to xet7.
 
 This release fixes platform builds:
 
