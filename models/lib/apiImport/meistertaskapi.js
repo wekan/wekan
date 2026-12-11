@@ -1,3 +1,5 @@
+import syncMembers from '../notionSyncMembers.js';
+
 const API_ROOT = 'https://www.meistertask.com/api';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -131,10 +133,10 @@ async function readWorkIntervals(projectId, tasks, send) {
   });
 }
 
-async function readNames(projectId, tasks, intervals, send, fields) {
+async function readPeople(projectId, tasks, intervals, send, fields, syncPeople) {
   const wants = field => !fields?.length || fields.includes(field);
   const ids = new Set(tasks.flatMap(task => [
-    ...(wants('people') && validId(task.assigned_to_id) ? [task.assigned_to_id] : []),
+    ...((wants('people') || syncPeople) && validId(task.assigned_to_id) ? [task.assigned_to_id] : []),
     ...(wants('comments') ? (task.comments || []).map(comment => comment.person_id).filter(validId) : []),
   ]));
   if (wants('people')) for (const interval of intervals || []) {
@@ -149,12 +151,13 @@ async function readNames(projectId, tasks, intervals, send, fields) {
     if (!ids.has(person?.id)) continue;
     if (names.has(person.id)) throw new Error('Repeated MeisterTask project member');
     const name = [person.firstname, person.lastname].filter(validName).map(part => part.trim()).join(' ');
-    names.set(person.id, { id: person.id, name });
+    const email = syncPeople && typeof person.email === 'string' && !/[•*]/.test(person.email) ? person.email : undefined;
+    names.set(person.id, { id: person.id, name, ...(email ? { email } : {}) });
   }
-  return [...names.values()].filter(person => person.name);
+  return [...names.values()];
 }
 
-export async function fetch(credentials, projectId, request, fields) {
+async function fetchProject(credentials, projectId, request, fields, syncPeople = false) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId) || !validId(Number(projectId))) {
     throw new Error('Choose a MeisterTask project');
   }
@@ -178,8 +181,26 @@ export async function fetch(credentials, projectId, request, fields) {
   const detailsIncomplete = await readTaskDetails(project, hierarchy.tasks, send, get, fields);
   const includeIntervals = !fields?.length || fields.includes('dates');
   const workIntervals = includeIntervals ? await readWorkIntervals(projectId, hierarchy.tasks, send) : undefined;
-  const people = await readNames(projectId, hierarchy.tasks, workIntervals, send, fields);
-  return { meistertask: true, project, sections, ...hierarchy,
+  const people = await readPeople(projectId, hierarchy.tasks, workIntervals, send, fields, syncPeople);
+  const names = people.filter(person => person.name).map(({ id, name }) => ({ id, name }));
+  const data = { meistertask: true, project, sections, ...hierarchy,
     ...(workIntervals ? { workIntervals } : {}), ...(includeIntervals && !workIntervals ? { intervalsUnavailable: true } : {}),
-    ...(detailsIncomplete ? { detailsIncomplete } : {}), ...(people.length ? { people } : {}) };
+    ...(detailsIncomplete ? { detailsIncomplete } : {}), ...(names.length ? { people: names } : {}) };
+  if (syncPeople) {
+    const byId = new Map(people.map(person => [person.id, person]));
+    const items = data.tasks.map(task => ({ id: String(task.id), assigneeId: task.assigned_to_id }));
+    data.memberSnapshots = syncMembers.assigneeEmailSnapshots(items, 'id', ({ assigneeId }) => {
+      if (assigneeId === null || assigneeId === 0) return [];
+      if (validId(assigneeId)) return [byId.get(assigneeId)];
+    });
+  }
+  return data;
+}
+
+export function fetch(credentials, projectId, request, fields) {
+  return fetchProject(credentials, projectId, request, fields);
+}
+
+export function fetchForSync(credentials, projectId, request, fields) {
+  return fetchProject(credentials, projectId, request, fields, fields?.includes('meistertaskPeople') === true);
 }

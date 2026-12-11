@@ -145,6 +145,8 @@ MeisterTask imports save finished work intervals as individual time
 entries. Chromium verified them in whole-board and scoped imports.
 The board import people picker includes worklog-only contributors when
 Dates and People are selected. Chromium verified this for MeisterTask.
+MeisterTask List Sync matches assignees to active board members by
+verified email. Hidden addresses keep existing assignments.
 
 </details>
 

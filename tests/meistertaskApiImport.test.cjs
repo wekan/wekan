@@ -188,3 +188,39 @@ test('MeisterTask imports finished intervals as entries on their local calendar 
   assert.equal(parseMeisterTaskApi(raw, ['description']).tasks[0].worklogs, undefined);
   assert.equal(parseMeisterTaskApi(raw, ['dates']).tasks[0].worklogs[0].author, undefined);
 });
+
+test('MeisterTask member Sync matches verified email and retains assignments when addresses are unavailable', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const { planSyncMembers } = require('../models/lib/notionSyncMembers');
+  const read = exposeEmail => async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/projects/8/persons') {
+      return [{ id: 7, firstname: 'Casey', email: exposeEmail ? 'CASEY@example.test' : 'c***@example.test' }];
+    }
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects') return [project];
+    if (url.pathname === '/api/sections') return [section];
+    return url.searchParams.get('status') === 'open' ? [
+      { ...open, assigned_to_id: 7 }, { ...open, id: 31, assigned_to_id: 0 }, { ...open, id: 32 },
+    ] : [];
+  };
+  const imported = await fetch(credentials, '8', read(true), ['people', 'meistertaskPeople']);
+  assert.equal(imported.memberSnapshots, undefined);
+  assert.doesNotMatch(JSON.stringify(imported), /example\.test/);
+  const known = (await fetchForSync(credentials, '8', read(true), ['meistertaskPeople'])).memberSnapshots;
+  const redacted = (await fetchForSync(credentials, '8', read(false), ['meistertaskPeople'])).memberSnapshots;
+  assert.deepEqual(known.get('30'), { complete: true, emails: ['casey@example.test'] });
+  assert.deepEqual(redacted.get('30'), { complete: false, emails: [] });
+  assert.deepEqual(known.get('31'), { complete: true, emails: [] });
+  assert.equal(known.get('32'), undefined);
+  const membersByEmail = new Map([['casey@example.test', new Set(['matched'])]]);
+  const ownership = 'meistertaskSyncedMemberIds';
+  const card = { members: ['local', 'owned'], [ownership]: ['owned'] };
+  assert.deepEqual(planSyncMembers(card, known.get('30'), membersByEmail, ownership), {
+    members: ['local', 'matched'], [ownership]: ['matched'],
+  });
+  assert.equal(planSyncMembers(card, redacted.get('30'), membersByEmail, ownership), null);
+  assert.deepEqual(planSyncMembers(card, known.get('31'), membersByEmail, ownership), {
+    members: ['local'], [ownership]: [],
+  });
+});

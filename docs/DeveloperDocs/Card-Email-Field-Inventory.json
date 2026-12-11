@@ -232,6 +232,7 @@
       "jiraSyncedVoterIds",
       "kanboardSyncedMemberIds",
       "redmineSyncedMemberIds",
+      "meistertaskSyncedMemberIds",
       "basecampSyncedMemberIds",
       "deckSyncedMemberIds",
       "planeSyncedMemberIds",
