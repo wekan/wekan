@@ -1069,6 +1069,11 @@ template(name="boardMenuPopup")
             a.js-import-into-board
               i.fa.fa-download
               | {{_ 'import'}}
+    if canOpenBoardSync
+      li
+        a.js-open-board-sync
+          i.fa.fa-refresh
+          | {{_ 'list-sync-menu'}}
     if currentUser.isBoardAdmin
       li
         a.js-open-notification-settings
@@ -1151,6 +1156,15 @@ template(name="boardMenuPopup")
   two public columns are not rendered when Admin Panel / Settings /
   Visibility hides public boards (tableVisibilityMode-allowPrivateOnly).
   docs/Features/Board-Sidebar/Board-Settings/Board-View.md, client/components/sidebar/sidebar.js
+template(name="boardSyncPopup")
+  ul.pop-over-list
+    each boardSyncLists
+      li
+        a.js-open-board-list-sync(href="#")
+          | {{title}}
+          if listSyncSwimlane
+            span.quiet  ({{listSyncSwimlane}})
+
 template(name="boardViewSettingsPopup")
   form.board-view-settings(class="{{#if publicBoardsHidden}}hide-public-columns{{/if}}")
     .board-view-settings-row

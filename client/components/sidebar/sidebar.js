@@ -38,7 +38,8 @@ import AccessibilitySettings from '/models/accessibilitySettings';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
 import CustomBoardRoles from '/models/customBoardRoles';
-const { normalizeCustomCapabilities } = require('/models/lib/boardRoleCapabilities');
+const { memberCan, normalizeCustomCapabilities } = require('/models/lib/boardRoleCapabilities');
+const { listCan } = require('/models/lib/listPermissions');
 // What a custom role's description lists, in this order (#3022).
 const CUSTOM_ROLE_SUMMARY = [
   ['seesAllCards', 'custom-role-sees-all'],
@@ -788,6 +789,7 @@ Template.boardMenuPopup.events({
   // which makes a NEW board from a file - a different question with a nearly
   // identical name, so the classes are kept apart.
   'click .js-import-into-board': Popup.open('importBoardInto'),
+  'click .js-open-board-sync': Popup.open('boardSync', { titleKey: 'list-sync-menu' }),
   // #6680: Swimlane/List/Card, together - see the jade comment above these
   // three entries. "swimlane" and "list" are existing, already-translated
   // words rather than new `<popupName>-title` keys (Popup.open's own
@@ -1110,7 +1112,35 @@ Template.wipLimitGroupsPopup.events({
   },
 });
 
+function boardSyncLists() {
+  const board = Utils.getCurrentBoard();
+  const userId = Meteor.userId();
+  if (!memberCan(board, userId, 'write')) return [];
+  return ReactiveCache.getLists(
+    { boardId: board._id, archived: { $ne: true } },
+    { sort: { sort: 1, _id: 1 } },
+  ).filter(list => listCan(board, list, userId, 'write'));
+}
+
+Template.boardSyncPopup.helpers({
+  boardSyncLists,
+  listSyncSwimlane() {
+    return this.swimlaneId && ReactiveCache.getSwimlane(this.swimlaneId)?.title;
+  },
+});
+
+Template.boardSyncPopup.events({
+  'click .js-open-board-list-sync'(event) {
+    event.preventDefault();
+    const list = boardSyncLists().find(candidate => candidate._id === this._id);
+    if (list) Popup.open('listSync', { dataContext: list })(event);
+  },
+});
+
 Template.boardMenuPopup.helpers({
+  canOpenBoardSync() {
+    return boardSyncLists().length > 0;
+  },
   // The Scrum meeting helpers (scrumMeetings.js).
   showsStandupTimer() { return require('/client/components/sidebar/scrumMeetings').showsStandupTimer(Utils.getCurrentBoard()); },
   showsRetrospectiveBoard() {

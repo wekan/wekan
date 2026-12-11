@@ -20,7 +20,8 @@ implemented, the historical issues and the wishes.
 ## How to use it
 
 1. Open the list's menu (☰ at the list header), then **Sync**
-   (`js-list-sync`).
+   (`js-list-sync`). You can also open **Board Settings → Sync** and choose
+   a writable list on the current board.
 2. Choose the **Source**, and fill in the **URL**, the **Project key** and the
    **Credential** the source needs. The credential is write-only: it is never
    sent back to the browser.

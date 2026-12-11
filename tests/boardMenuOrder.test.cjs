@@ -7,7 +7,7 @@
 //   ---
 //   Board View, Swimlane, List, Scrum settings, Card
 //   ---
-//   Export, Import, Notifications, Outgoing Webhooks
+//   Export, Import, Sync, Notifications, Outgoing Webhooks
 //   ---
 //   Archived items, Move Board to Archive
 //
@@ -105,6 +105,7 @@ const EXPECTED = [
   'hr',
   'js-export-board',
   'js-import-into-board',
+  'js-open-board-sync',
   'js-open-notification-settings',
   'js-outgoing-webhooks',
   'hr',
@@ -183,6 +184,7 @@ test('the reorder kept every guard (negative: nothing became visible to more peo
     'Card stays open to any board member for its personal Labels text row');
   assert.deepStrictEqual(guardsOf('js-export-board'), ['if withApi', 'unless exportDisabled']);
   assert.deepStrictEqual(guardsOf('js-import-into-board'), ['if withApi', 'unless exportDisabled', 'if canImportIntoBoard']);
+  assert.deepStrictEqual(guardsOf('js-open-board-sync'), ['if canOpenBoardSync']);
   assert.deepStrictEqual(guardsOf('js-open-notification-settings'), [admin]);
   // And hidden while every webhook is turned off (Features / Turn off all webhooks).
   assert.deepStrictEqual(guardsOf('js-outgoing-webhooks'), [admin, 'unless webhooksOff']);
@@ -216,10 +218,45 @@ test('the docs draw the same order', () => {
   assert.deepStrictEqual(names, [
     'Rules', 'hr', 'Scrum settings', 'hr', 'Change color', 'Change Background Image', 'Date', 'hr',
     'Board View', 'Swimlane', 'List', 'Card', 'hr',
-    'Export', 'Import', 'Notifications', 'Outgoing Webhooks', 'hr',
+    'Export', 'Import', 'Sync', 'Notifications', 'Outgoing Webhooks', 'hr',
     'Archived items', 'Save as Template', 'Move Board to Archive',
   ], 'the diagram lists the entries and rules in the menu\'s order');
 });
+
+test('Board Sync opens settings only for a currently writable active list on the board', () => {
+  const { runInNewContext } = require('node:vm');
+  const { memberCan } = require('../models/lib/boardRoleCapabilities');
+  const { listCan } = require('../models/lib/listPermissions');
+  const board = { _id: 'board', members: [{ userId: 'writer', isActive: true }] };
+  const eligible = { _id: 'eligible', boardId: 'board' };
+  const locked = { _id: 'locked', boardId: 'board', roleExceptions: { normal: { write: false } } };
+  const lists = [eligible, locked, { _id: 'archived', boardId: 'board', archived: true },
+    { _id: 'foreign', boardId: 'other' }];
+  let helpers, events, opened;
+  const start = js.indexOf('function boardSyncLists()');
+  const end = js.indexOf('Template.boardMenuPopup.helpers(', start);
+  runInNewContext(js.slice(start, end), {
+    Utils: { getCurrentBoard: () => board },
+    Meteor: { userId: () => 'writer' },
+    ReactiveCache: { getLists: filter => lists.filter(list =>
+      list.boardId === filter.boardId && list.archived !== filter.archived.$ne) },
+    memberCan, listCan,
+    Template: { boardSyncPopup: {
+      helpers(value) { helpers = value; }, events(value) { events = value; },
+    } },
+    Popup: { open(name, options) { return () => { opened = [name, options.dataContext]; }; } },
+  });
+  assert.deepStrictEqual(helpers.boardSyncLists(), [eligible]);
+  const click = events['click .js-open-board-list-sync'];
+  click.call(locked, { preventDefault() {} });
+  assert.strictEqual(opened, undefined);
+  click.call(eligible, { preventDefault() {} });
+  assert.strictEqual(opened[0], 'listSync');
+  assert.strictEqual(opened[1], eligible);
+  board.members[0].isActive = false;
+  assert.strictEqual(helpers.boardSyncLists().length, 0);
+});
+
 
 test('each Rules view entry opens the Rules page in that view; Import / Export opens its popup', () => {
   const eventsAt = js.indexOf('Template.boardMenuPopup.events(');

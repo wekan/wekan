@@ -47,6 +47,7 @@ Board admins only - same restriction as Swimlane and List.
 │  ────────────────────────    │
 │  Export                      │
 │  Import                      │
+│  Sync                        │
 │  Notifications               │
 │  Outgoing Webhooks           │
 │  ────────────────────────    │
