@@ -886,6 +886,7 @@ Meteor.methods({
     try {
       const selected = field => !fields?.length || fields.includes(field);
       scopedDoc = scopedExternalDocument(safeDoc, {
+        importFields: fields,
         parsedFileFormat: parsedFile?.format,
         includeScrum: selected('scrum'),
         includeSubtasks: selected('subtasks'),

@@ -150,7 +150,7 @@ export function scopedJiraImportPath(document) {
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
-  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, anonymizePeople = false, parsedFileFormat } = {}) {
+  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, anonymizePeople = false, parsedFileFormat, importFields } = {}) {
   const apiSource = document.scopedApiSource;
   if (apiSource !== undefined) {
     document = document.scopedApiDocument;
@@ -170,7 +170,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const estimate = estimateMapping ? { sourceId: 'jira-estimate', unit: estimateMapping.estimateUnit, mapping: estimateMapping } : null;
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
   const parser = scopedParsers[sourceKey] || (apiSource && EXTERNAL_PARSERS[sourceKey]);
-  const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text) : parser(document);
+  const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text)
+    : parser(document, sourceKey === 'meistertaskapi' ? importFields : undefined);
   if (apiSource && !(jira ? document.issues.length : parsed.tasks.length)) throw new Error('API import contains no cards');
   if (!apiSource && (parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping, includePeople && !anonymizePeople) : parsed.tasks;

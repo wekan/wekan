@@ -156,6 +156,8 @@ when the source and local card still match the checked versions. A full-app
 test verified card-scoped write-back and conflict handling.
 Write-back also sets and changes due dates. Local due date clears stay
 in WeKan and appear in the Sync report.
+MeisterTask API imports preserve hosted download links in descriptions
+when Attachments and Description are selected.
 
 </details>
 

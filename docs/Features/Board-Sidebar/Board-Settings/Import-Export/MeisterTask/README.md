@@ -26,7 +26,8 @@ See also the [format coverage](../Format-Coverage.md) and
 In WeKan, choose **MeisterTask (API)** from the Import menu, enter a
 MeisterTask access token, and select the project. Sections become lists
 in a whole-board import. Open and completed tasks carry their title,
-notes, due date, completion, and logged hours.
+notes, due date, completion, and logged hours. Select **Description** and
+**Attachments** to keep MeisterTask-hosted download links in card notes.
 
 In a WeKan list, choose **MeisterTask** in **Sync**, enter the token, and
 select the project and fields. Sync matches cards by MeisterTask task ID.

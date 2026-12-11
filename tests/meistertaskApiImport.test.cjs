@@ -261,3 +261,39 @@ test('MeisterTask writes only confirmed local changes to the task in its source 
   await assert.rejects(() => updateTask(credentials, '8', previous, async () => previous,
     { dueComplete: true }, async () => true), /did not confirm/);
 });
+
+test('MeisterTask imports confirmed hosted attachment links without recording signed external URLs in notes', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const link = 'https://meistertask.com/attachments/9/download?s=original';
+  let attachmentRequests = 0;
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/projects/8') return project;
+    if (url.pathname === '/api/tasks/30/attachments') {
+      attachmentRequests += 1;
+      return [
+        { id: 9, task_id: 30, source: 3, url: link.replace('https:', 'http:') },
+        { id: 10, task_id: 30, source: 3, url: 'https://meistertask.com/attachments/10/download?token=secret' },
+        { id: 11, task_id: 30, source: 6, url: 'https://other.invalid/private?token=secret' },
+      ];
+    }
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects/8/sections') return [section];
+    return url.searchParams.get('status') === 'open' ? [open] : [];
+  };
+  const raw = await fetch(credentials, '8', request, ['description', 'attachments']);
+  assert.doesNotMatch(JSON.stringify(raw), /other.invalid|secret/);
+  const parsed = parseMeisterTaskApi(raw);
+  assert.equal(parsed.tasks[0].description, 'Review the draft.\n\n' + link);
+  assert.equal(parsed.warnings.length, 1);
+  assert.equal(parseMeisterTaskApi(raw, ['description']).tasks[0].description, 'Review the draft.');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const scope = { scopedApiSource: 'meistertaskapi', scopedApiDocument: raw };
+  assert.equal(scopedExternalDocument(scope, { importFields: ['description'] }).cards[0].description, 'Review the draft.');
+  assert.equal(scopedExternalDocument(scope, { importFields: ['description', 'attachments'] }).cards[0].description,
+    'Review the draft.\n\n' + link);
+  const sync = await fetchForSync(credentials, '8', request, ['description']);
+  assert.equal(parseMeisterTaskApi(sync).tasks[0].description, 'Review the draft.');
+  assert.equal(attachmentRequests, 1);
+});

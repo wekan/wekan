@@ -8,6 +8,20 @@ const MAX_PAGES = 200;
 const validId = id => Number.isSafeInteger(id) && id > 0;
 const validName = name => typeof name === 'string' && Boolean(name.trim());
 
+export function hostedAttachmentLink(file) {
+  if (file?.source !== 3 || !Number.isSafeInteger(file.id) || file.id < 1 || typeof file.url !== 'string') return undefined;
+  try {
+    const url = new URL(file.url, new URL(API_ROOT).origin);
+    if (!['http:', 'https:'].includes(url.protocol) || !['meistertask.com', 'www.meistertask.com'].includes(url.host) ||
+        url.username || url.password || url.hash || url.pathname !== '/attachments/' + file.id + '/download' ||
+        (url.search !== '' && url.search !== '?s=original')) return undefined;
+    url.protocol = 'https:';
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
 function transport(token, request) {
   if (!validName(token)) throw new Error('Enter a MeisterTask access token');
   const headers = { Authorization: 'Bearer ' + token.trim(), Accept: 'application/json' };
@@ -66,7 +80,7 @@ async function readSubtasks(project, tasks, send) {
       if (!byId.has(child.id)) {
         if (tasks.length >= PAGE_SIZE * MAX_PAGES) throw new Error('MeisterTask task limit exceeded');
         byId.set(child.id, child);
-        tasks.push(child);
+        tasks.push({ ...child });
       }
     }
   }
@@ -90,7 +104,8 @@ async function readTaskDetails(project, tasks, send, get, fields) {
   const wants = field => !fields?.length || fields.includes(field);
   const readComments = wants('comments');
   const readLabels = wants('labels');
-  if (!readComments && !readLabels) return false;
+  const readAttachments = wants('attachments');
+  if (!readComments && !readLabels && !readAttachments) return false;
   const maxTasks = 250;
   let incomplete = tasks.length > maxTasks;
   for (const task of tasks.slice(0, maxTasks)) {
@@ -113,6 +128,23 @@ async function readTaskDetails(project, tasks, send, get, fields) {
           throw new Error('Invalid MeisterTask task labels');
         }
         task.labels = rows;
+      }
+    }
+    if (readAttachments) {
+      const rows = await optional(send('/tasks/' + task.id + '/attachments'));
+      if (!rows) incomplete = true;
+      else {
+        const ids = new Set();
+        if (!Array.isArray(rows) || rows.length > PAGE_SIZE * MAX_PAGES || rows.some(row => {
+          if (!validId(row?.id) || row.task_id !== task.id || ids.has(row.id)) return true;
+          ids.add(row.id);
+          return false;
+        })) throw new Error('Invalid MeisterTask task attachments');
+        task.attachments = rows.flatMap(file => {
+          const url = hostedAttachmentLink(file);
+          return url ? [{ id: file.id, source: file.source, url }] : [];
+        });
+        if (task.attachments.length < rows.length) task.attachmentsSkipped = rows.length - task.attachments.length;
       }
     }
   }
@@ -178,7 +210,7 @@ async function fetchProject(credentials, projectId, request, fields, syncPeople 
   for (const [status, code] of [['open', 1], ['completed', 2], ['completed_archived', 18]]) {
     for (const row of await get(projectPath + '/tasks', status)) {
       if (row.project_id !== project.id || row.status !== code || !validName(row.name) || seen.has(row.id)) throw new Error('Invalid MeisterTask project task');
-      tasks.push(row);
+      tasks.push({ ...row });
       seen.add(row.id);
     }
   }
@@ -208,7 +240,8 @@ export function fetch(credentials, projectId, request, fields) {
 }
 
 export function fetchForSync(credentials, projectId, request, fields) {
-  return fetchProject(credentials, projectId, request, fields, fields?.includes('meistertaskPeople') === true);
+  const selected = (fields || ['title', 'description']).filter(field => field !== 'attachments');
+  return fetchProject(credentials, projectId, request, selected.length ? selected : ['title'], selected.includes('meistertaskPeople'));
 }
 
 

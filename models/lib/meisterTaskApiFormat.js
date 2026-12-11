@@ -1,6 +1,8 @@
 import { quireDate as parseDate } from './quireCsvFormat.js';
 import { importedColor } from './importedTaskPlan.js';
 
+import { hostedAttachmentLink } from './apiImport/meistertaskapi.js';
+
 export function parseMeisterTaskApi({
   project, sections, tasks: source, subtasksIncomplete, detailsIncomplete, people = [], workIntervals, intervalsUnavailable,
 }, fields) {
@@ -38,6 +40,7 @@ export function parseMeisterTaskApi({
       logsByTask.get(interval.task_id).push(log);
     }
   }
+  let skippedAttachments = 0;
   const tasks = source.map(item => {
     const column = names.get(item.section_id) || (typeof item.section_name === 'string' && item.section_name.trim()) || 'Imported';
     columns.add(column);
@@ -64,9 +67,19 @@ export function parseMeisterTaskApi({
         const color = importedColor(label.color);
         return color ? { name, color } : name;
       }) : undefined;
+    const links = new Set();
+    if (wants('attachments') && wants('description') && Array.isArray(item.attachments)) {
+      if (Number.isSafeInteger(item.attachmentsSkipped) && item.attachmentsSkipped > 0) skippedAttachments += item.attachmentsSkipped;
+      for (const file of item.attachments) {
+        const link = hostedAttachmentLink(file);
+        if (link) links.add(link);
+        else skippedAttachments += 1;
+      }
+    }
+    const description = typeof item.notes === 'string' || item.notes === null ? item.notes || '' : undefined;
     return {
       externalId: id, ref: id, title: item.name.trim(), column_name: column, swimlane_name: 'Default',
-      ...(typeof item.notes === 'string' || item.notes === null ? { description: item.notes || '' } : {}),
+      ...(description !== undefined || links.size ? { description: [description, ...links].filter(Boolean).join('\n\n') } : {}),
       ...(item.parentId === null || Number.isSafeInteger(item.parentId) ? { parent_ref: item.parentId === null ? null : String(item.parentId) } : {}),
       date_creation: parseDate(item.created_at), date_due: due,
       ...(due || item.due === null ? { dueDate: due || '' } : {}),
@@ -83,8 +96,9 @@ export function parseMeisterTaskApi({
     warnings: [
       ...(wants('dates') && intervalsUnavailable ? [{ path: '/workIntervals', reason: 'MeisterTask work intervals were unavailable.' }] : []),
       ...(invalidIntervals ? [{ path: '/workIntervals', reason: 'Invalid MeisterTask work intervals were skipped.' }] : []),
+      ...(skippedAttachments ? [{ path: '/tasks', reason: 'MeisterTask attachment links from outside its hosted download path were skipped.' }] : []),
       ...(subtasksIncomplete ? [{ path: '/tasks', reason: 'MeisterTask subtask lists were unavailable or only partly read.' }] : []),
-      ...(detailsIncomplete ? [{ path: '/tasks', reason: 'MeisterTask comments or labels were unavailable or only partly read.' }] : []),
+      ...(detailsIncomplete ? [{ path: '/tasks', reason: 'MeisterTask comments, labels, or attachments were unavailable or only partly read.' }] : []),
     ],
   };
 }
