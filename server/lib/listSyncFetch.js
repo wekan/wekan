@@ -1723,11 +1723,11 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
         readLookup(),
       ]);
-      const detailFields = fields.filter(field => ['comments', 'attachments', 'revisionRecords', 'fileLinkRecords'].includes(field));
+      const detailFields = fields.filter(field => ['comments', 'attachments', 'revisionRecords', 'fileLinkRecords', 'repositoryIssueRecords'].includes(field));
       const withDetails = detailFields.length
         ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, {
           requireComplete: true,
-          ...(detailFields.includes('attachments') ? { servicePath: new URL(base).pathname.replace(/\/+$/, '') } : {}),
+          servicePath: new URL(base).pathname.replace(/\/+$/, ''),
         }) : workPackages;
       const linkFields = fields.includes('labels')
         ? ['labels', 'categories', 'category', 'priority', 'projectPhase', 'observedInVersions'] : [];

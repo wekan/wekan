@@ -10,7 +10,7 @@ const { openProjectSyncAttachmentSnapshot } = require('../../models/lib/apiImpor
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
-const openProjectEmbeddedText = { revisions: 'revisionRecords', fileLinks: 'fileLinkRecords' };
+const openProjectEmbeddedText = { revisions: 'revisionRecords', fileLinks: 'fileLinkRecords', repositoryIssues: 'repositoryIssueRecords' };
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',

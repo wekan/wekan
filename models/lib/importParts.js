@@ -92,6 +92,8 @@ function pruneOpenProject(doc, wanted) {
         delete details.revisions;
         delete details.fileLinks;
         delete details.fileLinksUnavailable;
+        delete details.repositoryIssues;
+        delete details.repositoryIssuesUnavailable;
       }
       for (const values of [row, row._links]) {
         for (const key of Object.keys(values || {})) if (/^custom(?:Field|Comment)\d+$/.test(key)) delete values[key];
@@ -122,6 +124,7 @@ function pruneOpenProject(doc, wanted) {
         delete row._links.self;
         delete row._links.markdown;
         delete row._links.fileLinks;
+        delete row._links.repositoryIssues;
         delete row._links.relations;
         delete row._links.watchers;
         delete row._links.timeEntries;

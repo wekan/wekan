@@ -188,6 +188,70 @@ function readOpenProjectRevisionRecords(value) {
   }
 }
 
+function repositoryIssueUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048 || !/^https?:\/\//i.test(value) ||
+      /[\s<>\x00-\x1f\x7f\\]/.test(value)) return undefined;
+  try {
+    const url = new URL(value);
+    return url.hostname && !url.username && !url.password ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function normalizeOpenProjectRepositoryIssues(rows) {
+  if (!Array.isArray(rows)) return undefined;
+  const records = [];
+  const ids = new Set();
+  for (const row of rows) {
+    if (row?._type !== 'RepositoryIssue' || !Number.isSafeInteger(row.id) || row.id < 1 ||
+        ids.has(row.id) || !validLinkTitle(row.displayId) || !validLinkTitle(row.title)) return undefined;
+    ids.add(row.id);
+    const record = { _type: row._type, id: row.id, displayId: row.displayId, title: row.title };
+    for (const key of ['state', 'projectName']) {
+      if (validLinkTitle(row[key])) record[key] = row[key];
+    }
+    for (const key of ['externalUpdatedAt', 'createdAt', 'updatedAt']) {
+      if (validOpenProjectTimestamp(row[key])) record[key] = row[key];
+    }
+    const webUrl = repositoryIssueUrl(row.webUrl);
+    if (webUrl) record.webUrl = webUrl;
+    const raw = row.description?.raw;
+    if (typeof raw === 'string') {
+      if (raw.length > openProjectRevisionTextLimit || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(raw)) return undefined;
+      record.description = { format: row.description.format === 'plain' ? 'plain' : 'markdown', raw };
+    }
+    if (Array.isArray(row.labels)) {
+      record.labels = row.labels.filter(label => validLinkTitle(label?.title)).map(({ title, color }) =>
+        ({ title, ...(typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color) ? { color } : {}) }));
+    }
+    const author = row.author;
+    if (validLinkTitle(author?.name) || validLinkTitle(author?.username)) {
+      const avatarUrl = repositoryIssueUrl(author.avatarUrl);
+      record.author = {
+        ...(validLinkTitle(author.name) ? { name: author.name } : {}),
+        ...(validLinkTitle(author.username) ? { username: author.username } : {}),
+        ...(avatarUrl ? { avatarUrl } : {}),
+      };
+    }
+    if (row._links?.self?.href === `/api/v3/repository_issues/${row.id}`) {
+      record._links = { self: { href: row._links.self.href, title: row.title } };
+    }
+    records.push(record);
+  }
+  records.sort((first, second) => first.id - second.id);
+  return JSON.stringify(records).length <= openProjectRevisionTextLimit ? records : undefined;
+}
+
+function readOpenProjectRepositoryIssues(value) {
+  if (typeof value !== 'string' || value.length > openProjectRevisionTextLimit) return undefined;
+  try {
+    return normalizeOpenProjectRepositoryIssues(JSON.parse(value));
+  } catch {
+    return undefined;
+  }
+}
+
 function normalizeOpenProjectFileLinks(rows) {
   if (!Array.isArray(rows)) return undefined;
   const ids = new Set();
@@ -309,6 +373,7 @@ const OPENPROJECT_TEXT_FIELDS = {
     sourceHrefProperty: 'wekanSourceAvailableWatchers', sourceLink: 'availableWatchers', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/available_watchers$/.test(value) },
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
+  repositoryIssueRecords: { name: 'OpenProject source repository issues', valid: value => Boolean(readOpenProjectRepositoryIssues(value)) },
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
   fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/file_links$/.test(value) },
@@ -373,11 +438,11 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     if (!Array.isArray(rows) || (!Array.isArray(collection) && collection.total !== rows.length)) return undefined;
     return openProjectRelationRecords(rows, workPackage.id);
   }
-  if (field === 'fileLinkRecords') {
-    const source = workPackage?._embedded?.fileLinks;
+  if (field === 'fileLinkRecords' || field === 'repositoryIssueRecords') {
+    const source = workPackage?._embedded?.[field === 'fileLinkRecords' ? 'fileLinks' : 'repositoryIssues'];
     const rows = Array.isArray(source) ? source : source?._embedded?.elements ?? source?.elements;
     if (!Array.isArray(rows) || (!Array.isArray(source) && source.total !== rows.length)) return undefined;
-    const records = normalizeOpenProjectFileLinks(rows);
+    const records = field === 'fileLinkRecords' ? normalizeOpenProjectFileLinks(rows) : normalizeOpenProjectRepositoryIssues(rows);
     return records ? JSON.stringify(records) : undefined;
   }
   if (field === 'revisionRecords') {
@@ -520,4 +585,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectFileLinks, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectFileLinks, readOpenProjectRepositoryIssues, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

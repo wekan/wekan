@@ -46,6 +46,7 @@ let openProjectCatalogRequests = 0;
 let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage, rejectFirstOpenProjectPatch, ignoreOpenProjectPatchAt;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let openProjectHierarchyLinks, openProjectRevisionRows, openProjectFileLinkRows;
+let openProjectRepositoryIssueRows;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectCustomWriteVersion, openProjectCustomWrites;
 let openProjectChoiceSchemasWithoutCatalogs;
@@ -542,6 +543,14 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: openProjectRevisionRows.length, count: openProjectRevisionRows.length,
         _embedded: { elements: openProjectRevisionRows } }));
       return;
+    }
+    if (url.pathname === '/api/v3/work_packages/1/repository_issues' && openProjectRepositoryIssueRows !== undefined) {
+      if (openProjectRepositoryIssueRows === null) {
+        res.statusCode = 403;
+        return res.end(JSON.stringify({ message: 'Repository access denied' }));
+      }
+      return res.end(JSON.stringify({ total: openProjectRepositoryIssueRows.length, count: openProjectRepositoryIssueRows.length,
+        _embedded: { elements: openProjectRepositoryIssueRows } }));
     }
     if (url.pathname === '/api/v3/work_packages/1/file_links' && openProjectFileLinkRows !== undefined) {
       if (openProjectFileLinkRows === null) {
@@ -4227,6 +4236,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
   const selfField = db.uid('op-self');
   const revisionsField = db.uid('op-revisions');
   const revisionRecordsField = db.uid('op-revision-records');
+  const repositoryIssuesField = db.uid('op-repository-issues');
   const fileLinkRecordsField = db.uid('op-file-link-records');
   const fileLinksField = db.uid('op-file-links');
   const markdownField = db.uid('op-markdown');
@@ -4240,6 +4250,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     { _id: selfField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source work package' },
     { _id: revisionsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source revisions path' },
     { _id: revisionRecordsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source revisions' },
+    { _id: repositoryIssuesField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source repository issues' },
     { _id: fileLinkRecordsField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source file link records' },
     { _id: fileLinksField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source file links path' },
     { _id: markdownField, boardIds: [board.boardId], type: 'text', name: 'OpenProject source Markdown path' },
@@ -4267,23 +4278,29 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const fileLinks = { href: '/api/v3/work_packages/1/file_links' };
     const fileLink = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 } };
     openProjectFileLinkRows = [fileLink];
+    const repositoryIssues = { href: '/api/v3/work_packages/1/repository_issues' };
+    const repositoryIssue = { _type: 'RepositoryIssue', id: 33, displayId: '4', title: 'Linked issue', state: 'opened' };
+    openProjectRepositoryIssueRows = [repositoryIssue];
     const markdown = { href: '/work_packages/1.md' };
     const customActions = [{ href: '/api/v3/custom_actions/4', title: 'Send for review' }];
     const parent = { href: '/api/v3/work_packages/9', displayId: 'SOURCE-9' };
-    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, revisions, fileLinks, markdown, customActions, parent };
+    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, revisions, fileLinks, repositoryIssues, markdown, customActions, parent };
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', 'markdown', 'customActions', 'parentDisplayId'] });
+      fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', 'repositoryIssueRecords', 'markdown', 'customActions', 'parentDisplayId'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().syncLastSource.revisions).toBe(revisions.href);
     expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: JSON.stringify([fileLink]) });
+    expect(card().customFields).toContainEqual({ _id: repositoryIssuesField, value: JSON.stringify([repositoryIssue]) });
+    expect(card().syncLastSource.repositoryIssueRecords).toBe(JSON.stringify([repositoryIssue]));
     expect(card().syncLastSource.fileLinks).toBe(fileLinks.href);
     expect(card().syncLastSource.fileLinkRecords).toBe(JSON.stringify([fileLink]));
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children),
       allocatedPrincipals: JSON.stringify(allocatedPrincipals), self: self.href, schema: schema.href, markdown: markdown.href, customActions: JSON.stringify(customActions), parentDisplayId: parent.displayId });
 
-    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], customActions: [], schema: { href: null }, revisions, fileLinks };
+    openProjectHierarchyLinks = { children: [], allocatedPrincipals: [], customActions: [], schema: { href: null }, revisions, fileLinks, repositoryIssues };
     openProjectRevisionRows = null;
     openProjectFileLinkRows = null;
+    openProjectRepositoryIssueRows = null;
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: ancestorField, value: JSON.stringify(ancestors) },
@@ -4293,6 +4310,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       { _id: selfField, value: self.href },
       { _id: revisionsField, value: revisions.href },
       { _id: revisionRecordsField, value: JSON.stringify([revision]) },
+      { _id: repositoryIssuesField, value: JSON.stringify([repositoryIssue]) },
       { _id: fileLinkRecordsField, value: JSON.stringify([fileLink]) },
       { _id: markdownField, value: markdown.href },
       { _id: actionsField, value: '[]' },
@@ -4311,21 +4329,25 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const item = (await exported.json())._embedded.elements.find(row => row.subject === 'Dates');
     expect(item.wekanSourceRevisions).toBe(revisions.href);
     expect(item._embedded.revisions).toEqual([revision]);
+    expect(item._embedded.repositoryIssues).toEqual([repositoryIssue]);
     expect(item._embedded.fileLinks).toEqual([fileLink]);
     expect(item.parentDisplayId).toBeNull();
     expect(item._links.parent).toBeUndefined();
 
-    openProjectHierarchyLinks = { revisions, fileLinks };
+    openProjectHierarchyLinks = { revisions, fileLinks, repositoryIssues };
     openProjectRevisionRows = [];
     openProjectFileLinkRows = [];
+    openProjectRepositoryIssueRows = [];
     expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
     expect(card().customFields).toContainEqual({ _id: revisionRecordsField, value: '[]' });
     expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: '[]' });
+    expect(card().customFields).toContainEqual({ _id: repositoryIssuesField, value: '[]' });
   } finally {
     openProjectHierarchyLinks = undefined;
     openProjectRevisionRows = undefined;
     openProjectFileLinkRows = undefined;
-    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, selfField, schemaField, revisionsField, revisionRecordsField, fileLinkRecordsField, fileLinksField, markdownField, actionsField, parentDisplayField] } });
+    openProjectRepositoryIssueRows = undefined;
+    db.deleteMany('customFields', { _id: { $in: [ancestorField, childField, allocationField, selfField, schemaField, revisionsField, revisionRecordsField, fileLinkRecordsField, repositoryIssuesField, fileLinksField, markdownField, actionsField, parentDisplayField] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

@@ -693,6 +693,21 @@ test('OpenProject Sync stores complete file link records and distinguishes omiss
   assert.equal(read(undefined), undefined);
 });
 
+test('OpenProject Sync maps repository issues only from a complete snapshot', () => {
+  const field = 'repositoryIssueRecords';
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: [field] }, [
+    { _id: 'issues', name: 'OpenProject source repository issues', type: 'text' },
+  ]);
+  const read = repositoryIssues => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, _embedded: { repositoryIssues } }] } }, mappings)[0][field];
+  const row = { _type: 'RepositoryIssue', id: 2, displayId: '12', title: 'Linked issue' };
+  assert.equal(read([row]), JSON.stringify([row]));
+  assert.equal(read([row, row]), undefined);
+  assert.equal(read({ total: 2, elements: [row] }), undefined);
+  assert.equal(read([]), '[]');
+  assert.equal(read(undefined), undefined);
+});
+
 test('OpenProject Sync stores relation records with lag and preserves unknown data', () => {
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['relationRecords'] }, [
     { _id: 'relations', name: 'OpenProject source relation records', type: 'text' },

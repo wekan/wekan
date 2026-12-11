@@ -307,9 +307,14 @@ async function main() {
         staticOriginOpenLocation: { href: '/api/v3/file_links/21/open?location=true' },
         staticOriginDownload: { href: '/api/v3/file_links/21/download' },
       } };
+    const repositoryIssue = { _type: 'RepositoryIssue', id: 6, displayId: '23', title: 'Linked issue',
+      state: 'opened', projectName: 'team/repo', webUrl: 'https://tracker.example/issues/23',
+      description: { format: 'markdown', raw: 'Read this' }, labels: [{ title: 'bug', color: '#990033' }],
+      author: { name: 'Example Author', username: 'example' } };
     const source = { id: 16, subject: 'Linked package',
       _embedded: { fileLinks: [{ ...fileLinkRecord, _links: { ...fileLinkRecord._links,
-        originOpen: { href: 'https://other.invalid/private?token=secret' } } }] },
+        originOpen: { href: 'https://other.invalid/private?token=secret' } } }],
+      repositoryIssues: [{ ...repositoryIssue, description: { ...repositoryIssue.description, html: '<p>Read this</p>' } }] },
       _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, fileLinks, customActions, parent, revisions, relations, watchers, timeEntries, attachments, availableWatchers, project } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
@@ -324,6 +329,7 @@ async function main() {
       'OpenProject source Markdown path': markdown.href,
       'OpenProject source file links path': fileLinks.href,
       'OpenProject source file link records': JSON.stringify([fileLinkRecord]),
+      'OpenProject source repository issues': JSON.stringify([repositoryIssue]),
       'OpenProject source revisions path': revisions.href,
       'OpenProject source relations path': relations.href,
       'OpenProject source watchers path': watchers.href,
@@ -405,6 +411,8 @@ async function main() {
     assert.equal(row.wekanSourceMarkdown, markdown.href);
     assert.equal(row.wekanSourceFileLinks, fileLinks.href);
     assert.deepEqual(row._embedded.fileLinks, [fileLinkRecord]);
+    assert.deepEqual(row._embedded.repositoryIssues, [repositoryIssue]);
+    assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source repository issues'], JSON.stringify([repositoryIssue]));
     const partial = { ...source, _embedded: { fileLinks: { total: 2, elements: [fileLinkRecord] } } };
     const reported = parseOpenProject([partial]);
     assert.match(reported.unsupported[0].reason, /file link collection is incomplete/);
@@ -434,6 +442,7 @@ async function main() {
       assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source Markdown path'], undefined);
       assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source file links path'], undefined);
       assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source file link records'], undefined);
+      assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source repository issues'], undefined);
     }
     assert.notEqual(row.id, source.id);
     assert.equal(parseOpenProject([{ ...source, _links: { self: { href: 'https://other.invalid' + self.href } } }])

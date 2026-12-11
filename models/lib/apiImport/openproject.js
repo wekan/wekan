@@ -484,6 +484,19 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       }
     } else if (requireComplete) delete embedded.fileLinks;
   }
+  if (!fields?.length || fields.includes(requireComplete ? 'repositoryIssueRecords' : 'custom-fields')) {
+    const endpoint = path + '/repository_issues';
+    if ([endpoint, servicePath + endpoint].includes(workPackage._links?.repositoryIssues?.href)) {
+      const rows = await optionalCollection(get, endpoint);
+      if (rows) {
+        embedded.repositoryIssues = rows;
+        delete embedded.repositoryIssuesUnavailable;
+      } else {
+        delete embedded.repositoryIssues;
+        embedded.repositoryIssuesUnavailable = true;
+      }
+    } else if (requireComplete) delete embedded.repositoryIssues;
+  }
   return { ...workPackage, _embedded: embedded };
 }
 
@@ -863,7 +876,8 @@ export async function fetch(credentials, id, request, fields) {
   const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true });
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const details = await readOpenProjectWorkPackageDetails(get,
-    workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
+    workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields,
+    { servicePath: new URL(credentials.url).pathname.replace(/\/+$/, '') });
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');
   if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority', 'observedInVersions');

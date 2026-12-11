@@ -603,7 +603,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const validContainerName = name => typeof name === 'string' && name.trim().length > 0;
   const includesField = field => !importFields?.length || importFields.includes(field);
   const includeLabels = !importFields?.length || importFields.includes('labels');
-  const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference']);
+  const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference', 'repositoryIssueRecords']);
   const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
   const elements =
     (data._embedded && data._embedded.elements) ||
@@ -870,6 +870,13 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
           warnings.push({ path, reason: 'OpenProject did not provide the file link collection.' });
         } else if (Object.hasOwn(wp._embedded || {}, 'fileLinks')) {
           unsupported.push({ path, reason: 'The OpenProject file link collection is incomplete, invalid, or too large to store.' });
+        }
+      } else if (remote === 'repositoryIssueRecords' && includeLabelMetadata) {
+        const path = `${at}/_embedded/repositoryIssues`;
+        if (wp._embedded?.repositoryIssuesUnavailable === true) {
+          warnings.push({ path, reason: 'OpenProject did not provide the repository issue collection.' });
+        } else if (Object.hasOwn(wp._embedded || {}, 'repositoryIssues')) {
+          unsupported.push({ path, reason: 'The OpenProject repository issue collection is incomplete, invalid, or too large to store.' });
         }
       }
     }
