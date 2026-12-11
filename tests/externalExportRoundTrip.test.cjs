@@ -160,6 +160,18 @@ async function main() {
     assert.equal(parsers.parseOpenProject(output).tasks[0].date_reminder, undefined);
   }
   {
+    const input = {
+      ...collected, items: [],
+      openProjectBoardLabels: [{ name: 'Unused', color: '#A0BEFF' }, { name: 'Review', color: 'green' }],
+    };
+    const output = formatters.openproject(input);
+    assert.deepEqual(parsers.parseOpenProject(output).boardLabels,
+      [{ name: 'Unused', color: '#a0beff' }, { name: 'Review', color: 'green' }]);
+    assert.equal(parsers.parseOpenProject(output, ['dates']).boardLabels, undefined);
+    assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).boardLabels, undefined);
+    assert.equal(formatters.openproject({ ...input, scoped: true }).wekanBoardLabels, undefined);
+  }
+  {
     for (const estimate of [0, 5, 2.5, '5']) {
       const input = { ...collected, items: [{ ...collected.items[0], customFields: { 'Story points': estimate } }] };
       const output = formatters.openproject(input);

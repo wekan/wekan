@@ -596,6 +596,8 @@ export const formatters = {
       ...(has(collected.projectDescription) ? { description: { raw: collected.projectDescription } } : {}),
       ...(!collected.scoped && collected.lists?.length
         ? { wekanLists: collected.lists.map(list => list.title) } : {}),
+      ...(!collected.scoped && collected.openProjectBoardLabels?.length
+        ? { wekanBoardLabels: collected.openProjectBoardLabels } : {}),
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
       ...(!collected.scoped && collected.swimlanes?.length
         ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),

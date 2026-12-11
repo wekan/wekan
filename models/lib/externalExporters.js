@@ -543,6 +543,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ...(['jira', 'openproject'].includes(format) && !cardSelector && want('description') && typeof board.description === 'string'
       ? { projectDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
+    ...(format === 'openproject' && !cardSelector && want('labels') && board.labels?.length
+      ? { openProjectBoardLabels: board.labels.map(({ name, color }) => ({ name, color })) } : {}),
     ...(format === 'jira' && want('labels') ? {
       ...(!cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
       jiraProjectComponents: (board.labels || []).filter(label => label.name && label.jiraComponent &&

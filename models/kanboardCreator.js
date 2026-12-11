@@ -170,7 +170,12 @@ export class KanboardCreator {
     // itself (Kanri), or in the board's `label_colors` { name: color } (Taiga's
     // tags_colors, already mapped to WeKan label colors).
     const sourceColors = data.label_colors && typeof data.label_colors === 'object' ? data.label_colors : {};
-    for (const { name, color } of planImportedLabels(this._tasks(data), LABEL_COLORS)) {
+    const catalog = this.source === 'openproject' ? data.boardLabels || [] : [];
+    const importedLabels = new Map(catalog.map(label => [label.name, label]));
+    for (const label of planImportedLabels(this._tasks(data), LABEL_COLORS)) {
+      if (!importedLabels.has(label.name)) importedLabels.set(label.name, label);
+    }
+    for (const { name, color } of importedLabels.values()) {
       const named = Object.prototype.hasOwnProperty.call(sourceColors, name) ? sourceColors[name] : undefined;
       const chosen = color === 'black' && LABEL_COLORS.includes(named) ? named : color;
       boardToCreate.labels.push({ _id: Random.id(6), color: chosen, name });

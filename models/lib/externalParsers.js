@@ -1032,6 +1032,13 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validContainerName) : []),
     ...tasks.map(task => task.swimlane_name),
   ]);
+  const boardLabels = new Map();
+  if (includeLabels && !forSync && Array.isArray(data.wekanBoardLabels)) {
+    for (const label of data.wekanBoardLabels) {
+      if (!validContainerName(label?.name) || boardLabels.has(label.name)) continue;
+      boardLabels.set(label.name, importedColor(label.color, ALLOWED_COLORS) || 'black');
+    }
+  }
   const emptyBoardCatalogs = tasks.length ? {} : catalogChoicesFor(fallbackSchema);
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);
   // Versions as releases, sprints, backlog position and story points.
@@ -1044,6 +1051,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}) },
     columns: listNames.map(title => ({ title, ...(listLimits.has(title) ? { wipLimit: listLimits.get(title) } : {}) })),
     swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({ name })),
+    ...(boardLabels.size ? { boardLabels: [...boardLabels].map(([name, color]) => ({ name, color })) } : {}),
     tasks,
     ...(openProjectHierarchyLinkKeys.size ? { openProjectHierarchyLinkKeys } : {}),
     ...(openProjectScalarFieldKeys.size ? { openProjectScalarFieldKeys } : {}),
