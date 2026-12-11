@@ -141,6 +141,13 @@ when identical names cannot be distinguished by their hierarchy branch.
   handling, UTC date-time normalization, saving numeric zero, clearing
   an optional date, and preserving a required value. Thanks to xet7.
 
+- Verified [attachment List Sync under an OpenProject URL prefix](https://github.com/wekan/wekan/commit/cd343f3bd1dd790ae448569eb9db6c58270c0165)
+  in Chromium against OpenProject 18.0.2 with local storage. Sync kept one
+  copy across repeated runs, mirrored replacement and removal, and
+  preserved local attachments. An unauthenticated download produced an
+  attachment warning. An unauthenticated inventory read produced a failed
+  run and preserved the mirrored file. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).

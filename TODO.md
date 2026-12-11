@@ -333,13 +333,6 @@ not have:
 - Verify import and Sync of linked issues, merge requests, branches, commits,
   and CI pipelines against a live OpenProject workspace with repository
   integration and both granted and denied access.
-- Verify OpenProject attachment List Sync with a live workspace using local
-  or external file storage, including an installation under a URL prefix.
-  Check repeated Sync, replacement, remote removal, and read and download
-  permission errors. Chromium passed these
-  reconciliation cases and rejected a same-size download with the wrong
-  checksum against the local API fixture mounted under `/openproject`.
-  The fixture also verified saved reports for denied reads and failed downloads.
 - Jira attachment List Sync still needs a way to identify files restricted to
   private comments before copying them into a shared WeKan board. Jira's
   [attachment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/)
