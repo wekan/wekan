@@ -287,6 +287,10 @@ This release improves board Sync:
   In Board Settings Sync, choose a named filter or query for each list or
   enter its ID directly. Thanks to xet7.
 
+- [Find and sync Gitea and Forgejo repository milestones](https://github.com/wekan/wekan/commit/4b302c4aa3cc1eaa8578d4db7b7d1cefdd81dbb0).
+  Choose milestones by name or enter their IDs to map separate WeKan
+  lists. Renaming a milestone keeps the mapping. Thanks to xet7.
+
 - [Find GitHub and GitLab milestones by name in Board Settings](https://github.com/wekan/wekan/commit/e9af1b3e814ddd8a51e11a6fb7e5fee410473cb8).
   Choose a repository or project, then pick the milestone for each list
   by title. Thanks to xet7.
