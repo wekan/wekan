@@ -134,6 +134,8 @@ This release adds the following features:
   API imports keep the internal and custom card IDs, workflow, size and priority in the corresponding workbook columns. Thanks to xet7.
 - [Import and sync Businessmap card relationships](https://github.com/wekan/wekan/commit/32ba50d97ee0a42662cf65a6b4570e291f517615).
   API import and List Sync preserve parent, predecessor, successor and relative links between matched cards. Thanks to xet7.
+- [Preserve archived Businessmap cards during API import](https://github.com/wekan/wekan/commit/0994ab4572abec7251beb785b4012d9f14698f54).
+  Archived cards keep their last column and swimlane when available. List Sync continues to read the active set. Thanks to xet7.
 
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
