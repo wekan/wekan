@@ -215,6 +215,13 @@ jobs:
               done
               sels="$ready"
             fi
+            if [ "$kind" = windows ] && [ -n "$sels" ]; then
+              zip="wekan-${V}-win64.zip"
+              if ! grep -qxF "$zip" existing.txt || ! grep -qxF "$zip.sha256sum" existing.txt; then
+                echo "::warning::v$V cannot package the Windows single EXE until $zip and its SHA256 checksum are published."
+                sels=""
+              fi
+            fi
             json="$(printf '%s\n' $sels | sed '/^$/d' | jq -R . | jq -sc .)"
             [ -n "$json" ] || json='[]'
             echo "$kind=$json" >> "$GITHUB_OUTPUT"
