@@ -329,6 +329,12 @@ const OPENPROJECT_TEXT_FIELDS = {
     valid: validLinkTitle },
   projectPhase: { name: 'OpenProject project phase', linked: true, valid: validLinkTitle },
   projectPhaseDefinition: { name: 'OpenProject phase definition name', linked: true, valid: validLinkTitle },
+  projectPhaseReference: { name: 'OpenProject source phase path', linked: true,
+    sourceHrefProperty: 'wekanSourceProjectPhase', sourceLink: 'projectPhase', nullableSourceLink: true,
+    valid: value => typeof value === 'string' && /^\/api\/v3\/project_phases\/[1-9]\d{0,15}$/.test(value) },
+  projectPhaseDefinitionReference: { name: 'OpenProject source phase definition path', linked: true,
+    sourceHrefProperty: 'wekanSourceProjectPhaseDefinition', sourceLink: 'projectPhaseDefinition', nullableSourceLink: true,
+    valid: value => typeof value === 'string' && /^\/api\/v3\/project_phase_definitions\/[1-9]\d{0,15}$/.test(value) },
   project: { name: 'OpenProject workspace name', linked: true, valid: validLinkTitle },
   projectReference: { name: 'OpenProject source workspace path', linked: true,
     sourceLink: 'project', sourceHrefProperty: 'wekanSourceWorkspace',
@@ -409,9 +415,11 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     const value = JSON.stringify(links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
-  const { sourceHrefProperty, sourceLink, preferSourceHref, sameWorkPackage, valid } = OPENPROJECT_TEXT_FIELDS[field];
+  const { sourceHrefProperty, sourceLink, preferSourceHref, sameWorkPackage, nullableSourceLink, valid } = OPENPROJECT_TEXT_FIELDS[field];
   if (sourceHrefProperty) {
-    const linkedHref = sourceLink ? workPackage?._links?.[sourceLink]?.href : link?.href;
+    const source = sourceLink ? workPackage?._links?.[sourceLink] : link;
+    if (nullableSourceLink && (source === null || source?.href === null)) return null;
+    const linkedHref = source?.href;
     const sourceHref = workPackage?.[sourceHrefProperty];
     const href = preferSourceHref && Object.hasOwn(workPackage || {}, sourceHrefProperty) ? sourceHref : linkedHref ?? sourceHref;
     if (!valid(href)) return undefined;

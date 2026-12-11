@@ -1110,6 +1110,15 @@ test('OpenProject project phase title round-trips separately from priority label
   assert.equal(parse({}).openProjectPhaseLabels, undefined);
   const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags, customFields: task.custom_fields }] });
   assert.deepEqual(output._embedded.elements[0]._links.projectPhase, { title: 'Planning' });
+  const exportedFields = parseOpenProject(output).tasks[0].custom_fields;
+  assert.equal(exportedFields['OpenProject source phase path'], '/api/v3/project_phases/9');
+  assert.equal(exportedFields['OpenProject source phase definition path'], '/api/v3/project_phase_definitions/3');
+  const invalidPhase = parse({ projectPhase: { href: 'https://other.invalid/api/v3/project_phases/9', title: 'Other' } });
+  assert.equal(invalidPhase.custom_fields['OpenProject source phase path'], undefined);
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const labelsOnly = pruneImportDocument(structuredClone(output), ['labels'], 'openproject');
+  assert.equal(parseOpenProject(labelsOnly).tasks[0].custom_fields['OpenProject source phase path'], undefined);
+
   const edited = formatters.openproject({ items: [{ cardId: '1', title: 'Task', labels: task.tags,
     customFields: { ...task.custom_fields, 'OpenProject project phase': 'Delivery' } }] });
   assert.deepEqual(edited._embedded.elements[0]._links.projectPhase, { title: 'Delivery' });

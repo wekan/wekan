@@ -108,12 +108,16 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceAvailableWatchers;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
+      delete row.wekanSourceProjectPhase;
+      delete row.wekanSourceProjectPhaseDefinition;
       delete row.wekanSourceParent;
       if (row._links && typeof row._links === 'object') {
         if (row._links.project && typeof row._links.project === 'object') delete row._links.project.href;
         delete row._links.schema;
         delete row._links.budget;
         delete row._links.projectPhaseDefinition;
+        const phase = row._links.projectPhase;
+        if (phase && typeof phase === 'object' && phase.href !== null) delete phase.href;
         if (row._links.parent && typeof row._links.parent === 'object') delete row._links.parent.displayId;
         delete row._links.self;
         delete row._links.markdown;

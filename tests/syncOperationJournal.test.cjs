@@ -188,6 +188,8 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     relationRecords: '[]',
     parentDisplayId: 'DEMO-9',
     projectReference: '/api/v3/workspaces/11',
+    projectPhaseReference: '/api/v3/project_phases/13',
+    projectPhaseDefinitionReference: '/api/v3/project_phase_definitions/14',
     parentReference: '/api/v3/work_packages/9',
     schema: '/api/v3/work_packages/schemas/11-2',
   };

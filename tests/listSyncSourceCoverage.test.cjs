@@ -402,3 +402,18 @@ test('OpenProject reports mapped attachment and available-watcher paths for the 
   }
   assert.doesNotMatch(JSON.stringify(result), /work_packages/);
 });
+
+test('OpenProject source coverage reports phase names and references independently', () => {
+  const raw = { _embedded: { elements: [
+    { id: 1, _links: { projectPhase: { href: '/api/v3/project_phases/9', title: 'Planning' } } },
+    { id: 2, _links: { projectPhase: { href: null } } },
+    { id: 3, _links: { projectPhase: null } },
+  ] } };
+  const timeMappings = { projectPhase: {}, projectPhaseReference: {} };
+  const result = report('openproject', raw, Object.keys(timeMappings), null, timeMappings);
+  const path = '/_embedded/elements/*/_links/projectPhase';
+  assert.equal(row(result, path + '/title', 'converted').target, 'projectPhase');
+  assert.equal(row(result, path + '/href', 'converted').target, 'projectPhaseReference');
+  assert.equal(row(result, path + '/href', 'converted').count, 2);
+  assert.equal(row(result, path, 'converted').target, 'projectPhaseReference');
+});

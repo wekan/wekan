@@ -56,6 +56,16 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       .map(([field, { sourceHrefProperty, sourceLink, preferSourceHref, valid }]) => [sourceHrefProperty,
         !preferSourceHref && valid(issue._links?.[sourceLink || field]?.href) ? unusedFallback : !valid(openProjectTextValue(issue, field)) ? { reason: 'unmapped' }
           : link(timeMappings[field] ? field : 'custom_fields')]));
+    const phaseReferences = Object.fromEntries(['projectPhase', 'projectPhaseDefinition'].flatMap(field => {
+      const reference = field + 'Reference';
+      const value = issue._links?.[field];
+      const href = value?.href;
+      if (!timeMappings[reference] || !selected.has(reference)) return [];
+      if (value === null) return [[field, { ...link(reference), includeEmpty: true }]];
+      if (href !== null && !OPENPROJECT_TEXT_FIELDS[reference].valid(href)) return [];
+      const rule = field === 'projectPhase' && !timeMappings[field] ? planning('labels', link('tags')) : linkedText[field];
+      return [[field, { href: { ...link(reference), includeEmpty: href === null }, title: rule }]];
+    }));
     const parentIdentifier = openProjectTextValue(issue, 'parentDisplayId');
     const parentDisplayId = { ...mapped(timeMappings.parentDisplayId ? 'parentDisplayId' : 'custom_fields'),
       includeEmpty: Boolean(timeMappings.parentDisplayId && parentIdentifier === null) };
@@ -139,7 +149,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
         projectPhase: timeMappings.projectPhase ? linkedText.projectPhase : planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: categoryCollection,
-        sprint: planning('sprint', undefined), parent: Object.hasOwn(issue._links?.parent || {}, 'displayId') ? {
+        ...phaseReferences, sprint: planning('sprint', undefined), parent: Object.hasOwn(issue._links?.parent || {}, 'displayId') ? {
           href: parentHref,
           displayId: Object.hasOwn(issue, 'parentDisplayId') ? unusedFallback
             : OPENPROJECT_TEXT_FIELDS.parentDisplayId.valid(parentIdentifier) ? parentDisplayId : { reason: 'unmapped' },
