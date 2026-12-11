@@ -182,3 +182,39 @@ test('Fizzy exposes assignee names to import and keeps matching addresses on the
   delete card.assignees;
   assert.equal(await read(), undefined);
 });
+
+test('Fizzy exposes only signed blobs from the configured account for attachment import', async () => {
+  const { fetch } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { parseFizzyApi } = await import('../models/lib/fizzyApiFormat.js');
+  const { attachmentRequest } = require('../models/lib/importAttachmentAuth');
+  const { request } = requestFixture();
+  const base = '/42/rails/active_storage/blobs/redirect/';
+  const header = base + 'HeaderSigned/header.png';
+  const description = base + 'DescriptionSigned/test%20file.pdf';
+  const reply = base + 'CommentSigned/reply.txt';
+  const card = { id: 'cardA', title: 'Review', board, number: 7, image_url: origin + header,
+    description_html: `<action-text-attachment url="${description}"></action-text-attachment>
+      <a class="attachment__link" href="${description}?disposition=attachment">Duplicate</a>
+      <a class="attachment__link" href="https://elsewhere.example.test${description}">External site</a>
+      <a class="attachment__link" href="/43/rails/active_storage/blobs/redirect/OtherSigned/other.txt">Different account</a>
+      <a href="${base}LinkSigned/link.txt">Ordinary link</a>`,
+  };
+  const get = async (target, options) => {
+    const url = new URL(target);
+    if (url.pathname === '/42/cards') return { data: url.searchParams.get('indexed_by') === 'all' ? [card] : [] };
+    if (url.pathname === '/42/cards/7/comments') return { data: [
+      { id: 'comment1', card: { id: card.id }, body: { plain_text: '', html: `<a class="attachment__link" href="${reply}">Download</a>` } },
+    ] };
+    return request(target, options);
+  };
+  const raw = await fetch(credentials, board.id, get, ['attachments']);
+  const parsed = parseFizzyApi(raw, ['attachments']).tasks[0];
+  assert.deepEqual(parsed.attachments, [
+    { path: header, name: 'header.png' }, { path: description, name: 'test file.pdf' }, { path: reply, name: 'reply.txt' },
+  ]);
+  assert.equal(raw.tasks[0].comments, undefined);
+  for (const file of parsed.attachments) assert.deepEqual(attachmentRequest('fizzyapi', file, credentials),
+    { url: origin + file.path, headers: {}, then: 'fizzy' });
+  assert.ok(attachmentRequest('fizzyapi', { path: base + 'HeaderSigned/..%2fother.txt' }, credentials).lost);
+  assert.ok(attachmentRequest('fizzyapi', { path: 'https://other.example.test' + header }, credentials).lost);
+});

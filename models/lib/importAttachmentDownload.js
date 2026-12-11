@@ -96,6 +96,18 @@ export async function downloadImportAttachment(source, attachment, auth) {
   const { attachmentRequest } = require('./importAttachmentAuth');
   const request = attachmentRequest(source, attachment, auth);
   if (request.lost) return { lost: request.lost };
+  if (request.then === 'fizzy') {
+    try {
+      const { apiImportRequest, operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
+      const file = operatorAllowedImportHost(request.url)
+        ? await apiImportRequest(request.url, { binary: true })
+        : await fetchImportedAttachment(request.url);
+      if (file.blocked || file.type === 'text/html') return { lost: 'not downloaded: invalid Fizzy file response' };
+      return file;
+    } catch {
+      return { lost: 'not downloaded: Fizzy attachment request failed' };
+    }
+  }
   if (request.then === 'taiga') {
     try {
       const { apiImportRequest, operatorAllowedImportHost } = require('/server/lib/apiImportRequest');

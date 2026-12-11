@@ -77,6 +77,11 @@ verified email addresses to match visible assignees to active WeKan board
 members. Fizzy currently returns up to five assignees per card. When the
 source list is incomplete or an address is unavailable, Sync keeps
 existing assignments and adds any verified matches it can make.
+
+Select **Attachments** when importing to copy header images and files
+embedded in the card description or comments to WeKan. WeKan requests the
+Fizzy signed blob links without the account API token. The attachment is
+stored on the card.
 [Fizzy API documentation](https://github.com/basecamp/fizzy/blob/main/docs/api/README.md)
 
 ### How to export

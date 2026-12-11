@@ -1827,10 +1827,12 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   const anotherBoard = { id: 'boardxyz', name: 'Another Fizzy board' };
   const columns = [{ id: 'colabc', name: 'Review' }, { id: 'colxyz', name: 'Empty column' }];
   const token = 'fizzy-fixture-token';
+  const attachmentPath = account + '/rails/active_storage/blobs/redirect/SignedBlob/inspection.txt';
   const email = 'fizzy-member@example.test';
   const assignee = { id: 'person1', name: 'Fizzy member', email_address: email, active: true };
   db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
   let open = { id: 'cardabc', number: 7, title: 'Review checklist', description: 'Initial notes', closed: false,
+    description_html: `<a class="attachment__link" href="${attachmentPath}">Download</a>`,
     tags: ['QA'], column: columns[0], board: sourceBoard, assignees: [assignee], has_more_assignees: false };
   const closed = { id: 'cardxyz', title: 'Finished', closed: true, description: '', tags: [], board: sourceBoard };
   let hideClosed = false;
@@ -1839,6 +1841,10 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   let comments = [{ id: 'remarkone', card: { id: open.id }, creator: { name: 'Fizzy author' },
     body: { plain_text: 'Ready to review' }, created_at: '2026-10-01T10:00:00Z' }];
   const server = http.createServer((req, res) => {
+    if (req.url === attachmentPath) {
+      if (req.headers.authorization) return res.writeHead(400).end();
+      return res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Inspection notes');
+    }
     if (req.headers.authorization !== `Bearer ${token}`) return res.writeHead(401).end();
     const url = new URL(req.url, 'http://localhost');
     const cardPath = account + '/cards';
@@ -1871,17 +1877,20 @@ test('Fizzy API imports a board and List Sync updates its cards by stable ID', a
   let importedBoardId;
   try {
     expect(await call('apiImportList', 'fizzyapi', { url, token })).toEqual([sourceBoard, anotherBoard]);
-    const importFields = ['description', 'labels', 'dates', 'checklists', 'comments', 'people'];
+    const importFields = ['description', 'labels', 'dates', 'checklists', 'comments', 'people', 'attachments'];
     const document = await call('apiImportFetch', 'fizzyapi', { url, token }, sourceBoard.id, importFields);
     expect(document.tasks[0].assignees).toEqual([{ id: assignee.id, name: assignee.name }]);
     expect(JSON.stringify(document)).not.toContain(email);
-    importedBoardId = await call('importBoard', document, { importFields, membersMode: 'me' }, 'fizzyapi');
+    importedBoardId = await call('importBoard', document, {
+      importFields, membersMode: 'me', attachmentAuth: { url, token },
+    }, 'fizzyapi');
     expect(db.findOne('boards', { _id: importedBoardId })?.title).toBe(sourceBoard.name);
     expect(db.find('lists', { boardId: importedBoardId }).map(list => list.title))
       .toEqual(expect.arrayContaining(['Review', 'Empty column', 'Done']));
     expect(db.findOne('cards', { boardId: importedBoardId, title: closed.title }).dueComplete).toBe(true);
     const imported = db.findOne('cards', { boardId: importedBoardId, title: open.title });
     expect(imported.description).toBe('Initial notes');
+    await expect.poll(() => db.findOne('attachments', { 'meta.cardId': imported._id })?.name).toBe('inspection.txt');
     expect(db.findOne('card_comments', { cardId: imported._id }).text).toContain('Ready to review');
     expect(db.find('checklistItems', { cardId: imported._id }).map(item => item.title))
       .toEqual(expect.arrayContaining(['Inspect', 'Record']));

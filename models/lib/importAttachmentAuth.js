@@ -49,6 +49,7 @@ const SOURCES = {
   linearapi: { url: false, username: false, origin: 'https://uploads.linear.app' },
   redmineapi: { url: true, username: false },
   taiga: { url: true, username: false },
+  fizzyapi: { url: true, username: false },
   slack: { url: false, username: false, origin: 'https://files.slack.com' },
 };
 
@@ -102,6 +103,7 @@ function attachmentSignIn(source, auth) {
     linearapi: () => ({ Authorization: token }),
     redmineapi: () => ({ 'X-Redmine-API-Key': token }),
     taiga: () => ({ Authorization: `Bearer ${token}` }),
+    fizzyapi: () => ({}),
     slack: () => ({ Authorization: `Bearer ${token}` }),
   }[source]();
   return { origin, base, headers };
@@ -144,6 +146,12 @@ function attachmentRequest(source, attachment, auth) {
   const signIn = attachmentSignIn(source, auth);
   const att = attachment || {};
   const withHeaders = url => (signIn && originOf(url) === signIn.origin ? { ...signIn.headers } : {});
+  if (source === 'fizzyapi') {
+    const { fizzyAttachmentPath } = require('./fizzyAttachmentPath');
+    const blob = signIn && fizzyAttachmentPath(att.path, signIn.base);
+    if (!blob) return { lost: 'not downloaded: invalid Fizzy attachment reference or missing account URL' };
+    return { url: signIn.origin + blob.path, headers: {}, then: 'fizzy' };
+  }
   if (source === 'taiga') {
     if (!signIn) return { lost: 'not downloaded: give the Taiga address and access token' };
     if (!taigaAttachmentPath(att.path)) return { lost: 'not downloaded: invalid Taiga attachment reference' };

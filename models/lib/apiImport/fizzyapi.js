@@ -1,3 +1,7 @@
+import { parseDocument } from 'htmlparser2';
+
+import { fizzyAttachmentPath } from '../fizzyAttachmentPath.js';
+
 const MAX_PAGES = 200;
 const MAX_ROWS = 20000;
 
@@ -64,6 +68,22 @@ export async function list(credentials, request) {
   return namedRecords(await fizzyClient(credentials, request).collection('/boards'));
 }
 
+function addFizzyAttachments(files, html, accountUrl, imageUrl) {
+  const add = value => {
+    const file = fizzyAttachmentPath(value, accountUrl);
+    if (file) files.set(file.path, file);
+  };
+  add(imageUrl);
+  if (typeof html !== 'string' || !html.includes('attachment')) return;
+  const nodes = [...parseDocument(html).children];
+  while (nodes.length) {
+    const node = nodes.pop();
+    if (node.name === 'action-text-attachment') add(node.attribs?.url);
+    if (node.name === 'a' && node.attribs?.class?.split(/\s+/).includes('attachment__link')) add(node.attribs.href);
+    if (node.children) for (const child of node.children) nodes.push(child);
+  }
+}
+
 async function readComments(client, card) {
   const comments = await client.collection('/cards/' + card.number + '/comments').catch(error => {
     if (![403, 404].includes(error.status)) throw error;
@@ -77,7 +97,7 @@ async function readComments(client, card) {
         typeof comment.body?.plain_text !== 'string') return undefined;
     ids.add(comment.id);
     result.push({ id: comment.id, text: comment.body.plain_text,
-      created_at: comment.created_at, author: comment.creator?.name });
+      created_at: comment.created_at, author: comment.creator?.name, html: comment.body.html });
   }
   return result;
 }
@@ -157,15 +177,22 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
       if (steps.length === detail.steps.length) tasks[index].steps = steps;
     }
   }
-  if (!fields?.length || fields.includes('comments')) {
+  const includeComments = !fields?.length || fields.includes('comments');
+  const includeAttachments = !fields?.length || fields.includes('attachments');
+  if (includeComments || includeAttachments) {
     let count = 0;
     for (const [index, card] of cards.entries()) {
-      if (!Number.isSafeInteger(card.number) || card.number < 1) continue;
-      const comments = await readComments(client, card);
-      if (!comments) continue;
-      count += comments.length;
+      const comments = Number.isSafeInteger(card.number) && card.number > 0
+        ? await readComments(client, card) : undefined;
+      count += comments?.length || 0;
       if (count > MAX_ROWS) throw new Error('Fizzy comment limit exceeded');
-      tasks[index].comments = comments;
+      if (includeComments && comments) tasks[index].comments = comments.map(({ html, ...comment }) => comment);
+      if (includeAttachments) {
+        const files = new Map();
+        addFizzyAttachments(files, card.description_html, credentials.url, card.image_url);
+        for (const comment of comments || []) addFizzyAttachments(files, comment.html, credentials.url);
+        if (files.size) tasks[index].attachments = [...files.values()];
+      }
     }
   }
   return { fizzyApi: true, board: { id: boardId, name: sourceBoard.name.trim() }, columns, tasks,

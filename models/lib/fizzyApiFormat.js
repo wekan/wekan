@@ -43,6 +43,8 @@ export function parseFizzyApi({ board, columns, tasks: source }, fields) {
           ...(typeof comment.author === 'string' ? { author: comment.author.trim() } : {}),
         })),
       } : {}),
+      ...((!fields?.length || fields.includes('attachments')) && Array.isArray(card.attachments)
+        ? { attachments: card.attachments } : {}),
       date_creation: fizzyDate(card.created_at),
       date_modified: fizzyDate(card.last_active_at),
     };
