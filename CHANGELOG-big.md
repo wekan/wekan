@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Keep cleared OpenProject categories from reappearing on imported cards](https://github.com/wekan/wekan/commit/e1f96e1a029e8b28719415e91c920f448a871354).
+  An explicit category clear removes stale category labels during reimport
+  and preserves other card labels. Thanks to xet7.
 - [Keep same-name custom fields distinct in Jira JSON](https://github.com/wekan/wekan/commit/06775616528af49e40ea2c32b4be06b2c50d7bbd).
   Jira JSON exports give additional fields numbered names so values,
   dropdown options and field settings survive reimport. Thanks to xet7.
