@@ -310,10 +310,10 @@ const OPENPROJECT_TEXT_FIELDS = {
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/available_watchers$/.test(value) },
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
-  fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks',
+  fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/file_links$/.test(value) },
   revisionRecords: { name: 'OpenProject source revisions', valid: value => Boolean(readOpenProjectRevisionRecords(value)) },
-  revisions: { name: 'OpenProject source revisions path', linked: true, sourceHrefProperty: 'wekanSourceRevisions',
+  revisions: { name: 'OpenProject source revisions path', linked: true, sourceHrefProperty: 'wekanSourceRevisions', sameWorkPackage: true,
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/revisions$/.test(value) },
   markdown: { name: 'OpenProject source Markdown path', linked: true, sourceHrefProperty: 'wekanSourceMarkdown',

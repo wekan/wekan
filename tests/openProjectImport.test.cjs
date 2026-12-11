@@ -361,9 +361,10 @@ async function main() {
     const withoutSelfJson = formatters.openproject({ items: [{ cardId: 'card', title: 'Linked package',
       customFields: withoutSelfFields }] });
     assert.equal(parseOpenProject(withoutSelfJson).tasks[0].custom_fields['OpenProject source watchers path'], watchers.href);
-    const wrongPackage = { id: 17, subject: 'Wrong package', _links: { relations, watchers, timeEntries, attachments, availableWatchers } };
+    const wrongPackage = { id: 17, subject: 'Wrong package',
+      _links: { relations, watchers, timeEntries, attachments, availableWatchers, fileLinks, revisions } };
     const wrongFields = parseOpenProject([wrongPackage]).tasks[0].custom_fields;
-    for (const name of ['relations', 'watchers', 'time entries', 'attachments', 'available watchers']) {
+    for (const name of ['relations', 'watchers', 'time entries', 'attachments', 'available watchers', 'file links', 'revisions']) {
       assert.equal(wrongFields['OpenProject source ' + name + ' path'], undefined);
     }
     assert.equal(parseOpenProject([{ id: 16, subject: 'Unsafe revisions reference',
@@ -437,6 +438,13 @@ async function main() {
     assert.notEqual(row.id, source.id);
     assert.equal(parseOpenProject([{ ...source, _links: { self: { href: 'https://other.invalid' + self.href } } }])
       .tasks[0].custom_fields['OpenProject source work package'], undefined);
+    const wrongPortable = structuredClone(output);
+    const wrongPortableRow = wrongPortable._embedded.elements[0];
+    wrongPortableRow.wekanSourceFileLinks = '/api/v3/work_packages/17/file_links';
+    wrongPortableRow.wekanSourceRevisions = '/api/v3/work_packages/17/revisions';
+    const wrongPortableFields = parseOpenProject(wrongPortable).tasks[0].custom_fields;
+    assert.equal(wrongPortableFields['OpenProject source file links path'], undefined);
+    assert.equal(wrongPortableFields['OpenProject source revisions path'], undefined);
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source schema'], schema.href);
     const withCustomDate = formatters.openproject({ items: [{ cardId: 'card', title: source.subject,
       customFields: { ...customFields, Review: '2026-12-09' }, customFieldTypes: { Review: 'openProjectDate' } }] });
