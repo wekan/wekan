@@ -704,6 +704,12 @@ test.beforeAll(async () => {
           ...body._links.status, title: body._links.status.href === '/api/v3/statuses/6' ? 'Done' : 'In progress',
         };
         if (body._links?.priority) writablePackage._links.priority = { ...body._links.priority, title: 'High' };
+        if (body._links?.labels) {
+          const priorLabels = writablePackage._links.labels;
+          writablePackage._links.labels = body._links.labels.map(link => link.href === null
+            ? { href: '/api/v3/labels/2', title: link.title }
+            : priorLabels.find(prior => prior.href === link.href));
+        }
         if (body.description !== undefined) writablePackage.description = body.description;
         for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'percentageDone']) {
           if (Object.hasOwn(body, field)) writablePackage[field] = body[field];
@@ -6816,6 +6822,46 @@ test('OpenProject catalog Sync keeps same-named source releases separate', async
   }
 });
 
+
+test('OpenProject scoped label write-back respects concurrent upstream assignments', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const local = { _id: db.uid('op-label-local'), name: 'Local label', color: 'blue' };
+  const added = { _id: db.uid('op-label-release'), name: 'OpenProject label: Release', color: 'blue' };
+  const original = { href: '/api/v3/labels/1', title: 'Urgent' };
+  const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: [local, added] } } });
+  writablePackage = { id: 41, lockVersion: 7, subject: 'Tracked package', _links: { labels: [original] } };
+  openProjectWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+      token: 'fixture', fields: ['title', 'labels'], writeBack: true });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
+    const [originalId] = card().labelIds;
+    db.updateOne('cards', { _id: card()._id }, { $push: { labelIds: { $each: [local._id, added._id] } } });
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectWrites.map(row => row.body)).toEqual([
+      { lockVersion: 7, _links: { labels: [{ href: original.href }, { href: null, title: 'Release' }] } },
+    ]);
+    expect(card().syncLabelIds).toEqual(expect.arrayContaining([originalId, added._id]));
+
+    writablePackage._links.labels.push({ href: '/api/v3/labels/3', title: 'Concurrent' });
+    writablePackage.lockVersion++;
+    db.updateOne('cards', { _id: card()._id }, { $pull: { labelIds: originalId } });
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites).toHaveLength(1);
+    expect(card().labelIds).toContain(originalId);
+    expect(card().syncLabelIds).toHaveLength(3);
+
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id] } });
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites[1].body).toEqual({ lockVersion: 9, _links: { labels: [] } });
+    expect(card().labelIds).toEqual([local._id]);
+  } finally {
+    writablePackage = undefined;
+    openProjectWrites = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
 
 test('OpenProject scoped write-back sends only selected card and swimlane edits', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];

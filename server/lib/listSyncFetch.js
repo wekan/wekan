@@ -25,7 +25,7 @@ import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } fr
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
-import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
+import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
@@ -1429,6 +1429,21 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (confirmed) payload._links = proposed._links;
     return confirmed;
   };
+  if (Object.hasOwn(fields, 'labels')) {
+    const links = workPackage._links?.labels;
+    const labels = fields.labels;
+    const currentIds = new Set(Array.isArray(links) ? links.map(link => link?.href) : []);
+    if (source.statusId || source.filterId || !Array.isArray(links) || !Array.isArray(labels) ||
+        labels.some(link => !link || (link.href === null ? !validOpenProjectLabelName(link.title)
+          : typeof link.href !== 'string' || !OPENPROJECT_LABEL_PATH.test(link.href) || !currentIds.has(link.href)))) {
+      warnings.push('OpenProject could not represent the requested labels.');
+    } else {
+      const confirmed = await confirmPlanningLink('labels', labels,
+        preview => sameOpenProjectLabels(preview?._links?.labels, labels, false));
+      if (confirmed === undefined) return;
+      if (!confirmed) warnings.push('OpenProject did not confirm the requested labels.');
+    }
+  }
   const sameSprint = item => {
     const link = item?._links?.sprint;
     return (link === null ? null : link?.href) === fields.sprint;
@@ -1480,6 +1495,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       Object.entries(payload._links || {}).some(([field, link]) => {
         if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
         if (field === 'sprint') return !sameSprint(updated);
+        if (field === 'labels') return !sameOpenProjectLabels(updated._links?.labels, link, true);
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||

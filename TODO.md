@@ -199,9 +199,9 @@ not have:
   the token owner with the account scope and assignments to other members.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
-- Verify native label export against a live OpenProject workspace. Check
-  reuse of an existing label, creation of a missing label, and the receipt
-  when the account cannot create labels.
+- Verify native label export and Sync write-back against a live OpenProject
+  workspace. Check existing labels, new labels, explicit clears, concurrent
+  source edits, and the receipt when the account cannot create labels.
 - Verify dated time entry export against a live OpenProject workspace with
   both the default and an explicitly selected logging activity. Check the
   booked dates and durations and the receipt for permission or form errors.

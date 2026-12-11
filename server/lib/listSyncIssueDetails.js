@@ -179,6 +179,13 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         plankaSnapshot.operations.some(operation => attachedIds.has(operation.labelId) !== (operation.action === 'add')));
     if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit && !pendingPlankaEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
+      if (source.type === 'openproject' && source.writeBack && !source.statusId && !source.filterId &&
+          Array.isArray(task.openProjectLabels)) {
+        // A confirmed native label is source-managed even if WeKan added it first.
+        const owned = changes.syncLabelIds || card.syncLabelIds || [];
+        const confirmed = task.openProjectLabels.map(name => labelIdByName.get(name)).filter(Boolean);
+        if (confirmed.some(id => !owned.includes(id))) changes.syncLabelIds = [...new Set([...owned, ...confirmed])];
+      }
       if (source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date) {
         const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], task.tags, labelIdByName, source.jiraLabelWriteBackSince);
         const priorityId = jiraPriorityId(task.jiraPriority);

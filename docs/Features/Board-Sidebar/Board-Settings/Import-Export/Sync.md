@@ -445,6 +445,13 @@ adds the names it can resolve and keeps the existing synced assignments.
 A complete response replaces the synced assignments, and an empty collection
 clears them.
 
+On an unfiltered OpenProject list, enable write-back and select **Labels**.
+Run Sync to load the source assignments. Adding or removing a board label
+with the `OpenProject label: ` prefix then updates the linked work package
+when the source assignments still match the last Sync. WeKan checks the
+edit form and sends the current work package revision. Changes made in
+OpenProject take precedence when the source assignments have changed.
+
 OpenProject API export checks native label assignments against the destination
 form before creating a work package. When the destination exposes a complete
 workspace label catalog, export reuses a case-insensitive match or asks

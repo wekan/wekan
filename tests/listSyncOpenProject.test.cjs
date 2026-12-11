@@ -1687,6 +1687,46 @@ test('Jira issue type write-back confirms the target type on the same issue and 
   }
 });
 
+test('OpenProject plans native label edits against the last synced assignments', () => {
+  const { planOpenProjectLabelWriteBack } = require('../models/lib/openProjectVersions');
+  const board = new Map([
+    ['old', 'OpenProject label: Previous'], ['add', 'OpenProject label: New'], ['local', 'Release'],
+  ]);
+  const card = { syncLastSource: {}, syncLabelIds: ['old'], labelIds: ['add', 'local'] };
+  const existing = { href: '/api/v3/labels/1', title: 'Previous' };
+  const remote = { _links: { labels: [existing] } };
+  assert.deepEqual(planOpenProjectLabelWriteBack(card, board, remote), [{ href: null, title: 'New' }]);
+  assert.deepEqual(planOpenProjectLabelWriteBack({ ...card, labelIds: ['local'] }, board, remote), []);
+  assert.equal(planOpenProjectLabelWriteBack({ ...card, syncLastSource: undefined }, board, remote), undefined);
+  for (const labels of [undefined, [], [existing, { href: '/api/v3/labels/2', title: 'Other' }],
+    [existing, { href: '/api/v3/labels/2' }]]) {
+    assert.equal(planOpenProjectLabelWriteBack(card, board, { _links: { labels } }), undefined);
+  }
+});
+
+test('OpenProject checks label edits on the versioned form and preserves independent edits', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7, _links: { labels: [{ href: '/api/v3/labels/1', title: 'Previous' }] } };
+  for (const mode of ['created', 'cleared', 'form-rejected', 'response-incomplete']) {
+    const labels = mode === 'cleared' ? [] : [{ href: null, title: 'New' }];
+    const payload = { lockVersion: 7, subject: 'Independent edit', _links: { labels } };
+    const accepted = mode !== 'form-rejected';
+    const { context, calls } = harness([
+      { body: { _type: 'Form', _embedded: { payload, validationErrors: accepted ? {} : { labels: {} } } } },
+      { body: { id: 41, subject: payload.subject, _links: { labels: mode === 'created'
+        ? [{ href: '/api/v3/labels/2', title: 'New' }] : [] } } },
+    ]);
+    const result = await context.updateOpenProjectWorkPackage(config, credential, workPackage, { title: payload.subject, labels });
+    assert.equal(calls[0].options.method, 'POST');
+    assert.match(calls[0].url, /work_packages\/41\/form$/);
+    assert.deepEqual(JSON.parse(calls[0].options.body), payload);
+    assert.equal(calls[1].options.method, 'PATCH');
+    assert.deepEqual(JSON.parse(calls[1].options.body), accepted ? payload : { lockVersion: 7, subject: payload.subject });
+    if (mode === 'form-rejected' || mode === 'response-incomplete') assert.match(result, /did not confirm/);
+    else assert.equal(result, undefined);
+  }
+});
+
 test('OpenProject preserves required or unconfirmed link fields while writing other edits', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7 };

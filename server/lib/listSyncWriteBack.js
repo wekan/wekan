@@ -49,6 +49,7 @@ import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpe
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
+const { planOpenProjectLabelWriteBack } = require('/models/lib/openProjectVersions');
 const { planOpenProjectReleaseWriteBack, planOpenProjectSprintWriteBack, planJiraReleaseWriteBack, planJiraSprintWriteBack, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab, parseOpenProject, parseJira, parseKanboard, kanboardTaskLinkFooter } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
@@ -989,10 +990,13 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const sendSprint = sendPlanning && source.fields.includes('sprint');
   const sendComments = source.fields?.includes('comments');
   const sendTimeEntries = source.fields?.includes('timeEntries') && source.openProjectTimeSince instanceof Date && Number.isSafeInteger(source.openProjectTimeActivityId) && source.openProjectTimeActivityId > 0;
-  if (!fields.length && !sendPlanning && !sendComments && !sendTimeEntries) return;
+  const sendLabels = source.fields?.includes('labels') && !source.statusId && !source.filterId;
+  if (!fields.length && !sendPlanning && !sendComments && !sendTimeEntries && !sendLabels) return;
   // The same project and filters as inbound Sync, with only writable fields selected.
   const sendCatalog = sendReleases && catalogActor && !cardScope;
-  const raw = await readOpenProject({ ...source, fields: sendCatalog ? [...fields, 'releases'] : fields }, credential);
+  const raw = await readOpenProject({ ...source, fields: [
+    ...fields, ...(sendCatalog ? ['releases'] : []), ...(sendLabels ? ['labels'] : []),
+  ] }, credential);
   const packages = raw._embedded.elements;
   const byId = new Map(packages.map(item => [String(item.id), item]));
   if (byId.size !== packages.length) throw new Error('OpenProject returned a repeated work package ID.');
@@ -1005,7 +1009,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   }
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } }, {
-    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1, customFields: 1, ...(sendPlanning ? { scrum: 1, scrumRevision: 1 } : {}) },
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1, customFields: 1,
+      ...(sendPlanning ? { scrum: 1, scrumRevision: 1 } : {}), ...(sendLabels ? { labelIds: 1, syncLabelIds: 1, deletedAt: 1 } : {}) },
   }).fetchAsync();
   const datedCards = cards.map(card => ({
     ...card, ...cardSyncTimes(card, writableMappings),
@@ -1017,14 +1022,28 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   if (sendReleases) await addReleaseAssignmentEdits({ cards, edits, list, source,
     remoteById: byId, plan: planOpenProjectReleaseWriteBack, field: 'targetVersions' });
   if (sendSprint) await addOpenProjectSprintEdits({ cards, edits, list, source, remoteById: byId });
+  const labelSnapshot = sendLabels ? await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }) : undefined;
+  if (labelSnapshot) {
+    const boardLabels = new Map((labelSnapshot.labels || []).map(label => [label._id, label.name]));
+    for (const card of cards) {
+      const labels = planOpenProjectLabelWriteBack(card, boardLabels, byId.get(card.syncExternalId));
+      if (!labels) continue;
+      const edit = edits.get(card._id);
+      if (edit) edit.body.labels = labels;
+      else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { labels } });
+    }
+  }
   for (const { card, body } of edits.values()) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : []),
-        ...(['targetVersions', 'sprint'].some(field => Object.hasOwn(body, field)) ? ['scrum', 'scrumRevision'] : [])]) };
+        ...(['targetVersions', 'sprint'].some(field => Object.hasOwn(body, field)) ? ['scrum', 'scrumRevision'] : []),
+        ...(body.labels ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();
+      if (body.labels && !await Boards.findOneAsync({ _id: list.boardId,
+        ...exactFieldSelector(labelSnapshot, ['labels']) }, { fields: { _id: 1 } })) return false;
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
     if (!await stillCurrent()) continue;

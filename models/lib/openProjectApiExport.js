@@ -14,7 +14,7 @@ export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
 export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FIELDS.author.name;
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
-const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE } = openProjectVersions;
+const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, sameOpenProjectLabels } = openProjectVersions;
 const { hasOpenProjectScalarType, openProjectHasClearedMappedValue } = openProjectDurations;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
@@ -378,24 +378,6 @@ function applyWorkspaceLabels(body, names, catalog) {
     links.push({ href: matches[0]?._links.self.href ?? null, title });
   }
   (body._links ||= {}).labels = links.map(link => link.href === null ? link : { href: link.href });
-  return true;
-}
-
-function sameOpenProjectLabels(actual, expected, saved) {
-  if (!Array.isArray(actual) || actual.length !== expected.length) return false;
-  const hrefs = actual.filter(link => link?.href !== null).map(link => link?.href);
-  if (new Set(hrefs).size !== hrefs.length || hrefs.some(href =>
-    typeof href !== 'string' || !labelCollections.labels.path.test(href))) return false;
-  const unmatched = [...actual];
-  for (const link of expected) {
-    const index = unmatched.findIndex(candidate => candidate && (
-      link.href !== null ? candidate.href === link.href
-        : (saved ? candidate.href !== null : candidate.href === null) &&
-          labelNameKey(candidate.title) === labelNameKey(link.title)
-    ));
-    if (index < 0) return false;
-    unmatched.splice(index, 1);
-  }
   return true;
 }
 

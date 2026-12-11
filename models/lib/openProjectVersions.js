@@ -114,4 +114,48 @@ function openProjectVersionMetadata(version) {
   };
 }
 
-module.exports = { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+const OPENPROJECT_LABEL_PATH = /^\/api\/v3\/labels\/[1-9]\d{0,15}$/;
+const labelNameKey = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
+const validOpenProjectLabelName = value => typeof value === 'string' && value === value.trim() &&
+  value.length > 0 && value.length <= 256 && !/[\x00-\x1f\x7f]/.test(value);
+
+function sameOpenProjectLabels(actual, expected, saved) {
+  if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+  const hrefs = actual.filter(link => link?.href !== null).map(link => link?.href);
+  if (new Set(hrefs).size !== hrefs.length || hrefs.some(href =>
+    typeof href !== 'string' || !OPENPROJECT_LABEL_PATH.test(href))) return false;
+  const unmatched = [...actual];
+  for (const link of expected) {
+    const index = unmatched.findIndex(candidate => candidate && (
+      link.href !== null ? candidate.href === link.href
+        : (saved ? candidate.href !== null : candidate.href === null) &&
+          labelNameKey(candidate.title) === labelNameKey(link.title)
+    ));
+    if (index < 0) return false;
+    unmatched.splice(index, 1);
+  }
+  return true;
+}
+
+function planOpenProjectLabelWriteBack(card, boardLabels, remote) {
+  const links = remote?._links?.labels;
+  if (card.archived || card.deletedAt || !card.syncLastSource || !Array.isArray(links)) return;
+  const assigned = new Map(links.map(link => [labelNameKey(link?.title), link?.href]));
+  if (assigned.size !== links.length || links.some(link => !validOpenProjectLabelName(link?.title) ||
+      typeof link.href !== 'string' || !OPENPROJECT_LABEL_PATH.test(link.href)) ||
+      new Set(assigned.values()).size !== links.length) return;
+  const titles = ids => (ids || []).map(id => boardLabels.get(id))
+    .filter(name => name?.startsWith(OPENPROJECT_LABEL_PREFIX))
+    .map(name => name.slice(OPENPROJECT_LABEL_PREFIX.length).trim());
+  const previous = titles(card.syncLabelIds).map(labelNameKey);
+  if (previous.length !== assigned.size || new Set(previous).size !== previous.length ||
+      previous.some(name => !assigned.has(name))) return;
+  const desired = titles(card.labelIds);
+  const keys = desired.map(labelNameKey);
+  if (desired.some(name => !validOpenProjectLabelName(name)) || new Set(keys).size !== keys.length ||
+      (keys.length === assigned.size && keys.every(name => assigned.has(name)))) return;
+  return desired.map((title, index) => assigned.has(keys[index])
+    ? { href: assigned.get(keys[index]) } : { href: null, title });
+}
+
+module.exports = { planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
