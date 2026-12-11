@@ -2,10 +2,9 @@
 
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
-const { solidPng } = require('../helpers/images');
 
 test('card list summarizes comments and checklist completion for REST clients (#6962)', async ({
-  request, user, board, page,
+  request, user, board,
 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const base = `/api/boards/${board.boardId}`;
@@ -35,11 +34,11 @@ test('card list summarizes comments and checklist completion for REST clients (#
   })).status()).toBe(200);
   const query = new URLSearchParams({
     boardId: board.boardId, swimlaneId: board.swimlaneId, listId: card.listId,
-    cardId: card._id, fileName: 'summary.png', fileType: 'image/png',
+    cardId: card._id, fileName: 'summary.txt', fileType: 'text/plain',
   });
   const upload = await request.post(`/api/attachment/upload?${query}`, {
     headers: { ...options.headers, 'Content-Type': 'application/octet-stream' },
-    data: await solidPng(page, 16, 16, '#3366aa'),
+    data: Buffer.from('Attachment for the REST count'),
   });
   expect(upload.status()).toBe(200);
   const { attachmentId } = await upload.json();
