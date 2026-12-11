@@ -377,6 +377,8 @@ export async function readOpenProjectTimeEntries(get, projectId, workPackageIds)
   return [...entries.values()];
 }
 
+const attachmentDigestLengths = new Map([['md5', 32], ['sha1', 40], ['sha256', 64], ['sha512', 128]]);
+
 export function openProjectSyncAttachmentSnapshot(rows, workPackageId) {
   if (!Array.isArray(rows)) return undefined;
   const seen = new Set();
@@ -390,8 +392,16 @@ export function openProjectSyncAttachmentSnapshot(rows, workPackageId) {
         links?.container?.href !== `/api/v3/work_packages/${workPackageId}` ||
         (status !== undefined && status !== 'uploaded')) return undefined;
     seen.add(id);
+    const algorithm = typeof digest?.algorithm === 'string' ? digest.algorithm.toLowerCase() : undefined;
+    const digestLength = attachmentDigestLengths.get(algorithm);
+    let checksum;
+    if (digestLength) {
+      if (typeof digest.hash !== 'string' || digest.hash.length !== digestLength || !/^[a-f0-9]+$/i.test(digest.hash)) return undefined;
+      checksum = { algorithm, hash: digest.hash.toLowerCase() };
+    }
     const hash = typeof digest?.hash === 'string' && /^[a-f0-9]{32,128}$/i.test(digest.hash) ? digest.hash.toLowerCase() : '';
-    files.push({ name: fileName, path, size: fileSize, revision: JSON.stringify([fileName, fileSize, hash]) });
+    files.push({ name: fileName, path, size: fileSize, revision: JSON.stringify([fileName, fileSize, checksum || hash]),
+      ...(checksum ? { checksum } : {}) });
   }
   return files;
 }

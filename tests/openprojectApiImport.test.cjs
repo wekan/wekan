@@ -1743,6 +1743,10 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
   const parse = attachments => parseOpenProject([{ id: 9, subject: 'Package', _embedded: { attachments } }],
     undefined, { forSync: true }).tasks[0].attachments;
   assert.deepEqual(parse([file]), expected);
+  const hash = 'a'.repeat(32);
+  assert.deepEqual(parse([{ ...file, digest: { algorithm: 'MD5', hash: hash.toUpperCase() } }])[0].checksum,
+    { algorithm: 'md5', hash });
+  assert.equal(parse([{ ...file, digest: { algorithm: 'md5', hash: 'bad' } }]), undefined);
   assert.deepEqual(parse([]), []);
   for (const rows of [undefined, [file, file], [{ ...file, status: 'prepared' }],
     [{ ...file, _links: { container: { href: '/api/v3/work_packages/91' } } }]]) {

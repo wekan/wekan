@@ -1,3 +1,4 @@
+const { createHash } = require('node:crypto');
 'use strict';
 const http = require('node:http');
 const { test, expect } = require('../fixtures');
@@ -809,6 +810,7 @@ test.beforeAll(async () => {
       if (fixture.unavailable) return res.writeHead(403).end();
       const elements = fixture.files.map(({ id, name, contents }) => ({
         _type: 'Attachment', id, fileName: name, fileSize: Buffer.byteLength(contents), status: 'uploaded',
+        digest: { algorithm: 'md5', hash: createHash('md5').update(contents).digest('hex') },
         _links: { container: { href: '/api/v3/work_packages/1' } },
       }));
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(
@@ -822,7 +824,8 @@ test.beforeAll(async () => {
       }
       fixture.downloads++;
       if (!file || fixture.failDownload) return res.writeHead(403).end();
-      return res.writeHead(200, { 'Content-Type': 'text/plain' }).end(file.contents);
+      const bytes = fixture.staleDownload ? 'x'.repeat(Buffer.byteLength(file.contents)) : file.contents;
+      return res.writeHead(200, { 'Content-Type': 'text/plain' }).end(bytes);
     }
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
       const date = {
@@ -5734,6 +5737,11 @@ test('OpenProject List Sync mirrors verified attachments and preserves files on 
     expect(live().map(file => file._id).sort()).toEqual([localId, original._id].sort());
 
     fixture.failDownload = false;
+    fixture.staleDownload = true;
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ details: { files: 0, failedFiles: 1 } });
+    expect(live().map(file => file._id).sort()).toEqual([localId, original._id].sort());
+
+    fixture.staleDownload = false;
     expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ details: { files: 1 } });
     expect(live().map(file => file.name).sort()).toEqual(['Local.txt', 'Revised.txt']);
     fixture.unavailable = true;

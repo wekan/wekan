@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { syncBusinessmapChecklists, syncFizzyChecklists, syncPlannerChecklists } from '/server/lib/listSyncChecklists';
 import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
@@ -344,7 +345,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
             openProjectAttachments ? { allowPrivateHost: operatorAllowedHost } : undefined)
           : await fetchImportedAttachment(file.url);
         if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length ||
-            (openProjectAttachments && downloaded.buffer.length !== file.size)) {
+            (openProjectAttachments && downloaded.buffer.length !== file.size) ||
+            (openProjectAttachments && file.checksum && createHash(file.checksum.algorithm).update(downloaded.buffer).digest('hex') !== file.checksum.hash)) {
           throw new Error('Attachment download failed');
         }
         // writeAsync's after-upload hook checks the type and size and moves
