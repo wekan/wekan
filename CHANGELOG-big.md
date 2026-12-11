@@ -167,6 +167,8 @@ This release adds the following features:
   API export uses ADF on Cloud and wiki markup on Data Center, then checks the saved text. Thanks to xet7.
 - [Preserve Jira Data Center multiline formatting on import](https://github.com/wekan/wekan/commit/6406b529607cfd4d09220ef9e861d8227c22b633).
   Import converts schema-identified multiline wiki fields to Markdown and keeps their formatting through Jira JSON export and re-import. Thanks to xet7.
+- [Preserve Jira date and dropdown types through JSON round trips](https://github.com/wekan/wekan/commit/711ba4c6e71f6946b6326eb2d105fcdf110d6c5f).
+  Import uses Jira's schema to keep date pickers and single- and multi-select fields typed, and JSON export keeps their schemas and selections. Thanks to xet7.
 - [Export dated WeKan time entries as Jira worklogs](https://github.com/wekan/wekan/commit/ba820d5d9299acb48a93288f48d3d6d913526b8c).
   Jira API export sends dated worklogs when Dates is selected, preserves the remaining estimate and reports skipped or unconfirmed posts. Thanks to xet7.
 - [Export dated WeKan time entries to OpenProject](https://github.com/wekan/wekan/commit/26ea693259f7b143b56790ba7c7db6e25fdf8bd0).

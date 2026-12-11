@@ -270,6 +270,9 @@ What the current code does (`models/jiraCreator.js`,
   response's `names` map when it is there. Include `expand=names,schema`
   for Data Center multiline text fields that use the wiki renderer. WeKan
   converts those values to Markdown and keeps single-line fields literal.
+  The schema also identifies date pickers and single- and multi-select
+  dropdowns. WeKan stores them as matching custom field types and includes
+  those types in Jira JSON exports so a re-import preserves them.
 - The reporter is kept as **Requested by**, as text, so it survives an import
   from a Jira nobody on the board has an account on.
 - Issues are kept in search order, which is the JQL's `ORDER BY`.
