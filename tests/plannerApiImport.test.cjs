@@ -296,3 +296,33 @@ test('Planner API completion metadata, priority and source identifiers reach wor
   })) assert.equal(first[PLANNER_COLUMNS.indexOf(field)], value);
   assert.ok(first[PLANNER_COLUMNS.indexOf('Completed Date')]);
 });
+
+test('Planner bucket Sync reads only the selected bucket and skips tasks that moved before write-back', async () => {
+  const { fetchForSync, updatePlannerTask, updatePlannerDescription } = await import('../models/lib/apiImport/plannerapi.js');
+  const scope = plan.id + '/' + task.bucketId;
+  const writes = [];
+  let currentBucket = 'Bucket_2';
+  const request = async (target, options) => {
+    const { pathname } = new URL(target);
+    if (options.method === 'PATCH') {
+      writes.push(pathname);
+      return null;
+    }
+    const planPath = '/v1.0/planner/plans/' + plan.id;
+    if (pathname === planPath) return plan;
+    if (pathname === planPath + '/buckets') return { value: ['Bucket_1', 'Bucket_2']
+      .map(id => ({ id, planId: plan.id, name: id })) };
+    if (pathname === planPath + '/tasks') return { value: [task, { ...task, id: 'Task_2', bucketId: 'Bucket_2' }] };
+    if (pathname.endsWith('/details')) return { id: task.id, description: '' };
+    return { ...task, bucketId: currentBucket, '@odata.etag': 'W/"fixture"' };
+  };
+  const raw = await fetchForSync(credentials, scope, request, ['title']);
+  assert.deepEqual(raw.tasks.map(row => row.id), [task.id]);
+  assert.deepEqual(raw.buckets.map(row => row.id), [task.bucketId]);
+  await assert.rejects(fetchForSync(credentials, plan.id + '/missing', request, ['title']), /selected bucket/);
+  assert.equal(await updatePlannerTask(credentials, scope, task, request, { title: 'Edited' }, async () => true), false);
+  currentBucket = task.bucketId;
+  assert.equal(await updatePlannerDescription(credentials, scope, { ...task, hasDescription: false }, request, 'Edited',
+    async () => { currentBucket = 'Bucket_2'; return true; }), false);
+  assert.deepEqual(writes, []);
+});

@@ -98,32 +98,47 @@ export async function listPlannerBuckets(credentials, planId, request) {
   return buckets.map(bucket => ({ id: bucket.id, name: bucket.name.trim() }));
 }
 
-export function fetchForSync(credentials, planId, request, fields) {
+function plannerSyncTarget(id) {
+  const [planId, bucketId, extra] = String(id).split('/');
+  if (!validPlannerId(planId) || extra !== undefined || (bucketId !== undefined && !validPlannerId(bucketId))) {
+    throw new Error('Choose a Microsoft Planner plan or plan/bucket IDs');
+  }
+  return { planId, bucketId };
+}
+
+export function fetchForSync(credentials, target, request, fields) {
+  const { planId, bucketId } = plannerSyncTarget(target);
   const selected = (fields?.length ? fields : ['title', 'description']).filter(field => field !== 'attachments');
-  return fetchPlan(credentials, planId, request, selected.length ? selected : ['title'], selected.includes('plannerPeople'));
+  return fetchPlan(credentials, planId, request, selected.length ? selected : ['title'], selected.includes('plannerPeople'), bucketId);
 }
 
 export function fetch(credentials, planId, request, fields) {
   return fetchPlan(credentials, planId, request, fields);
 }
 
-async function fetchPlan(credentials, planId, request, fields, syncPeople = false) {
+async function fetchPlan(credentials, planId, request, fields, syncPeople = false, selectedBucketId) {
   const headers = graphHeaders(credentials);
   const get = path => request(GRAPH + path, { method: 'GET', headers });
   const plan = await readPlannerPlan(planId, headers, request);
   const path = '/planner/plans/' + planId;
   const state = { pages: 0 };
-  const buckets = await readPlannerBuckets(planId, headers, request, state);
+  const planBuckets = await readPlannerBuckets(planId, headers, request, state);
+  const buckets = selectedBucketId ? planBuckets.filter(bucket => bucket.id === selectedBucketId) : planBuckets;
+  if (selectedBucketId && buckets.length !== 1) throw new Error('Planner did not return the selected bucket');
   const sourceTasks = await plannerCollection(path + '/tasks', headers, request, state, MAX_TASKS);
   const wants = field => !fields?.length || fields.includes(field);
   const labels = wants('labels');
   const includePeople = wants('people');
   const taskIds = new Set();
-  const tasks = sourceTasks.map(task => {
+  const tasks = sourceTasks.flatMap(task => {
     if (!validPlannerId(task?.id) || task.planId !== planId || !validTitle(task.title) || taskIds.has(task.id)) {
       throw new Error('Invalid or repeated Planner task');
     }
     taskIds.add(task.id);
+    if (selectedBucketId) {
+      if (!validPlannerId(task.bucketId)) throw new Error('Planner returned a task without a bucket');
+      if (task.bucketId !== selectedBucketId) return [];
+    }
     const { id, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
       createdDateTime, completedDateTime, priority, createdBy, completedBy,
       hasDescription, checklistItemCount, referenceCount, appliedCategories, assignments } = task;
@@ -188,13 +203,17 @@ export function updatePlannerDescription(credentials, planId, task, request, des
   return updatePlannerDetails(credentials, planId, task, request, { description }, assertCurrent);
 }
 
-export async function updatePlannerDetails(credentials, planId, task, request, changes, assertCurrent) {
+export async function updatePlannerDetails(credentials, target, task, request, changes, assertCurrent) {
+  const { planId, bucketId } = plannerSyncTarget(target);
   const { description, checklist } = changes;
-  if (!validPlannerId(task?.id) || task.planId !== planId) throw new Error('Invalid Planner task for write-back');
+  if (!validPlannerId(task?.id) || task.planId !== planId || (bucketId && task.bucketId !== bucketId)) {
+    throw new Error('Invalid Planner task for write-back');
+  }
   const headers = graphHeaders(credentials);
   const taskUrl = GRAPH + '/planner/tasks/' + task.id;
   const row = await request(taskUrl, { method: 'GET', headers });
   if (row?.id !== task.id || row.planId !== planId) throw new Error('Planner did not confirm the task for write-back');
+  if (bucketId && row.bucketId !== bucketId) return false;
   const url = taskUrl + '/details';
   const read = async () => {
     const details = await request(url, { method: 'GET', headers });
@@ -209,6 +228,11 @@ export async function updatePlannerDetails(credentials, planId, task, request, c
   if (description !== undefined && (expected === undefined || actual !== expected)) return false;
   if (checklist && (!current.checklist || Object.keys(current.checklist).some(key => key !== '@odata.type'))) return false;
   if (!await assertCurrent()) return false;
+  if (bucketId) {
+    const latest = await request(taskUrl, { method: 'GET', headers });
+    if (latest?.id !== task.id || latest.planId !== planId || latest.bucketId !== bucketId) return false;
+    if (!await assertCurrent()) return false;
+  }
   await request(url, { method: 'PATCH', headers: { ...headers, 'If-Match': plannerETag(current) },
     body: changes, emptyStatus: 204 });
   const saved = await read();
@@ -229,8 +253,11 @@ export async function updatePlannerDetails(credentials, planId, task, request, c
   return true;
 }
 
-export async function updatePlannerTask(credentials, planId, task, request, changes, assertCurrent) {
-  if (!validPlannerId(task?.id) || task.planId !== planId) throw new Error('Invalid Planner task for write-back');
+export async function updatePlannerTask(credentials, target, task, request, changes, assertCurrent) {
+  const { planId, bucketId } = plannerSyncTarget(target);
+  if (!validPlannerId(task?.id) || task.planId !== planId || (bucketId && task.bucketId !== bucketId)) {
+    throw new Error('Invalid Planner task for write-back');
+  }
   const headers = graphHeaders(credentials);
   const url = GRAPH + '/planner/tasks/' + task.id;
   const read = async () => {
@@ -239,6 +266,7 @@ export async function updatePlannerTask(credentials, planId, task, request, chan
     return row;
   };
   const current = await read();
+  if (bucketId && current.bucketId !== bucketId) return false;
   const etag = plannerETag(current);
   const payload = {
     ...(changes.title !== undefined ? { title: changes.title } : {}),

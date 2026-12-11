@@ -81,6 +81,9 @@ For Todoist or Linear, use one API token to look up Todoist projects or
 Linear teams and assign them to the selected WeKan lists. For Teamwork,
 enter the site URL and API key to look up projects.
 For Microsoft Planner, use an access token to look up basic plans.
+To Sync one bucket, enter `planID/bucketID` beside each selected WeKan
+list. Whole-plan and bucket mappings for the same plan cannot overlap
+in board setup.
 For Basecamp, enter the API account URL (for example
 `https://3.basecampapi.com/123456`) and an access token to look up projects.
 Select an individual plan or project for each WeKan list.

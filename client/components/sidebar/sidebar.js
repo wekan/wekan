@@ -1166,6 +1166,7 @@ Template.boardSyncPopup.helpers({
   },
   manualBoardSyncIsTrello() { return Template.instance().boardSyncSource.get() === 'trellolist'; },
   manualBoardSyncCanFindLists() { return boardSyncLookupTypes.includes(Template.instance().boardSyncSource.get()); },
+  manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
   boardSyncTargetChoices() { return Template.instance().boardSyncTargetChoices.get(); },
   manualBoardSyncUsesStatus() {
     return ['jira', 'openproject'].includes(Template.instance().boardSyncSource.get());

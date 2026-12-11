@@ -1265,7 +1265,10 @@ template(name="boardSyncPopup")
                     input(type="text" list="board-sync-source-lists" pattern="[0-9a-fA-F]{24}" maxlength="24" data-list-id=_id placeholder="{{_ 'list'}}")
                   else
                     if manualBoardSyncCanFindLists
-                      input(type="text" list="board-sync-source-lists" maxlength="1024" data-list-id=_id placeholder="{{_ 'list'}}")
+                      if manualBoardSyncIsPlanner
+                        input(type="text" list="board-sync-source-lists" maxlength="257" data-list-id=_id placeholder="plan/bucket")
+                      else
+                        input(type="text" list="board-sync-source-lists" maxlength="1024" data-list-id=_id placeholder="{{_ 'list'}}")
                     else
                       if manualBoardSyncIsDeck
                         input(type="text" pattern="[1-9][0-9]{0,15}/[1-9][0-9]{0,15}" maxlength="33" data-list-id=_id placeholder="7/12")

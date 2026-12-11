@@ -271,6 +271,14 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     { listId: 'ready', projectKey: 'Plan_ID-a' }, { listId: 'done', projectKey: 'plan_ID-a' },
   ]);
   writes.length = 0;
+  await assert.rejects(taskList('plannerapi', [{ listId: 'ready', projectKey: 'Plan_ID-a' },
+    { listId: 'done', projectKey: 'Plan_ID-a/Bucket1' }]), /invalid-sync-source/);
+  await taskList('plannerapi', [{ listId: 'ready', projectKey: 'Plan_ID-a/Bucket1' },
+    { listId: 'done', projectKey: 'Plan_ID-a/Bucket2' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'Plan_ID-a/Bucket1' }, { listId: 'done', projectKey: 'Plan_ID-a/Bucket2' },
+  ]);
+  writes.length = 0;
   const basecamp = (url) => configureBoardSync.call({ userId: 'writer' }, 'board',
     { type: 'basecamp', projectKey: '', url, token: 'fixture', username: '' },
     [{ listId: 'ready', projectKey: '9007199254740993' }]);
