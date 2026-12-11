@@ -126,6 +126,11 @@ This release fixes platform builds:
   and the Android ARMv7 build registers QEMU before launching Termux.
   Thanks to xet7.
 
+- [Recover missing Android bundles and 32-bit and musl AppImages](https://github.com/wekan/wekan/commit/c7ac26e21afec686a04ea4ca72c1dac41d218ad4).
+  Release All Missing checks the bundles and their checksums, rebuilds
+  missing targets, and waits for Android before building single files.
+  Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and

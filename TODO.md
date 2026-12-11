@@ -94,7 +94,9 @@ details; WeKan's are below.
   with the Python-based launcher extraction still needs verification.
   The ARMHF AppImage and Android ARMv7 jobs both hit executable format
   errors on their ARM64 runners. Hosted builds with the native AppImage
-  packer and QEMU for Termux still need verification.
+  packer and QEMU for Termux still need verification. The local
+  Release All Missing planner identifies the ARMHF AppImage and
+  Android ARMv7 bundle as the missing targets in those two families.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
