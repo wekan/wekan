@@ -564,6 +564,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ? { openProjectBoardLabels: board.labels.map(({ name, color }) => ({ name, color })) } : {}),
     ...(format === 'jira' && want('labels') ? {
       ...(!cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
+      jiraLabelColors: (board.labels || []).filter(label => label.name && label.color &&
+        (!scopedLabelIds || scopedLabelIds.has(label._id))).map(({ name, color }) => ({ name, color })),
       jiraProjectComponents: (board.labels || []).filter(label => label.name && label.jiraComponent &&
         (!scopedLabelIds || scopedLabelIds.has(label._id)))
         .map(({ name, jiraComponent }) => ({ name, ...jiraComponentMetadata(jiraComponent) })),
@@ -592,6 +594,8 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   let all = null;
   let jiraSprintSnapshots;
   let jiraArchivedSnapshotLists;
+  let jiraLabelColors;
+  let jiraProjectComponents;
   let openProjectChoiceCatalogs;
   let ids;
   let scopedOutlineLists;
@@ -610,6 +614,8 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
       if (options.cardSelector.listId) scopedOutlineLists.add(options.cardSelector.listId);
     }
     jiraSprintSnapshots = light.jiraSprintSnapshots;
+    jiraLabelColors = light.jiraLabelColors;
+    jiraProjectComponents = light.jiraProjectComponents;
     jiraArchivedSnapshotLists = light.jiraArchivedSnapshotLists?.map(safeTitle);
     openProjectChoiceCatalogs = light.openProjectChoiceCatalogs;
     const paging = require('./exportPaging');
@@ -642,6 +648,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined,
       jiraArchivedSnapshotLists: n === 0 ? jiraArchivedSnapshotLists : undefined, scoped: Boolean(options.cardSelector),
       ...(format === 'openproject' && all ? { openProjectChoiceCatalogs } : {}),
+      ...(format === 'jira' && all ? { jiraLabelColors, jiraProjectComponents } : {}),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }
 }

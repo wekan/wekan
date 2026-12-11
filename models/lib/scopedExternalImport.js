@@ -8,7 +8,7 @@ import { parseOrgMode } from './orgModeFormat.js';
 import { parseTaskwarrior } from './taskwarriorFormat.js';
 import { parseTaiga } from './taigaFormat.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
-import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
+import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors } from './jiraIssueExtras.js';
 import { jiraIssueDependency, jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.js';
@@ -263,6 +263,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
   }
   const labels = new Map();
+  const jiraLabelColors = jira && includeLabels ? jiraPortableLabelColors(document) : new Map();
   const components = jiraProjectComponents(jira ? document.jiraProjectComponents : []);
   const fieldSources = parsed?.openProjectChoiceCatalogs
     ? [...tasks, { custom_fields: {}, openProjectChoiceCatalogs: parsed.openProjectChoiceCatalogs }]
@@ -332,7 +333,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
           })),
         } : {}),
         color: typeof tag === 'object' && typeof tag.color === 'string' && /^[0-9a-f]{6}$/i.test(tag.color)
-          ? `#${tag.color}` : tag?.color });
+          ? `#${tag.color}` : tag?.color ?? jiraLabelColors.get(name) });
       labelIds.push(labels.get(name)._id);
     }
     const openProjectAssignee = sourceKey === 'openproject' && task.owner_username

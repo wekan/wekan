@@ -6,7 +6,7 @@ import { importedColor, importedCustomFieldName } from './importedTaskPlan.js';
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { jiraWikiBaseUrl, jiraTextToMarkdown } from './jiraWikiMarkup.js';
+import { jiraWikiBaseUrl, jiraTextIsMarkdown, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
 import { jiraRemoteLinkRecord } from './jiraRemoteLinks.js';
 export { jiraDescriptionWithLinks, jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from './jiraRemoteLinks.js';
@@ -73,6 +73,17 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   dropdown: { type: 'option', custom: jiraFieldPlugin + 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
 };
+
+export function jiraPortableLabelColors(data) {
+  const colors = new Map();
+  if (!jiraTextIsMarkdown(data) || !Array.isArray(data.wekanLabelColors)) return colors;
+  for (const label of data.wekanLabelColors) {
+    const name = typeof label?.name === 'string' ? label.name.trim() : '';
+    const color = importedColor(label?.color, ALLOWED_COLORS);
+    if (name && color && !colors.has(name)) colors.set(name, color);
+  }
+  return colors;
+}
 
 export function jiraPortableSwimlane(title) {
   return typeof title === 'string' && title.trim() ? title : undefined;

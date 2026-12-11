@@ -35,7 +35,7 @@ import {
   importedCustomFieldValues,
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
-import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings, jiraPortableSwimlane } from '/models/lib/jiraIssueExtras';
+import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings, jiraPortableLabelColors, jiraPortableSwimlane } from '/models/lib/jiraIssueExtras';
 import { getImportExportSecuritySettings } from '/models/lib/importExportSecurity';
 import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -195,9 +195,10 @@ export class JiraCreator {
       }
     }
     for (const name of components.keys()) labelNames.add(name);
+    const labelColors = this.includeLabels ? jiraPortableLabelColors(data) : new Map();
     for (const name of labelNames) {
       const component = components.get(name);
-      boardToCreate.labels.push({ _id: Random.id(6), color: 'black', name,
+      boardToCreate.labels.push({ _id: Random.id(6), color: labelColors.get(name) || 'black', name,
         ...(component && Object.keys(component).length ? { jiraComponent: component } : {}) });
     }
 

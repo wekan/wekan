@@ -264,12 +264,16 @@ async function main() {
       ...collected,
       lists: [{ title: 'Done' }, { title: 'Empty list' }, { title: 'Doing' }],
       jiraListCategories: [{ title: 'Empty list', category: 'todo' }, { title: 'Doing', category: 'doing' }],
+      jiraLabelColors: [{ name: 'urgent', color: '#A0BEFF' }, { name: 'ignored', color: 'unknown' }],
       swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({ ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations' })),
     };
     const exported = formatters.jira(input);
     assert.deepEqual(exported.wekanSwimlanes, ['Engineering', 'Empty lane', 'Operations']);
     assert.deepEqual(exported.wekanLists, ['Done', 'Empty list', 'Doing']);
+    const { jiraPortableLabelColors } = await import('../models/lib/jiraIssueExtras.js');
+    assert.deepEqual([...jiraPortableLabelColors(exported)], [['urgent', '#a0beff']]);
+    assert.deepEqual([...jiraPortableLabelColors({ ...exported, wekanTextFormat: undefined })], []);
     const titled = formatters.jira({
       ...input, items: [{ ...input.items[0], customFields: { 'Jira source status': 'Review' } }],
     });
