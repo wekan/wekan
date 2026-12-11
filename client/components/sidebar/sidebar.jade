@@ -83,6 +83,8 @@ template(name='homeSidebar')
                 li {{this}}
         else
           p.jira-project-issue-type-scheme(title="{{issueTypeScheme.description}}") {{issueTypeScheme.name}}
+      if fieldScheme
+        p.jira-project-field-scheme(title="{{fieldScheme.description}}") {{fieldScheme.name}}
       if issueTypeScreenScheme
         if issueTypeScreenScheme.issueTypeMappings.length
           details.jira-project-screen-scheme

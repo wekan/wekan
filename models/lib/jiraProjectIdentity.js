@@ -39,6 +39,15 @@ function jiraScreenRecord(value) {
     !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}) };
 }
 
+function jiraFieldScheme(value) {
+  const scheme = jiraScreenRecord(value);
+  if (!scheme) return undefined;
+  const { fieldsCount, isDefault } = value;
+  if (Number.isSafeInteger(fieldsCount) && fieldsCount >= 0) scheme.fieldsCount = fieldsCount;
+  if (typeof isDefault === 'boolean') scheme.isDefault = isDefault;
+  return scheme;
+}
+
 function jiraScreenRecords(rows, normalize) {
   if (!Array.isArray(rows) || rows.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
   const records = rows.map(normalize);
@@ -242,6 +251,8 @@ function jiraProjectIdentity(project) {
   if (scheme) identity.issueTypeScheme = scheme;
   const screenScheme = jiraIssueTypeScreenScheme(project.issueTypeScreenScheme);
   if (screenScheme) identity.issueTypeScreenScheme = screenScheme;
+  const fieldScheme = jiraFieldScheme(project.fieldScheme);
+  if (fieldScheme) identity.fieldScheme = fieldScheme;
   const priorities = jiraProjectPriorities(project.priorities);
   if (priorities) identity.priorities = priorities;
   if (validJiraNumericId(project.prioritySchemeId)) identity.prioritySchemeId = project.prioritySchemeId;
@@ -255,4 +266,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraFieldScheme, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };

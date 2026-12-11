@@ -186,6 +186,7 @@ test('Jira project identity and category survive empty project import and whole-
       defaultWorkflow: 'Default workflow', issueTypeMappings: [{ issueTypeId: '7', workflow: 'Delivery workflow' }] },
     issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
       defaultIssueTypeId: '7', isDefault: false, issueTypeIds: ['7', '9', '16'] },
+    fieldScheme: { id: '77', name: 'Engineering fields', description: 'Project fields', fieldsCount: 3, isDefault: false },
     issueTypeScreenScheme: { id: '98', name: 'Engineering screens', description: 'Project screens',
       issueTypeMappings: [{ issueTypeId: 'default', screenSchemeId: '10' }, { issueTypeId: '7', screenSchemeId: '11' }],
       screenSchemes: [{ id: '10', name: 'Default scheme', screens: { default: '101' } },
@@ -238,6 +239,9 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(scheme).toHaveAttribute('title', 'Project scheme');
     await scheme.click();
     await expect(sidebar.locator('.jira-project-scheme-details li')).toHaveText(['Initiative', 'Subtask', '16']);
+    const fields = sidebar.locator('.jira-project-field-scheme');
+    await expect(fields).toHaveText('Engineering fields');
+    await expect(fields).toHaveAttribute('title', 'Project fields');
     const screens = sidebar.locator('.jira-project-screen-scheme');
     await expect(screens.locator('summary')).toHaveText('Engineering screens');
     await screens.locator('summary').click();

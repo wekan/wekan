@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraFieldScheme, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -598,6 +598,11 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id, true);
         if (scheme) projectIdentity.issueTypeScreenScheme = await readJiraCloudScreens(get, scheme, projectIdentity.key);
       }
+      if (cloud && projectIdentity.id && project.simplified !== true &&
+          (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.fieldScheme) {
+        const scheme = await readJiraCloudFieldScheme(get, projectIdentity.id);
+        if (scheme) projectIdentity.fieldScheme = scheme;
+      }
       if (fields?.includes('scrum') && !projectIdentity.workflowScheme) {
         const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
         if (scheme) projectIdentity.workflowScheme = scheme;
@@ -621,6 +626,21 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     ...(jiraProjectDetailsUnavailable ? { jiraProjectDetailsUnavailable } : {}),
     ...(projectBoard && Object.keys(projectBoard).length ? { board: { ...projectLabels.board, ...projectBoard } } : {}),
   };
+}
+
+async function readJiraCloudFieldScheme(get, projectId) {
+  const page = await readOptionalIssueDetail(get, '/rest/api/3/config/fieldschemes?projectId=' + projectId)
+    .catch(error => {
+      if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+      return undefined;
+    });
+  if (page?.isLast !== true || page.startAt !== 0 ||
+      (page.total !== undefined && page.total !== 1) ||
+      !Array.isArray(page.values) || page.values.length !== 1) return undefined;
+  const [scheme] = page.values;
+  const projects = scheme?.matchedFilters?.projectIds;
+  if (!Array.isArray(projects) || !projects.some(id => jiraScreenId(id) === projectId)) return undefined;
+  return jiraFieldScheme(scheme);
 }
 
 async function readJiraCloudProjectScheme(get, projectId, screenScheme = false) {

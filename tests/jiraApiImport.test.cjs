@@ -991,6 +991,7 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
       };
+      if (url.pathname === '/rest/api/3/config/fieldschemes') return undefined;
       if (url.pathname === root + '/project') {
         associations++;
         assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
@@ -1164,5 +1165,34 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
       assert.equal(priorityCatalogName, 'Engineering priorities');
       assert.equal(prioritySchemeId, '51');
     }
+  }
+});
+
+test('Jira Cloud retains only a field scheme confirmed for the imported project', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const expected = { id: '98', name: 'Engineering fields', description: 'Project fields', fieldsCount: 0, isDefault: false };
+  for (const mode of ['matched', 'denied', 'wrong-project', 'incomplete', 'team-managed', 'not-selected']) {
+    let calls = 0;
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+      if (url.pathname === '/rest/api/3/project/DEMO') return {
+        key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
+      };
+      if (url.pathname !== '/rest/api/3/config/fieldschemes') return undefined;
+      calls++;
+      assert.equal(url.searchParams.get('projectId'), '84');
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { isLast: mode !== 'incomplete', startAt: 0, total: 1, values: [{
+        ...expected, id: 98, matchedFilters: { projectIds: [mode === 'wrong-project' ? 85 : 84] },
+        links: { associations: 'https://example.test/ignore' },
+      }] };
+    }, mode === 'not-selected' ? ['description'] : ['description', 'custom-fields']);
+    assert.equal(calls, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
+    const identity = result.board.projectIdentity;
+    assert.deepEqual(identity.fieldScheme, mode === 'matched' ? expected : undefined, mode);
+    assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });
