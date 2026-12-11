@@ -33,6 +33,8 @@ const documents = {
     { id: 101, stackId: 12, title: 'Buy milk', duedate: '2026-12-01T10:00:00+02:00', done: true },
     { id: 102, stackId: 12, title: 'Post a letter', duedate: null, done: false },
   ] }] },
+  meistertaskapi: { meistertask: true, project: { id: 8, name: 'Errands' }, sections: [],
+    tasks: [{ id: 1, name: 'One', status: 1 }, { id: 2, name: 'Two', status: 2 }] },
   quireapi: { quire: true, project: { oid: 'Project_1', name: 'Errands' }, tasks: [
     { oid: 'Task_1', id: 1, name: 'Buy milk', parentOid: null },
     { oid: 'Task_2', id: 2, name: 'Post a letter', parentOid: 'Task_1' },

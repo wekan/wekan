@@ -80,6 +80,7 @@ sources of the format.
 | [Taiga](./Taiga/README.md) | Project export (dump) JSON | Taiga project dump JSON, with sprints |
 | [Pivotal Tracker](./Pivotal-Tracker/README.md) | Stories CSV | Pivotal Tracker CSV |
 | [MeisterTask](./MeisterTask/README.md) | Project CSV | MeisterTask CSV |
+| [MeisterTask (API)](./MeisterTask/README.md) | Choose a project with an access token | — |
 | [Quire](./Quire/README.md) | Export CSV, or its Import CSV shape | Quire Import CSV |
 | [Quire (API)](./Quire/README.md#how-to-import-or-sync-through-the-quire-api) | Choose a project with an access token | — |
 | [Todoist](./Todoist/README.md) | Project template CSV | Todoist CSV |

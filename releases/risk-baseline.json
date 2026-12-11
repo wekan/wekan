@@ -197,6 +197,9 @@
       "https://3\\.basecampapi\\.com(/.*)?",
       "https://github\\.com/basecamp/.*"
     ],
+    "models/lib/apiImport/meistertaskapi.js": [
+      "https://www\\.meistertask\\.com/api"
+    ],
     "models/lib/apiImport/quireapi.js": [
       "https://quire\\.io/api"
     ],
@@ -237,6 +240,7 @@
     ],
     "models/lib/apiSyncSources.js": [
       "https://quire\\.io",
+      "https://www\\.meistertask\\.com",
       "https://3\\.basecampapi\\.com/",
       "https://api\\.monday\\.com",
       "https://api\\.linear\\.app",

@@ -34,6 +34,7 @@ export function validateImportSourceShape(source, value) {
     case 'trellolist': valid = value?.trello === true && arrayAt(value, 'cards'); break;
     case 'kanbanflow': valid = Boolean(value?.board) && arrayAt(value, 'tasks'); break;
     case 'basecamp': valid = Boolean(value?.project) && (arrayAt(value, 'cardTables') || arrayAt(value, 'todolists')); break;
+    case 'meistertaskapi': valid = value?.meistertask === true && typeof value.project?.name === 'string' && arrayAt(value, 'sections') && arrayAt(value, 'tasks'); break;
     case 'quireapi': valid = value?.quire === true && typeof value.project?.name === 'string' && arrayAt(value, 'tasks'); break;
     case 'googlekeep': valid = arrayAt(value, 'notes'); break;
     // Vikunja: the export .zip as { zipBase64 }, or the text of its data.json.

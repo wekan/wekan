@@ -21,6 +21,7 @@ import { parsePlannerRows } from './plannerFormat.js';
 import { parseMeisterTaskCsv } from './meistertaskCsvFormat.js';
 import { parseObsidianKanban } from './obsidianKanbanFormat.js';
 import { parseLinearCsv } from './linearCsvFormat.js';
+import { parseMeisterTaskApi } from './meisterTaskApiFormat.js';
 import { parseTickTickCsv } from './ticktickCsvFormat.js';
 import { parseClickUpCsv } from './clickupCsvFormat.js';
 import { parseNullboard } from './nullboardFormat.js';
@@ -1841,6 +1842,7 @@ export const EXTERNAL_PARSERS = {
   trellolist: parseTrelloListApi,
   googlekeep: parseGoogleKeepApi,
   quireapi: parseQuireApi,
+  meistertaskapi: parseMeisterTaskApi,
   // Calendars and chats. Mail, Slack, Google Takeout and Evernote are read on
   // the server (models/import.js): their decoders are server-only.
   ical: parseICalendar,

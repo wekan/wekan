@@ -165,6 +165,8 @@ not have:
   content types Teamwork accepts and how it clears dates before enabling
   write-back for those fields. Docker Firefox passed the project import,
   subtask Sync, and title and completion write-back cases with the API fixture.
+- Verify MeisterTask API import and List Sync against a live account with
+  multiple projects, sections, and completed tasks.
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses.
 - Verify Basecamp List Sync against a live account with card tables and

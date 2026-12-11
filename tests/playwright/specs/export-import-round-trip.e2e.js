@@ -1221,6 +1221,38 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
   }
 });
 
+test('MeisterTask API imports retain the section, due date, completion and logged hours', async ({ loggedInPage: page, board, request, user }) => {
+  const name = 'MeisterTask release notes';
+  const data = { meistertask: true, project: { id: 8, name },
+    sections: [{ id: 20, name: 'Release Review', project_id: 8 }],
+    tasks: [{ id: 30, name, section_id: 20, project_id: 8, status: 2, notes: 'Review complete.',
+      tracked_time: 1800, due: '2028-04-04T17:00:00+02:00' }],
+  };
+  const response = await request.post('/api/boards/import/meistertaskapi', {
+    headers: headers(user.token), data: { board: data },
+  });
+  expect(response.status()).toBe(200);
+  const { _id } = await response.json();
+  expect(_id).toBeTruthy();
+  const assertCard = boardId => {
+    const card = db.findOne('cards', { boardId, title: name });
+    expect(card).toMatchObject({ description: 'Review complete.', dueComplete: true,
+      dueAt: '2028-04-04T15:00:00.000Z', spentTime: 0.5 });
+    return card;
+  };
+  try {
+    expect(db.findOne('lists', { _id: assertCard(_id).listId }).title).toBe('Release Review');
+    const scope = { boardId: board.boardId, listId: board.listIds[0] };
+    const imported = await page.evaluate(({ scope, source }) => Meteor.callAsync('importScoped', scope,
+      { scopedApiSource: 'meistertaskapi', scopedApiDocument: source }, ['description', 'dates']),
+    { scope, source: data });
+    expect(imported).toMatchObject({ cards: 1 });
+    expect(db.findOne('lists', { _id: assertCard(board.boardId).listId }).title).toBe('Release Review');
+  } finally {
+    db.cleanup({ boardIds: [_id] });
+  }
+});
+
 test('Quire API project and scoped imports preserve task details, comments and worklogs', async ({ loggedInPage: page, board, request, user }) => {
   const project = { oid: 'Project_1', id: 'release-notes', name: 'Quire release notes' };
   const attachmentUrl = 'https://quire.io/att/Ta/Folder_1/File_1/notes%20final.pdf';

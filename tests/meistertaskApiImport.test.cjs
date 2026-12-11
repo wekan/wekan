@@ -1,0 +1,56 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+
+const credentials = { token: 'fixture' };
+const project = { id: 8, name: 'Release notes' };
+const section = { id: 20, name: 'Review', project_id: 8 };
+const open = { id: 30, name: 'Read changelog', project_id: 8, section_id: 20, status: 1,
+  due: '2028-04-04T17:00:00+02:00', tracked_time: 1800, notes: 'Review the draft.' };
+const completed = { id: 31, name: 'Tag release', project_id: 8, section_id: 20, status: 2, due: null };
+
+test('MeisterTask reads paginated projects and only tasks from the chosen project', async () => {
+  const { fetch, list } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const requests = [];
+  const request = async (address, options) => {
+    const url = new URL(address);
+    assert.equal(url.origin, 'https://www.meistertask.com');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    assert.equal(url.searchParams.get('sort'), 'id');
+    requests.push(url);
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects') return [project, { id: 9, name: 'Other' }];
+    if (url.pathname === '/api/sections') return [section, { ...section, id: 21, project_id: 9 }];
+    assert.equal(url.pathname, '/api/tasks');
+    switch (url.searchParams.get('status')) {
+      case 'open': return [open, { ...open, id: 40, project_id: 9 }];
+      case 'completed': return [completed];
+      case 'completed_archived': return [{ ...completed, id: 32, status: 18 }];
+      default: assert.fail('Missing status');
+    }
+  };
+  assert.deepEqual(await list(credentials, request), [{ id: '8', name: 'Release notes' }, { id: '9', name: 'Other' }]);
+  const raw = await fetch(credentials, '8', request);
+  assert.deepEqual(raw.sections, [section]);
+  assert.deepEqual(raw.tasks.map(task => task.id), [30, 31, 32]);
+  assert.ok(requests.some(url => url.searchParams.get('page') === '2'));
+  await assert.rejects(() => fetch(credentials, '7', request), /did not confirm/);
+  await assert.rejects(() => fetch(credentials, '../8', request), /Choose/);
+  await assert.rejects(() => list(credentials, async () => [project]), /repeated/);
+});
+
+test('MeisterTask preserves task identity, due times, completion, and logged hours', async () => {
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const tasks = parseMeisterTaskApi({ project, sections: [section], tasks: [open, completed] }).tasks;
+  assert.equal(tasks[0].externalId, '30');
+  assert.equal(tasks[0].column_name, 'Review');
+  assert.equal(tasks[0].description, 'Review the draft.');
+  assert.equal(tasks[0].dueDate, '2028-04-04T15:00:00.000Z');
+  assert.equal(tasks[1].dueDate, '');
+  assert.equal(planImportedTask(tasks[0], { source: 'meistertaskapi' }).card.spentTime, 0.5);
+  assert.equal(planImportedTask(tasks[1], { source: 'meistertaskapi' }).card.dueComplete, true);
+  const renamed = parseMeisterTaskApi({ project, sections: [section], tasks: [{ ...open, name: 'Renamed' }] }).tasks[0];
+  assert.equal(renamed.externalId, tasks[0].externalId);
+});

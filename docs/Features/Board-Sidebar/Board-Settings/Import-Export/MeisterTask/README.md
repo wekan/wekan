@@ -21,6 +21,20 @@ See also the [format coverage](../Format-Coverage.md) and
 
 ## How to use it
 
+### Import or sync through the MeisterTask API
+
+In WeKan, choose **MeisterTask (API)** from the Import menu, enter a
+MeisterTask access token, and select the project. Sections become lists
+in a whole-board import. Open and completed tasks carry their title,
+notes, due date, completion, and logged hours.
+
+In a WeKan list, choose **MeisterTask** in **Sync**, enter the token, and
+select the project and fields. Sync matches cards by MeisterTask task ID.
+A task that is absent from a later response stays in the WeKan list.
+
+See [MeisterTask API authentication](https://developers.meistertask.com/reference/authentication).
+
+
 Each task has its own steps below: importing one board, importing many
 boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.

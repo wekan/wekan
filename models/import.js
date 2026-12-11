@@ -583,6 +583,7 @@ Meteor.methods({
       case 'teamworkapi':
       case 'basecamp':
       case 'quireapi':
+      case 'meistertaskapi':
       case 'googletasks':
       case 'todoistapi':
       case 'linearapi':
