@@ -1141,7 +1141,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
   }
 }
 
-const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi'];
+const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi'];
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
@@ -1159,7 +1159,7 @@ Template.boardSyncPopup.helpers({
   manualBoardSyncIsPlanka() { return Template.instance().boardSyncSource.get() === 'planka'; },
   manualBoardSyncIsKanbanFlow() { return Template.instance().boardSyncSource.get() === 'kanbanflow'; },
   manualBoardSyncLookupNeedsUrl() {
-    return ['teamworkapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi'].includes(Template.instance().boardSyncSource.get());
+    return ['teamworkapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncNeedsServerLogin() {
     return ['deck', 'planka'].includes(Template.instance().boardSyncSource.get());

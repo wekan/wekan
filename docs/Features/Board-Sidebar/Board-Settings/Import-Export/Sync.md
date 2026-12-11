@@ -89,6 +89,9 @@ selected WeKan list.
 For Taiga and Redmine, enter the server URL and a Taiga access token or
 Redmine API key. Use the lookup to assign individual projects to WeKan
 lists. You can also enter their numeric project IDs directly.
+For Plane, enter the workspace URL and API key. For Vikunja, enter
+the instance URL and API token. Look up projects and assign one to
+each selected WeKan list.
 For Microsoft Planner, use an access token to look up basic plans.
 To Sync one bucket, enter `planID/bucketID` beside each selected WeKan
 list. Whole-plan and bucket mappings for the same plan cannot overlap

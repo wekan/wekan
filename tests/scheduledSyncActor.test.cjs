@@ -340,6 +340,19 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', projectKey: '78' }]);
   }
 
+  for (const [type, invalidUrl, url, malformedId, projectKey] of [
+    ['planeapi', 'https://plane.example/', 'https://plane.example/workspace/', 'workspace', teamId],
+    ['vikunjaapi', '', 'https://vikunja.example/tools/', '12/13', '78'],
+  ]) {
+    writes.length = 0;
+    const run = (url, projectKey) => configureBoardSync.call({ userId: 'writer' }, 'board',
+      { type, url, projectKey: '', token: 'fixture', username: '' }, [{ listId: 'ready', projectKey }]);
+    await assert.rejects(run(invalidUrl, projectKey), /invalid-sync-source/);
+    await assert.rejects(run(url, malformedId), /invalid-sync-source/);
+    await run(url, projectKey);
+    assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', projectKey }]);
+  }
+
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
     await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: 'team/project' }]), /invalid-sync-source/);

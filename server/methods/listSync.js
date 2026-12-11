@@ -224,6 +224,8 @@ const boardSyncTargetPatterns = {
   mstodo: /^[A-Za-z0-9_+/=-]+$/,
   clickupapi: /^\d{1,32}$/,
   asana: /^\d{1,32}$/,
+  planeapi: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,
+  vikunjaapi: /^[1-9]\d{0,14}$/,
   taiga: /^[1-9]\d{0,15}$/,
   redmineapi: /^[1-9]\d{0,14}$/,
   fizzyapi: /^[a-z0-9]{1,64}$/i,
@@ -636,7 +638,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), projectKey: Match.Optional(String) }]);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -663,6 +665,9 @@ const listSyncMethods = {
       }
       if (config.type === 'fizzyapi' && !/^\/[0-9]+$/.test(new URL(source.url).pathname)) {
         throw new Error('Enter the Fizzy account URL, including its numeric account path');
+      }
+      if (config.type === 'planeapi' && !/^[a-z0-9][a-z0-9-]{0,62}$/.test(new URL(source.url).pathname.split('/').at(-1))) {
+        throw new Error('Provide a Plane API workspace URL and API key.');
       }
       if (config.type === 'teamworkapi') {
         const { protocol, hostname, pathname } = new URL(source.url);
