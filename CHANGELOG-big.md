@@ -211,6 +211,9 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Preserve Jira affected version IDs in JSON exports](https://github.com/wekan/wekan/commit/05e5e7ba1043e1b000b54bf64269271379ed8026).
+  Board and scoped exports include the Jira ID for affected versions with
+  a unique catalog match when Scrum data is included. Thanks to xet7.
 - [Export label-only Jira fix versions as native JSON fields](https://github.com/wekan/wekan/commit/b624b0e324b66a8c91fe1423a19a9d94e9d9ec05).
   Jira JSON exports include fix version names for cards with version labels
   and preserve assigned Scrum releases with their IDs and metadata. Thanks to xet7.
