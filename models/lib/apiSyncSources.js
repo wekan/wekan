@@ -156,8 +156,8 @@ function apiSyncItemCount(type, raw) {
 
 const DEPENDENCY_SYNC_SOURCES = ['vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi', 'quireapi'];
 
-const LABEL_SYNC_SOURCES = ['planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'quireapi'];
-const COMMENT_SYNC_SOURCES = ['quireapi', 'teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
+const LABEL_SYNC_SOURCES = ['planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'quireapi', 'meistertaskapi'];
+const COMMENT_SYNC_SOURCES = ['quireapi', 'meistertaskapi', 'teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
 const SUBTASK_SYNC_SOURCES = ['onenote', 'planeapi', 'vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi', 'meistertaskapi'];
 
 const SOURCE_PLANNING = {
@@ -171,7 +171,7 @@ function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'onenote') return ['title', 'description', 'subtasks'];
-  if (type === 'meistertaskapi') return ['title', 'description', 'dueDate', 'dueComplete', 'spentTime', 'subtasks'];
+  if (type === 'meistertaskapi') return ['title', 'description', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'comments', 'labels'];
   if (type === 'quireapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'dependencies', 'labels', 'comments'];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];

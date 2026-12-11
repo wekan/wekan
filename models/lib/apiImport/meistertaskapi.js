@@ -5,15 +5,19 @@ const MAX_PAGES = 200;
 const validId = id => Number.isSafeInteger(id) && id > 0;
 const validName = name => typeof name === 'string' && Boolean(name.trim());
 
-function client({ token }, request) {
+function transport(token, request) {
   if (!validName(token)) throw new Error('Enter a MeisterTask access token');
   const headers = { Authorization: 'Bearer ' + token.trim(), Accept: 'application/json' };
-  return async (path, status) => {
+  return path => request(API_ROOT + path, { method: 'GET', headers });
+}
+
+function client(send) {
+  return async (path, status, maxPages = MAX_PAGES) => {
     const rows = new Map();
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
+    for (let page = 1; page <= maxPages; page += 1) {
       const query = new URLSearchParams({ items: String(PAGE_SIZE), page: String(page), sort: 'id' });
       if (status) query.set('status', status);
-      const batch = await request(API_ROOT + path + '?' + query, { method: 'GET', headers });
+      const batch = await send(path + '?' + query);
       if (!Array.isArray(batch) || batch.length > PAGE_SIZE) throw new Error('Invalid MeisterTask collection');
       for (const row of batch) {
         if (!validId(row?.id) || rows.has(row.id)) throw new Error('Invalid or repeated MeisterTask record');
@@ -26,26 +30,22 @@ function client({ token }, request) {
 }
 
 export async function list(credentials, request) {
-  const projects = await client(credentials, request)('/projects');
+  const projects = await client(transport(credentials.token, request))('/projects');
   return projects.filter(project => validName(project.name)).map(project => ({ id: String(project.id), name: project.name.trim() }));
 }
 
-async function readSubtasks(project, tasks, request, token) {
+async function readSubtasks(project, tasks, send) {
   const maxRequests = 500;
   const byId = new Map(tasks.map(task => [task.id, task]));
   const parents = new Map();
   let complete = true;
-  const headers = { Authorization: 'Bearer ' + token.trim(), Accept: 'application/json' };
   for (let index = 0; index < tasks.length; index += 1) {
     if (index >= maxRequests) {
       complete = false;
       break;
     }
     const parent = tasks[index];
-    const children = await request(API_ROOT + '/tasks/' + parent.id + '/subtasks', { method: 'GET', headers }).catch(error => {
-      if (![403, 404].includes(error.status)) throw error;
-      return undefined;
-    });
+    const children = await optional(send('/tasks/' + parent.id + '/subtasks'));
     if (children === undefined) {
       complete = false;
       continue;
@@ -76,11 +76,52 @@ async function readSubtasks(project, tasks, request, token) {
   };
 }
 
+function optional(response) {
+  return response.catch(error => {
+    if (![403, 404].includes(error.status)) throw error;
+    return undefined;
+  });
+}
+
+async function readTaskDetails(project, tasks, send, get, fields) {
+  const wants = field => !fields?.length || fields.includes(field);
+  const readComments = wants('comments');
+  const readLabels = wants('labels');
+  if (!readComments && !readLabels) return false;
+  const maxTasks = 250;
+  let incomplete = tasks.length > maxTasks;
+  for (const task of tasks.slice(0, maxTasks)) {
+    if (readComments) {
+      const rows = await optional(get('/tasks/' + task.id + '/comments', undefined, 21));
+      if (!rows) incomplete = true;
+      else {
+        if (rows.some(row => row.task_id !== task.id || typeof row.text !== 'string')) {
+          throw new Error('Invalid MeisterTask task comments');
+        }
+        task.comments = rows;
+      }
+    }
+    if (readLabels) {
+      const rows = await optional(send('/tasks/' + task.id + '/labels'));
+      if (!rows) incomplete = true;
+      else {
+        if (!Array.isArray(rows) || rows.length > PAGE_SIZE * MAX_PAGES ||
+            rows.some(row => !validId(row?.id) || row.project_id !== project.id || !validName(row.name))) {
+          throw new Error('Invalid MeisterTask task labels');
+        }
+        task.labels = rows;
+      }
+    }
+  }
+  return incomplete;
+}
+
 export async function fetch(credentials, projectId, request, fields) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId) || !validId(Number(projectId))) {
     throw new Error('Choose a MeisterTask project');
   }
-  const get = client(credentials, request);
+  const send = transport(credentials.token, request);
+  const get = client(send);
   const project = (await get('/projects')).find(row => String(row.id) === projectId && validName(row.name));
   if (!project) throw new Error('MeisterTask did not confirm the project');
   const sections = (await get('/sections')).filter(section => section.project_id === project.id && validName(section.name));
@@ -95,6 +136,7 @@ export async function fetch(credentials, projectId, request, fields) {
     }
   }
   const hierarchy = !fields?.length || fields.includes('subtasks')
-    ? await readSubtasks(project, tasks, request, credentials.token) : { tasks };
-  return { meistertask: true, project, sections, ...hierarchy };
+    ? await readSubtasks(project, tasks, send) : { tasks };
+  const detailsIncomplete = await readTaskDetails(project, hierarchy.tasks, send, get, fields);
+  return { meistertask: true, project, sections, ...hierarchy, ...(detailsIncomplete ? { detailsIncomplete } : {}) };
 }

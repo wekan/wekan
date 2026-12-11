@@ -84,3 +84,36 @@ test('MeisterTask discovers nested subtasks and distinguishes complete from part
   }
   await assert.rejects(() => fetch(credentials, '8', lookup(false, true), ['subtasks']), /Cyclic/);
 });
+
+test('MeisterTask preserves direct labels and stable comments while distinguishing unavailable records', async () => {
+  const { fetch } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const { planIssueComments, selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails');
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/tasks/30/labels') return [{ id: 8, project_id: 8, name: 'Release' }];
+    if (url.pathname === '/api/tasks/31/labels') return [];
+    if (url.pathname === '/api/tasks/31/comments') throw Object.assign(new Error('Forbidden'), { status: 403 });
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects') return [project];
+    if (url.pathname === '/api/sections') return [section];
+    if (url.pathname === '/api/tasks/30/comments') {
+      return [{ id: 9, task_id: 30, text: '**Reviewed**', created_at: '2028-04-04T10:00:00Z' }];
+    }
+    assert.equal(url.pathname, '/api/tasks');
+    const status = url.searchParams.get('status');
+    return status === 'open' ? [open] : status === 'completed' ? [completed] : [];
+  };
+  const raw = await fetch(credentials, '8', request, ['comments', 'labels']);
+  const { tasks, warnings } = parseMeisterTaskApi(raw);
+  assert.deepEqual(selectedIssueLabelNames(tasks[0], 'meistertaskapi'), ['Release']);
+  assert.deepEqual(selectedIssueLabelNames(tasks[1], 'meistertaskapi'), []);
+  assert.equal(tasks[1].comments, undefined);
+  assert.equal(warnings.length, 1);
+  assert.deepEqual(tasks[0].comments, [{
+    externalId: 'meistertask:9', text: '**Reviewed**', date: '2028-04-04T10:00:00.000Z',
+  }]);
+  const plan = planIssueComments(tasks[0], [{ _id: 'Existing', syncCommentId: 'meistertask:9', text: 'Old' }], 'meistertaskapi');
+  assert.equal(plan.insertComments.length, 0);
+  assert.equal(plan.updateComments[0].text, '**Reviewed**');
+});

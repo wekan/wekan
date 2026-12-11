@@ -77,7 +77,7 @@ function selectedIssueLabelNames(task, type, previous = []) {
   if (type === 'planka') return task.plankaLabels;
   if (type === 'teamworkapi') return task.teamworkLabels;
   if (type === 'redmineapi') return task.redmineTrackerLabels;
-  if (type === 'notionapi' || type === 'quireapi') return Array.isArray(task.tags) ? task.tags : undefined;
+  if (['notionapi', 'quireapi', 'meistertaskapi'].includes(type)) return Array.isArray(task.tags) ? task.tags : undefined;
   return jiraIssueLabelNames(task);
 }
 
@@ -127,6 +127,7 @@ function planIssueLabels(card, names, labelIdByName, preserveLocalOwnership = fa
 }
 
 const MIRRORED_COMMENT_IDS = {
+  meistertaskapi: /^meistertask:[1-9]\d{0,15}$/,
   teams: /^teams:[A-Za-z0-9_-]{1,128}(?::[A-Za-z0-9_-]{1,128})?$/,
   planka: /^planka:[A-Za-z0-9_-]{1,64}$/,
   taiga: /^taiga:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,

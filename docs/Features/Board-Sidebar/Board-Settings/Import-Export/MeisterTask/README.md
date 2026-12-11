@@ -33,7 +33,8 @@ select the project and fields. Sync matches cards by MeisterTask task ID.
 A task that is absent from a later response stays in the WeKan list. Select
 **Subtasks** to preserve nested task relationships. When part of the task
 hierarchy is unavailable, existing parent links are kept where the source
-relationship is unknown.
+relationship is unknown. Select **Comments** and **Labels** to carry discussions and
+task tags. Unavailable source data keeps existing comments and labels.
 
 See [MeisterTask API authentication](https://developers.meistertask.com/reference/authentication).
 

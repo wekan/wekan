@@ -133,6 +133,8 @@ cards when tasks disappear from the response. Chromium verified whole-board
 and scoped imports.
 Import and List Sync also preserve nested subtasks. A partial response
 keeps existing parent links when their source relationship is unknown.
+MeisterTask imports and List Sync also carry labels and comments. Sync
+uses the MeisterTask comment ID to update an existing copy.
 
 </details>
 
