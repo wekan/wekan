@@ -1141,7 +1141,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
   }
 }
 
-const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi'];
+const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi'];
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
@@ -1162,7 +1162,7 @@ Template.boardSyncPopup.helpers({
     return ['teamworkapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncNeedsServerLogin() {
-    return ['deck', 'planka'].includes(Template.instance().boardSyncSource.get());
+    return ['deck', 'planka', 'kanboard'].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncIsTrello() { return Template.instance().boardSyncSource.get() === 'trellolist'; },
   manualBoardSyncCanFindLists() { return boardSyncLookupTypes.includes(Template.instance().boardSyncSource.get()); },
@@ -1242,7 +1242,8 @@ Template.boardSyncPopup.events({
     tpl.boardSyncTargetChoices.set([]);
     try {
       const credentials = { token: token.value.trim() };
-      if (username) credentials.key = username.value.trim();
+      if (type === 'trellolist') credentials.key = username.value.trim();
+      if (type === 'kanboard') credentials.username = username.value.trim();
       if (type === 'basecamp') credentials.account = basecampSyncAccount(url.value.trim());
       else if (url) credentials.url = url.value.trim();
       const choices = await Meteor.callAsync('apiImportList', type, credentials);

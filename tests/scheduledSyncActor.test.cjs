@@ -353,6 +353,20 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', projectKey }]);
   }
 
+  writes.length = 0;
+  await assert.rejects(taskList('notionapi', [{ listId: 'ready', projectKey: 'database-name' }]), /invalid-sync-source/);
+  await taskList('notionapi', [{ listId: 'ready', projectKey: teamId }]);
+  assert.equal(writes[0].projectKey, teamId);
+  writes.length = 0;
+  const kanboard = (projectKey, username) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'kanboard', url: 'https://kanboard.example/tools/jsonrpc.php', projectKey: '',
+      token: 'fixture', username }, [{ listId: 'ready', projectKey }]);
+  await assert.rejects(kanboard('72', ''), /invalid-sync-source/);
+  await assert.rejects(kanboard('72', 'person:other'), /invalid-sync-source/);
+  await assert.rejects(kanboard('9007199254740993', 'person'), /invalid-sync-source/);
+  await kanboard('72', 'person');
+  assert.equal(writes[0].projectKey, '72');
+
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
     await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: 'team/project' }]), /invalid-sync-source/);

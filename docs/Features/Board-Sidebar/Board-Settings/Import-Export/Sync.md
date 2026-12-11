@@ -92,6 +92,10 @@ lists. You can also enter their numeric project IDs directly.
 For Plane, enter the workspace URL and API key. For Vikunja, enter
 the instance URL and API token. Look up projects and assign one to
 each selected WeKan list.
+For Kanboard, enter the URL, username and API token to look up
+projects. For Notion, enter an integration token to look up data
+sources the integration can access, then assign them to selected
+WeKan lists.
 For Microsoft Planner, use an access token to look up basic plans.
 To Sync one bucket, enter `planID/bucketID` beside each selected WeKan
 list. Whole-plan and bucket mappings for the same plan cannot overlap

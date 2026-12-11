@@ -1214,6 +1214,8 @@ template(name="boardSyncPopup")
               option(value="redmineapi") Redmine
               option(value="planeapi") Plane
               option(value="vikunjaapi") Vikunja
+              option(value="kanboard") Kanboard
+              option(value="notionapi") Notion
           if manualBoardSyncLookupNeedsUrl
             label
               | {{_ 'list-sync-url'}}
@@ -1221,10 +1223,10 @@ template(name="boardSyncPopup")
           if manualBoardSyncNeedsServerLogin
             label
               | {{_ 'list-sync-url'}}
-              input(type="url" name="url" required)
+              input.js-board-sync-lookup-credential(type="url" name="url" required)
             label
               | {{_ 'username'}}
-              input(type="text" name="username" autocomplete="off" required)
+              input.js-board-sync-lookup-credential(type="text" name="username" autocomplete="off" required)
           if manualBoardSyncIsGitLab
             label
               | {{_ 'list-sync-url'}}
