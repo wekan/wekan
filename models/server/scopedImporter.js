@@ -1,3 +1,4 @@
+import { restorePortableAttachmentLinks } from '/models/lib/portableAttachments';
 import { fieldsCompatible } from '/models/lib/customFieldLinks';
 import cardKinds from '/models/lib/cardKinds';
 import { importedOpenProjectJournal, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity } from '/models/lib/openProjectDurations';
@@ -591,7 +592,7 @@ class ScopedImporter {
 
     // Default export, like models/wekanCreator.js imports it.
     const Attachments = require('/models/attachments').default;
-    const jiraImages = this._externalSource === 'jira' && this.hasField('description') ? new Map() : null;
+    const attachmentUrls = ['jira', 'openproject'].includes(this._externalSource) && this.hasField('description') ? new Map() : null;
     for (const attachment of rows) {
       const cardId = this._cardIdMap[attachment.cardId];
       if (!cardId) continue;
@@ -667,11 +668,12 @@ class ScopedImporter {
           true,
         );
         this._counts.attachments += 1;
-        if (jiraImages && written?._id && attachment.name) {
+        const reference = attachment.reference || (this._externalSource === 'jira' ? attachment.name : undefined);
+        if (attachmentUrls && written?._id && reference) {
           const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
-          if (!jiraImages.has(cardId)) jiraImages.set(cardId, Object.create(null));
-          const urls = jiraImages.get(cardId);
-          if (!Object.hasOwn(urls, attachment.name)) urls[attachment.name] = generateUniversalAttachmentUrl(written._id);
+          if (!attachmentUrls.has(cardId)) attachmentUrls.set(cardId, Object.create(null));
+          const urls = attachmentUrls.get(cardId);
+          if (!Object.hasOwn(urls, reference)) urls[reference] = generateUniversalAttachmentUrl(written._id);
         }
       } catch (error) {
         // One unreadable attachment is not a reason to lose the rest.
@@ -683,12 +685,13 @@ class ScopedImporter {
         }
       }
     }
-    if (jiraImages?.size) {
+    if (attachmentUrls?.size) {
       for (const card of this._rows('cards')) {
         const cardId = this._cardIdMap[card._id];
-        const urls = jiraImages.get(cardId);
+        const urls = attachmentUrls.get(cardId);
         if (!urls) continue;
-        const description = linkImportedImages(card.description, urls);
+        const resolved = restorePortableAttachmentLinks(card.description, urls);
+        const description = this._externalSource === 'jira' ? linkImportedImages(resolved, urls) : resolved;
         if (description === card.description) continue;
         await Cards.direct.updateAsync({ _id: cardId, boardId: this._target.boardId, description: card.description },
           { $set: { description } }, { getAutoValues: false });

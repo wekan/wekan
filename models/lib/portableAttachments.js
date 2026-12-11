@@ -15,6 +15,81 @@ export function importedPortableAttachments(entries, path, unsupported) {
       unsupported.push({ path: `${path}/${index}`, reason: 'Missing or invalid embedded attachment.' });
       return [];
     }
-    return [{ name, type: portableAttachmentType(type), file }];
+    return [{ name, type: portableAttachmentType(type), file, reference: attachmentReference(index) }];
+  });
+}
+
+const ATTACHMENT_REFERENCE = '/wekan-export/attachment/';
+
+function attachmentReference(index) {
+  return ATTACHMENT_REFERENCE + (index + 1);
+}
+
+// The editor emits inline Markdown destinations, optionally angle wrapped.
+function mapMarkdownDestinations(markdown, resolve) {
+  if (typeof markdown !== 'string' || !markdown) return markdown;
+  let fence;
+  return markdown.split('\n').map(line => {
+    const marker = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2]) fence = undefined;
+      return line;
+    }
+    if (marker) {
+      fence = marker[1];
+      return line;
+    }
+    if (/^(?: {4}|\t)/.test(line)) return line;
+    const rewrite = text => text.replace(/(\]\(<?)([^\s)>]+)/g, (original, prefix, destination) => {
+      const replacement = resolve(destination);
+      return replacement ? prefix + replacement : original;
+    });
+    const runs = [...line.matchAll(/`+/g)];
+    const nextByLength = new Map();
+    const closers = [];
+    for (let index = runs.length - 1; index >= 0; index--) {
+      const length = runs[index][0].length;
+      closers[index] = nextByLength.get(length);
+      nextByLength.set(length, index);
+    }
+    let from = 0;
+    let rewritten = '';
+    for (let index = 0; index < runs.length; index++) {
+      const closer = closers[index];
+      if (closer === undefined) continue;
+      const start = runs[index].index;
+      const end = runs[closer].index + runs[closer][0].length;
+      rewritten += rewrite(line.slice(from, start)) + line.slice(start, end);
+      from = end;
+      index = closer;
+    }
+    return rewritten + rewrite(line.slice(from));
+  }).join('\n');
+}
+
+export function exportPortableAttachmentLinks(markdown, attachments, rootUrl) {
+  const links = new Map(attachments.map(({ id }, index) => [id, attachmentReference(index)]));
+  const root = new URL(rootUrl);
+  const rootPath = root.pathname.replace(/\/$/, '');
+  return mapMarkdownDestinations(markdown, destination => {
+    try {
+      const url = new URL(destination, root);
+      if (url.origin !== root.origin || url.username || url.password) return undefined;
+      const path = rootPath && url.pathname.startsWith(rootPath + '/') ? url.pathname.slice(rootPath.length) : url.pathname;
+      const match = /^\/cdn\/storage\/attachments\/([a-zA-Z0-9_-]+)(\/thumbnail)?$/.exec(path);
+      const reference = links.get(match?.[1]);
+      return reference && reference + (match[2] || '');
+    } catch {
+      return undefined;
+    }
+  });
+}
+
+export function restorePortableAttachmentLinks(markdown, urls) {
+  return mapMarkdownDestinations(markdown, destination => {
+    const match = /^\/wekan-export\/attachment\/[1-9]\d*(\/thumbnail)?$/.exec(destination);
+    if (!match) return undefined;
+    const url = urls[destination.replace(/\/thumbnail$/, '')];
+    return typeof url === 'string' && url ? url + (match[1] || '') : undefined;
   });
 }

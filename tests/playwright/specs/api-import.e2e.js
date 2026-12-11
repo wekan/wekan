@@ -1806,6 +1806,10 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     await cardView.close();
   }
   db.updateOne('attachments', { 'meta.cardId': alpha._id, name: 'Deleted.txt' }, { $set: { deletedAt: new Date() } });
+  const original = db.findOne('attachments', { 'meta.cardId': alpha._id, name: 'Résumé.txt' });
+  db.updateOne('cards', { _id: alpha._id }, { $set: {
+    description: `[Download](/cdn/storage/attachments/${original._id})`,
+  } });
   const uploads = [];
   const server = http.createServer(async (request, response) => {
     const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
@@ -1876,7 +1880,7 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     const format = provider.toLowerCase();
     const headers = { Authorization: `Bearer ${user.token}` };
     const exportUrl = `/api/boards/${board.boardId}/export/${format}?cardId=${encodeURIComponent(alpha._id)}`;
-    const exported = await request.get(exportUrl + '&fields=attachments', { headers });
+    const exported = await request.get(exportUrl + '&fields=description,attachments', { headers });
     expect(exported.status()).toBe(200);
     const document = await exported.json();
     const [row] = jira ? document.issues : document._embedded.elements;
@@ -1894,6 +1898,16 @@ for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports li
     restoredBoard = (await imported.json())._id;
     const restored = db.find('attachments', { 'meta.boardId': restoredBoard });
     expect(restored.map(file => file.name).sort()).toEqual(['Denied.txt', 'Résumé.txt']);
+    const restoredFile = restored.find(file => file.name === 'Résumé.txt');
+    const restoredCard = db.findOne('cards', { boardId: restoredBoard });
+    expect(restoredCard.description).toBe(`[Download](/cdn/storage/attachments/${restoredFile._id})`);
+    const scope = { boardId: board.boardId, listId: beta.listId };
+    const scoped = await page.evaluate(({ scope, source }) =>
+      Meteor.callAsync('importScoped', scope, source, ['description', 'attachments']), { scope, source: document });
+    expect(scoped).toMatchObject({ cards: 1, attachments: 2 });
+    const scopedCard = db.findOne('cards', { boardId: board.boardId, title: alpha.title, _id: { $ne: alpha._id } });
+    const scopedFile = db.findOne('attachments', { 'meta.cardId': scopedCard._id, name: 'Résumé.txt' });
+    expect(scopedCard.description).toBe(`[Download](/cdn/storage/attachments/${scopedFile._id})`);
     for (const attachment of restored) {
       const file = await request.get(`/api/attachment/download/${attachment._id}?raw=1`, { headers });
       expect(file.status()).toBe(200);

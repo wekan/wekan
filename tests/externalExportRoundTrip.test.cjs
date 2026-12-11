@@ -735,17 +735,31 @@ async function main() {
 
   {
     const { pruneImportDocument } = await import('../models/lib/importParts.js');
+    const { exportPortableAttachmentLinks, restorePortableAttachmentLinks } = await import('../models/lib/portableAttachments.js');
     const attachment = { name: 'Résumé.txt', type: 'text/plain', file: 'aGVsbG8K' };
     const attachments = [attachment, { name: 'Unavailable.txt' }];
+    const restoredAttachment = { ...attachment, reference: '/wekan-export/attachment/1' };
+    const markdown = '[File](/wekan/cdn/storage/attachments/first)\n![Preview](/cdn/storage/attachments/second/thumbnail)\n' +
+      '[Foreign](https://elsewhere.test/cdn/storage/attachments/first)\n' +
+      '`[Example](/cdn/storage/attachments/first)`';
+    const portable = exportPortableAttachmentLinks(markdown, [{ id: 'first' }, { id: 'second' }], 'https://board.example.test/wekan/');
+    assert.equal(portable, '[File](/wekan-export/attachment/1)\n![Preview](/wekan-export/attachment/2/thumbnail)\n' +
+      '[Foreign](https://elsewhere.test/cdn/storage/attachments/first)\n' +
+      '`[Example](/cdn/storage/attachments/first)`');
+    assert.equal(restorePortableAttachmentLinks(portable, {
+      '/wekan-export/attachment/1': '/cdn/storage/attachments/new',
+      '/wekan-export/attachment/2': '/cdn/storage/attachments/another',
+    }), portable.replace('/wekan-export/attachment/1', '/cdn/storage/attachments/new')
+      .replace('/wekan-export/attachment/2', '/cdn/storage/attachments/another'));
     for (const format of ['jira', 'openproject']) {
       const output = formatters[format]({
         ...collected, items: [{ ...collected.items[0], attachmentRefs: attachments }],
       });
       const parsed = format === 'jira' ? jiraIssueExtras(output.issues[0], { ...output, markdown: true })
         : parsers.parseOpenProject(output);
-      assert.deepEqual(format === 'jira' ? parsed.attachments : parsed.tasks[0].attachments, [attachment]);
+      assert.deepEqual(format === 'jira' ? parsed.attachments : parsed.tasks[0].attachments, [restoredAttachment]);
       assert.ok(parsed.unsupported.some(entry => entry.path.endsWith('/wekanAttachments/1')));
-      assert.deepEqual(scopedExternalDocument(output).attachments.map(({ cardId, ...file }) => file), [attachment]);
+      assert.deepEqual(scopedExternalDocument(output).attachments.map(({ cardId, ...file }) => file), [restoredAttachment]);
       const datesOnly = pruneImportDocument(structuredClone(output), ['dates'], format);
       assert.ok(!JSON.stringify(datesOnly).includes('wekanAttachments'));
     }

@@ -1,3 +1,4 @@
+import { restorePortableAttachmentLinks } from './lib/portableAttachments';
 import { isPersonWipLimit } from '/models/lib/boardFlowPolicies';
 import { LIST_COLORS, SWIMLANE_COLORS } from '/models/metadata/colors';
 import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
@@ -429,7 +430,7 @@ export class JiraCreator {
       // !name.png! of the markup: the imported file of that name.
       const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
       const urls = Object.fromEntries(Object.entries(files).map(([name, id]) => [name, generateUniversalAttachmentUrl(id)]));
-      const description = linkImportedImages(cardToCreate.description, urls);
+      const description = linkImportedImages(restorePortableAttachmentLinks(cardToCreate.description, urls), urls);
       if (description !== cardToCreate.description) {
         await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
       }
@@ -534,7 +535,8 @@ export class JiraCreator {
           userId: this._user(),
           meta: { boardId, cardId, source: 'import' },
         }, true);
-        if (fileRef && fileRef._id && !files[att.name]) files[att.name] = fileRef._id;
+        const reference = att.reference || att.name;
+        if (fileRef?._id && !files[reference]) files[reference] = fileRef._id;
       } catch (error) {
         lost(`download failed (${(error && error.message) || error})`);
       }

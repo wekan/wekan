@@ -247,7 +247,13 @@ async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED
 
 // Write one file at a time, keeping source attachment IDs off the wire.
 async function writePortableAttachmentRecord(write, safe, boardId, record, attachments) {
-  const { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType } = require('/models/lib/portableAttachments');
+  const { MAX_PORTABLE_ATTACHMENT_BYTES, portableAttachmentType, exportPortableAttachmentLinks } = require('/models/lib/portableAttachments');
+  const { Meteor } = require('meteor/meteor');
+  const descriptionContainer = record.fields || record.description;
+  const descriptionKey = record.fields ? 'description' : 'raw';
+  if (typeof descriptionContainer?.[descriptionKey] === 'string') {
+    descriptionContainer[descriptionKey] = exportPortableAttachmentLinks(descriptionContainer[descriptionKey], attachments, Meteor.absoluteUrl());
+  }
   const { liveAttachments } = require('/models/lib/attachmentSoftDelete');
   const { attachmentBytes } = require('/server/lib/sandstormGrain');
   const card = JSON.stringify(await safe(record));

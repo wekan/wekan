@@ -1,3 +1,4 @@
+import { restorePortableAttachmentLinks } from './lib/portableAttachments';
 import { membersMode, membersMappingFor, importedPeople } from '/models/lib/importMembersMode';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -327,7 +328,13 @@ export class KanboardCreator {
         this.losses.push({ path: `/tasks/${index}/comments/reactions`,
           reason: `${unmapped} reaction(s) of people not mapped to a WeKan user are not imported` });
       }
-      await this.createAttachments(task.attachments, { boardId, cardId, index });
+      const urls = await this.createAttachments(task.attachments, { boardId, cardId, index });
+      if (urls && Object.keys(urls).length) {
+        const description = restorePortableAttachmentLinks(cardToCreate.description, urls);
+        if (description !== cardToCreate.description) {
+          await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
+        }
+      }
     }
     await this.createLinks(tasks, cardIds);
   }
@@ -342,6 +349,7 @@ export class KanboardCreator {
   // can not be fetched is recorded as a loss of the import, never fatal.
   async createAttachments(attachments, { boardId, cardId, index }) {
     if (!Meteor.isServer || !this.wantsAttachments || !Array.isArray(attachments) || !attachments.length) return;
+    const urls = Object.create(null);
     const Attachments = require('/models/attachments').default;
     const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
     for (const att of attachments) {
@@ -352,16 +360,21 @@ export class KanboardCreator {
           lost(downloaded.lost);
           continue;
         }
-        await Attachments.writeAsync(downloaded.buffer, {
+        const fileRef = await Attachments.writeAsync(downloaded.buffer, {
           fileName: att.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
           userId: this._user(),
           meta: { boardId, cardId, source: 'import' },
         }, true);
+        if (att.reference && fileRef?._id) {
+          const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
+          urls[att.reference] = generateUniversalAttachmentUrl(fileRef._id);
+        }
       } catch (error) {
         lost(`download failed (${(error && error.message) || error})`);
       }
     }
+    return urls;
   }
 
   // One board custom field per source field name (see planImportedCustomFields).
