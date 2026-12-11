@@ -215,6 +215,17 @@ async function main() {
     const portable = { id: 2, subject: 'Category labels', wekanLabels: row.wekanLabels };
     assert.deepEqual(parseOpenProject([{ ...portable, _links: { categories: [] } }]).tasks[0].tags, ['Local label']);
     assert.deepEqual(parseOpenProject([portable]).tasks[0].tags, row.wekanLabels);
+    assert.deepEqual(parseOpenProject([{ ...portable, _links: { category: { title: 'Current category' } } }]).tasks[0].tags,
+      ['OpenProject category: Current category', 'Local label']);
+    assert.deepEqual(parseOpenProject([{ ...portable, _links: {
+      categories: [{ title: 'Current category' }, { title: 'Second category' }],
+    } }]).tasks[0].tags, ['OpenProject category: Current category', 'OpenProject category: Second category', 'Local label']);
+    assert.deepEqual(parseOpenProject([{ ...portable, _links: {
+      categories: [{ title: 'Current category' }, { href: '/api/v3/categories/109' }],
+    } }]).tasks[0].tags, ['OpenProject category: Current category', ...row.wekanLabels]);
+    const renamed = formatters.openproject({ items: [{ cardId: 'ref', title: 'Renamed category', labels: row.wekanLabels,
+      customFields: { 'OpenProject work package category': 'Current category' } }] });
+    assert.deepEqual(parseOpenProject(renamed).tasks[0].tags, ['OpenProject category: Current category', 'Local label']);
   }
   {
     const empty = { id: 1, subject: 'Empty flags', _links: { customField7: [], customField8: [] },
