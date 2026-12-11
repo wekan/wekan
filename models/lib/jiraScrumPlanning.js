@@ -695,9 +695,11 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const status = unchangedAtBoundary && validHistoricalList(currentStatus?.name)
         ? currentStatus.name : knownList || (validHistoricalList(then?.name) ? then.name : current);
       const doneForType = doneByTypeAndId.get(typedStatus);
-      const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name) ??
-        (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);
-      if (['new', 'indeterminate', 'done'].includes(observedCategory)) isDone = observedCategory === 'done';
+      const historicalDone = doneForType ?? doneById.get(historicalId) ?? doneByName.get(then?.name);
+      const boundaryCategory = observedCategory ?? currentCategory;
+      // A timestamped category on the issue is evidence about the boundary.
+      // The project's status catalog describes the workflow at import time.
+      if (['new', 'indeterminate', 'done'].includes(boundaryCategory)) isDone = boundaryCategory === 'done';
       else if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else {
         const currentResolution = unchangedAtBoundary ? issue.fields.resolution : undefined;

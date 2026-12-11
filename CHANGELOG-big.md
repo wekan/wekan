@@ -305,6 +305,8 @@ An API fixture verified that recovered status changes establish an issue’s
 opening and closing sprint states, including a reopening after the sprint.
 Jira sprint reconstruction uses the category change date as completion
 evidence when the historical status has no known category.
+When the status catalog conflicts with an issue’s timestamped category,
+the issue’s category determines completion at the sprint boundary.
 Data Center List Sync uses the same recovery when Jira History is selected.
 Recovery also covers search results with no changelog. When search reports
 a history count, the issue endpoint must confirm the same count.

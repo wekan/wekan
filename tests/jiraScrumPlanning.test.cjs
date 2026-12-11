@@ -657,6 +657,24 @@ test('Jira sprint history uses category dates when the historical status has no 
   assert.deepEqual(done(closeSnapshot), ['DATE-1']);
 });
 
+test('Jira sprint history prefers timestamped issue categories to current project status mappings', () => {
+  const sprint = { id: 94, name: 'Sprint 94', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, changed) => ({ key, fields: {
+    security: null, created: '2028-04-01T00:00:00Z', statuscategorychangedate: changed,
+    customfield_1: [sprint], status: { id: '5', name: 'Today', statusCategory: { key: 'indeterminate' } },
+  }, changelog: { histories: [{ created: '2028-04-13T00:00:00Z',
+    items: [{ field: 'status', from: '4', fromString: 'Former status', to: '5' }],
+  }] } });
+  const result = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' },
+    jiraProjectStatuses: [{ id: '4', name: 'Former status', category: 'done' }],
+    issues: [makeIssue('DEMO-1', '2028-04-08T00:00:00Z'), makeIssue('DEMO-2', '2028-04-13T00:00:00Z')],
+  });
+  const { closeSnapshot } = result.transfer.sprints[0];
+  assert.deepEqual(closeSnapshot.cards.map(({ cardId, done }) => [cardId, done]),
+    [['DEMO-1', false], ['DEMO-2', true]]);
+});
+
 test('Jira project status catalog maps historical IDs to existing lists', () => {
   const sprint = { id: 95, name: 'Sprint 95', state: 'closed',
     startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
