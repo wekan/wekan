@@ -45,7 +45,10 @@ details; WeKan's are below.
   The full release Windows jobs stopped in launcher staging because
   `shasum` was absent. The corrected staging script passed locally with
   `sha256sum` and no working `shasum`. The three source Snap jobs were
-  cancelled while waiting on Launchpad, before their variants could run.
+  cancelled before their variants could run. The armhf job was in retry
+  backoff after Launchpad returned HTTP 503 while setting up its source
+  repository. The current workflow's Launchpad retry and variant planner
+  fixtures both pass.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open and predates the fix reaching the hosted branch.
