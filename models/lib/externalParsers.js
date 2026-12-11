@@ -1082,6 +1082,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject',
       ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}),
       ...(!forSync && typeof data.wekanAllowsListPolicies === 'boolean' ? { allowsListPolicies: data.wekanAllowsListPolicies } : {}),
+      ...(!forSync && Number.isInteger(data.wekanPersonWipLimit) && data.wekanPersonWipLimit >= 1 && data.wekanPersonWipLimit <= 99
+        ? { personWipLimit: data.wekanPersonWipLimit } : {}),
+      ...(!forSync && listNames.includes(data.wekanCommitmentList) ? { commitmentList: data.wekanCommitmentList } : {}),
       ...(!forSync && typeof data.wekanAllowsSplitLists === 'boolean' ? { allowsSplitLists: data.wekanAllowsSplitLists } : {}),
     },
     columns: listNames.map(title => ({

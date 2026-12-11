@@ -105,11 +105,11 @@ async function main() {
   {
     const input = {
       ...collected,
-      board: { ...collected.board, allowsListPolicies: true, allowsSplitLists: false },
+      board: { ...collected.board, allowsListPolicies: true, allowsSplitLists: false, personWipLimit: 3, commitmentListId: 'L1' },
       lists: [
-        { title: 'Done', wipLimit: { value: 4, enabled: false, soft: true } },
+        { _id: 'L2', title: 'Done', wipLimit: { value: 4, enabled: false, soft: true } },
         { title: 'Empty list', color: '#a0beff', cardsUseListColor: true, policy: 'Review first', split: true, wipLimit: { value: 7, enabled: true, soft: false } },
-        { title: 'Doing' },
+        { _id: 'L1', title: 'Doing' },
       ],
       swimlanes: [{ title: 'Engineering', color: 'green' }, { title: 'Empty lane', color: '#A0BEFF' }, { title: 'Operations' }],
       items: collected.items.map((item, index) => ({
@@ -123,6 +123,8 @@ async function main() {
     assert.deepEqual(parsed.columns[1], input.lists[1]);
     assert.equal(parsed.board.allowsListPolicies, true);
     assert.equal(parsed.board.allowsSplitLists, false);
+    assert.equal(parsed.board.personWipLimit, 3);
+    assert.equal(parsed.board.commitmentList, 'Doing');
     assert.equal(child(parsed.tasks).splitDone, true);
     assert.deepEqual(parsed.tasks.map(task => task.column_name), ['Doing', 'Done']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
@@ -145,6 +147,8 @@ async function main() {
     assert.equal(scoped.wekanLists, undefined);
     assert.equal(scoped.wekanListLimits, undefined);
     assert.equal(scoped.wekanListColors, undefined);
+    assert.equal(scoped.wekanPersonWipLimit, undefined);
+    assert.equal(scoped.wekanCommitmentList, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).columns, [{ title: 'Done' }]);
     assert.equal(scoped.wekanSwimlanes, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).swimlanes, [{ name: 'Operations' }]);
@@ -162,6 +166,8 @@ async function main() {
     assert.deepEqual(synced.columns.map(list => list.title), ['Doing', 'Done']);
     assert.deepEqual(synced.swimlanes, [{ name: 'Default' }]);
     assert.equal(child(synced.tasks).splitDone, undefined);
+    assert.equal(synced.board.personWipLimit, undefined);
+    assert.equal(synced.board.commitmentList, undefined);
   }
   {
     const receivedAt = '2028-01-02T03:04:05.000Z';

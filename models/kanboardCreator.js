@@ -142,6 +142,7 @@ export class KanboardCreator {
       ...(this.source === 'openproject' ? {
         ...(typeof data.board?.allowsListPolicies === 'boolean' ? { allowsListPolicies: data.board.allowsListPolicies } : {}),
         ...(typeof data.board?.allowsSplitLists === 'boolean' ? { allowsSplitLists: data.board.allowsSplitLists } : {}),
+        ...(data.board?.personWipLimit ? { personWipLimit: data.board.personWipLimit } : {}),
       } : {}),
       archived: false,
       color: 'belize',
@@ -448,6 +449,10 @@ export class KanboardCreator {
     const boardId = await this.createBoard(board);
     await this.createSwimlanes(board, boardId);
     await this.createLists(board, boardId);
+    if (this.source === 'openproject' && board.board?.commitmentList) {
+      const commitmentListId = this.lists[board.board.commitmentList];
+      if (commitmentListId) await Boards.updateAsync(boardId, { $set: { commitmentListId } });
+    }
     await this.createCards(board, boardId);
     await this.createScrumPlanning(board, boardId);
     await recordImportLosses({

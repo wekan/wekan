@@ -461,6 +461,11 @@ export const formatters = {
     const swimlanes = collected.scoped ? [collected.openProjectScopedSwimlane].filter(Boolean) : list(collected.swimlanes);
     const listColors = lists.flatMap(({ title, color, cardsUseListColor }) => color || typeof cardsUseListColor === 'boolean'
       ? [{ title, ...(color ? { color } : {}), ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}) }] : []);
+    const commitmentList = !collected.scoped && collected.board?.commitmentListId
+      ? lists.find(item => item._id === collected.board.commitmentListId) : undefined;
+    const commitmentTitle = commitmentList && lists.filter(item => item.title === commitmentList.title).length === 1
+      ? commitmentList.title : undefined;
+    const personWipLimit = !collected.scoped ? collected.board?.personWipLimit : undefined;
     const listFlow = lists.flatMap(({ title, policy, split }) => has(policy) || typeof split === 'boolean'
       ? [{ title, ...(has(policy) ? { policy } : {}), ...(typeof split === 'boolean' ? { split } : {}) }] : []);
     const swimlaneColors = swimlanes.filter(lane => lane.color).map(({ title, color }) => ({ title, color }));
@@ -607,6 +612,9 @@ export const formatters = {
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
       ...(listColors.length ? { wekanListColors: listColors } : {}),
       ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
+      ...(commitmentTitle ? { wekanCommitmentList: commitmentTitle } : {}),
+      ...(Number.isInteger(personWipLimit) && personWipLimit >= 1 && personWipLimit <= 99
+        ? { wekanPersonWipLimit: personWipLimit } : {}),
       ...(!collected.scoped || lists.length ? {
         ...(typeof collected.board?.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: collected.board.allowsListPolicies } : {}),
         ...(typeof collected.board?.allowsSplitLists === 'boolean' ? { wekanAllowsSplitLists: collected.board.allowsSplitLists } : {}),
