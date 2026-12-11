@@ -87,6 +87,7 @@ IFS=' ' read -r hash file
 [ -s "$file" ] && [ "$hash" = ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472 ]
 `, { mode: 0o755 });
 
+    fs.writeFileSync(path.join(bundle, 'caddy'), 'Inherited Linux Caddy');
     const result = spawnSync('bash', [path.join(releases, 'add-standalone-launcher.sh'), bundle, 'win64'], {
       env: { ...process.env, TMPDIR: dir, PATH: bin + path.delimiter + process.env.PATH, VERSION: '13.52' },
       encoding: 'utf8',
@@ -94,6 +95,7 @@ IFS=' ' read -r hash file
 
     assert.equal(result.status, 0, result.stderr);
     assert.equal(fs.readFileSync(path.join(bundle, 'caddy.exe'), 'utf8'), 'Caddy');
+    assert.ok(!fs.existsSync(path.join(bundle, 'caddy')));
     assert.equal(fs.readFileSync(path.join(bundle, 'Caddy-LICENSE.txt'), 'utf8'), 'Caddy license');
     assert.equal(JSON.parse(fs.readFileSync(path.join(bundle, 'launcher-release.json'))).target, 'win64');
   } finally {

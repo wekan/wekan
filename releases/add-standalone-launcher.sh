@@ -77,6 +77,10 @@ else
     "https://raw.githubusercontent.com/caddyserver/caddy/v$version/LICENSE"
 fi
 install -m 755 "$scratch/$executable" "$bundle/$executable"
+# Windows bundles start from a Linux ZIP whose Caddy is replaced by caddy.exe.
+if [ "$executable" = caddy.exe ]; then
+  rm -f -- "$bundle/caddy"
+fi
 cp "$scratch/LICENSE" "$bundle/Caddy-LICENSE.txt"
 cp "$here/server-launch-settings.cjs" "$bundle/run-wekan.cjs"
 cp "$here/standalone-service.cjs" "$bundle/"
