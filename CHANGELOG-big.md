@@ -131,6 +131,12 @@ This release improves board Sync:
   two public repositories in one call and synced an issue without a token.
   Thanks to xet7.
 
+- [Configure GitLab project mappings from Board Settings](https://github.com/wekan/wekan/commit/3595e244e53ac4308a41d0ae806694916c82d160).
+  Use one token to map lists to different GitLab projects by numeric ID
+  or full namespace path. A local production bundle used a GitLab API
+  fixture to Sync both kinds of mapping from a self-hosted subpath.
+  Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
