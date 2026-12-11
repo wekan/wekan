@@ -112,6 +112,12 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Write back OpenProject observed version labels](https://github.com/wekan/wekan/commit/9d41df9eeadc06c8afa048560346848104bec6dd).
+  On unfiltered sources with Labels and write-back enabled, List Sync
+  validates additions and clears through the work package form and uses
+  the package lock version. Card and swimlane previews show pending label
+  edits. Thanks to xet7.
+
 - [Preserve OpenProject repository pipeline records](https://github.com/wekan/wekan/commit/ce61969a163fe5c7c264f6b3c51c769fbc687b5f).
   Import and List Sync read CI pipeline records linked through merge requests.
   OpenProject JSON export retains their status, timestamps, links, and merge

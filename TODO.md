@@ -242,6 +242,8 @@ not have:
 - Verify native label export and Sync write-back against a live OpenProject
   workspace. Check existing labels, new labels, explicit clears, concurrent
   source edits, and the receipt when the account cannot create labels.
+  Verify observed version label write-back with workspace version choices,
+  explicit clears, and conflicting remote assignments.
 - Verify direct sprint export on a live OpenProject project with Backlogs
   enabled. Check a planned sprint, an active sprint, a shared sprint, an
   ambiguous name, and a create form that does not allow assigning the sprint.
