@@ -38,7 +38,7 @@ import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWa
 import { getImportExportSecuritySettings } from '/models/lib/importExportSecurity';
 import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
 import { normalizeDependency } from '/models/metadata/dependencies';
-import { jiraIssueDependency } from './lib/jiraIssueDependencies';
+import { jiraIssueDependency, jiraIssueReferenceResolver } from './lib/jiraIssueDependencies';
 
 // Creates a WeKan board from a Jira export.
 //
@@ -117,10 +117,11 @@ export class JiraCreator {
       // set for every issue made a large export quadratic.
       if (!this.importedKeys) this.importedKeys = new Set(this._issues(data).map(i => i && i.key).filter(Boolean));
       const importedKeys = this.importedKeys;
+      this.resolveIssueReference ??= jiraIssueReferenceResolver(this._issues(data));
       const skipFields = [...(this.estimateMapping ? [this.estimateMapping.estimateFieldId] : []),
         ...(this.planning ? this.planning.skipFields : [])];
       this.extras.set(issue, jiraIssueExtras(issue, {
-        names: data?.names ?? {}, schema: data?.schema, importedKeys, skipFields,
+        names: data?.names ?? {}, schema: data?.schema, importedKeys, skipFields, resolveReference: this.resolveIssueReference,
         markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences,
       }));
     }
@@ -403,13 +404,15 @@ export class JiraCreator {
   // blocks / is-blocked-by; "Duplicate" maps to duplicates / is-duplicated-by.
   // Other configured link names retain the existing related-to fallback.
   async createDependencies(data) {
-    for (const issue of this._issues(data)) {
+    const issues = this._issues(data);
+    const resolveReference = this.resolveIssueReference ?? jiraIssueReferenceResolver(issues);
+    for (const issue of issues) {
       const fromId = this.cardsByKey[issue.key];
       if (!fromId) continue;
       const links = (issue.fields || {}).issuelinks || [];
       const deps = [];
       for (const link of links) {
-        const dependency = jiraIssueDependency(link);
+        const dependency = jiraIssueDependency(link, resolveReference);
         if (!dependency) continue;
         const { ref: targetKey, type: depType } = dependency;
         const toId = this.cardsByKey[targetKey];

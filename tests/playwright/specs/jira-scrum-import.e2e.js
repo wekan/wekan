@@ -149,10 +149,10 @@ test('Jira selective import separates checklists, parent cards and dependencies'
   const input = {
     board: { name: 'Jira selective relationships' },
     issues: [
-      { key: 'LINK-1', fields: { summary: 'Parent card' } },
-      { key: 'LINK-2', fields: { summary: 'Child card', parent: { key: 'LINK-1' },
+      { id: '91', key: 'LINK-1', fields: { summary: 'Parent card' } },
+      { key: 'LINK-2', fields: { summary: 'Child card', parent: { id: '91', key: 'OLDER-1' },
         subtasks: [{ key: 'LINK-3', fields: { summary: 'Unimported child' } }],
-        issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'LINK-1' } }] } },
+        issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { id: '91', key: 'OLDER-1' } }] } },
     ],
   };
   const boardIds = [];

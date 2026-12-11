@@ -1,3 +1,4 @@
+import { jiraIssueReferenceKey } from './jiraIssueDependencies.js';
 'use strict';
 
 import { adfPlainText } from './externalParsers.js';
@@ -71,7 +72,7 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
 };
 
-export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
+export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false, resolveReference = jiraIssueReferenceKey } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
@@ -133,12 +134,12 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     return [];
   });
 
-  const parentKey = fields.parent && fields.parent.key;
+  const parentKey = resolveReference(fields.parent);
   if (parentKey && !importedKeys.has(parentKey)) {
     unsupported.push({ path: `${at}/parent`, reason: `parent ${parentKey} is not part of this import` });
   }
   const subtasks = (Array.isArray(fields.subtasks) ? fields.subtasks : [])
-    .filter(sub => sub && !(sub.key && importedKeys.has(sub.key)))
+    .filter(sub => sub && !importedKeys.has(resolveReference(sub)))
     .map(sub => {
       const f = sub.fields || {};
       const title = [sub.key ? `[${sub.key}]` : null, f.summary].filter(Boolean).join(' ');

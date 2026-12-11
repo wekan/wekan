@@ -1292,7 +1292,8 @@ test.beforeAll(async () => {
           { type: 'paragraph', content: [{ type: 'text', text: 'Separate nested step' }] },
         ] }] },
       ] }] }] };
-      issues.push({ key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2'), parent: jiraParent } });
+      issues[0].id = '301';
+      issues.push({ id: '302', key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2'), parent: jiraParent } });
     }
     if (project === 'SCOPED') issues.push({ key: 'SAME-2', fields: {
       summary: 'Hidden source title', description: 'Hidden source description', status: { name: 'Open' },
@@ -2029,9 +2030,9 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   await expect(page.locator('[data-field="subtasks"] .materialCheckBox')).toHaveClass(/is-checked/);
   const relation = { id: '200', type: { name: 'Blocks' } };
   try {
-    jiraRelations.set('SAME-1', [{ ...relation, outwardIssue: { key: 'SAME-2' } }]);
-    jiraRelations.set('SAME-2', [{ ...relation, inwardIssue: { key: 'SAME-1' } }]);
-    jiraParent = { key: 'SAME-1' };
+    jiraRelations.set('SAME-1', [{ ...relation, outwardIssue: { id: '302', key: 'BEFORE-2' } }]);
+    jiraRelations.set('SAME-2', [{ ...relation, inwardIssue: { id: '301', key: 'BEFORE-1' } }]);
+    jiraParent = { id: '301', key: 'BEFORE-1' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1, subtasksUpdated: 1 });
     expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
     expect(findCard('SAME-1').description).toContain('## **A formatted description**\n\n\n```js jira-code-no-eol\nconst answer = 42;\n```');

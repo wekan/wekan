@@ -9,7 +9,7 @@ import { parseTaskwarrior } from './taskwarriorFormat.js';
 import { parseTaiga } from './taigaFormat.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
-import { jiraIssueDependency } from './jiraIssueDependencies.js';
+import { jiraIssueDependency, jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.js';
 import { jiraScrumPlanning } from './jiraScrumPlanning.js';
@@ -24,11 +24,12 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
   const issues = document.issues;
   if (!Array.isArray(issues) || !issues.every(issue => issue && typeof issue.key === 'string' &&
       issue.fields && typeof issue.fields.summary === 'string')) throw new Error('Invalid Jira issue collection');
-  const tasks = parseJira(document).tasks;
+  const resolveReference = jiraIssueReferenceResolver(issues);
+  const tasks = parseJira(document, { resolveReference }).tasks;
   const importedKeys = new Set(issues.map(issue => issue.key));
   return tasks.map((task, index) => {
     const issue = issues[index];
-    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names ?? {}, schema: document.schema, markdown: jiraTextIsMarkdown(document), includePeopleReferences,
+    const extra = jiraIssueExtras(issue, { importedKeys, resolveReference, names: document.names ?? {}, schema: document.schema, markdown: jiraTextIsMarkdown(document), includePeopleReferences,
       skipFields: [...(planning?.skipFields || []), ...(estimateMapping ? [estimateMapping.estimateFieldId] : [])] });
     const time = jiraTimeTracking(issue.fields);
     const estimates = JIRA_ESTIMATE_FIELDS
@@ -60,7 +61,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
       date_creation: issue.fields.created,
       date_modified: issue.fields.updated,
       dependencies: (Array.isArray(issue.fields.issuelinks) ? issue.fields.issuelinks : [])
-        .map(jiraIssueDependency).filter(Boolean),
+        .map(link => jiraIssueDependency(link, resolveReference)).filter(Boolean),
     };
   });
 }

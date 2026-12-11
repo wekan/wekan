@@ -394,6 +394,12 @@ previous project keys. WeKan shows the keys beside the current key in the
 board sidebar. Whole-board Jira and native WeKan JSON exports keep them for
 reimport. [Jira Data Center project API](https://developer.atlassian.com/server/jira/platform/rest/v10007/api-group-project/)
 
+When a parent, subtask, or dependency still uses a previous issue key,
+import finds the target by its Jira issue ID if that issue is in the
+import. List Sync uses the same lookup for parents and dependencies in
+the source response. If Jira returns a dependency with conflicting key and
+ID information, Sync keeps the saved relationships and reports the error.
+
 #### Sprints, fix versions, rank and epics
 
 Search with `expand=names,schema` so the export says which custom fields are

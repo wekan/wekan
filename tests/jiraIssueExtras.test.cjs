@@ -208,3 +208,25 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
+
+require('node:test').test('Jira scoped import resolves renamed issue references only from matching IDs', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const { jiraIssueReferenceResolver, addJiraSyncDependencies } = require('../models/lib/jiraIssueDependencies');
+  const link = { type: { name: 'Blocks' }, outwardIssue: { id: '101', key: 'OLD-1' } };
+  const issues = [
+    { id: 101, key: 'NEW-1', fields: { summary: 'Parent', issuelinks: [],
+      subtasks: [{ id: '102', key: 'OLD-2', fields: { summary: 'Child' } }] } },
+    { id: '102', key: 'NEW-2', fields: { summary: 'Child', parent: { id: '101', key: 'OLD-1' },
+      issuelinks: [link] } },
+  ];
+  const scoped = scopedExternalDocument({ issues });
+  const [parent, child] = scoped.cards;
+  assert.equal(child.parentId, parent._id);
+  assert.deepEqual(child.cardDependencies, [{ cardId: parent._id, type: 'blocks' }]);
+  assert.equal(scoped.checklists?.length || 0, 0);
+  assert.equal(jiraIssueReferenceResolver(issues)({ key: 'NEW-2', id: '101' }), undefined);
+  assert.equal(jiraIssueReferenceResolver([...issues, { id: '101', key: 'OTHER-1' }])({ id: '101', key: 'OLD-1' }), undefined);
+  assert.equal(jiraIssueReferenceResolver(issues)({ key: 'OLD-1' }), 'OLD-1');
+  assert.deepEqual(addJiraSyncDependencies(issues, [{ externalId: 'NEW-2' }])[0].dependencies,
+    [{ ref: 'NEW-1', type: 'blocks' }]);
+});
