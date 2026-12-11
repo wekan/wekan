@@ -563,7 +563,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (fields?.includes('people')) {
         const path = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectIdentity.id || projectIdentity.key)}`;
         const read = suffix => readOptionalIssueDetail(get, path + suffix).catch(error => {
-          if (error.status !== 401 && !temporaryJiraReadFailure(error)) throw error;
+          if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
           return undefined;
         });
         if (!projectIdentity.issueSecurityScheme) {

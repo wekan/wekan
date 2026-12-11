@@ -1399,3 +1399,34 @@ test('Jira project import preserves issue security level definitions without mem
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });
+
+test('Jira Cloud imports issues and available roles when optional project schemes reject the read', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const path = '/rest/api/3/project/84';
+  const unavailable = new Map([
+    [path + '/issuesecuritylevelscheme', 400],
+    [path + '/permissionscheme', 403],
+    [path + '/notificationscheme', 404],
+    [path + '/roledetails', 400],
+  ]);
+  const seen = new Set();
+  const result = await fetch(credentials, 'DEMO', async address => {
+    const { pathname } = new URL(address);
+    if (unavailable.has(pathname)) {
+      seen.add(pathname);
+      throw Object.assign(new Error('Unavailable metadata'), { status: unavailable.get(pathname) });
+    }
+    if (pathname.endsWith('/search/jql')) return { issues: [{
+      id: '106', key: 'DEMO-1', fields: { summary: 'Imported issue', project: { id: '84', key: 'DEMO' } },
+    }], isLast: true };
+    if (pathname === '/rest/api/3/project/DEMO') return { id: '84', key: 'DEMO', name: 'Engineering' };
+    if (pathname === path + '/role') return { Reviewers: path + '/role/20' };
+    return undefined;
+  }, ['description', 'people']);
+  assert.deepEqual(seen, new Set(unavailable.keys()));
+  assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1']);
+  assert.deepEqual(result.board.projectIdentity, {
+    id: '84', key: 'DEMO', name: 'Engineering', roles: [{ id: '20', name: 'Reviewers' }],
+  });
+});
