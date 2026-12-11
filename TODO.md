@@ -167,7 +167,7 @@ not have:
   subtask Sync, and title and completion write-back cases with the API fixture.
 - Verify MeisterTask API import and List Sync against a live account with
   multiple projects, sections, completed tasks, nested subtasks, labels, and
-  discussions.
+  discussions, and work intervals.
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses.
 - Verify Basecamp List Sync against a live account with card tables and

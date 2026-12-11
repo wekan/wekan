@@ -141,6 +141,8 @@ Imported and newly synced labels retain their MeisterTask colors.
 Chromium verified label colors in whole-board and scoped imports.
 Sync keeps the saved author and text when a comment author cannot be
 resolved from the project member list.
+MeisterTask imports save finished work intervals as individual time
+entries. Chromium verified them in whole-board and scoped imports.
 
 </details>
 

@@ -116,12 +116,30 @@ async function readTaskDetails(project, tasks, send, get, fields) {
   return incomplete;
 }
 
-async function readNames(projectId, tasks, send, fields) {
+async function readWorkIntervals(projectId, tasks, send) {
+  const rows = await optional(send('/projects/' + projectId + '/work_intervals?finished=true'));
+  if (!rows) return undefined;
+  if (!Array.isArray(rows) || rows.length > PAGE_SIZE * MAX_PAGES) throw new Error('Invalid MeisterTask work intervals');
+  const ids = new Set(tasks.map(task => task.id));
+  const seen = new Set();
+  return rows.filter(row => {
+    if (!validId(row?.id) || !validId(row.task_id) || String(row.project_id) !== projectId || seen.has(row.id)) {
+      throw new Error('Invalid or repeated MeisterTask work interval');
+    }
+    seen.add(row.id);
+    return ids.has(row.task_id);
+  });
+}
+
+async function readNames(projectId, tasks, intervals, send, fields) {
   const wants = field => !fields?.length || fields.includes(field);
   const ids = new Set(tasks.flatMap(task => [
     ...(wants('people') && validId(task.assigned_to_id) ? [task.assigned_to_id] : []),
     ...(wants('comments') ? (task.comments || []).map(comment => comment.person_id).filter(validId) : []),
   ]));
+  if (wants('people')) for (const interval of intervals || []) {
+    if (validId(interval.person_id)) ids.add(interval.person_id);
+  }
   if (!ids.size) return [];
   const people = await optional(send('/projects/' + projectId + '/persons'));
   if (!people) return [];
@@ -158,7 +176,10 @@ export async function fetch(credentials, projectId, request, fields) {
   const hierarchy = !fields?.length || fields.includes('subtasks')
     ? await readSubtasks(project, tasks, send) : { tasks };
   const detailsIncomplete = await readTaskDetails(project, hierarchy.tasks, send, get, fields);
-  const people = await readNames(projectId, hierarchy.tasks, send, fields);
+  const includeIntervals = !fields?.length || fields.includes('dates');
+  const workIntervals = includeIntervals ? await readWorkIntervals(projectId, hierarchy.tasks, send) : undefined;
+  const people = await readNames(projectId, hierarchy.tasks, workIntervals, send, fields);
   return { meistertask: true, project, sections, ...hierarchy,
+    ...(workIntervals ? { workIntervals } : {}), ...(includeIntervals && !workIntervals ? { intervalsUnavailable: true } : {}),
     ...(detailsIncomplete ? { detailsIncomplete } : {}), ...(people.length ? { people } : {}) };
 }

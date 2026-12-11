@@ -1,7 +1,10 @@
 import { quireDate as parseDate } from './quireCsvFormat.js';
 import { importedColor } from './importedTaskPlan.js';
 
-export function parseMeisterTaskApi({ project, sections, tasks: source, subtasksIncomplete, detailsIncomplete, people = [] }) {
+export function parseMeisterTaskApi({
+  project, sections, tasks: source, subtasksIncomplete, detailsIncomplete, people = [], workIntervals, intervalsUnavailable,
+}, fields) {
+  const wants = field => !fields?.length || fields.includes(field);
   const names = new Map(sections.map(section => [section.id, section.name.trim()]));
   const columns = new Set(names.values());
   const peopleNames = new Map();
@@ -16,13 +19,35 @@ export function parseMeisterTaskApi({ project, sections, tasks: source, subtasks
     const name = peopleNames.get(id);
     return personCounts.get(name) > 1 ? name + ' (MeisterTask #' + id + ')' : name;
   };
+  const logsByTask = new Map();
+  let invalidIntervals = 0;
+  if (wants('dates') && Array.isArray(workIntervals)) {
+    for (const interval of workIntervals) {
+      if (interval?.finished_at === null) continue;
+      const start = Date.parse(parseDate(interval?.started_at));
+      const end = Date.parse(parseDate(interval?.finished_at));
+      if (!Number.isSafeInteger(interval?.task_id) || !Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+        invalidIntervals += 1;
+        continue;
+      }
+      const personId = interval.person_id;
+      const author = wants('people') && memberKey(personId);
+      const log = { seconds: Math.round((end - start) / 1000), day: interval.started_at.slice(0, 10),
+        ...(author ? { author, authorName: peopleNames.get(personId) } : {}) };
+      if (!logsByTask.has(interval.task_id)) logsByTask.set(interval.task_id, []);
+      logsByTask.get(interval.task_id).push(log);
+    }
+  }
   const tasks = source.map(item => {
     const column = names.get(item.section_id) || (typeof item.section_name === 'string' && item.section_name.trim()) || 'Imported';
     columns.add(column);
     const id = String(item.id);
     const due = parseDate(item.due);
     const complete = item.status === 2 || item.status === 18;
-    const spent = Number.isSafeInteger(item.tracked_time) && item.tracked_time >= 0 ? item.tracked_time / 3600 : undefined;
+    const worklogs = logsByTask.get(item.id);
+    const tracked = Number.isSafeInteger(item.tracked_time) && item.tracked_time >= 0 ? item.tracked_time : undefined;
+    const spent = worklogs ? Math.max(tracked ?? 0, worklogs.reduce((sum, log) => sum + log.seconds, 0)) / 3600
+      : tracked === undefined ? undefined : tracked / 3600;
     const comments = Array.isArray(item.comments) ? item.comments.flatMap(comment => {
       if (!Number.isSafeInteger(comment?.id) || comment.id < 1 ||
           typeof comment.text !== 'string' || !comment.text.trim()) return [];
@@ -50,11 +75,14 @@ export function parseMeisterTaskApi({ project, sections, tasks: source, subtasks
       ...(comments ? { comments } : {}),
       ...(tags ? { tags } : {}),
       ...(spent === undefined ? {} : { spentTime: spent, spent_hours: spent }),
+      ...(worklogs?.length ? { worklogs } : {}),
     };
   });
   return { board: { name: project.name.trim() }, columns: [...columns].map(title => ({ title })),
     swimlanes: [{ name: 'Default' }], tasks,
     warnings: [
+      ...(wants('dates') && intervalsUnavailable ? [{ path: '/workIntervals', reason: 'MeisterTask work intervals were unavailable.' }] : []),
+      ...(invalidIntervals ? [{ path: '/workIntervals', reason: 'Invalid MeisterTask work intervals were skipped.' }] : []),
       ...(subtasksIncomplete ? [{ path: '/tasks', reason: 'MeisterTask subtask lists were unavailable or only partly read.' }] : []),
       ...(detailsIncomplete ? [{ path: '/tasks', reason: 'MeisterTask comments or labels were unavailable or only partly read.' }] : []),
     ],

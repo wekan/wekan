@@ -162,3 +162,29 @@ test('MeisterTask Sync keeps existing attribution during an author lookup outage
   const complete = planIssueComments(available, existing, 'meistertaskapi');
   assert.deepEqual(complete.updateComments, [{ _id: 'Existing', text: 'Casey: Updated notes.' }]);
 });
+
+test('MeisterTask imports finished intervals as entries on their local calendar day', async () => {
+  const { fetch } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
+  const { jiraTimeEntries } = require('../models/lib/jiraTimeEntries');
+  const raw = await fetch(credentials, '8', async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/projects/8/work_intervals') {
+      assert.equal(url.searchParams.get('finished'), 'true');
+      const interval = { id: 8, task_id: 30, project_id: 8, person_id: 7,
+        started_at: '2028-04-04T23:30:00-03:00', finished_at: '2028-04-05T00:00:00-03:00' };
+      return [interval, { ...interval, id: 9, task_id: 99 }, { ...interval, id: 10, finished_at: null }];
+    }
+    if (url.pathname === '/api/projects/8/persons') return [{ id: 7, firstname: 'Casey' }];
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects') return [project];
+    if (url.pathname === '/api/sections') return [section];
+    return url.searchParams.get('status') === 'open' ? [open] : [];
+  }, ['dates', 'people']);
+  const [task] = parseMeisterTaskApi(raw).tasks;
+  assert.equal(task.spentTime, 0.5);
+  assert.deepEqual(jiraTimeEntries(task.worklogs, { Casey: 'user' }, task.spentTime),
+    [{ date: '2028-04-04', hours: 0.5, source: 'manual', userId: 'user' }]);
+  assert.equal(parseMeisterTaskApi(raw, ['description']).tasks[0].worklogs, undefined);
+  assert.equal(parseMeisterTaskApi(raw, ['dates']).tasks[0].worklogs[0].author, undefined);
+});

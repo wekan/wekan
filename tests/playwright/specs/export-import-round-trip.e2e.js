@@ -1225,6 +1225,8 @@ test('MeisterTask API imports retain the section, due date, completion and logge
   const name = 'MeisterTask release notes';
   const data = { meistertask: true, project: { id: 8, name },
     sections: [{ id: 20, name: 'Release Review', project_id: 8 }],
+    workIntervals: [{ id: 1, task_id: 30, project_id: 8,
+      started_at: '2028-04-04T23:30:00-03:00', finished_at: '2028-04-05T00:00:00-03:00' }],
     tasks: [{ id: 30, name, section_id: 20, project_id: 8, status: 2, notes: 'Review complete.',
       tracked_time: 1800, due: '2028-04-04T17:00:00+02:00',
       labels: [{ id: 8, project_id: 8, name: 'Release', color: '47cc8a' }] }],
@@ -1241,6 +1243,9 @@ test('MeisterTask API imports retain the section, due date, completion and logge
       dueAt: '2028-04-04T15:00:00.000Z', spentTime: 0.5 });
     const label = db.findOne('boards', { _id: boardId }).labels.find(label => card.labelIds.includes(label._id));
     expect(label).toMatchObject({ name: 'Release', color: '#47cc8a' });
+    const entries = db.find('timeEntries', { boardId, cardId: card._id });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ date: '2028-04-04', hours: 0.5, source: 'manual' });
     return card;
   };
   try {
@@ -1252,6 +1257,7 @@ test('MeisterTask API imports retain the section, due date, completion and logge
     expect(imported).toMatchObject({ cards: 1 });
     expect(db.findOne('lists', { _id: assertCard(board.boardId).listId }).title).toBe('Release Review');
   } finally {
+    db.deleteMany('timeEntries', { boardId: { $in: [_id, board.boardId] } });
     db.cleanup({ boardIds: [_id] });
   }
 });
