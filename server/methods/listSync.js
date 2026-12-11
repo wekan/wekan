@@ -14,6 +14,7 @@ import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import { businessmapOrigin } from '/models/lib/apiImport/businessmapapi';
+import { listSyncProjectTargets } from '/models/lib/apiImport/basecamp';
 import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/plannerapi';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import CustomFields from '/models/customFields';
@@ -35,7 +36,7 @@ import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 const { normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
-const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
+const { basecampSyncAccount, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
 // Powerbox grant, and this marker only says so; it is never sent anywhere.
@@ -780,6 +781,30 @@ const listSyncMethods = {
     return buckets.slice(0, 1000).map(({ id, name }) => ({ id: planId + '/' + id, name: name.slice(0, 300) }));
   },
 
+  async listBoardSyncBasecampTargets(boardId, projectId, accountUrl, token) {
+    check(boardId, String);
+    check(projectId, String);
+    check(accountUrl, String);
+    check(token, String);
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    token = token.trim();
+    if (!/^[1-9]\d{0,19}$/.test(projectId) || !token || token.length > 4096) {
+      throw new Meteor.Error('invalid-sync-source');
+    }
+    if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
+    let targets;
+    try {
+      const account = basecampSyncAccount(accountUrl.trim());
+      targets = await listSyncProjectTargets({ account, token }, projectId, apiImportRequest);
+    } catch (error) {
+      throw new Meteor.Error('sync-report-failed', error.message);
+    }
+    const currentBoard = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(currentBoard, this.userId)) throw new Meteor.Error('not-authorized');
+    return targets.slice(0, 1000).map(({ id, name }) => ({ id, name: name.slice(0, 300) }));
+  },
+
   async syncRecoveryReport(query) {
     check(query, { search: String, status: String, page: Number });
     const assertAdmin = async () => {
@@ -1065,7 +1090,7 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 's
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets'].includes(name),
+DDPRateLimiter.addRule({ type: 'method', name: name => ['listBoardSyncRepositories', 'listBoardSyncPlannerBuckets', 'listBoardSyncBasecampTargets'].includes(name),
   userId: id => Boolean(id) }, 3, 30000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',

@@ -1263,12 +1263,12 @@ template(name="boardSyncPopup")
                 input.js-board-sync-lookup-credential(type="password" name="token" autocomplete="new-password")
               else
                 input.js-board-sync-lookup-credential(type="password" name="token" autocomplete="new-password" required)
-          if manualBoardSyncIsPlanner
+          if manualBoardSyncCanFindProjectTargets
             label
               | {{_ 'list-sync-project-key'}}
-              input(type="text" name="plannerPlan" list="board-sync-planner-plans" maxlength="128")
-            datalist#board-sync-planner-plans
-              each boardSyncPlannerPlans
+              input(type="text" name="lookupProject" list="board-sync-lookup-projects" maxlength="128")
+            datalist#board-sync-lookup-projects
+              each boardSyncLookupProjects
                 option(value=id label=name)
           if manualBoardSyncCanFindLists
             button.js-board-sync-find-lists(type="button") {{_ 'api-import-list'}}

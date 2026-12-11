@@ -115,7 +115,9 @@ Choose a bucket beside each selected WeKan list, or enter
 in board setup.
 For Basecamp, enter the API account URL (for example
 `https://3.basecampapi.com/123456`) and an access token to look up projects.
-Enter `projectID/columnID` for one card-table column or
+Choose a project in **Project key** and use **List what can be imported**
+again to look up that project's card-table columns and to-do lists.
+You can also enter `projectID/columnID` for one card-table column or
 `projectID/todos/listID` for one to-do list. Board setup rejects
 overlapping whole-project and scoped mappings. When write-back is
 enabled, Sync checks the card's current column or to-do list before

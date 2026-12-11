@@ -89,10 +89,7 @@ function basecampSyncTarget(id) {
   return { projectId, columnId, todoListId };
 }
 
-async function fetchProject(credentials, id, request, forSync, fields, { columnId, todoListId } = {}) {
-  const root = base(credentials);
-  const projectId = idOf(id);
-  if (!projectId) throw new Error('Choose a Basecamp project to import');
+async function readProjectTools(root, projectId, credentials, request, forSync) {
   const project = await get(`${root}/projects/${projectId}.json`, credentials, request);
   if (!project || typeof project !== 'object' || Array.isArray(project)) throw new Error('Basecamp returned an unexpected project');
   if (forSync && (idOf(project.id) !== projectId || !Array.isArray(project.dock))) {
@@ -108,6 +105,49 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
     if (forSync && matches.length > MAX_CARD_TABLES) throw new Error('Basecamp project has too many tools to Sync.');
     return matches.slice(0, MAX_CARD_TABLES);
   };
+  return { project, tools };
+}
+
+async function readCardTable(root, tool, credentials, request, forSync) {
+  const table = await get(`${root}/card_tables/${idOf(tool.id)}.json`, credentials, request);
+  if (forSync && (idOf(table?.id) !== idOf(tool.id) || !Array.isArray(table.lists) || table.lists.length > MAX_LISTS ||
+      table.lists.some(column => !idOf(column?.id)))) {
+    throw new Error('Basecamp did not return a complete card table.');
+  }
+  return table;
+}
+
+export async function listSyncProjectTargets(credentials, projectId, request) {
+  if (!idOf(projectId)) throw new Error('Choose a Basecamp project.');
+  const root = base(credentials);
+  const { tools } = await readProjectTools(root, projectId, credentials, request, true);
+  const choices = new Map();
+  const add = (id, name) => {
+    if (choices.has(id)) throw new Error('Basecamp returned a repeated column or to-do list.');
+    choices.set(id, { id, name });
+  };
+  for (const tool of tools('kanban_board')) {
+    const table = await readCardTable(root, tool, credentials, request, true);
+    for (const column of table.lists) {
+      add(projectId + '/' + idOf(column.id), (table.title || tool.title || 'Card table') + ' / ' + (column.title || column.id));
+    }
+  }
+  for (const tool of tools('todoset')) {
+    const lists = await paged(`${root}/todosets/${idOf(tool.id)}/todolists.json`, credentials, request, MAX_LISTS, 'to-do lists');
+    for (const list of lists) {
+      const id = idOf(list?.id);
+      if (!id) throw new Error('Basecamp returned a to-do list without an ID.');
+      add(projectId + '/todos/' + id, (tool.title || 'To-dos') + ' / ' + (list.title || list.name || id));
+    }
+  }
+  return [...choices.values()];
+}
+
+async function fetchProject(credentials, id, request, forSync, fields, { columnId, todoListId } = {}) {
+  const root = base(credentials);
+  const projectId = idOf(id);
+  if (!projectId) throw new Error('Choose a Basecamp project to import');
+  const { project, tools } = await readProjectTools(root, projectId, credentials, request, forSync);
   const budget = { items: 0, comments: 0 };
 
   // Comments of a recording, only when it says it has some.
@@ -168,12 +208,8 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   const cardTables = [];
   let columnFound = false;
   for (const tool of todoListId ? [] : tools('kanban_board')) {
-    const table = await get(`${root}/card_tables/${idOf(tool.id)}.json`, credentials, request);
+    const table = await readCardTable(root, tool, credentials, request, forSync);
     const lists = [];
-    if (forSync && (idOf(table?.id) !== idOf(tool.id) || !Array.isArray(table.lists) || table.lists.length > MAX_LISTS ||
-        table.lists.some(column => !idOf(column?.id)))) {
-      throw new Error('Basecamp did not return a complete card table.');
-    }
     for (const column of (table && Array.isArray(table.lists) ? table.lists : []).slice(0, MAX_LISTS)) {
       const listId = column && idOf(column.id);
       if (!listId || (columnId && listId !== columnId)) continue;

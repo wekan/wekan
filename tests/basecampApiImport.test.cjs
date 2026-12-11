@@ -642,3 +642,23 @@ require('node:test').test('Basecamp to-do list Sync isolates tasks and checks th
   assert.equal(await update(), true);
   assert.deepEqual(writes, ['POST']);
 });
+
+require('node:test').test('Basecamp project lookup lists only mapping targets from its enabled tools', async () => {
+  const { listSyncProjectTargets } = await import('../models/lib/apiImport/basecamp.js');
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/42/projects/77.json') return { id: 77, dock: [
+      { id: 300, name: 'kanban_board' }, { id: 400, title: 'Release tasks', name: 'todoset' },
+      { id: 500, name: 'kanban_board', enabled: false },
+    ] };
+    if (url.pathname === '/42/card_tables/300.json') {
+      return { id: 300, title: 'Delivery', lists: [{ id: 31, title: 'Ready' }] };
+    }
+    assert.equal(url.pathname, '/42/todosets/400/todolists.json');
+    return url.searchParams.get('page') === '1' ? [{ id: 31, name: 'Later' }] : [];
+  };
+  assert.deepEqual(await listSyncProjectTargets({ account: '42', token: 'fixture' }, '77', request), [
+    { id: '77/31', name: 'Delivery / Ready' },
+    { id: '77/todos/31', name: 'Release tasks / Later' },
+  ]);
+});

@@ -1148,7 +1148,7 @@ Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
   this.boardSyncSource = new ReactiveVar('jira');
   this.boardSyncTargetChoices = new ReactiveVar([]);
-  this.boardSyncPlannerPlans = new ReactiveVar([]);
+  this.boardSyncLookupProjects = new ReactiveVar([]);
   this.syncResults = new ReactiveVar([]);
   this.syncError = new ReactiveVar('');
 });
@@ -1175,9 +1175,12 @@ Template.boardSyncPopup.helpers({
     return boardSyncLookupTypes.includes(type) || boardSyncRepositoryLookupTypes.includes(type);
   },
   manualBoardSyncUsesRepositoryLookup() { return boardSyncRepositoryLookupTypes.includes(Template.instance().boardSyncSource.get()); },
+  manualBoardSyncCanFindProjectTargets() {
+    return ['plannerapi', 'basecamp'].includes(Template.instance().boardSyncSource.get());
+  },
   manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
   manualBoardSyncIsBasecamp() { return Template.instance().boardSyncSource.get() === 'basecamp'; },
-  boardSyncPlannerPlans() { return Template.instance().boardSyncPlannerPlans.get(); },
+  boardSyncLookupProjects() { return Template.instance().boardSyncLookupProjects.get(); },
   boardSyncTargetChoices() { return Template.instance().boardSyncTargetChoices.get(); },
   manualBoardSyncUsesStatus() {
     return ['jira', 'openproject'].includes(Template.instance().boardSyncSource.get());
@@ -1237,13 +1240,13 @@ Template.boardSyncPopup.events({
   'change .js-configure-board-sync select[name=type]'(event, tpl) {
     tpl.boardSyncSource.set(event.currentTarget.value);
     tpl.boardSyncTargetChoices.set([]);
-    tpl.boardSyncPlannerPlans.set([]);
+    tpl.boardSyncLookupProjects.set([]);
   },
   'input .js-board-sync-lookup-credential'(event, tpl) {
     tpl.boardSyncTargetChoices.set([]);
-    tpl.boardSyncPlannerPlans.set([]);
+    tpl.boardSyncLookupProjects.set([]);
   },
-  'input [name=plannerPlan]'(event, tpl) {
+  'input [name=lookupProject]'(event, tpl) {
     tpl.boardSyncTargetChoices.set([]);
   },
   async 'click .js-board-sync-find-lists'(event, tpl) {
@@ -1252,7 +1255,7 @@ Template.boardSyncPopup.events({
     const repositoryLookup = boardSyncRepositoryLookupTypes.includes(type);
     const board = Utils.getCurrentBoard();
     if (!board || tpl.syncBusy.get() || (!repositoryLookup && !boardSyncLookupTypes.includes(type))) return;
-    const { username, token, url, plannerPlan } = event.currentTarget.form.elements;
+    const { username, token, url, lookupProject } = event.currentTarget.form.elements;
     if ((username && !username.reportValidity()) || (url && !url.reportValidity()) || !token.reportValidity()) return;
     tpl.syncBusy.set('loading');
     tpl.syncError.set('');
@@ -1263,14 +1266,19 @@ Template.boardSyncPopup.events({
       if (type === 'kanboard') credentials.username = username.value.trim();
       if (type === 'basecamp') credentials.account = basecampSyncAccount(url.value.trim());
       else if (url) credentials.url = url.value.trim();
-      const planId = plannerPlan?.value.trim();
-      const choices = planId
-        ? await Meteor.callAsync('listBoardSyncPlannerBuckets', board._id, planId, credentials.token)
-        : repositoryLookup
-          ? await Meteor.callAsync('listBoardSyncRepositories', board._id, type, credentials.url || '', credentials.token)
-          : await Meteor.callAsync('apiImportList', type, credentials);
+      const projectId = lookupProject?.value.trim();
+      let choices;
+      if (projectId && type === 'basecamp') {
+        choices = await Meteor.callAsync('listBoardSyncBasecampTargets', board._id, projectId, url.value.trim(), credentials.token);
+      } else if (projectId) {
+        choices = await Meteor.callAsync('listBoardSyncPlannerBuckets', board._id, projectId, credentials.token);
+      } else if (repositoryLookup) {
+        choices = await Meteor.callAsync('listBoardSyncRepositories', board._id, type, credentials.url || '', credentials.token);
+      } else {
+        choices = await Meteor.callAsync('apiImportList', type, credentials);
+      }
       if (!tpl.view.isDestroyed) {
-        if (type === 'plannerapi' && !planId) tpl.boardSyncPlannerPlans.set(choices);
+        if (lookupProject && !projectId) tpl.boardSyncLookupProjects.set(choices);
         tpl.boardSyncTargetChoices.set(choices.filter(({ id }) => id !== 'all' && id !== '@default'));
       }
     } catch (error) {
@@ -1296,7 +1304,7 @@ Template.boardSyncPopup.events({
     form.elements.token.value = '';
     if (config.type === 'trellolist') form.elements.username.value = '';
     tpl.boardSyncTargetChoices.set([]);
-    tpl.boardSyncPlannerPlans.set([]);
+    tpl.boardSyncLookupProjects.set([]);
     return runBoardSyncOperation(tpl, 'configureBoardSync', config, mappings);
   },
   'click .js-open-board-list-sync'(event) {
