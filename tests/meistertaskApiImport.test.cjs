@@ -91,7 +91,7 @@ test('MeisterTask preserves direct labels and stable comments while distinguishi
   const { planIssueComments, selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails');
   const request = async address => {
     const url = new URL(address);
-    if (url.pathname === '/api/tasks/30/labels') return [{ id: 8, project_id: 8, name: 'Release' }];
+    if (url.pathname === '/api/tasks/30/labels') return [{ id: 8, project_id: 8, name: 'Release', color: '47CC8A' }];
     if (url.pathname === '/api/tasks/31/labels') return [];
     if (url.pathname === '/api/tasks/31/comments') throw Object.assign(new Error('Forbidden'), { status: 403 });
     if (url.searchParams.get('page') !== '1') return [];
@@ -107,6 +107,8 @@ test('MeisterTask preserves direct labels and stable comments while distinguishi
   const raw = await fetch(credentials, '8', request, ['comments', 'labels']);
   const { tasks, warnings } = parseMeisterTaskApi(raw);
   assert.deepEqual(selectedIssueLabelNames(tasks[0], 'meistertaskapi'), ['Release']);
+  const { planImportedLabels } = await import('../models/lib/importedTaskPlan.js');
+  assert.deepEqual(planImportedLabels(tasks), [{ name: 'Release', color: '#47cc8a' }]);
   assert.deepEqual(selectedIssueLabelNames(tasks[1], 'meistertaskapi'), []);
   assert.equal(tasks[1].comments, undefined);
   assert.equal(warnings.length, 1);

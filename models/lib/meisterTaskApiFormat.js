@@ -1,4 +1,5 @@
 import { quireDate as parseDate } from './quireCsvFormat.js';
+import { importedColor } from './importedTaskPlan.js';
 
 export function parseMeisterTaskApi({ project, sections, tasks: source, subtasksIncomplete, detailsIncomplete, people = [] }) {
   const names = new Map(sections.map(section => [section.id, section.name.trim()]));
@@ -30,7 +31,11 @@ export function parseMeisterTaskApi({ project, sections, tasks: source, subtasks
           } : {}),
         }] : []) : undefined;
     const tags = Array.isArray(item.labels) && item.labels.every(label => typeof label?.name === 'string' && label.name.trim())
-      ? item.labels.map(label => label.name.trim()) : undefined;
+      ? item.labels.map(label => {
+        const name = label.name.trim();
+        const color = importedColor(label.color);
+        return color ? { name, color } : name;
+      }) : undefined;
     return {
       externalId: id, ref: id, title: item.name.trim(), column_name: column, swimlane_name: 'Default',
       ...(typeof item.notes === 'string' || item.notes === null ? { description: item.notes || '' } : {}),

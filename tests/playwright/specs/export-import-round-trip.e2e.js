@@ -1226,7 +1226,8 @@ test('MeisterTask API imports retain the section, due date, completion and logge
   const data = { meistertask: true, project: { id: 8, name },
     sections: [{ id: 20, name: 'Release Review', project_id: 8 }],
     tasks: [{ id: 30, name, section_id: 20, project_id: 8, status: 2, notes: 'Review complete.',
-      tracked_time: 1800, due: '2028-04-04T17:00:00+02:00' }],
+      tracked_time: 1800, due: '2028-04-04T17:00:00+02:00',
+      labels: [{ id: 8, project_id: 8, name: 'Release', color: '47cc8a' }] }],
   };
   const response = await request.post('/api/boards/import/meistertaskapi', {
     headers: headers(user.token), data: { board: data },
@@ -1238,13 +1239,15 @@ test('MeisterTask API imports retain the section, due date, completion and logge
     const card = db.findOne('cards', { boardId, title: name });
     expect(card).toMatchObject({ description: 'Review complete.', dueComplete: true,
       dueAt: '2028-04-04T15:00:00.000Z', spentTime: 0.5 });
+    const label = db.findOne('boards', { _id: boardId }).labels.find(label => card.labelIds.includes(label._id));
+    expect(label).toMatchObject({ name: 'Release', color: '#47cc8a' });
     return card;
   };
   try {
     expect(db.findOne('lists', { _id: assertCard(_id).listId }).title).toBe('Release Review');
     const scope = { boardId: board.boardId, listId: board.listIds[0] };
     const imported = await page.evaluate(({ scope, source }) => Meteor.callAsync('importScoped', scope,
-      { scopedApiSource: 'meistertaskapi', scopedApiDocument: source }, ['description', 'dates']),
+      { scopedApiSource: 'meistertaskapi', scopedApiDocument: source }, ['description', 'dates', 'labels']),
     { scope, source: data });
     expect(imported).toMatchObject({ cards: 1 });
     expect(db.findOne('lists', { _id: assertCard(board.boardId).listId }).title).toBe('Release Review');

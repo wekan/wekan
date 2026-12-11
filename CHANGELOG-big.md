@@ -137,6 +137,8 @@ MeisterTask imports and List Sync also carry labels and comments. Sync
 uses the MeisterTask comment ID to update an existing copy.
 Import can map assignees and comment authors from the project member
 list, and Sync displays comment authors when their names are available.
+Imported and newly synced labels retain their MeisterTask colors.
+Chromium verified label colors in whole-board and scoped imports.
 
 </details>
 

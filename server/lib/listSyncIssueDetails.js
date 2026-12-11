@@ -24,7 +24,7 @@ const {
 
 // The board's label ids by name, making the labels the issues use and the
 // board lacks.
-async function ensureLabels(boardId, names, components, assertCurrent) {
+async function ensureLabels(boardId, names, components, assertCurrent, sourceColors) {
   let board = await Boards.findOneAsync(boardId);
   const byName = boardLabelIdsByName(board?.labels);
   const missing = [...new Set(names)].filter(name => !byName.has(name));
@@ -32,7 +32,7 @@ async function ensureLabels(boardId, names, components, assertCurrent) {
     for (const name of missing) {
       // eslint-disable-next-line no-await-in-loop
       if (assertCurrent) await assertCurrent();
-      await board.addLabel(name, labelColor(name), undefined, { jiraComponent: components.get(name) });
+      await board.addLabel(name, sourceColors?.get(name) || labelColor(name), undefined, { jiraComponent: components.get(name) });
     }
     board = await Boards.findOneAsync(boardId);
     for (const l of (board.labels || [])) if (l && l.name && !byName.has(l.name)) byName.set(l.name, l._id);
@@ -88,8 +88,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     labelIdByName = boardLabelIdsByName((await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels);
     for (const name of cardLabelNames) if (!labelIdByName.has(name)) labelIdByName.set(name, Symbol());
   } else if (fullDetails || selectedLabels) {
+    const sourceColors = source.type === 'meistertaskapi' && selectedLabels ? new Map(
+      cards.flatMap(card => (byExternalId.get(String(card.syncExternalId))?.tags || []).flatMap(tag =>
+        typeof tag?.color === 'string' && /^#[0-9a-f]{6}$/.test(tag.color) ? [[tag.name, tag.color]] : [])),
+    ) : undefined;
     labelIdByName = await ensureLabels(list.boardId, cardScope ? cardLabelNames : [...components.keys(), ...cardLabelNames],
-      components, cardScope ? assertCurrent : undefined);
+      components, cardScope ? assertCurrent : undefined, sourceColors);
   }
   if (!cards.length) return counts;
   const labelNameById = new Map([...labelIdByName].map(([name, id]) => [id, name]));
