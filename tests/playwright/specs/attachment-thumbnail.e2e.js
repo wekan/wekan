@@ -3,6 +3,7 @@
 // image attachment, under exactly the original's access rules.
 const path = require('path');
 const fs = require('fs');
+const { createHash } = require('node:crypto');
 const { solidPng, imageDimensions } = require('../helpers/images');
 const { request: playwrightRequest } = require('@playwright/test');
 const { test, expect } = require('../fixtures');
@@ -16,8 +17,13 @@ const dir = path.join(process.env.WEKAN_FILES_PATH || path.join(
   __dirname, '..', '..', '..', '.build', 'bundle', 'files'), 'attachments');
 
 function seed(board, id, name, type, bytes) {
-  fs.mkdirSync(dir, { recursive: true });
-  const stored = path.join(dir, id);
+  let stored = path.join(dir, id);
+  if (process.env.WELITE_ATTACHMENT_FIXTURE_DIR) {
+    const parts = createHash('sha256').update(id).digest('hex').match(/.{8}/g);
+    const filename = parts.pop() + '.bin';
+    stored = path.join(process.env.WELITE_ATTACHMENT_FIXTURE_DIR, ...parts, filename);
+  }
+  fs.mkdirSync(path.dirname(stored), { recursive: true });
   fs.writeFileSync(stored, bytes);
   const extension = name.split('.').pop();
   db.insertOne('attachments', {
