@@ -72,9 +72,9 @@ details; WeKan's are below.
   components, and matches GitHub's reported digest. The Sandstorm build
   passed, and the downloaded SPK matches the job's reported byte count
   and the release page's SHA-256 digest. The downloaded wekan and
-  wekan-ondra ARM64 Snaps also match their release page digests.
-  The Snap Store reports 13.52 for both ARM64 packages and the
-  wekan-ondra AMD64 package in stable, candidate, beta and edge. Verify the remaining platform assets once
+  wekan-ondra Snaps for AMD64 and ARM64 also match their release page
+  digests. The Snap Store reports 13.52 for both packages on both
+  architectures in stable, candidate, beta and edge. Verify the remaining platform assets once
   the downstream jobs finish. The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
