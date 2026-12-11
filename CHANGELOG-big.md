@@ -110,6 +110,10 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Resolve OpenProject custom-field conflicts from Card and Swimlane Sync](https://github.com/wekan/wekan/commit/07d1536091b95b133185703b51959198355736b5).
+  Board administrators can keep the WeKan value or apply the source value
+  from either preview. The review is tied to that card or swimlane and its
+  saved Sync settings. Thanks to xet7.
 - [Review and resolve OpenProject custom-field Sync conflicts](https://github.com/wekan/wekan/commit/d0825ca40184367fef8a7b57385a266d25912fde).
   The list Sync popup shows the field name and the local and source values
   for conflicting dropdown and scalar edits. Board administrators can keep
