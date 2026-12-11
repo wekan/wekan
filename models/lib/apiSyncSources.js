@@ -196,7 +196,7 @@ function listSyncFields(type) {
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),
       ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : []),
     ]),
-    ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi'].includes(type) ? ['dueComplete'] : []),
+    ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi', 'redmineapi'].includes(type) ? ['dueComplete'] : []),
     ...(type === 'notionapi' ? ['notionPeople'] : []),
     ...(type === 'asana' ? ['asanaPeople'] : []),
     ...(type === 'clickupapi' ? ['clickupPeople'] : []),

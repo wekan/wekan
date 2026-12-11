@@ -148,6 +148,17 @@ export async function fetchForSync(credentials, id, request, fields) {
       typeof relation.relation_type !== 'string' || !relation.relation_type))) {
     throw new Error('Redmine returned incomplete issue relations');
   }
+  if (fields?.includes('dueComplete') && data.issues.length) {
+    const { issue_statuses: statuses } = await get(credentials, request, 'issue_statuses').catch(error => {
+      if ([403, 404].includes(error?.status)) return {};
+      throw error;
+    }) || {};
+    if (Array.isArray(statuses) && statuses.length <= 1000 &&
+        statuses.every(status => validId(status?.id) && typeof status.is_closed === 'boolean') &&
+        new Set(statuses.map(status => String(status.id))).size === statuses.length) {
+      data.issueStatuses = statuses.map(({ id, is_closed }) => ({ id, is_closed }));
+    }
+  }
   if (fields?.includes('redminePeople')) {
     data.memberSnapshots = await readMemberSnapshots(credentials, request, data.issues);
   }

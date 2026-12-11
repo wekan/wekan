@@ -112,6 +112,8 @@ This release adds the following features:
 - Redmine List Sync can mirror issue tracker names as card labels.
   Tracker changes replace the previous synced label and preserve local labels.
   Chromium verified changes against a local Redmine API fixture.
+  Redmine List Sync also mirrors completion using the status catalog,
+  including when an issue is reopened.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1f86d83c67">Improve OpenProject and Jira imports, exports and Sync</a>. Thanks to xet7.</summary>

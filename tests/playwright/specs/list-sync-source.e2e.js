@@ -89,6 +89,7 @@ test.beforeAll(async () => {
           offset: 0, total_count: redmineIssue ? 1 : 0,
         },
         '/redmine/users/20.json': redmineProfile ? { user: redmineProfile } : undefined,
+        '/redmine/issue_statuses.json': { issue_statuses: [{ id: 1, is_closed: false }, { id: 2, is_closed: true }] },
       }[url.pathname];
       if (url.pathname.startsWith('/redmine/users/')) redmineProfileReads += 1;
       if (!payload) return res.writeHead(404).end();
@@ -1326,36 +1327,40 @@ test('List Sync matches Redmine assignees to verified board members', async ({ b
   }
 });
 
-test('Redmine List Sync mirrors the tracker label and keeps local labels', async ({ boardPage: page, board }) => {
+test('Redmine List Sync mirrors tracker labels and status completion', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const local = { _id: db.uid('redmine-local-label'), name: 'Local label', color: 'blue' };
   const read = () => db.findOne('cards', { listId, syncExternalId: '42' });
   const labelId = name => db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === name)?._id;
-  redmineIssue = { id: 42, subject: 'Redmine issue', is_private: false, tracker: { id: 1, name: 'Feature' } };
+  redmineIssue = { id: 42, subject: 'Redmine issue', is_private: false,
+    tracker: { id: 1, name: 'Feature' }, status: { id: 2, name: 'Resolved' } };
   try {
     db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
     await call(page, 'setListSyncSource', listId, {
       type: 'redmineapi', url: base + '/redmine', projectKey: '7',
-      token: 'redmine-fixture', fields: ['title', 'labels'],
+      token: 'redmine-fixture', fields: ['title', 'labels', 'dueComplete'],
     });
     await openSync(page, listId);
     await expect(page.locator('.js-toggle-sync-field[data-field="labels"]')).toBeVisible();
     expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1, details: { labels: 1 } });
     const feature = labelId('Feature');
     expect(feature).toBeTruthy();
-    expect(read()).toMatchObject({ labelIds: [feature], syncLabelIds: [feature] });
+    expect(read()).toMatchObject({ labelIds: [feature], syncLabelIds: [feature], dueComplete: true });
     db.updateOne('cards', { _id: read()._id }, { $push: { labelIds: local._id } });
 
     delete redmineIssue.tracker;
+    delete redmineIssue.status;
     expect(await syncWhenIdle(page, listId)).toMatchObject({ details: { labels: 0 } });
     expect(read().labelIds).toEqual(expect.arrayContaining([feature, local._id]));
+    expect(read().dueComplete).toBe(true);
     redmineIssue.tracker = { id: 2, name: 'Bug' };
+    redmineIssue.status = { id: 1, name: 'Active' };
     const { preview } = await call(page, 'previewListSync', listId);
     expect(preview.items).toContainEqual(expect.objectContaining({ action: 'update', fields: expect.arrayContaining(['labels']) }));
     expect(await syncWhenIdle(page, listId)).toMatchObject({ details: { labels: 1 } });
     const bug = labelId('Bug');
     expect(bug).toBeTruthy();
-    expect(read()).toMatchObject({ labelIds: [local._id, bug], syncLabelIds: [bug] });
+    expect(read()).toMatchObject({ labelIds: [local._id, bug], syncLabelIds: [bug], dueComplete: false });
   } finally {
     redmineIssue = undefined;
     db.deleteMany('listSyncCredentials', { listId });

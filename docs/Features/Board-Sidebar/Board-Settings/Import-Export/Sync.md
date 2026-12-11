@@ -820,6 +820,9 @@ Select **Labels** to mirror the Redmine issue's tracker name as a card
 label. A tracker change replaces the previous synced label and keeps local
 labels. Sync leaves the existing label in place if Redmine omits the tracker
 name.
+Select **Due complete** to mirror the open or closed flag for the issue's
+current Redmine status. Reopening an issue clears the WeKan completion
+flag. Missing or unavailable status information leaves it as it was.
 
 For Jira, Linear and OpenProject, select **Due Date** to mirror the issue or work
 package's calendar date, including OpenProject milestone dates. WeKan stores

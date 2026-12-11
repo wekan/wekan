@@ -154,3 +154,34 @@ test('Redmine tracker labels follow the Labels selection and preserve assignment
   assert.deepEqual(planIssueLabels(card, names, new Map([['Bug', 'bug']]), true),
     { labelIds: ['local', 'bug'], syncLabelIds: ['bug'] });
 });
+
+test('Redmine completion resolves status IDs and keeps unknown statuses undefined', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/redmineapi.js');
+  const { parseRedmineApi } = await import('../models/lib/redmineApiFormat.js');
+  const credentials = { url: 'https://redmine.example', token: 'fixture' };
+  const project = { id: 7, name: 'Board' };
+  const issues = [1, 2, 3].map(id => ({
+    id, subject: 'Issue ' + id, project, status: { id, name: 'Same display name' },
+  }));
+  const statuses = [{ id: 1, is_closed: false }, { id: 2, is_closed: true }];
+  for (const [mode, fields, expected] of [
+    ['available', ['dueComplete'], [false, true, undefined]],
+    ['forbidden', ['dueComplete'], [undefined, undefined, undefined]],
+    ['duplicate', ['dueComplete'], [undefined, undefined, undefined]],
+    ['unselected', ['title'], [undefined, undefined, undefined]],
+  ]) {
+    const raw = await fetchForSync(credentials, '7', async (url, { headers }) => {
+      assert.equal(headers['X-Redmine-API-Key'], 'fixture');
+      switch (new URL(url).pathname) {
+        case '/projects/7.json': return { project };
+        case '/issues.json': return { issues, offset: 0, total_count: issues.length };
+        case '/issue_statuses.json':
+          assert.notEqual(mode, 'unselected');
+          if (mode === 'forbidden') throw Object.assign(new Error('Forbidden'), { status: 403 });
+          return { issue_statuses: mode === 'duplicate' ? [...statuses, { id: 2, is_closed: false }] : statuses };
+        default: assert.fail('Unexpected Redmine endpoint');
+      }
+    }, fields);
+    assert.deepEqual(parseRedmineApi(raw).tasks.map(task => task.dueComplete), expected);
+  }
+});
