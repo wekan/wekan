@@ -524,10 +524,12 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   let projectBoard;
   let jiraProjectDetailsUnavailable = false;
   if (includeLinks) {
-    const matchesProject = project => typeof project?.key === 'string' &&
-      project.key.toUpperCase() === projectKey.toUpperCase();
-    const embeddedProjects = issues.map(issue => issue.fields?.project).filter(matchesProject);
-    const embeddedProject = embeddedProjects.find(project => typeof project.description === 'string') || embeddedProjects[0];
+    const matchesKey = (project, key) => typeof project?.key === 'string' &&
+      project.key.toUpperCase() === key.toUpperCase();
+    const projectRows = issues.map(issue => issue.fields?.project).filter(project => typeof project?.key === 'string');
+    const embeddedProjects = projectRows.filter(project => matchesKey(project, projectKey));
+    const pickEmbedded = rows => rows.find(project => typeof project.description === 'string') || rows[0];
+    let embeddedProject = pickEmbedded(embeddedProjects);
     const projectPath = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`;
     const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory') &&
       Array.isArray(embeddedProject.issueTypes) && Object.hasOwn(embeddedProject, 'lead') &&
@@ -538,9 +540,18 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           jiraProjectDetailsUnavailable = true;
           return undefined;
         });
+    const detailsIdentity = jiraProjectIdentity(projectDetails);
+    const aliasVerified = detailsIdentity?.previousKeys?.includes(projectKey.toUpperCase()) &&
+      projectRows.every(project => {
+        if (!matchesKey(project, detailsIdentity.key) && !matchesKey(project, projectKey)) return false;
+        const identity = jiraProjectIdentity(project);
+        return !detailsIdentity.id || !identity?.id || identity.id === detailsIdentity.id;
+      });
+    if (aliasVerified) {
+      embeddedProject = pickEmbedded(projectRows.filter(project => matchesKey(project, detailsIdentity.key))) || embeddedProject;
+    }
     const embeddedIdentity = jiraProjectIdentity(embeddedProject);
-    const detailsIdentity = matchesProject(projectDetails) ? jiraProjectIdentity(projectDetails) : undefined;
-    const matchingDetails = detailsIdentity &&
+    const matchingDetails = detailsIdentity && (matchesKey(projectDetails, projectKey) || aliasVerified) &&
       (!detailsIdentity.id || !embeddedIdentity?.id || detailsIdentity.id === embeddedIdentity.id);
     const project = matchingDetails ? projectDetails : embeddedProject;
     const projectIdentity = matchingDetails ? { ...embeddedIdentity, ...detailsIdentity } : embeddedIdentity;

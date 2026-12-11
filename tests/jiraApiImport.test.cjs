@@ -803,6 +803,29 @@ test('Jira Data Center imports previous project keys from the project expansion'
   assert.deepEqual(board.projectIdentity.previousKeys, ['OLDER', 'OLD_2']);
 });
 
+test('Jira import through a former project key uses only verified current project metadata', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const current = { key: 'NEW', id: '84', description: 'Current overview' };
+  const readBoard = async (embedded, details) => (await fetch(credentials, 'OLD', async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/search')) return { total: embedded.length, startAt: 0,
+      issues: embedded.map((project, index) => ({ key: 'NEW-' + (index + 1), remotelinks: [], fields: { project } })) };
+    assert.equal(pathname, '/rest/api/2/project/OLD');
+    assert.equal(searchParams.get('expand'), 'projectKeys');
+    return details;
+  }, ['description'])).board;
+  const details = { key: 'NEW', id: '84', projectKeys: ['NEW', 'OLD'], name: 'Current board' };
+  assert.deepEqual(await readBoard([current], details), {
+    description: 'Current overview', name: 'Current board',
+    projectIdentity: { key: 'NEW', id: '84', name: 'Current board', previousKeys: ['OLD'] },
+  });
+  assert.equal((await readBoard([], details)).projectIdentity.key, 'NEW');
+  assert.equal((await readBoard([current], { ...details, id: '92' }))?.projectIdentity, undefined);
+  assert.equal((await readBoard([current, { key: 'OTHER', id: '92' }], details))?.projectIdentity, undefined);
+  assert.equal((await readBoard([current], { ...details, projectKeys: ['NEW'] }))?.projectIdentity, undefined);
+});
+
 test('Jira project identity keeps valid management settings and ignores invalid values', async () => {
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' }),

@@ -392,7 +392,9 @@ to administer the destination project.
 With **Description** selected, Jira Data Center API import asks Jira for
 previous project keys. WeKan shows the keys beside the current key in the
 board sidebar. Whole-board Jira and native WeKan JSON exports keep them for
-reimport. [Jira Data Center project API](https://developer.atlassian.com/server/jira/platform/rest/v10007/api-group-project/)
+reimport. When you select a former key, WeKan uses the current project
+metadata if Jira confirms the alias and the returned issues agree.
+[Jira Data Center project API](https://developer.atlassian.com/server/jira/platform/rest/v10007/api-group-project/)
 
 When a parent, subtask, or dependency still uses a previous issue key,
 import finds the target by its Jira issue ID if that issue is in the
