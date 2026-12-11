@@ -2294,6 +2294,11 @@ and fixes the following build and test checks:
   Check the full Jira API URLs and replace all matching markers in the
   malformed import fixtures. Thanks to xet7.
 
+- [Verify named Board Settings Sync mappings in Chromium](https://github.com/wekan/wekan/commit/dbf137de528d00bc24b9f1eea9cee629f78ed459).
+  Check GitLab milestone lookup and Sync into separate lists, and check
+  that switching from status mapping clears the old suggestions before
+  loading Jira saved filters or OpenProject saved queries. Thanks to xet7.
+
 - [Verify Basecamp URL allowances in the release audit](https://github.com/wekan/wekan/commit/6809519d3dc60fa90dbc314e7fae17580628eaf7).
   Remove a duplicate policy key and test the two allowed URL literals.
   Thanks to xet7.
