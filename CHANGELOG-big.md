@@ -148,6 +148,11 @@ This release fixes platform builds:
 - [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
   The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
   and the Android ARMv7 build registers QEMU before launching Termux.
+  The Termux job now
+  [uses an x86-64 runner](https://github.com/wekan/wekan/commit/4f80596f582da45c00236ff95c0542aaeace3708)
+  because Bionic's Linux32 personality was rejected on ARM64. The
+  Termux entrypoint returned the build user's UID and GID in an x86-64
+  Linux guest with QEMU ARM.
   The staged v13.52 ARMHF AppImage passed its checksum checks and served
   the health and home pages in extraction mode under QEMU ARM.
   Thanks to xet7.
