@@ -135,6 +135,12 @@ when identical names cannot be distinguished by their hierarchy branch.
   ambiguous names shared by two workspaces. Each unambiguous companion
   field was still saved. Thanks to xet7.
 
+- [Report stale OpenProject custom-field edit forms as conflicts](https://github.com/wekan/wekan/commit/6a819aefac18669eb5741584936b8e732c57f3ae).
+  Write-back reports HTTP 409 from form validation and leaves the newer
+  remote value in place. OpenProject 18.0.2 confirmed the conflict
+  handling, UTC date-time normalization, saving numeric zero, clearing
+  an optional date, and preserving a required value. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).

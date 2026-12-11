@@ -301,10 +301,9 @@ not have:
   and check Jira’s behavior when clearing a sprint date.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
-- Verify scalar custom-field write-back against a live OpenProject workspace,
-  including date and time normalization, required and read-only fields, and
-  concurrent edits. The Chromium fixture verified integer edits, optional
-  clears, and preservation of conflicting local and remote values.
+- Verify scalar custom-field write-back against a live OpenProject form
+  that exposes a read-only field. The unit test covers a read-only field
+  alongside a permitted edit.
 - Verify dropdown write-back against a live OpenProject workspace with list,
   user, version, hierarchy and weighted choices. Check destination option
   restrictions and optional clears. Chromium verified a single selection,
