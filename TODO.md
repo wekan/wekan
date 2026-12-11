@@ -84,8 +84,9 @@ details; WeKan's are below.
   matches the [chart index](https://wekan.github.io/charts/index.yaml)
   digest. The Linux AMD64 single-file executable passed all 22 hosted
   browser tests. The published single-file checksums for Linux AMD64,
-  ARM64, armhf, armv6, armv7, i386 and loong64, FreeBSD x64, and
-  Android x64 and ARM64 match GitHub's digests.
+  ARM64, armhf, armv6, armv7, i386, loong64 and ppc64le, FreeBSD,
+  NetBSD and OpenBSD x64, macOS x64 and ARM64, and Android x64 and
+  ARM64 match GitHub's digests.
   Verify the remaining platform assets once the downstream jobs finish. The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
