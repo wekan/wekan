@@ -1,0 +1,124 @@
+'use strict';
+
+const { createServer } = require('node:http');
+const { test, expect } = require('../fixtures');
+const { listenReachable } = require('../helpers/reachable-server.cjs');
+const db = require('../helpers/db');
+const BoardPage = require('../pages/BoardPage');
+
+async function openSyncSettings(page) {
+  await new BoardPage(page).openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-open-board-sync').click();
+  const form = page.locator('.js-configure-board-sync');
+  await form.locator('xpath=..').locator('summary').click();
+  return form;
+}
+
+test('Board Settings looks up named GitLab milestones and syncs each chosen list', async ({ boardPage: page, board }) => {
+  const repository = '/api/v4/projects/group%2Fproject';
+  const milestones = [{ id: 17, iid: 1, title: 'First sprint' }, { id: 18, iid: 2, title: 'Second sprint' }];
+  const issueRequests = [];
+  const server = createServer((request, response) => {
+    const { pathname } = new URL(request.url, 'http://localhost');
+    if (request.headers['private-token'] !== 'fixture-token') return response.writeHead(401).end();
+    const milestone = milestones.find(row => pathname === repository + '/milestones/' + row.id + '/issues');
+    let body;
+    if (milestone) {
+      issueRequests.push(milestone.id);
+      body = [{ id: milestone.id, iid: milestone.iid, title: milestone.title + ' issue', state: 'opened', milestone }];
+    } else if (pathname === repository + '/milestones') body = milestones;
+    else if (pathname === '/api/v4/projects') body = [{ path_with_namespace: 'group/project' }];
+    else return response.writeHead(404).end();
+    return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+  });
+  const base = await listenReachable(server);
+  try {
+    const form = await openSyncSettings(page);
+    await form.locator('select[name="type"]').selectOption('gitlab');
+    await form.locator('input[name="url"]').fill(base);
+    await form.locator('input[name="token"]').fill('fixture-token');
+
+    const lookup = form.locator('.js-board-sync-find-lists');
+    await lookup.click();
+    await expect(form.locator('#board-sync-lookup-projects option')).toHaveAttribute('value', 'group/project');
+    await form.locator('input[name="lookupProject"]').fill('group/project');
+    await lookup.click();
+
+    for (const [index, milestone] of milestones.entries()) {
+      const field = form.locator('input[data-list-id="' + board.listIds[index] + '"]');
+      await expect(field).toHaveAttribute('list', 'board-sync-source-lists');
+      const option = form.locator('#board-sync-source-lists option[label="' + milestone.title + '"]');
+      await expect(option).toHaveAttribute('value', 'group/project@' + milestone.id);
+      // Native datalist menus are outside Playwright's DOM. Fill the exact value
+      // offered for the title to exercise the normal form submission.
+      await field.fill(await option.getAttribute('value'));
+    }
+    await form.locator('button[type="submit"]').click();
+    await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.filterId))
+      .toEqual(['17', '18']);
+    await page.locator('.js-run-board-sync').click();
+    for (const [index, milestone] of milestones.entries()) {
+      const listId = board.listIds[index];
+      await expect.poll(() => db.findOne('cards', { listId, syncExternalId: String(milestone.iid) })?.title)
+        .toBe(milestone.title + ' issue');
+    }
+    expect(new Set(issueRequests)).toEqual(new Set([17, 18]));
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+for (const type of ['jira', 'openproject']) {
+  test('Board Settings finds ' + type + ' saved filters after switching from status mapping', async ({ boardPage: page, board }) => {
+    const jira = type === 'jira';
+    const project = jira ? 'DEMO' : '10';
+    const status = { id: jira ? '17' : 17, name: 'Ready' };
+    const queries = [{ id: '29', name: 'First sprint' }, { id: '30', name: 'Second sprint' }];
+    const collection = elements => ({ _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements } });
+    const endpoints = jira ? {
+      '/rest/api/2/project/DEMO/statuses': [{ statuses: [status] }],
+      '/rest/api/2/filter/favourite': queries,
+    } : {
+      '/api/v3/projects/10': { id: 10, identifier: 'demo' },
+      '/api/v3/statuses': collection([{ ...status, _type: 'Status', _links: { self: { href: '/api/v3/statuses/17' } } }]),
+      '/api/v3/queries': collection(queries.map(query => ({
+        ...query, id: Number(query.id), _type: 'Query', _links: { project: { href: '/api/v3/projects/10' } },
+      }))),
+    };
+    const server = createServer((request, response) => {
+      const { pathname } = new URL(request.url, 'http://localhost');
+      const body = endpoints[pathname];
+      if (!body) return response.writeHead(404).end();
+      return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+    });
+    const base = await listenReachable(server);
+    try {
+      const form = await openSyncSettings(page);
+      await form.locator('select[name="type"]').selectOption(type);
+      await form.locator('input[name="url"]').fill(base);
+      await form.locator('input[name="token"]').fill('fixture-token');
+      await form.locator('input[name="projectKey"]').fill(project);
+      const lookup = form.locator('.js-board-sync-find-lists');
+      const suggestions = form.locator('#board-sync-source-lists option');
+      await lookup.click();
+      await expect(suggestions).toHaveAttribute('value', '17');
+      await form.locator('select[name="syncMappingType"]').selectOption('filterId');
+      await expect(suggestions).toHaveCount(0);
+      await lookup.click();
+      await expect(suggestions).toHaveCount(2);
+      for (const [index, query] of queries.entries()) {
+        const input = form.locator('input[data-list-id="' + board.listIds[index] + '"]');
+        const option = form.locator('#board-sync-source-lists option[label="' + query.name + '"]');
+        await expect(input).toHaveAttribute('list', 'board-sync-source-lists');
+        await expect(option).toHaveAttribute('value', query.id);
+        await input.fill(await option.getAttribute('value'));
+      }
+      await form.locator('button[type="submit"]').click();
+      await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.filterId))
+        .toEqual(['29', '30']);
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
+}
