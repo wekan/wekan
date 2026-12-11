@@ -35,7 +35,7 @@ import {
   importedCustomFieldValues,
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
-import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from '/models/lib/jiraIssueExtras';
+import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings, jiraPortableSwimlane } from '/models/lib/jiraIssueExtras';
 import { getImportExportSecuritySettings } from '/models/lib/importExportSecurity';
 import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -86,7 +86,7 @@ export class JiraCreator {
     this.members = membersMappingFor(data, () => Meteor.userId());
     // Imported names are data, including names such as "constructor".
     this.lists = Object.create(null);
-    this.swimlane = null;
+    this.swimlanes = new Map();
     // #3392: Jira issue key -> new card id, for mapping issue links to
     // card-to-card dependencies ("Red Strings") after all cards are created.
     this.cardsByKey = Object.create(null);
@@ -212,15 +212,20 @@ export class JiraCreator {
     return boardId;
   }
 
-  async createSwimlanes(boardId) {
-    const swimlaneId = await Swimlanes.direct.insertAsync({
-      archived: false,
-      boardId,
-      createdAt: this._now(),
-      title: 'Default',
-      sort: 1,
-    });
-    this.swimlane = swimlaneId;
+  async createSwimlanes(data, boardId) {
+    const markdown = jiraTextIsMarkdown(data);
+    const titles = new Set(markdown && Array.isArray(data.wekanSwimlanes)
+      ? data.wekanSwimlanes.map(jiraPortableSwimlane).filter(Boolean) : []);
+    for (const issue of this._issues(data)) {
+      titles.add((markdown && jiraPortableSwimlane(issue.wekanSwimlane)) || 'Default');
+    }
+    if (!titles.size) titles.add('Default');
+    let sort = 1;
+    for (const title of titles) {
+      const id = await Swimlanes.direct.insertAsync({ archived: false, boardId, createdAt: this._now(), title, sort });
+      this.swimlanes.set(title, id);
+      sort += 1;
+    }
   }
 
   async createLists(data, boardId) {
@@ -301,7 +306,7 @@ export class JiraCreator {
         description: this.includeDescription ? jiraTextToMarkdown(fields.description, adfPlainText,
           { markdown: jiraTextIsMarkdown(data), baseUrl: jiraWikiBaseUrl(issue) }) : '',
         listId: this.lists[statusName],
-        swimlaneId: this.swimlane,
+        swimlaneId: this.swimlanes.get((jiraTextIsMarkdown(data) && jiraPortableSwimlane(issue.wekanSwimlane)) || 'Default'),
         // Search order, which is the JQL's ORDER BY.
         sort: index,
         title: titleParts.join(' ') || 'Imported issue',
@@ -559,7 +564,7 @@ export class JiraCreator {
       await currentBoard.archive();
     }
     const boardId = await this.createBoard(board);
-    await this.createSwimlanes(boardId);
+    await this.createSwimlanes(board, boardId);
     await this.createLists(board, boardId);
     await this.createTimeFields(board, boardId);
     await this.createCards(board, boardId);

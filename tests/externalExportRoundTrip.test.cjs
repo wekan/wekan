@@ -260,7 +260,16 @@ async function main() {
   }
   // Jira.
   {
-    const exported = formatters.jira(collected);
+    const input = {
+      ...collected,
+      swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
+      items: collected.items.map((item, index) => ({ ...item, swimlaneTitle: index === 0 ? 'Engineering' : 'Operations' })),
+    };
+    const exported = formatters.jira(input);
+    assert.deepEqual(exported.wekanSwimlanes, ['Engineering', 'Empty lane', 'Operations']);
+    assert.deepEqual(parsers.parseJira(exported).tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
+    assert.deepEqual(parsers.parseJira(exported, { forSync: true }).tasks.map(task => task.swimlane_name), ['Default', 'Default']);
+    assert.equal(formatters.jira({ ...input, scoped: true }).wekanSwimlanes, undefined);
     const issue = exported.issues.find(i => i.fields.summary === 'Child');
     const parentKey = exported.issues.find(i => i.fields.summary === 'Parent').key;
     const extras = jiraIssueExtras(issue, { names: exported.names, importedKeys: new Set(exported.issues.map(i => i.key)) });

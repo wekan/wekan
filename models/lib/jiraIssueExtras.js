@@ -74,6 +74,10 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
 };
 
+export function jiraPortableSwimlane(title) {
+  return typeof title === 'string' && title.trim() ? title : undefined;
+}
+
 export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false, includeDates = true, resolveReference = jiraIssueReferenceKey } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);

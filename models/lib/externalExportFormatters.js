@@ -988,6 +988,8 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
+      ...(!collected.scoped && collected.swimlanes?.length
+        ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
       ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
       ...(jiraProjectStatuses?.length ? { jiraProjectStatuses } : {}),
@@ -1004,6 +1006,7 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(has(i.swimlaneTitle) ? { wekanSwimlane: i.swimlaneTitle } : {}),
         ...(typeof i.dueComplete === 'boolean' ? { wekanDueComplete: i.dueComplete } : {}),
         ...(i.startAt || i.receivedAt || i.endAt || i.reminderAt || i.recurrence ? {
           wekanCardDates: { startAt: i.startAt, receivedAt: i.receivedAt, endAt: i.endAt,
