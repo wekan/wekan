@@ -5,6 +5,7 @@
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/jiraLabelWriteBack');
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
+const { jiraIssueHistory } = require('../../models/lib/jiraIssueHistory');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
@@ -281,9 +282,11 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown, raw.jiraStartDateFieldId);
     if (type === 'jira') {
       rules.jiraHistoryUnavailable = mapped('externalId');
-      if (selected.has('jiraHistory')) {
-        if (issue.jiraHistoryUnavailable === true) add(issuePath + '/changelog', 'unmapped', 'jiraHistory');
-        else if (Array.isArray(issue.changelog?.histories)) rules.changelog = mapped('jiraHistory', true);
+      if (selected.has('jiraHistory') && jiraIssueHistory(issue, { forSync: true }) === undefined) {
+        add(issuePath + '/changelog', 'unmapped', 'jiraHistory');
+        rules.changelog = mapped('externalId');
+      } else {
+        rules.changelog = mapped('jiraHistory', true);
       }
     }
     if (workPackages) {

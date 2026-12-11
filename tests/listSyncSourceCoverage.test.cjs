@@ -241,12 +241,19 @@ test('OpenProject planning coverage follows resolved assignments and explicit cl
 });
 
 test('Jira history coverage reports unavailable changelogs without source details', () => {
-  const raw = { issues: [{ jiraHistoryUnavailable: true }, { changelog: { histories: [] } }] };
+  const raw = { issues: [
+    { jiraHistoryUnavailable: true },
+    { changelog: { histories: [] } },
+    { changelog: { histories: [{ id: '32', items: [{ field: 'status' }, { private: 'Private history value' }] }] } },
+  ] };
   const path = '/issues/*/changelog';
   const selected = report('jira', raw, ['jiraHistory']);
-  assert.deepEqual(row(selected, path, 'unmapped'), { path, target: 'jiraHistory', count: 1, reason: 'unmapped' });
+  assert.deepEqual(row(selected, path, 'unmapped'), { path, target: 'jiraHistory', count: 2, reason: 'unmapped' });
   assert.equal(row(selected, path, 'converted').count, 1);
-  assert.doesNotMatch(JSON.stringify(selected), /jiraHistoryUnavailable/);
+  assert.doesNotMatch(JSON.stringify(selected), /jiraHistoryUnavailable|Private history value/);
+  const excluded = report('jira', raw, ['title']);
+  assert.equal(row(excluded, path, 'excluded').count, 2);
+  assert.equal(row(excluded, path, 'unmapped'), undefined);
 });
 
 test('Jira coverage counts the component catalog and valid option labels without exposing values', () => {
