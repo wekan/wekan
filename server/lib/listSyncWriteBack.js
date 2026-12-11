@@ -52,7 +52,7 @@ import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpe
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
-const { planOpenProjectLabelWriteBack, planOpenProjectObservedVersionWriteBack, planOpenProjectCategoryLabelWriteBack } = require('/models/lib/openProjectVersions');
+const { planOpenProjectLabelWriteBack, planOpenProjectObservedVersionWriteBack, planOpenProjectCategoryLabelWriteBack, planOpenProjectSingleLabelWriteBack } = require('/models/lib/openProjectVersions');
 const { planOpenProjectReleaseWriteBack, planOpenProjectSprintWriteBack, planJiraReleaseWriteBack, planJiraSprintWriteBack, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab, parseOpenProject, parseJira, parseKanboard, kanboardTaskLinkFooter } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
@@ -1086,11 +1086,17 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       const edit = edits.get(card._id);
       const categoryLabels = Object.hasOwn(edit?.body || {}, 'category') ? undefined
         : planOpenProjectCategoryLabelWriteBack(card, boardLabels, remote);
-      if (!labels && !observedInVersions && !categoryLabels) continue;
+      const singleValues = planOpenProjectSingleLabelWriteBack(card, boardLabels, remote);
       const changes = { ...(labels ? { labels } : {}), ...(observedInVersions ? { observedInVersions } : {}),
         ...(categoryLabels ? { categoryLabels } : {}) };
-      if (edit) Object.assign(edit.body, changes);
-      else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: changes });
+      for (const [field, value] of Object.entries(singleValues)) {
+        if (!Object.hasOwn(edit?.body || {}, field)) changes[field] = value;
+      }
+      if (!Object.keys(changes).length) continue;
+      if (edit) {
+        Object.assign(edit.body, changes);
+        edit.labelWrite = true;
+      } else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: changes, labelWrite: true });
     }
   }
   const customEdits = assertCustomFieldAccess
@@ -1103,12 +1109,12 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     if (edit) edit.body.openProjectCustomFields = openProjectCustomFields;
     else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { openProjectCustomFields } });
   }
-  for (const { card, body } of edits.values()) {
+  for (const { card, body, labelWrite } of edits.values()) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(body.openProjectCustomFields || Object.keys(writableMappings).length ? ['customFields'] : []),
         ...(['targetVersions', 'sprint'].some(field => Object.hasOwn(body, field)) ? ['scrum', 'scrumRevision'] : []),
-        ...((body.labels || body.observedInVersions || body.categoryLabels) ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
+        ...(labelWrite ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();
@@ -1116,7 +1122,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
         await assertCustomFieldAccess();
         if (!await sameOpenProjectCustomDefinitions(list.boardId, customEdits.get(card._id).map(change => change.field))) return false;
       }
-      if ((body.labels || body.observedInVersions || body.categoryLabels) && !await Boards.findOneAsync({ _id: list.boardId,
+      if (labelWrite && !await Boards.findOneAsync({ _id: list.boardId,
         ...exactFieldSelector(labelSnapshot, ['labels']) }, { fields: { _id: 1 } })) return false;
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };

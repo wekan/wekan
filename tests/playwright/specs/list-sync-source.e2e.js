@@ -7466,6 +7466,42 @@ test('OpenProject scoped category label edits use the workspace catalog and prot
   }
 });
 
+test('OpenProject scoped label edits write back priority and project phase', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+  const high = { _id: db.uid('op-label-high'), name: 'priority:High', color: 'red' };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: high } });
+  writablePackage = { id: 41, lockVersion: 7, subject: 'Tracked package', _links: {
+    priority: { href: '/api/v3/priorities/6', title: 'Normal' },
+    projectPhase: { href: '/api/v3/project_phases/9', title: 'Delivery' },
+  } };
+  openProjectWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+      token: 'fixture', fields: ['title', 'labels'], writeBack: true });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
+    expect(card().syncLabelIds).toHaveLength(2);
+    const delivery = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'OpenProject phase: Delivery');
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [high._id] } });
+    const preview = await call(page, 'previewCardListSync', card()._id);
+    expect(preview.preview.items).toContainEqual(expect.objectContaining({ externalId: '41', openProjectLabelWriteBack: true }));
+    await call(page, 'syncCardNow', card()._id);
+    expect(openProjectWrites.map(row => row.body)).toEqual([
+      { lockVersion: 7, _links: { priority: { href: '/api/v3/priorities/7' }, projectPhase: { href: null } } },
+    ]);
+    expect(card().syncLabelIds).toEqual([high._id]);
+
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [delivery._id] } });
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites[1].body).toEqual({ lockVersion: 8, _links: { projectPhase: { href: '/api/v3/project_phases/9' } } });
+    expect(card().syncLabelIds).toEqual(expect.arrayContaining([high._id, delivery._id]));
+  } finally {
+    writablePackage = undefined;
+    openProjectWrites = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('OpenProject scoped write-back sends only selected card and swimlane edits', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const otherLaneId = db.uid('write-back-other-lane');

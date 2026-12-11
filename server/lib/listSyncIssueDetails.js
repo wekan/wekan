@@ -190,11 +190,13 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit && !pendingPlankaEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
       if (source.type === 'openproject' && source.writeBack && !source.statusId && !source.filterId) {
-        const { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, OPENPROJECT_CATEGORY_PREFIX } = require('/models/lib/openProjectVersions');
+        const { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_PRIORITY_PREFIX, OPENPROJECT_PHASE_PREFIX } = require('/models/lib/openProjectVersions');
         const managedCollections = [
           [OPENPROJECT_LABEL_PREFIX, task.openProjectLabels, name => name.toLowerCase()],
           [OPENPROJECT_OBSERVED_VERSION_PREFIX, task.observedVersionLabels, name => name],
           [OPENPROJECT_CATEGORY_PREFIX, task.openProjectCategoryLabels, name => name],
+          [OPENPROJECT_PRIORITY_PREFIX, task.openProjectPriorityLabels, name => name],
+          [OPENPROJECT_PHASE_PREFIX, task.openProjectPhaseLabels, name => name],
         ];
         const confirmed = managedCollections.flatMap(([, names]) =>
           (names || []).map(name => labelIdByName.get(name)).filter(Boolean));
@@ -203,6 +205,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         if (source.writeBackSince && changes.labelIds) {
           const current = new Set(card.labelIds || []);
           for (const [prefix, upstream, nameKey] of managedCollections) {
+            if (prefix === OPENPROJECT_PRIORITY_PREFIX && ![...current].some(id => labelNameById.get(id)?.startsWith(prefix))) continue;
             const priorIds = (card.syncLabelIds || []).filter(id => labelNameById.get(id)?.startsWith(prefix));
             const prior = new Set(priorIds.map(id => nameKey(labelNameById.get(id))));
             if (!upstream || same(prior, new Set(upstream.map(nameKey)))) {

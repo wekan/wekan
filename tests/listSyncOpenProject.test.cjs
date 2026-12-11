@@ -1877,6 +1877,24 @@ test('OpenProject uses the writable category link shape and rejects ambiguous ch
   }
 });
 
+test('OpenProject plans priority replacement and optional phase changes from labels', () => {
+  const { planOpenProjectSingleLabelWriteBack } = require('../models/lib/openProjectVersions');
+  const board = new Map([
+    ['normal', 'priority:Normal'], ['high', 'priority:High'],
+    ['delivery', 'OpenProject phase: Delivery'], ['review', 'OpenProject phase: Review'],
+  ]);
+  const priority = { href: '/api/v3/priorities/1', title: 'Normal' };
+  const projectPhase = { href: '/api/v3/project_phases/4', title: 'Delivery' };
+  const read = (labelIds, links = { priority, projectPhase }, syncLabelIds = ['normal', 'delivery']) =>
+    planOpenProjectSingleLabelWriteBack({ syncLastSource: {}, syncLabelIds, labelIds }, board, { _links: links });
+  assert.deepEqual(read(['high']), { priority: 'High', projectPhase: null });
+  assert.deepEqual(read(['normal', 'review'], { priority, projectPhase: null }, ['normal']), { projectPhase: 'Review' });
+  assert.deepEqual(read(['normal', 'high', 'delivery', 'review']), {});
+  assert.deepEqual(read([], { priority: { href: '/api/v3/priorities/2', title: 'High' }, projectPhase: undefined }), {});
+  assert.deepEqual(read(['high', 'review'], { priority, projectPhase: { href: '/api/v3/project_phases/5', title: 'Concurrent' } }),
+    { priority: 'High' });
+});
+
 test('OpenProject checks label edits on the versioned form and preserves independent edits', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7, _links: { labels: [{ href: '/api/v3/labels/1', title: 'Previous' }] } };
