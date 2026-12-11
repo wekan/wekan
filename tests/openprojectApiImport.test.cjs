@@ -1100,10 +1100,15 @@ test('OpenProject project phase title round-trips separately from priority label
   const edited = formatters.openproject({ items: [{ cardId: '1', title: 'Task', labels: task.tags,
     customFields: { ...task.custom_fields, 'OpenProject project phase': 'Delivery' } }] });
   assert.deepEqual(edited._embedded.elements[0]._links.projectPhase, { title: 'Delivery' });
+  assert.deepEqual(parseOpenProject(edited).tasks[0].tags, ['OpenProject phase: Delivery', 'priority:High']);
   const cleared = formatters.openproject({ items: [{ cardId: '1', title: 'Task', labels: task.tags,
     customFields: { ...task.custom_fields, 'OpenProject project phase': null } }] });
   assert.deepEqual(cleared._embedded.elements[0]._links.projectPhase, { href: null });
   assert.deepEqual(parseOpenProject(cleared).tasks[0].openProjectPhaseLabels, []);
+  assert.deepEqual(parseOpenProject(cleared).tasks[0].tags, ['priority:High']);
+  const unresolved = { ...cleared._embedded.elements[0],
+    _links: { projectPhase: { href: '/api/v3/project_phases/9' } } };
+  assert.deepEqual(parseOpenProject([unresolved]).tasks[0].tags, task.tags);
   assert.deepEqual(output._embedded.elements[0]._links.projectPhaseDefinition, { title: 'Discovery' });
   assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
 });

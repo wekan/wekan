@@ -955,13 +955,14 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       if (titles.every(Boolean)) labelCollections[field] = names;
       else if (names.length) partialOpenProjectLabels[field] = names;
     }
-    // Complete category links replace the portable category tags. Incomplete
-    // links leave those tags available alongside any resolved categories.
-    const authoritativeCategoryPrefix = labelCollections.openProjectCategoryLabels !== undefined
-      ? OPENPROJECT_LABEL_COLLECTIONS.find(({ remote }) => remote === 'categories').prefix : undefined;
+    // Complete phase and category links replace portable tags for those fields.
+    // Incomplete links leave the saved tags alongside any resolved values.
+    const authoritativeLabelPrefixes = OPENPROJECT_LABEL_COLLECTIONS
+      .filter(({ remote, field }) => ['categories', 'projectPhase'].includes(remote) && Object.hasOwn(labelCollections, field))
+      .map(({ prefix }) => prefix);
     const portableLabels = !forSync && Array.isArray(wp.wekanLabels)
       ? wp.wekanLabels.filter(name => typeof name === 'string' && name.trim() &&
-        !(authoritativeCategoryPrefix && name.startsWith(authoritativeCategoryPrefix))) : [];
+        !authoritativeLabelPrefixes.some(prefix => name.startsWith(prefix))) : [];
     const labelColors = new Map();
     if (includeLabels && !forSync && Array.isArray(wp.wekanLabelColors)) {
       for (const label of wp.wekanLabelColors) {
