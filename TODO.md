@@ -59,9 +59,11 @@ details; WeKan's are below.
   source repository. The
   [s390x Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-4aeeb24d906f0a1a7a80b3aeb0dcef36/+build/3381578)
   succeeded. Its original Snap and a locally repacked Ondra Snap are
-  staged in `.tools/recovery/v13.51-s390x/`. Their embedded metadata
-  differs only in name and title. Attach both to the GitHub release
-  while keeping v13.52 in the s390x Snap Store channels.
+  staged in `.tools/recovery/v13.51-s390x/`. A comparison of 41,275
+  extracted paths matched file modes, contents and symlink targets
+  apart from the name and title in the Snap metadata. Runtime testing
+  on s390x remains open. Attach both to the GitHub release while keeping
+  v13.52 in the s390x Snap Store channels.
   The v13.51
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-fff919ba874d8cb00b34d633aa5d8664/+build/3381574)
   is still queued, with an estimated finish on December 12. Recover
