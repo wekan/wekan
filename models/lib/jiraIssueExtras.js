@@ -52,7 +52,7 @@ export { JIRA_ENVIRONMENT_FIELD };
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
-const reservedCustomFieldNames = new Set([
+export const reservedJiraCustomFieldNames = new Set([
   ...JIRA_ESTIMATE_FIELDS.map(field => field.name),
   ...Object.values(JIRA_SYNC_TIMESTAMPS).map(field => field.name),
   JIRA_ENVIRONMENT_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_VOTES_FIELD,
@@ -167,7 +167,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
     const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||
-      reservedCustomFieldNames.has(name);
+      reservedJiraCustomFieldNames.has(name);
     custom[useSourceId ? key : name] = value;
   });
 

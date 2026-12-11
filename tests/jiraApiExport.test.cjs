@@ -138,6 +138,50 @@ test('exports formatted Jira comments only after creating issues in verified pro
   }
 });
 
+test('Jira export matches board-visible scalar fields by name and verifies the saved values', async () => {
+  const { createJiraIssues, jiraExportScalarFields } = await import('../models/lib/jiraApiExport.js');
+  const definitions = new Map([
+    ['cost', { name: 'Cost', type: 'number' }],
+    ['reference', { name: 'Reference', type: 'text' }],
+    ['review', { name: 'Review day', type: 'date' }],
+    ['duplicate', { name: 'Ambiguous', type: 'number' }],
+    ['secret', { name: 'Secret', type: 'number', adminOnly: true }],
+    ['wrong', { name: 'Long text', type: 'text' }],
+  ]);
+  const values = [['cost', 0], ['reference', 'PO-1'], ['review', new Date('2026-03-01T22:00:00Z')],
+    ['duplicate', 9], ['secret', 2], ['wrong', 'Text']];
+  const scalarFields = jiraExportScalarFields({ customFields: values.map(([_id, value]) => ({ _id, value })) }, definitions);
+  assert.equal(scalarFields.some(field => field.name === 'Secret'), false);
+  const field = (id, name, type, plugin) => ({ fieldId: 'customfield_' + id, name, operations: ['set'],
+    schema: { type, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin } });
+  const metadata = [
+    field(10, 'Cost', 'number', 'float'),
+    field(11, 'Reference', 'string', 'textfield'),
+    field(12, 'Review day', 'date', 'datepicker'),
+    field(13, 'Ambiguous', 'number', 'float'),
+    field(14, 'Ambiguous', 'number', 'float'),
+    field(15, 'Long text', 'string', 'textarea'),
+    field(16, 'Cost', 'string', 'textfield'),
+  ];
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const submitted = { customfield_10: 0, customfield_11: 'PO-1', customfield_12: '2026-03-01' };
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', scalarFields }], async (target, options) => {
+        if (target.includes('/createmeta/')) {
+          return { startAt: 0, total: metadata.length, [version === '3' ? 'fields' : 'values']: metadata };
+        }
+        if (options.method === 'POST') {
+          const sent = Object.fromEntries(Object.entries(options.body.fields).filter(([id]) => id.startsWith('customfield_')));
+          assert.deepEqual(sent, submitted);
+          return { id: '101', key: 'PROJ-9' };
+        }
+        assert.equal(target, url + `/rest/api/${version}/issue/PROJ-9?fields=project,customfield_10,customfield_11,customfield_12`);
+        return { id: '101', key: 'PROJ-9', fields: { ...submitted, customfield_11: null, project: { key: 'PROJ' } } };
+      });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorkFields: 3 });
+  }
+});
+
 test('exports dated Jira worklogs without adjusting estimates or retrying uncertain posts', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const timeEntries = [
