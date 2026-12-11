@@ -2398,8 +2398,23 @@ test('OpenProject API exports the selected hierarchy branch when leaf labels rep
     settings: { dropdownItems: [
       { _id: 'p', name: 'Engineering', openProjectHref: itemPath(72) },
       { _id: 'c', name: 'Review', openProjectHref: itemPath(73), openProjectParentHref: itemPath(72) },
+      { _id: 'p2', name: 'Product', openProjectHref: itemPath(74) },
+      { _id: 'c2', name: 'Review', openProjectHref: itemPath(75), openProjectParentHref: itemPath(74) },
     ] } });
-  db.updateOne('cards', { _id: card._id }, { $push: { customFields: { _id: choice, value: 'c' } } });
+  db.updateOne('cards', { _id: card._id }, { $push: { customFields: { _id: choice, value: 'c2' } } });
+  await new BoardPage(page).clickCard(card.listId, card.title);
+  const cardPage = new CardPage(page);
+  await cardPage.waitForOpen();
+  const field = cardPage.root.locator('.card-details-item-customfield').filter({ hasText: 'External area' });
+  await expect(field.locator('a.js-edit-card-custom-field-value')).toHaveText('Product › Review');
+  await field.locator('a.js-edit-card-custom-field-value').click();
+  const select = field.locator('select');
+  await expect(select.locator('option[value="c"]')).toHaveText('↳ Engineering › Review');
+  await expect(select.locator('option[value="c2"]')).toHaveText('↳ Product › Review');
+  await select.selectOption('c');
+  await field.locator('button[type="submit"]').click();
+  await expect.poll(() => db.getCard(card._id).customFields.find(item => item._id === choice)?.value).toBe('c');
+  await expect(field.locator('a.js-edit-card-custom-field-value')).toHaveText('Engineering › Review');
   const create = '/api/v3/projects/7/work_packages';
   const catalog = '/api/v3/custom_fields/9/items?project=7';
   const sent = [];

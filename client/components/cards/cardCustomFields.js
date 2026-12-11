@@ -550,7 +550,7 @@ Template['cardCustomField-dropdown'].helpers({
   },
   selectedItem() {
     const tpl = Template.instance();
-    const selected = tpl._items.find(item => {
+    const selected = dropdownPickerItems(tpl._items, { indent: false }).find(item => {
       return item._id === this.value;
     });
     return selected
@@ -594,8 +594,9 @@ Template['cardCustomField-dropdownMultiSelect'].helpers({
   selectedNames() {
     const tpl = Template.instance();
     const value = Array.isArray(this.value) ? this.value : [];
+    const items = dropdownPickerItems(tpl._items, { indent: false });
     const names = value.map(id => {
-      const item = tpl._items.find(entry => entry._id === id);
+      const item = items.find(entry => entry._id === id);
       return item ? item.name : TAPi18n.__('custom-field-dropdown-unknown');
     });
     return names.length

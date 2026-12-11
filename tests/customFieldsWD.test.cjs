@@ -316,6 +316,24 @@ test('OpenProject hierarchy pickers put descendants below their parents', () => 
   assert.deepStrictEqual(dropdownPickerItems(options).map(({ _id }) => _id), ['orphan', 'child', 'parent']);
 });
 
+test('OpenProject repeated hierarchy labels display unique branches without changing saved names', () => {
+  const path = id => '/api/v3/custom_field_items/' + id;
+  const items = [
+    { _id: 'p1', name: 'Engineering', openProjectHref: path(1) },
+    { _id: 'c1', name: 'Review', openProjectHref: path(2), openProjectParentHref: path(1) },
+    { _id: 'p2', name: 'Product', openProjectHref: path(3) },
+    { _id: 'c2', name: 'Review', openProjectHref: path(4), openProjectParentHref: path(3) },
+  ];
+  assert.deepStrictEqual(dropdownPickerItems(items).map(item => item.name),
+    ['Engineering', '\u00a0\u00a0↳ Engineering › Review', 'Product', '\u00a0\u00a0↳ Product › Review']);
+  assert.deepStrictEqual(dropdownPickerItems(items, { indent: false }).map(item => item.name),
+    ['Engineering', 'Engineering › Review', 'Product', 'Product › Review']);
+  assert.strictEqual(items[1].name, 'Review');
+  items[2].name = 'Engineering';
+  assert.deepStrictEqual(dropdownPickerItems(items).map(item => item.name),
+    ['Engineering (#1)', '\u00a0\u00a0↳ Review (#1)', 'Engineering (#2)', '\u00a0\u00a0↳ Review (#2)']);
+});
+
 console.log(`\n${passed} passed`);
 
 })().catch(e => { console.error(e); process.exit(1); });

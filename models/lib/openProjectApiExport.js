@@ -16,7 +16,7 @@ export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
 export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FIELDS.author.name;
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
-const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, sameOpenProjectLabels } = openProjectVersions;
+const { openProjectChoicePath, openProjectHierarchyTrail, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, sameOpenProjectLabels } = openProjectVersions;
 const { hasOpenProjectScalarType, openProjectHasClearedMappedValue } = openProjectDurations;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
@@ -199,18 +199,6 @@ const customChoicePaths = {
   'CustomField::Hierarchy::Item': /^\/api\/v3\/custom_field_items\/[1-9]\d{0,15}$/,
 };
 
-function hierarchyTrail(choice, choicesByPath) {
-  const trail = [];
-  const seen = new Set();
-  for (let item = choice; item; item = choicesByPath.get(item.parent)) {
-    if (seen.has(item.href) || trail.length === 100) return undefined;
-    if (typeof item.title !== 'string' || !item.title.trim()) break;
-    seen.add(item.href);
-    trail.unshift(item.title);
-  }
-  return trail.length > 1 ? trail : undefined;
-}
-
 export function openProjectExportChoiceFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
   return (card.customFields || []).flatMap(({ _id, value }) => {
@@ -235,7 +223,7 @@ export function openProjectExportChoiceFields(card, definitions) {
       .map(item => [item.openProjectHref, { href: item.openProjectHref, title: item.name, parent: item.openProjectParentHref }]));
     return [{ name: field.name, multi, choices: items.map(item => {
       const path = openProjectChoicePath(item?.openProjectHref);
-      const trail = hierarchyTrail(byPath.get(path), byPath);
+      const trail = openProjectHierarchyTrail(byPath.get(path), byPath);
       return { title: item?.name, path, ...(trail ? { trail } : {}) };
     }) }];
   });
@@ -1165,7 +1153,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         byPath.set(href, { href, title: item.label ?? item.name ?? item._links.self.title,
           parent: item._links.parent?.href });
       }
-      return eligible.map(choice => ({ ...choice, trail: hierarchyTrail(byPath.get(choice.href), byPath) }));
+      return eligible.map(choice => ({ ...choice, trail: openProjectHierarchyTrail(byPath.get(choice.href), byPath) }));
     }
     if (type !== 'CustomOption' && type !== 'Version') return eligible;
     const readName = type === 'Version' ? readOpenProjectCustomVersion : readOpenProjectCustomOption;

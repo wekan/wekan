@@ -1,5 +1,7 @@
 'use strict';
 
+import { openProjectHierarchyTrail } from './openProjectVersions.js';
+
 // #3748: match a card's `customFields` entries to the custom-field definitions
 // attached to the card's CURRENT board ("customFields With Definitions").
 //
@@ -32,22 +34,38 @@ function resolveDropdownItemName(items, id) {
   return id;
 }
 
-// Distinguish imported choices only in the picker. Keep stored labels intact
-// for exports and use local ordinals so external account IDs stay out of labels.
-function dropdownPickerItems(items) {
+// Render branch names for duplicate hierarchy choices. The picker uses
+// ordinals for other duplicate linked choices. Stored labels remain intact.
+function dropdownPickerItems(items, { indent = true } = {}) {
   const counts = new Map();
   const linkedNames = new Set();
   for (const item of items) {
     counts.set(item.name, (counts.get(item.name) || 0) + 1);
     if (item.openProjectHref) linkedNames.add(item.name);
   }
+  const hierarchy = new Map(items.filter(item =>
+    typeof item.openProjectHref === 'string' && item.openProjectHref.startsWith('/api/v3/custom_field_items/'))
+    .map(item => [item.openProjectHref, { href: item.openProjectHref, title: item.name, parent: item.openProjectParentHref }]));
+  const trails = new Map();
+  const trailCounts = new Map();
+  for (const item of items) {
+    if (counts.get(item.name) < 2) continue;
+    const trail = openProjectHierarchyTrail(hierarchy.get(item.openProjectHref), hierarchy)?.join(' › ');
+    if (!trail) continue;
+    trails.set(item, trail);
+    trailCounts.set(trail, (trailCounts.get(trail) || 0) + 1);
+  }
   const positions = new Map();
   const labelled = items.map(item => {
     if (!linkedNames.has(item.name) || counts.get(item.name) < 2) return item;
+    const trail = trails.get(item);
+    if (trail && trailCounts.get(trail) === 1) return { ...item, name: trail };
+    if (!indent) return item;
     const position = (positions.get(item.name) || 0) + 1;
     positions.set(item.name, position);
     return { ...item, name: `${item.name} (#${position})` };
   });
+  if (!indent) return labelled;
   const byHref = new Map(labelled.filter(item => item.openProjectHref)
     .map(item => [item.openProjectHref, item]));
   const children = new Map();
