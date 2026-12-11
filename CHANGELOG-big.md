@@ -157,6 +157,12 @@ when identical names cannot be distinguished by their hierarchy branch.
   the account could assign existing labels but could not create new ones.
   Thanks to xet7.
 
+- [Preserve concurrent OpenProject version and category assignments](https://github.com/wekan/wekan/commit/07f7dc9c2ee911bdba71876e84efcd8dcc9ad113).
+  Sync rereads observed versions and category labels before write-back
+  and reports stale edit forms. OpenProject 18.0.2 confirmed assignment,
+  clearing, and preservation of intervening edits for observed versions
+  and single categories. Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).

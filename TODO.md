@@ -311,9 +311,9 @@ not have:
 - Verify hierarchy choice export on a live OpenProject workspace with duplicate
   leaf labels in different branches and destination IDs that differ from the
   source. The local API fixture confirmed that the selected branch is retained.
-- Verify observed version and category label write-back with workspace
-  choices, explicit clears, and conflicting remote assignments. Check both
-  single-category and multiple-category work packages.
+- Verify category label write-back on a live OpenProject workspace with
+  multiple categories per work package. The API fixture covers that shape.
+  OpenProject 18.0.2 exposed a single category per work package.
   Verify priority and phase label write-back with required priority and
   optional project phase fields.
   Verify target and observed version export against a live destination
