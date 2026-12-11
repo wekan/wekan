@@ -275,7 +275,7 @@ export class JiraCreator {
     const fieldIds = {};
     for (const field of fieldPlan) {
       fieldIds[field.name] = await writeImportedEntity(CustomFields, {
-        boardIds: [boardId], name: field.name, type: field.type, settings: {},
+        boardIds: [boardId], name: field.name, type: field.type, settings: field.settings || {},
         showOnCard: false, automaticallyOnCard: false, alwaysOnCard: false,
         showLabelOnMiniCard: false, createdAt: this._now(),
       });

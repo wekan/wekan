@@ -2,7 +2,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { openProjectJsonFieldNames } from './exportFields';
+import { exportDay, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -367,6 +367,24 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       else if (type === 'text' && settings?.openProjectFormattable) scalarType = 'openProjectFormattable';
       else if (type === 'text' && settings?.openProjectLink) scalarType = 'openProjectLink';
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
+      if (format === 'jira' && type === 'date') {
+        const date = exportDay(value);
+        if (date) {
+          customFieldTypes[name] = 'date';
+          customFields[name] = date;
+        }
+        continue;
+      }
+      if (format === 'jira' && (type === 'dropdown' || multi)) {
+        const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item.name]));
+        const selected = multi ? field.value.map(id => options.get(id))
+          : [field.value === '' ? '' : options.get(field.value)];
+        if (selected.every(option => typeof option === 'string')) {
+          customFieldTypes[name] = type;
+          customFields[name] = multi ? selected : selected[0];
+        }
+        continue;
+      }
       const emptyChoice = format === 'openproject' && (multi ? field.value.length === 0 : type === 'dropdown' && field.value === '');
       if (!emptyChoice && (value === undefined || value === null || value === '')) {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[name] = null;

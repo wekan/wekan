@@ -13,7 +13,7 @@
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
-import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
+import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS } from './jiraIssueExtras.js';
 import { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -830,7 +830,15 @@ export const formatters = {
       !([JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD].includes(name) && validJiraResolution(value)) &&
       !(name === JIRA_STATUS_CATEGORY_FIELD && validJiraStatusCategory(value)) &&
       !(validJiraResolutionTimestamp(value) && timestampFields.some(field => field.name === name)));
-    const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
+    const typesByName = new Map();
+    for (const item of all) {
+      for (const [name] of customFieldsOf(item)) {
+        const types = typesByName.get(name) || new Set();
+        types.add(item.customFieldTypes?.[name]);
+        typesByName.set(name, types);
+      }
+    }
+    const fieldNames = [...typesByName.keys()];
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
     const estimateKey = jiraEstimateMapping?.estimateFieldId;
     const usedFieldKeys = new Set([estimateKey]);
@@ -857,6 +865,13 @@ export const formatters = {
       ...(jiraEstimateMapping ? { [jiraEstimateMapping.estimateFieldId]: { type: 'number' } } : {}),
       ...(hasSprint ? { [sprintKey]: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' } } : {}),
     };
+    for (const [name, types] of typesByName) {
+      if (types.size !== 1) continue;
+      const [type] = types;
+      if (Object.hasOwn(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS, type)) {
+        schema[fieldKey(name)] = JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS[type];
+      }
+    }
     return {
       board: { name: board.title, ...(jiraBoardLabels?.length ? { labels: jiraBoardLabels } : {}),
         ...(jiraProjectCategory ? { projectCategory: jiraProjectCategory } : {}),

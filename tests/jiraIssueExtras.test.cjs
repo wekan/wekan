@@ -94,6 +94,35 @@ async function main() {
   assert.equal(jiraDataCenterDescription(stored, null, jiraWikiToMarkdown),
     wikiFields.fields.customfield_42);
 
+  const { JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS } = await import('../models/lib/jiraIssueExtras.js');
+  const customFieldNames = { customfield_51: 'Review day', customfield_52: 'Channel', customfield_53: 'Targets', customfield_54: 'Bad date' };
+  const typed = {
+    issues: [{ key: 'X-2', fields: { summary: 'Typed fields', customfield_51: '2028-02-29',
+      customfield_52: { value: 'Beta' }, customfield_53: [{ value: 'Desktop, beta' }, { value: 'Mobile' }],
+      customfield_54: '2026-02-29' } }],
+    names: customFieldNames,
+    schema: {
+      customfield_51: JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS.date, customfield_52: JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS.dropdown,
+      customfield_53: JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS.dropdownMultiSelect, customfield_54: JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS.date,
+    },
+  };
+  const typedBoard = scopedExternalDocument(typed);
+  assert.deepEqual(typedBoard.customFields.map(({ name, type }) => [name, type]),
+    [['Review day', 'date'], ['Channel', 'dropdown'], ['Targets', 'dropdownMultiSelect']]);
+  assert.match(typedBoard.importUnsupported[0].reason, /Jira custom field schema/);
+  const targetField = typedBoard.customFields.find(field => field.name === 'Targets');
+  assert.deepEqual(targetField.settings.dropdownItems.map(item => item.name), ['Desktop, beta', 'Mobile']);
+  const dateField = typedBoard.customFields.find(field => field.name === 'Review day');
+  assert.equal(typedBoard.cards[0].customFields.find(field => field._id === dateField._id).value.toISOString(), '2028-02-29T00:00:00.000Z');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const typedFile = formatters.jira({ board: { title: 'Typed fields' }, items: [{ cardId: 'one', title: 'Typed',
+    customFields: { 'Review day': '2028-02-29', Channel: 'Beta', Targets: ['Desktop, beta', 'Mobile'] },
+    customFieldTypes: { 'Review day': 'date', Channel: 'dropdown', Targets: 'dropdownMultiSelect' },
+  }] });
+  assert.equal(typedFile.schema.customfield_90001.custom, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS.date.custom);
+  assert.deepEqual(scopedExternalDocument(typedFile).customFields.map(({ name, type }) => [name, type]),
+    [['Review day', 'date'], ['Channel', 'dropdown'], ['Targets', 'dropdownMultiSelect']]);
+
   const duplicateNames = { customfield_51: 'Risk', customfield_52: 'Risk ', customfield_53: 'customfield_51' };
   const sharedPrefix = 'R'.repeat(100);
   const longNames = { customfield_54: `${sharedPrefix} first`, customfield_55: `${sharedPrefix} second` };

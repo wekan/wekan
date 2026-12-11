@@ -302,15 +302,22 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
   const longNameValues = { customfield_52: 'Approved', customfield_53: 'Deferred' };
   const review = { 'Acceptance notes': '**Ready**\n\nSecond line' };
   const source = { board: { name, description: overview },
-    schema: { customfield_54: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' } },
+    schema: {
+      customfield_54: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' },
+      customfield_55: { type: 'date', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:datepicker' },
+      customfield_56: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+      customfield_57: { type: 'array', items: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:multiselect' },
+    },
     names: { customfield_51: 'Jira original estimate (hours)',
-      customfield_52: `${sharedPrefix}for rollout`, customfield_53: `${sharedPrefix}for follow-up`, customfield_54: 'Acceptance notes' }, issues: [{
+      customfield_52: `${sharedPrefix}for rollout`, customfield_53: `${sharedPrefix}for follow-up`, customfield_54: 'Acceptance notes', customfield_55: 'Review day', customfield_56: 'Channel', customfield_57: 'Targets' }, issues: [{
     key: 'OPS-9',
     remotelinks: [{ object: { url: 'https://ci.invalid/build/9', title: 'Build 9' } }],
     fields: {
       summary: 'Patch the gateway', status: { name: 'Open' },
       customfield_51: 'Reviewed', timetracking: { originalEstimateSeconds: 7200 },
       ...longNameValues, customfield_54: '*Ready*\n\nSecond line',
+      customfield_55: '2028-02-29', customfield_56: { value: 'Beta' },
+      customfield_57: [{ value: 'Desktop, beta' }, { value: 'Mobile' }],
       description: 'h3. Why',
       environment: '*Staging*',
       assignee: person('source-owner'),
@@ -323,6 +330,21 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
       ] },
     },
   }] };
+  const typedFields = (boardId, card) => {
+    const values = {};
+    for (const [name, type] of [['Review day', 'date'], ['Channel', 'dropdown'], ['Targets', 'dropdownMultiSelect']]) {
+      const field = db.findOne('customFields', { boardIds: boardId, name });
+      expect(field.type).toBe(type);
+      const value = card.customFields.find(entry => entry._id === field._id).value;
+      if (type === 'date') values[name] = new Date(value).toISOString().slice(0, 10);
+      else {
+        const options = new Map(field.settings.dropdownItems.map(item => [item._id, item.name]));
+        values[name] = Array.isArray(value) ? value.map(id => options.get(id)) : options.get(value);
+      }
+    }
+    return values;
+  };
+  const expectedTypes = { 'Review day': '2028-02-29', Channel: 'Beta', Targets: ['Desktop, beta', 'Mobile'] };
   const boards = [];
   const placeholders = [];
   try {
@@ -336,6 +358,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     const card = db.find('cards', { boardId }).find(c => c.title.includes('OPS-9'));
     expect(card.description).toBe('### Why\n\n**Links**\n\n- [Build 9](https://ci.invalid/build/9)');
     expect(card.spentTime).toBe(2);
+    expect(typedFields(boardId, card)).toEqual(expectedTypes);
     for (const [name, value] of [['customfield_51', 'Reviewed'], ['Jira original estimate (hours)', 2], ...Object.entries(longNameValues), ...Object.entries(review)]) {
       const field = db.findOne('customFields', { boardIds: boardId, name });
       expect(card.customFields).toContainEqual({ _id: field._id, value });
@@ -415,6 +438,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     const back = db.find('cards', { boardId: copy }).find(c => c.title.includes('Patch the gateway'));
     placeholders.push(...(back.vote?.positive || []));
     expect(back.description).toBe('# Heading\n- item');
+    expect(typedFields(copy, back)).toEqual(expectedTypes);
     const copiedEnvironment = db.findOne('customFields', { boardIds: copy, name: 'Jira environment' });
     expect(back.customFields).toContainEqual({ _id: copiedEnvironment._id, value: '**Staging**' });
     for (const [name, value] of Object.entries({ ...references, ...longNameValues, ...review })) {

@@ -46,6 +46,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
       requested_by: task.requested_by || issue.fields.reporter?.accountId,
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
       custom_fields: { ...extra.custom_fields, ...Object.fromEntries(estimates) },
+      custom_field_types: extra.custom_field_types,
       worklogs: extra.worklogs,
       unsupported: extra.unsupported.flatMap(({ path, reason }) => {
         const field = path.slice(`/issues/${issue.key || '?'}`.length);

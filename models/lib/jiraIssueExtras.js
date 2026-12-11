@@ -2,6 +2,7 @@
 
 import { adfPlainText } from './externalParsers.js';
 import { importedCustomFieldName } from './importedTaskPlan.js';
+import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
 // What a Jira Cloud REST v3 issue carries beyond the fields JiraCreator has
@@ -58,6 +59,13 @@ export const reservedJiraCustomFieldNames = new Set([
   JIRA_ENVIRONMENT_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_VOTES_FIELD,
   JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, JIRA_RESOLUTION_FIELD,
 ]);
+
+const jiraFieldPlugin = 'com.atlassian.jira.plugin.system.customfieldtypes:';
+export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
+  date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
+  dropdown: { type: 'option', custom: jiraFieldPlugin + 'select' },
+  dropdownMultiSelect: { type: 'array', items: 'option', custom: jiraFieldPlugin + 'multiselect' },
+};
 
 export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
@@ -134,6 +142,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     .filter(sub => sub.title);
 
   const custom = {};
+  const customTypes = {};
   const peopleNames = new Set(Object.values(JIRA_SYNC_PEOPLE_FIELDS).map(field => field.name));
   // The source count remains useful when Jira hides voter identities.
   if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
@@ -161,18 +170,34 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     const metadata = schema?.[key];
     const multiline = metadata?.type === 'string' &&
       metadata.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:textarea';
+    const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([, spec]) =>
+      metadata?.type === spec.type && metadata.custom === spec.custom && (!spec.items || metadata.items === spec.items))?.[0];
     let value = multiline && typeof sourceValue === 'string'
       ? text(sourceValue) : jiraName(sourceValue, text);
     if (sourceValue?.value != null && sourceValue.child) {
       const child = jiraName(sourceValue.child, text);
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
     }
-    if (value === undefined || value === '') return;
+    if (typed === 'dropdownMultiSelect' && Array.isArray(sourceValue) && !sourceValue.length) value = [];
+    if (typed === 'dropdown' && sourceValue === '') value = '';
+    if (typed && sourceValue != null) {
+      const valid = typed === 'date' ? isCalendarDate(sourceValue)
+        : typed === 'dropdown' ? typeof value === 'string'
+        : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
+          value.every(option => typeof option === 'string' && option.trim());
+      if (!valid) {
+        unsupported.push({ path: `${at}/fields/${key}`, reason: 'Value does not match the Jira custom field schema.' });
+        return;
+      }
+    }
+    if (value === undefined || (value === '' && typed !== 'dropdown')) return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
     const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||
       reservedJiraCustomFieldNames.has(name);
-    custom[useSourceId ? key : name] = value;
+    const localName = useSourceId ? key : name;
+    custom[localName] = value;
+    if (typed) customTypes[localName] = typed;
   });
 
   if (environment.trim()) custom[JIRA_ENVIRONMENT_FIELD] = environment;
@@ -217,6 +242,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     parentKey: parentKey && importedKeys.has(parentKey) ? parentKey : undefined,
     checklists: subtasks.length ? [{ title: 'Sub-tasks', items: subtasks }] : [],
     custom_fields: custom,
+    ...(Object.keys(customTypes).length ? { custom_field_types: customTypes } : {}),
     unsupported,
   };
 }
