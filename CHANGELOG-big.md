@@ -278,6 +278,11 @@ This release improves board Sync:
   Settings now offers all 34 List Sync source types. An authenticated
   API fixture verified Google Keep setup and Sync. Thanks to xet7.
 
+- [Map Jira saved filters and OpenProject queries from Board Settings](https://github.com/wekan/wekan/commit/43bcd609fad393b94bb541a0d658d384c93e2bb1).
+  Enter a distinct saved filter or query ID for each selected WeKan
+  list. A production bundle verified two mappings per provider with
+  local API fixtures. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
