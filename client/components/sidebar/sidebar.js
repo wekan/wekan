@@ -1179,10 +1179,10 @@ Template.boardSyncPopup.helpers({
   },
   manualBoardSyncUsesRepositoryLookup() { return boardSyncRepositoryLookupTypes.includes(Template.instance().boardSyncSource.get()); },
   manualBoardSyncUsesProjectChoices() {
-    return ['jira', 'openproject', 'plannerapi', 'basecamp', 'deck', 'planka', 'github', 'gitlab'].includes(Template.instance().boardSyncSource.get());
+    return ['jira', 'openproject', 'plannerapi', 'basecamp', 'deck', 'planka', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncCanFindProjectTargets() {
-    return ['plannerapi', 'basecamp', 'deck', 'planka', 'github', 'gitlab'].includes(Template.instance().boardSyncSource.get());
+    return ['plannerapi', 'basecamp', 'deck', 'planka', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
   manualBoardSyncIsBasecamp() { return Template.instance().boardSyncSource.get() === 'basecamp'; },

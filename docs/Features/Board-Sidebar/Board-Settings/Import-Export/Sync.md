@@ -77,8 +77,11 @@ project in the lookup field and select **List what can be imported**.
 Then start typing a milestone title in a list's mapping field. For a public
 GitHub repository, enter the repository path and leave the token blank.
 For Gitea or Forgejo, enter the server URL and one API token with read
-access to the selected repositories. Enter a different `owner/repo`
-beside each WeKan list you want to configure.
+access to the selected repositories. Enter `owner/repo` for a whole
+repository or `owner/repo@7` for milestone ID 7. To look up milestone
+titles, enter the repository in the lookup field and select
+**List what can be imported**. Each scoped Sync reads the repository's
+issue pages and selects issues assigned to the configured milestone ID.
 For GitHub, GitLab, Gitea and Forgejo, enter a token and use
 **List what can be imported** to display repositories the token can
 list. GitLab lookup lists projects the account belongs to. You can

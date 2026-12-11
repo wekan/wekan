@@ -441,8 +441,11 @@ export async function fetchSyncMilestoneChoices(source, token) {
   const github = source.type === 'github';
   const rows = github
     ? await fetchGithubApiPages('/repos/' + source.projectKey + '/milestones?state=all&per_page=100', token)
-    : await fetchArrayPages(source.url + '/api/v4/projects/' + encodeURIComponent(source.projectKey) + '/milestones?per_page=100',
-      { 'PRIVATE-TOKEN': token });
+    : source.type === 'gitlab'
+      ? await fetchArrayPages(source.url + '/api/v4/projects/' + encodeURIComponent(source.projectKey) + '/milestones?per_page=100',
+        { 'PRIVATE-TOKEN': token })
+      : await fetchArrayPages(source.url + '/api/v1/repos/' + source.projectKey + '/milestones?state=all&limit=50',
+        { Authorization: 'token ' + token });
   const choices = new Map();
   for (const row of rows) {
     const number = String((github ? row?.number : row?.id) ?? '');
@@ -496,7 +499,16 @@ export async function fetchGiteaIssues(syncSource, credential) {
   const base = String(syncSource.url || '').replace(/\/+$/, '');
   const url = `${base}/api/v1/repos/${syncSource.projectKey}/issues?state=all&type=issues&limit=100`;
   const headers = { Authorization: `token ${credential.token}` };
+  const milestone = syncSource.filterId;
+  if (milestone) {
+    if (!/^[1-9]\d{0,15}$/.test(milestone)) throw new Error('Invalid milestone ID.');
+    const { body: record } = await fetchJson(base + '/api/v1/repos/' + syncSource.projectKey + '/milestones/' + milestone, headers);
+    if (String(record?.id) !== milestone) throw new Error('The repository did not confirm the configured milestone.');
+  }
   let issues = await fetchArrayPages(url, headers);
+  // The remote issue filter takes names and splits on commas. Match the
+  // stable milestone ID so renames and punctuation cannot change the scope.
+  if (milestone) issues = issues.filter(issue => String(issue?.milestone?.id) === milestone);
   if (syncSource.issueDetails) {
     const comments = await fetchArrayPages(`${base}/api/v1/repos/${syncSource.projectKey}/issues/comments?limit=100`, headers);
     issues = attachRepositoryComments(issues, comments);

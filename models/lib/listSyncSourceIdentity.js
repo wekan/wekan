@@ -28,7 +28,7 @@ function normalizeSyncSource(source) {
   const { statusId: requestedStatus, filterId: requestedFilter, ...rest } = source;
   const statusId = ['jira', 'openproject'].includes(source.type) ? String(requestedStatus || '').trim() : '';
   if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid Sync status ID.');
-  let filterId = ['jira', 'openproject', 'github', 'gitlab'].includes(source.type) ? String(requestedFilter || '').trim() : '';
+  let filterId = ['jira', 'openproject', 'github', 'gitlab', 'gitea', 'forgejo'].includes(source.type) ? String(requestedFilter || '').trim() : '';
   if (source.type === 'github' && (filterId || projectKey.split('/').length > 2)) {
     const target = /^([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})(?:\/([1-9]\d{0,15}))?$/i.exec(projectKey);
     if (!target || /\/\.{1,2}$/.test(target[1]) ||
@@ -42,6 +42,15 @@ function normalizeSyncSource(source) {
     const target = /^((?:[1-9]\d{0,19}|(?:[a-z0-9_][a-z0-9_.-]*\/)+[a-z0-9_][a-z0-9_.-]*))(?:@([1-9]\d{0,15}))?$/i.exec(projectKey);
     if (!target || (target[2] && filterId && filterId !== target[2])) {
       throw new Error('Use a GitLab project ID or path followed by @ and the milestone ID.');
+    }
+    projectKey = target[1];
+    filterId = target[2] || filterId;
+  }
+  if (['gitea', 'forgejo'].includes(source.type) && (filterId || projectKey.includes('@'))) {
+    const target = /^([A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100})(?:@([1-9]\d{0,15}))?$/.exec(projectKey);
+    if (!target || target[1].split('/').some(part => part === '.' || part === '..') ||
+        (target[2] && filterId && filterId !== target[2])) {
+      throw new Error('Use an owner/repo path followed by @ and the milestone ID.');
     }
     projectKey = target[1];
     filterId = target[2] || filterId;

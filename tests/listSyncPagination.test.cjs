@@ -231,3 +231,30 @@ test('repository milestone lookup returns persistent mapping IDs and only displa
   const duplicate = harness([{ body: [{ number: 7, title: 'One' }, { number: 7, title: 'Two' }] }]);
   await assert.rejects(duplicate.context.fetchSyncMilestoneChoices(repo, ''), /repeated milestone/);
 });
+
+test('Gitea and Forgejo milestone lookup and Sync use the stable ID after a rename', async () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
+  for (const type of ['gitea', 'forgejo']) {
+    const repo = { type, url: 'https://tracker.example/git', projectKey: 'team/project' };
+    const milestone = normalizeSyncSource({ ...repo, projectKey: 'team/project@7' });
+    assert.equal(syncSourceKey(milestone), syncSourceKey(repo));
+    assert.equal(milestone.filterId, '7');
+    assert.throws(() => normalizeSyncSource({ ...repo, projectKey: 'team/..@7' }), /milestone ID/);
+    const lookup = harness([{ body: [{ id: 7, title: 'Release, first' }] }]);
+    const choices = await lookup.context.fetchSyncMilestoneChoices(repo, credential.token);
+    assert.deepEqual(JSON.parse(JSON.stringify(choices)), [{ id: 'team/project@7', name: 'Release, first' }]);
+
+    const sync = harness([
+      { body: { id: 7, title: 'Release, renamed' } },
+      { body: [{ number: 31, milestone: { id: 8 } }], headers: { 'x-next-page': '2' } },
+      { body: [{ number: 32, milestone: { id: 7 } }, { number: 33, milestone: null }] },
+    ]);
+    const result = await sync.context.fetchGiteaIssues(milestone, credential);
+    assert.deepEqual(Array.from(result, issue => issue.number), [32]);
+    assert.equal(new URL(sync.calls[0].url).pathname, '/git/api/v1/repos/team/project/milestones/7');
+    assert.equal(sync.calls[0].options.headers.Authorization, 'token test-token');
+    const missing = harness([{ status: 404, body: {} }]);
+    await assert.rejects(missing.context.fetchGiteaIssues(milestone, credential), /404/);
+    assert.equal(missing.calls.length, 1);
+  }
+});

@@ -236,8 +236,8 @@ const boardSyncTargetPatterns = {
   googlekeep: /^all$/,
   onenote: /^[A-Za-z0-9!_.+@=:-]{1,256}$/,
   teams: /^(?:chat:[A-Za-z0-9!_.+@=:-]+|channel:[A-Za-z0-9_-]+:[A-Za-z0-9!_.+@=:-]+)$/,
-  gitea: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/,
-  forgejo: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/,
+  gitea: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}(?:@[1-9]\d{0,15})?$/,
+  forgejo: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}(?:@[1-9]\d{0,15})?$/,
   wrikeapi: /^[a-z0-9_:=.-]{1,256}$/i,
   mondayapi: /^[1-9]\d{0,19}$/,
   notionapi: /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
@@ -276,7 +276,7 @@ function validBoardSyncTarget(type, projectKey) {
   if (boardSyncTaskListAliases[type]?.includes(projectKey)) return false;
   if (type === 'teams' && /(?:^|:)\.{1,2}$/.test(projectKey)) return false;
   if (['meistertaskapi', 'kanboard'].includes(type) && !Number.isSafeInteger(Number(projectKey))) return false;
-  return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : type === 'plannerapi' ? 257 : 256) && !projectKey.split('/').some(part => part === '.' || part === '..') &&
+  return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : type === 'plannerapi' ? 257 : 256) && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
@@ -386,7 +386,7 @@ const listSyncMethods = {
         'syncSource.type': source.type, 'syncSource.url': { $in: boardSyncSourceUrls(source) },
         ...(boardSyncTaskListAliases[source.type]
           ? { 'syncSource.projectKey': { $in: [source.projectKey, ...boardSyncTaskListAliases[source.type]] } }
-          : ['github', 'gitlab'].includes(source.type)
+          : ['github', 'gitlab', 'gitea', 'forgejo'].includes(source.type)
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' },
               ...(source.filterId ? { 'syncSource.filterId': { $in: [source.filterId, '', null] } } : {}) }
             : boardSyncWholeOrPart.includes(source.type) && !source.projectKey.includes('/')
@@ -726,7 +726,7 @@ const listSyncMethods = {
         (config.type === 'github' && keys.some(key => {
           const parts = key.split('/');
           return parts.length === 3 && keys.includes(parts.slice(0, 2).join('/'));
-        })) || (config.type === 'gitlab' && keys.some(key => {
+        })) || (['gitlab', 'gitea', 'forgejo'].includes(config.type) && keys.some(key => {
           const index = key.indexOf('@');
           return index !== -1 && keys.includes(key.slice(0, index));
         }))) {
@@ -744,8 +744,8 @@ const listSyncMethods = {
         ? syncSource.projectKey === row.projectKey || taskListAliases.includes(syncSource.projectKey)
         : config.type === 'github'
           ? boardSyncTargetOverlaps(boardSyncTargetKey('github', [syncSource.projectKey, syncSource.filterId].filter(Boolean).join('/')), row.projectKey)
-          : config.type === 'gitlab'
-            ? boardSyncTargetOverlaps(boardSyncTargetKey('gitlab', [syncSource.projectKey, syncSource.filterId].filter(Boolean).join('@')),
+          : ['gitlab', 'gitea', 'forgejo'].includes(config.type)
+            ? boardSyncTargetOverlaps(boardSyncTargetKey(config.type, [syncSource.projectKey, syncSource.filterId].filter(Boolean).join('@')),
               row.projectKey.toLowerCase(), '@')
           : boardSyncWholeOrPart.includes(config.type) ? boardSyncTargetOverlaps(syncSource.projectKey, row.projectKey)
           : ['deck', 'planka', 'kanbanflow'].includes(config.type)
@@ -760,14 +760,14 @@ const listSyncMethods = {
 
   async listBoardSyncMilestones(boardId, type, url, token, projectKey) {
     check(boardId, String);
-    check(type, Match.OneOf('github', 'gitlab'));
+    check(type, Match.OneOf('github', 'gitlab', 'gitea', 'forgejo'));
     check(url, String);
     check(token, String);
     check(projectKey, String);
     const board = await assertWriteAccess(this.userId, boardId);
     if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
     token = token.trim();
-    if ((!token && type === 'gitlab') || token.length > 16384 || !validBoardSyncTarget(type, projectKey)) {
+    if ((!token && type !== 'github') || token.length > 16384 || !validBoardSyncTarget(type, projectKey)) {
       throw new Meteor.Error('invalid-sync-source');
     }
     let source;

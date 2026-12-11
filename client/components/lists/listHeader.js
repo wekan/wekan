@@ -1302,7 +1302,7 @@ Template.listSyncPopup.helpers({
     const source = list?.syncSource || tpl.importSyncSource.get();
     if (source?.type !== tpl.selectedSyncType.get()) return '';
     if (source.type === 'github' && source.filterId) return source.projectKey + '/' + source.filterId;
-    if (source.type === 'gitlab' && source.filterId) return source.projectKey + '@' + source.filterId;
+    if (['gitlab', 'gitea', 'forgejo'].includes(source.type) && source.filterId) return source.projectKey + '@' + source.filterId;
     return source.projectKey;
   },
   supportsSyncStatus() {
