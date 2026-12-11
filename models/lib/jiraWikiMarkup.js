@@ -1,5 +1,7 @@
 'use strict';
 
+import { mapMarkdownDestinations } from './portableAttachments.js';
+
 // Jira's wiki markup as WeKan's Markdown.
 //
 // Jira Cloud's REST API v3 gives a description or a comment as an Atlassian
@@ -1244,9 +1246,9 @@ export function jiraTextIsMarkdown(data) {
 // `files` is { name: url }; an image of no imported file is left as it is.
 export function linkImportedImages(markdown, files) {
   if (typeof markdown !== 'string' || !markdown || !files) return markdown;
-  return markdown.replace(/!\[([^\]\n]*)\]\(([^)\s]+)( "jira-image-options:[^"\n]*")?\)/g, (all, alt, src, title = '') => {
-    const filename = jiraWikiImageFilename(src) ?? src;
+  return mapMarkdownDestinations(markdown, destination => {
+    const filename = jiraWikiImageFilename(destination) ?? destination;
     const url = Object.hasOwn(files, filename) ? files[filename] : null;
-    return typeof url === 'string' && url ? `![${alt}](${url}${title})` : all;
-  });
+    return typeof url === 'string' && url ? url : undefined;
+  }, /(!\[[^\]\n]*\]\(<?)([^\s)>]+)/g);
 }

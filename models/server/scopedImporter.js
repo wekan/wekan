@@ -17,7 +17,7 @@ import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
 import { importedBlockedFlow, importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
 import { insertImportedComments, recordImportLosses } from '/models/lib/importedCardChildren';
-import { linkImportedImages } from '/models/lib/jiraWikiMarkup';
+import { linkImportedImages, jiraWikiImageFilename } from '/models/lib/jiraWikiMarkup';
 import { CARD_COLORS, LABEL_COLORS } from '/models/metadata/colors';
 import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -668,12 +668,15 @@ class ScopedImporter {
           true,
         );
         this._counts.attachments += 1;
-        const reference = attachment.reference || (this._externalSource === 'jira' ? attachment.name : undefined);
-        if (attachmentUrls && written?._id && reference) {
+        const filename = this._externalSource === 'jira' && jiraWikiImageFilename(attachment.name) === attachment.name
+          ? attachment.name : undefined;
+        if (attachmentUrls && written?._id && (attachment.reference || filename)) {
           const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
           if (!attachmentUrls.has(cardId)) attachmentUrls.set(cardId, Object.create(null));
           const urls = attachmentUrls.get(cardId);
-          if (!Object.hasOwn(urls, reference)) urls[reference] = generateUniversalAttachmentUrl(written._id);
+          const url = generateUniversalAttachmentUrl(written._id);
+          if (attachment.reference && !Object.hasOwn(urls, attachment.reference)) urls[attachment.reference] = url;
+          if (filename) urls[filename] = Object.hasOwn(urls, filename) ? null : url;
         }
       } catch (error) {
         // One unreadable attachment is not a reason to lose the rest.
@@ -904,7 +907,10 @@ class ScopedImporter {
     }
     for (const [cardId, comments] of byCard) {
       const urls = attachmentUrls?.get(cardId);
-      const linked = urls ? comments.map(comment => restorePortableAttachmentComment(comment, urls)) : comments;
+      const linked = urls ? comments.map(comment => {
+        const restored = restorePortableAttachmentComment(comment, urls);
+        return this._externalSource === 'jira' ? { ...restored, text: linkImportedImages(restored.text, urls) } : restored;
+      }) : comments;
       await insertImportedComments(threadImportedComments(linked), {
         boardId: this._target.boardId,
         cardId,

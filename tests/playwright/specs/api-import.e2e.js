@@ -1685,6 +1685,39 @@ test('Jira Cloud import shows top-level, inline and disclosure media references'
   }
 });
 
+test('Jira board and scoped imports reconnect comment images by filename', async ({ boardPage: page, board, request, user }) => {
+  const name = 'Kuva ää.png';
+  const picture = '![Diagram](Kuva%20%C3%A4%C3%A4.png)';
+  const example = '`' + picture + '`';
+  const comment = picture + ' and ' + example;
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXV0AAAAASUVORK5CYII=';
+  const source = { wekanTextFormat: 'markdown', issues: [{
+    key: 'PROJ-1',
+    fields: { summary: 'Check the picture', status: { name: 'To do' },
+      comment: { comments: [{ id: '1', body: comment }] } },
+    wekanAttachments: [{ name, type: 'image/png', file: png }],
+  }] };
+  const headers = { Authorization: `Bearer ${user.token}` };
+  let importedBoardId;
+  try {
+    const response = await request.post('/api/boards/import/jira', { headers, data: { board: source, membersMode: 'me' } });
+    expect(response.status()).toBe(200);
+    importedBoardId = (await response.json())._id;
+    const scope = { boardId: board.boardId, listId: board.listIds[0] };
+    const scoped = await page.evaluate(({ scope, source }) =>
+      Meteor.callAsync('importScoped', scope, source, ['comments', 'attachments']), { scope, source });
+    expect(scoped).toMatchObject({ cards: 1, attachments: 1, comments: 1 });
+    for (const boardId of [importedBoardId, board.boardId]) {
+      const file = db.findOne('attachments', { 'meta.boardId': boardId, name });
+      expect(file).toBeTruthy();
+      const saved = db.findOne('card_comments', { cardId: file.meta.cardId });
+      expect(saved.text).toBe(`![Diagram](/cdn/storage/attachments/${file._id}) and ${example}`);
+    }
+  } finally {
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+  }
+});
+
 for (const preserveSharing of [false, true]) test(`OpenProject API export can opt in to creating an assigned locked release (preserve visibility: ${preserveSharing})`, async ({ boardPage: page, board }) => {
   const versions = [];
   const writes = [];
