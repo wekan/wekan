@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Keep String Template values in scoped Jira and OpenProject JSON imports](https://github.com/wekan/wekan/commit/69dfd8a283b81194e88fa75b4dcfb2886ddf0349).
+  Scoped transfers keep ordered values and supply the format and separator
+  when the destination needs a new field. Thanks to xet7.
 - [Preserve String Template fields in Jira and OpenProject board JSON](https://github.com/wekan/wekan/commit/8a9519b413d5d87e4b0c1dc2595e8a32074b5fe8).
   Whole-board reimports retain formats, separators, ordered values and fields
   without card values. Thanks to xet7.
