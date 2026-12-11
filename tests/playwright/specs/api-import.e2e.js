@@ -1784,7 +1784,11 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
   }
 });
 
-test('OpenProject API exports live attachments from the selected card and reports denied files', async ({ boardPage: page, board }) => {
+for (const provider of ['OpenProject', 'Jira']) test(`${provider} API exports live attachments from the selected card and reports denied files`, async ({ boardPage: page, board }) => {
+  const jira = provider === 'Jira';
+  const issueId = jira ? 'PROJ-9' : '21';
+  const createPath = jira ? '/rest/api/2/issue' : '/api/v3/projects/7/work_packages';
+  const attachmentPath = jira ? `${createPath}/${issueId}/attachments` : `/api/v3/work_packages/${issueId}/attachments`;
   const boardView = new BoardPage(page);
   const cardView = new CardPage(page);
   const alpha = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
@@ -1805,26 +1809,40 @@ test('OpenProject API exports live attachments from the selected card and report
   const uploads = [];
   const server = http.createServer(async (request, response) => {
     const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
-    if (request.method === 'GET') return reply(200, {
-      _type: 'Collection', total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
-    });
+    const path = new URL(request.url, 'http://localhost').pathname;
+    if (request.method === 'GET') {
+      if (!jira) return reply(200, {
+        _type: 'Collection', total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
+      });
+      if (path === '/rest/api/2/project') return reply(200, [{ key: 'PROJ', name: 'Target project' }]);
+      if (path.endsWith('/issuetypes')) return reply(200, {
+        startAt: 0, total: 1, values: [{ id: '10000', name: 'Bug', subtask: false }],
+      });
+      if (path.endsWith('/issuetypes/10000')) return reply(200, { startAt: 0, total: 0, values: [] });
+      return reply(404, { _type: 'Error' });
+    }
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const body = Buffer.concat(chunks);
-    if (request.url === '/api/v3/projects/7/work_packages') return reply(201, {
+    if (path === createPath) return reply(201, jira ? { key: issueId, id: '21' } : {
       _type: 'WorkPackage', id: 21, _links: { project: { href: '/api/v3/projects/7' } },
     });
     const boundary = /^multipart\/form-data; boundary=([a-zA-Z0-9-]+)$/.exec(request.headers['content-type'] || '')?.[1];
-    if (request.url !== '/api/v3/work_packages/21/attachments' || !boundary) return reply(404, { _type: 'Error' });
+    if (path !== attachmentPath || !boundary) return reply(404, { _type: 'Error' });
+    if (jira && request.headers['x-atlassian-token'] !== 'no-check') return reply(403, { _type: 'Error' });
     const separator = Buffer.from('\r\n\r\n');
     const start = body.indexOf(separator) + separator.length;
-    const metadataEnd = body.indexOf(Buffer.from(`\r\n--${boundary}\r\n`), start);
-    const fileStart = body.indexOf(separator, metadataEnd) + separator.length;
+    const metadataEnd = jira ? -1 : body.indexOf(Buffer.from(`\r\n--${boundary}\r\n`), start);
+    if (!jira && metadataEnd < start) return reply(400, { _type: 'Error' });
+    const fileStart = jira ? start : body.indexOf(separator, metadataEnd) + separator.length;
     const fileEnd = body.indexOf(Buffer.from(`\r\n--${boundary}--\r\n`), fileStart);
-    if (metadataEnd < start || fileEnd < fileStart) return reply(400, { _type: 'Error' });
-    const { fileName } = JSON.parse(body.toString('utf8', start, metadataEnd));
+    if (fileEnd < fileStart) return reply(400, { _type: 'Error' });
+    const fileName = jira ? /; filename="([^"]+)"/.exec(body.toString('utf8', 0, start))?.[1]
+      : JSON.parse(body.toString('utf8', start, metadataEnd)).fileName;
     uploads.push({ fileName, bytes: body.subarray(fileStart, fileEnd) });
-    return fileName === 'Denied.txt' ? reply(403, { _type: 'Error' }) : reply(200, {
+    if (fileName === 'Denied.txt') return reply(403, { _type: 'Error' });
+    if (jira) return reply(200, [{ id: 1, filename: fileName, size: fileEnd - fileStart }]);
+    return reply(200, {
       _type: 'Attachment', id: 1, fileName, fileSize: fileEnd - fileStart, status: 'uploaded',
       _links: { container: { href: '/api/v3/work_packages/21' } },
     });
@@ -1838,13 +1856,18 @@ test('OpenProject API exports live attachments from the selected card and report
       const expected = await toggle.getAttribute('data-field') === 'attachments';
       if ((await toggle.getAttribute('aria-checked') === 'true') !== expected) await toggle.click();
     }
-    await page.getByText('OpenProject API', { exact: true }).click();
-    const form = page.locator('details').filter({ has: page.getByText('OpenProject API', { exact: true }) }).locator('form');
+    const heading = page.getByText(`${provider} API`, { exact: true });
+    await heading.click();
+    const form = page.locator('details').filter({ has: heading }).locator('form');
     await form.locator('[name="url"]').fill(url);
     await form.locator('[name="token"]').fill('fixture-token');
     await form.locator('[value="list"]').click();
+    if (jira) {
+      await form.locator('[name="project"]').selectOption('PROJ');
+      await expect(form.locator('[name="issueType"]')).toHaveValue('10000');
+    }
     await form.locator('[value="export"]').click();
-    await expect(form.locator('li')).toHaveText('21');
+    await expect(form.locator('li')).toHaveText(issueId);
     await expect(form.getByText('Attachments — Skipped 1', { exact: true })).toBeVisible();
     expect(uploads.map(file => file.fileName).sort()).toEqual(['Denied.txt', 'Résumé.txt']);
     for (const file of uploads) expect(file.bytes).toEqual(contents);
