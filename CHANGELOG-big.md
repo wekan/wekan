@@ -183,6 +183,8 @@ This release adds the following features:
   Export restores structured web links on the new issues and reports skipped or unconfirmed links. Thanks to xet7.
 - [Show Jira web links on synced cards](https://github.com/wekan/wekan/commit/4158bd34de19dbf3d015cd21ea18eb2060f2ff3e).
   List, card, and swimlane Sync can refresh the links independently of editable descriptions and keep saved links when Jira cannot return them. Thanks to xet7.
+- [Recover omitted Jira worklogs during API import](https://github.com/wekan/wekan/commit/60f470400704a48a3668398e3c5663b7e8d91ce5).
+  When issue search reports time spent and omits the worklog collection, import fetches the dated entries and keeps the total if Jira denies access. Thanks to xet7.
 - [Export dated WeKan time entries as Jira worklogs](https://github.com/wekan/wekan/commit/ba820d5d9299acb48a93288f48d3d6d913526b8c).
   Jira API export sends dated worklogs when Dates is selected, preserves the remaining estimate and reports skipped or unconfirmed posts. Thanks to xet7.
 - [Export dated WeKan time entries to OpenProject](https://github.com/wekan/wekan/commit/26ea693259f7b143b56790ba7c7db6e25fdf8bd0).
