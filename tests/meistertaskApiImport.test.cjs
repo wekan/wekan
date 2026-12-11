@@ -233,3 +233,31 @@ test('MeisterTask member Sync matches verified email and retains assignments whe
     members: ['local'], [ownership]: [],
   });
 });
+
+test('MeisterTask writes only confirmed local changes to the task in its source project', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const previous = { ...open, updated_at: '2028-04-04T10:00:00Z' };
+  const writes = [];
+  const request = async (url, options) => {
+    assert.equal(url, 'https://www.meistertask.com/api/tasks/30');
+    if (options.method === 'GET') return previous;
+    assert.equal(options.method, 'PUT');
+    writes.push(options.body);
+    return { ...previous, ...options.body, notes: null };
+  };
+  assert.equal(await updateTask(credentials, '8', previous, request,
+    { title: 'Reviewed', description: '', dueComplete: true }, async () => true), true);
+  assert.deepEqual(writes, [{ name: 'Reviewed', notes: '', status: 2 }]);
+  assert.equal(await updateTask(credentials, '8', previous, request, { dueComplete: false }, async () => false), false);
+  assert.equal(writes.length, 1);
+  assert.equal(await updateTask(credentials, '8', previous, async (_url, { method }) => {
+    assert.equal(method, 'GET');
+    return { ...previous, updated_at: '2028-04-04T10:05:00Z' };
+  }, { title: 'Conflict' }, async () => true), false);
+  assert.equal(await updateTask(credentials, '8', previous, async (_url, { method }) => {
+    assert.equal(method, 'GET');
+    return { ...previous, project_id: 9 };
+  }, { title: 'Wrong project' }, async () => true), false);
+  await assert.rejects(() => updateTask(credentials, '8', previous, async () => previous,
+    { dueComplete: true }, async () => true), /did not confirm/);
+});

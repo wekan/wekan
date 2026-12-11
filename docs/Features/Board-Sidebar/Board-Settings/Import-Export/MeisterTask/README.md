@@ -39,7 +39,9 @@ MeisterTask supplies project member names, imports can map assignees and
 comment authors to WeKan users. List Sync displays source comment authors.
 Select **Members** in List Sync to match task assignees to active board
 members with a verified email address. An explicit clear removes only
-assignments previously added by Sync.
+assignments previously added by Sync. Enable **Write back** to send title,
+description, and completion edits to MeisterTask when the corresponding
+source values have not changed.
 
 See [MeisterTask API authentication](https://developers.meistertask.com/reference/authentication).
 

@@ -10,7 +10,7 @@ const validName = name => typeof name === 'string' && Boolean(name.trim());
 function transport(token, request) {
   if (!validName(token)) throw new Error('Enter a MeisterTask access token');
   const headers = { Authorization: 'Bearer ' + token.trim(), Accept: 'application/json' };
-  return path => request(API_ROOT + path, { method: 'GET', headers });
+  return (path, method = 'GET', body) => request(API_ROOT + path, { method, headers, ...(body ? { body } : {}) });
 }
 
 function client(send) {
@@ -208,4 +208,36 @@ export function fetch(credentials, projectId, request, fields) {
 
 export function fetchForSync(credentials, projectId, request, fields) {
   return fetchProject(credentials, projectId, request, fields, fields?.includes('meistertaskPeople') === true);
+}
+
+
+export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
+  if (!validId(previous?.id) || !validId(previous.project_id) || String(previous.project_id) !== projectId) {
+    throw new Error('Invalid MeisterTask task identity');
+  }
+  const { title, description, dueComplete } = changes;
+  if (!Object.keys(changes).length || Object.keys(changes).some(field => !['title', 'description', 'dueComplete'].includes(field)) ||
+      (title !== undefined && !validName(title)) || (description !== undefined && typeof description !== 'string') ||
+      (dueComplete !== undefined && typeof dueComplete !== 'boolean')) {
+    throw new Error('Invalid MeisterTask task update');
+  }
+  const send = transport(credentials.token, request);
+  const path = '/tasks/' + previous.id;
+  const matches = task => task?.id === previous.id && task.project_id === previous.project_id && [1, 2, 18].includes(task.status);
+  const current = await send(path);
+  if (!matches(current) || current.status !== previous.status || current.updated_at !== previous.updated_at ||
+      (title !== undefined && current.name !== previous.name) ||
+      (description !== undefined && current.notes !== previous.notes) || !await assertCurrent()) return false;
+  const body = {
+    ...(title !== undefined ? { name: title } : {}),
+    ...(description !== undefined ? { notes: description } : {}),
+    ...(dueComplete !== undefined ? { status: dueComplete ? 2 : 1 } : {}),
+  };
+  const saved = await send(path, 'PUT', body);
+  if (!matches(saved) || (body.name !== undefined && saved.name !== body.name) ||
+      (body.notes !== undefined && saved.notes !== body.notes && !(body.notes === '' && saved.notes === null)) ||
+      (body.status !== undefined && saved.status !== body.status)) {
+    throw new Error('MeisterTask did not confirm the task update');
+  }
+  return true;
 }

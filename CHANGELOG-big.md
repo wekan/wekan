@@ -151,6 +151,9 @@ A full-app test verified assignment, preview, and clear behavior while
 preserving members assigned in WeKan.
 Import and Sync read sections and tasks from the selected project’s
 endpoints.
+Opt-in MeisterTask write-back sends title, notes, and completion edits
+when the source and local card still match the checked versions. A full-app
+test verified card-scoped write-back and conflict handling.
 
 </details>
 
