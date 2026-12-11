@@ -149,6 +149,10 @@ This release fixes platform builds:
   versions and automatically publishes Snaps only for the latest
   release. Thanks to xet7.
 
+- [Promote Snaps by release version before Store revision](https://github.com/wekan/wekan/commit/aeef98480afa50147c69b03547934e9457e0338a).
+  The Store sweep chooses the highest WeKan version per architecture
+  and uses the revision number to break ties. Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and
