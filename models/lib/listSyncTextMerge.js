@@ -90,7 +90,7 @@ function syncTextSelector(card, boardId, listId) {
 const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS,
   'dueDate', 'startDate', 'reminderDate', 'dueComplete'];
 
-const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'asanaPeople', 'clickupPeople', 'linearPeople', 'plankaPeople', 'wrikePeople', 'mondayPeople', 'repositoryPeople', 'taigaPeople', 'kanboardPeople', 'redminePeople', 'meistertaskPeople', 'businessmapPeople', 'basecampPeople', 'planePeople', 'deckPeople', 'todoistPeople', 'kanbanflowPeople', 'trelloPeople', 'jiraPeople', 'openProjectPeople',
+const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'asanaPeople', 'clickupPeople', 'linearPeople', 'plankaPeople', 'wrikePeople', 'mondayPeople', 'repositoryPeople', 'taigaPeople', 'kanboardPeople', 'redminePeople', 'meistertaskPeople', 'businessmapPeople', 'plannerPeople', 'basecampPeople', 'planePeople', 'deckPeople', 'todoistPeople', 'kanbanflowPeople', 'trelloPeople', 'jiraPeople', 'openProjectPeople',
   'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries', 'comments', 'labels', 'checklists'];
 
 const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'meistertaskapi', 'kanboard', 'vikunjaapi', 'planka', 'trellolist', 'gitlab', 'mstodo', 'googletasks', 'todoistapi']);

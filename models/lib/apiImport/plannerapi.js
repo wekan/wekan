@@ -1,3 +1,4 @@
+import syncMembers from '../notionSyncMembers.js';
 import { GRAPH, graphAll, graphHeaders } from './graph.js';
 
 const MAX_PAGES = 100;
@@ -6,6 +7,44 @@ const MAX_DETAILS = 900;
 
 export const validPlannerId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const validTitle = value => typeof value === 'string' && value.trim();
+
+const plannerUserId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+
+export function plannerAssigneeIds(assignments) {
+  if (!assignments || typeof assignments !== 'object' || Array.isArray(assignments)) return undefined;
+  const ids = [];
+  for (const [key, value] of Object.entries(assignments)) {
+    if (key === '@odata.type' && typeof value === 'string') continue;
+    if (!plannerUserId.test(key) || !value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    ids.push(key.toLowerCase());
+  }
+  return [...new Set(ids)];
+}
+
+async function readPlannerPeople(tasks, headers, request, syncPeople) {
+  const ids = [...new Set(tasks.flatMap(task => plannerAssigneeIds(task.assignments) || []))];
+  const people = new Map();
+  const select = syncPeople ? 'id,mail' : 'id,displayName';
+  for (let offset = 0; offset < Math.min(ids.length, MAX_TASKS); offset += 20) {
+    const group = ids.slice(offset, offset + 20);
+    const requested = new Set(group);
+    const body = { requests: group.map(id => ({ id, method: 'GET', url: '/users/' + id + '?$select=' + select })) };
+    const batch = await request(GRAPH + '/$batch', { method: 'POST', headers, body }).catch(error => {
+      if (![403, 404].includes(error.status)) throw error;
+      return undefined;
+    });
+    if (batch === undefined) continue;
+    if (!Array.isArray(batch.responses) || batch.responses.some(response => !requested.delete(response?.id))) {
+      throw new Error('Invalid Planner user batch');
+    }
+    for (const { id, status, body: user } of batch.responses) {
+      if (status !== 200 || typeof user?.id !== 'string' || user.id.toLowerCase() !== id) continue;
+      if (syncPeople && typeof user.mail === 'string') people.set(id, { email: user.mail });
+      else if (!syncPeople && validTitle(user.displayName)) people.set(id, user.displayName.trim());
+    }
+  }
+  return people;
+}
 
 function plannerCollection(path, headers, request, state, maxItems) {
   const initial = new URL(GRAPH + path);
@@ -32,10 +71,14 @@ export async function list(credentials, request) {
 
 export function fetchForSync(credentials, planId, request, fields) {
   const selected = (fields?.length ? fields : ['title', 'description']).filter(field => field !== 'attachments');
-  return fetch(credentials, planId, request, selected.length ? selected : ['title']);
+  return fetchPlan(credentials, planId, request, selected.length ? selected : ['title'], selected.includes('plannerPeople'));
 }
 
-export async function fetch(credentials, planId, request, fields) {
+export function fetch(credentials, planId, request, fields) {
+  return fetchPlan(credentials, planId, request, fields);
+}
+
+async function fetchPlan(credentials, planId, request, fields, syncPeople = false) {
   if (!validPlannerId(planId)) throw new Error('Choose a Microsoft Planner plan');
   const headers = graphHeaders(credentials);
   const get = path => request(GRAPH + path, { method: 'GET', headers });
@@ -54,6 +97,7 @@ export async function fetch(credentials, planId, request, fields) {
   }
   const wants = field => !fields?.length || fields.includes(field);
   const labels = wants('labels');
+  const includePeople = wants('people');
   const taskIds = new Set();
   const tasks = sourceTasks.map(task => {
     if (!validPlannerId(task?.id) || task.planId !== planId || !validTitle(task.title) || taskIds.has(task.id)) {
@@ -61,9 +105,10 @@ export async function fetch(credentials, planId, request, fields) {
     }
     taskIds.add(task.id);
     const { id, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount, referenceCount, appliedCategories } = task;
+      createdDateTime, hasDescription, checklistItemCount, referenceCount, appliedCategories, assignments } = task;
     return { id, planId, title, bucketId, orderHint, percentComplete, startDateTime, dueDateTime,
-      createdDateTime, hasDescription, checklistItemCount, referenceCount, ...(labels ? { appliedCategories } : {}) };
+      createdDateTime, hasDescription, checklistItemCount, referenceCount, ...(labels ? { appliedCategories } : {}),
+      ...(includePeople || syncPeople ? { assignments } : {}) };
   });
   let categoryDescriptions;
   if (labels && tasks.some(task => task.appliedCategories && Object.values(task.appliedCategories).includes(true))) {
@@ -94,5 +139,13 @@ export async function fetch(credentials, planId, request, fields) {
       else task.detailsUnavailable = true;
     }
   }
-  return { plannerApi: true, plan, buckets, tasks, ...(categoryDescriptions ? { categoryDescriptions } : {}) };
+  const data = { plannerApi: true, plan, buckets, tasks, ...(categoryDescriptions ? { categoryDescriptions } : {}) };
+  if (includePeople || syncPeople) {
+    const people = await readPlannerPeople(tasks, headers, request, syncPeople);
+    if (syncPeople) {
+      data.memberSnapshots = syncMembers.assigneeEmailSnapshots(tasks, 'id', task =>
+        plannerAssigneeIds(task.assignments)?.map(id => people.get(id)));
+    } else data.people = [...people].map(([id, name]) => ({ id, name }));
+  }
+  return data;
 }

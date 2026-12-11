@@ -1,4 +1,4 @@
-import { validPlannerId } from './apiImport/plannerapi.js';
+import { validPlannerId, plannerAssigneeIds } from './apiImport/plannerapi.js';
 import issueDates from './listSyncIssueDueDates.js';
 
 const { isCalendarDate } = issueDates;
@@ -76,6 +76,7 @@ export function parsePlannerApi(document, fields) {
   const warnings = [];
   const ids = new Set();
   const wants = field => !fields?.length || fields.includes(field);
+  const people = new Map((Array.isArray(document.people) ? document.people : []).map(user => [user?.id, user?.name]));
   const tasks = [...rows].sort(order).map(row => {
     if (!validPlannerId(row?.id) || row.planId !== plan.id || ids.has(row.id) ||
         typeof row.title !== 'string' || !row.title.trim()) throw new Error('Invalid Planner task');
@@ -85,6 +86,8 @@ export function parsePlannerApi(document, fields) {
     if (wants('labels') && row.appliedCategories !== undefined && tags === undefined) warnings.push({
       path: '/tasks/' + row.id + '/appliedCategories', reason: 'Planner categories were unavailable or only partly read.',
     });
+    const assigneeIds = wants('people') ? plannerAssigneeIds(row.assignments) : undefined;
+    const assigneeNames = Object.fromEntries((assigneeIds || []).map(id => ['planner:' + id, people.get(id)]));
     const details = row.details;
     const files = wants('attachments') && wants('description')
       ? plannerReferenceLinks(details?.references, '/tasks/' + row.id + '/details/references', warnings) : [];
@@ -103,6 +106,7 @@ export function parsePlannerApi(document, fields) {
     return {
       externalId: row.id, ref: row.id, title: row.title.trim(), column_name: columns.get(row.bucketId) || 'Imported',
       ...(tags ? { tags } : {}),
+      ...(assigneeIds?.length ? { assignees: assigneeIds.map(id => 'planner:' + id), assigneeNames } : {}),
       ...(description !== undefined || files.length ? {
         description: files.length ? [description, files.join('\n')].filter(Boolean).join('\n\n') : description,
       } : {}),

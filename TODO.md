@@ -175,7 +175,8 @@ not have:
 - Verify Microsoft Planner API import and List Sync against a live basic
   plan shared with a work or school account. Check paginated buckets and
   tasks, details permissions, due-date clears, completed tasks, label changes
-  and attachment links.
+  and attachment links. Verify assignee mapping with visible and hidden
+  profiles and explicit unassignment.
 - Verify Businessmap API import and List Sync against a live board with
   multiple card pages, workflows, lanes, tags, plain comments, subtasks, and
   completed, reopened and archived cards. Verify card and subtask owner mapping,

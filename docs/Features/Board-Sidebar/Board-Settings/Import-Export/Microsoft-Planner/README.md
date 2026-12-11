@@ -55,6 +55,13 @@ Select **Attachments** and **Description** to append Planner file and
 web references as links in the card description. The links retain their
 source access requirements.
 
+Select **People** in API import to map Planner assignees to WeKan users.
+Select **Members** in List Sync to match them to active board members by
+verified WeKan email. Resolving other users' profiles requires the
+delegated Microsoft Graph `User.ReadBasic.All` permission. If an assigned
+profile or email is unavailable, Sync keeps previous synced members.
+An empty assignment list removes synced members and keeps manual members.
+
 ### How to import
 
 1. In Planner, open the plan, open the **...** menu next to the plan's name

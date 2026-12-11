@@ -234,6 +234,7 @@
       "redmineSyncedMemberIds",
       "meistertaskSyncedMemberIds",
       "businessmapSyncedMemberIds",
+      "plannerSyncedMemberIds",
       "basecampSyncedMemberIds",
       "deckSyncedMemberIds",
       "planeSyncedMemberIds",

@@ -136,3 +136,37 @@ test('Planner imports Graph reference links without sending a request to their d
   assert.equal(parsePlannerApi(synced).tasks[0].description, '');
   assert.equal(detailsRead, 1);
 });
+
+test('Planner reads only assigned profiles and excludes mail from import results', async () => {
+  const client = await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const { importedPeople } = await import('../models/lib/importMembersMode.js');
+  const alex = '11111111-2222-4444-8888-555555555555';
+  const drew = '11111111-2222-4444-8888-555555555556';
+  const request = async (address, options) => {
+    if (address.endsWith('/Plan_1')) return plan;
+    if (address.endsWith('/buckets')) return { value: [] };
+    if (address.endsWith('/tasks')) return { value: [
+      { ...task, assignments: { [alex]: {}, [drew]: {} } },
+      { ...task, id: 'Task_2', assignments: {} }, { ...task, id: 'Task_3' },
+    ] };
+    assert.ok(address.endsWith('/$batch'));
+    assert.equal(options.method, 'POST');
+    assert.deepEqual(options.body.requests.map(row => row.id), [alex, drew]);
+    return { responses: [
+      { id: drew, status: 403 },
+      { id: alex, status: 200, body: { id: alex, displayName: 'Alex', mail: 'alex@example.test' } },
+    ] };
+  };
+  const raw = await client.fetch(credentials, plan.id, request, ['people']);
+  assert.doesNotMatch(JSON.stringify(raw), /alex@example/);
+  const { tasks } = parsePlannerApi(raw, ['people']);
+  assert.deepEqual(importedPeople(tasks), [
+    { key: 'planner:' + alex, name: 'Alex' }, { key: 'planner:' + drew, name: 'planner:' + drew },
+  ]);
+  const sync = await client.fetchForSync(credentials, plan.id, request, ['plannerPeople']);
+  assert.deepEqual([...sync.memberSnapshots], [
+    ['Task_1', { emails: ['alex@example.test'], complete: false }], ['Task_2', { emails: [], complete: true }],
+  ]);
+  assert.equal(sync.people, undefined);
+});
