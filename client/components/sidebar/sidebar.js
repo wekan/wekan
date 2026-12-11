@@ -438,8 +438,7 @@ Template.homeSidebar.helpers({
   jiraProjectStatuses() {
     return Utils.getCurrentBoard()?.jiraProjectStatuses;
   },
-  jiraStandaloneClassificationGuideline() {
-    const level = this.defaultClassificationLevel;
+  jiraStandaloneClassificationGuideline(level) {
     if (level?.guideline && !this.classificationLevels?.some(entry =>
       entry.id === level.id && entry.guideline === level.guideline)) return level.guideline;
   },

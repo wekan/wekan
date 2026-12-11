@@ -186,7 +186,7 @@ test('Jira project identity and category survive empty project import and whole-
     insight: { totalIssueCount: 0, lastIssueUpdateTime: '2021-04-22T05:37:05.000+0000' },
     classification: { containerOverride: 'ANY', classificationLevels: [level], defaultClassificationLevel: level,
       organizationClassificationLevel: { id: 'ari:cloud:platform::classification-tag/a82d653e-1035-4aa2-b9de-4265511fd487',
-        name: 'Confidential', rank: 2 } },
+        name: 'Confidential', rank: 2, description: 'Organization policy', guideline: 'Encrypt at rest.' } },
     priorityCatalogName: 'Engineering priorities', prioritySchemeId: '51',
     priorities: [{ id: '1', name: 'Urgent', description: 'Requires immediate action', statusColor: '#ff0000' },
       { id: '2', name: 'Normal', isDefault: true }],
@@ -256,6 +256,10 @@ test('Jira project identity and category survive empty project import and whole-
     const classification = sidebar.locator('.jira-project-classification');
     await classification.locator('summary').click();
     await expect(classification.locator('.jira-project-classification-default')).toHaveText('Default · Restricted');
+    const organizationLevel = classification.locator('.jira-project-classification-organization');
+    await expect(organizationLevel).toHaveText('org (Default) · Confidential');
+    await expect(organizationLevel).toHaveAttribute('title', 'Organization policy');
+    await expect(classification.getByText('Encrypt at rest.', { exact: true })).toBeVisible();
     await expect(classification.locator('li')).toHaveAttribute('title', 'Restricted data');
     await expect(classification.getByText('Use only for project work.')).toBeVisible();
     await expect(classification.getByText('Use only for project work.')).toHaveCount(1);
@@ -356,6 +360,7 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(classification.locator('.jira-project-classification-default')).toHaveText('Default · Restricted');
     await expect(classification.getByText(level.guideline)).toBeVisible();
     await expect(classification.locator('li')).toHaveCount(0);
+    await expect(organizationLevel).toHaveCount(0);
   } finally {
     db.cleanup({ boardIds: [boardId, restored, nativeRestored, defaultOnly].filter(Boolean) });
   }

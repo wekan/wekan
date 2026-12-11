@@ -71,8 +71,12 @@ template(name='homeSidebar')
             summary Jira · {{_ 'labels'}}
             if defaultClassificationLevel
               p.jira-project-classification-default(title="{{defaultClassificationLevel.description}}") {{_ 'default'}} · {{defaultClassificationLevel.name}}
-              if jiraStandaloneClassificationGuideline
-                p {{jiraStandaloneClassificationGuideline}}
+              if jiraStandaloneClassificationGuideline defaultClassificationLevel
+                p {{jiraStandaloneClassificationGuideline defaultClassificationLevel}}
+            if organizationClassificationLevel
+              p.jira-project-classification-organization(title="{{organizationClassificationLevel.description}}") {{_ 'operator-org'}} ({{_ 'default'}}) · {{organizationClassificationLevel.name}}
+              if jiraStandaloneClassificationGuideline organizationClassificationLevel
+                p {{jiraStandaloneClassificationGuideline organizationClassificationLevel}}
             if classificationLevels.length
               ul
                 each classificationLevels
