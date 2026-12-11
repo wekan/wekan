@@ -45,6 +45,7 @@ import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as basecampClient from '/models/lib/apiImport/basecamp';
 import * as meistertaskapiClient from '/models/lib/apiImport/meistertaskapi';
+import * as businessmapapiClient from '/models/lib/apiImport/businessmapapi';
 import * as quireapiClient from '/models/lib/apiImport/quireapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as kanboardClient from '/models/lib/apiImport/kanboard';
@@ -1727,6 +1728,7 @@ export const LIST_SYNC_FETCHERS = {
   teamworkapi: apiSyncFetcher('teamworkapi', () => teamworkapiClient),
   basecamp: apiSyncFetcher('basecamp', () => basecampClient),
   meistertaskapi: apiSyncFetcher('meistertaskapi', () => meistertaskapiClient),
+  businessmapapi: apiSyncFetcher('businessmapapi', () => businessmapapiClient),
   quireapi: apiSyncFetcher('quireapi', () => quireapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   kanboard: apiSyncFetcher('kanboard', () => kanboardClient),

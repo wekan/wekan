@@ -172,6 +172,8 @@ not have:
   clears a due date before enabling clear write-back.
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses.
+- Verify Businessmap API import and List Sync against a live board with
+  multiple card pages, workflows, lanes, and completed and reopened cards.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
 - Verify Todoist member Sync against a live shared project, including

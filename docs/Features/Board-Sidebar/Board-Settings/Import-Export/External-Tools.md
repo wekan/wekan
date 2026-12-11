@@ -66,6 +66,7 @@ sources of the format.
 | [Teamwork.com](./Teamwork/README.md) | The Excel template of its task import | Teamwork.com task import template (`.xlsx`) |
 | [Teamwork (API)](./Teamwork/README.md) | Import or synchronize project tasks and subtasks, with title and completion write-back | — |
 | [Businessmap (Kanbanize)](./Businessmap/README.md) | Advanced Search Excel export, or its import tool's workbook | Businessmap Excel workbook (`.xlsx`) |
+| [Businessmap (API)](./Businessmap/README.md#api-import-and-list-sync) | Choose a board with an API key | — |
 | [ClickUp](./ClickUp/README.md) | Workspace export CSV, or its Spreadsheets importer CSV | ClickUp CSV |
 | [ClickUp (API)](./ClickUp/README.md) | Choose a list with an API token | — |
 | [Linear](./Linear/README.md) | Issues CSV export | Linear CSV |

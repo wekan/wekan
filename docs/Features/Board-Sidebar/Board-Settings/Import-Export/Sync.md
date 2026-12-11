@@ -1560,6 +1560,12 @@ subitems you want synchronized. Dates and completion use uniquely named
 Start Date, Due Date and Status columns. Changes flow from monday.com to
 WeKan.
 
+For **Businessmap**, enter the HTTPS address of your account on kanbanize.com
+and an API key, then choose a board. Sync reads active cards and mirrors
+selected titles, plain-text descriptions, deadlines and completion. Cards
+are matched by Businessmap card ID and retained if they leave the active set.
+See [Businessmap API import and List Sync](./Businessmap/README.md#api-import-and-list-sync).
+
 For **Wrike**, enter the base URL for your Wrike region and an access token,
 then select a folder or project. WeKan reads its descendants and updates
 existing cards by Wrike task ID. Select the dates, completion and subtask

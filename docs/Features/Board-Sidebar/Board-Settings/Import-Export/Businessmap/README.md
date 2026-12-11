@@ -306,3 +306,18 @@ Card ID and Parent only for cards that came from Businessmap.
  - [Read every import source through one path and one file chooser, from one description of the sources](https://github.com/wekan/wekan/commit/c80a656901103bfd29b41843c7e255b4ed3bfa17)
  - [Import and export many boards at once for every format, and document each format in its own directory](https://github.com/wekan/wekan/commit/7858d84e127c2c6cd92134166352b9a4245d4ec2)
  - [Import and export boards as Businessmap (Kanbanize) Excel workbooks](https://github.com/wekan/wekan/commit/edb808e266ee214f91a1330535a8749a79001063)
+
+
+## API import and List Sync
+
+Choose **Businessmap (API)** in the Import menu. In the List Sync settings,
+choose **Businessmap**. Enter the HTTPS address of your Businessmap account
+on kanbanize.com and an API key, then choose a board accessible to the key.
+
+Import reads active cards and uses the board structure to place them in
+lists and swimlanes. It carries titles, plain-text descriptions, deadlines,
+creation times, and completion from the Done and Ready to Archive sections.
+List Sync mirrors the selected title, description, deadline and completion
+fields by stable card ID. Missing source cards stay in WeKan.
+
+See the [Businessmap v2 API specification](https://demo.kanbanize.com/openapi/json).

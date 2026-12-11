@@ -98,6 +98,7 @@ export const IMPORT_SOURCES = [
   { key: 'vikunja', name: 'Vikunja', ...TEXT, files: ['.zip', '.json'], zipSend: 'zip' },
   { key: 'wrike', name: 'Wrike', ...EXCEL },
   { key: 'teamwork', name: 'Teamwork.com', ...EXCEL },
+  { key: 'businessmapapi', name: 'Businessmap (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'businessmap', name: 'Businessmap (Kanbanize)', ...EXCEL },
   { key: 'quire', name: 'Quire', ...TEXT, files: ['.csv'] },
   { key: 'notionapi', name: 'Notion (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
