@@ -3,7 +3,7 @@ import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
-import { exportDay, openProjectJsonFieldNames } from './exportFields';
+import { exportDay, jiraJsonFieldNames, openProjectJsonFieldNames } from './exportFields';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
@@ -300,9 +300,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     return Number.isInteger(point) && point >= 1000 && point <= 999999 && authors.length
       ? [{ emoji: String.fromCodePoint(point), authors }] : [];
   });
-  const exportNames = format === 'openproject' ? openProjectJsonFieldNames(
-    definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field)),
-  ) : new Map();
+  const eligibleDefinitions = definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field));
+  const exportNames = format === 'openproject' ? openProjectJsonFieldNames(eligibleDefinitions)
+    : format === 'jira' ? jiraJsonFieldNames(eligibleDefinitions) : new Map();
   const scopedCustomFieldIds = ['jira', 'openproject'].includes(format) && want('custom-fields') && cardSelector
     ? new Set(cards.flatMap(card => (card.customFields || []).map(field => field?._id))) : null;
   const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields')
@@ -323,8 +323,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const portableDropdownCatalogs = ['jira', 'openproject'].includes(format) && want('custom-fields') ? definitions.flatMap(field => {
     if (!['dropdown', 'dropdownMultiSelect'].includes(field.type) || field.adminOnly ||
         ((anonymized || !want('people')) && isImportedPersonField(field)) ||
-        (scopedCustomFieldIds && !scopedCustomFieldIds.has(field._id)) ||
-        (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
+        (scopedCustomFieldIds && !scopedCustomFieldIds.has(field._id))) return [];
     const items = field.settings?.dropdownItems || [];
     if (format === 'openproject' && (!exportNames.has(field._id) ||
         items.every(option => option.openProjectHref) ||
@@ -341,8 +340,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (field.adminOnly || !PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) ||
           (cardSelector && (!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) || !scopedCustomFieldIds.has(field._id))) ||
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
-          (format === 'openproject' && !exportNames.has(field._id)) ||
-          (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
+          !exportNames.has(field._id)) return [];
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
       if (field.type === 'currency' && !currencyCode) return [];
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,

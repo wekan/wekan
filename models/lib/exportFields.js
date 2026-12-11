@@ -256,7 +256,7 @@ const nativeOpenProjectFieldTypes = new Map([
   [OPENPROJECT_MILESTONE_FIELD, 'checkbox'], [OPENPROJECT_BACKLOG_POSITION_FIELD, 'number'], [STORY_POINTS_FIELD, 'number'],
 ]);
 
-export function openProjectJsonFieldNames(definitions) {
+function distinctJsonFieldNames(definitions, priority) {
   const groups = new Map();
   for (const field of definitions) {
     const name = importedCustomFieldName(field.name);
@@ -266,12 +266,7 @@ export function openProjectJsonFieldNames(definitions) {
   const used = new Set(groups.keys());
   const names = new Map();
   for (const name of [...groups.keys()].sort()) {
-    const nativeType = nativeOpenProjectFieldTypes.get(name);
-    const priority = field => {
-      if (hasOpenProjectScalarType(field)) return 2;
-      return field.name === name && field.type === nativeType ? 0 : 1;
-    };
-    const fields = groups.get(name).sort((a, b) => priority(a) - priority(b) || a._id.localeCompare(b._id));
+    const fields = groups.get(name).sort((a, b) => priority(a, name) - priority(b, name) || a._id.localeCompare(b._id));
     names.set(fields[0]._id, fields[0].name);
     let ordinal = 2;
     for (const field of fields.slice(1)) {
@@ -285,6 +280,17 @@ export function openProjectJsonFieldNames(definitions) {
     }
   }
   return names;
+}
+
+export function openProjectJsonFieldNames(definitions) {
+  return distinctJsonFieldNames(definitions, (field, name) => {
+    if (hasOpenProjectScalarType(field)) return 2;
+    return field.name === name && field.type === nativeOpenProjectFieldTypes.get(name) ? 0 : 1;
+  });
+}
+
+export function jiraJsonFieldNames(definitions) {
+  return distinctJsonFieldNames(definitions, field => Number(field.adminOnly === true));
 }
 
 export function planExportDependencies(cards, createdByCard) {

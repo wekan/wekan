@@ -705,6 +705,34 @@ async function main() {
     }
   }
 
+  {
+    const { jiraJsonFieldNames } = await import('../models/lib/exportFields.js');
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const definitions = [
+      { _id: 'admin', name: 'Team', type: 'text', adminOnly: true },
+      { _id: 'choice', name: 'Team', type: 'dropdown' },
+      { _id: 'number', name: 'Team', type: 'number' },
+      { _id: 'suffix', name: 'Team (2)', type: 'checkbox' },
+    ];
+    const names = jiraJsonFieldNames(definitions);
+    assert.deepEqual(jiraJsonFieldNames(definitions.slice().reverse()), names);
+    assert.deepEqual(Object.fromEntries(names), { choice: 'Team', number: 'Team (3)', admin: 'Team (4)', suffix: 'Team (2)' });
+    const output = formatters.jira({
+      ...collected, items: [{ ...collected.items[0], customFields: {
+        [names.get('choice')]: 'Active', [names.get('number')]: 3, [names.get('suffix')]: false,
+      }, customFieldTypes: { [names.get('choice')]: 'dropdown' } }],
+      portableDropdownCatalogs: [{ name: names.get('choice'), type: 'dropdown', options: ['Future', 'Active'] }],
+      portableFieldDefinitions: [{ name: names.get('number'), type: 'number', showOnCard: true }],
+    });
+    const issue = jiraIssueExtras(output.issues[0], { ...output, markdown: true });
+    assert.equal(issue.custom_fields.Team, 'Active');
+    assert.equal(issue.custom_fields['Team (3)'], 3);
+    assert.equal(issue.custom_fields['Team (2)'], false);
+    const { fields } = planJiraCustomFields([issue], output);
+    assert.deepEqual(fields.find(field => field.name === 'Team').settings.dropdownItems.map(item => item.name), ['Future', 'Active']);
+    assert.deepEqual(fields.find(field => field.name === 'Team (3)').display, { showOnCard: true });
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {
