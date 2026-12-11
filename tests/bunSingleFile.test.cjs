@@ -183,7 +183,10 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   const wf = read('.github/workflows/bun-single-file.yml');
   assert.doesNotMatch(wf, /^\s*ref:.*needs\.plan\.outputs\.tag/m, 'recovery uses corrected build tools');
   assert.match(wf, /runs-on: \$\{\{ matrix\.runner \}\}/);
-  assert.match(wf, /t\["kind"\] in \("native", "musl"\)/);
+  assert.match(wf, /python3 releases\/bun\/assets\.py single-file-plan/);
+  assert.match(wf, /if: needs\.plan\.outputs\.count != '0'/);
+  const recovery = read('.github/workflows/release-all-missing.yml');
+  assert.match(recovery, /^  bun-single-file:[\s\S]*?needs: \[plan, bun\][\s\S]*?uses: \.\/\.github\/workflows\/bun-single-file\.yml[\s\S]*?missing_only: true/m);
   assert.match(wf, /alpine:3\.23/, 'musl in Alpine, as bun.yml builds it');
   assert.match(wf, /uses: actions\/setup-python@/);
   assert.match(wf, /python - "\$zip" "\$bun" <<'PYTHON'/);

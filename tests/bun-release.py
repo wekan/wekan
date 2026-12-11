@@ -47,6 +47,29 @@ class BunReleaseTests(unittest.TestCase):
         self.assertEqual(assets.plan(self.release, self.bun, '["android-arm64"]', True)['count'], 0)
         self.assertEqual(assets.plan(self.release, self.bun, '["android-arm64"]')['count'], 1)
 
+    def test_missing_single_files_require_checksummed_inputs(self):
+        names = [
+            'wekan-12.34-bun-windows-arm64.zip',
+            'wekan-12.34-bun-windows-arm64.zip.sha256sum',
+            'wekan-12.34-bun-windows-arm64-single-file.exe',
+            'wekan-12.34-bun-windows-x64.zip',
+            'wekan-12.34-bun-linux-x64.zip',
+            'wekan-12.34-bun-linux-x64.zip.sha256sum',
+            'wekan-12.34-bun-linux-x64-single-file',
+            'wekan-12.34-bun-linux-x64-single-file.sha256sum',
+            'wekan-12.34-bun-android-arm64.zip',
+            'wekan-12.34-bun-android-arm64.zip.sha256sum',
+        ]
+        self.release['assets'] = [{'name': name} for name in names]
+        result = assets.plan_single_files(self.release, missing=True)
+        self.assertEqual(result['count'], 1)
+        self.assertEqual(result['matrix']['include'][0]['target'], 'windows-arm64')
+        self.assertEqual(assets.plan_single_files(self.release, '["windows-x64"]', True)['count'], 0)
+        self.assertEqual(assets.plan_single_files(self.release, '["windows-x64"]')['count'], 1)
+        names.append('wekan-12.34-bun-windows-arm64-single-file.exe.sha256sum')
+        self.release['assets'] = [{'name': name} for name in names]
+        self.assertEqual(assets.plan_single_files(self.release, missing=True)['matrix'], {'include': []})
+
     def test_old_tar_assets_do_not_skip_zip_builds(self):
         name = 'wekan-12.34-bun-linux-x64.tar.gz'
         self.release['assets'] = [{'name': name}, {'name': name + '.sha256sum'}]

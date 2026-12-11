@@ -74,6 +74,27 @@ def plan(release, bun_release, only='', missing=False):
             'matrix': {'include': rows}, 'count': len(rows)}
 
 
+def plan_single_files(release, only='', missing=False):
+    tag = validate_tag(release['tag_name'])
+    published = {entry['name'] for entry in release['assets']}
+    selectors = json.loads(only) if only else []
+    rows = []
+    for item in TARGETS:
+        target = item['target']
+        if item['kind'] not in ('native', 'musl') or (selectors and target not in selectors):
+            continue
+        if missing:
+            name = asset_name(tag, target)
+            if not {name, name + '.sha256sum'} <= published:
+                continue
+            extension = '.exe' if item['platform'] == 'win32' else ''
+            executable = name.removesuffix('.zip') + '-single-file' + extension
+            if {executable, executable + '.sha256sum'} <= published:
+                continue
+        rows.append(item)
+    return {'tag': tag, 'matrix': {'include': rows}, 'count': len(rows)}
+
+
 def download(url, destination, attempts=5):
     # Do not send the repository token to release asset/CDN URLs. A server
     # error is retried: one HTTP 500 from GitHub's CDN failed the windows-x64
@@ -150,14 +171,18 @@ def package(tag, target):
 
 if __name__ == '__main__':
     command, *args = sys.argv[1:]
-    if command == 'plan':
+    if command in ('plan', 'single-file-plan'):
         repository = os.environ['GITHUB_REPOSITORY']
         tag = os.environ.get('RELEASE_TAG', '')
         if tag:
             validate_tag(tag)
         release = api(f'repos/{repository}/releases/' + ('tags/' + tag if tag else 'latest'))
-        result = plan(release, api('repos/oven-sh/bun/releases/latest'),
-                      os.environ.get('ONLY', ''), os.environ.get('MISSING_ONLY') == 'true')
+        only = os.environ.get('ONLY', '')
+        missing = os.environ.get('MISSING_ONLY') == 'true'
+        if command == 'plan':
+            result = plan(release, api('repos/oven-sh/bun/releases/latest'), only, missing)
+        else:
+            result = plan_single_files(release, only, missing)
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
             for key, value in result.items():
                 out.write(f'{key}={json.dumps(value, separators=(",", ":")) if isinstance(value, dict) else value}\n')

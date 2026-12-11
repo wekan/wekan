@@ -23,6 +23,10 @@ on:
         description: 'JSON target list, e.g. ["linux-x64"] (empty = all)'
         type: string
         default: ''
+      missing_only:
+        description: 'Build only missing single files with published inputs'
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       tag:
@@ -34,6 +38,10 @@ on:
       only:
         type: string
         default: ''
+      missing_only:
+        description: 'Build only missing single files with published inputs'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,6 +57,7 @@ jobs:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,25 +65,14 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
           ONLY: ${{ inputs.only }}
-        run: |
-          set -euo pipefail
-          tag="${TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)}"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          matrix="$(python3 -c '
-          import json, os
-          targets = [t for t in json.load(open("releases/bun/targets.json"))
-                     if t["kind"] in ("native", "musl")]
-          only = json.loads(os.environ.get("ONLY") or "[]")
-          if only:
-              targets = [t for t in targets if t["target"] in only]
-          print(json.dumps({"include": targets}))')"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          echo "Release $tag; targets: $matrix"
+          MISSING_ONLY: ${{ inputs.missing_only }}
+        run: python3 releases/bun/assets.py single-file-plan
 
   build:
     needs: plan
+    if: needs.plan.outputs.count != '0'
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -176,7 +174,7 @@ jobs:
 
   publish:
     needs: [plan, build]
-    if: ${{ !cancelled() && inputs.publish }}
+    if: ${{ !cancelled() && inputs.publish && needs.plan.result == 'success' && needs.plan.outputs.count != '0' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:

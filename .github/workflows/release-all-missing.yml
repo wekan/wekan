@@ -406,6 +406,18 @@ jobs:
       only: ${{ needs.plan.outputs.bun }}
       missing_only: true
 
+  bun-single-file:
+    name: Missing Bun single files
+    needs: [plan, bun]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    uses: ./.github/workflows/bun-single-file.yml
+    permissions:
+      contents: write
+    with:
+      tag: v${{ needs.plan.outputs.version }}
+      publish: true
+      missing_only: true
+
   musl:
     name: musl bundles
     needs: plan
@@ -675,7 +687,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, extra-arches, appimage, android, musl, mac, flatpak, windows-exe, charts, bun, variants, snap-store]
+    needs: [plan, extra-arches, appimage, android, musl, mac, flatpak, windows-exe, charts, bun, bun-single-file, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
