@@ -106,6 +106,7 @@ Release preflight now retries interrupted GitHub release listings.
 Four release and conformance checks were also updated. OpenProject import,
 export and List Sync preserve more version and custom field data. Jira
 description write-back preserves more wiki table and rich-text formatting.
+The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
@@ -604,6 +605,13 @@ in GitHub Actions.
 </details>
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/334d353a04e305a4e1195de128d956955673e065">Allow the Jira role parser placeholder in the release audit</a>. Thanks to xet7.</summary>
+
+The exact placeholder URL is permitted only in the Jira project identity parser.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/dfa3ff8cce9c3c8b8452a938ff78789e26a90be2">Retry interrupted GitHub release listings</a>. Thanks to xet7.</summary>

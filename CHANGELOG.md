@@ -14,6 +14,7 @@ Release preflight now retries interrupted GitHub release listings.
 Four release and conformance checks were also updated. OpenProject import,
 export and List Sync preserve more version and custom field data. Jira
 description write-back preserves more wiki table and rich-text formatting.
+The release audit accepts the Jira role parser’s placeholder URL.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
