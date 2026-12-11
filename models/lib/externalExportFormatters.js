@@ -852,12 +852,13 @@ export const formatters = {
       const id = versionIdsByName.get(name);
       return { name, ...(id ? { id } : {}) };
     });
+    const priorityCatalog = list((jiraProjectIdentity ?? board.jiraProjectIdentity)?.priorities);
     const priorityOf = labels => {
       const priorities = [...new Set(list(labels).filter(label => /^priority:\S/.test(label)))];
       if (priorities.length !== 1) return undefined;
       const [label] = priorities;
       const name = label.slice('priority:'.length);
-      const matches = list(jiraProjectIdentity?.priorities).filter(priority => priority.name === name);
+      const matches = priorityCatalog.filter(priority => priority.name === name);
       const id = matches.length === 1 ? matches[0].id : undefined;
       return { name, ...(id ? { id } : {}) };
     };

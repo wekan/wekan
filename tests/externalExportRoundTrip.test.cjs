@@ -145,6 +145,14 @@ async function main() {
     assert.deepEqual(issue.fields.labels, ['urgent']);
     const [withoutCatalog] = formatters.jira({ ...input, jiraProjectIdentity: undefined }).issues;
     assert.deepEqual(withoutCatalog.fields.priority, { name: 'High' });
+    const scoped = formatters.jira({
+      ...input,
+      scoped: true,
+      board: { ...input.board, jiraProjectIdentity: input.jiraProjectIdentity },
+      jiraProjectIdentity: undefined,
+    });
+    assert.equal(scoped.board.projectIdentity, undefined);
+    assert.deepEqual(scoped.issues[0].fields.priority, { id: '2', name: 'High' });
     input.items[0].labels.push('priority:Low');
     const [ambiguous] = formatters.jira(input).issues;
     assert.equal(ambiguous.fields.priority, undefined);
