@@ -1307,11 +1307,13 @@ jobs:
   # AND `build-extra-arches`: amd64/aarch64 wrap the core bundles, while i686
   # and armhf wrap extra-architecture bundles that are attached later. Starting
   # after only `release` made those two legs see a deterministic 404 and skip.
-  # Passing the exact tag prevents a newer concurrent release from being
-  # selected by AppImage.yml's standalone "newest release" fallback.
+  # The job still starts when an extra-architecture build fails. Each
+  # wrapper checks for its own bundle. Pass the exact tag to avoid selecting
+  # a newer release through AppImage.yml's standalone fallback.
   appimage:
     name: AppImages
     needs: [prepare, release, build-extra-arches]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     uses: ./.github/workflows/AppImage.yml
     permissions:
       contents: write

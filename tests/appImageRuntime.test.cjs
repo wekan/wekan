@@ -105,6 +105,7 @@ test('everything in the AppDir is readable by every user before it is packed (v1
 test('the full release waits for every bundle that an AppImage wraps', () => {
   const job = releaseAll.match(/^  appimage:\n([\s\S]*?)(?=^  \S)/m);
   assert.ok(job, 'release-all.yml must contain an appimage job');
+  assert.match(job[1], /if: \$\{\{ !cancelled\(\) && needs\.release\.result == 'success' \}\}/);
   assert.match(job[1], /needs: \[prepare, release, build-extra-arches\]/,
     'i686 and armhf bundles are attached by build-extra-arches');
   assert.match(job[1], /uses: \.\/\.github\/workflows\/AppImage\.yml/);
