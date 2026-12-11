@@ -83,7 +83,8 @@ details; WeKan's are below.
   The published Helm chart 13.52.0 declares app version 13.52 and
   matches the [chart index](https://wekan.github.io/charts/index.yaml)
   digest. The Linux AMD64 single-file executable passed all 22 hosted
-  browser tests, and its published checksum matches GitHub's digest.
+  browser tests. The published single-file checksums for Linux AMD64,
+  ARM64 and armhf and Android x64 and ARM64 match GitHub's digests.
   Verify the remaining platform assets once the downstream jobs finish. The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
