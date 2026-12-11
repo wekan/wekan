@@ -211,6 +211,9 @@ This release adds the following features:
   Import and JSON round trips preserve the instant, and API export checks it independently of the returned time zone offset. Thanks to xet7.
 - [Keep Jira date picker fields on their calendar day](https://github.com/wekan/wekan/commit/86efd89f617b5adadfa990dfb74cf105e22dadcc).
   Imported date-only fields display and save the same day across time zones. Thanks to xet7.
+- [Use live OpenProject status and completion for List Sync](https://github.com/wekan/wekan/commit/e2fabbac39b1e82a3792fbec4ce6fc7862632890).
+  Inbound Sync and write-back use the live work package values. JSON reimport
+  still restores WeKan list names and completion. Thanks to xet7.
 - [Verify OpenProject JSON round trips through the board API](https://github.com/wekan/wekan/commit/fa66d5727e983ebab1c2de2b17720a6ec518af43).
   The Chromium test covers list and swimlane order, labels, blocked cards,
   checklist details and export field selection. Thanks to xet7.
