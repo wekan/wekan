@@ -322,6 +322,10 @@ fields by stable card ID. Select **Labels** to mirror tags. If a tag detail
 is unavailable, Sync keeps the card's previous labels. Missing source cards
 stay in WeKan.
 
+Select **Checklists** to import Businessmap subtasks into a card's
+**Subtasks** checklist. WeKan keeps their order, titles, completion and
+due dates. Subtask Sync, assignees and attachments still need support.
+
 Select **Comments** to import or mirror plain comments. Sync keeps local
 comments and uses Businessmap comment IDs to apply source edits and
 removals. An inaccessible or incomplete comment response leaves existing

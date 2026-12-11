@@ -26,10 +26,34 @@ function placementNames(records) {
 
 const plainMarkdown = value => htmlToText(value).replace(/[\\`*_[\]~<>]/g, '\\$&');
 
-export function parseBusinessmapApi(document) {
+function businessmapChecklist(row, warnings) {
+  if (!Array.isArray(row.subtasks)) return undefined;
+  const items = [];
+  const seen = new Set();
+  for (const [index, subtask] of row.subtasks.entries()) {
+    const title = typeof subtask?.description === 'string' ? htmlToText(subtask.description).trim() : '';
+    if (!Number.isSafeInteger(subtask?.subtask_id) || subtask.subtask_id <= 0 ||
+        seen.has(subtask.subtask_id) || !title) {
+      warnings.push({ path: '/tasks/' + row.card_id + '/subtasks/' + index,
+        reason: 'An invalid or repeated Businessmap subtask was skipped.' });
+      continue;
+    }
+    seen.add(subtask.subtask_id);
+    const due = businessmapDate(subtask.deadline);
+    const finished = businessmapDate(subtask.finished_at);
+    const position = Number.isSafeInteger(subtask.position) && subtask.position >= 0
+      ? subtask.position : Number.MAX_SAFE_INTEGER;
+    items.push({ position, item: { title, done: Boolean(finished), ...(due ? { due } : {}) } });
+  }
+  if (items.length) return [{ title: 'Subtasks', items: items.sort((a, b) => a.position - b.position).map(row => row.item) }];
+  return undefined;
+}
+
+export function parseBusinessmapApi(document, fields) {
   const { board, tasks: rows } = document || {};
   if (document?.businessmapApi !== true || !Number.isSafeInteger(board?.board_id) ||
       typeof board.name !== 'string' || !Array.isArray(rows)) throw new Error('Invalid Businessmap document');
+  const includeChecklists = !fields?.length || fields.includes('checklists');
   const columns = placementNames(board.columns);
   const lanes = placementNames(board.lanes);
   const tags = new Map((Array.isArray(document.tags) ? document.tags : []).flatMap(tag =>
@@ -47,6 +71,7 @@ export function parseBusinessmapApi(document) {
     const id = String(row.card_id);
     const due = businessmapDate(row.deadline);
     const created = businessmapDate(row.created_at);
+    const checklists = includeChecklists ? businessmapChecklist(row, warnings) : undefined;
     const complete = [4, 5].includes(row.section);
     const cardTags = Array.isArray(row.tag_ids) ? [...new Set(row.tag_ids)].map(id => tags.get(id)) : undefined;
     if (cardTags?.some(tag => !tag)) warnings.push({
@@ -68,6 +93,7 @@ export function parseBusinessmapApi(document) {
       column_name: columns.get(String(row.column_id)) || 'Imported',
       swimlane_name: lanes.get(String(row.lane_id)) || 'Default',
       ...(comments ? { comments } : {}),
+      ...(checklists ? { checklists } : {}),
       ...(cardTags?.every(Boolean) ? { tags: cardTags } : {}),
       ...(description !== undefined ? { description } : {}),
       ...(due ? { date_due: due, dueDate: due } : row.deadline === null ? { dueDate: '' } : {}),

@@ -84,7 +84,10 @@ export async function fetch(credentials, boardId, request, fields) {
     (includeComments ? ',comment_count' : '');
   const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
   const includeTags = !fields?.length || fields.includes('labels');
-  if (includeTags) query.set('expand', 'tag_ids');
+  const expansions = [];
+  if (includeTags) expansions.push('tag_ids');
+  if (!fields?.length || fields.includes('checklists')) expansions.push('subtasks');
+  if (expansions.length) query.set('expand', expansions.join(','));
   let pages;
   for (let page = 1; page <= MAX_CARDS / PAGE_SIZE; page++) {
     query.set('page', String(page));

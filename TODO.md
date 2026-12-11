@@ -173,8 +173,9 @@ not have:
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses.
 - Verify Businessmap API import and List Sync against a live board with
-  multiple card pages, workflows, lanes, tags, plain comments, and completed
-  and reopened cards.
+  multiple card pages, workflows, lanes, tags, plain comments, subtasks, and
+  completed and reopened cards. Extend Businessmap subtask import to
+  assignees and attachments, and add checklist Sync.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
 - Verify Todoist member Sync against a live shared project, including

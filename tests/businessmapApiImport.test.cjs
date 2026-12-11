@@ -130,3 +130,33 @@ test('Businessmap refreshes plain comments by ID and preserves comments after an
   }
   assert.equal(warnings.length, 2);
 });
+
+test('Businessmap subtasks import as ordered checklist items with due dates in board and scoped imports', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { importedChecklists } = await import('../models/lib/importedTaskPlan.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const subtasks = [
+    { subtask_id: 23, description: 'Second', finished_at: null, position: 2 },
+    { subtask_id: 21, description: ' First ', finished_at: '2026-12-10T08:30:00Z', deadline: card.deadline, position: 0 },
+    { subtask_id: 21, description: 'Repeated', position: 1 },
+  ];
+  const raw = await client.fetch(credentials, '12', async target => {
+    const endpoint = new URL(target);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+    assert.equal(endpoint.pathname, '/api/v2/cards');
+    assert.equal(endpoint.searchParams.get('expand'), 'subtasks');
+    return page([{ ...card, subtasks }]);
+  }, ['checklists']);
+  const parsed = parseBusinessmapApi(raw, ['checklists']);
+  const [{ items }] = importedChecklists(parsed.tasks[0].checklists);
+  assert.deepEqual(items.map(item => [item.title, item.isFinished, item.dueAt?.toISOString()]),
+    [['First', true, '2026-12-11T06:30:00.000Z'], ['Second', false, undefined]]);
+  assert.match(parsed.warnings[0].reason, /repeated Businessmap subtask/);
+  const scope = { scopedApiSource: 'businessmapapi', scopedApiDocument: raw };
+  const imported = scopedExternalDocument(scope, { importFields: ['checklists'] });
+  assert.equal(imported.checklists[0].title, 'Subtasks');
+  assert.deepEqual(imported.checklistItems.map(item => item.title), ['First', 'Second']);
+  assert.deepEqual(scopedExternalDocument(scope, { importFields: ['description'] }).checklistItems, []);
+  assert.equal(parseBusinessmapApi(raw, ['description']).tasks[0].checklists, undefined);
+});
