@@ -165,6 +165,8 @@ This release adds the following features:
   API export matches options within each destination field and verifies the saved selections. Thanks to xet7.
 - [Export formatted Jira multiline custom fields](https://github.com/wekan/wekan/commit/007efbb480bc36d61c022ec5bda4820e0a03ef6d).
   API export uses ADF on Cloud and wiki markup on Data Center, then checks the saved text. Thanks to xet7.
+- [Preserve escaped Jira formatting punctuation](https://github.com/wekan/wekan/commit/23813b1451d994ff2593cdfc83036e8a0ea85d21).
+  Escaped formatting marks stay literal, including within styled text and in examples of image syntax. Thanks to xet7.
 - [Preserve escaped Jira wiki braces during write-back](https://github.com/wekan/wekan/commit/99e8fc915cbe630582b1d87df374d5545657ae39).
   Escaped macro examples display as literal text and keep their escapes when written back. Thanks to xet7.
 - [Preserve Jira Data Center horizontal rules beside prose](https://github.com/wekan/wekan/commit/cfb20711f2974b9df55c78cfff57e4c6371ef31d).
