@@ -106,11 +106,18 @@ field conflicts from card and swimlane previews. OpenProject transfers
 preserve more planning and custom field data, and Jira description
 write-back preserves more table formatting and link metadata. Telegram and
 Discord ZIP imports work with uploaded archives, and checklist add controls
-are visible on dark cards. Windows launcher downloads, release recovery and
-GitHub Actions build cancellation were also improved.
+are visible on dark cards. Admins can opt in to card assignments through
+write-scoped personal API tokens. Windows launcher downloads, release recovery
+and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Allow admins to opt in to personal token card assignments](https://github.com/wekan/wekan/commit/0402d19f82bd9825ba95f90f7ceedbd55ea40228).
+  The option is off by default. When enabled, write-scoped personal API
+  tokens can set card members and assignees when creating or editing a
+  card. Board scope and active membership checks still apply.
+  [#7020](https://github.com/wekan/wekan/issues/7020). Thanks to
+  MaxWeissenborn and xet7.
 - [Preserve Jira Cloud description link metadata](https://github.com/wekan/wekan/commit/acc7d1e1c57c1837c19759c2a3b4bf5be8c218a1).
   API import, description write-back and API export retain a link's collection,
   ID and occurrence key. Adjacent links with different metadata remain distinct.

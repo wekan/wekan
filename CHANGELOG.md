@@ -14,8 +14,9 @@ field conflicts from card and swimlane previews. OpenProject transfers
 preserve more planning and custom field data, and Jira description
 write-back preserves more table formatting and link metadata. Telegram and
 Discord ZIP imports work with uploaded archives, and checklist add controls
-are visible on dark cards. Windows launcher downloads, release recovery and
-GitHub Actions build cancellation were also improved.
+are visible on dark cards. Admins can opt in to card assignments through
+write-scoped personal API tokens. Windows launcher downloads, release recovery
+and GitHub Actions build cancellation were also improved.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
