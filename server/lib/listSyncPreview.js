@@ -111,7 +111,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -132,6 +132,10 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
       if (!names || !planIssueLabels(card, names, issueLabels.byName, true).labelIds) continue;
       updates.set(card._id, [...(updates.get(card._id) || []), 'labels']);
     }
+  }
+  for (const cardId of openProjectLabelWrites || []) {
+    const fields = updates.get(cardId) || [];
+    if (!fields.includes('labels')) updates.set(cardId, [...fields, 'labels']);
   }
   for (const cardId of mirroredComments?.edited || []) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'comments']);
@@ -187,7 +191,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
     const card = byId.get(cardId);
     // A planning change is one item, `scrum`; its revision is bookkeeping.
     append({ action: 'update', externalId: String(card.syncExternalId), title: (card.title || '').slice(0, 500),
-      fields });
+      fields, ...(openProjectLabelWrites?.has(cardId) ? { openProjectLabelWriteBack: true } : {}) });
   }
   for (const cardId of plan.toArchive) {
     const card = byId.get(cardId);

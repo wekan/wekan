@@ -451,6 +451,8 @@ with the `OpenProject label: ` prefix then updates the linked work package
 when the source assignments still match the last Sync. WeKan checks the
 edit form and sends the current work package revision. Changes made in
 OpenProject take precedence when the source assignments have changed.
+List, card, and swimlane previews mark label edits that WeKan plans to send
+to OpenProject. OpenProject validates them when Sync is applied.
 
 OpenProject API export checks native label assignments against the destination
 form before creating a work package. When the destination exposes a complete

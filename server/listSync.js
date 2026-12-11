@@ -1,5 +1,6 @@
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 import { jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from '/models/lib/jiraRemoteLinks';
+import { planOpenProjectLabelWriteBack } from '/models/lib/openProjectVersions';
 import '/server/notifications/storedRulePlans';
 import '/server/notifications/storedWebhooks';
 import '/server/notifications/storedDelivery';
@@ -251,6 +252,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     : scopedSettings?.credential || await readSyncCredential(ListSyncCredentials, list);
 
   let parsed, sourceKey, sourceCoverage, estimateMapping;
+  let openProjectLabelPreviewPackages;
   // Planning (models/lib/listSyncPlanning.js): the selected fields, and the
   // issues' sprints and releases when the board can take them this run.
   let planningFields = [], planningByIssue = new Map(), projectPlanning = [], planningSkipped = null;
@@ -371,6 +373,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source,
       credential, { notionBodyResume, notionRollupResume });
     validateImportSourceShape(source.type, raw);
+    if (dryRun && source.type === 'openproject' && source.writeBack && source.writeBackSince &&
+        source.fields?.includes('labels') && !source.statusId && !source.filterId) {
+      openProjectLabelPreviewPackages = new Map(raw._embedded.elements.map(item => [String(item.id), item]));
+    }
     if (source.type === 'jira') jiraProjectComponents = raw.jiraProjectComponents;
     if (resumeNotionBody && raw.bodyCheckpoint !== notionBodyResume) {
       await assertCurrent();
@@ -821,8 +827,19 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const hierarchy = plan && hierarchySelected && hierarchyAllowed
       ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan,
         { scoped: Boolean(scoped), sourceKey }) : undefined;
-    const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
-      (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels, existingCards) : undefined;
+    const boardLabels = selectedSourceLabels
+      ? (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels : undefined;
+    const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type, boardLabels, existingCards) : undefined;
+    const openProjectLabelWrites = new Set();
+    if (plan && openProjectLabelPreviewPackages && boardLabels) {
+      const byId = new Map(boardLabels.map(label => [label._id, label.name]));
+      for (const card of existingCards) {
+        if (!plan.toArchive.includes(card._id) &&
+            planOpenProjectLabelWriteBack(card, byId, openProjectLabelPreviewPackages.get(card.syncExternalId))) {
+          openProjectLabelWrites.add(card._id);
+        }
+      }
+    }
     const mirroredComments = plan && source.fields?.includes('comments') &&
       (Object.hasOwn(MIRRORED_COMMENT_IDS, source.type) || (scoped && COMMENT_SYNC_SOURCES.includes(source.type)))
       ? previewMirroredComments(parsed.tasks, existingCards, await CardComments.find({
@@ -899,7 +916,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }

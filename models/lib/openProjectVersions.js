@@ -139,7 +139,7 @@ function sameOpenProjectLabels(actual, expected, saved) {
 
 function planOpenProjectLabelWriteBack(card, boardLabels, remote) {
   const links = remote?._links?.labels;
-  if (card.archived || card.deletedAt || !card.syncLastSource || !Array.isArray(links)) return;
+  if (card.archived || card.deletedAt || !card.syncLastSource || remote?.readonly === true || !Array.isArray(links)) return;
   const assigned = new Map(links.map(link => [labelNameKey(link?.title), link?.href]));
   if (assigned.size !== links.length || links.some(link => !validOpenProjectLabelName(link?.title) ||
       typeof link.href !== 'string' || !OPENPROJECT_LABEL_PATH.test(link.href)) ||

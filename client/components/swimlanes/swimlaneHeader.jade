@@ -246,6 +246,8 @@ template(name="swimlaneSyncPreviewPopup")
                 li
                   strong= title
                   |  ({{_ actionLabel}})
+                  if openProjectLabelWriteBack
+                    p.quiet {{_ 'labels'}} WeKan → OpenProject
               else
                 li {{_ 'no-results'}}
       else

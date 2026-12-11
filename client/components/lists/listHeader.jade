@@ -658,6 +658,8 @@ template(name="listSyncPopup")
                   strong {{_ actionLabel}}: {{externalId}} — {{title}}
                   if fieldsText
                     span — {{fieldsText}}
+                  if openProjectLabelWriteBack
+                    span.quiet  · {{_ 'labels'}} WeKan → OpenProject
             if truncated
               p.quiet {{_ 'sync-preview-truncated'}}
           h4 {{_ 'sync-preview-omissions'}}

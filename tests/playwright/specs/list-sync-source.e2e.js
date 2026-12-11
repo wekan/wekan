@@ -6838,6 +6838,15 @@ test('OpenProject scoped label write-back respects concurrent upstream assignmen
     expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
     const [originalId] = card().labelIds;
     db.updateOne('cards', { _id: card()._id }, { $push: { labelIds: { $each: [local._id, added._id] } } });
+    const preview = await call(page, 'previewCardListSync', card()._id);
+    expect(preview.preview.items).toContainEqual(expect.objectContaining({
+      externalId: '41', fields: ['labels'], openProjectLabelWriteBack: true,
+    }));
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${card()._id}`);
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-preview-card-sync').click();
+    await expect(page.locator('.js-pop-over')).toContainText('Labels WeKan → OpenProject');
+    expect(openProjectWrites).toHaveLength(0);
     await call(page, 'syncCardNow', card()._id);
     expect(openProjectWrites.map(row => row.body)).toEqual([
       { lockVersion: 7, _links: { labels: [{ href: original.href }, { href: null, title: 'Release' }] } },
