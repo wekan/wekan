@@ -979,6 +979,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       ...(Object.keys(commentKeysByName).length ? { openProjectCommentKeys: commentKeysByName } : {}),
       ...(Object.keys(choiceLinks).length ? { custom_field_choice_links: choiceLinks } : {}),
       ...(watchers.length ? { watchers } : {}),
+      ...(!forSync && (!importFields?.length || importFields.includes('checklists')) &&
+        Array.isArray(wp.wekanChecklists) ? { checklists: wp.wekanChecklists } : {}),
       comments: openProjectActivityNotes(journal),
     };
   });

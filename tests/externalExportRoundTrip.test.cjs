@@ -66,6 +66,7 @@ async function main() {
       ['2026-10-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z', 'alice', ['bob'], 'carol']);
     assert.deepEqual(t.custom_fields, { Pressure: 42, Room: 'B12', 'OpenProject author name': 'carol', 'OpenProject source creation time': '2026-09-01T00:00:00.000Z', 'OpenProject work package status': 'Done' });
     assert.ok(t.tags.includes('urgent'));
+    assert.deepEqual(t.checklists, collected.items[1].checklists);
     assert.deepEqual(t.comments, [{ text: 'Looks good', author: 'bob', date: '2026-09-02T00:00:00.000Z' }]);
   }
   {
@@ -95,6 +96,9 @@ async function main() {
     assert.deepEqual(parsed.tasks.map(task => task.column_name), ['Doing', 'Done']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
     assert.deepEqual(parsed.tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
+    assert.deepEqual(child(parsers.parseOpenProject(output, ['checklists']).tasks).checklists, input.items[1].checklists);
+    assert.equal(child(parsers.parseOpenProject(output, ['labels']).tasks).checklists, undefined);
+    assert.equal(child(parsers.parseOpenProject(output, [], { forSync: true }).tasks).checklists, undefined);
     const scoped = formatters.openproject({ ...input, scoped: true, items: [input.items[1]] });
     assert.equal(scoped.wekanLists, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).columns, [{ title: 'Done' }]);

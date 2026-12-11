@@ -670,6 +670,7 @@ export const formatters = {
             ...(typeof i.dueComplete === 'boolean'
               ? { wekanDueComplete: i.dueComplete } : {}),
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
+            ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
             ...(has(i.swimlaneTitle) ? { wekanSwimlane: i.swimlaneTitle } : {}),
             ...(has(i.startAt) ? { startDate: i.startAt } : {}),
             ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
