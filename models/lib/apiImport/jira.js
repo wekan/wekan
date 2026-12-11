@@ -152,6 +152,11 @@ async function issueRecords(get, path, key, options = '') {
   throw new Error('Jira issue detail pagination did not finish');
 }
 
+function temporaryJiraReadFailure(error) {
+  const status = error?.status;
+  return status === 408 || (status >= 500 && status < 600);
+}
+
 // Cloud has a dedicated paginated endpoint. Validate scope before making
 // per-issue requests and keep unavailable history distinct from an empty list.
 export async function readJiraCloudIssueHistories(get, projectKey, issues) {
@@ -176,7 +181,7 @@ export async function readJiraCloudIssueHistories(get, projectKey, issues) {
       const { values: histories } = await issueRecords(get, `/rest/api/3/issue/${issue.key}/changelog`, 'values');
       result.push({ ...issue, changelog: { histories, oldestFirst: true } });
     } catch (error) {
-      if (![403, 404].includes(error.status)) throw error;
+      if (![403, 404].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
       result.push({ ...issue, jiraHistoryUnavailable: true });
     }
   }
@@ -225,8 +230,7 @@ export async function readJiraDataCenterIssueHistories(get, projectKey, issues) 
     const detail = await readOptionalIssueDetail(get,
       `/rest/api/2/issue/${encodeURIComponent(issue.key)}?fields=security,updated,project&expand=changelog`)
       .catch(error => {
-        const status = error?.status;
-        if (status !== 408 && !(status >= 500 && status < 600)) throw error;
+        if (!temporaryJiraReadFailure(error)) throw error;
         return undefined;
       });
     const detailProjectKey = detail?.fields?.project?.key;
@@ -510,8 +514,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       Array.isArray(embeddedProject.issueTypes) && Object.hasOwn(embeddedProject, 'lead')
       ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`)
         .catch(error => {
-          const status = error?.status;
-          if (status !== 408 && !(status >= 500 && status < 600)) throw error;
+          if (!temporaryJiraReadFailure(error)) throw error;
           jiraProjectDetailsUnavailable = true;
           return undefined;
         });

@@ -308,6 +308,9 @@ Recovery also covers search results with no changelog. When search reports
 a history count, the issue endpoint must confirm the same count.
 Equivalent Jira update timestamps can use different timezone offsets.
 Recovery still checks for changes at sub-millisecond precision.
+Jira Cloud import and List Sync keep other issues and their histories when
+a changelog request times out or returns a server error. The affected history
+is marked unavailable, even when some pages arrived.
 Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API

@@ -299,6 +299,27 @@ test('Jira Cloud history follows complete pages only for unrestricted issues in 
   assert.equal(result[1].jiraHistoryUnavailable, true);
 });
 
+test('Jira Cloud history leaves an interrupted changelog unknown and reads other issues', async () => {
+  const { readJiraCloudIssueHistories } = await import('../models/lib/apiImport/jira.js');
+  const issues = ['DEMO-1', 'DEMO-2'].map(key => ({ key, fields: { security: null } }));
+  for (const status of [408, 503, 429]) {
+    const read = () => readJiraCloudIssueHistories(async path => {
+      const { pathname, searchParams } = new URL(path, 'https://example.test');
+      if (pathname.includes('DEMO-2')) return { startAt: 0, total: 1, values: [{ id: '3' }] };
+      if (searchParams.get('startAt') === '0') return { startAt: 0, total: 2, values: [{ id: '1' }] };
+      throw Object.assign(new Error('Changelog HTTP ' + status), { status });
+    }, 'DEMO', issues);
+    if (status === 429) {
+      await assert.rejects(read, /Changelog HTTP 429/);
+    } else {
+      const [unavailable, complete] = await read();
+      assert.equal(unavailable.jiraHistoryUnavailable, true);
+      assert.equal(unavailable.changelog, undefined);
+      assert.deepEqual(complete.changelog.histories, [{ id: '3' }]);
+    }
+  }
+});
+
 test('Jira API import includes complete history in all-fields and Comments imports, and limits Scrum-only history', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const event = { id: '32', created: '2026-09-10T10:00:00Z', author: { displayName: 'Private history author' },
