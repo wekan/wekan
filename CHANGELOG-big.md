@@ -99,17 +99,22 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Fixed launcher downloads in Windows builds, limited default
-release recovery to the newest release, and added controls to cancel
-active WeKan builds and replace duplicate recovery runs in GitHub Actions.
-Release preflight now retries interrupted GitHub release listings.
-Four release and conformance checks were also updated. OpenProject import,
-export and List Sync preserve more version and custom field data. Jira
-description write-back preserves more wiki table and rich-text formatting.
-The release audit accepts the Jira role parser’s placeholder URL.
+**In short:** Basecamp import and List Sync now carry more card and to-do
+data, including attachments, comments and checklist items. List Sync can
+write back supported Basecamp edits and lets board administrators resolve
+field conflicts from card and swimlane previews. OpenProject transfers
+preserve more planning and custom field data, and Jira description
+write-back preserves more wiki table and rich-text formatting. Telegram
+and Discord ZIP imports work with uploaded archives, and checklist add
+controls are visible on dark cards. Windows launcher downloads, release
+recovery and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira Cloud description link metadata](https://github.com/wekan/wekan/commit/acc7d1e1c57c1837c19759c2a3b4bf5be8c218a1).
+  API import, description write-back, and API export retain a link's collection,
+  ID, and occurrence key. Adjacent links with different metadata remain distinct.
+  Thanks to xet7.
 - [Sync inline Basecamp card and to-do attachments](https://github.com/wekan/wekan/commit/998ca526b3f4d109a33a3f09651b44a9de5df6e8).
   List Sync can copy attachments from descriptions and comments. It removes
   missing mirrored files only when Basecamp returns a complete inventory.
@@ -1098,6 +1103,15 @@ in GitHub Actions.
 </details>
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/pull/7019">Fix Telegram and Discord ZIP imports</a>. Thanks to AhmedLukman.</summary>
+
+Import accepts Telegram and Discord ZIP uploads with messages and
+attachments. Both uploaded and inline archives respect size limits, and
+server-side files must belong to the current import upload.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/620f10ea71a0ad5a2f5d3aba878f2a19890de5b2">Make checklist add controls visible on dark cards</a>. Thanks to xet7.</summary>
