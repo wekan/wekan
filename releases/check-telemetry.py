@@ -101,7 +101,7 @@ def scan_bundle(root):
 
 
 
-def scan_archive(path):
+def scan_archive(path, required_members=()):
     # Stream members without extraction, including the Windows virtual bundle.
     signatures = COMMON + MONGOSH + CLOUD + FERRET
     overlap = max(map(len, signatures))
@@ -109,6 +109,10 @@ def scan_archive(path):
         names = archive.namelist()
         if 'bundle/main.js' not in names or not any(n.startswith('bundle/programs/server/') for n in names):
             raise ValueError('Not a complete WeKan bundle archive: ' + str(path))
+        for name in required_members:
+            entries = [member for member in archive.infolist() if member.filename == name]
+            if len(entries) != 1 or entries[0].file_size == 0:
+                raise ValueError(f'{path} must contain exactly one non-empty {name}')
         for member in archive.infolist():
             if member.is_dir():
                 continue
@@ -189,9 +193,12 @@ def main():
     parser.add_argument('--source', type=Path)
     parser.add_argument('--bundle', type=Path)
     parser.add_argument('--archive', type=Path)
+    parser.add_argument('--require-archive-member', action='append', default=[])
     parser.add_argument('--kind', choices=['wekan', 'mongosh', 'mongo-tools', 'ferretdb'])
     parser.add_argument('artifacts', nargs='*', type=Path)
     args = parser.parse_args()
+    if args.require_archive_member and not args.archive:
+        parser.error('--require-archive-member requires --archive')
     try:
         if args.source:
             try:
@@ -207,7 +214,7 @@ def main():
             else:
                 print('::warning::Optional source indicator checker unavailable.', file=sys.stderr)
         if args.archive:
-            scan_archive(args.archive)
+            scan_archive(args.archive, args.require_archive_member)
         if args.bundle:
             scan_bundle(args.bundle)
         if args.artifacts:

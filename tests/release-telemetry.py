@@ -107,6 +107,32 @@ class ReleaseTelemetry(unittest.TestCase):
             (root / 'public/new.js').write_text('unreviewed runtime code')
             self.assertNotEqual(audit.snapshot(root, policy), before)
 
+    def test_required_archive_member_must_exist_once_and_contain_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / 'payload.zip'
+            required = 'bundle/node.exe'
+            for payload, message in [(None, 'missing'), (b'', 'empty'), (b'Node.js', 'valid')]:
+                with zipfile.ZipFile(archive, 'w') as out:
+                    out.writestr('bundle/main.js', 'console.log("WeKan");')
+                    out.writestr('bundle/programs/server/boot.js', 'boot')
+                    if payload is not None:
+                        out.writestr(required, payload)
+                if message == 'valid':
+                    audit.scan_archive(archive, [required])
+                else:
+                    with self.assertRaisesRegex(ValueError, 'exactly one non-empty bundle/node.exe', msg=message):
+                        audit.scan_archive(archive, [required])
+            complete_archive = archive.read_bytes()
+            archive.write_bytes(complete_archive.replace(b'Node.js', b'Corrupt', 1))
+            with self.assertRaises(zipfile.BadZipFile):
+                audit.scan_archive(archive, [required])
+            archive.write_bytes(complete_archive)
+            with self.assertWarns(UserWarning):
+                with zipfile.ZipFile(archive, 'a') as out:
+                    out.writestr(required, b'Duplicate')
+            with self.assertRaisesRegex(ValueError, 'exactly one non-empty bundle/node.exe'):
+                audit.scan_archive(archive, [required])
+
     def test_bundle_and_compressed_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / 'bundle'

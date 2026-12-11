@@ -1742,56 +1742,25 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         shell: bash
         run: |
-          # Same question as on the other platforms, asked in bash because the zip
-          # itself is made with 7-Zip under cmd: does this zip actually carry a
-          # startable bundle, or only a name that looks like one?
           zip="wekan-${VERSION}-win64.zip"
           if [ ! -f "$zip" ]; then
-            echo "::error::$zip was not created - 7z failed above, or the bundle directory was missing."
+            echo "::error::$zip was not created."
             exit 1
           fi
-          # A checksum beside the bundle, so a download can be checked.
-          sha256sum "$zip" > "${zip}.sha256sum"
-          cat "${zip}.sha256sum"
           bytes=$(wc -c < "$zip")
           if [ "$bytes" -lt 10000000 ]; then
-            echo "::error::$zip is only $bytes bytes; a whole bundle is tens of megabytes. The bundle directory was empty or partial when it was zipped."
+            echo "::error::$zip is only $bytes bytes. The bundle directory may be partial."
             exit 1
           fi
-          # Integrity: `7z t` reads every entry and fails on a truncated or corrupt
-          # archive. Together with the check on bundle/ before zipping, that is what
-          # actually decides whether this zip is startable.
-          if ! 7z t "$zip" > 7z-test.log 2>&1; then
-            echo "::error::$zip did not pass 7z t - the archive is corrupt or truncated."
-            tail -n 30 7z-test.log
-            exit 1
-          fi
-          echo "7z t: archive is intact."
-          # The listing is EVIDENCE, printed, not a hidden verdict. v10.48 failed the
-          # release because `grep` found neither "bundle\main.js" nor "bundle/main.js"
-          # in `7z l -ba` output that nothing ever printed, so a bad zip and a bad
-          # grep looked exactly alike. Now the listing shows itself, and a missing
-          # match is a WARNING: bundle/main.js was verified to exist before zipping
-          # and the archive passed its integrity test, so a zero count here says
-          # something about 7-Zip's output format, not about the bundle.
-          # Through a FILE, never a pipe. `cmd | head`/`cmd | grep -q` ends the
-          # reader early, the writer gets SIGPIPE, and with `set -o pipefail` (which
-          # GitHub's bash uses) the pipeline's status becomes 141 - so under `set -e`
-          # a MATCH fails the step. That is what "has no bundle/main.js" was in
-          # v10.48, and what exit code 141 was in v10.49: the file was there both
-          # times, and the listing below proves it (`bundle\main.js`, five lines in).
-          7z l -ba "$zip" > zip-listing.txt 2>/dev/null || true
-          entries="$(wc -l < zip-listing.txt)"
-          echo "7z l -ba listed $entries entries; the first five:"
-          head -5 zip-listing.txt || true
-          for want in main.js node.exe; do
-            n="$(grep -F -c -e "bundle\\$want" -e "bundle/$want" zip-listing.txt || true)"
-            echo "  entries matching bundle/$want: $n"
-            if [ "${n:-0}" -eq 0 ]; then
-              echo "::warning::$zip listing shows no bundle/$want, but bundle/$want existed before zipping and the archive passed 7z t. Compare the five listing lines above with what is being searched for."
-            fi
-          done
-          echo "OK: $zip is $((bytes/1024/1024)) MiB, intact, and was built from a bundle that had main.js and node.exe."
+          python src/releases/check-telemetry.py --archive "$zip" \
+            --require-archive-member bundle/main.js \
+            --require-archive-member bundle/node.exe \
+            --require-archive-member bundle/start-wekan.bat \
+            --require-archive-member bundle/wekan-vfs.cjs \
+            --require-archive-member bundle/caddy.exe \
+            --require-archive-member bundle/WinSW.exe
+          sha256sum "$zip" > "${zip}.sha256sum"
+          cat "${zip}.sha256sum"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.preflight.outputs.skip != 'true'
@@ -2166,56 +2135,24 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         shell: bash
         run: |
-          # Same question as on the other platforms, asked in bash because the zip
-          # itself is made with 7-Zip under cmd: does this zip actually carry a
-          # startable bundle, or only a name that looks like one?
           zip="wekan-${VERSION}-win-arm64.zip"
           if [ ! -f "$zip" ]; then
-            echo "::error::$zip was not created - 7z failed above, or the bundle directory was missing."
+            echo "::error::$zip was not created."
             exit 1
           fi
-          # A checksum beside the bundle, so a download can be checked.
-          sha256sum "$zip" > "${zip}.sha256sum"
-          cat "${zip}.sha256sum"
           bytes=$(wc -c < "$zip")
           if [ "$bytes" -lt 10000000 ]; then
-            echo "::error::$zip is only $bytes bytes; a whole bundle is tens of megabytes. The bundle directory was empty or partial when it was zipped."
+            echo "::error::$zip is only $bytes bytes. The bundle directory may be partial."
             exit 1
           fi
-          # Integrity: `7z t` reads every entry and fails on a truncated or corrupt
-          # archive. Together with the check on bundle/ before zipping, that is what
-          # actually decides whether this zip is startable.
-          if ! 7z t "$zip" > 7z-test.log 2>&1; then
-            echo "::error::$zip did not pass 7z t - the archive is corrupt or truncated."
-            tail -n 30 7z-test.log
-            exit 1
-          fi
-          echo "7z t: archive is intact."
-          # The listing is EVIDENCE, printed, not a hidden verdict. v10.48 failed the
-          # release because `grep` found neither "bundle\main.js" nor "bundle/main.js"
-          # in `7z l -ba` output that nothing ever printed, so a bad zip and a bad
-          # grep looked exactly alike. Now the listing shows itself, and a missing
-          # match is a WARNING: bundle/main.js was verified to exist before zipping
-          # and the archive passed its integrity test, so a zero count here says
-          # something about 7-Zip's output format, not about the bundle.
-          # Through a FILE, never a pipe. `cmd | head`/`cmd | grep -q` ends the
-          # reader early, the writer gets SIGPIPE, and with `set -o pipefail` (which
-          # GitHub's bash uses) the pipeline's status becomes 141 - so under `set -e`
-          # a MATCH fails the step. That is what "has no bundle/main.js" was in
-          # v10.48, and what exit code 141 was in v10.49: the file was there both
-          # times, and the listing below proves it (`bundle\main.js`, five lines in).
-          7z l -ba "$zip" > zip-listing.txt 2>/dev/null || true
-          entries="$(wc -l < zip-listing.txt)"
-          echo "7z l -ba listed $entries entries; the first five:"
-          head -5 zip-listing.txt || true
-          for want in main.js node.exe; do
-            n="$(grep -F -c -e "bundle\\$want" -e "bundle/$want" zip-listing.txt || true)"
-            echo "  entries matching bundle/$want: $n"
-            if [ "${n:-0}" -eq 0 ]; then
-              echo "::warning::$zip listing shows no bundle/$want, but bundle/$want existed before zipping and the archive passed 7z t. Compare the five listing lines above with what is being searched for."
-            fi
-          done
-          echo "OK: $zip is $((bytes/1024/1024)) MiB, intact, and was built from a bundle that had main.js and node.exe."
+          python src/releases/check-telemetry.py --archive "$zip" \
+            --require-archive-member bundle/main.js \
+            --require-archive-member bundle/node.exe \
+            --require-archive-member bundle/start-wekan.bat \
+            --require-archive-member bundle/caddy.exe \
+            --require-archive-member bundle/WinSW.exe
+          sha256sum "$zip" > "${zip}.sha256sum"
+          cat "${zip}.sha256sum"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.preflight.outputs.skip != 'true'
@@ -2597,34 +2534,22 @@ jobs:
         run: |
           zip="wekan-${VERSION}-win32.zip"
           if [ ! -f "$zip" ]; then
-            echo "::error::$zip was not created - 7z failed above, or the bundle directory was missing."
+            echo "::error::$zip was not created."
             exit 1
           fi
-          sha256sum "$zip" > "${zip}.sha256sum"
-          cat "${zip}.sha256sum"
           bytes=$(wc -c < "$zip")
           if [ "$bytes" -lt 10000000 ]; then
-            echo "::error::$zip is only $bytes bytes; a whole bundle is tens of megabytes. The bundle directory was empty or partial when it was zipped."
+            echo "::error::$zip is only $bytes bytes. The bundle directory may be partial."
             exit 1
           fi
-          if ! 7z t "$zip" > 7z-test.log 2>&1; then
-            echo "::error::$zip did not pass 7z t - the archive is corrupt or truncated."
-            tail -n 30 7z-test.log
-            exit 1
-          fi
-          echo "7z t: archive is intact."
-          7z l -ba "$zip" > zip-listing.txt 2>/dev/null || true
-          entries="$(wc -l < zip-listing.txt)"
-          echo "7z l -ba listed $entries entries; the first five:"
-          head -5 zip-listing.txt || true
-          for want in main.js node.exe; do
-            n="$(grep -F -c -e "bundle\\$want" -e "bundle/$want" zip-listing.txt || true)"
-            echo "  entries matching bundle/$want: $n"
-            if [ "${n:-0}" -eq 0 ]; then
-              echo "::warning::$zip listing shows no bundle/$want, but bundle/$want existed before zipping and the archive passed 7z t. Compare the five listing lines above with what is being searched for."
-            fi
-          done
-          echo "OK: $zip is $((bytes/1024/1024)) MiB, intact, and was built from a bundle that had main.js and node.exe."
+          python src/releases/check-telemetry.py --archive "$zip" \
+            --require-archive-member bundle/main.js \
+            --require-archive-member bundle/node.exe \
+            --require-archive-member bundle/start-wekan.bat \
+            --require-archive-member bundle/caddy.exe \
+            --require-archive-member bundle/WinSW.exe
+          sha256sum "$zip" > "${zip}.sha256sum"
+          cat "${zip}.sha256sum"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.preflight.outputs.skip != 'true'

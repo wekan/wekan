@@ -3,13 +3,9 @@
 // Plain-Node guard for two release-all.yml jobs that failed v10.48 for reasons
 // that were not what the log said. Run: node tests/releaseWin64AndVariants.test.cjs
 //
-// build-win64: the zip was verified by listing it with `7z l -ba` INTO A VARIABLE
-// and grepping that. When the grep found nothing the log had the verdict — "has
-// no bundle/main.js" — and not one line of the listing it judged, so a broken zip
-// and a broken grep looked exactly alike. Two releases were failed on it. What
-// can be verified robustly is verified robustly (the files are there before
-// zipping; the archive passes `7z t`), and the listing is now printed as evidence
-// rather than used as a hidden verdict.
+// Two releases failed because their ZIP checks depended on parsed 7-Zip
+// listings. Check that the release workflows verify the members and contents
+// directly before producing the published checksum.
 //
 // Variant repository synchronization used to be an optional step inside the
 // continue-on-error snap matrix. A successful snap therefore did not mean its
@@ -82,40 +78,20 @@ test('no listing anywhere in the workflow is piped into grep', () => {
     'list to a file, then grep the file');
 });
 
-test('the archive is verified by an integrity test, not by grepping a listing', () => {
-  const verify = win.slice(win.indexOf('Verify the win64 zip'));
-  assert.ok(/7z t "\$zip"/.test(verify),
-    '`7z t` reads every entry and is what catches a truncated or corrupt zip');
-  assert.ok(/did not pass 7z t/.test(verify), 'and says so when it fails');
-});
-
-test('nothing in the verify step reads a listing through a PIPE', () => {
-  // This is the whole win64 story, twice over. `cmd | head` and `cmd | grep -q`
-  // end the reader as soon as it has what it needs, the writer gets SIGPIPE, and
-  // `set -o pipefail` - which GitHub's bash sets - makes the pipeline's status
-  // 141. Under `set -e` that fails the step. v10.48 read "$zip has no
-  // bundle/main.js" because grep -q MATCHED and killed printf; v10.49 died with
-  // exit code 141 at `printf | head -5` after printing the listing that shows
-  // bundle\main.js five lines in. The listing goes to a file now, and every
-  // reader reads the file.
-  const from = win.indexOf('Verify the win64 zip');
-  const verify = win.slice(from, win.indexOf('- uses: actions/upload-artifact', from));
-  assert.ok(/7z l -ba "\$zip" > zip-listing\.txt/.test(verify),
-    'the listing is written to a file');
-  assert.ok(!/\|\s*(head|grep|tail|wc)\b/.test(verify),
-    'and nothing pipes into head/grep/tail/wc, which is what SIGPIPE turns into a '
-    + 'failed step:\n' + verify.split('\n').filter(l => /\|\s*(head|grep|tail|wc)\b/.test(l)).join('\n'));
-  assert.ok(/head -5 zip-listing\.txt/.test(verify),
-    'the listing must still appear in the log; judging it invisibly was the first bug');
-  assert.ok(/entries matching bundle\/\$want/.test(verify),
-    'with the match count for each wanted file');
-  const missing = verify.slice(verify.indexOf('if [ "${n:-0}" -eq 0 ]'));
-  assert.ok(/::warning::/.test(missing.slice(0, 400)),
-    'a zero count is a WARNING: the file was verified in the directory and the '
-    + 'archive passed 7z t, so a zero count says something about 7-Zip output, '
-    + 'not about the bundle');
-  assert.ok(!/::error::[\s\S]{0,200}has no bundle/.test(verify),
-    'and it must not fail the release on the listing format again');
+test('all Windows release jobs verify the actual ZIP members before writing its checksum', () => {
+  for (const target of ['win64', 'win-arm64', 'win32']) {
+    const build = code(job('build-' + target));
+    const from = build.indexOf('Verify the ' + target + ' zip');
+    assert.ok(from > 0);
+    const verify = build.slice(from, build.indexOf('- uses: actions/upload-artifact', from));
+    const audit = verify.indexOf('python src/releases/check-telemetry.py --archive "$zip"');
+    assert.ok(audit > 0 && audit < verify.indexOf('sha256sum'));
+    for (const file of ['main.js', 'node.exe', 'start-wekan.bat', 'caddy.exe', 'WinSW.exe']) {
+      assert.ok(verify.includes('--require-archive-member bundle/' + file), target + ' verifies ' + file);
+    }
+    assert.equal(verify.includes('--require-archive-member bundle/wekan-vfs.cjs'), target === 'win64');
+    assert.doesNotMatch(verify, /7z l/);
+  }
 });
 
 const variants = code(job('snap-variants'));
