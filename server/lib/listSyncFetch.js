@@ -548,6 +548,13 @@ function normalizeJiraAdfText(node, equal) {
   return normalized;
 }
 
+function sameJiraRichText(actual, expected, cloud, equal) {
+  if (cloud && expected?.type === 'doc' && actual?.type === 'doc') {
+    return equal(normalizeJiraAdfText(actual, equal), normalizeJiraAdfText(expected, equal));
+  }
+  return equal(actual, expected);
+}
+
 export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking, startDateField, estimateField) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
@@ -698,9 +705,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     if (Object.hasOwn(fields, 'summary') && (!sameIssue || saved.fields?.summary !== fields.summary)) {
       skippedTitle = true;
     }
-    const sameRichText = (actual, expected) => version === 3 && expected?.type === 'doc' && actual?.type === 'doc'
-      ? isDeepStrictEqual(normalizeJiraAdfText(actual, isDeepStrictEqual), normalizeJiraAdfText(expected, isDeepStrictEqual))
-      : isDeepStrictEqual(actual, expected);
+    const sameRichText = (actual, expected) => sameJiraRichText(actual, expected, version === 3, isDeepStrictEqual);
     if (Object.hasOwn(fields, 'description') && (!sameIssue || !sameRichText(saved.fields?.description, fields.description))) {
       skippedDescription = true;
     }
@@ -963,7 +968,8 @@ export async function updateJiraIssueComment(source, credential, issue, sentId, 
   const remoteId = typeof sentId === 'string' && /^jira:([1-9]\d{0,19})$/.exec(sentId)?.[1];
   if (!/^[1-9]\d{0,19}$/.test(id) || !remoteId) throw new Error('Invalid Jira comment identity.');
   const base = source.url.replace(/\/+$/, '');
-  const issueUrl = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
+  const cloud = isJiraCloud(base);
+  const issueUrl = `${base}/rest/api/${cloud ? 3 : 2}/issue/${id}`;
   const auth = { Authorization: jiraAuthorization(base, credential) };
   const headers = { ...auth, Accept: 'application/json' };
   const { body: target } = await fetchJson(`${issueUrl}?fields=project,security`, headers);
@@ -981,11 +987,12 @@ export async function updateJiraIssueComment(source, credential, issue, sentId, 
   const isPublicComment = value => String(value?.id) === remoteId && !value.visibility && value.jsdPublic !== false;
   if (!isPublicComment(current)) return false;
   const { isDeepStrictEqual } = require('node:util');
-  if (isDeepStrictEqual(current.body, body)) return true;
-  if (!isDeepStrictEqual(current.body, previousBody)) throw new Error('The Jira comment changed since it was sent.');
+  const sameBody = (actual, expected) => sameJiraRichText(actual, expected, cloud, isDeepStrictEqual);
+  if (sameBody(current.body, body)) return true;
+  if (!sameBody(current.body, previousBody)) throw new Error('The Jira comment changed since it was sent.');
   if (!await assertCurrent()) return false;
   const confirmed = await writeSyncJson(url, 'PUT', auth, { body });
-  if (!isPublicComment(confirmed) || !isDeepStrictEqual(confirmed.body, body) ||
+  if (!isPublicComment(confirmed) || !sameBody(confirmed.body, body) ||
       (serviceRequest && !await confirmPublicRequestComment())) {
     throw new Error('Jira did not confirm the comment edit.');
   }

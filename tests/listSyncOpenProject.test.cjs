@@ -1242,6 +1242,35 @@ test('Jira Cloud confirms regrouped text with reordered marks and requires the o
   }
 });
 
+test('Jira Cloud comment edits accept regrouped text and still detect remote changes', async () => {
+  const source = { url: 'https://fixture.atlassian.net', projectKey: 'DEMO' };
+  const credential = { token: 'fixture' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, security: null } };
+  const doc = (...runs) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph',
+    content: runs.map(text => ({ type: 'text', text, marks: [{ type: 'strong' }] })),
+  }] });
+  const previous = doc('Original');
+  const next = doc('Updated');
+  const reply = body => ({ body: { id: '20', body } });
+  const fixture = (...rest) => harness([{ body: issue }, ...rest], { require });
+  const edit = ({ context }) => context.updateJiraIssueComment(source, credential, issue, 'jira:20', previous, next, async () => true);
+
+  const changed = fixture(reply(doc('Orig', 'inal')), reply(doc('Up', 'dated')));
+  assert.equal(await edit(changed), true);
+  assert.deepEqual(JSON.parse(changed.calls[2].options.body), { body: next });
+
+  const delivered = fixture(reply(doc('Up', 'dated')));
+  assert.equal(await edit(delivered), true);
+  assert.equal(delivered.calls.length, 2);
+
+  const conflict = fixture(reply(doc('Edited elsewhere')));
+  await assert.rejects(edit(conflict), /comment changed/);
+  assert.equal(conflict.calls.length, 2);
+
+  const unconfirmed = fixture(reply(previous), reply(doc('Different response')));
+  await assert.rejects(edit(unconfirmed), /did not confirm the comment edit/);
+});
+
 test('Jira confirms people changes by provider identity and requires an explicit null for clears', async () => {
   const metadata = { body: { fields: {
     assignee: { required: false, operations: ['set'] }, reporter: { required: true, operations: ['set'] },

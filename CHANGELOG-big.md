@@ -286,6 +286,8 @@ formatting when the runs touch without a space.
 Jira Cloud Sync confirms saved rich-text edits when the returned document
 splits or joins adjacent text with identical marks. Changes to formatting
 or inline media still count as unconfirmed edits.
+Jira Cloud comment Sync also accepts equivalent text runs, while preserving
+conflict checks and recognizing edits already saved upstream.
 Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API
