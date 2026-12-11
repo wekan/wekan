@@ -389,14 +389,14 @@ const listSyncMethods = {
         ...(boardSyncTaskListAliases[source.type]
           ? { 'syncSource.projectKey': { $in: [source.projectKey, ...boardSyncTaskListAliases[source.type]] } }
           : ['github', 'gitlab', 'gitea', 'forgejo'].includes(source.type)
-            ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' },
+            ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options: 'i' },
               ...(source.filterId ? { 'syncSource.filterId': { $in: [source.filterId, '', null] } } : {}) }
             : boardSyncWholeOrPart.includes(source.type) && !source.projectKey.includes('/')
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey + '(?:/|$)' } }
             : ['deck', 'planka', 'kanbanflow', ...boardSyncWholeOrPart].includes(source.type)
               ? { 'syncSource.projectKey': { $in: [source.projectKey, source.projectKey.split('/')[0]] } }
               : boardSyncCaseInsensitiveTargets.includes(source.type)
-                ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' } }
+                ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options: 'i' } }
                 : targetMapping ? { 'syncSource.projectKey': source.projectKey }
                   : { 'syncSource.projectKey': source.projectKey,
                     [source.filterId ? 'syncSource.filterId' : 'syncSource.statusId']:

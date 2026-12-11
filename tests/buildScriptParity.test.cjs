@@ -472,6 +472,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
   SKIP['snap-listing.mjs'] = 'called by snap-listing-update.sh: prints a snap\'s store page text with the release\'s In short first';
   SKIP['release-missing-scan.sh'] = 'run by release-all-missing.yml scan job, with the GitHub token of the run';
   SKIP['check-docker-release-assets.sh'] = 'Docker CI preflight with the workflow token and GITHUB_OUTPUT';
+  SKIP['read-bundled-node-version.sh'] = 'called by the Android, musl, and single-file workflows with their staged Node binary';
   SKIP['list-release-assets.sh'] = 'sourced by Docker and release recovery workflows to list a release, not a standalone command';
 
   // Live tests against real services (Tests -> Live tests): both menus run

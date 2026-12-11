@@ -55,7 +55,7 @@ const DIRECTORY = {
   kanboard: 'Kanboard', deck: 'Nextcloud-Deck', openproject: 'OpenProject', github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea',
   forgejo: 'Forgejo', asana: 'Asana', zenkit: 'ZenKit', markdown: 'Markdown', leo: 'Leo', opml: 'OPML', orgmode: 'Org-mode',
   todotxt: 'Todo-txt', taskwarrior: 'Taskwarrior', focalboard: 'Focalboard', todoist: 'Todoist', todoistapi: 'Todoist', planner: 'Microsoft-Planner',
-  meistertask: 'MeisterTask', obsidian: 'Obsidian-Kanban', linear: 'Linear', linearapi: 'Linear', ticktick: 'TickTick', clickup: 'ClickUp', clickupapi: 'ClickUp',
+  meistertask: 'MeisterTask', obsidian: 'Obsidian-Kanban', linear: 'Linear', linearapi: 'Linear', ticktick: 'TickTick', ticktickapi: 'TickTick', clickup: 'ClickUp', clickupapi: 'ClickUp',
   nullboard: 'Nullboard', kanri: 'Kanri', pivotal: 'Pivotal-Tracker', redmine: 'Redmine', redmineapi: 'Redmine', tasksorg: 'Tasks-org',
   monday: 'monday-com', mondayapi: 'monday-com', superproductivity: 'Super-Productivity', taiga: 'Taiga', vikunja: 'Vikunja', wrike: 'Wrike', wrikeapi: 'Wrike',
   wrikeworkflow: 'Wrike', teamwork: 'Teamwork', teamworkapi: 'Teamwork', businessmap: 'Businessmap', businessmapapi: 'Businessmap', fizzyapi: 'Fizzy', plannerapi: 'Microsoft-Planner', quire: 'Quire', quireapi: 'Quire', meistertaskapi: 'MeisterTask', notion: 'Notion', notionapi: 'Notion', plane: 'Plane',

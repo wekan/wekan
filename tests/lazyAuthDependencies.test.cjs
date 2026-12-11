@@ -16,6 +16,8 @@ const ldapDir = '../packages/wekan-ldap/server/';
   const saml = vm.createContext({
     require(name) { loads.push(name); assert.equal(name, '@node-saml/node-saml'); return { SAML }; },
     ...require('../packages/wekan-accounts-saml/responseReplay'),
+    ...require('../packages/wekan-accounts-saml/credentials'),
+    AsyncLocalStorage: require('node:async_hooks').AsyncLocalStorage,
     bodyParser: { urlencoded: () => () => {} },
     ServiceConfiguration: { configurations: { findOneAsync: async () => config } },
     WebApp: { connectHandlers: { use() {} } },

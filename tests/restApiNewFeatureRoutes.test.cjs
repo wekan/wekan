@@ -436,7 +436,7 @@ test('the generator downlevels `catch {` and `for await (` so a route file with 
   const at = gen.indexOf('def downlevel_js(');
   const body = gen.slice(at, gen.indexOf('\nclass Context', at));
   assert.match(body, /re\.sub\(r'\\bcatch\\s\*\\\{', 'catch \(_\) \{', data\)/);
-  assert.match(body, /re\.sub\(r'\\bfor\\s\+await\\s\*\\\(', 'for \(', data\)/);
+  assert.ok(body.includes(String.raw`re.sub(r'\bfor[^\S\n]+await[^\S\n]*\(', 'for (', data)`));
   // The case is real: the Boards route file uses both constructs' first one.
   assert.match(read('server/models/boards.js'), /\} catch \{/);
   // A parse failure is no longer silent.

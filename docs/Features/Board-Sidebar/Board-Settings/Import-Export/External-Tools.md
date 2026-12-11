@@ -89,6 +89,7 @@ sources of the format.
 | [Todoist](./Todoist/README.md) | Project template CSV | Todoist CSV |
 | [Todoist (API)](./Todoist/README.md) | Choose a project with an API token | — |
 | [TickTick](./TickTick/README.md) | Backup CSV | TickTick backup CSV |
+| [TickTick (API)](./TickTick/README.md#open-api-import-and-sync) | Project tasks, columns and checklists | — |
 | [Tasks.org](./Tasks-org/README.md) | Backup JSON | Tasks.org backup JSON |
 | [Super Productivity](./Super-Productivity/README.md) | Backup JSON | Super Productivity backup JSON |
 | [Vikunja](./Vikunja/README.md) | Data export `.zip` | Vikunja data export `.zip` |

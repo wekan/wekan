@@ -33,7 +33,7 @@ test('LDAP: the new team is followed by its boards', () => {
 
 test('OIDC: the teams before the push are read, and the new ones are followed by their boards', () => {
   const src = read('packages/wekan-oidc/loginHandler.js');
-  assert.match(src, /const teamsBefore = \(await Meteor\.users\.findOneAsync\(\{ _id: user\._id \}, \{ fields: \{ teams: 1 \} \}\)\)\?\.teams \|\| \[\];\s*await Meteor\.users\.updateAsync\(\{ _id: user\._id \}, \{ \$push: {2}\{'teams'/);
+  assert.match(src, /const teamsBefore = \(await Meteor\.users\.findOneAsync\(user\._id, \{ fields: \{ teams: 1 \} \}\)\)\?\.teams \|\| \[\];\s*await Meteor\.users\.updateAsync\(user\._id, \{ \$addToSet: \{ teams: \{ \$each: teamArray \} \} \}\);/);
   assert.match(src, /await globalThis\.__wekanAddUserToTeamBoards\(user\._id, teamsBefore, \[\.\.\.teamsBefore, \.\.\.teamArray\]\);/);
 });
 

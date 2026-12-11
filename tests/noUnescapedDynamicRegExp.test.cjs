@@ -150,11 +150,27 @@ test('every value compiled into a RegExp is escaped, or the site is reviewed', (
     parsed += 1;
     if (REVIEWED[file]) continue;
     for (const line of sites) {
+      if (file === 'models/lib/jiraWikiMarkup.js') {
+        const expression = source.split('\n')[line - 1];
+        const attachmentPatterns = [
+          "export const JIRA_WIKI_ATTACHMENT = new RegExp(\x60\\\\[\\\\^(\x24{jiraWikiAttachmentCharacters})\\\\]\x60, 'gu');",
+          "const jiraWikiAttachmentFilename = new RegExp(\x60^\x24{jiraWikiAttachmentCharacters}$\x60, 'u');",
+        ];
+        if (attachmentPatterns.includes(expression) ||
+            (expression === 'const importedJiraFileReference = new RegExp(' &&
+              source.split('\n')[line] === "  \x60(?<![!\\\\\\\\])\x24{JIRA_WIKI_ATTACHMENT.source}(?![\\\\[(])\x60, 'gu',")) {
+          assert.match(source, /^const jiraWikiAttachmentCharacters = \/[^/\n]+\/u\.source;$/m);
+          assert.ok(source.includes(attachmentPatterns[0]));
+          continue;
+        }
+      }
       // Markdown-it reuses the fixed Jira attachment pattern with a sticky flag.
       if (file === 'models/lib/jiraDescriptionWriteBack.js' &&
           source.split('\n')[line - 1] === "const wikiAttachmentAt = new RegExp(JIRA_WIKI_ATTACHMENT.source, 'uy');") {
         const markup = fs.readFileSync(path.join(ROOT, 'models/lib/jiraWikiMarkup.js'), 'utf8');
-        assert.match(markup, /^export const JIRA_WIKI_ATTACHMENT = \/[^\n]+\/gu;$/m);
+        assert.match(markup, /^const jiraWikiAttachmentCharacters = \/[^/\n]+\/u\.source;$/m);
+        assert.ok(markup.includes("export const JIRA_WIKI_ATTACHMENT = new RegExp(" +
+          "\x60\\\\[\\\\^(\x24{jiraWikiAttachmentCharacters})\\\\]\x60, 'gu');"));
         continue;
       }
       offenders.push(`${file}:${line}`);

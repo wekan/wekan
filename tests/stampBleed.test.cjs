@@ -111,10 +111,14 @@ test('negative: every card-child collection checks the board on insert, not only
   const { CARD_CHILD_COLLECTIONS } = require('../models/lib/cardChildrenBoard.js');
   const guard = {
     CardComments: () => /commentCardMatchesBoard\(card, doc\.cardId, doc\.boardId\)/.test(read('server/permissions/cardComments.js')),
-    // A reaction is authorized by the board it is stamped with (its allow rule
-    // reads doc.boardId), so the stamp is what is checked - and RepointBleed
-    // keeps it there.
-    CardCommentReactions: () => /allowIsBoardMemberCommentOnly\(userId, await Boards\.findOneAsync\(doc\.boardId\)\)/.test(read('server/permissions/cardCommentReactions.js')),
+    // The reaction allow rule checks both the parent comment and the card
+    // using the reaction's board stamp before applying the list permission.
+    CardCommentReactions: () => {
+      const rules = read('server/permissions/cardCommentReactions.js');
+      return /insert: canChangeReaction/.test(rules) &&
+        /CardComments\.findOneAsync\(\s*\{ _id: doc\.cardCommentId, cardId: doc\.cardId, boardId: doc\.boardId \}/.test(rules) &&
+        /Cards\.findOneAsync\(\{ _id: doc\.cardId, boardId: doc\.boardId \}\)/.test(rules);
+    },
     CardTextNotes: () => read('server/permissions/cardTextNotes.js').includes('denyForgedCardChildInsert'),
     Checklists: () => read('server/permissions/checklists.js').includes('denyForgedCardChildInsert'),
     ChecklistItems: () => read('server/permissions/checklistItems.js').includes('denyForgedCardChildInsert'),

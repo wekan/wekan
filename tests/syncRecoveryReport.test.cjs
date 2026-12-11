@@ -5,7 +5,7 @@ test('Recovery Sync method requires administrator access before and after its pr
   for(const scenario of ['admin','regular','anonymous','revoked']){
     let methods,reads=0,checks=0;
     const context={Meteor:{methods:value=>{methods=value;},users:{findOneAsync:async()=>({isAdmin:scenario==='admin'||scenario==='revoked'&&++checks===1})},Error:class extends Error{constructor(code){super(code);this.error=code;}}},
-      DDPRateLimiter:{addRule(){}},check(){},ListSyncRunReports:{rawCollection:()=>({})},
+      DDPRateLimiter:{addRule(){}},Match:{Where:predicate=>predicate},check(){},ListSyncRunReports:{rawCollection:()=>({})},
       require:id=>id==='/server/lib/syncRunReportPage'?{syncRunReportPage:async()=>{reads++;return {rows:[],total:0};}}:{},};
     vm.createContext(context);vm.runInContext(fs.readFileSync('server/methods/listSync.js','utf8').replace(/^import .*;\n/gm,''),context);
     const call=()=>methods.syncRecoveryReport.call({userId:scenario==='anonymous'?null:'user'},{search:'',status:'all',page:1});

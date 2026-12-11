@@ -28,8 +28,7 @@
 set -euo pipefail
 arch="${1:?usage: build-bundle.sh <arm64|x64|arm|ia32>}"
 root="$PWD"
-mkdir -p "$root/.tools/tmp"
-export TMPDIR="$root/.tools/tmp"
+. "$root/releases/tools-env.sh"
 export DO_NOT_TRACK=1 npm_config_update_notifier=false
 
 # Termux has no /usr/bin/env: a `#!/usr/bin/env node` script runs only through
@@ -103,8 +102,9 @@ if ! (
     "$node" "$sharp_tools/node_modules/.bin/node-gyp" install --devdir "$sharp_tools/headers" &&
     node_headers="$sharp_tools/headers/$("$node" -p process.versions.node)" &&
     # Like Termux's common.gypi patch, omit the NDK-only cpufeatures include.
-    sed -i "s|, '-I<(android_ndk_path)/sources/android/cpufeatures'||" \
+    sed -i.bak "s|, '-I<(android_ndk_path)/sources/android/cpufeatures'||" \
       "$node_headers/include/node/common.gypi" &&
+    rm "$node_headers/include/node/common.gypi.bak" &&
     # node-addon-api's gyp paths are relative to the build directory. Build
     # outside the bundle so that generated makefiles and objects stay in scratch.
     cp -R "$appmods/sharp" "$sharp_tools/sharp" &&

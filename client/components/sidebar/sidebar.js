@@ -1159,7 +1159,6 @@ Template.boardSyncPopup.helpers({
   boardSyncLists,
   manualBoardSyncIsGitHub() { return Template.instance().boardSyncSource.get() === 'github'; },
   manualBoardSyncIsGitLab() { return Template.instance().boardSyncSource.get() === 'gitlab'; },
-  manualBoardSyncIsGitLab() { return Template.instance().boardSyncSource.get() === 'gitlab'; },
   manualBoardSyncIsSelfHostedForge() {
     return ['gitea', 'forgejo'].includes(Template.instance().boardSyncSource.get());
   },

@@ -39,6 +39,13 @@ same from a script through the REST API.
 5. Read the loss report on the import page. It is also kept in **Admin Panel →
    Problems → Recovery**.
 
+### Open API import and Sync
+
+Choose **TickTick (API)** on the import page, enter an OAuth access token
+with the `tasks:read` scope, and choose a project. Board Settings Sync
+can map a project or a specific column to a WeKan list. See the
+[TickTick Sync instructions](../Sync.md#ticktick).
+
 ### How to import many boards at once
 
 1. On the import page, choose **TickTick**, then under **Import many boards**

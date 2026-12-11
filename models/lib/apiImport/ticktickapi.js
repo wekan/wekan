@@ -24,7 +24,7 @@ export async function list(credentials, request) {
   }).map(({ id, name }) => ({ id, name }));
 }
 
-export async function fetch(credentials, id, request) {
+async function readProject(credentials, id, request) {
   if (!validTickTickId(id)) throw new Error('Invalid TickTick project ID.');
   const data = await get(credentials, request, '/project/' + encodeURIComponent(id) + '/data');
   if (data?.project?.id !== id) throw new Error('TickTick returned a different project.');
@@ -33,14 +33,14 @@ export async function fetch(credentials, id, request) {
 }
 
 export async function listSyncTickTickColumns(credentials, projectId, request) {
-  const { columns = [] } = await fetch(credentials, projectId, request);
+  const { columns = [] } = await readProject(credentials, projectId, request);
   return columns.map(({ id, name }) => ({ id: projectId + '/' + id, name }));
 }
 
 export async function fetchForSync(credentials, key, request) {
   const [projectId, columnId, ...extra] = key.split('/');
   if (extra.length || (columnId !== undefined && !validTickTickId(columnId))) throw new Error('Invalid TickTick column ID.');
-  const data = await fetch(credentials, projectId, request);
+  const data = await readProject(credentials, projectId, request);
   if (!columnId) return data;
   const column = data.columns?.find(row => row.id === columnId);
   if (!column) throw new Error('The TickTick column is no longer available.');
@@ -71,3 +71,5 @@ export function validateTickTickProject(data) {
     seen.add(task.id);
   }
 }
+
+export { readProject as fetch };

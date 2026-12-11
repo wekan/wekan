@@ -32,7 +32,7 @@ export const RECORDS = {
       linkedBoardId: 'a board of the exporting WeKan', linkedListId: 'a list of another board of the exporting WeKan',
       scrum: SCRUM, scrumRevision: SCRUM,
       syncCredentialFence: SYNC, syncCredentialGeneration: SYNC, syncCredentialIncarnation: SYNC, syncRevision: SYNC,
-      syncSource: SYNC, syncWriteBackError: SYNC,
+      importSyncStatus: SYNC, syncSource: SYNC, syncWriteBackError: SYNC,
     },
   },
   swimlanes: { copied: ['height'], notCopied: { scrum: SCRUM, scrumRevision: SCRUM } },

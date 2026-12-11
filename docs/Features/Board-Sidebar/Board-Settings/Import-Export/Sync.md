@@ -1922,6 +1922,8 @@ its card stays in WeKan. Use the Google Keep board import to create native
 WeKan checklists from list notes.
 [Google Keep API reference](https://developers.google.com/workspace/keep/api/reference/rest/v1/notes/list)
 
+#### TickTick
+
 For **TickTick**, use an OAuth access token with the `tasks:read` scope.
 Select a project to import its visible tasks, columns, and checklists.
 In Board Settings Sync, choose a project or look up a column within it.

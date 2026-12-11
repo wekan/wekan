@@ -37,6 +37,7 @@ const NOT_AN_IMPORT = {
   'trelloCancelImport': 'stops a running import',
   'trelloClearImportJob': 'clears a finished import job',
   'importReportForBoard': 'reads the report of an import already made',
+  'configureImportedBoardSync': 'maps existing lists to the source of a previous import',
   'listSyncImportSource': 'reads the source of a previous import for the Sync form',
   'listSyncImportProjects': 'lists remote projects for the Sync form without importing them',
   'csvImportGuessMapping': 'guesses CSV columns; asks assertImportEnabled anyway',
