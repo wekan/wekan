@@ -389,7 +389,9 @@ function isEmptyDropdownValue(type, value) {
 
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
-export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedCatalogs = false } = {}) {
+export const PORTABLE_SCALAR_FIELD_TYPES = ['text', 'number', 'date', 'checkbox'];
+
+export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedCatalogs = false, fieldDefinitions } = {}) {
   const values = new Map();
   const fieldHints = new Map();
   const unsupported = [];
@@ -500,7 +502,16 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       field.settings = { ...field.settings, openProjectCommentKey: key };
     }
   }
-  return applyDropdownCatalogs({ fields, unsupported }, dropdownCatalogs, allowLinkedCatalogs);
+  const plan = applyDropdownCatalogs({ fields, unsupported }, dropdownCatalogs, allowLinkedCatalogs);
+  const names = new Set(plan.fields.map(field => field.name));
+  for (const entry of Array.isArray(fieldDefinitions) ? fieldDefinitions : []) {
+    if (plan.fields.length >= MAX_IMPORTED_CUSTOM_FIELDS) break;
+    const name = importedCustomFieldName(entry?.name);
+    if (!name || names.has(name) || !PORTABLE_SCALAR_FIELD_TYPES.includes(entry.type)) continue;
+    plan.fields.push({ name, type: entry.type });
+    names.add(name);
+  }
+  return plan;
 }
 
 function applyDropdownCatalogs(plan, catalogs, allowLinkedCatalogs) {

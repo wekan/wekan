@@ -565,6 +565,27 @@ async function main() {
     ]);
   }
 
+  {
+    const input = {
+      ...collected, items: [],
+      portableFieldDefinitions: [
+        { name: 'Owner notes', type: 'text' }, { name: 'Reviewed', type: 'checkbox' },
+        { name: 'Effort', type: 'number' }, { name: 'Requested on', type: 'date' },
+      ],
+    };
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+    const jira = formatters.jira(input);
+    assert.deepEqual(planJiraCustomFields([], jira).fields, input.portableFieldDefinitions);
+    const openProject = formatters.openproject(input);
+    const parsed = parsers.parseOpenProject(openProject);
+    assert.deepEqual(planImportedCustomFields(parsed.tasks, undefined, { fieldDefinitions: parsed.portableFieldDefinitions }).fields,
+      input.portableFieldDefinitions);
+    assert.equal(parsers.parseOpenProject(openProject, ['dates']).portableFieldDefinitions, undefined);
+    assert.equal(formatters.jira({ ...input, scoped: true }).wekanCustomFieldDefinitions, undefined);
+    assert.equal(formatters.openproject({ ...input, scoped: true }).wekanCustomFieldDefinitions, undefined);
+  }
+
   for (const format of ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'jira']) {
     const text = JSON.stringify(formatters[format](bare));
     for (const key of ['comments', 'stories', 'subtasks', 'checklists', 'assignee', 'parent', 'custom_fields', 'names']) {

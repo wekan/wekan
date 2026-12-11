@@ -1075,6 +1075,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     ...(Object.keys(emptyBoardCatalogs).length ? { openProjectChoiceCatalogs: emptyBoardCatalogs } : {}),
     ...(!forSync && includeLabelMetadata && Array.isArray(data.wekanDropdownCatalogs)
       ? { portableDropdownCatalogs: data.wekanDropdownCatalogs } : {}),
+    ...(!forSync && includeLabelMetadata && Array.isArray(data.wekanCustomFieldDefinitions)
+      ? { portableFieldDefinitions: data.wekanCustomFieldDefinitions } : {}),
     warnings,
     unsupported,
     // Applied by the creator only when Scrum is part of the import selection.
