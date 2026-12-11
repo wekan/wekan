@@ -215,8 +215,7 @@ export class KanboardCreator {
 
   // A column's limit: `wip_limit` (Obsidian Kanban's "## Lane (5)") or
   // Kanboard's own `task_limit`; 0 or nothing is no limit.
-  _columnLimit(data, name) {
-    const column = (Array.isArray(data.columns) ? data.columns : []).find(c => (c.title || c.name) === name);
+  _columnLimit(column) {
     if (column?.wipLimit) return column.wipLimit;
     const limit = column ? Number(column.wip_limit ?? column.task_limit) : NaN;
     return Number.isInteger(limit) && limit > 0 ? { value: limit, enabled: true, soft: false } : undefined;
@@ -225,7 +224,9 @@ export class KanboardCreator {
   async createLists(data, boardId) {
     let sort = 0;
     for (const name of this._columnNames(data)) {
-      const wipLimit = this._columnLimit(data, name);
+      const column = (Array.isArray(data.columns) ? data.columns : []).find(c => (c.title || c.name) === name);
+      const wipLimit = this._columnLimit(column);
+      const { color, cardsUseListColor } = this.source === 'openproject' ? column || {} : {};
       const listId = await Lists.direct.insertAsync({
         archived: false,
         boardId,
@@ -233,6 +234,8 @@ export class KanboardCreator {
         title: name,
         sort,
         ...(wipLimit ? { wipLimit } : {}),
+        ...(color ? { color } : {}),
+        ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}),
       });
       this.lists[name] = listId;
       this.listIdsByColumn.push(listId);

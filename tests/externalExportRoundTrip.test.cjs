@@ -107,7 +107,7 @@ async function main() {
       ...collected,
       lists: [
         { title: 'Done', wipLimit: { value: 4, enabled: false, soft: true } },
-        { title: 'Empty list', wipLimit: { value: 7, enabled: true, soft: false } },
+        { title: 'Empty list', color: '#a0beff', cardsUseListColor: true, wipLimit: { value: 7, enabled: true, soft: false } },
         { title: 'Doing' },
       ],
       swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane' }, { title: 'Operations' }],
@@ -119,6 +119,7 @@ async function main() {
     const parsed = parsers.parseOpenProject(output);
     assert.deepEqual(parsed.columns.map(list => list.title), ['Done', 'Empty list', 'Doing']);
     assert.deepEqual(parsed.columns.map(list => list.wipLimit), input.lists.map(list => list.wipLimit));
+    assert.deepEqual(parsed.columns[1], input.lists[1]);
     assert.deepEqual(parsed.tasks.map(task => task.column_name), ['Doing', 'Done']);
     assert.deepEqual(parsed.swimlanes.map(lane => lane.name), ['Engineering', 'Empty lane', 'Operations']);
     assert.deepEqual(parsed.tasks.map(task => task.swimlane_name), ['Engineering', 'Operations']);
@@ -138,6 +139,7 @@ async function main() {
     const scoped = formatters.openproject({ ...input, scoped: true, items: [input.items[1]] });
     assert.equal(scoped.wekanLists, undefined);
     assert.equal(scoped.wekanListLimits, undefined);
+    assert.equal(scoped.wekanListColors, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).columns, [{ title: 'Done' }]);
     assert.equal(scoped.wekanSwimlanes, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).swimlanes, [{ name: 'Operations' }]);
