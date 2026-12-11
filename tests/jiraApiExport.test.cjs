@@ -138,6 +138,14 @@ test('exports formatted Jira comments only after creating issues in verified pro
   }
 });
 
+function exportedJiraLinks(formatted) {
+  if (typeof formatted === 'string') {
+    return [...formatted.matchAll(/(?:[|!])(https?:\/\/[^\s|!\]]+)/g)].map(([, href]) => href);
+  }
+  return formatted.content.flatMap(paragraph => paragraph.content.flatMap(node =>
+    (node.marks || []).filter(mark => mark.type === 'link').map(mark => mark.attrs.href)));
+}
+
 test('Jira issue creation keeps WeKan description and comment attachment links when files are omitted', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const source = 'https://wekan.example.test/boards/';
@@ -160,9 +168,9 @@ test('Jira issue creation keeps WeKan description and comment attachment links w
       }, undefined, { attachmentSourceUrl: source });
     assert.equal(saved.length, 2);
     for (const formatted of saved) {
-      const serialized = typeof formatted === 'string' ? formatted : JSON.stringify(formatted);
-      assert.ok(serialized.includes(source + 'cdn/storage/attachments/id'));
-      assert.ok(serialized.includes('https://other.example.test/cdn/storage/attachments/id'));
+      assert.deepEqual(exportedJiraLinks(formatted), [
+        source + 'cdn/storage/attachments/id', 'https://other.example.test/cdn/storage/attachments/id',
+      ]);
     }
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
   }
@@ -210,15 +218,12 @@ test('Jira Cloud and Data Center export attachments to the created issue', async
       } });
     const link = version === '3' ? url + '/rest/api/3/attachment/content/81'
       : url + '/secure/attachment/81/R%C3%A9sum%C3%A9.txt';
-    const serialized = typeof comment === 'string' ? comment : JSON.stringify(comment);
-    assert.ok(serialized.includes(link));
+    assert.deepEqual(exportedJiraLinks(comment), [link, link, 'https://wekan.example.test/cdn/storage/attachments/1']);
     if (version === '3') {
       assert.deepEqual(comment.content[0].content[0], {
         type: 'text', text: 'Saved', marks: [{ type: 'link', attrs: { href: link } }],
       });
     }
-    assert.ok(!serialized.includes('/thumbnail'));
-    assert.ok(serialized.includes('https://wekan.example.test/cdn/storage/attachments/1'));
     assert.deepEqual(sent, names.slice(0, -1));
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
       skippedAttachments: 2, unknownAttachments: 1 });

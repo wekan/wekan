@@ -57,7 +57,7 @@ test('Redmine sends its API key only to its configured origin and never follows 
 
 require('node:test').test('Redmine downloads authenticated attachment bytes through the guarded request', async () => {
   const source = read('models/lib/importAttachmentDownload.js')
-    .replace(/^import .*$/m, '')
+    .replace(/^import .*$/gm, '')
     .replace(/^export /gm, '');
   const origin = 'https://redmine.example';
   const url = origin + '/tracker/attachments/download/3/report.txt';
@@ -90,7 +90,7 @@ require('node:test').test('Redmine downloads authenticated attachment bytes thro
 
 require('node:test').test('Taiga embedded files respect the attachment upload limit', async () => {
   const source = read('models/lib/importAttachmentDownload.js')
-    .replace(/^import .*$/m, '')
+    .replace(/^import .*$/gm, '')
     .replace(/^export /gm, '');
   let limit = 5;
   const requireImportDependency = id => {

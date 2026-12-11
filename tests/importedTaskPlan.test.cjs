@@ -90,7 +90,8 @@ async function main() {
   assert.match(creator, /cardToCreate\.members = plan\.memberIds/);
   assert.match(creator, /sort: index,/, 'cards keep their source order');
   assert.match(creator, /insertImportedChecklists\(plan\.checklists, \{ boardId, cardId/);
-  assert.match(creator, /insertImportedComments\(plan\.comments, \{ boardId, cardId/);
+  assert.match(creator, /plan\.comments\.map\(comment => restorePortableAttachmentComment\(comment, urls\)\) : plan\.comments;/);
+  assert.match(creator, /insertImportedComments\(comments, \{ boardId, cardId/);
   const children = fs.readFileSync(path.join(__dirname, '../models/lib/importedCardChildren.js'), 'utf8');
   assert.match(children, /activityType: 'addComment'/);
   assert.match(children, /writeImportedEntity\(CardComments,/);
