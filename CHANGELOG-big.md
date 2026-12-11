@@ -132,6 +132,8 @@ This release adds the following features:
   API import offers member mapping, and List Sync matches verified WeKan email addresses. A Meteor full-app test verified preview, unassignment and preservation of manual members. Thanks to xet7.
 - [Round-trip Businessmap API card identifiers through workbook export](https://github.com/wekan/wekan/commit/d73daac20a31f81c05325cde6949cf21b038ed96).
   API imports keep the internal and custom card IDs, workflow, size and priority in the corresponding workbook columns. Thanks to xet7.
+- [Import and sync Businessmap card relationships](https://github.com/wekan/wekan/commit/32ba50d97ee0a42662cf65a6b4570e291f517615).
+  API import and List Sync preserve parent, predecessor, successor and relative links between matched cards. Thanks to xet7.
 
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
