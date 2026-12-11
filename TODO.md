@@ -77,7 +77,10 @@ details; WeKan's are below.
   and the release page's SHA-256 digest. The downloaded wekan and
   wekan-ondra Snaps for AMD64 and ARM64 also match their release page
   digests. The Snap Store reports 13.52 for both packages on both
-  architectures in stable, candidate, beta and edge. Docker Hub, GHCR
+  architectures in stable, candidate, beta and edge. Both ppc64el
+  downloads also match GitHub's digests. The main ppc64el Snap is
+  at 13.52 in all four channels, and the variant was still at 13.51 when
+  checked. Docker Hub, GHCR
   and Quay serve the same multi-architecture v13.52 manifest for
   Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
   The published Helm chart 13.52.0 declares app version 13.52 and
@@ -87,7 +90,9 @@ details; WeKan's are below.
   [single-file publish job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150068856191)
   succeeded and attached 19 executables. All 19 published checksums
   match GitHub's digests. Verify the Bun FreeBSD ARM64 bundle and the
-  remaining Snaps once the FreeBSD VM and Launchpad jobs finish. The
+  remaining Snaps once the FreeBSD VM and Launchpad jobs finish.
+  The two Flatpaks are absent and can be built by Release All Missing.
+  The
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
   was unavailable. The single EXE job was skipped. A hosted x64 build
