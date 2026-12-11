@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Jira imports keep workflow status descriptions and category names.
+You can inspect the imported statuses in the board sidebar and carry them
+forward in a whole-board JSON export.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.52 2026-12-11 WeKan ® release
 
 Basecamp import and List Sync now carry more card and to-do

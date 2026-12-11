@@ -97,6 +97,23 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Jira imports keep workflow status descriptions and category names.
+You can inspect the imported statuses in the board sidebar and carry them
+forward in a whole-board JSON export.
+
+This release improves Jira import and export:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0d62738192bde381284dcfd7c960474a63db4ead">Preserve Jira project workflow status descriptions</a>. Thanks to xet7.</summary>
+
+Scrum import keeps the status descriptions and category names provided by Jira.
+The board sidebar displays the source status catalog by issue type, and Jira
+and WeKan whole-board JSON exports preserve it.
+
+</details>
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** Basecamp import and List Sync now carry more card and to-do
@@ -119,7 +136,8 @@ This release adds the following features:
 - [Preserve Jira project issue security schemes](https://github.com/wekan/wekan/commit/51b95a6f23e32d30761047b3b3b6a64b96839208).
   Jira Cloud and Data Center project import retains the assigned scheme and
   its level definitions. The board sidebar shows the default level and
-  whole-board JSON preserves the scheme. Membership stays in Jira. Thanks to xet7.
+  whole-board JSON preserves the scheme. Membership stays in Jira. Thanks to
+  xet7.
 
 - [Preserve Jira Cloud project features](https://github.com/wekan/wekan/commit/bb4098f13e0fff98968a5d1e0db52175ca3c0f9c).
   Jira Software Cloud import records project feature states, prerequisites,
@@ -1207,7 +1225,8 @@ This release fixes the following bugs:
 
 - [Reconnect Jira comment images to their imported files](https://github.com/wekan/wekan/commit/dda24dd2a7338909b11cd55639412c25c40530f2).
   Whole-board and scoped imports reconnect comment images to files on the
-  same card. Image examples inside code keep their original text. Thanks to xet7.
+  same card. Image examples inside code keep their original text. Thanks to
+  xet7.
 
 - [Preserve linked Jira Data Center wiki images](https://github.com/wekan/wekan/commit/01267571c66b57feda0f7166f3005c8950f3e994).
   Description import and write-back retain clickable images, their link
