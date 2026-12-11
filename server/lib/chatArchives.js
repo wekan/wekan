@@ -13,6 +13,7 @@
 // message files beside the JSON, and those are read as bytes, under the same
 // budget, for the import to attach.
 const { declaredZipEntrySize, readZipEntryBounded } = require('./boundedZipEntry');
+const { openZipSource } = require('./zipSource');
 
 const MAX_ZIP_BYTES = 128 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 50000;
@@ -25,36 +26,22 @@ const MAX_ENTRY_BYTES = 128 * 1024 * 1024;
 // against MAX_INFLATED_BYTES, or for an upload against inflateLimit: the
 // administrator's limit, or with none the free disk space, as if it were
 // unpacked there (models/import.js).
-async function openZip(value, what) {
-  const unzipper = require('unzipper');
+async function openZip(value, what, inlineLimit = 0) {
   let directory;
+  let inflateLimit = MAX_INFLATED_BYTES;
   if (value && typeof value.zipFile === 'string') {
-    const fd = await require('fs').promises.open(value.zipFile, 'r');
-    const head = Buffer.alloc(4);
-    try { await fd.read(head, 0, 4, 0); } finally { await fd.close(); }
-    const magic = head.readUInt32LE(0);
-    if (magic !== 0x04034b50 && magic !== 0x06054b50) throw new Error(`${what} is not a .zip file`);
-    try {
-      directory = await unzipper.Open.file(value.zipFile);
-    } catch (error) {
-      throw new Error(`${what} is not a readable .zip file`);
-    }
+    if (Number(value.inflateLimit) > 0) inflateLimit = Number(value.inflateLimit);
+    directory = await openZipSource({ file: value.zipFile, maxBytes: value.maxBytes }, { what });
   } else {
     const base64 = value && value.zipBase64;
     if (typeof base64 !== 'string' || !base64) throw new Error(`${what} is empty`);
-    if (base64.length > Math.ceil(MAX_ZIP_BYTES / 3) * 4 + 4) throw new Error(`${what} is larger than ${MAX_ZIP_BYTES} bytes`);
-    const buffer = Buffer.from(base64, 'base64');
-    const magic = buffer.length >= 4 ? buffer.readUInt32LE(0) : 0;
-    if (magic !== 0x04034b50 && magic !== 0x06054b50) throw new Error(`${what} is not a .zip file`);
-    try {
-      directory = await unzipper.Open.buffer(buffer);
-    } catch (error) {
-      throw new Error(`${what} is not a readable .zip file`);
-    }
+    const maxBytes = inlineLimit > 0 ? Math.min(inlineLimit, MAX_ZIP_BYTES) : MAX_ZIP_BYTES;
+    if (inlineLimit > 0) inflateLimit = Math.min(inlineLimit, MAX_INFLATED_BYTES);
+    if (base64.length > Math.ceil(maxBytes / 3) * 4 + 4) throw new Error(`${what} is larger than ${maxBytes} bytes`);
+    directory = await openZipSource(Buffer.from(base64, 'base64'), { what, maxBytes });
   }
   const entries = directory.files.filter(entry => entry.type === 'File');
   if (entries.length > MAX_ZIP_ENTRIES) throw new Error(`${what} has more than ${MAX_ZIP_ENTRIES} files`);
-  const inflateLimit = value && value.zipFile && Number(value.inflateLimit) > 0 ? Number(value.inflateLimit) : MAX_INFLATED_BYTES;
   const budget = { remaining: inflateLimit };
   const read = async entry => {
     if (declaredZipEntrySize(entry) > MAX_ENTRY_BYTES) throw new Error(`${what}: ${entry.path} is too large`);
@@ -173,8 +160,8 @@ async function readGoogleTakeout(value) {
 // `files` maps such a path to the file's bytes as base64, for the parser
 // (models/lib/chatExportFormats.js) to attach to the chat's card; a path the
 // messages do not name is not read.
-async function readFolderExport(value, what, pick) {
-  const { entries, json, bytes } = await openZip(value, what);
+async function readFolderExport(value, what, pick, inlineLimit) {
+  const { entries, json, bytes } = await openZip(value, what, inlineLimit);
   const jsonEntries = entries.filter(e => base(e.path).toLowerCase().endsWith('.json')).filter(pick);
   if (!jsonEntries.length) throw new Error(`${what} has no export JSON`);
   const docs = [];
@@ -210,13 +197,13 @@ async function readFolderExport(value, what, pick) {
   return { docs: docs.map(d => d.doc), files };
 }
 
-async function readTelegramExport(value) {
-  const { docs, files } = await readFolderExport(value, 'Telegram export', e => base(e.path).toLowerCase() === 'result.json');
+async function readTelegramExport(value, inlineLimit) {
+  const { docs, files } = await readFolderExport(value, 'Telegram export', e => base(e.path).toLowerCase() === 'result.json', inlineLimit);
   return { ...docs[0], attachedFiles: files };
 }
 
-async function readDiscordExport(value) {
-  const { docs, files } = await readFolderExport(value, 'Discord export', () => true);
+async function readDiscordExport(value, inlineLimit) {
+  const { docs, files } = await readFolderExport(value, 'Discord export', () => true, inlineLimit);
   const exports = docs.filter(doc => doc.channel && Array.isArray(doc.messages));
   if (!exports.length) throw new Error('Discord export has no DiscordChatExporter JSON');
   return { exports, attachedFiles: files };
