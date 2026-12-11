@@ -1355,6 +1355,10 @@ test('OpenProject completion Sync reads closed status by ID and leaves unknown s
   const denied = harness([project, { status: 403 }], { readOpenProjectCompletion });
   const unavailable = await denied.context.fetchOpenProjectWorkPackages({ ...config, fields: ['dueComplete'] }, { token: 'fixture' });
   assert.ok(parseOpenProject(unavailable).tasks.every(task => !Object.hasOwn(task, 'dueComplete')));
+  const limited = harness([project, { status: 403, headers: { 'Retry-After': '120' } }], { readOpenProjectCompletion });
+  await assert.rejects(limited.context.fetchOpenProjectWorkPackages({ ...config, fields: ['dueComplete'] },
+    { token: 'fixture' }), /rate limit reached/);
+  assert.equal(limited.calls.length, 2);
 });
 
 test('OpenProject completion writes a unique confirmed workflow status in either direction', async () => {
@@ -1405,11 +1409,13 @@ test('OpenProject completion writes a unique confirmed workflow status in either
     assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, subject: 'Independent edit' });
   }
-  const rateLimited = harness([form([ready, done]), { status: 429, headers: { 'Retry-After': '120' } }],
-    { openProjectWorkspaceResourceChoices, openProjectCompletionStatus });
-  await assert.rejects(rateLimited.context.updateOpenProjectWorkPackage(config, credential, item,
-    { title: 'Independent edit', dueComplete: true }), /rate limit reached/);
-  assert.equal(rateLimited.calls.length, 2);
+  for (const status of [403, 429]) {
+    const rateLimited = harness([form([ready, done]), { status, headers: { 'Retry-After': '120' } }],
+      { openProjectWorkspaceResourceChoices, openProjectCompletionStatus });
+    await assert.rejects(rateLimited.context.updateOpenProjectWorkPackage(config, credential, item,
+      { title: 'Independent edit', dueComplete: true }), /rate limit reached/);
+    assert.equal(rateLimited.calls.length, 2);
+  }
   const filtered = harness([]);
   await assert.rejects(filtered.context.updateOpenProjectWorkPackage({ ...config, filterId: '4' },
     credential, item, { dueComplete: false }), /unfiltered list/);

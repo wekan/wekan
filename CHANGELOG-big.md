@@ -261,6 +261,8 @@ OpenProject API imports still import work packages during temporary status
 catalog failures and leave completion unknown for those work packages.
 OpenProject List Sync can still write independent edits when the status catalog
 is temporarily unavailable. It reports the skipped completion transition.
+List Sync honors rate-limit responses from the status catalog even when
+OpenProject uses HTTP 403 to signal the retry delay.
 Jira import preserves Markdown formatting from Atlassian Document Format
 custom fields, including fields with multiple values. Chromium, Docker
 Firefox, and WebKit verified the saved single-document value using a Jira

@@ -1252,6 +1252,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           const catalog = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
             .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses'))
             .catch(error => {
+              if (error?.rateLimited) throw error;
               const status = error?.status;
               if ([403, 404, 408, 410].includes(status) || (status >= 500 && status < 600)) return undefined;
               throw error;
