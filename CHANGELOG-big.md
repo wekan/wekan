@@ -118,6 +118,8 @@ This release adds the following features:
   Select Attachments and Description to add the source file and web links to each card. Thanks to xet7.
 - [Import and mirror Microsoft Planner task assignees](https://github.com/wekan/wekan/commit/8bb733e7acd4d5a85b044cb5c70a044d6ae83214).
   API import offers member mapping. List Sync uses verified WeKan email addresses and retains manual members. Thanks to xet7.
+- [Mirror Microsoft Planner checklist items in List Sync](https://github.com/wekan/wekan/commit/eaac3045659b87ebef6b2e0fc69f929200ca6cc3).
+  Sync preserves local edits and retains earlier items when task details are incomplete. A Meteor full-app test verified scoped preview and persistence. Thanks to xet7.
 
 - [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
   Import active cards with their lists, swimlanes, deadlines and completion.
