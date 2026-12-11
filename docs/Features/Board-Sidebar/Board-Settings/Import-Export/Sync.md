@@ -451,6 +451,8 @@ with the `OpenProject label: ` prefix then updates the linked work package
 when the source assignments still match the last Sync. WeKan checks the
 edit form and sends the current work package revision. Changes made in
 OpenProject take precedence when the source assignments have changed.
+If OpenProject refuses a removal and the source assignments stay the
+same, the card keeps the removal pending for the next Sync.
 List, card, and swimlane previews mark label edits that WeKan plans to send
 to OpenProject. OpenProject validates them when Sync is applied.
 

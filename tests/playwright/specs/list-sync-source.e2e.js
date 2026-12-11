@@ -6862,12 +6862,23 @@ test('OpenProject scoped label write-back respects concurrent upstream assignmen
     expect(card().syncLabelIds).toHaveLength(3);
 
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id] } });
+    openProjectWrites = [];
+    rejectFirstOpenProjectPatch = true;
     await syncWhenIdle(page, listId);
-    expect(openProjectWrites[1].body).toEqual({ lockVersion: 9, _links: { labels: [] } });
+    expect(openProjectWrites[0].body).toEqual({ lockVersion: 9, _links: { labels: [] } });
     expect(card().labelIds).toEqual([local._id]);
+    expect(card().syncLabelIds).toHaveLength(3);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('422');
+
+    rejectFirstOpenProjectPatch = false;
+    await syncWhenIdle(page, listId);
+    expect(openProjectWrites[1].body).toEqual(openProjectWrites[0].body);
+    expect(card().labelIds).toEqual([local._id]);
+    expect(card().syncLabelIds).toEqual([]);
   } finally {
     writablePackage = undefined;
     openProjectWrites = undefined;
+    rejectFirstOpenProjectPatch = false;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

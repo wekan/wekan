@@ -186,6 +186,20 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         const confirmed = task.openProjectLabels.map(name => labelIdByName.get(name)).filter(Boolean);
         if (confirmed.some(id => !owned.includes(id))) changes.syncLabelIds = [...new Set([...owned, ...confirmed])];
       }
+      if (source.type === 'openproject' && source.writeBack && source.writeBackSince &&
+          !source.statusId && !source.filterId && changes.labelIds) {
+        const { OPENPROJECT_LABEL_PREFIX } = require('/models/lib/openProjectVersions');
+        const priorIds = (card.syncLabelIds || []).filter(id => labelNameById.get(id)?.startsWith(OPENPROJECT_LABEL_PREFIX));
+        const prior = new Set(priorIds.map(id => labelNameById.get(id).toLowerCase()));
+        const upstream = task.openProjectLabels;
+        if (!upstream || same(prior, new Set(upstream.map(name => name.toLowerCase())))) {
+          // Keep the removal pending while upstream still has the old assignments.
+          const current = new Set(card.labelIds || []);
+          const removed = new Set(priorIds.filter(id => !current.has(id)));
+          changes.labelIds = changes.labelIds.filter(id => !removed.has(id));
+          if (same(current, new Set(changes.labelIds))) delete changes.labelIds;
+        }
+      }
       if (source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date) {
         const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], task.tags, labelIdByName, source.jiraLabelWriteBackSince);
         const priorityId = jiraPriorityId(task.jiraPriority);
