@@ -548,10 +548,13 @@ export class JiraCreator {
     } catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
     if (Meteor.isServer && this.includePeople && this.membersMode !== 'me') {
       const keys = new Set(this._issues(board).flatMap(issue => {
-        const { voters, checklists } = this._extras(board, issue);
+        const { voters, checklists, comments } = this._extras(board, issue);
+        const reactionAuthors = this.includeComments ? comments.flatMap(comment => (comment.reactions || [])
+          .flatMap(reaction => Array.isArray(reaction?.authors) ? reaction.authors.filter(author => typeof author === 'string') : [])) : [];
+        const people = [...voters, ...reactionAuthors];
         return this.includeChecklists
-          ? [...voters, ...checklists.flatMap(checklist => checklist.items.map(item => item.assignee).filter(Boolean))]
-          : voters;
+          ? [...people, ...checklists.flatMap(checklist => checklist.items.map(item => item.assignee).filter(Boolean))]
+          : people;
       }));
       if (keys.size) {
         const people = jiraGetMembersToMap(board).filter(person => keys.has(person.id))

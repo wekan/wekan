@@ -43,7 +43,14 @@ export function jiraGetMembersToMap(data) {
       }
     }
     const comments = fields.comment && Array.isArray(fields.comment.comments) ? fields.comment.comments : [];
-    comments.forEach(comment => add(comment && comment.author));
+    for (const comment of comments) {
+      add(comment?.author);
+      if (!portable || !Array.isArray(comment?.wekanReactions)) continue;
+      for (const reaction of comment.wekanReactions) {
+        if (!Array.isArray(reaction?.authors)) continue;
+        for (const name of reaction.authors) if (typeof name === 'string' && name.trim()) add({ name });
+      }
+    }
     // Watchers and worklog authors, whom the import also maps
     // (models/lib/jiraIssueExtras.js).
     const watchers = Array.isArray(issue && issue.watchers) ? issue.watchers

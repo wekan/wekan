@@ -125,6 +125,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       date: c.created,
       ...(markdown && typeof (c.wekanCommentId ?? c.id) === 'string' ? { ref: c.wekanCommentId ?? c.id } : {}),
       ...(markdown && typeof c.wekanParentId === 'string' ? { reply_to: c.wekanParentId } : {}),
+      ...(markdown && includePeopleReferences && Array.isArray(c.wekanReactions) ? { reactions: c.wekanReactions } : {}),
     }));
 
   const unsupported = [];

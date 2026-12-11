@@ -139,6 +139,7 @@ function threadedComments(comments, formatComment) {
       ...formatComment(comment),
       ...(id ? { wekanCommentId: id } : {}),
       ...(parent && parent !== id ? { wekanParentId: parent } : {}),
+      ...(list(comment.reactions).length ? { wekanReactions: comment.reactions } : {}),
     };
   });
   // Thread import resolves a reply against comments already seen.

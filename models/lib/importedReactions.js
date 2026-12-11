@@ -63,7 +63,7 @@ export function importedReactions(reactions, members = {}) {
     if (!count) continue;
     const code = reactionCodepoint(reaction);
     if (!code) { unknown += count; continue; }
-    const userIds = [...new Set(authors.map(key => members[key]).filter(Boolean))];
+    const userIds = [...new Set(authors.map(key => members[key]).filter(id => typeof id === 'string' && id))];
     unmapped += count - userIds.length;
     if (!userIds.length) continue;
     const kept = out.get(code) || [];

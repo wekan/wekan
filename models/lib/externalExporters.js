@@ -213,6 +213,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const comments = want('comments') && cardIds.length
     ? await ReactiveCache.getCardComments(notDeleted({ cardId: { $in: cardIds } }),
       { sort: { createdAt: 1 }, ...(light ? { fields: { cardId: 1, userId: 1, createdAt: 1 } } : {}) }) : [];
+  const commentReactions = !light && want('people') && ['jira', 'openproject'].includes(format) && comments.length
+    ? await ReactiveCache.getCardCommentReactions({ boardId, cardCommentId: { $in: comments.map(comment => comment._id) } }) : [];
+  const reactionsByComment = new Map(commentReactions.map(row => [row.cardCommentId, row.reactions]));
   const checklists = want('checklists') && cardIds.length
     ? await ReactiveCache.getChecklists(notDeleted({ cardId: { $in: cardIds } }), { sort: { sort: 1 } }) : [];
   const attachments = ATTACHMENT_FORMATS.has(format) && want('attachments') && cardIds.length
@@ -275,6 +278,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   for (const watchers of watchersByCard.values()) watchers.forEach(id => userIds.add(id));
   for (const voters of votersByCard.values()) voters.forEach(id => userIds.add(id));
   comments.forEach(c => c.userId && userIds.add(c.userId));
+  for (const row of commentReactions) {
+    for (const reaction of row.reactions || []) for (const id of reaction.userIds || []) userIds.add(id);
+  }
   if (want('people')) {
     for (const entries of timeEntriesByCard.values()) {
       for (const entry of entries) if (entry.userId) userIds.add(entry.userId);
@@ -287,6 +293,12 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const anonymized = await require('./importExportSecurity').anonymizeExportIdentities({ boardId, users, cards, comments });
   const usersById = new Map(users.map(user => [user._id, user]));
   const username = id => usersById.get(id)?.username;
+  const portableReactions = commentId => (reactionsByComment.get(commentId) || []).flatMap(reaction => {
+    const point = Number(/^&#(\d{4,6});$/.exec(reaction.reactionCodepoint)?.[1]);
+    const authors = [...new Set((reaction.userIds || []).map(username).filter(Boolean))];
+    return Number.isInteger(point) && point >= 1000 && point <= 999999 && authors.length
+      ? [{ emoji: String.fromCodePoint(point), authors }] : [];
+  });
   const exportNames = format === 'openproject' ? openProjectJsonFieldNames(
     definitions.filter(field => (!anonymized && want('people')) || !isImportedPersonField(field)),
   ) : new Map();
@@ -512,6 +524,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
             id: cm._id, parentId: cm.parentId,
             author: want('people') ? username(cm.userId) : undefined,
             date: want('dates') ? iso(cm.createdAt) : undefined,
+            ...(reactionsByComment.has(cm._id) ? { reactions: portableReactions(cm._id) } : {}),
           } : {}),
           ...(format === 'openproject' && !light && !anonymized && cm.openProjectJournal
             ? { openProjectJournal: cm.openProjectJournal, includeJournalAuthor: want('people') } : {}),

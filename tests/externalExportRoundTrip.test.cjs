@@ -216,7 +216,7 @@ async function main() {
     const input = {
       ...collected, items: [{ ...collected.items[0], comments: [
         { id: 'reply', parentId: 'original', text: 'Reply' },
-        { id: 'original', text: 'Original' },
+        { id: 'original', text: 'Original', reactions: [{ emoji: '👍', authors: ['alice'] }] },
       ] }],
     };
     const output = formatters.openproject(input);
@@ -225,6 +225,10 @@ async function main() {
     assert.deepEqual(threadImportedComments(task.comments.map(note => importedComment(note))).map(note => [note.text, note.parentIndex]),
       [['Original', undefined], ['Reply', 0]]);
     assert.ok(parsers.parseOpenProject(output, [], { forSync: true }).tasks[0].comments.every(note => !note.reply_to));
+    assert.deepEqual(importedComment(task.comments[0], { alice: 'member-id' }).reactions,
+      [{ reactionCodepoint: '&#128077;', userIds: ['member-id'] }]);
+    assert.equal(parsers.parseOpenProject(output, ['comments']).tasks[0].comments[0].reactions, undefined);
+    assert.equal(parsers.parseOpenProject(output, [], { forSync: true }).tasks[0].comments[0].reactions, undefined);
   }
   {
     for (const estimate of [0, 5, 2.5, '5']) {
@@ -378,13 +382,17 @@ async function main() {
     assert.deepEqual(extras.comments.map(c => [c.text, c.author, c.date]), [['Looks good', 'bob', '2026-09-02T00:00:00.000Z']]);
     const [thread] = formatters.jira({ ...input, items: [{ ...input.items[1], comments: [
       { id: 'reply', parentId: 'original', text: 'Reply', date: '2026-09-02T00:00:01.000Z' },
-      { id: 'original', text: 'Original', date: '2026-09-02T00:00:00.000Z' },
+      { id: 'original', text: 'Original', date: '2026-09-02T00:00:00.000Z', reactions: [{ emoji: '👍', authors: ['alice'] }] },
     ] }] }).issues;
     const { importedComment, threadImportedComments } = await import('../models/lib/importedTaskPlan.js');
     const notes = jiraIssueExtras(thread, { markdown: true }).comments;
     assert.deepEqual(threadImportedComments(notes.map(note => importedComment(note))).map(note => [note.text, note.parentIndex]),
       [['Original', undefined], ['Reply', 0]]);
     assert.equal(jiraIssueExtras(thread).comments[1].reply_to, undefined);
+    assert.equal(notes[0].reactions, undefined);
+    const withReactions = jiraIssueExtras(thread, { markdown: true, includePeopleReferences: true }).comments;
+    assert.deepEqual(importedComment(withReactions[0], { alice: 'member-id' }).reactions,
+      [{ reactionCodepoint: '&#128077;', userIds: ['member-id'] }]);
     assert.deepEqual([issue.fields.created, issue.fields.assignee.name, issue.fields.reporter.displayName],
       ['2026-09-01T00:00:00.000Z', 'alice', 'Dave']);
   }
