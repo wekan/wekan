@@ -195,6 +195,8 @@ This release adds the following features:
   When issue search reports time spent and omits the worklog collection, import fetches the dated entries and keeps the total if Jira denies access. Thanks to xet7.
 - [Export dated WeKan time entries as Jira worklogs](https://github.com/wekan/wekan/commit/ba820d5d9299acb48a93288f48d3d6d913526b8c).
   Jira API export sends dated worklogs when Dates is selected, preserves the remaining estimate and reports skipped or unconfirmed posts. Thanks to xet7.
+- [Keep existing OpenProject labels when label creation is denied](https://github.com/wekan/wekan/commit/beffc704f4a3ce54048006972fdbc3025d68ed5d).
+  Export checks existing label assignments on their own if the destination declines a mixed request, and keeps those it confirms. Thanks to xet7.
 - [Create missing native labels during OpenProject API export](https://github.com/wekan/wekan/commit/c7b89358e308e4207cd3951f03bb5026fe409af1).
   Export reuses existing workspace labels by name and can create missing labels with the work package when the destination form accepts them. Thanks to xet7.
 - [Verify OpenProject native labels during API export](https://github.com/wekan/wekan/commit/7579aff78257cbb0001c005717d691b1c239c72d).
