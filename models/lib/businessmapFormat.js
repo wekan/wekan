@@ -376,12 +376,23 @@ const ROLE_FIELDS = new Set(Object.values(FIELD_OF_ROLE));
 // columns - the optional ones any card fills, the comment columns, the other
 // custom fields - and each parent's Card ID come from the whole board; the
 // header is written on the first page.
+// Older API imports used these display names for workbook fields.
+const API_FIELD_ALIASES = new Map([
+  ['Businessmap card ID', 'Custom Card ID'], ['Businessmap priority', 'Priority'], ['Businessmap size', 'Size'],
+]);
+
 export function formatBusinessmapSheets(collected = {}) {
   const { board } = collected;
   const { items: list, all, first } = pagingOf(collected);
   const cardIdOf = new Map(all.map(item => [item.cardId, (item.customFields || {})['Card ID']]));
   const rowOf = item => {
-    const fields = item.customFields || {};
+    const fields = { ...item.customFields };
+    for (const [alias, name] of API_FIELD_ALIASES) {
+      if (fields[name] === undefined && fields[alias] !== undefined) {
+        fields[name] = fields[alias];
+        delete fields[alias];
+      }
+    }
     const color = typeof item.color === 'string'
       ? (/^#[0-9a-fA-F]{6}$/.test(item.color) ? item.color.toUpperCase() : (NAMED_COLOR_HEX[item.color] || '').toUpperCase()) : '';
     const labels = (Array.isArray(item.labels) ? item.labels : []).map(tag => String(tag).replace(/,/g, ' ').trim()).filter(Boolean);

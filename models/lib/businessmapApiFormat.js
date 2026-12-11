@@ -76,14 +76,16 @@ function businessmapSubtaskFileLinks(row, origin, warnings) {
   return [...links.values()];
 }
 
-function businessmapCardFields(row) {
-  const values = {};
-  if (typeof row.custom_id === 'string' && row.custom_id.trim()) values['Businessmap card ID'] = row.custom_id.trim();
-  if (Number.isFinite(row.size)) values['Businessmap size'] = row.size;
-  if (row.priority === null) values['Businessmap priority'] = 'Average';
+function businessmapCardFields(row, board) {
+  const values = { 'Card ID': row.card_id };
+  if (typeof row.custom_id === 'string' && row.custom_id.trim()) values['Custom Card ID'] = row.custom_id.trim();
+  if (Number.isFinite(row.size)) values.Size = row.size;
+  if (row.priority === null) values.Priority = 'average';
   else if (Number.isSafeInteger(row.priority) && row.priority >= 1 && row.priority <= 250) {
-    values['Businessmap priority'] = ['Critical', 'High', 'Average', 'Low'][Math.min(row.priority - 1, 3)];
+    values.Priority = ['critical', 'high', 'average', 'low'][Math.min(row.priority - 1, 3)];
   }
+  const workflow = Number.isSafeInteger(row.workflow_id) && board.workflows?.[row.workflow_id]?.name;
+  if (typeof workflow === 'string' && workflow.trim()) values['Workflow name'] = workflow.trim();
   return values;
 }
 
@@ -123,7 +125,7 @@ export function parseBusinessmapApi(document, fields) {
       ? 'businessmap:' + row.owner_user_id : undefined;
     const color = importedColor(row.color);
     const blocked = row.is_blocked === 1;
-    const customFields = !fields?.length || fields.includes('custom-fields') ? businessmapCardFields(row) : {};
+    const customFields = !fields?.length || fields.includes('custom-fields') ? businessmapCardFields(row, board) : {};
     const due = businessmapDate(row.deadline);
     const created = businessmapDate(row.created_at);
     const subtasks = includeChecklists ? businessmapChecklist(row, warnings, people) : undefined;

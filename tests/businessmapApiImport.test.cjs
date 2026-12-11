@@ -31,7 +31,7 @@ test('Businessmap API imports all active pages and List Sync uses stable card ID
       : page([card, { ...card, card_id: 202, section: 3, deadline: null }], 2, 2);
   };
   assert.deepEqual(await client.list(credentials, request), [{ id: '12', name: 'Development' }]);
-  const parsed = parseBusinessmapApi(await client.fetch(credentials, '12', request, ['dates', 'description']));
+  const parsed = parseBusinessmapApi(await client.fetch(credentials, '12', request, ['dates', 'description']), ['dates', 'description']);
   assert.deepEqual(parsed.columns, [{ title: 'Review' }]);
   assert.deepEqual(parsed.swimlanes, [{ name: 'Engineering' }]);
   assert.equal(parsed.tasks.length, 202);
@@ -309,24 +309,24 @@ test('Businessmap import preserves card order, color, blocking and selected cust
   const fields = ['description', 'custom-fields'];
   const raw = await client.fetch(credentials, '12', async target => {
     const endpoint = new URL(target);
-    if (endpoint.pathname.endsWith('/currentStructure')) return { data: { ...board, description: '<p>Release board</p>' } };
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: { ...board, description: '<p>Release board</p>', workflows: { 10: { name: 'Core' } } } };
     const selected = endpoint.searchParams.get('fields').split(',');
-    for (const field of ['position', 'color', 'is_blocked', 'block_reason', 'custom_id', 'priority', 'size']) {
+    for (const field of ['position', 'color', 'is_blocked', 'block_reason', 'custom_id', 'priority', 'size', 'workflow_id']) {
       assert.ok(selected.includes(field), field);
     }
     return page([
       { ...card, position: 2, priority: 8, size: 2.5 },
       { ...card, card_id: 205, title: 'First', position: 0, color: '34a97b', is_blocked: 1,
-        block_reason: { comment: 'Waiting for review' }, custom_id: 'CASE-1', size: 0, priority: null },
+        block_reason: { comment: 'Waiting for review' }, custom_id: 'CASE-1', size: 0, priority: null, workflow_id: 10 },
     ]);
   }, fields);
   const parsed = parseBusinessmapApi(raw, fields);
   assert.deepEqual(parsed.board, { name: 'Development', description: 'Release board' });
   assert.deepEqual(parsed.tasks.map(task => task.externalId), ['205', '201']);
   assert.deepEqual(parsed.tasks[0].custom_fields, {
-    'Businessmap card ID': 'CASE-1', 'Businessmap size': 0, 'Businessmap priority': 'Average',
+    'Card ID': 205, 'Custom Card ID': 'CASE-1', Size: 0, Priority: 'average', 'Workflow name': 'Core',
   });
-  assert.deepEqual(parsed.tasks[1].custom_fields, { 'Businessmap size': 2.5, 'Businessmap priority': 'Low' });
+  assert.deepEqual(parsed.tasks[1].custom_fields, { 'Card ID': 201, Size: 2.5, Priority: 'low' });
   const planned = planImportedTask(parsed.tasks[0], { source: 'businessmapapi' }).card;
   assert.equal(planned.color, '#34a97b');
   assert.deepEqual(planned.flow, { blocked: true, blockedReason: 'Waiting for review' });
@@ -366,4 +366,27 @@ test('Businessmap owner lookup uses distinct import and Sync fields and retains 
     ['202', { emails: [], complete: false }], ['203', { emails: [], complete: true }],
   ]);
   assert.equal(sync.people, undefined);
+});
+
+test('Businessmap API cards export to workbook columns with both IDs intact', async () => {
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { formatBusinessmapSheets, parseBusinessmapSheets } = await import('../models/lib/businessmapFormat.js');
+  const [task] = parseBusinessmapApi({
+    businessmapApi: true, board: { ...board, workflows: { 7: { name: 'Core' } } },
+    tasks: [{ ...card, custom_id: 'CASE-1', size: 0, priority: 1, workflow_id: 7 }],
+  }, ['custom-fields']).tasks;
+  const built = formatBusinessmapSheets({ board: { title: board.name }, items: [
+    { cardId: 'local-1', title: task.title, listTitle: task.column_name, customFields: task.custom_fields },
+    { cardId: 'local-2', title: 'Legacy', listTitle: task.column_name, customFields: {
+      'Businessmap card ID': 'CASE-2', 'Businessmap size': 2.5, 'Businessmap priority': 'Average',
+    } },
+    { cardId: 'local-3', title: 'New local card', listTitle: task.column_name },
+  ] });
+  const [first, legacy, local] = parseBusinessmapSheets(built.sheets).tasks;
+  assert.equal(first.ref, '201');
+  assert.deepEqual({ ...first.custom_fields }, {
+    'Card ID': 201, 'Custom Card ID': 'CASE-1', 'Workflow name': 'Core', Priority: 'critical', Size: 0,
+  });
+  assert.deepEqual({ ...legacy.custom_fields }, { 'Custom Card ID': 'CASE-2', Priority: 'average', Size: 2.5 });
+  assert.equal(local.custom_fields?.['Card ID'], undefined);
 });

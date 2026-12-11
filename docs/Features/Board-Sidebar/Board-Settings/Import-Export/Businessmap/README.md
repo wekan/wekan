@@ -324,7 +324,9 @@ stay in WeKan.
 
 Import keeps the source card order within each column and swimlane, along
 with card colors and blocked status. Select **Custom Fields** to bring over
-the Businessmap card ID, size and priority. A new board also keeps the
+the Businessmap card ID, custom card ID, workflow, size and priority.
+Businessmap workbook export writes those values to its matching columns.
+A new board also keeps the
 source description when **Description** is selected.
 
 Select **People** in API import to map card owners through the member

@@ -125,7 +125,7 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
   const includePeople = !fields?.length || fields.includes('people');
   const includeChecklists = !fields?.length || fields.includes('checklists');
   const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at,position,color,is_blocked,block_reason' +
-    ((!fields?.length || fields.includes('custom-fields')) ? ',custom_id,priority,size' : '') +
+    ((!fields?.length || fields.includes('custom-fields')) ? ',custom_id,priority,size,workflow_id' : '') +
     (includeChecklists ? ',finished_subtask_count,unfinished_subtask_count' : '') +
     (includePeople || syncPeople ? ',owner_user_id' : '') +
     (includeComments ? ',comment_count' : '');
