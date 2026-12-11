@@ -12,6 +12,8 @@
 //                        comments; a completed to-do is archived
 // Basecamp writes rich text as HTML; it is read as plain text.
 
+import { isCalendarDate } from './listSyncIssueDueDates.js';
+
 export const MAX_BASECAMP_TASKS = 20000;
 const TODO_SWIMLANE = 'To-dos';
 const STEPS_CHECKLIST = 'Steps';
@@ -52,6 +54,24 @@ export function basecampText(html) {
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+function basecampCardSteps(card) {
+  if (!Array.isArray(card.steps)) return undefined;
+  const steps = card.steps.map((step, index) => {
+    const id = text(step?.id);
+    const title = typeof step?.title === 'string' && step.title.trim();
+    if (!/^[1-9]\d{0,19}$/.test(id) || (typeof step.id === 'number' && !Number.isSafeInteger(step.id)) ||
+        !title || typeof step.completed !== 'boolean' || (step.parent && text(step.parent.id) !== text(card.id))) return undefined;
+    const due = isCalendarDate(step.due_on) ? isoDate(step.due_on) : step.due_on === null ? null : undefined;
+    return { externalId: id, title, sort: index, isFinished: step.completed, ...(due !== undefined ? { dueAt: due } : {}) };
+  });
+  if (steps.some(step => !step) || new Set(steps.map(step => step.externalId)).size !== steps.length) return undefined;
+  const positions = card.steps.map(step => step.position);
+  if (positions.every(position => Number.isSafeInteger(position) && position > 0) && new Set(positions).size === positions.length) {
+    steps.forEach((step, index) => { step.sort = positions[index]; });
+  }
+  return steps;
 }
 
 function readInput(input) {
@@ -163,6 +183,11 @@ export function parseBasecampApi(input) {
             return { title: text(step.title).trim(), done: step.completed === true, ...(due ? { due } : {}), ...(person ? { assignee: person } : {}) };
           });
         if (items.length) task.checklists = [{ title: STEPS_CHECKLIST, items }];
+        if (data.syncCardSteps === true) {
+          const steps = basecampCardSteps(card);
+          if (steps) task.basecampSteps = steps;
+          else unsupported.push({ path: `${cardAt}/steps`, reason: 'Basecamp did not provide a complete card step list.' });
+        }
         tasks.push(task);
       });
     });

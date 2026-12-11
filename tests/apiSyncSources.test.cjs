@@ -169,7 +169,7 @@ test('Basecamp Sync binds the token and project to a validated account address',
   const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
   const source = normalizeSyncSource({ type: 'basecamp', url: 'https://3.basecampapi.com/123/', projectKey: '77' });
   assert.deepEqual(apiSync.apiSyncCredentials('basecamp', source, { token: 'fixture' }), { account: '123', token: 'fixture' });
-  assert.deepEqual(apiSync.listSyncFields('basecamp'), ['title', 'description', 'comments', 'basecampPeople', 'dueDate', 'startDate']);
+  assert.deepEqual(apiSync.listSyncFields('basecamp'), ['title', 'description', 'comments', 'basecampPeople', 'checklists', 'dueDate', 'startDate']);
   assert.notEqual(syncSourceKey(source), syncSourceKey({ ...source, url: 'https://3.basecampapi.com/124' }));
   for (const url of ['https://3.basecampapi.com.evil.test/123', 'https://3.basecampapi.com/123?account=2',
     'https://someone@3.basecampapi.com/123', 'http://3.basecampapi.com/123', 'https://3.basecampapi.com/123/projects/77']) {

@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
-import { syncBusinessmapChecklists, syncFizzyChecklists, syncPlannerChecklists } from '/server/lib/listSyncChecklists';
-import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
+import { sourceChecklistSync } from '/server/lib/listSyncChecklists';
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
 // applied after a GitHub / GitLab / Gitea / Forgejo sync of a list has
 // finished, to the cards that sync manages. What changes and what is never
@@ -64,7 +63,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const mirroredAttachmentProvider = openProjectAttachments ? 'openProject' : taigaAttachments ? 'taiga' : undefined;
   const selectedAttachments = mirroredAttachmentProvider || fizzyAttachments;
   const syncChecklists = source?.fields?.includes('checklists') &&
-    { planka: syncPlankaChecklists, businessmapapi: syncBusinessmapChecklists, plannerapi: syncPlannerChecklists, fizzyapi: syncFizzyChecklists }[source.type];
+    sourceChecklistSync[source.type];
   if (!commentsOnly && !fullDetails && !selectedLabels && !selectedAttachments && !syncChecklists) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));

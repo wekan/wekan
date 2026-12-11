@@ -185,6 +185,7 @@ async function fetchProject(credentials, id, request, forSync, fields) {
 
   return {
     basecamp: true,
+    ...(forSync && fields?.includes('checklists') ? { syncCardSteps: true } : {}),
     project: { id: projectId, name: project.name, description: project.description, created_at: project.created_at },
     cardTables,
     todolists,

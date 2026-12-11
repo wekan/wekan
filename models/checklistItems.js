@@ -12,6 +12,12 @@ const ChecklistItems = new Mongo.Collection('checklistItems');
  */
 ChecklistItems.attachSchema(
   new SimpleSchema({
+    basecampSyncSourceKey: { type: String, optional: true },
+    basecampSyncBaseline: { type: Object, optional: true },
+    'basecampSyncBaseline.title': { type: String },
+    'basecampSyncBaseline.sort': { type: Number },
+    'basecampSyncBaseline.isFinished': { type: Boolean },
+    'basecampSyncBaseline.dueAt': { type: Date, optional: true },
     fizzySyncSourceKey: { type: String, optional: true },
     fizzySyncBaseline: { type: Object, optional: true },
     'fizzySyncBaseline.title': { type: String },

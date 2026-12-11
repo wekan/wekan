@@ -199,7 +199,7 @@ function listSyncFields(type) {
     ...(COMMENT_SYNC_SOURCES.includes(type) ? ['comments'] : []),
     ...(type === 'taiga' ? ['attachments', 'taigaPeople'] : []),
     ...(type === 'redmineapi' ? ['redminePeople'] : []),
-    ...(type === 'basecamp' ? ['basecampPeople'] : []),
+    ...(type === 'basecamp' ? ['basecampPeople', 'checklists'] : []),
     ...(type === 'todoistapi' ? ['todoistPeople'] : []),
     ...(type === 'kanbanflow' ? ['kanbanflowPeople'] : []),
     ...(LABEL_SYNC_SOURCES.includes(type) ? ['labels'] : []),

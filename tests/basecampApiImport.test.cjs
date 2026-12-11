@@ -280,6 +280,103 @@ async function main() {
     }
   }
 
+  {
+    const table = routes();
+    const cardPage = `${ROOT}/card_tables/lists/31/cards.json?page=1`;
+    table[cardPage] = [{ ...table[cardPage][0], steps: [
+      { id: 9, title: 'Review', position: 2, completed: true, parent: { id: 501 }, due_on: '2028-02-29' },
+      { id: 10, title: 'Sketch', position: 1, completed: false, due_on: null },
+    ] }];
+    const donePage = `${ROOT}/card_tables/lists/32/cards.json?page=1`;
+    table[donePage] = [{ ...table[donePage][0], steps: [] }];
+    const { request } = fakeRequest(table);
+    const parsed = parseBasecampApi(await client.fetchForSync(credentials, '77', request, ['checklists']));
+    assert.deepEqual(parsed.tasks[0].basecampSteps, [
+      { externalId: '9', title: 'Review', sort: 2, isFinished: true, dueAt: '2028-02-29T00:00:00.000Z' },
+      { externalId: '10', title: 'Sketch', sort: 1, isFinished: false, dueAt: null },
+    ]);
+    assert.deepEqual(parsed.tasks[1].basecampSteps, []);
+    assert.equal(parsed.tasks[2].basecampSteps, undefined, 'to-dos are cards and do not have steps');
+    assert.equal(parseBasecampApi(await client.fetchForSync(credentials, '77', request, ['title'])).tasks[0].basecampSteps, undefined);
+    for (const steps of [undefined, [{ id: 9, title: 'Incomplete' }],
+      [{ ...table[cardPage][0].steps[0], parent: { id: 502 } }],
+      [table[cardPage][0].steps[0], table[cardPage][0].steps[0]]]) {
+      const bad = { ...table, [cardPage]: [{ ...table[cardPage][0], steps }] };
+      const result = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(bad).request, ['checklists']));
+      assert.equal(result.tasks[0].basecampSteps, undefined);
+      assert.ok(result.unsupported.some(row => row.path === '/cardTables/0/lists/0/cards/0/steps'));
+    }
+  }
+
+  {
+    const { readFileSync } = require('node:fs');
+    const { createHash } = require('node:crypto');
+    const { isDeepStrictEqual } = require('node:util');
+    const { runInNewContext } = require('node:vm');
+    const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
+    const checklistItems = new Map(), checklists = new Map();
+    const matches = (row, selector) => Object.entries(selector).every(([key, value]) => {
+      if (value?.$nin) return !value.$nin.includes(row[key]);
+      if (value?.$exists === false) return !Object.hasOwn(row, key);
+      if (value?.$eq !== undefined) return isDeepStrictEqual(row[key], value.$eq);
+      return row[key] === value;
+    });
+    const mutation = (row, key, value, unset = false) => {
+      const [first, child] = key.split('.');
+      const target = child ? row[first] : row;
+      if (unset) delete target[child || first];
+      else target[child || first] = value;
+    };
+    const storage = rows => ({
+      findOneAsync: async selector => [...rows.values()].find(row => matches(row, selector)),
+      find: selector => ({ fetchAsync: async () => [...rows.values()].filter(row => matches(row, selector)) }),
+      direct: {
+        upsertAsync: async (selector, { $setOnInsert }) => {
+          assert.ok(!rows.has(selector._id));
+          rows.set(selector._id, structuredClone($setOnInsert));
+          return { insertedId: selector._id };
+        },
+        updateAsync: async (selector, { $set = {}, $unset = {} }) => {
+          const row = rows.get(selector._id);
+          if (!matches(row, selector)) return 0;
+          for (const [key, value] of Object.entries($set)) mutation(row, key, value);
+          for (const key of Object.keys($unset)) mutation(row, key, undefined, true);
+          return 1;
+        },
+        removeAsync: async selector => {
+          const row = rows.get(selector._id);
+          return matches(row, selector) && rows.delete(selector._id) ? 1 : 0;
+        },
+      },
+    });
+    const source = readFileSync(require('node:path').join(__dirname, '../server/lib/listSyncChecklists.js'), 'utf8');
+    const sync = runInNewContext(source.replace(/^import .*$/gm, '').replace(/export /g, '') +
+      '\nsourceChecklistSync.basecamp', { createHash, isDeepStrictEqual, Date,
+      Cards: { findOneAsync: async () => ({ _id: 'card' }) }, Checklists: storage(checklists),
+      ChecklistItems: storage(checklistItems), syncPlankaChecklists: () => {}, require: () => ({ exactFieldSelector }),
+    });
+    const run = (basecampSteps, dryRun = false) => sync({ card: { _id: 'card', syncExternalId: '501' },
+      scope: { boardId: 'board', listId: 'list', syncSourceKey: 'basecamp:account' },
+      task: { basecampSteps }, assertCurrent: async () => {}, dryRun });
+    const first = { externalId: '1', sort: 1, title: 'Review', isFinished: false, dueAt: '2028-02-29T00:00:00Z' };
+    const second = { externalId: '2', sort: 2, title: 'Publish', isFinished: false };
+    assert.equal(await run([first, second], true), true);
+    assert.equal(checklistItems.size, 0);
+    assert.equal(await run([first, second]), true);
+    assert.equal(await run([first, second]), false);
+    const [review, publish] = [...checklistItems.values()];
+    assert.equal(review.dueAt.toISOString(), '2028-02-29T00:00:00.000Z');
+    review.title = 'Local review label';
+    assert.equal(await run([{ ...first, title: 'New source label', isFinished: true, dueAt: null }]), true);
+    assert.equal(review.title, 'Local review label');
+    assert.equal(review.isFinished, true);
+    assert.equal(review.dueAt, undefined);
+    assert.equal(checklistItems.has(publish._id), false);
+    assert.equal(await run(undefined), false);
+    assert.equal(await run([]), false);
+    assert.equal(checklistItems.has(review._id), true);
+  }
+
   console.log('basecampApiImport.test.cjs: all tests passed');
 }
 

@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import Cards from '/models/cards';
 import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
+import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 const fields = ['title', 'sort', 'isFinished', 'dueAt'];
@@ -22,6 +23,18 @@ export function syncFizzyChecklists(options) {
 export function syncPlannerChecklists(options) {
   return syncSourceChecklist(options, options.task?.plannerChecklist, 'planner', 'Checklist');
 }
+
+function syncBasecampChecklists(options) {
+  return syncSourceChecklist(options, options.task?.basecampSteps, 'basecamp', 'Steps');
+}
+
+export const sourceChecklistSync = {
+  basecamp: syncBasecampChecklists,
+  businessmapapi: syncBusinessmapChecklists,
+  fizzyapi: syncFizzyChecklists,
+  plannerapi: syncPlannerChecklists,
+  planka: syncPlankaChecklists,
+};
 
 async function syncSourceChecklist({ card, scope, assertCurrent, dryRun = false }, items, provider, checklistTitle) {
   if (!Array.isArray(items)) return false;

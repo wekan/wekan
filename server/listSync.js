@@ -66,8 +66,7 @@ import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
-import { syncBusinessmapChecklists, syncFizzyChecklists, syncPlannerChecklists } from '/server/lib/listSyncChecklists';
-import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
+import { sourceChecklistSync } from '/server/lib/listSyncChecklists';
 import { syncGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrder';
 const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
@@ -885,9 +884,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         openProjectSentCommentId: 1, plankaSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1, openProjectJournal: 1 } }).fetchAsync(), source.type)
       : undefined;
     const checklistUpdates = [];
-    if (scoped && plan && ['planka', 'businessmapapi', 'plannerapi', 'fizzyapi'].includes(source.type) && source.fields?.includes('checklists')) {
-      const syncChecklists = { planka: syncPlankaChecklists, businessmapapi: syncBusinessmapChecklists,
-        plannerapi: syncPlannerChecklists, fizzyapi: syncFizzyChecklists }[source.type];
+    const syncChecklists = source.fields?.includes('checklists') && sourceChecklistSync[source.type];
+    if (scoped && plan && syncChecklists) {
       const tasks = new Map(parsed.tasks.map(task => [String(task.externalId), task]));
       const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
       for (const card of existingCards) {
@@ -1231,7 +1229,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
     const selectedAttachments = ['taiga', 'fizzyapi', 'openproject'].includes(source.type) && source.fields?.includes('attachments');
-    const selectedChecklists = ['planka', 'businessmapapi', 'plannerapi', 'fizzyapi'].includes(source.type) && source.fields?.includes('checklists');
+    const selectedChecklists = Boolean(sourceChecklistSync[source.type]) && source.fields?.includes('checklists');
     if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments && !selectedChecklists) return result;
     try {
       await assertCurrent();
