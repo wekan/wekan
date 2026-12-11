@@ -568,18 +568,8 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       }
       if (cloud && projectIdentity.id && project.simplified !== true &&
           (!fields?.length || fields.includes('scrum')) && !projectIdentity.issueTypeScheme) {
-        const path = '/rest/api/3/issuetypescheme/project?projectId=' + projectIdentity.id;
-        const page = await readOptionalIssueDetail(get, path).catch(error => {
-          if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
-          return undefined;
-        });
-        if (page?.isLast === true && page.startAt === 0 && Array.isArray(page.values) && page.values.length === 1) {
-          const [match] = page.values;
-          if (Array.isArray(match?.projectIds) && match.projectIds.includes(projectIdentity.id)) {
-            const scheme = jiraIssueTypeScheme(match.issueTypeScheme);
-            if (scheme) projectIdentity.issueTypeScheme = scheme;
-          }
-        }
+        const scheme = await readJiraCloudIssueTypeScheme(get, projectIdentity.id);
+        if (scheme) projectIdentity.issueTypeScheme = scheme;
       }
       const projectCategory = jiraProjectCategory(
         Object.hasOwn(project, 'projectCategory') ? project.projectCategory : embeddedProject?.projectCategory);
@@ -596,6 +586,41 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     ...(jiraProjectDetailsUnavailable ? { jiraProjectDetailsUnavailable } : {}),
     ...(projectBoard && Object.keys(projectBoard).length ? { board: { ...projectLabels.board, ...projectBoard } } : {}),
   };
+}
+
+async function readJiraCloudIssueTypeScheme(get, projectId) {
+  const read = path => readOptionalIssueDetail(get, path).catch(error => {
+    if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+    return undefined;
+  });
+  const page = await read('/rest/api/3/issuetypescheme/project?projectId=' + projectId);
+  if (page?.isLast !== true || page.startAt !== 0 || !Array.isArray(page.values) || page.values.length !== 1) return undefined;
+  const [match] = page.values;
+  if (!Array.isArray(match?.projectIds) || !match.projectIds.includes(projectId)) return undefined;
+  const scheme = jiraIssueTypeScheme(match.issueTypeScheme);
+  if (!scheme || scheme.issueTypeIds) return scheme;
+  const issueTypeIds = new Set();
+  let total;
+  for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber++) {
+    const query = new URLSearchParams({ issueTypeSchemeId: scheme.id, startAt: String(issueTypeIds.size), maxResults: '100' });
+    const mappings = await read('/rest/api/3/issuetypescheme/mapping?' + query);
+    if (!Array.isArray(mappings?.values) || mappings.startAt !== issueTypeIds.size ||
+        typeof mappings.isLast !== 'boolean' || issueTypeIds.size + mappings.values.length > 1000) return scheme;
+    if (mappings.total !== undefined) {
+      if (!Number.isSafeInteger(mappings.total) || mappings.total < issueTypeIds.size + mappings.values.length ||
+          mappings.total > 1000 || (total !== undefined && total !== mappings.total)) return scheme;
+      total = mappings.total;
+    }
+    for (const row of mappings.values) {
+      if (row?.issueTypeSchemeId !== scheme.id || typeof row.issueTypeId !== 'string' ||
+          !/^[1-9]\d{0,15}$/.test(row.issueTypeId) || issueTypeIds.has(row.issueTypeId)) return scheme;
+      issueTypeIds.add(row.issueTypeId);
+    }
+    if (mappings.isLast) return total === undefined || total === issueTypeIds.size
+      ? { ...scheme, issueTypeIds: [...issueTypeIds] } : scheme;
+    if (!mappings.values.length) break;
+  }
+  return scheme;
 }
 
 async function readOptionalIssueDetail(get, path) {

@@ -919,7 +919,8 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
   const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
   const expected = { id: '99', name: 'Engineering issue types', description: 'Project scheme',
     defaultIssueTypeId: '7', isDefault: false };
-  for (const mode of ['match', 'other-project', 'denied', 'partial', 'duplicate', 'team-managed', 'not-selected']) {
+  for (const mode of ['match', 'mapping-denied', 'mapping-foreign', 'mapping-repeat',
+    'other-project', 'denied', 'partial', 'duplicate', 'team-managed', 'not-selected']) {
     let calls = 0;
     const result = await fetch(credentials, 'DEMO', async address => {
       const url = new URL(address);
@@ -929,6 +930,16 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
       };
+      if (url.pathname === '/rest/api/3/issuetypescheme/mapping') {
+        assert.equal(url.searchParams.get('issueTypeSchemeId'), expected.id);
+        const startAt = Number(url.searchParams.get('startAt'));
+        assert.ok([0, 1].includes(startAt));
+        if (mode === 'mapping-denied' && startAt) throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return { isLast: startAt === 1, startAt, total: 2, values: [{
+          issueTypeSchemeId: mode === 'mapping-foreign' && startAt ? '100' : expected.id,
+          issueTypeId: startAt && mode !== 'mapping-repeat' ? '9' : '7',
+        }] };
+      }
       assert.equal(url.pathname, '/rest/api/3/issuetypescheme/project');
       assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
       calls++;
@@ -937,6 +948,20 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
       return { isLast: mode !== 'partial', startAt: 0, values: mode === 'duplicate' ? [row, row] : [row] };
     }, mode === 'not-selected' ? ['description'] : ['description', 'scrum']);
     assert.equal(calls, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
-    assert.deepEqual(result.board.projectIdentity.issueTypeScheme, mode === 'match' ? expected : undefined, mode);
+    const scheme = mode === 'match' ? { ...expected, issueTypeIds: ['7', '9'] }
+      : mode.startsWith('mapping-') ? expected : undefined;
+    assert.deepEqual(result.board.projectIdentity.issueTypeScheme, scheme, mode);
+  }
+});
+
+test('Jira project scheme JSON preserves only distinct valid issue type IDs', () => {
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const scheme = { id: '99', name: 'Engineering' };
+  const read = issueTypeIds => jiraProjectIdentity({ key: 'DEMO',
+    issueTypeScheme: { ...scheme, issueTypeIds } }).issueTypeScheme;
+  assert.deepEqual(read([]), { ...scheme, issueTypeIds: [] });
+  assert.deepEqual(read(['7', '9']), { ...scheme, issueTypeIds: ['7', '9'] });
+  for (const invalid of [['7', '7'], ['7', 'invalid'], ['7', null], '7']) {
+    assert.deepEqual(read(invalid), scheme);
   }
 });

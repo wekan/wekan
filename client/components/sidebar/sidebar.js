@@ -431,6 +431,10 @@ Template.homeSidebar.helpers({
   jiraProjectIdentity() {
     return Utils.getCurrentBoard()?.jiraProjectIdentity;
   },
+  jiraSchemeIssueTypes() {
+    const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
+    return this.issueTypeScheme?.issueTypeIds?.map(id => names.get(id) || id);
+  },
   jiraPreviousProjectKeys() {
     return this.previousKeys?.join(', ');
   },

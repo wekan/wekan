@@ -391,9 +391,9 @@ to administer the destination project.
 
 With **Description** and **Scrum** selected, WeKan reads the issue type
 scheme of a company-managed Jira Cloud project when the token can
-administer Jira. The sidebar shows the scheme name. Whole-board Jira and
-WeKan JSON retain the name, description, ID, and default issue type for
-reimport.
+administer Jira. Expand the scheme in the sidebar to see the issue types
+it contains. Whole-board Jira and WeKan JSON retain the scheme details,
+default issue type, and member type IDs for reimport.
 [Jira Cloud issue type schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-type-schemes/#api-rest-api-3-issuetypescheme-project-get)
 
 #### Project issue type scope

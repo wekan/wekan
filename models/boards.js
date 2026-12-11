@@ -738,6 +738,8 @@ Boards.attachSchema(
     'jiraProjectIdentity.issueTypeScheme.description': { type: String, max: 4000, optional: true },
     'jiraProjectIdentity.issueTypeScheme.defaultIssueTypeId': { type: String, max: 16, optional: true },
     'jiraProjectIdentity.issueTypeScheme.isDefault': { type: Boolean, optional: true },
+    'jiraProjectIdentity.issueTypeScheme.issueTypeIds': { type: Array, optional: true, maxCount: 1000 },
+    'jiraProjectIdentity.issueTypeScheme.issueTypeIds.$': { type: String, max: 16 },
     'jiraProjectIdentity.issueTypes': { type: Array, optional: true, maxCount: 1000 },
     'jiraProjectIdentity.issueTypes.$': { type: Object },
     'jiraProjectIdentity.issueTypes.$.id': { type: String, max: 16 },

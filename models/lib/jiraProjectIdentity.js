@@ -13,12 +13,15 @@ function jiraIssueTypeScheme(value) {
   if (!validJiraNumericId(value?.id) || !name || name.length > 256 || /[\x00-\x1f\x7f]/.test(name)) {
     return undefined;
   }
-  const { id, description, defaultIssueTypeId, isDefault } = value;
+  const { id, description, defaultIssueTypeId, isDefault, issueTypeIds } = value;
+  const validMembership = Array.isArray(issueTypeIds) && issueTypeIds.length <= MAX_JIRA_PROJECT_ISSUE_TYPES &&
+    issueTypeIds.every(validJiraNumericId) && new Set(issueTypeIds).size === issueTypeIds.length;
   return { id, name,
     ...(typeof description === 'string' && description.length <= 4000 &&
       !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description) ? { description } : {}),
     ...(validJiraNumericId(defaultIssueTypeId) ? { defaultIssueTypeId } : {}),
     ...(typeof isDefault === 'boolean' ? { isDefault } : {}),
+    ...(validMembership ? { issueTypeIds: [...issueTypeIds] } : {}),
   };
 }
 
