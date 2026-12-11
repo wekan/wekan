@@ -114,6 +114,8 @@ This release adds the following features:
   List Sync mirrors selected fields by Planner task ID. Thanks to xet7.
 - [Import and mirror Microsoft Planner task categories](https://github.com/wekan/wekan/commit/91e9a91fa03fd826b166822a47f2042937beaf70).
   List Sync preserves local labels and keeps synced labels when category details are unavailable. Thanks to xet7.
+- [Preserve Microsoft Planner task reference links on import](https://github.com/wekan/wekan/commit/d21431b562c3c46986d77de6153b1f92cbc4a893).
+  Select Attachments and Description to add the source file and web links to each card. Thanks to xet7.
 
 - [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
   Import active cards with their lists, swimlanes, deadlines and completion.
