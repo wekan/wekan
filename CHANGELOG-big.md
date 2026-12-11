@@ -177,6 +177,12 @@ This release improves board Sync:
   configured and synced two mappings per provider with authenticated API
   fixtures. Thanks to xet7.
 
+- [Configure Microsoft Planner and Basecamp mappings from Board Settings](https://github.com/wekan/wekan/commit/e3e4930dd6b9b9ce4379a991f9ffab5f559378fa).
+  Look up and assign basic Planner plans or Basecamp projects to
+  selected WeKan lists with one credential. A local production bundle
+  configured and synced two mappings per provider with authenticated API
+  fixtures. Thanks to xet7.
+
 - [Sync public GitHub repositories without a token](https://github.com/wekan/wekan/commit/5ebe248eddba786f7cf2a4294b8c2f9d11c8a045).
   WeKan identifies its requests to GitHub and retains saved tokens for
   unchanged sources. Board Sync read two public repositories and created
