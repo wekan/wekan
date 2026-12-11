@@ -200,6 +200,7 @@ async function verifyCommentThread(page, document, boardId, card, user) {
     .toMatchObject({ cards: 1, comments: 2 });
   const added = db.findOne('cards', { boardId, title: card.title, _id: { $ne: card._id } });
   expectThread(added._id);
+  if (card.flow?.splitDoneListId) expect(added.flow?.splitDoneListId).toBe(added.listId);
 }
 
 test('Jira WeKan fields survive board JSON export and reimport', async ({ request, user, loggedInPage: page }) => {
@@ -210,6 +211,14 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
       key: 'DEMO', id: '10010', priorities: [{ id: '1', name: 'Urgent' }],
     } },
     wekanTextFormat: 'markdown',
+    wekanBoardTheme: { color: 'clearblue', customColors: ['#a0beff', '#112233'] },
+    wekanAnnouncement: { body: 'Review at noon', enabled: false, updatedAt: date },
+    wekanCommitmentList: 'Doing', wekanPersonWipLimit: 3,
+    wekanAllowsListPolicies: true, wekanAllowsSplitLists: true,
+    wekanListColors: [{ title: 'Empty list', color: 'green', cardsUseListColor: true }],
+    wekanListLimits: [{ title: 'Empty list', value: 5, enabled: false, soft: true }],
+    wekanListFlow: [{ title: 'Doing', policy: 'Review first', split: true }],
+    wekanSwimlaneColors: [{ title: 'Empty lane', color: '#a0beff' }],
     wekanLists: ['Empty list', 'Doing'],
     wekanListCategories: [{ title: 'Doing', category: 'doing' }, { title: 'Empty list', category: 'todo' }],
     wekanSwimlanes: ['Empty lane', 'Operations'],
@@ -218,7 +227,7 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
       key: 'WEKAN-1', wekanListName: 'Doing', wekanSwimlane: 'Operations',
       wekanCardColor: 'plum', wekanBlocked: true, wekanBlockedReason: 'Waiting for review',
       wekanCardDates: { startAt: date, reminderAt: date, recurrence: 'weekly' },
-      wekanDueComplete: true,
+      wekanDueComplete: true, wekanSplitDone: true,
       wekanChecklists: [
         { title: 'Review', items: [{ title: 'Check terms', due: date, assignee: 'reviewer', done: true }] },
         { title: 'Closeout', items: [{ title: 'File notes', done: false }] },
@@ -259,11 +268,21 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
       color: 'plum', flow: { blocked: true, blockedReason: 'Waiting for review' },
       dueComplete: true, startAt: date, reminderAt: date, recurrenceInterval: 'weekly',
     });
-    expect(db.findOne('lists', { _id: card.listId })).toMatchObject({ title: 'Doing', scrum: { category: 'doing' } });
-    expect(db.findOne('lists', { boardId: restored, title: 'Empty list' })).toMatchObject({ scrum: { category: 'todo' } });
+    expect(db.findOne('lists', { _id: card.listId })).toMatchObject({
+      title: 'Doing', scrum: { category: 'doing' }, policy: 'Review first', split: true,
+    });
+    expect(card.flow.splitDoneListId).toBe(card.listId);
+    expect(db.findOne('lists', { boardId: restored, title: 'Empty list' })).toMatchObject({
+      scrum: { category: 'todo' }, color: 'green', cardsUseListColor: true, wipLimit: { value: 5, enabled: false, soft: true },
+    });
     expect(db.findOne('swimlanes', { _id: card.swimlaneId }).title).toBe('Operations');
-    expect(db.findOne('swimlanes', { boardId: restored, title: 'Empty lane' })).toBeTruthy();
-    const review = db.findOne('boards', { _id: restored }).labels.find(label => label.name === 'Review');
+    expect(db.findOne('swimlanes', { boardId: restored, title: 'Empty lane' })).toMatchObject({ color: '#a0beff' });
+    const board = db.findOne('boards', { _id: restored });
+    expect(board).toMatchObject({
+      color: 'clearblue', customThemeColors: ['#a0beff', '#112233'], announcement: source.wekanAnnouncement,
+      allowsListPolicies: true, allowsSplitLists: true, commitmentListId: card.listId, personWipLimit: 3,
+    });
+    const review = board.labels.find(label => label.name === 'Review');
     expect(review.color).toBe('green');
     expect(card.labelIds).toContain(review._id);
     expect(db.find('checklists', { cardId: card._id }).map(checklist => checklist.title).sort()).toEqual(['Closeout', 'Review']);
@@ -278,6 +297,9 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
     expect(scopedDocument.wekanLists).toEqual(['Empty list']);
     expect(scopedDocument.wekanListCategories).toEqual([{ title: 'Empty list', category: 'todo' }]);
     expect(scopedDocument.wekanLabelColors).toBeUndefined();
+    expect(scopedDocument.wekanListColors).toEqual(source.wekanListColors);
+    expect(scopedDocument.wekanListLimits).toEqual(source.wekanListLimits);
+    expect(scopedDocument.wekanBoardTheme).toBeUndefined();
     await verifyCommentThread(page, document, restored, card, user);
   } finally {
     db.cleanup({ boardIds });
