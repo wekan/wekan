@@ -631,9 +631,10 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const catalogs = data._embedded?.customFieldCatalogs || {};
   const hierarchyItems = new Map([...Object.values(catalogs).flat(), ...embeddedElements(data, 'customFieldItems')].map(item =>
     [openProjectChoicePath(item?._links?.self?.href), item]));
-  const listOptionNames = new Map(embeddedElements(data, 'customFieldOptions').flatMap(item => {
+  const customChoiceNames = new Map(embeddedElements(data, 'customFieldOptions').flatMap(item => {
     const href = openProjectChoicePath(item?._links?.self?.href);
-    return href?.startsWith('/api/v3/custom_options/') && typeof item.value === 'string' && item.value.trim()
+    return (href?.startsWith('/api/v3/custom_options/') || href?.startsWith('/api/v3/versions/')) &&
+      typeof item.value === 'string' && item.value.trim()
       ? [[href, item.value]] : [];
   }));
   const choiceReference = link => {
@@ -644,7 +645,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const label = openProjectChoiceText(href, item?.label);
     const short = openProjectChoiceText(href, item?.short);
     const suffix = short ?? openProjectChoiceText(href, item?.formattedWeight) ?? weight;
-    const title = halTitle(link) || listOptionNames.get(href) || halTitle(item?._links?.self) ||
+    const title = halTitle(link) || customChoiceNames.get(href) || halTitle(item?._links?.self) ||
       (label && suffix ? `${label} (${suffix})` : label) ||
       (href?.startsWith('/api/v3/custom_field_items/') ? `#${href.split('/').pop()}` : undefined);
     return { title, href, ...(label ? { label } : {}), ...(short ? { short } : {}),

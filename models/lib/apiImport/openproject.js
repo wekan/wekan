@@ -212,13 +212,27 @@ export async function readOpenProjectCustomOption(get, path) {
   return undefined;
 }
 
-async function readSelectedCustomOptions(get, workPackages, schemas) {
+const customVersionPath = /^\/api\/v3\/versions\/[1-9]\d{0,15}$/;
+
+async function readOpenProjectCustomVersion(get, path) {
+  try {
+    const item = await get(path);
+    if (item?._type === 'Version' && item._links?.self?.href === path &&
+        '/api/v3/versions/' + item.id === path &&
+        typeof item.name === 'string' && item.name.trim()) return item.name;
+  } catch (error) {
+    if (![403, 404, 410].includes(error.status)) throw error;
+  }
+  return undefined;
+}
+
+async function readSelectedCustomOptions(get, workPackages, schemas, versionCatalogs) {
   const availableByField = new WeakMap();
   const catalogChoices = field => {
     if (availableByField.has(field)) return availableByField.get(field);
     const available = new Set();
     const allowed = field._links?.allowedValues;
-    const embedded = field._embedded?.allowedValues;
+    const embedded = versionCatalogs[allowed?.href] || field._embedded?.allowedValues;
     for (const link of Array.isArray(allowed) ? allowed : []) {
       if (typeof link?.title === 'string' && link.title.trim()) available.add(link.href);
     }
@@ -229,18 +243,22 @@ async function readSelectedCustomOptions(get, workPackages, schemas) {
     availableByField.set(field, available);
     return available;
   };
-  const paths = new Set();
+  const paths = new Map();
   for (const item of workPackages) {
     const schema = item._embedded?.schema || schemas.get(openProjectSchemaPath(item._links?.schema));
     for (const [key, link] of Object.entries(item._links || {})) {
       const field = schema?.[key];
-      if (!/^customField[1-9]\d{0,15}$/.test(key) ||
-          !['CustomOption', '[]CustomOption'].includes(field?.type)) continue;
+      if (!/^customField[1-9]\d{0,15}$/.test(key)) continue;
+      const isVersion = ['Version', '[]Version'].includes(field?.type);
+      if (!isVersion && !['CustomOption', '[]CustomOption'].includes(field?.type)) continue;
+      if (Array.isArray(link) !== field.type.startsWith('[]')) continue;
+      const pathPattern = isVersion ? customVersionPath : customOptionPath;
+      const readChoice = isVersion ? readOpenProjectCustomVersion : readOpenProjectCustomOption;
       const available = catalogChoices(field);
       for (const choice of Array.isArray(link) ? link : [link]) {
         const href = choice?.href;
-        if (typeof href === 'string' && customOptionPath.test(href) &&
-            !(typeof choice.title === 'string' && choice.title.trim()) && !available.has(href)) paths.add(href);
+        if (typeof href === 'string' && pathPattern.test(href) &&
+            !(typeof choice.title === 'string' && choice.title.trim()) && !available.has(href)) paths.set(href, readChoice);
       }
     }
   }
@@ -248,8 +266,8 @@ async function readSelectedCustomOptions(get, workPackages, schemas) {
   const options = [];
   let unavailable = 0;
   for (let offset = 0; offset < selected.length; offset += 4) {
-    const rows = await Promise.all(selected.slice(offset, offset + 4).map(async path => {
-      const value = await readOpenProjectCustomOption(get, path);
+    const rows = await Promise.all(selected.slice(offset, offset + 4).map(async ([path, readChoice]) => {
+      const value = await readChoice(get, path);
       return value ? { value, _links: { self: { href: path } } } : undefined;
     }));
     unavailable += rows.filter(row => !row).length;
@@ -277,7 +295,7 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
   const catalogItems = Object.values(hierarchy.catalogs).flat();
   const [selected, listOptions] = await Promise.all([
     readSelectedCustomFieldItems(get, workPackages, catalogItems),
-    readSelectedCustomOptions(get, workPackages, schemas),
+    readSelectedCustomOptions(get, workPackages, schemas, versions.catalogs),
   ]);
   const unavailable = hierarchy.unavailable + versions.unavailable + listOptions.unavailable;
   return {

@@ -1771,3 +1771,45 @@ test('OpenProject shared sprint listings do not fall back after a partial respon
   }, '7'), { status: 404 });
   assert.deepEqual(called, ['/api/v3/projects/7/sprints', '/api/v3/projects/7/sprints']);
 });
+
+test('OpenProject resolves untitled custom versions, including versions outside the choice catalog', async () => {
+  const { readOpenProjectHierarchyMetadata } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const ref = id => ({ href: `/api/v3/versions/${id}` });
+  const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: ref(id) } });
+  const catalog = '/api/v3/workspaces/5/versions';
+  const schema = {
+    customField1: { name: 'Release', type: 'Version' },
+    customField2: { name: 'Related releases', type: '[]Version', _links: { allowedValues: { href: catalog } } },
+    customField3: { name: 'Invalid shape', type: 'Version' },
+  };
+  const makePackage = id => ({ id, subject: 'Task', _embedded: { schema }, _links: {
+    customField1: ref(7),
+    customField2: [ref(6), ref(7), ref(8), ref(9), { href: 'https://other.example/api/v3/versions/10' }],
+    customField3: [ref(11)],
+  } });
+  const elements = [makePackage(1), makePackage(2)];
+  const calls = [];
+  const metadata = await readOpenProjectHierarchyMetadata(async path => {
+    calls.push(path);
+    if (path === catalog) return { _type: 'Collection', total: 1, _embedded: { elements: [version(6, 'Current')] } };
+    if (path === ref(7).href) return version(7, 'Archived');
+    if (path === ref(8).href) throw Object.assign(new Error('Forbidden'), { status: 403 });
+    if (path === ref(9).href) return version(10, 'Wrong version');
+    assert.fail(path);
+  }, '5', elements);
+  assert.deepEqual(calls, [catalog, ref(7).href, ref(8).href, ref(9).href]);
+  assert.equal(metadata.customFieldCatalogsUnavailable, 2);
+  const document = { ...metadata, _embedded: { ...metadata._embedded, elements } };
+  const [task] = parseOpenProject(document).tasks;
+  assert.deepEqual(task.custom_fields, { Release: 'Archived', 'Related releases': ['Current', 'Archived'] });
+  const [synced] = parseOpenProject(document, ['custom-fields'], { forSync: true }).tasks;
+  assert.deepEqual(synced.openProjectHierarchySelections.Release, [ref(7).href]);
+  const output = formatters.openproject({ items: [{
+    cardId: 'card', title: 'Task', customFields: task.custom_fields,
+    customFieldChoiceLinks: task.custom_field_choice_links,
+    customFieldTypes: task.custom_field_types,
+  }] });
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields.Release, 'Archived');
+});
