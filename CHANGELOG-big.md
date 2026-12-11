@@ -154,8 +154,10 @@ This release fixes platform builds:
   Termux entrypoint returned the build user's UID and GID in an x86-64
   Linux guest with QEMU ARM.
   The staged v13.52 ARMHF AppImage passed its checksum checks and served
-  the health and home pages in extraction mode under QEMU ARM.
-  Thanks to xet7.
+  the health and home pages in extraction mode under QEMU ARM. The
+  [release job requires the ARMHF smoke check](https://github.com/wekan/wekan/commit/213937257c1cc8f7cdecaebaa078cdc8c6afa8fc)
+  before attaching the image. Its local run passed the health and
+  sign-in checks against the staged v13.52 AppImage. Thanks to xet7.
 
 - [Recover missing Android bundles and 32-bit and musl AppImages](https://github.com/wekan/wekan/commit/c7ac26e21afec686a04ea4ca72c1dac41d218ad4).
   Release All Missing checks the bundles and their checksums, rebuilds

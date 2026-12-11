@@ -117,8 +117,9 @@ details; WeKan's are below.
   with the Python-based launcher extraction still needs verification.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
-  Verify the native ARM64 AppImage packer in a hosted run. Build and
-  verify the Android ARMv7 release ZIP on the updated x86-64 runner.
+  Verify the native ARM64 packer and QEMU AppImage smoke check in a
+  hosted run. Build and verify the Android ARMv7 release ZIP on the
+  updated x86-64 runner.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
