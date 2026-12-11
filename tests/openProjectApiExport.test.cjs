@@ -186,12 +186,15 @@ test('exports imported user-valued fields using writable destination schemas and
   };
   const sent = [];
   let created = 0;
-  const result = await createOpenProjectWorkPackages(credentials, '5', cards.slice(0, 2).map(card => ({
+  const result = await createOpenProjectWorkPackages(credentials, '5', [...cards.slice(0, 2), { ...cards[0], cardId: 'three' }].map(card => ({
     ...card, principalFields,
   })), async (url, options) => {
     const path = url.slice(credentials.url.length);
     sent.push({ path, ...options });
-    if (path.endsWith('/form')) return { _type: 'Form', _embedded: { schema } };
+    if (path.endsWith('/form')) {
+      const validationErrors = created === 2 ? { customField41: {} } : {};
+      return { _type: 'Form', _embedded: { schema, payload: options.body, validationErrors } };
+    }
     if (path === principals) return { _type: 'Collection', total: 3, _embedded: { elements: [
       { _links: { self: { href: '/api/v3/users/16', title: 'Casey Patel - casey' } } },
       { _links: { self: { href: '/api/v3/groups/24', title: 'QA' } } },
@@ -199,12 +202,15 @@ test('exports imported user-valued fields using writable destination schemas and
     ] } };
     const result = packageResponse(++created);
     return { ...result, _links: { ...result._links, customField40: options.body._links.customField40,
-      customField41: created === 1 ? [...options.body._links.customField41].reverse() : options.body._links.customField41.slice(0, 1) } };
+      customField41: created === 1 ? [...options.body._links.customField41].reverse()
+        : options.body._links.customField41?.slice(0, 1) } };
   });
-  assert.equal(result.created.length, 2);
-  assert.equal(result.skippedWorkFields, 1, 'a partial assignment counts as one unconfirmed field');
+  assert.equal(result.created.length, 3);
+  assert.equal(result.skippedWorkFields, 2, 'a partial assignment and a form rejection each count as one field');
   assert.equal(sent.filter(row => row.path === principals).length, 1);
-  for (const { body } of sent.filter(row => row.path === '/api/v3/projects/5/work_packages')) {
+  const writes = sent.filter(row => row.path === '/api/v3/projects/5/work_packages');
+  assert.deepEqual(writes.at(-1).body._links, { customField40: { href: '/api/v3/users/16' } });
+  for (const { body } of writes.slice(0, 2)) {
     assert.deepEqual(body._links, {
       customField40: { href: '/api/v3/users/16' },
       customField41: [{ href: '/api/v3/users/16' }, { href: '/api/v3/groups/24' }],

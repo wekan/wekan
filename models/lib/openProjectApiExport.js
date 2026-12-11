@@ -440,8 +440,7 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
 }
 
 async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
-  const clears = [];
-  const assignments = [];
+  const applied = [];
   const candidates = new Map();
   const aliases = openProjectDestinationFieldAliases(schema);
   for (const { name, multi, choices, complete, clear } of fields) {
@@ -457,7 +456,7 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
     const { multi, choices, clear, property } = candidate;
     if (clear && choices.length === 0 && property.required !== true) {
       (body._links ||= {})[key] = multi ? [] : { href: null };
-      clears.push(key);
+      applied.push(key);
       continue;
     }
     if (!choices.length || (!multi && choices.length !== 1)) continue;
@@ -472,9 +471,9 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
     });
     if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) continue;
     (body._links ||= {})[key] = multi ? links : links[0];
-    assignments.push(key);
+    applied.push(key);
   }
-  return { skipped: fields.length - clears.length - assignments.length, clears, assignments };
+  return applied;
 }
 
 async function confirmedVersionAssignments(request, formUrl, headers, body, field) {
@@ -926,7 +925,6 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     let authorLink;
     let appliedScalars = [];
     let appliedChoices = [];
-    let appliedPrincipalAssignments = [];
     const { type, milestone, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
     const completionStatus = complete && !workKeys.includes('status');
@@ -1052,8 +1050,6 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else skipped += 1;
       }
       const principals = await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
-      skipped += principals.skipped;
-      appliedPrincipalAssignments = principals.assignments;
       if (wantsAuthor && OPENPROJECT_TEXT_FIELDS.author.valid(authorName) &&
           schema?.author?.type === 'User' && (schema.author.location == null || schema.author.location === '_links')) {
         const userPath = /^\/api\/v3\/users\/[1-9]\d{0,15}$/;
@@ -1074,7 +1070,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       const customScalars = applyScalarFields(body, scalarFields, schema);
       appliedScalars.push(...customScalars);
       skipped += scalarFields.length - customScalars.length;
-      appliedChoices = [...principals.clears, ...await applyChoiceFields(body, choiceFields, schema, loadChoices)];
+      appliedChoices = [...principals, ...await applyChoiceFields(body, choiceFields, schema, loadChoices)];
       if (appliedScalars.length || appliedChoices.length || authorLink) {
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
@@ -1098,7 +1094,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         }
         if (body._links && !Object.keys(body._links).length) delete body._links;
       }
-      skipped += choiceFields.length + principals.clears.length - appliedChoices.length;
+      skipped += choiceFields.length + principalFields.length - appliedChoices.length;
       if ((statusCollection || completionStatus) && body._links?.status) {
         // The global collection names the statuses, but the create form
         // determines which one the selected type and workflow can use.
@@ -1158,7 +1154,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
     }
     skippedWorkFields += skipped + skippedVersionFields.size + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
-      !sameScalarWorkValue(result[key], body[key], type)).length + [...appliedChoices, ...appliedPrincipalAssignments].filter(key =>
+      !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
       !sameCustomChoice(result._links?.[key], body._links[key])).length;
     if (pendingVersionStatuses.size) {
       const confirmed = result._links?.targetVersions;
