@@ -226,6 +226,8 @@ const boardSyncTargetPatterns = {
   todoistapi: /^[A-Za-z0-9]+$/,
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i,
   teamworkapi: /^[1-9]\d{0,15}$/,
+  plannerapi: /^[A-Za-z0-9_-]{1,128}$/,
+  basecamp: /^[1-9]\d{0,19}$/,
   deck: /^[1-9]\d{0,15}\/[1-9]\d{0,15}$/,
   planka: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
   kanbanflow: /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-]{1,64}$/,
@@ -611,7 +613,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), projectKey: Match.Optional(String) }]);
     const board = await assertWriteAccess(this.userId, boardId);

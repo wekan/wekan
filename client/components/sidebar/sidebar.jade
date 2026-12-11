@@ -1204,7 +1204,9 @@ template(name="boardSyncPopup")
               option(value="todoistapi") Todoist
               option(value="linearapi") Linear
               option(value="teamworkapi") Teamwork
-          if manualBoardSyncIsTeamwork
+              option(value="plannerapi") Microsoft Planner
+              option(value="basecamp") Basecamp
+          if manualBoardSyncLookupNeedsUrl
             label
               | {{_ 'list-sync-url'}}
               input.js-board-sync-lookup-credential(type="url" name="url" required)

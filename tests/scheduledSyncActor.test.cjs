@@ -265,6 +265,19 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await teamwork('https://teamwork.example/');
   assert.equal(writes[0].projectKey, '42');
 
+  writes.length = 0;
+  await taskList('plannerapi', [{ listId: 'ready', projectKey: 'Plan_ID-a' }, { listId: 'done', projectKey: 'plan_ID-a' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'Plan_ID-a' }, { listId: 'done', projectKey: 'plan_ID-a' },
+  ]);
+  writes.length = 0;
+  const basecamp = (url) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'basecamp', projectKey: '', url, token: 'fixture', username: '' },
+    [{ listId: 'ready', projectKey: '9007199254740993' }]);
+  await assert.rejects(basecamp('https://basecamp.example/42'), /invalid-sync-source/);
+  await basecamp('https://3.basecampapi.com/42/');
+  assert.equal(writes[0].projectKey, '9007199254740993');
+
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
     await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: 'team/project' }]), /invalid-sync-source/);

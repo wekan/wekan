@@ -42,7 +42,7 @@ const { memberCan, normalizeCustomCapabilities } = require('/models/lib/boardRol
 const { listCan } = require('/models/lib/listPermissions');
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { importedSyncCandidates } = require('/models/lib/importSyncMappings');
-const { listSyncProvider } = require('/models/lib/apiSyncSources');
+const { basecampSyncAccount, listSyncProvider } = require('/models/lib/apiSyncSources');
 // What a custom role's description lists, in this order (#3022).
 const CUSTOM_ROLE_SUMMARY = [
   ['seesAllCards', 'custom-role-sees-all'],
@@ -1141,7 +1141,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
   }
 }
 
-const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi'];
+const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp'];
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
@@ -1158,7 +1158,9 @@ Template.boardSyncPopup.helpers({
   manualBoardSyncIsDeck() { return Template.instance().boardSyncSource.get() === 'deck'; },
   manualBoardSyncIsPlanka() { return Template.instance().boardSyncSource.get() === 'planka'; },
   manualBoardSyncIsKanbanFlow() { return Template.instance().boardSyncSource.get() === 'kanbanflow'; },
-  manualBoardSyncIsTeamwork() { return Template.instance().boardSyncSource.get() === 'teamworkapi'; },
+  manualBoardSyncLookupNeedsUrl() {
+    return ['teamworkapi', 'basecamp'].includes(Template.instance().boardSyncSource.get());
+  },
   manualBoardSyncNeedsServerLogin() {
     return ['deck', 'planka'].includes(Template.instance().boardSyncSource.get());
   },
@@ -1237,10 +1239,11 @@ Template.boardSyncPopup.events({
     tpl.syncError.set('');
     tpl.boardSyncTargetChoices.set([]);
     try {
-      const choices = await Meteor.callAsync('apiImportList', type, {
-        ...(username ? { key: username.value.trim() } : {}),
-        ...(url ? { url: url.value.trim() } : {}), token: token.value.trim(),
-      });
+      const credentials = { token: token.value.trim() };
+      if (username) credentials.key = username.value.trim();
+      if (type === 'basecamp') credentials.account = basecampSyncAccount(url.value.trim());
+      else if (url) credentials.url = url.value.trim();
+      const choices = await Meteor.callAsync('apiImportList', type, credentials);
       if (!tpl.view.isDestroyed) {
         tpl.boardSyncTargetChoices.set(choices.filter(({ id }) => id !== 'all' && id !== '@default'));
       }
