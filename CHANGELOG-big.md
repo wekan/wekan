@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Preserve currency fields in Jira and OpenProject board JSON](https://github.com/wekan/wekan/commit/1bca9e9116b62d926c5ea90dd4cc0e93c0a242a1).
+  Whole-board reimports keep currency codes, amounts and unused currency
+  field definitions. Thanks to xet7.
 - [Preserve card types and custom-field order in native WeKan JSON imports](https://github.com/wekan/wekan/commit/e7742f6fec4cdb60cb05730d7cc99a9e01feac2b).
   Scoped imports keep Story and Task cards. Board imports keep custom-field
   display order and ignore invalid card kinds. Thanks to xet7.
