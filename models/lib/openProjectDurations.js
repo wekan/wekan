@@ -296,12 +296,18 @@ const OPENPROJECT_TEXT_FIELDS = {
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
-  relationsReference: { name: 'OpenProject source relations path', linked: true, sourceHrefProperty: 'wekanSourceRelations', sourceLink: 'relations',
+  relationsReference: { name: 'OpenProject source relations path', linked: true, sourceHrefProperty: 'wekanSourceRelations', sourceLink: 'relations', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/relations$/.test(value) },
-  watchersReference: { name: 'OpenProject source watchers path', linked: true, sourceHrefProperty: 'wekanSourceWatchers', sourceLink: 'watchers',
+  watchersReference: { name: 'OpenProject source watchers path', linked: true, sourceHrefProperty: 'wekanSourceWatchers', sourceLink: 'watchers', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/watchers$/.test(value) },
-  timeEntriesReference: { name: 'OpenProject source time entries path', linked: true, sourceHrefProperty: 'wekanSourceTimeEntries', sourceLink: 'timeEntries',
+  timeEntriesReference: { name: 'OpenProject source time entries path', linked: true, sourceHrefProperty: 'wekanSourceTimeEntries', sourceLink: 'timeEntries', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/work_packages\/[1-9]\d{0,15}\/time_entries$/.test(value) },
+  attachmentsReference: { name: 'OpenProject source attachments path', linked: true,
+    sourceHrefProperty: 'wekanSourceAttachments', sourceLink: 'attachments', sameWorkPackage: true,
+    valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/attachments$/.test(value) },
+  availableWatchersReference: { name: 'OpenProject source available watchers path', linked: true,
+    sourceHrefProperty: 'wekanSourceAvailableWatchers', sourceLink: 'availableWatchers', sameWorkPackage: true,
+    valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/available_watchers$/.test(value) },
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
   fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks',
@@ -403,13 +409,13 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     const value = JSON.stringify(links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
-  const { sourceHrefProperty, sourceLink, preferSourceHref, valid } = OPENPROJECT_TEXT_FIELDS[field];
+  const { sourceHrefProperty, sourceLink, preferSourceHref, sameWorkPackage, valid } = OPENPROJECT_TEXT_FIELDS[field];
   if (sourceHrefProperty) {
     const linkedHref = sourceLink ? workPackage?._links?.[sourceLink]?.href : link?.href;
     const sourceHref = workPackage?.[sourceHrefProperty];
     const href = preferSourceHref && Object.hasOwn(workPackage || {}, sourceHrefProperty) ? sourceHref : linkedHref ?? sourceHref;
     if (!valid(href)) return undefined;
-    if (['relationsReference', 'watchersReference', 'timeEntriesReference'].includes(field)) {
+    if (sameWorkPackage) {
       // JSON exports may assign new local IDs. The source self reference keeps
       // the original work package ID available for its preserved subresources.
       const self = workPackage?.wekanSourceWorkPackage;

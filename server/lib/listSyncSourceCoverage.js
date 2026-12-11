@@ -44,11 +44,12 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       .filter(key => /^customField\d+$/.test(key))
       .map(key => [key, link('custom_fields')]));
     const linkedText = Object.fromEntries(openProjectLinkedText.map(field => {
-      const { sourceHrefProperty, valid } = OPENPROJECT_TEXT_FIELDS[field];
-      const value = sourceHrefProperty ? issue._links?.[field]?.href ?? undefined : openProjectTextValue(issue, field);
-      if (value !== null && !valid(value)) return [field, { reason: 'unmapped' }];
-      if (!timeMappings[field]) return [field, link(field === 'status' ? 'column_name' : 'custom_fields')];
-      return [field, { ...link(field), includeEmpty: value === null || Array.isArray(issue._links?.[field]) }];
+      const { sourceHrefProperty, sourceLink, sameWorkPackage, valid } = OPENPROJECT_TEXT_FIELDS[field];
+      const key = sameWorkPackage ? sourceLink : field;
+      const value = sourceHrefProperty && !sameWorkPackage ? issue._links?.[key]?.href ?? undefined : openProjectTextValue(issue, field);
+      if (value !== null && !valid(value)) return [key, { reason: 'unmapped' }];
+      if (!timeMappings[field]) return [key, link(field === 'status' ? 'column_name' : 'custom_fields')];
+      return [key, { ...link(field), includeEmpty: value === null || Array.isArray(issue._links?.[key]) }];
     }));
     const sourceReferences = Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS)
       .filter(([, spec]) => spec.sourceHrefProperty)

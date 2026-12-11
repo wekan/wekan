@@ -104,6 +104,8 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceRelations;
       delete row.wekanSourceWatchers;
       delete row.wekanSourceTimeEntries;
+      delete row.wekanSourceAttachments;
+      delete row.wekanSourceAvailableWatchers;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
       delete row.wekanSourceParent;
@@ -119,6 +121,8 @@ function pruneOpenProject(doc, wanted) {
         delete row._links.relations;
         delete row._links.watchers;
         delete row._links.timeEntries;
+        delete row._links.attachments;
+        delete row._links.availableWatchers;
         delete row._links.revisions;
         delete row._links.ancestors;
         delete row._links.children;

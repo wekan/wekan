@@ -49,6 +49,7 @@ async function main() {
     'OpenProject assignee reference': '/api/v3/users/5',
     'OpenProject responsible reference': '/api/v3/users/6',
     'OpenProject author name': 'op-author',
+    'OpenProject source attachments path': '/api/v3/work_packages/1/attachments',
     'OpenProject source creation time': '2026-08-01T10:00:00Z',
     'OpenProject workspace name': 'Audit project',
     'OpenProject source workspace path': '/api/v3/projects/2',
@@ -92,6 +93,7 @@ async function main() {
     { name: 'Audit text field', type: 'text', settings: { openProjectScalarType: 'String' } },
     { name: 'Audit list field', type: 'dropdown', settings: { dropdownItems: [{ _id: '1', name: 'Option B', openProjectHref: '/api/v3/custom_options/9' }] } },
     { name: 'Estimated time (hours)', type: 'number' }, { name: 'Progress (%)', type: 'number' },
+    { name: 'OpenProject source attachments path', type: 'text' },
     { name: 'OpenProject assignee reference', type: 'text' },
     { name: 'OpenProject responsible reference', type: 'text' },
     { name: 'OpenProject source creation time', type: 'text' },
@@ -102,7 +104,7 @@ async function main() {
     { name: 'OpenProject work package status', type: 'text' },
     { name: 'OpenProject work package priority', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', '/api/v3/projects/2', 'op-author', 'Task', 'Audit list', 'High']);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/work_packages/1/attachments', '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', '/api/v3/projects/2', 'op-author', 'Task', 'Audit list', 'High']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },
@@ -293,6 +295,8 @@ async function main() {
     const revisions = { href: '/api/v3/work_packages/16/revisions' };
     const relations = { href: '/api/v3/work_packages/16/relations' };
     const watchers = { href: '/api/v3/work_packages/16/watchers' };
+    const attachments = { href: '/api/v3/work_packages/16/attachments' };
+    const availableWatchers = { href: '/api/v3/work_packages/16/available_watchers' };
     const timeEntries = { href: '/work_packages/16/time_entries' };
     const project = { href: '/api/v3/workspaces/11', title: 'Linked workspace' };
     const fileLinkRecord = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 },
@@ -306,7 +310,7 @@ async function main() {
     const source = { id: 16, subject: 'Linked package',
       _embedded: { fileLinks: [{ ...fileLinkRecord, _links: { ...fileLinkRecord._links,
         originOpen: { href: 'https://other.invalid/private?token=secret' } } }] },
-      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, fileLinks, customActions, parent, revisions, relations, watchers, timeEntries, project } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, fileLinks, customActions, parent, revisions, relations, watchers, timeEntries, attachments, availableWatchers, project } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
@@ -324,6 +328,8 @@ async function main() {
       'OpenProject source relations path': relations.href,
       'OpenProject source watchers path': watchers.href,
       'OpenProject source time entries path': timeEntries.href,
+      'OpenProject source attachments path': attachments.href,
+      'OpenProject source available watchers path': availableWatchers.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
     const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
@@ -338,6 +344,14 @@ async function main() {
     assert.equal(row.wekanSourceRelations, relations.href);
     assert.equal(row.wekanSourceWatchers, watchers.href);
     assert.equal(row.wekanSourceTimeEntries, timeEntries.href);
+    assert.equal(row.wekanSourceAttachments, attachments.href);
+    assert.equal(row.wekanSourceAvailableWatchers, availableWatchers.href);
+    for (const input of [[source], output]) {
+      const pruned = pruneImportDocument(structuredClone(input), ['description'], 'openproject');
+      const fields = parseOpenProject(pruned).tasks[0].custom_fields;
+      assert.equal(fields?.['OpenProject source attachments path'], undefined);
+      assert.equal(fields?.['OpenProject source available watchers path'], undefined);
+    }
     const metadata = pruneImportDocument(structuredClone([source]), ['custom-fields'], 'openproject');
     assert.equal(parseOpenProject(metadata, ['custom-fields']).tasks[0]
       .custom_fields['OpenProject source watchers path'], watchers.href);
@@ -347,9 +361,9 @@ async function main() {
     const withoutSelfJson = formatters.openproject({ items: [{ cardId: 'card', title: 'Linked package',
       customFields: withoutSelfFields }] });
     assert.equal(parseOpenProject(withoutSelfJson).tasks[0].custom_fields['OpenProject source watchers path'], watchers.href);
-    const wrongPackage = { id: 17, subject: 'Wrong package', _links: { relations, watchers, timeEntries } };
+    const wrongPackage = { id: 17, subject: 'Wrong package', _links: { relations, watchers, timeEntries, attachments, availableWatchers } };
     const wrongFields = parseOpenProject([wrongPackage]).tasks[0].custom_fields;
-    for (const name of ['relations', 'watchers', 'time entries']) {
+    for (const name of ['relations', 'watchers', 'time entries', 'attachments', 'available watchers']) {
       assert.equal(wrongFields['OpenProject source ' + name + ' path'], undefined);
     }
     assert.equal(parseOpenProject([{ id: 16, subject: 'Unsafe revisions reference',
