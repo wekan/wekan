@@ -200,6 +200,8 @@ const OPENPROJECT_TEXT_FIELDS = {
   schema: { name: 'OpenProject source schema', linked: true, sourceHrefProperty: 'wekanSourceSchema',
     valid: value => typeof value === 'string' && value === value.trim() &&
       /^\/api\/v3\/work_packages\/schemas\/[1-9]\d{0,15}-[1-9]\d{0,15}$/.test(value) },
+  fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks',
+    valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/file_links$/.test(value) },
   revisionRecords: { name: 'OpenProject source revisions', valid: value => Boolean(readOpenProjectRevisionRecords(value)) },
   revisions: { name: 'OpenProject source revisions path', linked: true, sourceHrefProperty: 'wekanSourceRevisions',
     valid: value => typeof value === 'string' && value === value.trim() &&

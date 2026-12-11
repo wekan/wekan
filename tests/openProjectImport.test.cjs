@@ -266,12 +266,13 @@ async function main() {
     const actionResource = { href: '/api/v3/custom_actions/4', title: 'Send for review' };
     const customActions = [actionResource, { ...action, method: 'post' }];
     const self = { href: '/api/v3/work_packages/16' };
+    const fileLinks = { href: '/api/v3/work_packages/16/file_links' };
     const markdown = { href: '/tracker/work_packages/SE-16.md', type: 'text/markdown' };
     const parent = { href: '/api/v3/work_packages/22', displayId: 'ROOT-22' };
     const revisions = { href: '/api/v3/work_packages/16/revisions' };
     const project = { href: '/api/v3/workspaces/11', title: 'Linked workspace' };
     const source = { id: 16, subject: 'Linked package',
-      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, customActions, parent, revisions, project } };
+      _links: { ancestors, children, allocatedPrincipals, schema, self, markdown, fileLinks, customActions, parent, revisions, project } };
     const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
     assert.deepEqual(customFields, {
       'OpenProject source ancestors': JSON.stringify(ancestors), 'OpenProject source children': JSON.stringify(children),
@@ -283,6 +284,7 @@ async function main() {
       'OpenProject source parent identifier': parent.displayId,
       'OpenProject source parent path': parent.href,
       'OpenProject source Markdown path': markdown.href,
+      'OpenProject source file links path': fileLinks.href,
       'OpenProject source revisions path': revisions.href,
       'OpenProject custom action references': JSON.stringify([actionResource, action]),
     });
@@ -331,6 +333,10 @@ async function main() {
     assert.equal(parentMetadataTask.parent_ref, undefined);
     assert.equal(parentMetadataTask.custom_fields['OpenProject source parent path'], parent.href);
     assert.equal(row.wekanSourceMarkdown, markdown.href);
+    assert.equal(row.wekanSourceFileLinks, fileLinks.href);
+    assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source file links path'], fileLinks.href);
+    assert.equal(parseOpenProject([{ ...source, _links: { fileLinks: { href: fileLinks.href + '?key=secret' } } }])
+      .tasks[0].custom_fields['OpenProject source file links path'], undefined);
     assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source Markdown path'], markdown.href);
     for (const href of ['//other.example/work_packages/16.md', '/work_packages/16.md?key=secret',
       '/tracker/../work_packages/16.md', '/work_packages/16.md#details']) {
@@ -340,6 +346,7 @@ async function main() {
     for (const document of [output, [source]]) {
       const pruned = pruneImportDocument(structuredClone(document), ['description'], 'openproject');
       assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source Markdown path'], undefined);
+      assert.equal(parseOpenProject(pruned).tasks[0].custom_fields['OpenProject source file links path'], undefined);
     }
     assert.notEqual(row.id, source.id);
     assert.equal(parseOpenProject([{ ...source, _links: { self: { href: 'https://other.invalid' + self.href } } }])

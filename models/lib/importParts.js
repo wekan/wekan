@@ -88,6 +88,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceSchema;
       delete row.wekanSourceWorkPackage;
       delete row.wekanSourceMarkdown;
+      delete row.wekanSourceFileLinks;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
       delete row.wekanSourceParent;
@@ -99,6 +100,7 @@ function pruneOpenProject(doc, wanted) {
         if (row._links.parent && typeof row._links.parent === 'object') delete row._links.parent.displayId;
         delete row._links.self;
         delete row._links.markdown;
+        delete row._links.fileLinks;
         delete row._links.revisions;
         delete row._links.ancestors;
         delete row._links.children;

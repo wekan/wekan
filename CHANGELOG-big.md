@@ -170,6 +170,8 @@ OpenProject API export also recognizes names generated during import to
 distinguish same-name fields when the destination schema confirms the types.
 Chromium verified those generated names through API export for a scalar,
 a dropdown selection, and a people field.
+OpenProject import, JSON export, and List Sync preserve the source work
+package's file link collection path.
 OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
 API import and List Sync reuse embedded observed-in version names and fetch

@@ -640,3 +640,17 @@ test('OpenProject Sync mirrors origin fields as read-only board text', () => {
   assert.deepEqual(parse({}), { externalId: '5' });
   assert.throws(() => parse({ originUrl: 'https://user:password@issues.example.test/' }), /Invalid OpenProject origin URL/);
 });
+
+test('OpenProject Sync stores the source file links path and tolerates omission', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['fileLinks'] }, [
+    { _id: 'file-links', name: 'OpenProject source file links path', type: 'text' },
+  ]);
+  const read = links => time.addSyncTimeEstimates([{ externalId: '16' }],
+    { _embedded: { elements: [{ id: 16, _links: links }] } }, mappings)[0];
+  const href = '/api/v3/work_packages/16/file_links';
+  const task = read({ fileLinks: { href } });
+  assert.equal(task.fileLinks, href);
+  assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(task, null, null, mappings), mappings), { fileLinks: href });
+  assert.equal(read({ fileLinks: { href: 'https://other.invalid' + href } }).fileLinks, undefined);
+  assert.equal(read({}).fileLinks, undefined);
+});
