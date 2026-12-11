@@ -346,6 +346,12 @@ async function main() {
     assert.equal(row.wekanSourceMarkdown, markdown.href);
     assert.equal(row.wekanSourceFileLinks, fileLinks.href);
     assert.deepEqual(row._embedded.fileLinks, [fileLinkRecord]);
+    const partial = { ...source, _embedded: { fileLinks: { total: 2, elements: [fileLinkRecord] } } };
+    const reported = parseOpenProject([partial]);
+    assert.match(reported.unsupported[0].reason, /file link collection is incomplete/);
+    assert.equal(reported.tasks[0].custom_fields['OpenProject source file link records'], undefined);
+    const excluded = pruneImportDocument(structuredClone([partial]), ['description'], 'openproject');
+    assert.deepEqual(parseOpenProject(excluded, ['description']).unsupported, []);
     const badRecord = { ...fileLinkRecord, _links: { ...fileLinkRecord._links,
       staticOriginOpen: { href: '/api/v3/file_links/22/open' },
       staticOriginDownload: { href: '/api/v3/file_links/21/download?secret=1' },

@@ -1688,4 +1688,8 @@ test('OpenProject reads advertised file link records for import and Sync', async
     throw Object.assign(new Error('Forbidden'), { status: 403 });
   }, [{ ...workPackage, _embedded: { fileLinks: rows } }], ['fileLinkRecords'], { requireComplete: true });
   assert.equal(unavailable._embedded.fileLinks, undefined);
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const parsed = parseOpenProject([unavailable]);
+  assert.match(parsed.warnings[0].reason, /did not provide the file link collection/);
+  assert.equal(parsed.tasks[0].custom_fields['OpenProject source file link records'], undefined);
 });

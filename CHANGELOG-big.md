@@ -177,6 +177,7 @@ Chromium verified that Sync retains these records when access is denied
 and updates the saved records when the source returns an empty collection.
 Sync coverage reports complete, empty, and incomplete file link collections.
 Imported file link records retain their OpenProject open and download paths.
+Import reports flag permission-denied and incomplete file link collections.
 OpenProject JSON import resolves observed-in version links using the embedded
 work package or project version catalog when the links omit their titles.
 API import and List Sync reuse embedded observed-in version names and fetch

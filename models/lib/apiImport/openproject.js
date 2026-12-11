@@ -404,8 +404,13 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
     const endpoint = path + '/file_links';
     if (workPackage._links?.fileLinks?.href === endpoint) {
       const rows = await optionalCollection(get, endpoint);
-      if (rows) embedded.fileLinks = rows;
-      else delete embedded.fileLinks;
+      if (rows) {
+        embedded.fileLinks = rows;
+        delete embedded.fileLinksUnavailable;
+      } else {
+        delete embedded.fileLinks;
+        embedded.fileLinksUnavailable = true;
+      }
     } else if (requireComplete) delete embedded.fileLinks;
   }
   return { ...workPackage, _embedded: embedded };
