@@ -137,7 +137,8 @@ Completed import, export and sync changes are recorded in the
     Verify that a live Data Center project accepts description edits around
     an inline image with a Unicode filename, spaces, a thumbnail, a colored
     border, and a hover title. Check a clickable image in a table cell.
-    Verify inline comment images from a live Data Center export with attachments.
+    Verify inline comment images and file references from a live Data Center
+    export with attachments, including duplicate filenames.
 - **More Jira project records**: find independent evidence of commitments
   and completion for sprint boundaries where issue timestamps, category
   change dates, and changelogs cannot establish the historical state.

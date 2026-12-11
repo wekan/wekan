@@ -1111,6 +1111,11 @@ in GitHub Actions.
 
 This release fixes the following bugs:
 
+- [Link Jira file references to their imported attachments](https://github.com/wekan/wekan/commit/3352d40d9cbef913bf733263394eeb9535aa4709).
+  Descriptions and comments turn file references into download links when a
+  single matching file was imported onto the card. Code examples and ambiguous
+  references keep their original text. Thanks to xet7.
+
 - [Reconnect Jira comment images to their imported files](https://github.com/wekan/wekan/commit/dda24dd2a7338909b11cd55639412c25c40530f2).
   Whole-board and scoped imports reconnect comment images to files on the
   same card. Image examples inside code keep their original text. Thanks to xet7.
