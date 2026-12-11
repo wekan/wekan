@@ -294,6 +294,7 @@ export class JiraCreator {
         showLabelOnMiniCard: false, createdAt: this._now(),
       });
     }
+    const labelColors = this.includeLabels ? jiraPortableLabelColors(data) : new Map();
     for (let index = 0; index < issues.length; index += 1) {
       const issue = issues[index];
       const extra = extras[index];
@@ -375,7 +376,7 @@ export class JiraCreator {
 
       // Labels.
       for (const labelName of this.includeLabels ? new Set([...(fields.labels || []), ...extra.tags]) : []) {
-        const label = board.getLabel(labelName, 'black');
+        const label = board.getLabel(labelName, labelColors.get(labelName) || 'black');
         if (label) cardToCreate.labelIds.push(label._id);
       }
       // Assignee => member (when mapped).

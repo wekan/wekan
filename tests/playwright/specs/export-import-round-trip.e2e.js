@@ -185,6 +185,83 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
 });
 
+test('Jira WeKan fields survive board JSON export and reimport', async ({ request, user }) => {
+  const title = 'Portable Jira issue';
+  const date = '2028-03-01T12:00:00.000Z';
+  const source = {
+    board: { name: 'Portable Jira board', labels: ['Review'], projectIdentity: {
+      key: 'DEMO', id: '10010', priorities: [{ id: '1', name: 'Urgent' }],
+    } },
+    wekanTextFormat: 'markdown',
+    wekanLists: ['Empty list', 'Doing'],
+    wekanListCategories: [{ title: 'Doing', category: 'doing' }, { title: 'Empty list', category: 'todo' }],
+    wekanSwimlanes: ['Empty lane', 'Operations'],
+    wekanLabelColors: [{ name: 'Review', color: 'green' }],
+    issues: [{
+      key: 'WEKAN-1', wekanListName: 'Doing', wekanSwimlane: 'Operations',
+      wekanCardColor: 'plum', wekanBlocked: true, wekanBlockedReason: 'Waiting for review',
+      wekanCardDates: { startAt: date, reminderAt: date, recurrence: 'weekly' },
+      wekanDueComplete: true,
+      wekanChecklists: [
+        { title: 'Review', items: [{ title: 'Check terms', due: date, assignee: 'reviewer', done: true }] },
+        { title: 'Closeout', items: [{ title: 'File notes', done: false }] },
+      ],
+      fields: { summary: title, status: { name: 'In review' }, labels: ['Review'],
+        priority: { id: '1', name: 'Urgent' } },
+    }],
+  };
+  const boardIds = [];
+  const importBoard = async board => {
+    const response = await request.post('/api/boards/import/jira', {
+      headers: headers(user.token), data: { board, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id } = await response.json();
+    expect(_id).toBeTruthy();
+    boardIds.push(_id);
+    return _id;
+  };
+  try {
+    const boardId = await importBoard(source);
+    const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
+    const response = await request.get(url);
+    expect(response.status()).toBe(200);
+    const document = await response.json();
+    expect(document.wekanLists).toEqual(source.wekanLists);
+    expect(document.wekanSwimlanes).toEqual(source.wekanSwimlanes);
+    const [issue] = document.issues;
+    expect(issue.fields).toMatchObject({ summary: title, status: { name: 'In review' }, priority: { id: '1', name: 'Urgent' } });
+    expect(issue.fields.duedate).toBeUndefined();
+    const restored = await importBoard(document);
+    const card = db.findOne('cards', { boardId: restored, title });
+    expect(card).toMatchObject({
+      color: 'plum', flow: { blocked: true, blockedReason: 'Waiting for review' },
+      dueComplete: true, startAt: date, reminderAt: date, recurrenceInterval: 'weekly',
+    });
+    expect(db.findOne('lists', { _id: card.listId })).toMatchObject({ title: 'Doing', scrum: { category: 'doing' } });
+    expect(db.findOne('lists', { boardId: restored, title: 'Empty list' })).toMatchObject({ scrum: { category: 'todo' } });
+    expect(db.findOne('swimlanes', { _id: card.swimlaneId }).title).toBe('Operations');
+    expect(db.findOne('swimlanes', { boardId: restored, title: 'Empty lane' })).toBeTruthy();
+    const review = db.findOne('boards', { _id: restored }).labels.find(label => label.name === 'Review');
+    expect(review.color).toBe('green');
+    expect(card.labelIds).toContain(review._id);
+    expect(db.find('checklists', { cardId: card._id }).map(checklist => checklist.title).sort()).toEqual(['Closeout', 'Review']);
+    expect(db.findOne('checklistItems', { cardId: card._id, title: 'Check terms' })).toMatchObject({
+      dueAt: date, assigneeId: user.id, isFinished: true,
+    });
+    const empty = db.findOne('lists', { boardId, title: 'Empty list' });
+    const scoped = await request.get(`${url}&listId=${encodeURIComponent(empty._id)}`);
+    expect(scoped.status()).toBe(200);
+    const scopedDocument = await scoped.json();
+    expect(scopedDocument.issues).toEqual([]);
+    expect(scopedDocument.wekanLists).toEqual(['Empty list']);
+    expect(scopedDocument.wekanListCategories).toEqual([{ title: 'Empty list', category: 'todo' }]);
+    expect(scopedDocument.wekanLabelColors).toBeUndefined();
+  } finally {
+    db.cleanup({ boardIds });
+  }
+});
+
 test('OpenProject WeKan fields survive board JSON export and reimport', async ({ request, user }) => {
   const title = 'Portable work package';
   const date = '2028-03-01T12:00:00.000Z';
