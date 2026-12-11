@@ -194,6 +194,21 @@ template(name='homeSidebar')
           ul
             each roles
               li(title="{{description}}") {{name}}
+  if jiraProjectStatuses.length
+    details.jira-project-statuses
+      summary.js-jira-project-statuses Jira · {{_ 'status'}}
+      if showJiraStatuses
+        ul
+          each jiraProjectStatuses
+            li(title="{{description}}")
+              if name
+                | {{name}}
+              else
+                | {{id}}
+              if categoryName
+                |  · {{categoryName}}
+              if issueTypeName
+                |  ({{issueTypeName}})
   if jiraProjectCategory
     with jiraProjectCategory
       p.jira-project-category(title="{{description}}") Jira · {{name}}

@@ -896,13 +896,13 @@ test('Jira project identity keeps valid management settings and ignores invalid 
 test('Jira status catalog retains distinct evidence and strips malformed records', () => {
   const { jiraProjectStatuses } = require('../models/lib/jiraProjectStatuses');
   assert.deepEqual(jiraProjectStatuses([
-    { id: 18, category: 'done', name: 'Released', self: 'ignored' },
-    { id: '18', category: 'done', name: 'Released' },
+    { id: 18, category: 'done', name: 'Released', description: 'Release shipped', self: 'ignored' },
+    { id: '18', category: 'done', name: 'Released', description: 'Release shipped' },
     { id: '18', category: 'new', name: 'Reopened' },
     { id: 'x', category: 'done' },
     { id: '3', category: 'bad' },
   ]), [
-    { id: '18', category: 'done', name: 'Released' },
+    { id: '18', category: 'done', name: 'Released', description: 'Release shipped' },
     { id: '18', category: 'new', name: 'Reopened' },
   ]);
 });
@@ -918,13 +918,13 @@ test('Jira Scrum import reads workflow statuses in an empty project', async () =
     if (path.endsWith('/board')) return { isLast: true, startAt: 0, values: [] };
     assert.equal(path, '/rest/api/2/project/DEMO/statuses');
     return [
-      { id: '4', name: 'Bug', statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] },
+      { id: '4', name: 'Bug', statuses: [{ id: '18', name: 'Released', description: 'Release shipped', statusCategory: { key: 'done', name: 'Done' } }] },
       { id: 5, name: 'Task', statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] },
     ];
   }, ['scrum']);
   assert.deepEqual(result.issues, []);
   assert.deepEqual(result.jiraProjectStatuses, [
-    { id: '18', category: 'done', name: 'Released', issueTypeId: '4', issueTypeName: 'Bug' },
+    { id: '18', category: 'done', name: 'Released', issueTypeId: '4', issueTypeName: 'Bug', description: 'Release shipped', categoryName: 'Done' },
     { id: '18', category: 'done', name: 'Released', issueTypeId: '5', issueTypeName: 'Task' },
   ]);
 });

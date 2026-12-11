@@ -427,9 +427,19 @@ Template.sidebar.events({
 
 Blaze.registerHelper('Sidebar', () => Sidebar);
 
+Template.homeSidebar.onCreated(function() {
+  this.showJiraStatuses = new ReactiveVar(false);
+});
+
 Template.homeSidebar.helpers({
   jiraProjectIdentity() {
     return Utils.getCurrentBoard()?.jiraProjectIdentity;
+  },
+  jiraProjectStatuses() {
+    return Utils.getCurrentBoard()?.jiraProjectStatuses;
+  },
+  showJiraStatuses() {
+    return Template.instance().showJiraStatuses.get();
   },
   jiraIssueSecurityLevels() {
     const scheme = this.issueSecurityScheme;
@@ -504,6 +514,9 @@ Template.homeSidebar.helpers({
 });
 
 Template.homeSidebar.events({
+  'click .js-jira-project-statuses'(event, template) {
+    template.showJiraStatuses.set(!event.currentTarget.parentElement.open);
+  },
   async 'click .js-toggle-show-activities'(event) {
     event.preventDefault();
     await Utils.getCurrentBoard().toggleShowActivities();

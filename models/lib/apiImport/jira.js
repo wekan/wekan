@@ -502,6 +502,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     if (Array.isArray(types)) {
       const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses.map(status => ({
         id: status?.id, category: status?.statusCategory?.key, name: status?.name,
+        description: status?.description, categoryName: status?.statusCategory?.name,
         issueTypeId: type.id, issueTypeName: type.name,
       })) : []);
       if (statuses.length <= MAX_ISSUES) projectPlanning.jiraProjectStatuses = jiraProjectStatuses(statuses);

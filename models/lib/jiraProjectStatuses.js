@@ -20,12 +20,20 @@ function jiraProjectStatuses(value) {
     const category = status?.category;
     if (!id || !JIRA_PROJECT_STATUS_CATEGORIES.includes(category)) continue;
     const name = jiraName(status.name);
+    const { description } = status;
+    const validDescription = typeof description === 'string' && description.length <= 4000 &&
+      !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description);
+    const categoryName = jiraName(status.categoryName);
     const issueTypeId = jiraId(status.issueTypeId);
     const issueTypeName = issueTypeId ? jiraName(status.issueTypeName) : undefined;
     const entry = { id, category, ...(name ? { name } : {}), ...(issueTypeId ? { issueTypeId } : {}),
       ...(issueTypeName ? { issueTypeName } : {}) };
     // Retain distinct evidence for the same ID so it can still be treated as ambiguous.
-    statuses.set(JSON.stringify(entry), entry);
+    const key = JSON.stringify(entry);
+    statuses.set(key, { ...statuses.get(key), ...entry,
+      ...(validDescription ? { description } : {}),
+      ...(categoryName ? { categoryName } : {}),
+    });
   }
   return [...statuses.values()];
 }

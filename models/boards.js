@@ -711,6 +711,8 @@ Boards.attachSchema(
     'jiraProjectStatuses.$.id': { type: String, max: 16 },
     'jiraProjectStatuses.$.category': { type: String, allowedValues: JIRA_PROJECT_STATUS_CATEGORIES },
     'jiraProjectStatuses.$.name': { type: String, optional: true, max: 256 },
+    'jiraProjectStatuses.$.description': { type: String, optional: true, max: 4000 },
+    'jiraProjectStatuses.$.categoryName': { type: String, optional: true, max: 256 },
     'jiraProjectStatuses.$.issueTypeId': { type: String, optional: true, max: 16 },
     'jiraProjectStatuses.$.issueTypeName': { type: String, optional: true, max: 256 },
     jiraProjectIdentity: { type: Object, optional: true },

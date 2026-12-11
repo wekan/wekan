@@ -213,10 +213,12 @@ test('Jira project identity and category survive empty project import and whole-
       entityId: '9d7dd6f7-e8b6-4247-954b-7b2c9b2a5ba2', scope: { type: 'PROJECT', project: { id: '10010' } } },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   const { leadDisplayName, ...sourceIdentity } = projectIdentity;
+  const statuses = [{ id: '18', name: 'Released', category: 'done', categoryName: 'Done',
+    issueTypeId: '7', issueTypeName: 'Initiative', description: 'Release shipped' }];
   const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' },
     projectIdentity: { ...sourceIdentity, self: 'https://example.test/project',
-      lead: { displayName: leadDisplayName, emailAddress: 'private@example.test' } } }, issues: [] };
-  const importBoard = data => page.evaluate(doc => Meteor.callAsync('importBoard', doc, { importFields: ['description'] }, 'jira'), data);
+      lead: { displayName: leadDisplayName, emailAddress: 'private@example.test' } } }, jiraProjectStatuses: statuses, issues: [] };
+  const importBoard = data => page.evaluate(doc => Meteor.callAsync('importBoard', doc, { importFields: ['description', 'scrum'] }, 'jira'), data);
   const boardId = await importBoard(input);
   let restored;
   let nativeRestored;
@@ -299,12 +301,18 @@ test('Jira project identity and category survive empty project import and whole-
     await expect(issueTypes.locator('li').first()).toHaveAttribute('title', 'Portfolio objectives');
     await expect(sidebar.locator('.jira-project-category')).toHaveText('Jira · Research');
     await expect(sidebar.locator('.jira-project-category')).toHaveAttribute('title', 'Internal programs');
+    const statusList = sidebar.locator('.jira-project-statuses');
+    await expect(statusList.locator('li')).toHaveCount(0);
+    await statusList.locator('summary').click();
+    await expect(statusList.locator('li')).toHaveText('Released · Done (Initiative)');
+    await expect(statusList.locator('li')).toHaveAttribute('title', 'Release shipped');
     const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
-    const response = await request.get(`${url}&fields=description`);
+    const response = await request.get(`${url}&fields=description,scrum`);
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported.board.projectCategory).toEqual(category);
     expect(exported.board.projectIdentity).toEqual(projectIdentity);
+    expect(exported.jiraProjectStatuses).toEqual(statuses);
     restored = await importBoard(exported);
     expect(db.findOne('boards', { _id: restored }).jiraProjectCategory).toEqual(category);
     expect(db.findOne('boards', { _id: restored }).jiraProjectIdentity).toEqual(projectIdentity);
@@ -314,6 +322,7 @@ test('Jira project identity and category survive empty project import and whole-
     nativeRestored = await page.evaluate(doc => Meteor.callAsync('importBoard', doc, {}, 'wekan'), native);
     expect(db.findOne('boards', { _id: nativeRestored }).jiraProjectCategory).toEqual(category);
     expect(db.findOne('boards', { _id: nativeRestored }).jiraProjectIdentity).toEqual(projectIdentity);
+    expect(db.findOne('boards', { _id: nativeRestored }).jiraProjectStatuses).toEqual(statuses);
     const withoutDescription = await request.get(`${url}&fields=dates`);
     expect(withoutDescription.status()).toBe(200);
     const datesBoard = (await withoutDescription.json()).board;
