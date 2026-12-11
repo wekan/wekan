@@ -110,6 +110,10 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Sync inline Basecamp card and to-do attachments](https://github.com/wekan/wekan/commit/998ca526b3f4d109a33a3f09651b44a9de5df6e8).
+  List Sync can copy attachments from descriptions and comments. It removes
+  missing mirrored files only when Basecamp returns a complete inventory.
+  Thanks to xet7.
 - [Import inline Basecamp files on cards and to-dos](https://github.com/wekan/wekan/commit/1e3a01efc879c255652245d21a1a6eb3ff7ce09a).
   Basecamp API import copies files named in card and to-do descriptions and
   comments, once per attachment ID. The downloader checks the file size and
