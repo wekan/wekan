@@ -1111,6 +1111,10 @@ in GitHub Actions.
 
 This release fixes the following bugs:
 
+- [Reconnect Jira comment images to their imported files](https://github.com/wekan/wekan/commit/dda24dd2a7338909b11cd55639412c25c40530f2).
+  Whole-board and scoped imports reconnect comment images to files on the
+  same card. Image examples inside code keep their original text. Thanks to xet7.
+
 - [Preserve linked Jira Data Center wiki images](https://github.com/wekan/wekan/commit/01267571c66b57feda0f7166f3005c8950f3e994).
   Description import and write-back retain clickable images, their link
   destinations, and image options in prose and tables. Thanks to xet7.
