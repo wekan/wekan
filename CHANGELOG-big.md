@@ -312,6 +312,9 @@ This release adds the following features:
 - [Preserve Jira JSON label colors across export pages](https://github.com/wekan/wekan/commit/e6c02eb6613a740851b70fe9560458f778d9e7a9).
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to xet7.
+- [Preserve Jira and OpenProject JSON custom-field display settings](https://github.com/wekan/wekan/commit/a69c763130bce2450d31db13d875b1b5cbe032df).
+  Board reimport restores card and minicard display settings and empty dropdown
+  definitions. Thanks to xet7.
 - [Preserve unused scalar fields in Jira and OpenProject JSON](https://github.com/wekan/wekan/commit/4d4f2c474e9c4753233f8eb5f6e2882062345b3f).
   Board reimport restores text, number, date and checkbox field definitions
   even when no card has a value. Thanks to xet7.
