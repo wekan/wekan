@@ -721,6 +721,7 @@ Boards.attachSchema(
     'jiraProjectIdentity.style': { type: String, max: 32, optional: true },
     'jiraProjectIdentity.simplified': { type: Boolean, optional: true },
     'jiraProjectIdentity.assigneeType': { type: String, allowedValues: ['PROJECT_LEAD', 'UNASSIGNED'], optional: true },
+    'jiraProjectIdentity.leadDisplayName': { type: String, max: 256, optional: true },
     'jiraProjectIdentity.url': { type: String, max: 2048, optional: true },
     'jiraProjectIdentity.issueTypes': { type: Array, optional: true, maxCount: 1000 },
     'jiraProjectIdentity.issueTypes.$': { type: Object },

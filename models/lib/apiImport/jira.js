@@ -465,7 +465,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     const embeddedProjects = issues.map(issue => issue.fields?.project).filter(matchesProject);
     const embeddedProject = embeddedProjects.find(project => typeof project.description === 'string') || embeddedProjects[0];
     const projectDetails = typeof embeddedProject?.description === 'string' && Object.hasOwn(embeddedProject, 'projectCategory') &&
-      Array.isArray(embeddedProject.issueTypes)
+      Array.isArray(embeddedProject.issueTypes) && Object.hasOwn(embeddedProject, 'lead')
       ? embeddedProject : await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
     const project = matchesProject(projectDetails) ? projectDetails : embeddedProject;
     const identity = jiraProjectIdentity(project);

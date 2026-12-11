@@ -177,11 +177,13 @@ test('Jira project identity and category survive empty project import and whole-
   const category = { id: '36', name: 'Research', description: 'Internal programs' };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Original Jira project', style: 'CLASSIC', simplified: false,
-    assigneeType: 'PROJECT_LEAD', url: 'https://projects.example.test/demo',
+    assigneeType: 'PROJECT_LEAD', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
+  const { leadDisplayName, ...sourceIdentity } = projectIdentity;
   const input = { board: { name: 'Jira project category', projectCategory: { ...category, self: 'https://example.test/category' },
-    projectIdentity: { ...projectIdentity, self: 'https://example.test/project' } }, issues: [] };
+    projectIdentity: { ...sourceIdentity, self: 'https://example.test/project',
+      lead: { displayName: leadDisplayName, emailAddress: 'private@example.test' } } }, issues: [] };
   const importBoard = data => page.evaluate(doc => Meteor.callAsync('importBoard', doc, { importFields: ['description'] }, 'jira'), data);
   const boardId = await importBoard(input);
   let restored;
@@ -196,6 +198,7 @@ test('Jira project identity and category survive empty project import and whole-
       await new BoardPage(page).openSidebar();
     }
     await expect(sidebar.locator('.jira-project-identity')).toHaveText('Jira · DEMO');
+    await expect(sidebar.locator('.jira-project-lead')).toHaveText('Casey Patel');
     const issueTypes = sidebar.locator('.jira-project-issue-types');
     await issueTypes.locator('summary').click();
     await expect(issueTypes.locator('li')).toHaveText(['Initiative', 'Subtask']);

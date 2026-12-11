@@ -550,7 +550,7 @@ test('Jira imports project descriptions and categories only when selected and fr
   const projectCategory = { id: '36', name: 'Research', description: 'Internal programs' };
   const projectIdentity = { key: 'DEMO', id: '10010', projectTypeKey: 'software',
     name: 'Jira project', style: 'CLASSIC', simplified: false,
-    assigneeType: 'UNASSIGNED', url: 'https://projects.example.test/demo',
+    assigneeType: 'UNASSIGNED', leadDisplayName: 'Casey Patel', url: 'https://projects.example.test/demo',
     issueTypes: [{ id: '7', name: 'Initiative', description: 'Portfolio objectives', subtask: false, hierarchyLevel: 2 },
       { id: '9', name: 'Subtask', subtask: true, hierarchyLevel: -1 }] };
   for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
@@ -561,7 +561,8 @@ test('Jira imports project descriptions and categories only when selected and fr
       if (pathname.endsWith('/search')) return { total: 0, startAt: 0, issues: [] };
       assert.equal(pathname, path);
       if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-      return { ...projectIdentity, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
+      const { leadDisplayName, ...details } = projectIdentity;
+      return { ...details, lead: { displayName: leadDisplayName, emailAddress: 'private@example.test', accountId: 'private-key' }, id: 10010, key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes',
         issueTypes: [...projectIdentity.issueTypes, { id: '7', name: 'Duplicate' }, { id: 'unsafe', name: 'Invalid' }],
         projectCategory: { ...projectCategory, self: 'https://example.test/api/category' } };
     }, fields);
@@ -614,11 +615,25 @@ test('Jira project import fills sparse details from matching issue records', asy
   });
 });
 
+test('Jira reads a project lead when search returns other project metadata only', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const project = { key: 'DEMO', id: '84', description: 'Overview', projectCategory: null, issueTypes: [] };
+  const board = (await fetch(credentials, 'DEMO', async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/search')) return { total: 1, startAt: 0,
+      issues: [{ key: 'DEMO-1', remotelinks: [], fields: { project } }] };
+    assert.equal(path, '/rest/api/2/project/DEMO');
+    return { ...project, lead: { displayName: 'Casey Patel' } };
+  }, ['description'])).board;
+  assert.equal(board.projectIdentity.leadDisplayName, 'Casey Patel');
+});
+
 test('Jira project identity keeps valid management settings and ignores invalid values', async () => {
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' }),
     { key: 'DEMO', style: 'NEXT_GEN', simplified: true, name: 'Source name' });
-  assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'next gen', simplified: 'false', name: 'invalid\nname' }),
+  assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', style: 'next gen', simplified: 'false', name: 'invalid\nname', leadDisplayName: 'invalid\nlead' }),
     { key: 'DEMO' });
   for (const url of ['https://user:password@projects.example.test/', 'javascript:example()', '/demo', 'https://']) {
     assert.deepEqual(jiraProjectIdentity({ key: 'DEMO', url, assigneeType: 'INVALID' }), { key: 'DEMO' });
