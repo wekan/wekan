@@ -1141,7 +1141,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
   }
 }
 
-const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo'];
+const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana'];
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');

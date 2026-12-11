@@ -62,6 +62,9 @@ Trello list ID directly.
 For Google Tasks or Microsoft To Do, enter one access token and use the
 same lookup to choose an individual task list for each selected WeKan
 list. Enter the exact list ID when filling it in manually.
+For ClickUp or Asana, the lookup lists ClickUp lists or Asana projects.
+Enter one access token and assign a different list or project to each
+selected WeKan list. You can also paste its numeric ID directly.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,
