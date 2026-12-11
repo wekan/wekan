@@ -112,6 +112,10 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Continue Jira imports when optional project metadata is unavailable](https://github.com/wekan/wekan/commit/dfef12a1cb18d710f4d176c9f2c4fe05e7040b11).
+  If Jira rejects an optional scheme or role lookup, WeKan still imports
+  the issues and metadata that are available. Thanks to xet7.
+
 - [Preserve Jira project issue security schemes](https://github.com/wekan/wekan/commit/51b95a6f23e32d30761047b3b3b6a64b96839208).
   Jira Cloud and Data Center project import retains the assigned scheme and
   its level definitions. The board sidebar shows the default level and
