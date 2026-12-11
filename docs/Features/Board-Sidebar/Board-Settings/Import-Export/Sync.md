@@ -33,6 +33,11 @@ For a public GitHub repository, enter `owner/repo` and leave the token
 blank. If the same repository already has a saved token, leaving the
 field blank keeps that token.
 
+Jira and OpenProject API imports retain the source issue or work package
+ID on their cards. When an imported list corresponds to a single source
+status, List Sync pre-fills that status ID. Review the project and status
+before saving.
+
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,
 credential and Sync settings. Results appear next to each list. Open a

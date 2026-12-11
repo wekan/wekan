@@ -5229,9 +5229,9 @@ test('scoped Sync uses linked providers on a different-provider list and a list 
 test('List Sync prefills Jira and OpenProject API import sources', async ({ page, user }) => {
   await loginWithToken(page, user.id, user.token);
   const cases = [
-    ['jira', 'DEMO', { issues: [{ key: 'DEMO-1', fields: { summary: 'First issue' } }] }],
+    ['jira', 'DEMO', { issues: [{ key: 'DEMO-1', fields: { summary: 'First issue', status: { id: '17', name: 'Ready' } } }] }],
     ['openproject', '10', { _embedded: {
-      elements: [{ id: 1, subject: 'First work package' }],
+      elements: [{ id: 1, subject: 'First work package', _links: { status: { href: '/api/v3/statuses/17', title: 'Ready' } } }],
       versions: [{ id: 71, name: 'Locked version', status: 'locked', sharing: 'tree' }],
     } }],
   ];
@@ -5252,6 +5252,7 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
         });
       }
       expect(list.syncSource).toBeUndefined();
+      expect(db.findOne('cards', { boardId, listId: list._id }).syncExternalId).toBe(type === 'jira' ? 'DEMO-1' : '1');
       expect(await call(page, 'hasListSyncCredential', list._id)).toBe(false);
       await openBoard(page, boardId, board.slug);
       await openSync(page, list._id);
@@ -5259,6 +5260,7 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
       await expect(page.locator('.js-list-sync-url')).toHaveValue(base);
       await expect(page.locator('.js-list-sync-project-key')).toHaveValue(projectKey);
       await expect(page.locator('.js-list-sync-token')).toHaveValue('');
+      await expect(page.locator('.js-list-sync-status-id')).toHaveValue('17');
       await page.locator('.js-list-sync-find').click();
       await expect(page.locator('.js-list-sync-found option').filter({ hasText: 'Imported demo' })).toHaveCount(1);
       await page.locator('.js-list-sync-save').click();

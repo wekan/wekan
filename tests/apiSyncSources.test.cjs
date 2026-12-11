@@ -416,3 +416,21 @@ test('Kanboard write-back checks the remote snapshot and local fence before upda
     ({ jsonrpc: '2.0', id: body.id, result: body.method === 'updateTask' ? true : task }), changes, async () => true),
   /did not confirm/);
 });
+
+test('imported status hints require one exact status per list and one list per status', () => {
+  const { statusIdsByList, importedStatusHint, importedSyncCard } = require('../models/lib/importSyncMappings');
+  const statusIds = statusIdsByList([
+    ['Ready', 7], ['Ready', '7'], ['Unknown', 8], ['Unknown', undefined],
+    ['Mixed', 9], ['Mixed', 10], ['Duplicate name 1', '11'], ['Duplicate name 2', '11'],
+    ['Invalid', '12x'], ['Unsafe', Number.MAX_SAFE_INTEGER + 2],
+  ]);
+  assert.deepEqual([...statusIds], [['Ready', '7']]);
+  const source = { type: 'jira', projectKey: 'TEAM', url: 'https://tracker.example' };
+  const key = JSON.stringify(['jira', 'https://tracker.example', 'TEAM']);
+  assert.deepEqual(importedStatusHint(source, statusIds.get('Ready')),
+    { importSyncStatus: { sourceKey: key, statusId: '7' } });
+  assert.deepEqual(importedSyncCard(source, 'TEAM-1'),
+    { syncSourceType: 'jira', syncSourceKey: key, syncExternalId: 'TEAM-1' });
+  assert.deepEqual(importedSyncCard(source, {}), {});
+  assert.deepEqual(importedSyncCard(undefined, 'TEAM-1'), {});
+});

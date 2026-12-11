@@ -1,0 +1,42 @@
+'use strict';
+
+const { syncSourceKey } = require('./listSyncSourceIdentity');
+
+// A filter is only a useful hint when a list corresponds to one status,
+// and that status does not also appear in another list.
+function statusIdsByList(entries) {
+  const idsByTitle = new Map();
+  const titlesById = new Map();
+  for (const [title, status] of entries) {
+    const id = typeof status === 'number' && Number.isSafeInteger(status) ? String(status) : status;
+    const validId = typeof id === 'string' && /^[1-9]\d{0,15}$/.test(id) ? id : null;
+    if (!idsByTitle.has(title)) idsByTitle.set(title, new Set());
+    idsByTitle.get(title).add(validId);
+    if (validId) {
+      if (!titlesById.has(validId)) titlesById.set(validId, new Set());
+      titlesById.get(validId).add(title);
+    }
+  }
+  const result = new Map();
+  for (const [title, ids] of idsByTitle) {
+    const [id] = ids;
+    if (ids.size === 1 && id && titlesById.get(id).size === 1) result.set(title, id);
+  }
+  return result;
+}
+
+function importedStatusHint(source, statusId) {
+  return source && statusId ? { importSyncStatus: { sourceKey: syncSourceKey(source), statusId } } : {};
+}
+
+function importedSyncCard(source, externalId) {
+  if (!source || (typeof externalId !== 'string' && !Number.isSafeInteger(externalId)) ||
+      !String(externalId).trim()) return {};
+  return {
+    syncSourceType: source.type,
+    syncSourceKey: syncSourceKey(source),
+    syncExternalId: String(externalId),
+  };
+}
+
+module.exports = { statusIdsByList, importedStatusHint, importedSyncCard };

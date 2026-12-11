@@ -1320,7 +1320,9 @@ Template.listSyncPopup.helpers({
     return Template.currentData()?.syncSource?.filterId || '';
   },
   currentSyncStatusId() {
-    return Template.currentData()?.syncSource?.statusId || '';
+    const tpl = Template.instance();
+    const source = Template.currentData()?.syncSource || tpl.importSyncSource.get();
+    return source?.type === tpl.selectedSyncType.get() ? source.statusId || '' : '';
   },
   currentSyncUsername() {
     const list = Template.currentData();
@@ -1361,6 +1363,16 @@ Template.listSyncPopup.helpers({
       : 'list-sync-now-error';
   },
 });
+
+function clearMismatchedImportStatus(tpl) {
+  const hint = tpl.importSyncSource.get();
+  const status = tpl.find('.js-list-sync-status-id');
+  if (hint?.statusId && status?.value === hint.statusId &&
+      (tpl.find('.js-list-sync-project-key')?.value.trim() !== hint.projectKey ||
+       tpl.find('.js-list-sync-url')?.value.trim().replace(/\/+$/, '') !== hint.url)) {
+    status.value = '';
+  }
+}
 
 Template.listSyncPopup.events({
   // A service's own list of what can be synced, with the sign-in typed in
@@ -1405,6 +1417,7 @@ Template.listSyncPopup.events({
   'change .js-list-sync-found'(event, tpl) {
     tpl.clearSyncPreview();
     tpl.$('.js-list-sync-project-key').val(event.currentTarget.value);
+    clearMismatchedImportStatus(tpl);
   },
   async 'click .js-sandstorm-sync-grant'(evt, tpl) {
     evt.preventDefault();
@@ -1432,9 +1445,11 @@ Template.listSyncPopup.events({
   },
   'input .js-list-sync-project-key, input .js-list-sync-status-id, input .js-list-sync-filter-id'(event, tpl) {
     tpl.clearSyncPreview();
+    if (event.currentTarget.matches('.js-list-sync-project-key')) clearMismatchedImportStatus(tpl);
   },
   'input .js-list-sync-url, input .js-list-sync-token, input .js-list-sync-username'(event, tpl) {
     tpl.clearSyncPreview();
+    if (event.currentTarget.matches('.js-list-sync-url')) clearMismatchedImportStatus(tpl);
     clearProjectLookup(tpl);
   },
   'click .js-list-sync-preview'(event, tpl) {

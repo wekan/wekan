@@ -431,7 +431,9 @@ Meteor.methods({
     if (list.syncSource?.type || !board.importSyncSource) return null;
     const { type, url, projectKey } = board.importSyncSource;
     const hasCredential = !!await readImportSyncCredential(board._id, this.userId, { type, url });
-    return { type, url, projectKey, hasCredential };
+    const hint = list.importSyncStatus;
+    const statusId = hint && hint.sourceKey === syncSourceKey(board.importSyncSource) ? hint.statusId : undefined;
+    return { type, url, projectKey, hasCredential, ...(statusId ? { statusId } : {}) };
   },
 
   async listSyncImportProjects(listId, type, url) {

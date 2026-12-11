@@ -1,3 +1,4 @@
+import { statusIdsByList } from './importSyncMappings.js';
 import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
 import { isPersonWipLimit } from './boardFlowPolicies.js';
@@ -1044,6 +1045,13 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     ...(!forSync && Array.isArray(data.wekanLists) ? data.wekanLists.filter(validContainerName) : []),
     ...tasks.map(task => task.column_name),
   ]);
+  const importedStatuses = !forSync && !data.wekanLists && !elements.some(wp => validContainerName(wp.wekanListName))
+    ? statusIdsByList(elements.map((wp, index) => {
+      const href = wp._links?.status?.href;
+      const match = typeof href === 'string' && /\/api\/v3\/statuses\/(\d+)\/?$/.exec(href);
+      return [tasks[index].column_name, match?.[1]];
+    }))
+    : new Map();
   const listLimits = importedListLimits(!forSync && data.wekanListLimits);
   const listColors = importedContainerColors(!forSync && data.wekanListColors, ALLOWED_COLORS, true);
   const listFlow = importedListFlow(!forSync && data.wekanListFlow);
@@ -1079,6 +1087,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     columns: listNames.map(title => ({
       title, ...listColors.get(title), ...listFlow.get(title), ...listLimits.get(title),
     })),
+    ...(importedStatuses.size ? { importStatusIds: Object.fromEntries(importedStatuses) } : {}),
     swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({
       name, ...laneColors.get(name),
     })),

@@ -352,6 +352,9 @@ Lists.attachSchema(
     syncCredentialGeneration: { type: Number, optional: true, min: 0, max: Number.MAX_SAFE_INTEGER },
     // Changes on every cleanup, including a damaged numeric counter reset.
     syncCredentialFence: { type: String, optional: true },
+    importSyncStatus: { type: Object, optional: true },
+    'importSyncStatus.sourceKey': { type: String },
+    'importSyncStatus.statusId': { type: String, regEx: /^[1-9]\d{0,15}$/ },
     syncSource: {
       type: Object,
       optional: true,
@@ -928,12 +931,13 @@ export default Lists;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Lists.deny({
-    insert(userId, doc) { return doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.syncCredentialGeneration !== undefined || doc.syncCredentialFence !== undefined; },
+    insert(userId, doc) { return doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.syncCredentialGeneration !== undefined || doc.syncCredentialFence !== undefined || doc.importSyncStatus !== undefined; },
     update(userId, doc, fields) {
       return fields.some(field => field === 'scrum' || field.startsWith('scrum.') || field === 'scrumRevision' ||
         field === 'syncCredentialGeneration' || field.startsWith('syncCredentialGeneration.') ||
         field === 'syncCredentialIncarnation' || field.startsWith('syncCredentialIncarnation.') ||
-        field === 'syncCredentialFence' || field.startsWith('syncCredentialFence.'));
+        field === 'syncCredentialFence' || field.startsWith('syncCredentialFence.') ||
+        field === 'importSyncStatus' || field.startsWith('importSyncStatus.'));
     },
   });
 }

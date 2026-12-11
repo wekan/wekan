@@ -2127,3 +2127,19 @@ test('OpenProject export resolves duplicate hierarchy labels by the source branc
     assert.equal(result.skippedWorkFields, mode === 'matched' ? undefined : 1, mode);
   }
 });
+
+test('OpenProject API imports retain list status IDs from unambiguous work package links', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const item = (id, status, title) => ({
+    id, subject: 'Work package ' + id, _links: { status: { href: status, title } },
+  });
+  const doc = { _embedded: { elements: [
+    item(1, '/api/v3/statuses/17', 'Ready'),
+    item(2, '/api/v3/statuses/17', 'Ready'),
+    item(3, '/api/v3/statuses/25', 'Done'),
+    item(4, '/api/v3/users/25', 'Done'),
+  ] } };
+  assert.deepEqual(parseOpenProject(doc).importStatusIds, { Ready: '17' });
+  assert.equal(parseOpenProject(doc, undefined, { forSync: true }).importStatusIds, undefined);
+  assert.equal(parseOpenProject({ ...doc, wekanLists: ['Ready', 'Done'] }).importStatusIds, undefined);
+});

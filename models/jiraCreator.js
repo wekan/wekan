@@ -19,6 +19,7 @@ const { jiraScrumPlanning } = require('./lib/jiraScrumPlanning');
 const { jiraProjectCategory } = require('./lib/jiraProjectCategory');
 const { jiraProjectIdentity } = require('./lib/jiraProjectIdentity');
 const { jiraProjectStatuses } = require('./lib/jiraProjectStatuses');
+const { statusIdsByList, importedStatusHint, importedSyncCard } = require('./lib/importSyncMappings');
 const { normalizeScrumTransfer } = require('./lib/scrumTransfer');
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
@@ -266,12 +267,17 @@ export class JiraCreator {
     const colors = importedContainerColors(portable && data.wekanListColors, LIST_COLORS, true);
     const limits = importedListLimits(portable && data.wekanListLimits);
     const flow = importedListFlow(portable && data.wekanListFlow);
+    const importedStatuses = this.importSyncSource && !portable
+      ? statusIdsByList(this._issues(data).map(issue =>
+        [jiraImportListName(issue, false), issue.fields?.status?.id]))
+      : new Map();
     for (const statusName of statusNames) {
       const listId = await Lists.direct.insertAsync({
         archived: archived.has(statusName),
         boardId,
         createdAt: this._now(),
         title: statusName,
+        ...importedStatusHint(this.importSyncSource, importedStatuses.get(statusName)),
         ...colors.get(statusName),
         ...limits.get(statusName),
         ...flow.get(statusName),
@@ -338,6 +344,7 @@ export class JiraCreator {
         // Search order, which is the JQL's ORDER BY.
         sort: index,
         title: jiraImportTitle(issue, jiraTextIsMarkdown(data)),
+        ...(jiraTextIsMarkdown(data) ? {} : importedSyncCard(this.importSyncSource, issue.key)),
         userId: this._user(),
         labelIds: [],
       };

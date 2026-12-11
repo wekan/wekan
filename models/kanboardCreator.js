@@ -19,6 +19,7 @@ import {
 import { normalizeDependency } from '/models/metadata/dependencies';
 const { normalizeScrumTransfer } = require('./lib/scrumTransfer');
 const { taskCardId } = require('./lib/externalScrumPlanning');
+const { importedStatusHint, importedSyncCard } = require('./lib/importSyncMappings');
 import CustomFields from '/models/customFields';
 import { plannedBoardFields, writeImportedEntity } from '/models/lib/importPipeline';
 import {
@@ -249,6 +250,8 @@ export class KanboardCreator {
         createdAt: this._now(),
         title: name,
         sort,
+        ...importedStatusHint(this.importSyncSource, this.source === 'openproject' &&
+          data.importStatusIds && Object.hasOwn(data.importStatusIds, name) ? data.importStatusIds[name] : undefined),
         ...(wipLimit ? { wipLimit } : {}),
         ...(color ? { color } : {}),
         ...(typeof cardsUseListColor === 'boolean' ? { cardsUseListColor } : {}),
@@ -277,6 +280,7 @@ export class KanboardCreator {
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       const cardToCreate = {
         ...plan.card,
+        ...importedSyncCard(this.importSyncSource, task.externalId),
         boardId,
         dateLastActivity: this._now(),
         listId: sourceListId || this.lists[columnName] || Object.values(this.lists)[0],
