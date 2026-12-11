@@ -10,7 +10,8 @@ function harness({ revoke = false, reincarnate = false, restricted = false, list
   const list = { _id: 'list', boardId: 'board', syncCredentialIncarnation: 'lifetime' };
   const context = {
     Meteor: { methods: value => { methods = value; }, Error: class extends Error { constructor(code, reason) { super(reason); this.error = code; } } },
-    DDPRateLimiter: { addRule() {} }, check: (value, type) => assert.equal(typeof value, 'string'), Match: {},
+    DDPRateLimiter: { addRule() {} }, check: (value, type) => assert.equal(typeof value, 'string'),
+    Match: { Where: predicate => ({ predicate }) },
     Lists: { findOneAsync: async () => ({ ...list, syncCredentialIncarnation: reincarnate && ++listReads > 2 ? 'new' : 'lifetime' }) },
     ReactiveCache: { getBoard: async () => ({ allowed: !revoke || ++accessChecks < 2 }) },
     allowIsBoardMemberWithWriteAccess: (id, board) => board.allowed,
