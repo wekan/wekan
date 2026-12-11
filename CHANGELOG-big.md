@@ -110,6 +110,11 @@ The release audit accepts the Jira role parser’s placeholder URL.
 
 This release adds the following features:
 
+- [Write back mapped OpenProject scalar custom fields](https://github.com/wekan/wekan/commit/f133f6983118bb25c399af431891d56d62fb46e5).
+  Board administrators can send local scalar edits through List, Card, or
+  Swimlane Sync with write-back enabled. WeKan sends changes only while the
+  source matches the agreed baseline and the versioned edit form confirms the
+  value. Required fields reject clears. Thanks to xet7.
 - [Import and sync Fizzy boards through the API](https://github.com/wekan/wekan/commit/ff4272dff05bd24a4f19cbf3e2262459026e4167).
   Import preserves columns and published cards, including closed and postponed
   cards. List Sync mirrors titles, descriptions, labels, and completion by

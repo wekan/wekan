@@ -145,7 +145,8 @@ Completed import, export and sync changes are recorded in the
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
 - **Two-way sync** for remaining Jira and OpenProject fields. OpenProject
-  custom fields still need write-back and conflict review in the Sync popup.
+  dropdown custom fields still need write-back. Scalar and dropdown custom
+  fields still need conflict review in the Sync popup.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
   Preserve each remaining record in import, card or board display, JSON
@@ -218,6 +219,10 @@ not have:
   and check Jira’s behavior when clearing a sprint date.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
+- Verify scalar custom-field write-back against a live OpenProject workspace,
+  including date and time normalization, required and read-only fields, and
+  concurrent edits. The Chromium fixture verified integer edits, optional
+  clears, and preservation of conflicting local and remote values.
 - Verify native label export and Sync write-back against a live OpenProject
   workspace. Check existing labels, new labels, explicit clears, concurrent
   source edits, and the receipt when the account cannot create labels.
