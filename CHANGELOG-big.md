@@ -119,6 +119,11 @@ This release fixes Windows bundle staging:
   Launcher staging uses the runner's installed Python to extract Caddy and
   its license after verifying the ZIP checksum. Thanks to xet7.
 
+- [Fix ARMv7 AppImage packing and Android Termux startup](https://github.com/wekan/wekan/commit/b7a11c1d6199881d89ed25a3703a1064f208e9f8).
+  The ARMHF AppImage embeds its 32-bit runtime using an ARM64 packer,
+  and the Android ARMv7 build registers QEMU before launching Termux.
+  Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and

@@ -65,7 +65,7 @@ details; WeKan's are below.
   and arm64 bundles, the FreeBSD and OpenBSD x64 bundles, and the
   Windows ARM64 and 32-bit bundles are published. The Bun bundles for
   Linux, Linux musl, macOS, Android, and Windows are also published
-  on x64 and ARM64. Their
+  on x64 and ARM64, along with the Bun FreeBSD x64 bundle. Their
   [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
   GitHub's reported digests. The hosted SBOM job passed, and the
   published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
@@ -80,6 +80,9 @@ details; WeKan's are below.
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
   was unavailable. The single EXE job was skipped. A hosted x64 build
   with the Python-based launcher extraction still needs verification.
+  The ARMHF AppImage and Android ARMv7 jobs both hit executable format
+  errors on their ARM64 runners. Hosted builds with the native AppImage
+  packer and QEMU for Termux still need verification.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
