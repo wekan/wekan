@@ -142,7 +142,8 @@ Completed import, export and sync changes are recorded in the
 - **More Jira project records**: find independent evidence of commitments
   and completion for sprint boundaries where issue timestamps, category
   change dates, and changelogs cannot establish the historical state.
-  Preserve other project-wide records.
+  Preserve other project-wide records. Preserve the screens and fields behind
+  the issue type screen scheme mappings.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
   Jira issue descriptions link back to the original WeKan files. Linking
@@ -280,6 +281,8 @@ not have:
   receipt for a rejected file or a concurrent edit to the new description.
   The Chromium fixture verified the exported description and comment links,
   and excluded a deleted attachment and a file on another card.
+- Verify issue type screen scheme import against a live company-managed Jira
+  Cloud project with both granted and denied Jira administrator permissions.
 - Verify issue type scheme import against a live company-managed Jira Cloud
   project with and without Jira administrator permission.
 - Verify project role detail import on live Jira Cloud and Data Center

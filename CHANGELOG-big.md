@@ -112,6 +112,11 @@ and GitHub Actions build cancellation were also improved.
 
 This release adds the following features:
 
+- [Preserve Jira Cloud issue type screen schemes](https://github.com/wekan/wekan/commit/be74e5c33db7fa9eb50f9f77f596b211f96a4a12).
+  API import reads a company-managed project's screen scheme and its default
+  and issue-specific mappings. The board sidebar shows the mappings, and
+  whole-board JSON export keeps them. Thanks to xet7.
+
 - [Write back OpenProject priority and phase labels](https://github.com/wekan/wekan/commit/cb31b915b17cbe363d53e36ca0b3a2f91a7a6d31).
   List Sync can replace a work package's priority from a single priority label
   and assign or clear an optional project phase. It checks allowed choices
