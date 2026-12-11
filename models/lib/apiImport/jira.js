@@ -200,7 +200,7 @@ export function completeJiraDataCenterHistories(issues) {
 
 // Data Center can return only part of the expanded changelog in search.
 // The individual issue endpoint can supply it without changing the search snapshot.
-async function readJiraDataCenterIssueHistories(get, projectKey, issues) {
+export async function readJiraDataCenterIssueHistories(get, projectKey, issues) {
   const validated = completeJiraDataCenterHistories(issues);
   const project = projectKey.toUpperCase();
   const prefix = project + '-';

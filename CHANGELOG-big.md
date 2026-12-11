@@ -303,6 +303,7 @@ Jira Data Center imports recover truncated search changelogs from the issue
 endpoint when it supplies the full history for the same unchanged issue.
 An API fixture verified that recovered status changes establish an issue’s
 opening and closing sprint states, including a reopening after the sprint.
+Data Center List Sync uses the same recovery when Jira History is selected.
 Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API

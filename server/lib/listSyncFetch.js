@@ -26,7 +26,7 @@ import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudg
 import { catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
-import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
+import { readJiraSyncComments, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
 import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
 import { applyJiraStatusTransition } from '/models/lib/jiraStatusTransition';
@@ -363,7 +363,7 @@ export async function fetchJiraIssues(syncSource, credential) {
     subtasks: fields.includes('subtasks'), environment: fields.includes('jiraEnvironment'), votes: fields.includes('jiraVotes'), watchCount: fields.includes('jiraWatchCount'), issueType: fields.includes('jiraIssueType'),
     people: fields.includes('jiraPeople'), assignee: fields.includes('jiraAssignee'), reporter: fields.includes('jiraReporter'), resolution: fields.includes('jiraResolution'),
     resolutionTimestamp: fields.includes('jiraResolutionTimestamp'),
-    sourceTimestamps: [fields.includes('jiraCreatedTimestamp') && 'created', fields.includes('jiraUpdatedTimestamp') && 'updated'].filter(Boolean),
+    sourceTimestamps: [fields.includes('jiraCreatedTimestamp') && 'created', (fields.includes('jiraUpdatedTimestamp') || (!cloud && history)) && 'updated'].filter(Boolean),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
     return complete(await fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning));
@@ -386,7 +386,7 @@ export async function fetchJiraIssues(syncSource, credential) {
     // Jira Server/Data Center returns every navigable field, the Sprint field
     // and fixVersions included; the field list names which one is the Sprint.
     if (issues.length === total) {
-      const completeIssues = history ? completeJiraDataCenterHistories(issues) : issues;
+      const completeIssues = history ? await readJiraDataCenterIssueHistories(get, syncSource.projectKey, issues) : issues;
       return complete({ ...body, startAt: 0, issues: completeIssues, ...(planning.sprintField ? { schema: sprintSchema(planning.sprintField) } : {}) });
     }
   }

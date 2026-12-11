@@ -115,6 +115,34 @@ test('Jira workflow transitions require one available destination and a current 
   }
 });
 
+test('Jira Data Center Sync recovers truncated history only when history is selected', async () => {
+  const { readJiraDataCenterIssueHistories } = await import('../models/lib/apiImport/jira.js');
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const fields = { security: null, updated: '2028-04-13T00:00:00Z', project: { key: 'DEMO' } };
+  const history = [{ id: '1' }, { id: '2' }];
+  const issue = { id: '10', key: 'DEMO-1', fields, changelog: { startAt: 0, total: 2, histories: history.slice(0, 1) } };
+  const page = { body: { startAt: 0, total: 1, issues: [issue] } };
+  for (const [selected, detail, recovered] of [
+    [['jiraHistory'], { body: { ...issue, changelog: { ...issue.changelog, histories: history } } }, true],
+    [['jiraHistory'], { status: 403 }, false],
+    [['title'], undefined, false],
+  ]) {
+    const { context, calls } = harness(detail ? [page, detail] : [page], { readJiraDataCenterIssueHistories });
+    const data = await context.fetchJiraIssues({ ...source, fields: selected }, { token: 'fixture' });
+    const query = new URL(calls[0].url).searchParams;
+    if (detail) {
+      assert.equal(query.get('expand'), 'changelog');
+      assert.ok(query.get('fields').split(',').includes('updated'));
+      assert.equal(new URL(calls[1].url).pathname, '/rest/api/2/issue/DEMO-1');
+      assert.deepEqual(data.issues[0].changelog?.histories, recovered ? history : undefined);
+      assert.equal(data.issues[0].jiraHistoryUnavailable, recovered ? undefined : true);
+    } else {
+      assert.equal(query.get('expand'), null);
+      assert.equal(calls.length, 1);
+    }
+  }
+});
+
 test('Jira Cloud comment creation attaches a delivery marker before awaiting confirmation', async () => {
   const deliveryId = '12345678-1234-4123-8123-123456789012';
   const { context, calls } = harness([
