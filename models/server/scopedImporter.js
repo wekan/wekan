@@ -300,7 +300,7 @@ class ScopedImporter {
         ...(this._externalSource === 'kanboard' && list.wipLimit
           ? { wipLimit: { value: list.wipLimit, enabled: true, soft: false } } : {}),
         ...(['jira', 'openproject'].includes(this._externalSource) && list.wipLimit ? { wipLimit: list.wipLimit } : {}),
-        ...(this._externalSource === 'openproject' ? {
+        ...(['jira', 'openproject'].includes(this._externalSource) ? {
           ...(list.policy ? { policy: list.policy } : {}),
           ...(typeof list.split === 'boolean' ? { split: list.split } : {}),
         } : {}),
@@ -364,7 +364,7 @@ class ScopedImporter {
     await require('/server/lib/listPermissionGate').assertListsWritable(this._userId, board,
       cards.map(card => this._listIdMap[card.listId] || fallbackListId));
 
-    const splitDoneListIds = this._externalSource === 'openproject'
+    const splitDoneListIds = ['jira', 'openproject'].includes(this._externalSource)
       ? [...new Set(cards.filter(card => card.splitDone === true)
         .map(card => this._listIdMap[card.listId] || fallbackListId).filter(Boolean))]
       : [];

@@ -122,9 +122,12 @@ function portableContainerSettings(lists, swimlanes) {
   const listLimits = lists.flatMap(({ title, wipLimit }) =>
     Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
       ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
+  const listFlow = lists.flatMap(({ title, policy, split }) => has(policy) || typeof split === 'boolean'
+      ? [{ title, ...(has(policy) ? { policy } : {}), ...(typeof split === 'boolean' ? { split } : {}) }] : []);
   return {
     ...(listColors.length ? { wekanListColors: listColors } : {}),
     ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
+    ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
     ...(swimlaneColors.length ? { wekanSwimlaneColors: swimlaneColors } : {}),
   };
 }
@@ -503,9 +506,6 @@ export const formatters = {
     const commitmentTitle = commitmentList && lists.filter(item => item.title === commitmentList.title).length === 1
       ? commitmentList.title : undefined;
     const personWipLimit = !collected.scoped ? collected.board?.personWipLimit : undefined;
-    const listFlow = lists.flatMap(({ title, policy, split }) => has(policy) || typeof split === 'boolean'
-      ? [{ title, ...(has(policy) ? { policy } : {}), ...(typeof split === 'boolean' ? { split } : {}) }] : []);
-
     if (collected.scoped) {
       const sprintIds = new Set(all.map(item => item.scrum?.sprintId).filter(Boolean));
       const releaseIds = new Set(all.flatMap(itemReleaseIds));
@@ -645,7 +645,7 @@ export const formatters = {
         ? { wekanBoardLabels: collected.openProjectBoardLabels } : {}),
 
       ...portableContainerSettings(lists, swimlanes),
-      ...(listFlow.length ? { wekanListFlow: listFlow } : {}),
+
       ...(!collected.scoped && collected.openProjectAnnouncement
         ? { wekanAnnouncement: collected.openProjectAnnouncement } : {}),
       ...(!collected.scoped && collected.board?.color ? {
@@ -1023,6 +1023,10 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
+      ...(!collected.scoped || collected.scopedList ? {
+        ...(typeof board.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: board.allowsListPolicies } : {}),
+        ...(typeof board.allowsSplitLists === 'boolean' ? { wekanAllowsSplitLists: board.allowsSplitLists } : {}),
+      } : {}),
       ...portableContainerSettings(
         collected.scoped ? [collected.scopedList].filter(Boolean) : list(collected.lists),
         collected.scoped ? [collected.scopedSwimlane].filter(Boolean) : list(collected.swimlanes),
@@ -1050,6 +1054,7 @@ export const formatters = {
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(i.archived ? { wekanArchived: true } : {}),
+        ...(i.splitDone === true ? { wekanSplitDone: true } : {}),
         ...(listNameOf(i) && listNameOf(i) !== statusNameOf(i) ? { wekanListName: listNameOf(i) } : {}),
         ...(has(i.swimlaneTitle) ? { wekanSwimlane: i.swimlaneTitle } : {}),
         ...(typeof i.dueComplete === 'boolean' ? { wekanDueComplete: i.dueComplete } : {}),

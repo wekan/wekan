@@ -280,7 +280,7 @@ async function main() {
   {
     const input = {
       ...collected,
-      lists: [{ title: 'Done' }, { title: 'Empty list', color: 'green', cardsUseListColor: true, wipLimit: { value: 5, enabled: false, soft: true } }, { title: 'Doing' }],
+      lists: [{ title: 'Done' }, { title: 'Empty list', color: 'green', cardsUseListColor: true, wipLimit: { value: 5, enabled: false, soft: true }, policy: 'Review first', split: true }, { title: 'Doing' }],
       jiraListCategories: [{ title: 'Empty list', category: 'todo' }, { title: 'Doing', category: 'doing' }],
       jiraLabelColors: [{ name: 'urgent', color: '#A0BEFF' }, { name: 'ignored', color: 'unknown' }],
       swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane', color: '#A0BEFF' }, { title: 'Operations' }],
@@ -316,6 +316,8 @@ async function main() {
     assert.deepEqual(emptyScope.wekanLists, ['Empty list']);
     assert.deepEqual(emptyScope.wekanSwimlanes, ['Empty lane']);
     assert.deepEqual(emptyScope.wekanListColors, [{ title: 'Empty list', color: 'green', cardsUseListColor: true }]);
+    const { importedListFlow } = await import('../models/lib/importedTaskPlan.js');
+    assert.deepEqual(importedListFlow(emptyScope.wekanListFlow).get('Empty list'), { split: true, policy: 'Review first' });
     const { importedListLimits } = await import('../models/lib/importedTaskPlan.js');
     assert.deepEqual(importedListLimits(emptyScope.wekanListLimits).get('Empty list').wipLimit, {
       value: 5, enabled: false, soft: true,
@@ -357,7 +359,7 @@ async function main() {
     }];
     const portable = formatters.jira({ ...collected, items: [{
       ...collected.items[1], checklists, color: '#A0BEFF', blocked: true, blockedReason: 'Waiting for review',
-      dueComplete: false,
+      dueComplete: false, splitDone: true,
       receivedAt: '2028-01-03T03:04:05.000Z', reminderAt: '2028-02-31T03:04:05.000Z', recurrence: 'weekly',
     }] });
     const [withChecklists] = portable.issues;
@@ -371,6 +373,8 @@ async function main() {
     });
     assert.equal(appearance.recurrence, 'weekly');
     assert.equal(appearance.dueComplete, false);
+    assert.equal(appearance.splitDone, true);
+    assert.equal(jiraIssueExtras(withChecklists).splitDone, undefined);
     assert.equal(jiraIssueExtras(withChecklists, { markdown: true, includeDates: false }).dueComplete, undefined);
     assert.equal(jiraIssueExtras(withChecklists).dueComplete, undefined);
     const [withoutDueDate] = formatters.jira({ ...collected, items: [{ ...collected.items[0], dueComplete: true }] }).issues;

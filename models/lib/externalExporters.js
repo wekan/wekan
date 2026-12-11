@@ -503,7 +503,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(want('dependencies') && Array.isArray(c.cardDependencies) && c.cardDependencies.length ? {
         dependencies: c.cardDependencies.filter(dep => dep && dep.cardId).map(dep => ({ cardId: dep.cardId, type: dep.type })),
       } : {}),
-      ...(format === 'openproject' && c.listId && c.flow?.splitDoneListId === c.listId ? { splitDone: true } : {}),
+      ...(['jira', 'openproject'].includes(format) && c.listId && c.flow?.splitDoneListId === c.listId ? { splitDone: true } : {}),
       ...(c.flow?.blocked ? { blocked: true, ...(c.flow.blockedReason ? {
         blockedReason: anonymized ? rewriteMentionsInText(c.flow.blockedReason, anonymized.byUsername) : c.flow.blockedReason,
       } : {}) } : {}),

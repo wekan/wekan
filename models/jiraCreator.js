@@ -34,6 +34,7 @@ import {
   importedChecklists,
   importedContainerColors,
   importedListLimits,
+  importedListFlow,
   importedComment,
   threadImportedComments,
   importedCustomFieldValues,
@@ -149,6 +150,10 @@ export class JiraCreator {
       ...(projectCategory ? { jiraProjectCategory: projectCategory } : {}),
       ...(projectIdentity ? { jiraProjectIdentity: projectIdentity } : {}),
       ...(projectStatuses.length ? { jiraProjectStatuses: projectStatuses } : {}),
+      ...(jiraTextIsMarkdown(data) ? {
+        ...(typeof data.wekanAllowsListPolicies === 'boolean' ? { allowsListPolicies: data.wekanAllowsListPolicies } : {}),
+        ...(typeof data.wekanAllowsSplitLists === 'boolean' ? { allowsSplitLists: data.wekanAllowsSplitLists } : {}),
+      } : {}),
       ...(jiraTextIsMarkdown(data) && this._issues(data).some(issue => issue?.wekanBlocked === true)
         ? { allowsBlockedOnCard: true, allowsBlockedOnMinicard: true } : {}),
       ...plannedBoardFields(this),
@@ -250,6 +255,7 @@ export class JiraCreator {
     for (const name of this.planning?.reconstructedHistoricalListNames || []) archived.add(name);
     const colors = importedContainerColors(portable && data.wekanListColors, LIST_COLORS, true);
     const limits = importedListLimits(portable && data.wekanListLimits);
+    const flow = importedListFlow(portable && data.wekanListFlow);
     for (const statusName of statusNames) {
       const listId = await Lists.direct.insertAsync({
         archived: archived.has(statusName),
@@ -258,6 +264,7 @@ export class JiraCreator {
         title: statusName,
         ...colors.get(statusName),
         ...limits.get(statusName),
+        ...flow.get(statusName),
         ...(categories.has(statusName) ? { scrum: { category: categories.get(statusName) }, scrumRevision: 1 } : {}),
         sort,
       });
@@ -327,6 +334,9 @@ export class JiraCreator {
       if (extra.color) cardToCreate.color = extra.color;
       const blockedFlow = importedBlockedFlow(extra.blocked, extra.blocked_reason);
       if (blockedFlow) cardToCreate.flow = blockedFlow;
+      if (extra.splitDone && cardToCreate.listId) {
+        cardToCreate.flow = { ...cardToCreate.flow, splitDoneListId: cardToCreate.listId };
+      }
       // The issue's web links (GET /issue/<key>/remotelink), under its text.
       if (this.includeDescription && extra.remoteLinks.length) {
         cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);

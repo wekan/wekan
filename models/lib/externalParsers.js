@@ -1,11 +1,10 @@
 import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
-import { importedColor, importedContainerColors, importedListLimits, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
+import { importedColor, importedContainerColors, importedListFlow, importedListLimits, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { ALLOWED_BOARD_COLORS, ALLOWED_COLORS } from '../../config/const.js';
 import { isValidCustomColors } from './themeCategories.js';
 import { RECURRENCES } from './recurrenceMap.js';
-import { normalizePolicy } from './boardFlowPolicies.js';
 import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
 import { openProjectDistinctFieldNames, openProjectSchemaFieldName } from './openProjectFieldNames.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
@@ -1034,20 +1033,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   ]);
   const listLimits = importedListLimits(!forSync && data.wekanListLimits);
   const listColors = importedContainerColors(!forSync && data.wekanListColors, ALLOWED_COLORS, true);
-  const listFlow = new Map();
-  if (!forSync && Array.isArray(data.wekanListFlow)) {
-    for (const entry of data.wekanListFlow) {
-      if (!validContainerName(entry?.title)) continue;
-      const settings = { ...(typeof entry.split === 'boolean' ? { split: entry.split } : {}) };
-      try {
-        const policy = normalizePolicy(entry.policy);
-        if (policy) settings.policy = policy;
-      } catch {
-        // An invalid policy should not stop the rest of the board from importing.
-      }
-      listFlow.set(entry.title, settings);
-    }
-  }
+  const listFlow = importedListFlow(!forSync && data.wekanListFlow);
   const laneNames = uniq([
     ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validContainerName) : []),
     ...tasks.map(task => task.swimlane_name),

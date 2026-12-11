@@ -20,7 +20,7 @@ import { scopedGithubIssues, scopedGitlabIssues, SCOPED_EXTERNAL_JSON_FORMATS } 
 import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { importedReactions } from './importedReactions.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
-import { importedBlockedFlow, importedContainerColors, importedChecklists, importedComment, importedDate, importedCustomFieldValues, importedListLimits, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
+import { importedBlockedFlow, importedContainerColors, importedChecklists, importedComment, importedDate, importedCustomFieldValues, importedListLimits, importedListFlow, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
 function jiraTasks(document, includeScrum, planning, estimateMapping, includePeopleReferences, includeDates) {
   const issues = document.issues;
@@ -47,6 +47,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping, includePeo
       color: extra.color,
       blocked: extra.blocked,
       blocked_reason: extra.blocked_reason,
+      splitDone: extra.splitDone,
       date_started: extra.cardDates?.startAt ?? task.date_started,
       date_received: extra.cardDates?.receivedAt,
       date_end: extra.cardDates?.endAt,
@@ -244,10 +245,11 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   if (jira && includeLists && jiraTextIsMarkdown(document) && Array.isArray(document.wekanLists)) {
     const colors = importedContainerColors(document.wekanListColors, ALLOWED_COLORS, true);
     const limits = importedListLimits(document.wekanListLimits);
+    const flow = importedListFlow(document.wekanListFlow);
     for (const title of document.wekanLists) {
       if (typeof title !== 'string' || !title.trim() || lists.has(title)) continue;
       const category = categories.get(title);
-      lists.set(title, { _id: `list-${lists.size + 1}`, title, ...colors.get(title), ...limits.get(title), ...(category ? { scrum: { category } } : {}) });
+      lists.set(title, { _id: `list-${lists.size + 1}`, title, ...colors.get(title), ...limits.get(title), ...flow.get(title), ...(category ? { scrum: { category } } : {}) });
     }
   }
   const swimlanes = new Map();
@@ -364,7 +366,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),
       flow: importedBlockedFlow(task.blocked, task.blocked_reason),
-      ...(sourceKey === 'openproject' && task.splitDone === true ? { splitDone: true } : {}),
+      ...(['jira', 'openproject'].includes(sourceKey) && task.splitDone === true ? { splitDone: true } : {}),
       color: task.color, recurrenceInterval: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
       assignedBy: task.assigned_by, isOvertime: task.isOvertime,
       members: [...new Set(assignees.map(resolve).filter(Boolean))],

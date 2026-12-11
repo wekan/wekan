@@ -300,6 +300,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     parentKey: parentKey && importedKeys.has(parentKey) ? parentKey : undefined,
     checklists,
     ...(color ? { color } : {}),
+    ...(markdown && issue?.wekanSplitDone === true ? { splitDone: true } : {}),
     ...(Object.keys(cardDates).length ? { cardDates } : {}),
     ...(markdown && includeDates && typeof issue?.wekanDueComplete === 'boolean'
       ? { dueComplete: issue.wekanDueComplete } : {}),

@@ -1,3 +1,4 @@
+import { normalizePolicy } from './boardFlowPolicies.js';
 import { openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 'use strict';
 
@@ -59,6 +60,22 @@ export function importedColor(value, allowedColors = []) {
   if (allowedColors.includes(name)) return name;
   const hex = HEX6.exec(value);
   return hex ? `#${hex[1].toLowerCase()}` : undefined;
+}
+
+export function importedListFlow(entries) {
+  const flow = new Map();
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (typeof entry?.title !== 'string' || !entry.title.trim()) continue;
+    const settings = { ...(typeof entry.split === 'boolean' ? { split: entry.split } : {}) };
+    try {
+      const policy = normalizePolicy(entry.policy);
+      if (policy) settings.policy = policy;
+    } catch {
+      // Ignore an invalid policy and retain the other settings.
+    }
+    flow.set(entry.title, settings);
+  }
+  return flow;
 }
 
 export function importedListLimits(entries) {
