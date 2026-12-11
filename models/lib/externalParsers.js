@@ -943,8 +943,16 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     }
     const portableLabels = !forSync && Array.isArray(wp.wekanLabels)
       ? wp.wekanLabels.filter(name => typeof name === 'string' && name.trim()) : [];
+    const labelColors = new Map();
+    if (includeLabels && !forSync && Array.isArray(wp.wekanLabelColors)) {
+      for (const label of wp.wekanLabelColors) {
+        const color = importedColor(label?.color, ALLOWED_COLORS);
+        if (typeof label?.name === 'string' && color && !labelColors.has(label.name)) labelColors.set(label.name, color);
+      }
+    }
     const tags = includeLabels
-      ? [...new Set([openProjectTextValue(wp, 'type'), ...sourceLabels, ...portableLabels].filter(Boolean))] : [];
+      ? [...new Set([openProjectTextValue(wp, 'type'), ...sourceLabels, ...portableLabels].filter(Boolean))]
+        .map(name => labelColors.has(name) ? { name, color: labelColors.get(name) } : name) : [];
     const journal = openProjectJournal(wp);
     const color = forSync ? undefined : importedColor(wp.wekanCardColor, ALLOWED_COLORS);
     const closed = typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;

@@ -456,6 +456,7 @@ export const formatters = {
     const relations = openProjectRelations(all, ids);
     const planning = planningIndex(collected);
     const ranks = positions(all);
+    const boardLabelsById = new Map(list(collected.board?.labels).map(label => [label._id, label]));
     const listLimits = collected.scoped ? [] : list(collected.lists).flatMap(({ title, wipLimit }) =>
       Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
         ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
@@ -658,6 +659,10 @@ export const formatters = {
             else customValues[key] = value;
           }
           const labelLinks = openProjectLabelLinks(i);
+          const labelColors = list(i.labelIds).flatMap(id => {
+            const label = boardLabelsById.get(id);
+            return label?.name && label.color ? [{ name: label.name, color: label.color }] : [];
+          });
           if (Object.hasOwn(customLinks, 'category')) delete labelLinks.categories;
           const sourceStatus = customLinks.status?.title;
           const backlogValue = i.customFields?.[OPENPROJECT_BACKLOG_POSITION_FIELD];
@@ -676,6 +681,7 @@ export const formatters = {
             ...(i.recurrence ? { wekanRecurrence: i.recurrence } : {}),
             ...(i.color ? { wekanCardColor: i.color } : {}),
             ...(list(i.labels).length ? { wekanLabels: [...new Set(i.labels)] } : {}),
+            ...(labelColors.length ? { wekanLabelColors: labelColors } : {}),
             ...(list(i.checklists).length ? { wekanChecklists: i.checklists } : {}),
             ...(i.blocked === true ? { wekanBlocked: true,
               ...(i.blockedReason ? { wekanBlockedReason: i.blockedReason } : {}),
