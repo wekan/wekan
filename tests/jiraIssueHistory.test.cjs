@@ -24,6 +24,21 @@ test('Jira history keeps source events and old and new values separate', async (
   assert.equal(parseJira([{ key: 'PROJ-2' }]).tasks[0].jiraHistory, undefined);
 });
 
+test('Jira Sync distinguishes malformed history from an explicitly empty changelog', async () => {
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const valid = { id: '32', items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] };
+  const task = (histories, unavailable = false) => parseJira({
+    issues: [{ key: 'PROJ-1', changelog: { histories }, jiraHistoryUnavailable: unavailable }],
+  }, { forSync: true }).tasks[0];
+  assert.equal(task([valid, { id: '33' }]).jiraHistory, undefined);
+  assert.equal(task([{ ...valid, items: [...valid.items, {}] }]).jiraHistory, undefined);
+  assert.equal(task([valid, valid]).jiraHistory, undefined);
+  assert.equal(task([valid], true).jiraHistory, undefined);
+  assert.equal(task([{ id: 'bad', items: [] }]).jiraHistory, undefined);
+  assert.deepEqual(task([]).jiraHistory, []);
+  assert.equal(task([valid]).jiraHistory[0].id, '32');
+});
+
 test('Jira history survives a structured Jira JSON round trip', async () => {
   const { parseJira } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

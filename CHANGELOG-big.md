@@ -311,6 +311,8 @@ Recovery still checks for changes at sub-millisecond precision.
 Jira Cloud import and List Sync keep other issues and their histories when
 a changelog request times out or returns a server error. The affected history
 is marked unavailable, even when some pages arrived.
+Jira List Sync preserves stored history when the returned changelog has
+malformed records. A confirmed empty changelog can still clear history.
 Chromium verified the formatting on an imported Jira Cloud card.
 Jira Cloud List Sync confirms saved descriptions and environment text even
 when the API returns equivalent text marks in a different order. The API

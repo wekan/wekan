@@ -1694,7 +1694,7 @@ export function parseMarkdownKanban(text) {
 // (server/listSync.js), which is why `externalId` (the issue key, e.g.
 // "PROJ-1") is included here - JiraCreator does not need it, sync does, to
 // match a re-fetched issue back to the card it already created.
-export function parseJira(data) {
+export function parseJira(data, { forSync = false } = {}) {
   const issues = Array.isArray(data) ? data : data.issues || [];
   // Server and Data Center (REST v2) give wiki markup; Cloud v3 gives ADF.
   const markdown = jiraTextIsMarkdown(data);
@@ -1704,7 +1704,7 @@ export function parseJira(data) {
     const reporter = fields.reporter;
     const parentKey = fields.parent?.key;
     const time = jiraTimeTracking(fields);
-    const history = jiraIssueHistory(issue);
+    const history = jiraIssueHistory(issue, { forSync });
     return {
       ...(history !== undefined ? { jiraHistory: history } : {}),
       ...(time.spent !== undefined ? { spentTime: time.spent } : {}),

@@ -1,10 +1,10 @@
 'use strict';
 
-function jiraIssueHistory(issue) {
+function jiraIssueHistory(issue, { forSync = false } = {}) {
   const histories = issue?.changelog?.histories;
-  if (!Array.isArray(histories)) return undefined;
+  if (!Array.isArray(histories) || (forSync && issue.jiraHistoryUnavailable === true)) return undefined;
   const seen = new Set();
-  return histories.flatMap(history => {
+  const records = histories.flatMap(history => {
     const id = typeof history?.id === 'string' || Number.isSafeInteger(history?.id) ? String(history.id) : '';
     if (!/^[1-9]\d*$/.test(id) || seen.has(id) || !Array.isArray(history.items)) return [];
     const changes = history.items.flatMap(item => {
@@ -25,6 +25,11 @@ function jiraIssueHistory(issue) {
       ...(typeof author === 'string' && author.trim() ? { author } : {}),
     }];
   });
+  // Sync replaces existing history. Treat malformed snapshots as unavailable,
+  // while an explicitly empty, valid response can still clear stored records.
+  if (forSync && (records.length !== histories.length ||
+      records.some((record, index) => record.changes.length !== histories[index].items.length))) return undefined;
+  return records;
 }
 
 module.exports = { jiraIssueHistory };
