@@ -1,3 +1,4 @@
+import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { jiraImportListName } from './jiraScrumMetadata.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
@@ -1061,7 +1062,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject',
       ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}),
       ...(!forSync && typeof data.wekanAllowsListPolicies === 'boolean' ? { allowsListPolicies: data.wekanAllowsListPolicies } : {}),
-      ...(!forSync && Number.isInteger(data.wekanPersonWipLimit) && data.wekanPersonWipLimit >= 1 && data.wekanPersonWipLimit <= 99
+      ...(!forSync && isPersonWipLimit(data.wekanPersonWipLimit)
         ? { personWipLimit: data.wekanPersonWipLimit } : {}),
       ...(!forSync && listNames.includes(data.wekanCommitmentList) ? { commitmentList: data.wekanCommitmentList } : {}),
       ...(announcementBody !== undefined && announcementBody.length <= MAX_BOARD_ANNOUNCEMENT

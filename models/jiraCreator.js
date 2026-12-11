@@ -1,3 +1,4 @@
+import { isPersonWipLimit } from '/models/lib/boardFlowPolicies';
 import { LIST_COLORS, SWIMLANE_COLORS } from '/models/metadata/colors';
 import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
@@ -153,6 +154,7 @@ export class JiraCreator {
       ...(jiraTextIsMarkdown(data) ? {
         ...(typeof data.wekanAllowsListPolicies === 'boolean' ? { allowsListPolicies: data.wekanAllowsListPolicies } : {}),
         ...(typeof data.wekanAllowsSplitLists === 'boolean' ? { allowsSplitLists: data.wekanAllowsSplitLists } : {}),
+        ...(isPersonWipLimit(data.wekanPersonWipLimit) ? { personWipLimit: data.wekanPersonWipLimit } : {}),
       } : {}),
       ...(jiraTextIsMarkdown(data) && this._issues(data).some(issue => issue?.wekanBlocked === true)
         ? { allowsBlockedOnCard: true, allowsBlockedOnMinicard: true } : {}),
@@ -590,6 +592,10 @@ export class JiraCreator {
     const boardId = await this.createBoard(board);
     await this.createSwimlanes(board, boardId);
     await this.createLists(board, boardId);
+    if (jiraTextIsMarkdown(board) && Array.isArray(board.wekanLists) && board.wekanLists.includes(board.wekanCommitmentList)) {
+      const commitmentListId = this.lists[board.wekanCommitmentList];
+      if (commitmentListId) await Boards.updateAsync(boardId, { $set: { commitmentListId } });
+    }
     await this.createTimeFields(board, boardId);
     await this.createCards(board, boardId);
     if (this.includeDependencies) await this.createDependencies(board);

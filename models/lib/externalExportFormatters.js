@@ -11,6 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
+import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { JIRA_CREATOR_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD, jiraDescriptionWithoutLinks, jiraRemoteLinkRecords, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS } from './jiraIssueExtras.js';
@@ -113,6 +114,18 @@ function openProjectTimeEntries(item) {
     ...(entry.note ? { comment: { raw: entry.note } } : {}),
     ...(entry.author ? { _links: { user: { title: entry.author } } } : {}),
   }));
+}
+
+function portableBoardFlow(collected) {
+  if (collected.scoped) return {};
+  const lists = list(collected.lists);
+  const commitmentId = collected.board?.commitmentListId;
+  const title = commitmentId ? lists.find(item => item._id === commitmentId)?.title : undefined;
+  const personWipLimit = collected.board?.personWipLimit;
+  return {
+    ...(title && lists.filter(item => item.title === title).length === 1 ? { wekanCommitmentList: title } : {}),
+    ...(isPersonWipLimit(personWipLimit) ? { wekanPersonWipLimit: personWipLimit } : {}),
+  };
 }
 
 function portableContainerSettings(lists, swimlanes) {
@@ -501,11 +514,6 @@ export const formatters = {
     const boardLabelsById = new Map(list(collected.board?.labels).map(label => [label._id, label]));
     const lists = collected.scoped ? [collected.scopedList].filter(Boolean) : list(collected.lists);
     const swimlanes = collected.scoped ? [collected.scopedSwimlane].filter(Boolean) : list(collected.swimlanes);
-    const commitmentList = !collected.scoped && collected.board?.commitmentListId
-      ? lists.find(item => item._id === collected.board.commitmentListId) : undefined;
-    const commitmentTitle = commitmentList && lists.filter(item => item.title === commitmentList.title).length === 1
-      ? commitmentList.title : undefined;
-    const personWipLimit = !collected.scoped ? collected.board?.personWipLimit : undefined;
     if (collected.scoped) {
       const sprintIds = new Set(all.map(item => item.scrum?.sprintId).filter(Boolean));
       const releaseIds = new Set(all.flatMap(itemReleaseIds));
@@ -653,9 +661,7 @@ export const formatters = {
           ...(collected.board.customThemeColors?.length ? { customColors: collected.board.customThemeColors } : {}),
         },
       } : {}),
-      ...(commitmentTitle ? { wekanCommitmentList: commitmentTitle } : {}),
-      ...(Number.isInteger(personWipLimit) && personWipLimit >= 1 && personWipLimit <= 99
-        ? { wekanPersonWipLimit: personWipLimit } : {}),
+      ...portableBoardFlow(collected),
       ...(!collected.scoped || lists.length ? {
         ...(typeof collected.board?.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: collected.board.allowsListPolicies } : {}),
         ...(typeof collected.board?.allowsSplitLists === 'boolean' ? { wekanAllowsSplitLists: collected.board.allowsSplitLists } : {}),
@@ -1023,6 +1029,7 @@ export const formatters = {
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
+      ...portableBoardFlow(collected),
       ...(!collected.scoped || collected.scopedList ? {
         ...(typeof board.allowsListPolicies === 'boolean' ? { wekanAllowsListPolicies: board.allowsListPolicies } : {}),
         ...(typeof board.allowsSplitLists === 'boolean' ? { wekanAllowsSplitLists: board.allowsSplitLists } : {}),

@@ -280,7 +280,8 @@ async function main() {
   {
     const input = {
       ...collected,
-      lists: [{ title: 'Done' }, { title: 'Empty list', color: 'green', cardsUseListColor: true, wipLimit: { value: 5, enabled: false, soft: true }, policy: 'Review first', split: true }, { title: 'Doing' }],
+      board: { ...collected.board, commitmentListId: 'L1', personWipLimit: 3 },
+      lists: [{ title: 'Done' }, { title: 'Empty list', color: 'green', cardsUseListColor: true, wipLimit: { value: 5, enabled: false, soft: true }, policy: 'Review first', split: true }, { _id: 'L1', title: 'Doing' }],
       jiraListCategories: [{ title: 'Empty list', category: 'todo' }, { title: 'Doing', category: 'doing' }],
       jiraLabelColors: [{ name: 'urgent', color: '#A0BEFF' }, { name: 'ignored', color: 'unknown' }],
       swimlanes: [{ title: 'Engineering' }, { title: 'Empty lane', color: '#A0BEFF' }, { title: 'Operations' }],
@@ -289,6 +290,13 @@ async function main() {
     const exported = formatters.jira(input);
     assert.deepEqual(exported.wekanSwimlanes, ['Engineering', 'Empty lane', 'Operations']);
     assert.deepEqual(exported.wekanLists, ['Done', 'Empty list', 'Doing']);
+    assert.equal(exported.wekanCommitmentList, 'Doing');
+    assert.equal(exported.wekanPersonWipLimit, 3);
+    const scopedFlow = formatters.jira({ ...input, scoped: true });
+    assert.equal(scopedFlow.wekanCommitmentList, undefined);
+    assert.equal(scopedFlow.wekanPersonWipLimit, undefined);
+    const ambiguous = formatters.jira({ ...input, lists: [...input.lists, { _id: 'L3', title: 'Doing' }] });
+    assert.equal(ambiguous.wekanCommitmentList, undefined);
     const { jiraPortableLabelColors } = await import('../models/lib/jiraIssueExtras.js');
     assert.deepEqual([...jiraPortableLabelColors(exported)], [['urgent', '#a0beff']]);
     assert.deepEqual([...jiraPortableLabelColors({ ...exported, wekanTextFormat: undefined })], []);

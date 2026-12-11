@@ -40,11 +40,13 @@ function normalizePolicy(value) {
   return text;
 }
 
+const isPersonWipLimit = value => Number.isInteger(value) && value >= 1 && value <= MAX_PERSON_WIP;
+
 // The board's WIP limit per person: a whole number 1-99, or null for none.
 function normalizePersonWipLimit(value) {
   if (value === null || value === undefined || value === '') return null;
   const n = Number(value);
-  if (!Number.isInteger(n) || n < 1 || n > MAX_PERSON_WIP) throw new Error('invalid-person-wip-limit');
+  if (!isPersonWipLimit(n)) throw new Error('invalid-person-wip-limit');
   return n;
 }
 
@@ -110,6 +112,6 @@ function splitCounts(cards) {
 
 module.exports = {
   MAX_POLICY, MAX_PERSON_WIP, FEATURE_OF,
-  normalizePolicy, normalizePersonWipLimit, peopleOf, openCardsPerPerson, overPersonWip, isCommitted,
+  normalizePolicy, normalizePersonWipLimit, isPersonWipLimit, peopleOf, openCardsPerPerson, overPersonWip, isCommitted,
   isSplitDone, splitCounts,
 };
