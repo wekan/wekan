@@ -50,13 +50,14 @@ const SOURCES = {
   redmineapi: { url: true, username: false },
   taiga: { url: true, username: false },
   fizzyapi: { url: true, username: false },
+  basecamp: { url: true, username: false },
   slack: { url: false, username: false, origin: 'https://files.slack.com' },
 };
 
 const MAX_FIELD = 2048;
-const FIELDS = ['url', 'username', 'token'];
+const FIELDS = ['url', 'username', 'token', 'account'];
 
-// The shape the import method accepts: three optional strings, nothing else.
+// The shape the import method accepts: optional credential strings only.
 function isAttachmentAuthShape(value) {
   if (value === undefined || value === null) return true;
   if (typeof value !== 'object' || Array.isArray(value)) return false;
@@ -77,11 +78,36 @@ function originOf(url) {
 // The sign-in of one import, or null when it is missing or incomplete.
 // { origin, base, headers }: base is the instance's address (a Nextcloud or a
 // GitLab may live under a path).
+const BASECAMP_API = 'https://3.basecampapi.com';
+const BASECAMP_STORAGE = 'https://storage.3.basecamp.com';
+
+function basecampAttachmentUrl(value, account) {
+  if (typeof value !== 'string' || value.length > MAX_FIELD) return undefined;
+  try {
+    const url = new URL(value);
+    const path = /^\/([1-9]\d{0,19})\/blobs\/[A-Za-z0-9_-]+\/download\/[^/]+$/.exec(url.pathname);
+    if (!path || (account && path[1] !== account) || ![BASECAMP_API, BASECAMP_STORAGE].includes(url.origin) ||
+        url.username || url.password || url.hash) return undefined;
+    const filename = decodeURIComponent(url.pathname.split('/').pop());
+    if (!filename || /[/\\\x00-\x1f\x7f]/.test(filename)) return undefined;
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
 function attachmentSignIn(source, auth) {
   const spec = SOURCES[source];
   if (!spec || !auth || !isAttachmentAuthShape(auth)) return null;
   const token = String(auth.token || '').trim();
   const username = String(auth.username || '').trim();
+  if (source === 'basecamp') {
+    const match = /^https:\/\/3\.basecampapi\.com\/([1-9]\d{0,19})\/?$/.exec(String(auth.url || '').trim());
+    const account = String(auth.account || match?.[1] || '').trim();
+    if (!token || !/^[1-9]\d{0,19}$/.test(account) || (auth.url && match?.[1] !== account)) return null;
+    return { origin: BASECAMP_API, base: BASECAMP_API + '/' + account, account,
+      headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'WeKan (https://wekan.fi)' } };
+  }
   if (!token || (spec.username && !spec.usernameOptional && !username)) return null;
   let origin = spec.origin;
   let base = spec.origin;
@@ -146,6 +172,12 @@ function attachmentRequest(source, attachment, auth) {
   const signIn = attachmentSignIn(source, auth);
   const att = attachment || {};
   const withHeaders = url => (signIn && originOf(url) === signIn.origin ? { ...signIn.headers } : {});
+  if (source === 'basecamp') {
+    if (!signIn) return { lost: 'not downloaded: give the Basecamp account address and access token' };
+    const url = basecampAttachmentUrl(att.url, signIn.account);
+    if (!url) return { lost: 'not downloaded: invalid Basecamp attachment reference' };
+    return { url, headers: signIn.headers, then: 'basecamp' };
+  }
   if (source === 'fizzyapi') {
     const { fizzyAttachmentPath } = require('./fizzyAttachmentPath');
     const blob = signIn && fizzyAttachmentPath(att.path, signIn.base);
@@ -218,4 +250,5 @@ module.exports = {
   isLinearUpload,
   attachmentRequest,
   taigaAttachmentPath,
+  basecampAttachmentUrl,
 };

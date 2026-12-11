@@ -22,7 +22,7 @@ const basic = (u, p) => `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}`;
 const JIRA = { url: 'https://acme.atlassian.net', username: 'me@acme.test', token: 'jira-token' };
 
 test('the supported services and what each asks for; Zenkit publishes no download', () => {
-  assert.deepEqual(ATTACHMENT_AUTH_SOURCES, ['jira', 'deck', 'openproject', 'asana', 'gitlab', 'linearapi', 'redmineapi', 'taiga', 'fizzyapi', 'slack']);
+  assert.deepEqual(ATTACHMENT_AUTH_SOURCES, ['jira', 'deck', 'openproject', 'asana', 'gitlab', 'linearapi', 'redmineapi', 'taiga', 'fizzyapi', 'basecamp', 'slack']);
   assert.deepEqual(attachmentAuthFields('slack'), { url: false, username: false }, 'Slack: a token, on its fixed file host');
   assert.deepEqual(attachmentAuthFields('jira'), { url: true, username: true });
   assert.deepEqual(attachmentAuthFields('deck'), { url: true, username: true });
@@ -174,7 +174,7 @@ test('negative: the sign-in goes ONLY to the address the member typed', () => {
   assert.match(attachmentRequest('asana', { name: 'a', asanaGid: '5/../../x' }, { token: 'pat' }).lost, /Asana access token/);
   // and a redirect elsewhere drops Authorization (Jira's media store is one).
   const guard = read('server/lib/ssrfGuard.js');
-  assert.match(guard, /if \(nextOrigin !== origin\) \{[\s\S]{0,600}\/\^\(authorization\|cookie\|proxy-authorization\)\$\/i/);
+  assert.match(guard, /if \(nextOrigin !== origin \|\| options\.stripRedirectCredentials === true\) \{[\s\S]{0,600}\/\^\(authorization\|cookie\|proxy-authorization\)\$\/i/);
   // Every header the services use is Authorization - or OCS-APIRequest, which is not a secret.
   const src = read('models/lib/importAttachmentAuth.js');
   assert.doesNotMatch(src, /PRIVATE-TOKEN|Zenkit-API-Key|X-Api-Key/i);
@@ -261,3 +261,67 @@ test('the Slack import puts a message\'s files on the channel card, and counts t
 });
 
 console.log(`# ${passed} passed`);
+
+test('Basecamp attachment authorization is restricted to the configured account and official download hosts', () => {
+  const url = 'https://storage.3.basecamp.com/77/blobs/opaque-blob/download/file%20name.txt';
+  const auth = { account: '77', token: 'test-token' };
+  const expected = { url, headers: { Authorization: 'Bearer test-token', 'User-Agent': 'WeKan (https://wekan.fi)' }, then: 'basecamp' };
+  assert.deepEqual(attachmentRequest('basecamp', { url }, auth), expected);
+  assert.deepEqual(attachmentRequest('basecamp', { url }, { url: 'https://3.basecampapi.com/77', token: 'test-token' }), expected);
+  for (const invalid of [
+    url.replace('/77/', '/78/'), url.replace('storage.3.basecamp.com', 'other.example'),
+    url.replace('/blobs/opaque-blob/download/file%20name.txt', '/projects.json'),
+    url.replace('https://', 'http://'), url.replace('https://', 'https://user:pass@'),
+    url.replace('file%20name.txt', 'hidden%2Ffile.txt'), url + '#unexpected',
+  ]) assert.match(attachmentRequest('basecamp', { url: invalid }, auth).lost, /invalid Basecamp/);
+  assert.match(attachmentRequest('basecamp', { url }, { ...auth, url: 'https://3.basecampapi.com/78' }).lost, /account address/);
+});
+
+test('Basecamp verifies the downloaded size and requests credential stripping on every redirect', async () => {
+  const source = read('models/lib/importAttachmentDownload.js').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const url = 'https://3.basecampapi.com/77/blobs/opaque-blob/download/file.txt';
+  const bytes = Buffer.from('Basecamp attachment');
+  const requests = [];
+  const deps = id => id === './importAttachmentAuth' ? { attachmentRequest } : {
+    fetchSafe: async (target, options) => {
+      requests.push({ target, options });
+      return new Response(bytes);
+    },
+  };
+  const download = new Function('require', 'validateAttachmentUrl', `${source}\nreturn downloadImportAttachment;`)(
+    deps, async () => ({ valid: true }),
+  );
+  const auth = { account: '77', token: 'test-token' };
+  assert.deepEqual((await download('basecamp', { url, size: bytes.length }, auth)).buffer, bytes);
+  assert.match((await download('basecamp', { url, size: bytes.length + 1 }, auth)).lost, /failed validation/);
+  assert.equal(requests[0].target, url);
+  assert.equal(requests[0].options.stripRedirectCredentials, true);
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer test-token');
+});
+
+test('the guarded downloader strips credential headers even on same-origin redirects when requested', async () => {
+  const source = read('server/lib/ssrfGuard.js');
+  const start = source.indexOf('async function fetchWithinDeadline(');
+  const end = source.indexOf('\n}', start) + 2;
+  const requests = [];
+  const context = {
+    URL,
+    validateAndResolve: async address => ({ parsed: new URL(address), resolvedIp: '192.0.2.1' }),
+    requestOnce: async (url, ip, options) => {
+      requests.push({ url: url.href, ip, headers: options.headers });
+      return requests.length === 1
+        ? { statusCode: 302, headers: { location: '/signed-download' }, destroy() {} }
+        : { statusCode: 200 };
+    },
+    readResponse: response => response.statusCode,
+  };
+  const fetchWithinDeadline = require('node:vm').runInNewContext(source.slice(start, end) + '\nfetchWithinDeadline', context);
+  assert.equal(await fetchWithinDeadline('https://storage.3.basecamp.com/first', {
+    maxRedirects: 1, stripRedirectCredentials: true,
+    headers: { Authorization: 'test-token', Cookie: 'cookie', 'User-Agent': 'WeKan' },
+  }, null), 200);
+  assert.equal(requests[1].url, 'https://storage.3.basecamp.com/signed-download');
+  assert.equal(requests[1].headers.Authorization, undefined);
+  assert.equal(requests[1].headers.Cookie, undefined);
+  assert.equal(requests[1].headers['User-Agent'], 'WeKan');
+});

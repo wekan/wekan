@@ -13,6 +13,9 @@
 // Basecamp writes rich text as HTML; it is read as plain text.
 
 import { isCalendarDate } from './listSyncIssueDueDates.js';
+import importAttachmentAuth from './importAttachmentAuth.js';
+
+const { basecampAttachmentUrl } = importAttachmentAuth;
 
 export const MAX_BASECAMP_TASKS = 20000;
 const TODO_SWIMLANE = 'To-dos';
@@ -72,6 +75,29 @@ function basecampCardSteps(card) {
     steps.forEach((step, index) => { step.sort = positions[index]; });
   }
   return steps;
+}
+
+function basecampFiles(item, path, unsupported) {
+  const sources = [item, ...(Array.isArray(item.comments) ? item.comments.filter(isObject) : [])];
+  const files = new Map();
+  for (const row of sources) {
+    for (const key of ['content_attachments', 'description_attachments']) {
+      if (!Array.isArray(row[key])) continue;
+      for (const attachment of row[key]) {
+        const id = text(attachment?.id);
+        const url = basecampAttachmentUrl(attachment?.download_url);
+        const name = text(attachment?.filename).trim();
+        const size = attachment?.byte_size;
+        if (!/^[1-9]\d{0,19}$/.test(id) || (typeof attachment.id === 'number' && !Number.isSafeInteger(attachment.id)) ||
+            !url || !name || !Number.isSafeInteger(size) || size <= 0) {
+          unsupported.push({ path: `${path}/${key}`, reason: 'Basecamp returned an incomplete file attachment.' });
+          continue;
+        }
+        if (!files.has(id)) files.set(id, { externalId: id, url, name, size });
+      }
+    }
+  }
+  return [...files.values()];
 }
 
 function readInput(input) {
@@ -143,6 +169,10 @@ export function parseBasecampApi(input) {
       })
       .filter(comment => comment.text);
     if (comments.length) task.comments = comments;
+    if (data.basecampSync !== true) {
+      const attachments = basecampFiles(item, at, unsupported);
+      if (attachments.length) task.attachments = attachments;
+    }
     if (Array.isArray(item.syncComments)) {
       const mirrored = item.syncComments.map(comment => {
         const id = text(comment?.id);

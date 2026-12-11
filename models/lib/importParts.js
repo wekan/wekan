@@ -143,6 +143,20 @@ function pruneImportDocument(doc, fields, source) {
   }
   const wanted = new Set(fields);
   if (source === 'openproject') pruneOpenProject(doc, wanted);
+  if (source === 'basecamp' && !wanted.has('attachments')) {
+    const cards = (Array.isArray(doc.cardTables) ? doc.cardTables : [])
+      .flatMap(table => Array.isArray(table?.lists) ? table.lists : [])
+      .flatMap(list => Array.isArray(list?.cards) ? list.cards : []);
+    const todos = (Array.isArray(doc.todolists) ? doc.todolists : [])
+      .flatMap(list => Array.isArray(list?.todos) ? list.todos : []);
+    for (const item of [...cards, ...todos]) {
+      for (const row of [item, ...(Array.isArray(item?.comments) ? item.comments : [])]) {
+        if (!row || typeof row !== 'object') continue;
+        delete row.content_attachments;
+        delete row.description_attachments;
+      }
+    }
+  }
   if (!wanted.has('description') && (source === 'jira' || Array.isArray(doc.issues))) {
     delete doc.jiraProjectDetailsUnavailable;
     if (doc.board && typeof doc.board === 'object') {

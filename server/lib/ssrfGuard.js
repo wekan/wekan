@@ -490,6 +490,9 @@ function readResponse(res, options = {}) {
  * `options.totalTimeoutMs` optionally caps the entire operation (1–300000ms),
  * including DNS and all redirects, and destroys active streams on expiry.
  *
+ * `options.stripRedirectCredentials` also drops credentials on same-origin
+ * redirects when the service issues independently signed download URLs.
+ *
  * `options.recordBlocked: false` leaves a name that resolves inward out of
  * Admin Panel -> Problems as DnsBleed, for a caller that records the refusal
  * under its own name; the request is refused all the same.
@@ -558,7 +561,7 @@ async function fetchWithinDeadline(rawUrl, options, deadline) {
 
     const nextOrigin = new URL(next).origin;
     const headers = Object.assign({}, currentOptions.headers);
-    if (nextOrigin !== origin) {
+    if (nextOrigin !== origin || options.stripRedirectCredentials === true) {
       // Credentials belong to the host they were issued for. Following a
       // cross-origin redirect with them attached hands them to whoever the
       // redirect names — which is the attacker, when the redirect is the

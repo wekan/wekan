@@ -263,7 +263,9 @@
     "models/lib/importAttachmentAuth.js": [
       "https://uploads\\.linear\\.app",
       "https://app\\.asana\\.com(/.*)?",
-      "https://files\\.slack\\.com(/.*)?"
+      "https://files\\.slack\\.com(/.*)?",
+      "https://3\\.basecampapi\\.com",
+      "https://storage\\.3\\.basecamp\\.com"
     ],
     "models/lib/msProjectXmlFormat.js": [
       "http://schemas\\.microsoft\\.com/project"

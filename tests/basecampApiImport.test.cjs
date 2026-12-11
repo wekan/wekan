@@ -472,6 +472,33 @@ async function main() {
     }
   }
 
+  {
+    const { pruneImportDocument } = require('../models/lib/importParts');
+    const cardPath = `${ROOT}/card_tables/lists/31/cards.json?page=1`;
+    const todoPath = `${ROOT}/todolists/41/todos.json?page=1`;
+    const commentPath = `${ROOT}/buckets/77/recordings/501/comments.json?page=1`;
+    const file = (id, name) => ({ id, filename: name, byte_size: 12,
+      download_url: `https://storage.3.basecamp.com/999999999/blobs/opaque-${id}/download/${encodeURIComponent(name)}` });
+    const mainFile = file(55, 'Main file.txt');
+    const commentFile = file(56, 'Comment file.txt');
+    const todoFile = file(57, 'To-do file.txt');
+    const table = routes();
+    table[cardPath] = [{ ...table[cardPath][0], content_attachments: [mainFile, {
+      ...file(58, 'Invalid.txt'), download_url: 'https://other.example/file.txt',
+    }] }];
+    table[todoPath] = [{ ...table[todoPath][0], description_attachments: [todoFile] }];
+    table[commentPath] = [{ ...table[commentPath][0], content_attachments: [mainFile, commentFile] }];
+    const raw = await client.fetch(credentials, '77', fakeRequest(table).request);
+    const parsed = parseBasecampApi(raw);
+    assert.deepEqual(parsed.tasks[0].attachments.map(({ externalId, name }) => [externalId, name]),
+      [['55', mainFile.filename], ['56', commentFile.filename]]);
+    assert.equal(parsed.tasks[2].attachments[0].name, todoFile.filename);
+    assert.ok(parsed.unsupported.some(row => row.path.endsWith('/content_attachments')));
+    const pruned = parseBasecampApi(pruneImportDocument(structuredClone(raw), ['description'], 'basecamp'));
+    assert.equal(pruned.tasks[0].attachments, undefined);
+    assert.equal(pruned.tasks[2].attachments, undefined);
+  }
+
   console.log('basecampApiImport.test.cjs: all tests passed');
 }
 

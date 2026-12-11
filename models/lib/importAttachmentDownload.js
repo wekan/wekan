@@ -43,7 +43,7 @@ const MAX_IMPORT_REDIRECTS = 5;
  *   download failure (HTTP error, network), which callers already treat as
  *   "skip this attachment".
  */
-export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX_IMPORT_REDIRECTS } = {}) {
+export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX_IMPORT_REDIRECTS, stripRedirectCredentials = false } = {}) {
   const validation = await validateAttachmentUrl(url);
   if (!validation.valid) {
     return { blocked: true, reason: validation.reason };
@@ -55,7 +55,8 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
 
   let res;
   try {
-    res = await fetchSafe(url, { maxRedirects, ...(headers ? { headers } : {}) });
+    res = await fetchSafe(url, { maxRedirects, ...(headers ? { headers } : {}),
+      ...(stripRedirectCredentials ? { stripRedirectCredentials: true } : {}) });
   } catch (error) {
     const message = (error && error.message) || 'download failed';
     if (/^SSRF_GUARD:/.test(message)) {
@@ -111,6 +112,15 @@ export async function downloadImportAttachment(source, attachment, auth, { allow
     ? { url: auth.url.trim().replace(/\/+$/, '') + attachment.path } : attachment;
   const request = attachmentRequest(source, downloadTarget, auth);
   if (request.lost) return { lost: request.lost };
+  if (request.then === 'basecamp') {
+    try {
+      const file = await fetchImportedAttachment(request.url, { headers: request.headers, stripRedirectCredentials: true });
+      return !file.blocked && file.buffer?.length && file.buffer.length === attachment.size
+        ? file : { lost: 'not downloaded: Basecamp file failed validation' };
+    } catch {
+      return { lost: 'not downloaded: Basecamp attachment request failed' };
+    }
+  }
   if (request.then === 'fizzy') {
     try {
       const { apiImportRequest, operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
