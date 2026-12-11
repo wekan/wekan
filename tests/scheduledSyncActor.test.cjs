@@ -141,3 +141,34 @@ test('board Sync runs every eligible list and keeps other scopes out of the batc
   await assert.rejects(syncBoardListsNow.call({ userId: 'writer' }, 'target'), /not-authorized/);
   assert.deepEqual(calls, ['failed', 'conflict', 'valid']);
 });
+
+test('manual board setup rejects duplicate mappings before writing and keeps configured lists', async () => {
+  const { runInNewContext } = require('node:vm');
+  const { normalizeSyncSource } = require('../models/lib/listSyncSourceIdentity');
+  const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
+  const start = text.indexOf('  async configureBoardSync(');
+  const end = text.indexOf('  async syncRecoveryReport(', start);
+  const config = { type: 'jira', projectKey: 'TEAM', url: 'https://tracker.example', token: 'fixture', username: '' };
+  const writes = [];
+  const { configureBoardSync } = runInNewContext('({' + text.slice(start, end) + '})', {
+    check() {},
+    Match: { OneOf() {} },
+    assertWriteAccess: async () => ({ _id: 'board' }),
+    assignedOnlyCardScope: () => null,
+    Meteor: { Error },
+    normalizeSyncSource,
+    Lists: { find: () => ({ fetchAsync: async () => [
+      { _id: 'ready' }, { _id: 'done' },
+      { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
+    ] }) },
+    listCan: () => true,
+    saveBoardSyncMappings: async (_invocation, _boardId, _source, mappings) => writes.push(...mappings),
+  });
+  const call = (mappings) => configureBoardSync.call({ userId: 'writer' }, 'board', config, mappings);
+  await assert.rejects(call([{ listId: 'ready', statusId: '17' }, { listId: 'done', statusId: '17' }]), /invalid-sync-source/);
+  await assert.rejects(call([{ listId: 'ready', statusId: '23' }]), /invalid-sync-source/);
+  assert.deepEqual(writes, []);
+  await call([{ listId: 'ready', statusId: '17' }, { listId: 'configured', statusId: '23' },
+    { listId: 'foreign', statusId: '31' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', statusId: '17' }]);
+});

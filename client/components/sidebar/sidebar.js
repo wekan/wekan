@@ -1128,7 +1128,7 @@ function boardSyncLists() {
 async function runBoardSyncOperation(tpl, method, ...args) {
   const board = Utils.getCurrentBoard();
   if (!board || tpl.syncBusy.get()) return;
-  tpl.syncBusy.set(true);
+  tpl.syncBusy.set(method === 'syncBoardListsNow' ? 'list-sync-now-pending' : 'loading');
   tpl.syncError.set('');
   tpl.syncResults.set([]);
   try {
@@ -1137,18 +1137,23 @@ async function runBoardSyncOperation(tpl, method, ...args) {
   } catch (error) {
     if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));
   } finally {
-    if (!tpl.view.isDestroyed) tpl.syncBusy.set(false);
+    if (!tpl.view.isDestroyed) tpl.syncBusy.set('');
   }
 }
 
 Template.boardSyncPopup.onCreated(function () {
-  this.syncBusy = new ReactiveVar(false);
+  this.syncBusy = new ReactiveVar('');
   this.syncResults = new ReactiveVar([]);
   this.syncError = new ReactiveVar('');
 });
 
 Template.boardSyncPopup.helpers({
   boardSyncLists,
+  manualBoardSyncLists() {
+    const board = Utils.getCurrentBoard();
+    return assignedOnlyCardScope(board, Meteor.userId()) ? []
+      : boardSyncLists().filter(list => !list.syncSource?.type);
+  },
   importedBoardSyncLists() {
     const board = Utils.getCurrentBoard();
     return assignedOnlyCardScope(board, Meteor.userId()) ? []
@@ -1167,7 +1172,11 @@ Template.boardSyncPopup.helpers({
     return !assignedOnlyCardScope(board, Meteor.userId()) &&
       boardSyncLists().some(list => list.syncSource?.type && list.syncSource.enabled !== false);
   },
-  boardSyncBusy() { return Template.instance().syncBusy.get(); },
+  boardSyncBusy() { return Boolean(Template.instance().syncBusy.get()); },
+  boardSyncPending() {
+    const key = Template.instance().syncBusy.get();
+    return key && TAPi18n.__(key);
+  },
   boardSyncError() { return Template.instance().syncError.get(); },
   listSyncStatus() {
     const result = Template.instance().syncResults.get().find(row => row.listId === this._id);
@@ -1191,6 +1200,20 @@ Template.boardSyncPopup.events({
     const username = form.elements.username?.value.trim() || '';
     form.elements.token.value = '';
     return runBoardSyncOperation(tpl, 'configureImportedBoardSync', token, username);
+  },
+  'submit .js-configure-board-sync'(event, tpl) {
+    event.preventDefault();
+    if (tpl.syncBusy.get()) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const config = Object.fromEntries(['type', 'url', 'projectKey', 'username', 'token'].map(
+      key => [key, String(values.get(key) || '').trim()],
+    ));
+    const mappings = [...form.querySelectorAll('input[data-list-id]')]
+      .filter(field => field.value.trim())
+      .map(field => ({ listId: field.dataset.listId, statusId: field.value.trim() }));
+    form.elements.token.value = '';
+    return runBoardSyncOperation(tpl, 'configureBoardSync', config, mappings);
   },
   'click .js-open-board-list-sync'(event) {
     event.preventDefault();

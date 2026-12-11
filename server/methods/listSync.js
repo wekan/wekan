@@ -216,6 +216,30 @@ async function scopedSettingsLists(userId, type, id) {
   return settings;
 }
 
+async function saveBoardSyncMappings(invocation, boardId, source, mappings, token, username, imported) {
+  if (!mappings.length) return [];
+  return withListSyncLease(`board-setup:${boardId}`, async ({ assertCurrent }) => {
+    const results = [];
+    for (const { listId, statusId } of mappings) {
+      await assertCurrent();
+      let status;
+      try {
+        await listSyncMethods.setListSyncSource.call(invocation, listId, {
+          type: source.type, url: source.url, projectKey: source.projectKey,
+          statusId, setupBoardId: boardId, useImportedStatus: imported,
+          token: token || null, username, reuseImportCredential: !token,
+        });
+        status = 'list-sync-enabled';
+      } catch (error) {
+        status = error.error === 'sync-config-changed' ? 'sync-report-skipped' : 'sync-report-failed';
+      }
+      results.push({ listId, status });
+    }
+    await assertWriteAccess(invocation.userId, boardId);
+    return results;
+  });
+}
+
 const listSyncMethods = {
   // Configure (or clear) a list's sync source. `token`/`username` are stored
   // separately in ListSyncCredentials; pass `token: null` to leave a
@@ -244,7 +268,8 @@ const listSyncMethods = {
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
       reuseImportCredential: Match.Optional(Boolean),
-      importBoardId: Match.Optional(String),
+      setupBoardId: Match.Optional(String),
+      useImportedStatus: Match.Optional(Boolean),
     }));
 
     const list = await Lists.findOneAsync(listId);
@@ -265,12 +290,21 @@ const listSyncMethods = {
       } catch (error) {
         throw new Meteor.Error('invalid-sync-source', error.message);
       }
-      if (config?.importBoardId && (list.boardId !== config.importBoardId || list.archived ||
-          list.syncSource?.type || assignedOnlyCardScope(board, this.userId) ||
-          !board.importSyncSource || syncSourceKey(board.importSyncSource) !== sourceKey ||
-          list.importSyncStatus?.sourceKey !== sourceKey || list.importSyncStatus.statusId !== source.statusId)) {
+      if (config?.setupBoardId && (!source?.statusId || list.boardId !== config.setupBoardId || list.archived ||
+          list.syncSource?.type || assignedOnlyCardScope(board, this.userId))) {
         throw new Meteor.Error('sync-config-changed');
       }
+      if (config?.useImportedStatus && (!board.importSyncSource ||
+          syncSourceKey(board.importSyncSource) !== sourceKey || list.importSyncStatus?.sourceKey !== sourceKey ||
+          list.importSyncStatus.statusId !== source.statusId)) {
+        throw new Meteor.Error('sync-config-changed');
+      }
+      if (config?.setupBoardId && await Lists.findOneAsync({
+        _id: { $ne: list._id }, boardId: list.boardId, archived: { $ne: true },
+        'syncSource.type': source.type, 'syncSource.url': source.url,
+        'syncSource.projectKey': source.projectKey,
+        'syncSource.statusId': { $in: [source.statusId, '', null] },
+      })) throw new Meteor.Error('sync-config-changed');
       // SyncBleed: never store an address the fetch would refuse.
       if (source) {
         try { await assertSyncUrlAllowed(source.url, { userId: this.userId }); } catch (error) {
@@ -410,7 +444,7 @@ const listSyncMethods = {
           previousCredential, assertCurrent: async () => {
             await assertCurrent();
             const assigned = await assertConflictAccess(this.userId, list);
-            if (config?.importBoardId && assigned) throw new Meteor.Error('not-authorized');
+            if (config?.setupBoardId && assigned) throw new Meteor.Error('not-authorized');
           } });
       } catch (error) {
         if (error.code === 'sync-config-changed') {
@@ -528,23 +562,45 @@ const listSyncMethods = {
       throw new Meteor.Error('invalid-sync-source', 'Enter the Sync credential again.');
     }
 
-    const results = [];
-    for (const list of candidates) {
-      let status;
-      try {
-        await listSyncMethods.setListSyncSource.call(this, list._id, {
-          type: source.type, url: source.url, projectKey: source.projectKey,
-          statusId: list.importSyncStatus.statusId, importBoardId: boardId,
-          token: token || null, username, reuseImportCredential: !token,
-        });
-        status = 'list-sync-enabled';
-      } catch (error) {
-        status = error.error === 'sync-config-changed' ? 'sync-report-skipped' : 'sync-report-failed';
-      }
-      results.push({ listId: list._id, status });
+    const mappings = candidates.map(list => ({ listId: list._id, statusId: list.importSyncStatus.statusId }));
+    return saveBoardSyncMappings(this, boardId, source, mappings, token, username, true);
+  },
+
+  async configureBoardSync(boardId, config, mappings) {
+    check(boardId, String);
+    check(config, { type: Match.OneOf('jira', 'openproject'), url: String, projectKey: String,
+      token: String, username: String });
+    check(mappings, [{ listId: String, statusId: String }]);
+    const board = await assertWriteAccess(this.userId, boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    if (!config.token.trim() || config.token.length > 16384 || config.username.length > 1024 ||
+        !mappings.length || new Set(mappings.map(row => row.listId)).size !== mappings.length) {
+      throw new Meteor.Error('invalid-sync-source');
     }
-    await assertWriteAccess(this.userId, boardId);
-    return results;
+    let source;
+    let normalizedMappings;
+    try {
+      source = normalizeSyncSource(config);
+      normalizedMappings = mappings.map(({ listId, statusId }) => ({
+        listId, statusId: normalizeSyncSource({ ...source, statusId }).statusId,
+      }));
+    } catch (error) {
+      throw new Meteor.Error('invalid-sync-source', error.message);
+    }
+    if (normalizedMappings.some(row => !row.statusId) ||
+        new Set(normalizedMappings.map(row => row.statusId)).size !== mappings.length) {
+      throw new Meteor.Error('invalid-sync-source');
+    }
+    const lists = await Lists.find({ boardId, archived: { $ne: true } }).fetchAsync();
+    const eligible = new Set(lists.filter(list => !list.syncSource?.type &&
+      listCan(board, list, this.userId, 'write')).map(list => list._id));
+    const selected = normalizedMappings.filter(row => eligible.has(row.listId));
+    const occupied = lists.filter(list => list.syncSource?.type === source.type &&
+      list.syncSource.url === source.url && list.syncSource.projectKey === source.projectKey);
+    if (selected.some(row => occupied.some(list => !list.syncSource.statusId || list.syncSource.statusId === row.statusId))) {
+      throw new Meteor.Error('invalid-sync-source');
+    }
+    return saveBoardSyncMappings(this, boardId, source, selected, config.token.trim(), config.username.trim(), false);
   },
 
   async syncRecoveryReport(query) {
@@ -838,5 +894,5 @@ DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',
 DDPRateLimiter.addRule({ type: 'method', name: name => ['exportOpenProjectCardTimeEntries', 'browseOpenProjectCardTimeEntries'].includes(name),
   connectionId: () => true }, 3, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: name => ['configureImportedBoardSync', 'syncBoardListsNow'].includes(name),
+DDPRateLimiter.addRule({ type: 'method', name: name => ['configureBoardSync', 'configureImportedBoardSync', 'syncBoardListsNow'].includes(name),
   userId: id => Boolean(id) }, 2, 60000);

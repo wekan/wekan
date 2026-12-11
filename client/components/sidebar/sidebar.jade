@@ -1181,10 +1181,39 @@ template(name="boardSyncPopup")
             | {{_ 'list-sync-username-placeholder'}}
             input(type="text" name="username" autocomplete="off")
         button.primary(type="submit") {{_ 'save'}}
+  if manualBoardSyncLists.length
+    details
+      summary {{_ 'list-sync-source-type'}}
+      form.js-configure-board-sync
+        fieldset(disabled=boardSyncBusy)
+          label
+            | {{_ 'list-sync-source-type'}}
+            select(name="type")
+              option(value="jira") Jira
+              option(value="openproject") OpenProject
+          label
+            | {{_ 'list-sync-url'}}
+            input(type="url" name="url" required)
+          label
+            | {{_ 'list-sync-project-key'}}
+            input(type="text" name="projectKey" required)
+          label
+            | {{_ 'list-sync-username-placeholder'}}
+            input(type="text" name="username" autocomplete="off")
+          label
+            | {{_ 'list-sync-credential'}}
+            input(type="password" name="token" autocomplete="new-password" required)
+          each manualBoardSyncLists
+            label
+              | {{title}}
+              if listSyncSwimlane
+                span.quiet  ({{listSyncSwimlane}})
+              input(type="text" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
+          button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}
   if boardSyncBusy
-    p.quiet(role="status") {{_ 'list-sync-now-pending'}}
+    p.quiet(role="status") {{boardSyncPending}}
   if boardSyncError
     p.warning(role="alert") {{boardSyncError}}
 

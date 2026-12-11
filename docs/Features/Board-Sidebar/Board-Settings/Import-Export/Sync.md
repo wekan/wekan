@@ -42,6 +42,10 @@ be configured together. Enter the project's credential once or leave it
 blank to reuse your saved import credential. Each listed status becomes
 its own List Sync filter. Lists with existing Sync settings can still be
 edited individually.
+For manual setup, expand **Source** in the same popup. Choose Jira or
+OpenProject and enter the project details and credential. Fill in the
+status IDs beside the lists you want to configure and leave other lists
+blank. Use a different status for each selected list.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,
