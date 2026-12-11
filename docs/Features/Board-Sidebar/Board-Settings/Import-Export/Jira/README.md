@@ -273,6 +273,9 @@ What the current code does (`models/jiraCreator.js`,
   The schema also identifies date pickers and single- and multi-select
   dropdowns. WeKan stores them as matching custom field types and includes
   those types in Jira JSON exports so a re-import preserves them.
+  In a scoped import, a board admin can add missing options to an existing
+  dropdown used only on the destination board. Shared dropdowns keep their
+  existing options. The import report counts selections it could not match.
 - The reporter is kept as **Requested by**, as text, so it survives an import
   from a Jira nobody on the board has an account on.
 - Issues are kept in search order, which is the JQL's `ORDER BY`.
