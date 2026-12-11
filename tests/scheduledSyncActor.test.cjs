@@ -367,6 +367,19 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await kanboard('72', 'person');
   assert.equal(writes[0].projectKey, '72');
 
+  writes.length = 0;
+  const wrike = (projectKey) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'wrikeapi', url: 'https://wrike.example', projectKey: '', token: 'fixture', username: '' },
+    [{ listId: 'ready', projectKey }]);
+  await assert.rejects(wrike('..'), /invalid-sync-source/);
+  const wrikeId = 'A'.repeat(252) + ':x=1';
+  await wrike(wrikeId);
+  assert.equal(writes[0].projectKey, wrikeId);
+  writes.length = 0;
+  await assert.rejects(taskList('mondayapi', [{ listId: 'ready', projectKey: 'board-name' }]), /invalid-sync-source/);
+  await taskList('mondayapi', [{ listId: 'ready', projectKey: '9007199254740993' }]);
+  assert.equal(writes[0].projectKey, '9007199254740993');
+
   for (const type of ['clickupapi', 'asana']) {
     writes.length = 0;
     await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: 'team/project' }]), /invalid-sync-source/);
