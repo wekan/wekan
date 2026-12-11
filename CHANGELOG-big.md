@@ -126,6 +126,8 @@ This release adds the following features:
   Sync uses the task details ETag and retains Markdown edits in WeKan when Planner cannot preserve their formatting. Thanks to xet7.
 - [Preserve Microsoft Planner task metadata in workbook exports](https://github.com/wekan/wekan/commit/0b7732ddd9dbadd8ca3fce10e278d058928018de).
   API import retains task IDs, priorities, progress and completion metadata for the matching workbook columns. Thanks to xet7.
+- [Export selected WeKan cards to a Microsoft Planner bucket](https://github.com/wekan/wekan/commit/dff114e016b964864dae09a6321f4df1dc227b69).
+  Choose a plan and bucket from the Export menu. Export carries selected dates, completion and plain-text descriptions and shows the confirmed task IDs. Thanks to xet7.
 
 - [Import and sync Businessmap boards through the API](https://github.com/wekan/wekan/commit/d752c1d5553ad38de5929288ac5473c25e584770).
   Import active cards with their lists, swimlanes, deadlines and completion.
