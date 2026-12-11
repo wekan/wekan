@@ -833,6 +833,46 @@ test('exports version labels using the collection advertised by the destination 
   }
 });
 
+test('exports target and observed versions from a complete paginated destination catalog', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const catalog = '/api/v3/workspaces/5/versions';
+  const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: { href: '/api/v3/versions/' + id } } });
+  for (const mode of ['complete', 'ambiguous', 'denied', 'unstable', 'wrong-type']) {
+    const offsets = [];
+    const sent = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { targetVersions: ['Next'], observedInVersions: ['Previous'] } },
+      { cardId: 'two', title: 'Second', workFields: { targetVersions: ['Next'], observedInVersions: ['Previous'] } },
+    ], async (url, { method, body }) => {
+      const parsed = new URL(url);
+      if (parsed.pathname.endsWith('/form')) {
+        const property = { writable: true, _links: { allowedValues: { href: catalog } } };
+        return { _type: 'Form', _embedded: { schema: { targetVersions: property, observedInVersions: property } } };
+      }
+      if (method === 'GET') {
+        assert.equal(parsed.pathname, new URL(credentials.url).pathname + catalog);
+        const offset = Number(parsed.searchParams.get('offset')) || 0;
+        offsets.push(offset);
+        if (offset === 2 && mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+        const rows = offset !== 2 ? [version(4, 'Next')] : [
+          { ...version(8, 'Previous'), ...(mode === 'wrong-type' ? { _type: 'Category' } : {}) }, ...(mode === 'ambiguous' ? [version(9, 'Next')] : []),
+        ];
+        return { _type: 'Collection', offset: offset || 1, total: mode === 'ambiguous' || (mode === 'unstable' && offset === 2) ? 3 : 2,
+          count: rows.length, _embedded: { elements: rows } };
+      }
+      sent.push(body._links);
+      return { _type: 'WorkPackage', id: sent.length, _links: body._links };
+    });
+    const expected = mode === 'complete' || mode === 'ambiguous' ? {
+      ...(mode === 'complete' ? { targetVersions: [{ href: '/api/v3/versions/4' }] } : {}),
+      observedInVersions: [{ href: '/api/v3/versions/8' }],
+    } : undefined;
+    assert.deepEqual(offsets, [0, 1, 2]);
+    assert.deepEqual(sent, [expected, expected]);
+    assert.equal(result.skippedWorkFields, mode === 'complete' ? undefined : mode === 'ambiguous' ? 2 : 4);
+  }
+});
+
 test('exports categories and project phase from imported labels', async () => {
   const { createOpenProjectWorkPackages, openProjectExportLabelValues } = await import('../models/lib/openProjectApiExport.js');
   const workFields = openProjectExportLabelValues(['OpenProject category: Incident', 'OpenProject phase: Delivery']);

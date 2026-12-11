@@ -1822,6 +1822,55 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
   }
 });
 
+test('OpenProject API exports target and observed versions from a paginated catalog', async ({ boardPage: page, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const labels = [
+    { _id: db.uid('op-export-target'), name: 'version:Next', color: 'blue' },
+    { _id: db.uid('op-export-observed'), name: 'observed-in:Previous', color: 'blue' },
+  ];
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: labels } } });
+  db.updateOne('cards', { _id: card._id }, { $set: { labelIds: labels.map(label => label._id) } });
+  const catalog = '/api/v3/workspaces/7/versions';
+  const create = '/api/v3/projects/7/work_packages';
+  const offsets = [];
+  const sent = [];
+  const server = http.createServer(async (request, response) => {
+    const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
+    const url = new URL(request.url, 'http://localhost');
+    if (url.pathname === catalog && request.method === 'GET') {
+      const offset = Number(url.searchParams.get('offset')) || 0;
+      offsets.push(offset);
+      const id = offset === 2 ? 8 : 4;
+      return reply(200, { _type: 'Collection', offset: offset || 1, total: 2, count: 1, _embedded: { elements: [
+        { _type: 'Version', id, name: offset === 2 ? 'Previous' : 'Next', _links: { self: { href: '/api/v3/versions/' + id } } },
+      ] } });
+    }
+    if (url.pathname === create + '/form') {
+      const property = { writable: true, _links: { allowedValues: { href: catalog } } };
+      return reply(200, { _type: 'Form', _embedded: { schema: { targetVersions: property, observedInVersions: property } } });
+    }
+    if (url.pathname === create && request.method === 'POST') {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const body = JSON.parse(raw);
+      sent.push(body._links);
+      return reply(201, { _type: 'WorkPackage', id: 21, _links: body._links });
+    }
+    return reply(404, { _type: 'Error' });
+  });
+  const url = await listenReachable(server);
+  try {
+    const result = await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportOpenProject',
+      boardId, { cardId }, { url, token: 'fixture-token' }, '7', ['title', 'labels']), { boardId: board.boardId, cardId: card._id, url });
+    expect(result.created).toEqual([{ cardId: card._id, id: 21 }]);
+    expect(result.skippedWorkFields).toBeUndefined();
+    expect(offsets).toEqual([0, 1, 2]);
+    expect(sent).toEqual([{ targetVersions: [{ href: '/api/v3/versions/4' }], observedInVersions: [{ href: '/api/v3/versions/8' }] }]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test('OpenProject API exports the selected card sprint shared with the destination project', async ({ boardPage: page, board }) => {
   const sprintId = db.uid('export-sprint');
   const sprintPath = '/api/v3/sprints/31';

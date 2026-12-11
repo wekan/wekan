@@ -1074,6 +1074,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   let budgetChoices;
   const categoryChoices = new Map();
   const workspaceChoices = new Map();
+  const versionChoices = new Map();
+  const readVersionChoices = path => {
+    if (!versionChoices.has(path)) {
+      const read = endpoint => request(credentials.url + endpoint, { method: 'GET', headers });
+      versionChoices.set(path, readOpenProjectVersionChoices(read, path, projectId).catch(() => undefined));
+    }
+    return versionChoices.get(path);
+  };
   const prioritiesPath = '/api/v3/priorities';
   let priorityChoices;
   const statusesPath = '/api/v3/statuses';
@@ -1104,18 +1112,19 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         collection = `${items}?project=${projectId}`;
       }
       if (!collection) return undefined;
-      if (!customChoiceCollections.has(collection)) {
-        const read = path => request(credentials.url + path, { method: 'GET', headers });
-        const choices = type === 'Version' ? readOpenProjectVersionChoices(read, collection, projectId)
-          : read(collection).then(page => {
+      if (type === 'Version') embedded = await readVersionChoices(collection);
+      else {
+        if (!customChoiceCollections.has(collection)) {
+          const choices = request(credentials.url + collection, { method: 'GET', headers }).then(page => {
             const rows = page?._embedded?.elements;
             if (page?._type === 'Collection' && Array.isArray(rows) && page.total === rows.length &&
                 rows.length <= 10000 && rows.every(row => path.test(row?._links?.self?.href || ''))) return rows;
             return undefined;
           });
-        customChoiceCollections.set(collection, choices.catch(() => undefined));
+          customChoiceCollections.set(collection, choices.catch(() => undefined));
+        }
+        embedded = await customChoiceCollections.get(collection);
       }
-      embedded = await customChoiceCollections.get(collection);
       if (!embedded) return undefined;
     }
     const candidates = [
@@ -1244,8 +1253,13 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       for (const field of ['targetVersions', 'observedInVersions']) {
         if (!otherWork[field]?.length) continue;
         const key = field === 'targetVersions' && schema?.[field]?.writable !== true ? 'version' : field;
-        const property = await addWorkspaceChoices(schema?.[key], 'versions', 'Version');
-        if (property !== schema?.[key]) schema = { ...schema, [key]: property };
+        const property = schema?.[key];
+        const path = property?._links?.allowedValues?.href;
+        if (property?.writable !== true || !openProjectVersionChoicePath(path, projectId)) continue;
+        const allowedValues = await readVersionChoices(path);
+        if (allowedValues?.every(version => version._type === 'Version' && Number.isSafeInteger(version.id))) {
+          schema = { ...schema, [key]: { ...property, _embedded: { ...property._embedded, allowedValues } } };
+        }
       }
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
