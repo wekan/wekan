@@ -55,6 +55,10 @@ Enter one token with read access to all the selected projects, then fill
 in a numeric project ID or full namespace path beside each selected list.
 Use one identifier per project so the same project does not Sync into
 two lists.
+For Trello, enter the API key and token once. Use **List what can be
+imported** to look up open Trello lists, then fill in one Trello list
+beside each WeKan list you want to configure. You can also enter a
+Trello list ID directly.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

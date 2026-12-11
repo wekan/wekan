@@ -1144,6 +1144,7 @@ async function runBoardSyncOperation(tpl, method, ...args) {
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
   this.boardSyncSource = new ReactiveVar('jira');
+  this.boardSyncTrelloChoices = new ReactiveVar([]);
   this.syncResults = new ReactiveVar([]);
   this.syncError = new ReactiveVar('');
 });
@@ -1152,6 +1153,8 @@ Template.boardSyncPopup.helpers({
   boardSyncLists,
   manualBoardSyncIsGitHub() { return Template.instance().boardSyncSource.get() === 'github'; },
   manualBoardSyncIsGitLab() { return Template.instance().boardSyncSource.get() === 'gitlab'; },
+  manualBoardSyncIsTrello() { return Template.instance().boardSyncSource.get() === 'trellolist'; },
+  boardSyncTrelloChoices() { return Template.instance().boardSyncTrelloChoices.get(); },
   manualBoardSyncUsesStatus() {
     return ['jira', 'openproject'].includes(Template.instance().boardSyncSource.get());
   },
@@ -1209,6 +1212,29 @@ Template.boardSyncPopup.events({
   },
   'change .js-configure-board-sync select[name=type]'(event, tpl) {
     tpl.boardSyncSource.set(event.currentTarget.value);
+    tpl.boardSyncTrelloChoices.set([]);
+  },
+  'input .js-board-sync-trello-credential'(event, tpl) {
+    tpl.boardSyncTrelloChoices.set([]);
+  },
+  async 'click .js-board-sync-find-trello-lists'(event, tpl) {
+    event.preventDefault();
+    if (tpl.syncBusy.get() || tpl.boardSyncSource.get() !== 'trellolist') return;
+    const { username, token } = event.currentTarget.form.elements;
+    if (!username.reportValidity() || !token.reportValidity()) return;
+    tpl.syncBusy.set('loading');
+    tpl.syncError.set('');
+    tpl.boardSyncTrelloChoices.set([]);
+    try {
+      const choices = await Meteor.callAsync('apiImportList', 'trellolist', {
+        key: username.value.trim(), token: token.value.trim(),
+      });
+      if (!tpl.view.isDestroyed) tpl.boardSyncTrelloChoices.set(choices);
+    } catch (error) {
+      if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));
+    } finally {
+      if (!tpl.view.isDestroyed) tpl.syncBusy.set('');
+    }
   },
   'submit .js-configure-board-sync'(event, tpl) {
     event.preventDefault();
@@ -1225,6 +1251,10 @@ Template.boardSyncPopup.events({
         [['jira', 'openproject'].includes(config.type) ? 'statusId' : 'projectKey']: field.value.trim(),
       }));
     form.elements.token.value = '';
+    if (config.type === 'trellolist') {
+      form.elements.username.value = '';
+      tpl.boardSyncTrelloChoices.set([]);
+    }
     return runBoardSyncOperation(tpl, 'configureBoardSync', config, mappings);
   },
   'click .js-open-board-list-sync'(event) {

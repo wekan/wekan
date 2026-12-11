@@ -1193,6 +1193,7 @@ template(name="boardSyncPopup")
               option(value="openproject") OpenProject
               option(value="github") GitHub
               option(value="gitlab") GitLab
+              option(value="trellolist") Trello
           if manualBoardSyncIsGitLab
             label
               | {{_ 'list-sync-url'}}
@@ -1207,12 +1208,24 @@ template(name="boardSyncPopup")
             label
               | {{_ 'list-sync-username-placeholder'}}
               input(type="text" name="username" autocomplete="off")
-          label
-            | {{_ 'list-sync-credential'}}
-            if manualBoardSyncIsGitHub
-              input(type="password" name="token" autocomplete="new-password")
-            else
-              input(type="password" name="token" autocomplete="new-password" required)
+          if manualBoardSyncIsTrello
+            label
+              | {{_ 'trello-api-key'}}
+              input.js-board-sync-trello-credential(type="password" name="username" autocomplete="new-password" required)
+            label
+              | {{_ 'trello-api-token'}}
+              input.js-board-sync-trello-credential(type="password" name="token" autocomplete="new-password" required)
+            button.js-board-sync-find-trello-lists(type="button") {{_ 'api-import-list'}}
+            datalist#board-sync-trello-lists
+              each boardSyncTrelloChoices
+                option(value=id label=name)
+          else
+            label
+              | {{_ 'list-sync-credential'}}
+              if manualBoardSyncIsGitHub
+                input(type="password" name="token" autocomplete="new-password")
+              else
+                input(type="password" name="token" autocomplete="new-password" required)
           each manualBoardSyncLists
             label
               | {{title}}
@@ -1224,7 +1237,10 @@ template(name="boardSyncPopup")
                 if manualBoardSyncIsGitLab
                   input(type="text" maxlength="255" data-list-id=_id placeholder="{{_ 'list-sync-project-key-placeholder'}}")
                 else
-                  input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
+                  if manualBoardSyncIsTrello
+                    input(type="text" list="board-sync-trello-lists" pattern="[0-9a-fA-F]{24}" maxlength="24" data-list-id=_id placeholder="{{_ 'list'}}")
+                  else
+                    input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
           button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}

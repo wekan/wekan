@@ -150,7 +150,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   const end = text.indexOf('  async syncRecoveryReport(', start);
   const config = { type: 'jira', projectKey: 'TEAM', url: 'https://tracker.example', token: 'fixture', username: '' };
   const writes = [];
-  const validation = text.slice(text.indexOf('const boardSyncRepositoryPatterns'), text.indexOf('async function saveBoardSyncMappings'));
+  const validation = text.slice(text.indexOf('const boardSyncTargetPatterns'), text.indexOf('async function saveBoardSyncMappings'));
   const { configureBoardSync } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
     check() {},
     Match: { OneOf() {}, Optional() {} },
@@ -200,6 +200,21 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await gitlab([{ listId: 'ready', projectKey: 'Group/Sub/New' }, { listId: 'done', projectKey: '21' }]);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: 'Group/Sub/New' }, { listId: 'done', projectKey: '21' },
+  ]);
+
+  writes.length = 0;
+  const trello = (mappings, username = 'fixture-key') => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'trellolist', projectKey: '', url: '', token: 'fixture-token', username }, mappings);
+  const first = 'A'.repeat(24);
+  const second = 'b'.repeat(24);
+  await assert.rejects(trello([{ listId: 'ready', projectKey: 'abc' }]), /invalid-sync-source/);
+  await assert.rejects(trello([{ listId: 'ready', projectKey: first }], ''), /invalid-sync-source/);
+  await assert.rejects(trello([{ listId: 'ready', projectKey: first }, { listId: 'done', projectKey: first.toLowerCase() }]),
+    /invalid-sync-source/);
+  assert.deepEqual(writes, []);
+  await trello([{ listId: 'ready', projectKey: first }, { listId: 'done', projectKey: second }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: first.toLowerCase() }, { listId: 'done', projectKey: second },
   ]);
 });
 
