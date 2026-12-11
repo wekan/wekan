@@ -59,6 +59,9 @@ For Trello, enter the API key and token once. Use **List what can be
 imported** to look up open Trello lists, then fill in one Trello list
 beside each WeKan list you want to configure. You can also enter a
 Trello list ID directly.
+For Google Tasks or Microsoft To Do, enter one access token and use the
+same lookup to choose an individual task list for each selected WeKan
+list. Enter the exact list ID when filling it in manually.
 
 From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
 on writable, active lists in that board. Each list keeps its own source,

@@ -1194,6 +1194,8 @@ template(name="boardSyncPopup")
               option(value="github") GitHub
               option(value="gitlab") GitLab
               option(value="trellolist") Trello
+              option(value="googletasks") Google Tasks
+              option(value="mstodo") Microsoft To Do
           if manualBoardSyncIsGitLab
             label
               | {{_ 'list-sync-url'}}
@@ -1211,21 +1213,22 @@ template(name="boardSyncPopup")
           if manualBoardSyncIsTrello
             label
               | {{_ 'trello-api-key'}}
-              input.js-board-sync-trello-credential(type="password" name="username" autocomplete="new-password" required)
+              input.js-board-sync-lookup-credential(type="password" name="username" autocomplete="new-password" required)
             label
               | {{_ 'trello-api-token'}}
-              input.js-board-sync-trello-credential(type="password" name="token" autocomplete="new-password" required)
-            button.js-board-sync-find-trello-lists(type="button") {{_ 'api-import-list'}}
-            datalist#board-sync-trello-lists
-              each boardSyncTrelloChoices
-                option(value=id label=name)
+              input.js-board-sync-lookup-credential(type="password" name="token" autocomplete="new-password" required)
           else
             label
               | {{_ 'list-sync-credential'}}
               if manualBoardSyncIsGitHub
                 input(type="password" name="token" autocomplete="new-password")
               else
-                input(type="password" name="token" autocomplete="new-password" required)
+                input.js-board-sync-lookup-credential(type="password" name="token" autocomplete="new-password" required)
+          if manualBoardSyncCanFindLists
+            button.js-board-sync-find-lists(type="button") {{_ 'api-import-list'}}
+            datalist#board-sync-source-lists
+              each boardSyncTargetChoices
+                option(value=id label=name)
           each manualBoardSyncLists
             label
               | {{title}}
@@ -1238,9 +1241,12 @@ template(name="boardSyncPopup")
                   input(type="text" maxlength="255" data-list-id=_id placeholder="{{_ 'list-sync-project-key-placeholder'}}")
                 else
                   if manualBoardSyncIsTrello
-                    input(type="text" list="board-sync-trello-lists" pattern="[0-9a-fA-F]{24}" maxlength="24" data-list-id=_id placeholder="{{_ 'list'}}")
+                    input(type="text" list="board-sync-source-lists" pattern="[0-9a-fA-F]{24}" maxlength="24" data-list-id=_id placeholder="{{_ 'list'}}")
                   else
-                    input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
+                    if manualBoardSyncCanFindLists
+                      input(type="text" list="board-sync-source-lists" maxlength="1024" data-list-id=_id placeholder="{{_ 'list'}}")
+                    else
+                      input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
           button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}

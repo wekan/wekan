@@ -219,11 +219,19 @@ async function scopedSettingsLists(userId, type, id) {
 const boardSyncTargetPatterns = {
   github: /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i,
   trellolist: /^[0-9a-f]{24}$/i,
+  googletasks: /^[A-Za-z0-9_+=-]+$/,
+  mstodo: /^[A-Za-z0-9_+/=-]+$/,
   gitlab: /^(?:[1-9]\d{0,19}|(?:[a-z0-9_][a-z0-9_.-]*\/)+[a-z0-9_][a-z0-9_.-]*)$/i,
 };
 
+const boardSyncTaskListAliases = {
+  googletasks: ['all', '@default'],
+  mstodo: ['all'],
+};
+
 function validBoardSyncTarget(type, projectKey) {
-  return projectKey.length <= 255 && !/^\.{1,2}$/.test(projectKey.split('/').at(-1)) &&
+  if (boardSyncTaskListAliases[type]?.includes(projectKey)) return false;
+  return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : 255) && !/^\.{1,2}$/.test(projectKey.split('/').at(-1)) &&
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
@@ -317,9 +325,11 @@ const listSyncMethods = {
       if (config?.setupBoardId && await Lists.findOneAsync({
         _id: { $ne: list._id }, boardId: list.boardId, archived: { $ne: true },
         'syncSource.type': source.type, 'syncSource.url': source.url,
-        ...(targetMapping
-          ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' } }
-          : { 'syncSource.projectKey': source.projectKey, 'syncSource.statusId': { $in: [source.statusId, '', null] } }),
+        ...(boardSyncTaskListAliases[source.type]
+          ? { 'syncSource.projectKey': { $in: [source.projectKey, ...boardSyncTaskListAliases[source.type]] } }
+          : targetMapping
+            ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/\./g, '\\.') + '$', $options: 'i' } }
+            : { 'syncSource.projectKey': source.projectKey, 'syncSource.statusId': { $in: [source.statusId, '', null] } }),
       })) throw new Meteor.Error('sync-config-changed');
       // SyncBleed: never store an address the fetch would refuse.
       if (source) {
@@ -584,12 +594,13 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'trellolist', 'googletasks', 'mstodo'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), projectKey: Match.Optional(String) }]);
     const board = await assertWriteAccess(this.userId, boardId);
     if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
     const targetMapping = Object.hasOwn(boardSyncTargetPatterns, config.type);
+    const taskListAliases = boardSyncTaskListAliases[config.type];
     if ((config.type !== 'github' && !config.token.trim()) || config.token.length > 16384 || config.username.length > 1024 ||
         !mappings.length || new Set(mappings.map(row => row.listId)).size !== mappings.length) {
       throw new Meteor.Error('invalid-sync-source');
@@ -607,7 +618,7 @@ const listSyncMethods = {
           if (statusId || !validBoardSyncTarget(config.type, target)) {
             throw new Error('Enter a valid ID or path for this Sync source.');
           }
-          return { listId, projectKey: config.type === 'gitlab' ? target : target.toLowerCase() };
+          return { listId, projectKey: config.type === 'github' || config.type === 'trellolist' ? target.toLowerCase() : target };
         }
         const status = normalizeSyncSource({ ...source, statusId }).statusId;
         if (projectKey || !status) throw new Error('Enter a status ID for each list.');
@@ -616,7 +627,7 @@ const listSyncMethods = {
     } catch (error) {
       throw new Meteor.Error('invalid-sync-source', error.message);
     }
-    const keys = normalizedMappings.map(row => targetMapping ? row.projectKey.toLowerCase() : row.statusId);
+    const keys = normalizedMappings.map(row => targetMapping ? (taskListAliases ? row.projectKey : row.projectKey.toLowerCase()) : row.statusId);
     if (new Set(keys).size !== mappings.length) throw new Meteor.Error('invalid-sync-source');
     const lists = await Lists.find({ boardId, archived: { $ne: true } }).fetchAsync();
     const eligible = new Set(lists.filter(list => !list.syncSource?.type &&
@@ -625,7 +636,9 @@ const listSyncMethods = {
     const occupied = lists.filter(list => list.syncSource?.type === source.type &&
       list.syncSource.url === source.url);
     if (selected.some(row => occupied.some(({ syncSource }) => targetMapping
-      ? syncSource.projectKey?.toLowerCase() === row.projectKey.toLowerCase()
+      ? (taskListAliases
+        ? syncSource.projectKey === row.projectKey || taskListAliases.includes(syncSource.projectKey)
+        : syncSource.projectKey?.toLowerCase() === row.projectKey.toLowerCase())
       : syncSource.projectKey === source.projectKey && (!syncSource.statusId || syncSource.statusId === row.statusId)))) {
       throw new Meteor.Error('invalid-sync-source');
     }

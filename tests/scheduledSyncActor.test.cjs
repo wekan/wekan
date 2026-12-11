@@ -165,6 +165,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
         projectKey: 'WeKan/Existing', enabled: false } },
       { _id: 'gitlab-configured', syncSource: { type: 'gitlab', url: 'https://gitlab.example/git',
         projectKey: 'group/Sub/Existing', enabled: false } },
+      { _id: 'todo-configured', syncSource: { type: 'mstodo', url: 'https://graph.microsoft.com',
+        projectKey: 'all', enabled: false } },
     ] }) },
     listCan: () => true,
     saveBoardSyncMappings: async (_invocation, _boardId, _source, mappings) => writes.push(...mappings),
@@ -215,6 +217,20 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await trello([{ listId: 'ready', projectKey: first }, { listId: 'done', projectKey: second }]);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
     { listId: 'ready', projectKey: first.toLowerCase() }, { listId: 'done', projectKey: second },
+  ]);
+
+  writes.length = 0;
+  const taskList = (type, mappings) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type, projectKey: '', url: '', token: 'fixture-token', username: '' }, mappings);
+  await assert.rejects(taskList('mstodo', [{ listId: 'ready', projectKey: 'Exact/Id==' }]), /invalid-sync-source/);
+  for (const projectKey of ['all', '@default', 'list#fragment']) {
+    await assert.rejects(taskList('googletasks', [{ listId: 'ready', projectKey }]), /invalid-sync-source/);
+  }
+  assert.deepEqual(writes, []);
+  await taskList('googletasks', [{ listId: 'ready', projectKey: 'CaseSensitive' },
+    { listId: 'done', projectKey: 'casesensitive' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'CaseSensitive' }, { listId: 'done', projectKey: 'casesensitive' },
   ]);
 });
 
