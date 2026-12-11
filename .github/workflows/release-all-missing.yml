@@ -671,11 +671,20 @@ jobs:
           fi
           bash releases/expected-assets.sh "$V" > expected.txt
           still=""
+          full_release=""
+          recovery=""
           while read -r kind selector asset sums; do
             need="$asset"
             [ "$sums" = "sums" ] && need="$need ${asset}.sha256sum"
             for n in $need; do
-              grep -qxF "$n" now.txt || { still="$still $kind/$selector"; break; }
+              if ! grep -qxF "$n" now.txt; then
+                still="$still $kind/$selector"
+                case "$kind" in
+                  meteor|repack|sandstorm) full_release="$full_release $kind/$selector" ;;
+                  *) recovery="$recovery $kind/$selector" ;;
+                esac
+                break
+              fi
             done
           done < expected.txt
           echo "" >> "$GITHUB_STEP_SUMMARY"
@@ -685,13 +694,10 @@ jobs:
             exit 0
           fi
           echo "Still missing:\`${still# }\`" >> "$GITHUB_STEP_SUMMARY"
-          # Report missing full-release prerequisites separately from assets
-          # that should have been produced during recovery.
-          case " $still" in
-            *" meteor/"*|*" repack/"*|*" sandstorm/"*)
-              echo "::error::v$V still lacks what only release-all.yml builds:${still}. Inspect the matching full-release run."
-              exit 1 ;;
-            *)
-              echo "::error::v$V is still missing:${still}. Inspect the recovery jobs and their prerequisites."
-              exit 1 ;;
-          esac
+          if [ -n "$full_release" ]; then
+            echo "::error::v$V still lacks what only release-all.yml builds:${full_release}. Inspect the matching full-release run."
+          fi
+          if [ -n "$recovery" ]; then
+            echo "::error::v$V is still missing:${recovery}. Inspect the recovery jobs and their prerequisites."
+          fi
+          exit 1

@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.52 2026-12-11 WeKan ® release
 
 **In short:** Basecamp import and List Sync now carry more card and to-do
 data, including attachments, comments and checklist items. List Sync can

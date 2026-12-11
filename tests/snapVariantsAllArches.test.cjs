@@ -227,16 +227,19 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
     fs.symlinkSync(path.join(ROOT, 'releases'), path.join(dir, 'releases'));
     fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\ncat assets\n', { mode: 0o755 });
     const summary = path.join(dir, 'summary');
-    for (const [missing, diagnostic] of [
-      ['wekan_13.51_armhf.snap', /still missing: snap\/wekan:armhf/],
-      ['wekan-ondra_13.51_s390x.snap', /still missing: variant\/wekan-ondra:s390x/],
-      ['WeKan-13.51-win64.exe.sha256sum', /still missing: windows\/win64/],
-      ['wekan-13.51-win64.zip', /only release-all\.yml builds: repack\/win64/],
-      [null, /v13\.51 is complete/],
+    for (const [missing, ...diagnostics] of [
+      [['wekan_13.51_armhf.snap'], /still missing: snap\/wekan:armhf/],
+      [['wekan-ondra_13.51_s390x.snap'], /still missing: variant\/wekan-ondra:s390x/],
+      [['WeKan-13.51-win64.exe.sha256sum'], /still missing: windows\/win64/],
+      [['wekan-13.51-win64.zip'], /only release-all\.yml builds: repack\/win64\. Inspect/],
+      [['wekan-13.51-win64.zip', 'WeKan-13.51-win64.exe.sha256sum', 'wekan_13.51_armhf.snap'],
+        /only release-all\.yml builds: repack\/win64\. Inspect/,
+        /still missing: windows\/win64 snap\/wekan:armhf\. Inspect/],
+      [[], /v13\.51 is complete/],
     ]) {
-      assert.ok(missing === null || assets.includes(missing));
+      assert.ok(missing.every(asset => assets.includes(asset)));
       fs.writeFileSync(path.join(dir, 'assets'),
-        assets.filter(asset => asset !== missing).join('\n') + '\n');
+        assets.filter(asset => !missing.includes(asset)).join('\n') + '\n');
       fs.writeFileSync(summary, '');
       const result = spawnSync('bash', ['-c', verify], {
         cwd: dir,
@@ -248,9 +251,9 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
           GITHUB_STEP_SUMMARY: summary,
         },
       });
-      assert.equal(result.status, missing ? 1 : 0, result.stderr + result.stdout);
-      assert.match(result.stdout, diagnostic);
-      assert.match(fs.readFileSync(summary, 'utf8'), missing ? /Still missing/ : /is complete/);
+      assert.equal(result.status, missing.length ? 1 : 0, result.stderr + result.stdout);
+      for (const diagnostic of diagnostics) assert.match(result.stdout, diagnostic);
+      assert.match(fs.readFileSync(summary, 'utf8'), missing.length ? /Still missing/ : /is complete/);
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
