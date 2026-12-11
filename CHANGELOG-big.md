@@ -1051,6 +1051,15 @@ in GitHub Actions.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/40cd4891aee538738efdc078fb5e5846c35ba050">Resolve untitled OpenProject custom user choices</a>. Thanks to xet7.</summary>
+
+Import and List Sync resolve names for readable user, group and placeholder
+user choices when the work package supplies only a reference. Lookups retain
+the display name and reference without copying email addresses.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1f1d72181baf3e48288abb2572a59102342c57ce">Resolve untitled OpenProject custom version selections</a>. Thanks to xet7.</summary>
 
 Import and List Sync resolve names for version references in single- and
