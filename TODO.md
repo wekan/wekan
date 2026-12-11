@@ -58,8 +58,9 @@ details; WeKan's are below.
   planner fixtures both pass.
 - Verify the published v13.52 release assets when the
   [corrected hosted run](https://github.com/wekan/wekan/actions/runs/48802125238)
-  finishes. Version bump, API docs generation, release preparation, and the
-  website update passed. The amd64 bundle was still building when checked.
+  finishes. The hosted amd64 startup check passed and GitHub now lists the
+  [amd64 ZIP and matching SHA256 checksum](https://github.com/wekan/wekan/releases/tag/v13.52).
+  Verify the remaining platform assets once the downstream jobs finish.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
