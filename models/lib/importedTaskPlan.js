@@ -390,7 +390,16 @@ function isEmptyDropdownValue(type, value) {
 // One WeKan custom field per distinct source field name, typed from the values
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
 export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect'];
-export const PORTABLE_FIELD_DISPLAY_FLAGS = ['showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard'];
+const PORTABLE_FIELD_DISPLAY_FLAGS = [
+  'showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard', 'showSumAtTopOfList',
+];
+
+export function portableCustomFieldDisplay(field) {
+  const display = Object.fromEntries(PORTABLE_FIELD_DISPLAY_FLAGS.filter(key => typeof field[key] === 'boolean')
+    .map(key => [key, field[key]]));
+  if (Number.isFinite(field.sort)) display.sort = field.sort;
+  return display;
+}
 
 export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedCatalogs = false, fieldDefinitions } = {}) {
   const values = new Map();
@@ -516,8 +525,7 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       definitions.set(name, field);
     }
     if (!field || field.type !== entry.type) continue;
-    const display = Object.fromEntries(PORTABLE_FIELD_DISPLAY_FLAGS.filter(key => typeof entry[key] === 'boolean')
-      .map(key => [key, entry[key]]));
+    const display = portableCustomFieldDisplay(entry);
     if (Object.keys(display).length) field.display = display;
   }
   return plan;

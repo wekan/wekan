@@ -1,4 +1,4 @@
-import { PORTABLE_CUSTOM_FIELD_TYPES, PORTABLE_FIELD_DISPLAY_FLAGS } from './importedTaskPlan.js';
+import { PORTABLE_CUSTOM_FIELD_TYPES, portableCustomFieldDisplay } from './importedTaskPlan.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -342,8 +342,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
           (format === 'openproject' && !exportNames.has(field._id)) ||
           (format === 'jira' && definitions.some(other => other._id !== field._id && other.name === field.name))) return [];
-      const display = Object.fromEntries(PORTABLE_FIELD_DISPLAY_FLAGS.filter(key => typeof field[key] === 'boolean')
-        .map(key => [key, field[key]]));
+      const display = portableCustomFieldDisplay(field);
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type, ...display }];
     }) : [];
 

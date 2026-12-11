@@ -570,17 +570,25 @@ async function main() {
       ...collected, items: [],
       portableFieldDefinitions: [
         { name: 'Owner notes', type: 'text' }, { name: 'Reviewed', type: 'checkbox' },
-        { name: 'Effort', type: 'number' }, { name: 'Requested on', type: 'date' },
+        { name: 'Effort', type: 'number', sort: 0, showSumAtTopOfList: true },
+        { name: 'Requested on', type: 'date', sort: '1' },
+        { name: 'Unconfigured options', type: 'dropdown', showOnCard: true },
       ],
     };
     const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
     const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
     const jira = formatters.jira(input);
-    assert.deepEqual(planJiraCustomFields([], jira).fields, input.portableFieldDefinitions);
+    const expected = [
+      { name: 'Owner notes', type: 'text' }, { name: 'Reviewed', type: 'checkbox' },
+      { name: 'Effort', type: 'number', display: { showSumAtTopOfList: true, sort: 0 } },
+      { name: 'Requested on', type: 'date' },
+      { name: 'Unconfigured options', type: 'dropdown', settings: { dropdownItems: [] }, display: { showOnCard: true } },
+    ];
+    assert.deepEqual(planJiraCustomFields([], jira).fields, expected);
     const openProject = formatters.openproject(input);
     const parsed = parsers.parseOpenProject(openProject);
     assert.deepEqual(planImportedCustomFields(parsed.tasks, undefined, { fieldDefinitions: parsed.portableFieldDefinitions }).fields,
-      input.portableFieldDefinitions);
+      expected);
     assert.equal(parsers.parseOpenProject(openProject, ['dates']).portableFieldDefinitions, undefined);
     assert.equal(formatters.jira({ ...input, scoped: true }).wekanCustomFieldDefinitions, undefined);
     assert.equal(formatters.openproject({ ...input, scoped: true }).wekanCustomFieldDefinitions, undefined);
