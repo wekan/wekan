@@ -140,6 +140,10 @@ This release fixes platform builds:
   AppImage job waits while the requested musl bundles are rebuilt.
   Thanks to xet7.
 
+- [Build available AppImages when another architecture fails](https://github.com/wekan/wekan/commit/e98fe6581adf3786216d924a895bd37d2a5b91fd).
+  Each AppImage checks for its own published Linux bundle after the
+  bundle jobs finish. Thanks to xet7.
+
 # v13.52 2026-12-11 WeKan ® release
 
 **In short:** SAML login redemption is bound to the initiating browser, and
