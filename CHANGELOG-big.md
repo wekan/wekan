@@ -115,6 +115,12 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 </details>
 
+This release improves Jira project import and export:
+
+- [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).
+  Jira and WeKan board JSON keep the source avatar IDs in the project's
+  work-type list and hierarchy. Thanks to xet7.
+
 This release fixes platform builds:
 
 - [Extract the Windows Caddy launcher files with Python](https://github.com/wekan/wekan/commit/0efe8d8b2e8d95fbc5f36ec72b18ef94ac34b1d8).
