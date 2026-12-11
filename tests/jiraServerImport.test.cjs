@@ -2245,3 +2245,18 @@ require('node:test').test('Jira Data Center keeps escaped braces as text during 
   assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
   assert.throws(() => jiraDataCenterDescription('Edited text', '{unknown}value{unknown}', jiraWikiToMarkdown), /formatting/);
 });
+
+require('node:test').test('Jira Data Center keeps escaped formatting punctuation during write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = String.raw`See \*stars\*, *a \+ b*, and \!chart.png\!.`;
+  const markdown = jiraWikiToMarkdown(previous);
+  assert.match(markdown, /<span data-jira-escaped-punctuation="\*">&#42;<\/span>stars/);
+  assert.match(markdown, /\*\*a <span data-jira-escaped-punctuation="\+">&#43;<\/span> b\*\*/);
+  assert.doesNotMatch(markdown, /!\[/);
+  const edited = markdown.replace('See', 'Review');
+  const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+  assert.equal(written, previous.replace('See', 'Review'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  assert.throws(() => jiraDataCenterDescription(edited.replace('">&#42;<', '">&#43;<'), previous, jiraWikiToMarkdown), /formatting/);
+});

@@ -394,12 +394,14 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
     }
     const wikiEscapedBrace = wiki && token.type === 'html_inline' &&
       /^<span data-jira-escaped-brace="(open|close)">$/.exec(token.content);
-    if (wikiEscapedBrace) {
-      const brace = wikiEscapedBrace[1] === 'open' ? '{' : '}';
+    const wikiEscapedPunctuation = wiki && token.type === 'html_inline' &&
+      /^<span data-jira-escaped-punctuation="([*_!?+~^#-])">$/.exec(token.content);
+    if (wikiEscapedBrace || wikiEscapedPunctuation) {
+      const character = wikiEscapedBrace ? (wikiEscapedBrace[1] === 'open' ? '{' : '}') : wikiEscapedPunctuation[1];
       const [text, close] = tokens.slice(index + 1, index + 3);
-      if (text?.type !== 'text' || text.content !== brace ||
+      if (text?.type !== 'text' || text.content !== character ||
           close?.type !== 'html_inline' || close.content !== '</span>') unsupported();
-      content.push({ type: 'wikiEscapedBrace', brace, ...(active.length ? { marks: [...active] } : {}) });
+      content.push({ type: 'wikiEscapedCharacter', character, ...(active.length ? { marks: [...active] } : {}) });
       index += 2;
       continue;
     }
@@ -1130,7 +1132,7 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiHardBreak') return '\\\\';
     let text = run.map(part => {
       if (part.type === 'wikiAttachment') return `[^${part.name}]`;
-      if (part.type === 'wikiEscapedBrace') return '\\' + part.brace;
+      if (part.type === 'wikiEscapedCharacter') return '\\' + part.character;
       if (part.marks?.some(mark => mark.type === 'code')) {
         if (part.text.includes('}}') || part.text.includes('\n')) unsupported();
         return `{{${part.text}}}`;
@@ -1185,12 +1187,12 @@ function wikiInline(nodes, { table = false } = {}) {
   for (let index = 0; index < nodes.length; index += 1) {
     const node = nodes[index];
     const run = [node];
-    if (['text', 'wikiAttachment', 'wikiEscapedBrace'].includes(node.type) && !node.marks?.some(mark => mark.type === 'code')) {
+    if (['text', 'wikiAttachment', 'wikiEscapedCharacter'].includes(node.type) && !node.marks?.some(mark => mark.type === 'code')) {
       const marks = node.marks || [];
       while (index + 1 < nodes.length) {
         const next = nodes[index + 1];
         const nextMarks = next.marks || [];
-        if (!['text', 'wikiAttachment', 'wikiEscapedBrace'].includes(next.type) || marks.length !== nextMarks.length ||
+        if (!['text', 'wikiAttachment', 'wikiEscapedCharacter'].includes(next.type) || marks.length !== nextMarks.length ||
             !marks.every((mark, position) => mark === nextMarks[position])) break;
         run.push(next);
         index += 1;

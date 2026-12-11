@@ -380,10 +380,14 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     if (body.includes('|')) inlineLiterals.set(marker, code);
     return marker;
   });
-  text = text.replace(/(?<!\\)\\([\[\]{}])/g, (_escaped, character) => keep(
-    character === '{' || character === '}'
-      ? `<span data-jira-escaped-brace="${character === '{' ? 'open' : 'close'}">${character}</span>`
-      : `\\${character}`));
+  text = text.replace(/(?<!\\)\\([\[\]{}*_!?+~^#-])/g, (_escaped, character) => {
+    if (character === '[' || character === ']') return keep(`\\${character}`);
+    if (character === '{' || character === '}') {
+      return keep(`<span data-jira-escaped-brace="${character === '{' ? 'open' : 'close'}">${character}</span>`);
+    }
+    // An entity keeps Markdown from treating the displayed character as a delimiter.
+    return keep(`<span data-jira-escaped-punctuation="${character}">&#${character.charCodeAt(0)};</span>`);
+  });
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
   const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl), cell =>
     cell.replace(/\u0000\d+\u0000/g, marker => {

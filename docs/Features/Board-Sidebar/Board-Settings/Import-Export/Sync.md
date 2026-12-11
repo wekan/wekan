@@ -665,8 +665,8 @@ string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown
 line breaks write back as Jira wiki forced line breaks. Jira wiki en and
 em dashes separated from surrounding text by whitespace keep their original
 notation during write-back, including a standalone em dash. Escaped braces
-such as `\{quote\}` display as literal text and keep their escapes when
-written back. Data Center
+and formatting marks such as `\{quote\}` and `\*text\*` display literally
+and keep their escapes when written back. Data Center
 headings keep the spacing after the wiki prefix. Headings and horizontal
 rules keep the line breaks around adjacent prose. Quotes can also contain
 headings, horizontal rules and basic tables. The Data Center wiki renderer also accepts inline Markdown images
