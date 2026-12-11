@@ -19,6 +19,7 @@ import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/planne
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
+import { listSyncTickTickColumns } from '/models/lib/apiImport/ticktickapi';
 import { listSyncLists } from '/models/lib/apiImport/planka';
 import { listSyncColumns } from '/models/lib/apiImport/kanbanflow';
 import { listSyncStatuses as listJiraSyncStatuses, listSyncSavedFilters as listJiraSyncSavedFilters } from '/models/lib/apiImport/jira';
@@ -234,7 +235,7 @@ const boardSyncTargetPatterns = {
   clickupapi: /^\d{1,32}$/,
   asana: /^\d{1,32}$/,
   googlekeep: /^all$/,
-  ticktickapi: /^[A-Za-z0-9_-]{1,128}$/,
+  ticktickapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   onenote: /^[A-Za-z0-9!_.+@=:-]{1,256}$/,
   teams: /^(?:chat:[A-Za-z0-9!_.+@=:-]+|channel:[A-Za-z0-9_-]+:[A-Za-z0-9!_.+@=:-]+)$/,
   gitea: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}(?:@[1-9]\d{0,15})?$/,
@@ -277,11 +278,11 @@ function validBoardSyncTarget(type, projectKey) {
   if (boardSyncTaskListAliases[type]?.includes(projectKey)) return false;
   if (type === 'teams' && /(?:^|:)\.{1,2}$/.test(projectKey)) return false;
   if (['meistertaskapi', 'kanboard'].includes(type) && !Number.isSafeInteger(Number(projectKey))) return false;
-  return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : type === 'plannerapi' ? 257 : 256) && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
+  return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : ['plannerapi', 'ticktickapi'].includes(type) ? 257 : 256) && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -872,7 +873,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -883,6 +884,7 @@ const listSyncMethods = {
       const clean = cleanApiImportCredentials(type, credentials);
       if (type === 'deck') targets = await listSyncStacks(clean, projectId, apiImportRequest);
       else if (type === 'planka') targets = await listSyncLists(clean, projectId, apiImportRequest);
+      else if (type === 'ticktickapi') targets = await listSyncTickTickColumns(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

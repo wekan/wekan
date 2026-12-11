@@ -5,6 +5,9 @@
 function normalizeSyncSource(source) {
   let projectKey = String(source.projectKey || '').trim();
   if (!projectKey) throw new Error('A Sync project is required.');
+  if (source.type === 'ticktickapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
+    throw new Error('Use a TickTick project ID or project/column.');
+  }
   if (source.type === 'deck' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {
     throw new Error('Use a Nextcloud Deck board ID or board/stack IDs.');
   }
@@ -75,7 +78,8 @@ function normalizeSyncSource(source) {
 
 function syncSourceKey(source) {
   const normalized = normalizeSyncSource(source);
-  return JSON.stringify([normalized.type, normalized.url, normalized.projectKey]);
+  const projectKey = normalized.type === 'ticktickapi' ? normalized.projectKey.split('/')[0] : normalized.projectKey;
+  return JSON.stringify([normalized.type, normalized.url, projectKey]);
 }
 
 function configuredSyncSourceKey(source) {
@@ -94,6 +98,10 @@ function linkedSyncSource(sourceKey, type) {
 }
 
 function plannedApiImportSource(type, url, projectKey) {
+  if (type === 'ticktickapi') {
+    return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
+      ? normalizeSyncSource({ type, projectKey }) : undefined;
+  }
   if (!['jira', 'openproject'].includes(type)) return undefined;
   const validProject = type === 'jira' ? /^[A-Z][A-Z0-9_]{0,99}$/i : /^[1-9]\d{0,15}$/;
   if (typeof projectKey !== 'string' || !validProject.test(projectKey)) return undefined;

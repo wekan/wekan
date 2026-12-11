@@ -1179,11 +1179,12 @@ Template.boardSyncPopup.helpers({
   },
   manualBoardSyncUsesRepositoryLookup() { return boardSyncRepositoryLookupTypes.includes(Template.instance().boardSyncSource.get()); },
   manualBoardSyncUsesProjectChoices() {
-    return ['jira', 'openproject', 'plannerapi', 'basecamp', 'deck', 'planka', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
+    return ['jira', 'openproject', 'plannerapi', 'basecamp', 'deck', 'planka', 'ticktickapi', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncCanFindProjectTargets() {
-    return ['plannerapi', 'basecamp', 'deck', 'planka', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
+    return ['plannerapi', 'basecamp', 'deck', 'planka', 'ticktickapi', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
   },
+  manualBoardSyncIsTickTick() { return Template.instance().boardSyncSource.get() === 'ticktickapi'; },
   manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
   manualBoardSyncIsBasecamp() { return Template.instance().boardSyncSource.get() === 'basecamp'; },
   boardSyncLookupProjects() { return Template.instance().boardSyncLookupProjects.get(); },
@@ -1293,7 +1294,7 @@ Template.boardSyncPopup.events({
         choices = await Meteor.callAsync('listBoardSyncStatuses', board._id, type, projectId, credentials,
           usesFilter ? 'filter' : 'status');
         if (tpl.boardSyncUsesFilter.get() !== usesFilter || projectField.value.trim() !== projectId) return;
-      } else if (type === 'kanbanflow' || (projectId && ['deck', 'planka'].includes(type))) {
+      } else if (type === 'kanbanflow' || (projectId && ['deck', 'planka', 'ticktickapi'].includes(type))) {
         choices = await Meteor.callAsync('listBoardSyncColumns', board._id, type, projectId || '', credentials);
       } else if (projectId && repositoryLookup) {
         choices = await Meteor.callAsync('listBoardSyncMilestones', board._id, type, credentials.url || '', credentials.token, projectId);

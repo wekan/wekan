@@ -1,4 +1,4 @@
-import { validTickTickId, validateTickTickProject } from './apiImport/ticktickapi.js';
+import { validateTickTickProject } from './apiImport/ticktickapi.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
 const DEFAULT_LIST = 'Tasks';
@@ -16,9 +16,6 @@ export function parseTickTickApi(data) {
   const columns = new Map();
   const usedNames = new Set([DEFAULT_LIST]);
   for (const column of data.columns || []) {
-    if (!validTickTickId(column?.id) || columns.has(column.id) || typeof column.name !== 'string' || !column.name.trim()) {
-      throw new Error('Invalid or repeated TickTick column.');
-    }
     const base = column.name.trim();
     let name = base;
     for (let suffix = 2; usedNames.has(name); suffix += 1) name = base + ' (' + suffix + ')';

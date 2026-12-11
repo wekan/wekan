@@ -39,3 +39,32 @@ test('TickTick lists active projects and imports a project using its stable task
   await assert.rejects(fetch(credentials, project.id, async () => ({ ...data, tasks: [{ ...task, projectId: 'another-project' }] })), /TickTick task/);
   await assert.rejects(fetch(credentials, project.id, async () => ({ ...data, project: { ...project, id: 'different' } })), /different project/);
 });
+
+test('TickTick column lookup and Sync keep the project identity and scope tasks by column ID', async () => {
+  const { fetchForSync, listSyncTickTickColumns } = await import('../models/lib/apiImport/ticktickapi.js');
+  const { syncSourceKey, plannedApiImportSource } = require('../models/lib/listSyncSourceIdentity');
+  const project = { id: 'list-1', name: 'Planning' };
+  const columns = [{ id: 'ready', name: 'Ready now' }, { id: 'done', name: 'Done' }];
+  const task = { id: 'task-8', projectId: project.id, title: 'Release' };
+  const tasks = [{ ...task, columnId: 'ready' }, { ...task, id: 'task-9', columnId: 'done' }];
+  const data = { project, columns, tasks };
+  const credentials = { token: 'fixture' };
+  const request = async address => {
+    assert.equal(new URL(address).pathname, '/open/v1/project/list-1/data');
+    return data;
+  };
+  assert.deepEqual(await listSyncTickTickColumns(credentials, project.id, request), [
+    { id: 'list-1/ready', name: 'Ready now' }, { id: 'list-1/done', name: 'Done' },
+  ]);
+  assert.deepEqual(await fetchForSync(credentials, 'list-1/ready', request),
+    { project, columns: [columns[0]], tasks: [tasks[0]] });
+  assert.equal(await fetchForSync(credentials, project.id, request), data);
+  assert.equal(syncSourceKey(plannedApiImportSource('ticktickapi', '', project.id)),
+    syncSourceKey({ type: 'ticktickapi', projectKey: 'list-1/ready' }));
+  await assert.rejects(fetchForSync(credentials, 'list-1/deleted', request), /no longer available/);
+  await assert.rejects(fetchForSync(credentials, 'list-1/ready', async () => ({ ...data, tasks: [task] })),
+    /did not provide task column assignments/);
+  await assert.rejects(listSyncTickTickColumns(credentials, project.id, async () => ({
+    ...data, columns: [{ ...columns[0], projectId: 'another-project' }],
+  })), /Invalid or repeated TickTick column/);
+});

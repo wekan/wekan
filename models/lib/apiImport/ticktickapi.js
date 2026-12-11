@@ -32,12 +32,37 @@ export async function fetch(credentials, id, request) {
   return data;
 }
 
+export async function listSyncTickTickColumns(credentials, projectId, request) {
+  const { columns = [] } = await fetch(credentials, projectId, request);
+  return columns.map(({ id, name }) => ({ id: projectId + '/' + id, name }));
+}
+
+export async function fetchForSync(credentials, key, request) {
+  const [projectId, columnId, ...extra] = key.split('/');
+  if (extra.length || (columnId !== undefined && !validTickTickId(columnId))) throw new Error('Invalid TickTick column ID.');
+  const data = await fetch(credentials, projectId, request);
+  if (!columnId) return data;
+  const column = data.columns?.find(row => row.id === columnId);
+  if (!column) throw new Error('The TickTick column is no longer available.');
+  if (data.tasks.length && !data.tasks.some(task => Object.hasOwn(task, 'columnId'))) {
+    throw new Error('TickTick did not provide task column assignments.');
+  }
+  return { ...data, columns: [column], tasks: data.tasks.filter(task => task.columnId === columnId) };
+}
+
 export function validateTickTickProject(data) {
   const { project, tasks, columns } = data || {};
   if (!validTickTickId(project?.id) || typeof project.name !== 'string' || !project.name.trim() ||
       !Array.isArray(tasks) || tasks.length > MAX_RECORDS ||
       (columns !== undefined && (!Array.isArray(columns) || columns.length > MAX_RECORDS))) {
     throw new Error('Invalid TickTick project data.');
+  }
+  const columnIds = new Set();
+  for (const column of columns || []) {
+    if (!validTickTickId(column?.id) || columnIds.has(column.id) ||
+        (column.projectId !== undefined && column.projectId !== project.id) ||
+        typeof column.name !== 'string' || !column.name.trim()) throw new Error('Invalid or repeated TickTick column.');
+    columnIds.add(column.id);
   }
   const seen = new Set();
   for (const task of tasks) {

@@ -1310,6 +1310,8 @@ template(name="boardSyncPopup")
                       input(type="text" list="board-sync-source-lists" maxlength="218" data-list-id=_id placeholder="owner/repo · owner/repo@7")
                     else if manualBoardSyncIsPlanner
                       input(type="text" list="board-sync-source-lists" maxlength="257" data-list-id=_id placeholder="plan/bucket")
+                    else if manualBoardSyncIsTickTick
+                      input(type="text" list="board-sync-source-lists" maxlength="257" data-list-id=_id placeholder="project · project/column")
                     else if manualBoardSyncIsBasecamp
                       input(type="text" list="board-sync-source-lists" maxlength="47" data-list-id=_id placeholder="project/column · project/todos/list")
                     else if manualBoardSyncIsDeck
