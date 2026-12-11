@@ -532,6 +532,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? new Set(items.flatMap(item => item.labelIds)) : null;
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping, jiraSprintSnapshots,
     ...(['jira', 'openproject'].includes(format) && cardSelector ? { scoped: true } : {}),
+    ...(format === 'openproject' && cardSelector ? {
+      openProjectScopedList: listRecords.get(cardSelector.listId),
+      openProjectScopedSwimlane: swimlanes.find(lane => lane._id === cardSelector.swimlaneId),
+    } : {}),
     ...(format === 'jira' && !cardSelector && want('scrum') && board.jiraProjectStatuses?.length
       ? { jiraProjectStatuses: board.jiraProjectStatuses } : {}),
     ...(format === 'jira' && !cardSelector && want('description') && board.jiraProjectIdentity

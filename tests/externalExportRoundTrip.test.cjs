@@ -141,6 +141,16 @@ async function main() {
     assert.deepEqual(parsers.parseOpenProject(scoped).columns, [{ title: 'Done' }]);
     assert.equal(scoped.wekanSwimlanes, undefined);
     assert.deepEqual(parsers.parseOpenProject(scoped).swimlanes, [{ name: 'Operations' }]);
+    const emptyList = formatters.openproject({
+      ...input, scoped: true, items: [], openProjectScopedList: input.lists[1],
+    });
+    assert.deepEqual(parsers.parseOpenProject(emptyList).columns, [input.lists[1]]);
+    assert.equal(emptyList.wekanSwimlanes, undefined);
+    const emptyLane = formatters.openproject({
+      ...input, scoped: true, items: [], openProjectScopedSwimlane: input.swimlanes[1],
+    });
+    assert.deepEqual(parsers.parseOpenProject(emptyLane).swimlanes, [{ name: 'Empty lane' }]);
+    assert.equal(emptyLane.wekanLists, undefined);
     const synced = parsers.parseOpenProject(output, [], { forSync: true });
     assert.deepEqual(synced.columns.map(list => list.title), ['Doing', 'Done']);
     assert.deepEqual(synced.swimlanes, [{ name: 'Default' }]);

@@ -457,7 +457,9 @@ export const formatters = {
     const planning = planningIndex(collected);
     const ranks = positions(all);
     const boardLabelsById = new Map(list(collected.board?.labels).map(label => [label._id, label]));
-    const listLimits = collected.scoped ? [] : list(collected.lists).flatMap(({ title, wipLimit }) =>
+    const lists = collected.scoped ? [collected.openProjectScopedList].filter(Boolean) : list(collected.lists);
+    const swimlanes = collected.scoped ? [collected.openProjectScopedSwimlane].filter(Boolean) : list(collected.swimlanes);
+    const listLimits = lists.flatMap(({ title, wipLimit }) =>
       Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
         ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
     if (collected.scoped) {
@@ -594,13 +596,11 @@ export const formatters = {
     return {
       ...(has(collected.board?.title) ? { _links: { self: { title: collected.board.title } } } : {}),
       ...(has(collected.projectDescription) ? { description: { raw: collected.projectDescription } } : {}),
-      ...(!collected.scoped && collected.lists?.length
-        ? { wekanLists: collected.lists.map(list => list.title) } : {}),
+      ...(lists.length ? { wekanLists: lists.map(list => list.title) } : {}),
       ...(!collected.scoped && collected.openProjectBoardLabels?.length
         ? { wekanBoardLabels: collected.openProjectBoardLabels } : {}),
       ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
-      ...(!collected.scoped && collected.swimlanes?.length
-        ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
+      ...(swimlanes.length ? { wekanSwimlanes: swimlanes.map(lane => lane.title) } : {}),
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
         ...(choiceCatalogs.length ? { customFieldCatalogs } : {}),
