@@ -404,7 +404,13 @@ async function readWorkPackageDetails(get, workPackage, fields, requireComplete)
     const endpoint = path + '/file_links';
     if (workPackage._links?.fileLinks?.href === endpoint) {
       const rows = await optionalCollection(get, endpoint);
-      if (rows) {
+      // OpenProject may identify the container with either spelling.
+      const wrongContainer = rows?.some(row => {
+        const container = row._links?.container?.href;
+        return container !== undefined &&
+          container !== path && container !== `/api/v3/work_package/${workPackage.id}`;
+      });
+      if (rows && !wrongContainer) {
         embedded.fileLinks = rows;
         delete embedded.fileLinksUnavailable;
       } else {

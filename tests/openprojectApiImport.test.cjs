@@ -1684,6 +1684,14 @@ test('OpenProject reads advertised file link records for import and Sync', async
   const [detail] = await readOpenProjectWorkPackageDetails(get, [workPackage], ['fileLinkRecords'], { requireComplete: true });
   assert.deepEqual(detail._embedded.fileLinks, rows);
   assert.deepEqual(offsets, [1, 2]);
+  for (const [containerId, accepted] of [[16, true], [17, false]]) {
+    const linked = { ...rows[0], _links: { container: { href: '/api/v3/work_package/' + containerId } } };
+    const [result] = await readOpenProjectWorkPackageDetails(async () => ({
+      total: 1, count: 1, _embedded: { elements: [linked] },
+    }), [workPackage], ['fileLinkRecords'], { requireComplete: true });
+    assert.deepEqual(result._embedded.fileLinks, accepted ? [linked] : undefined);
+    assert.equal(result._embedded.fileLinksUnavailable, accepted ? undefined : true);
+  }
   const [unavailable] = await readOpenProjectWorkPackageDetails(async () => {
     throw Object.assign(new Error('Forbidden'), { status: 403 });
   }, [{ ...workPackage, _embedded: { fileLinks: rows } }], ['fileLinkRecords'], { requireComplete: true });
