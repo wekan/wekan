@@ -126,6 +126,8 @@ This release adds the following features:
 - [Mirror Businessmap subtasks in List Sync checklists](https://github.com/wekan/wekan/commit/5afc52222400ea6022df7c50e25d96d281917b0a).
   Sync preserves local edits and retains the checklist when the source response is incomplete. Thanks to xet7.
   A Meteor full-app test verified scoped preview and persistence against a Businessmap API fixture.
+- [Preserve Businessmap card metadata and position on import](https://github.com/wekan/wekan/commit/0ab4b77ad3a9a2570ce4080991a0c8a313b67d96).
+  API import carries card order, color, blocking, custom ID, priority, size and the new board’s description. Thanks to xet7.
 
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
