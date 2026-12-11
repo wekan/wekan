@@ -355,6 +355,9 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Report single-category OpenProject Sync coverage accurately](https://github.com/wekan/wekan/commit/5258982bb4535177dd8e036819afef1d8174cf79).
+  The preview distinguishes mapped category values and clears from
+  assignments available only as labels. Thanks to xet7.
 - [Replace stale OpenProject priority and native labels during reimport](https://github.com/wekan/wekan/commit/91ba1c8fe8d05a4a2fc2fa8a849a371e399c7e62).
   Complete source links replace saved priority and native labels. Partial
   links preserve saved labels alongside resolved entries. Thanks to xet7.
