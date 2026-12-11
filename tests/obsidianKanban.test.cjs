@@ -148,7 +148,8 @@ async function main() {
     // KanboardCreator turns a column's wip_limit (or Kanboard's task_limit) into the list's WIP limit.
     const creator = read('models/kanboardCreator.js');
     assert.match(creator, /Number\(column\.wip_limit \?\? column\.task_limit\)/);
-    assert.match(creator, /\.\.\.\(limit \? \{ wipLimit: \{ value: limit, enabled: true, soft: false \} \} : \{\}\)/);
+    assert.match(creator, /Number\.isInteger\(limit\) && limit > 0 \? \{ value: limit, enabled: true, soft: false \}/);
+    assert.match(creator, /\.\.\.\(wipLimit \? \{ wipLimit \} : \{\}\)/);
     assert.match(read('models/lib/externalParsers.js'), /Number\(c\.task_limit\) > 0 \? \{ task_limit: Number\(c\.task_limit\) \}/);
   });
 

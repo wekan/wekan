@@ -1001,6 +1001,14 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     ...(!forSync && Array.isArray(data.wekanLists) ? data.wekanLists.filter(validContainerName) : []),
     ...tasks.map(task => task.column_name),
   ]);
+  const listLimits = new Map();
+  if (!forSync && Array.isArray(data.wekanListLimits)) {
+    for (const limit of data.wekanListLimits) {
+      if (!validContainerName(limit?.title) || !Number.isSafeInteger(limit.value) || limit.value < 1 ||
+          typeof limit.enabled !== 'boolean' || typeof limit.soft !== 'boolean') continue;
+      listLimits.set(limit.title, { value: limit.value, enabled: limit.enabled, soft: limit.soft });
+    }
+  }
   const laneNames = uniq([
     ...(!forSync && Array.isArray(data.wekanSwimlanes) ? data.wekanSwimlanes.filter(validContainerName) : []),
     ...tasks.map(task => task.swimlane_name),
@@ -1015,7 +1023,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   return {
     board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject',
       ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}) },
-    columns: listNames.map(title => ({ title })),
+    columns: listNames.map(title => ({ title, ...(listLimits.has(title) ? { wipLimit: listLimits.get(title) } : {}) })),
     swimlanes: (laneNames.length ? laneNames : ['Default']).map(name => ({ name })),
     tasks,
     ...(openProjectHierarchyLinkKeys.size ? { openProjectHierarchyLinkKeys } : {}),

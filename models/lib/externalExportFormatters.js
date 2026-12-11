@@ -456,6 +456,9 @@ export const formatters = {
     const relations = openProjectRelations(all, ids);
     const planning = planningIndex(collected);
     const ranks = positions(all);
+    const listLimits = collected.scoped ? [] : list(collected.lists).flatMap(({ title, wipLimit }) =>
+      Number.isSafeInteger(wipLimit?.value) && wipLimit.value > 0
+        ? [{ title, value: wipLimit.value, enabled: wipLimit.enabled === true, soft: wipLimit.soft === true }] : []);
     if (collected.scoped) {
       const sprintIds = new Set(all.map(item => item.scrum?.sprintId).filter(Boolean));
       const releaseIds = new Set(all.flatMap(itemReleaseIds));
@@ -592,6 +595,7 @@ export const formatters = {
       ...(has(collected.projectDescription) ? { description: { raw: collected.projectDescription } } : {}),
       ...(!collected.scoped && collected.lists?.length
         ? { wekanLists: collected.lists.map(list => list.title) } : {}),
+      ...(listLimits.length ? { wekanListLimits: listLimits } : {}),
       ...(!collected.scoped && collected.swimlanes?.length
         ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
       _embedded: {
