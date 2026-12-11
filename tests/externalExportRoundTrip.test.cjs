@@ -213,6 +213,20 @@ async function main() {
     assert.equal(parsers.parseOpenProject(output).board.color, undefined);
   }
   {
+    const input = {
+      ...collected, items: [{ ...collected.items[0], comments: [
+        { id: 'reply', parentId: 'original', text: 'Reply' },
+        { id: 'original', text: 'Original' },
+      ] }],
+    };
+    const output = formatters.openproject(input);
+    const { importedComment, threadImportedComments } = await import('../models/lib/importedTaskPlan.js');
+    const [task] = parsers.parseOpenProject(output).tasks;
+    assert.deepEqual(threadImportedComments(task.comments.map(note => importedComment(note))).map(note => [note.text, note.parentIndex]),
+      [['Original', undefined], ['Reply', 0]]);
+    assert.ok(parsers.parseOpenProject(output, [], { forSync: true }).tasks[0].comments.every(note => !note.reply_to));
+  }
+  {
     for (const estimate of [0, 5, 2.5, '5']) {
       const input = { ...collected, items: [{ ...collected.items[0], customFields: { 'Story points': estimate } }] };
       const output = formatters.openproject(input);

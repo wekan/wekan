@@ -492,7 +492,7 @@ function embeddedElements(owner, key) {
   return (value && Array.isArray(value.elements) && value.elements) || [];
 }
 
-function openProjectJournal(workPackage) {
+function openProjectJournal(workPackage, forSync) {
   return embeddedElements(workPackage, 'activities').flatMap(activity => {
     if (!activity || (activity.internal !== undefined && activity.internal !== false)) return [];
     const comment = typeof activity.comment?.raw === 'string' && activity.comment.raw.trim() ? activity.comment.raw : '';
@@ -501,15 +501,19 @@ function openProjectJournal(workPackage) {
     if (!comment && !details.length) return [];
     return [{
       comment, details, author: halTitle(activity._links?.user), date: activity.createdAt,
+      ...(!forSync && typeof activity.wekanCommentId === 'string' ? { ref: activity.wekanCommentId } : {}),
+      ...(!forSync && typeof activity.wekanParentId === 'string' ? { reply_to: activity.wekanParentId } : {}),
       ...(Number.isSafeInteger(activity.id) && activity.id > 0 ? { externalId: activity.id } : {}),
     }];
   });
 }
 
 function openProjectActivityNotes(journal) {
-  return journal.map(({ comment, details, author, date, externalId }) => ({
+  return journal.map(({ comment, details, author, date, externalId, ref, reply_to }) => ({
     text: [comment, details.length ? [OPENPROJECT_ACTIVITY_HEADING, ...details].join('\n\n') : ''].filter(Boolean).join('\n\n'),
     author, date,
+    ...(ref ? { ref } : {}),
+    ...(reply_to ? { reply_to } : {}),
     ...(details.length ? { openProjectActivityDetails: details,
       openProjectJournal: { ...(comment ? { comment } : {}), details, ...(externalId ? { id: String(externalId) } : {}), ...(author ? { author } : {}) } } : {}),
     ...(externalId ? { externalId } : {}),
@@ -958,7 +962,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const tags = includeLabels
       ? [...new Set([openProjectTextValue(wp, 'type'), ...sourceLabels, ...portableLabels].filter(Boolean))]
         .map(name => labelColors.has(name) ? { name, color: labelColors.get(name) } : name) : [];
-    const journal = openProjectJournal(wp);
+    const journal = openProjectJournal(wp, forSync);
     const color = forSync ? undefined : importedColor(wp.wekanCardColor, ALLOWED_COLORS);
     const portableDate = value => !forSync && includesField('dates') && OPENPROJECT_TEXT_FIELDS.updatedAt.valid(value)
       ? value : undefined;

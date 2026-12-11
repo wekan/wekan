@@ -508,7 +508,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(comments.length ? { comments: comments.filter(cm => cm.cardId === c._id)
         // A light comment is only counted; its text is read with its page.
         .map(cm => ({ text: light ? '\u00b7' : cm.text, author: username(cm.userId), date: iso(cm.createdAt),
-          ...(format === 'jira' && !light ? {
+          ...(['jira', 'openproject'].includes(format) && !light ? {
             id: cm._id, parentId: cm.parentId,
             author: want('people') ? username(cm.userId) : undefined,
             date: want('dates') ? iso(cm.createdAt) : undefined,

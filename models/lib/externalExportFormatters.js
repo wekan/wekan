@@ -129,22 +129,28 @@ function openProjectLabelLinks(item) {
   return links;
 }
 
-function jiraComments(comments) {
+function threadedComments(comments, formatComment) {
   const rows = list(comments);
   const ids = new Map(rows.filter(comment => comment.id).map((comment, index) => [comment.id, String(index + 1)]));
   const result = rows.map(comment => {
     const id = ids.get(comment.id);
     const parent = ids.get(comment.parentId);
     return {
-      body: comment.text,
-      ...(comment.author ? { author: { name: comment.author } } : {}),
-      ...(comment.date ? { created: comment.date } : {}),
-      ...(id ? { id } : {}),
+      ...formatComment(comment),
+      ...(id ? { wekanCommentId: id } : {}),
       ...(parent && parent !== id ? { wekanParentId: parent } : {}),
     };
   });
   // Thread import resolves a reply against comments already seen.
   return [...result.filter(comment => !comment.wekanParentId), ...result.filter(comment => comment.wekanParentId)];
+}
+
+function jiraComment(comment) {
+  return {
+    body: comment.text,
+    ...(comment.author ? { author: { name: comment.author } } : {}),
+    ...(comment.date ? { created: comment.date } : {}),
+  };
 }
 
 function jiraWorklogs(item) {
@@ -775,7 +781,7 @@ export const formatters = {
               ...(fileLinkRecords ? { fileLinks: fileLinkRecords } : {}),
               ...(timeEntries.length ? { timeEntries } : {}),
               ...(list(i.watchers).length ? { watchers: { elements: i.watchers.map(login => ({ login })) } } : {}),
-              ...(list(i.comments).length ? { activities: i.comments.map(openProjectActivity) } : {}),
+              ...(list(i.comments).length ? { activities: threadedComments(i.comments, openProjectActivity) } : {}),
               ...(relations.has(i.cardId) ? { relations: relations.get(i.cardId) } : {}),
             } } : {}),
           };
@@ -1099,7 +1105,7 @@ export const formatters = {
             }) } : {}),
           ...(checklistItems(i).length ? { subtasks: checklistItems(i).map(x => ({
             fields: { summary: x.title, status: { statusCategory: { key: x.done ? 'done' : 'new' } } } })) } : {}),
-          ...(list(i.comments).length ? { comment: { comments: jiraComments(i.comments) } } : {}),
+          ...(list(i.comments).length ? { comment: { comments: threadedComments(i.comments, jiraComment) } } : {}),
           ...Object.fromEntries(customFieldsOf(i).map(([name, value]) => [fieldKey(name), value])),
         },
       })),
