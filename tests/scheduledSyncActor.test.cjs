@@ -150,9 +150,10 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   const end = text.indexOf('  async syncRecoveryReport(', start);
   const config = { type: 'jira', projectKey: 'TEAM', url: 'https://tracker.example', token: 'fixture', username: '' };
   const writes = [];
-  const { configureBoardSync } = runInNewContext('({' + text.slice(start, end) + '})', {
+  const validation = text.slice(text.indexOf('const githubBoardSyncRepository'), text.indexOf('async function saveBoardSyncMappings'));
+  const { configureBoardSync } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
     check() {},
-    Match: { OneOf() {} },
+    Match: { OneOf() {}, Optional() {} },
     assertWriteAccess: async () => ({ _id: 'board' }),
     assignedOnlyCardScope: () => null,
     Meteor: { Error },
@@ -160,6 +161,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     Lists: { find: () => ({ fetchAsync: async () => [
       { _id: 'ready' }, { _id: 'done' },
       { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
+      { _id: 'github-configured', syncSource: { type: 'github', url: 'https://api.github.com',
+        projectKey: 'WeKan/Existing', enabled: false } },
     ] }) },
     listCan: () => true,
     saveBoardSyncMappings: async (_invocation, _boardId, _source, mappings) => writes.push(...mappings),
@@ -171,4 +174,41 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await call([{ listId: 'ready', statusId: '17' }, { listId: 'configured', statusId: '23' },
     { listId: 'foreign', statusId: '31' }]);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [{ listId: 'ready', statusId: '17' }]);
+
+  writes.length = 0;
+  const github = (mappings) => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'github', projectKey: '', url: '', token: '', username: '' }, mappings);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'WeKan/Existing' }]), /invalid-sync-source/);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'org/..' }]), /invalid-sync-source/);
+  await assert.rejects(github([{ listId: 'ready', projectKey: 'WeKan/New' },
+    { listId: 'done', projectKey: 'wekan/new' }]), /invalid-sync-source/);
+  assert.deepEqual(writes, []);
+  await github([{ listId: 'ready', projectKey: 'WeKan/First' }, { listId: 'done', projectKey: 'wekan/second' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'wekan/first' }, { listId: 'done', projectKey: 'wekan/second' },
+  ]);
+});
+
+test('GitHub board setup saves each repository without a status or saved import credential', async () => {
+  const { runInNewContext } = require('node:vm');
+  const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
+  const start = text.indexOf('async function saveBoardSyncMappings');
+  const end = text.indexOf('const listSyncMethods', start);
+  const calls = [];
+  const save = runInNewContext(text.slice(start, end) + 'saveBoardSyncMappings', {
+    withListSyncLease: async (_key, callback) => callback({ assertCurrent: async () => {} }),
+    listSyncMethods: { setListSyncSource: async (id, config) => {
+      assert.equal(Object.hasOwn(config, 'statusId'), false);
+      assert.equal(config.reuseImportCredential, false);
+      assert.equal(config.token, null);
+      calls.push([id, config.projectKey]);
+    } },
+    assertWriteAccess: async () => {},
+  });
+  const result = await save({ userId: 'writer' }, 'board', { type: 'github', url: 'https://api.github.com' }, [
+    { listId: 'ready', projectKey: 'org/ready' },
+    { listId: 'done', projectKey: 'org/done' },
+  ], '', '', false);
+  assert.deepEqual(calls, [['ready', 'org/ready'], ['done', 'org/done']]);
+  assert.deepEqual(Array.from(result, row => row.status), ['list-sync-enabled', 'list-sync-enabled']);
 });

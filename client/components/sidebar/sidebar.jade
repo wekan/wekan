@@ -1191,24 +1191,32 @@ template(name="boardSyncPopup")
             select(name="type")
               option(value="jira") Jira
               option(value="openproject") OpenProject
-          label
-            | {{_ 'list-sync-url'}}
-            input(type="url" name="url" required)
-          label
-            | {{_ 'list-sync-project-key'}}
-            input(type="text" name="projectKey" required)
-          label
-            | {{_ 'list-sync-username-placeholder'}}
-            input(type="text" name="username" autocomplete="off")
+              option(value="github") GitHub
+          unless manualBoardSyncIsGitHub
+            label
+              | {{_ 'list-sync-url'}}
+              input(type="url" name="url" required)
+            label
+              | {{_ 'list-sync-project-key'}}
+              input(type="text" name="projectKey" required)
+            label
+              | {{_ 'list-sync-username-placeholder'}}
+              input(type="text" name="username" autocomplete="off")
           label
             | {{_ 'list-sync-credential'}}
-            input(type="password" name="token" autocomplete="new-password" required)
+            if manualBoardSyncIsGitHub
+              input(type="password" name="token" autocomplete="new-password")
+            else
+              input(type="password" name="token" autocomplete="new-password" required)
           each manualBoardSyncLists
             label
               | {{title}}
               if listSyncSwimlane
                 span.quiet  ({{listSyncSwimlane}})
-              input(type="text" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
+              if manualBoardSyncIsGitHub
+                input(type="text" maxlength="140" data-list-id=_id placeholder="owner/repo")
+              else
+                input(type="text" inputmode="numeric" pattern="[1-9][0-9]{0,15}" maxlength="16" data-list-id=_id placeholder="{{_ 'status'}} #")
           button.primary(type="submit") {{_ 'save'}}
   if canRunBoardSync
     button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}

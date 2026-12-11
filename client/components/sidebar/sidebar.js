@@ -1143,12 +1143,14 @@ async function runBoardSyncOperation(tpl, method, ...args) {
 
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
+  this.boardSyncSource = new ReactiveVar('jira');
   this.syncResults = new ReactiveVar([]);
   this.syncError = new ReactiveVar('');
 });
 
 Template.boardSyncPopup.helpers({
   boardSyncLists,
+  manualBoardSyncIsGitHub() { return Template.instance().boardSyncSource.get() === 'github'; },
   manualBoardSyncLists() {
     const board = Utils.getCurrentBoard();
     return assignedOnlyCardScope(board, Meteor.userId()) ? []
@@ -1201,6 +1203,9 @@ Template.boardSyncPopup.events({
     form.elements.token.value = '';
     return runBoardSyncOperation(tpl, 'configureImportedBoardSync', token, username);
   },
+  'change .js-configure-board-sync select[name=type]'(event, tpl) {
+    tpl.boardSyncSource.set(event.currentTarget.value);
+  },
   'submit .js-configure-board-sync'(event, tpl) {
     event.preventDefault();
     if (tpl.syncBusy.get()) return;
@@ -1211,7 +1216,10 @@ Template.boardSyncPopup.events({
     ));
     const mappings = [...form.querySelectorAll('input[data-list-id]')]
       .filter(field => field.value.trim())
-      .map(field => ({ listId: field.dataset.listId, statusId: field.value.trim() }));
+      .map(field => ({
+        listId: field.dataset.listId,
+        [config.type === 'github' ? 'projectKey' : 'statusId']: field.value.trim(),
+      }));
     form.elements.token.value = '';
     return runBoardSyncOperation(tpl, 'configureBoardSync', config, mappings);
   },
