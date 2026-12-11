@@ -242,7 +242,7 @@ test('Board Sync opens settings only for a currently writable active list on the
       list.boardId === filter.boardId && list.archived !== filter.archived.$ne) },
     memberCan, listCan,
     Template: { boardSyncPopup: {
-      helpers(value) { helpers = value; }, events(value) { events = value; },
+      onCreated() {}, helpers(value) { helpers = value; }, events(value) { events = value; },
     } },
     Popup: { open(name, options) { return () => { opened = [name, options.dataContext]; }; } },
   });

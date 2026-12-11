@@ -29,6 +29,11 @@ implemented, the historical issues and the wishes.
    minutes by the account that saved it; **Sync now** runs it at once, and
    **Stop syncing** ends it.
 
+From **Board Settings → Sync**, **Sync now** runs the enabled Sync sources
+on writable, active lists in that board. Each list keeps its own source,
+credential and Sync settings. Results appear next to each list. Open a
+list's settings to review and resolve its conflicts.
+
 ### List sync (implemented, Jira end to end)
 
 A WeKan list can be marked as synced from an external tracker through

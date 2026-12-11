@@ -40,6 +40,7 @@ import CustomFields from '/models/customFields';
 import CustomBoardRoles from '/models/customBoardRoles';
 const { memberCan, normalizeCustomCapabilities } = require('/models/lib/boardRoleCapabilities');
 const { listCan } = require('/models/lib/listPermissions');
+const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 // What a custom role's description lists, in this order (#3022).
 const CUSTOM_ROLE_SUMMARY = [
   ['seesAllCards', 'custom-role-sees-all'],
@@ -1122,14 +1123,47 @@ function boardSyncLists() {
   ).filter(list => listCan(board, list, userId, 'write'));
 }
 
+Template.boardSyncPopup.onCreated(function () {
+  this.syncBusy = new ReactiveVar(false);
+  this.syncResults = new ReactiveVar([]);
+  this.syncError = new ReactiveVar('');
+});
+
 Template.boardSyncPopup.helpers({
   boardSyncLists,
+  canRunBoardSync() {
+    const board = Utils.getCurrentBoard();
+    return !assignedOnlyCardScope(board, Meteor.userId()) &&
+      boardSyncLists().some(list => list.syncSource?.type && list.syncSource.enabled !== false);
+  },
+  boardSyncBusy() { return Template.instance().syncBusy.get(); },
+  boardSyncError() { return Template.instance().syncError.get(); },
+  listSyncStatus() {
+    const result = Template.instance().syncResults.get().find(row => row.listId === this._id);
+    return result && TAPi18n.__(result.status);
+  },
   listSyncSwimlane() {
     return this.swimlaneId && ReactiveCache.getSwimlane(this.swimlaneId)?.title;
   },
 });
 
 Template.boardSyncPopup.events({
+  async 'click .js-run-board-sync'(event, tpl) {
+    event.preventDefault();
+    const board = Utils.getCurrentBoard();
+    if (!board || tpl.syncBusy.get()) return;
+    tpl.syncBusy.set(true);
+    tpl.syncError.set('');
+    tpl.syncResults.set([]);
+    try {
+      const results = await Meteor.callAsync('syncBoardListsNow', board._id);
+      if (!tpl.view.isDestroyed) tpl.syncResults.set(results);
+    } catch (error) {
+      if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));
+    } finally {
+      if (!tpl.view.isDestroyed) tpl.syncBusy.set(false);
+    }
+  },
   'click .js-open-board-list-sync'(event) {
     event.preventDefault();
     const list = boardSyncLists().find(candidate => candidate._id === this._id);

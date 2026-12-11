@@ -27,6 +27,7 @@ test('Board Settings Sync opens the selected writable list', async ({ boardPage:
 
   const picker = page.locator('.pop-over[data-popup="boardSyncPopup"]');
   const choices = picker.locator('.js-open-board-list-sync');
+  await expect(picker.locator('.js-run-board-sync')).toHaveCount(0);
   await expect(choices).toHaveCount(1);
   await expect(choices.first()).toContainText('Writable Sync list');
   await choices.first().click();

@@ -83,3 +83,61 @@ test('manual Sync authorizes the current list and evaluates the existing card sc
   list.roleExceptions.normal = { write: false };
   await assert.rejects(context.assertConflictAccess('editor', list), error => error.error === 'not-authorized');
 });
+
+test('board Sync runs every eligible list and keeps other scopes out of the batch', async () => {
+  const { runInNewContext } = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
+  const start = source.indexOf('  async syncBoardListsNow(');
+  const end = source.indexOf('  async syncRecoveryReport(', start);
+  const app = [
+    { _id: 'failed', boardId: 'target', syncSource: { type: 'jira' } },
+    { _id: 'conflict', boardId: 'target', syncSource: { type: 'jira' } },
+    { _id: 'valid', boardId: 'target', syncSource: { type: 'openproject' } },
+    { _id: 'locked', boardId: 'target', syncSource: { type: 'jira' }, locked: true },
+    { _id: 'archived', boardId: 'target', syncSource: { type: 'jira' }, archived: true },
+    { _id: 'paused', boardId: 'target', syncSource: { type: 'jira', enabled: false } },
+    { _id: 'other', boardId: 'foreign', syncSource: { type: 'jira' } },
+    { _id: 'not-configured', boardId: 'target' },
+  ];
+  const eligible = (list, filter) => list.boardId === filter.boardId &&
+    list.archived !== filter.archived.$ne &&
+    filter['syncSource.type'].$in.includes(list.syncSource?.type) &&
+    list.syncSource?.enabled !== filter['syncSource.enabled'].$ne;
+  const calls = [];
+  let assignedOnly = false;
+  const { syncBoardListsNow } = runInNewContext('({' + source.slice(start, end) + '})', {
+    check(id, type) { if (typeof id !== 'string' || type.name !== 'String') throw new Error('invalid-id'); },
+    assertWriteAccess(user, board) {
+      if (user !== 'writer' || board !== 'target') throw new Error('not-authorized');
+      return { _id: board };
+    },
+    assignedOnlyCardScope: () => assignedOnly,
+    Meteor: { Error },
+    SYNC_CAPABLE_SOURCES: ['jira', 'openproject'],
+    Lists: {
+      find: selector => ({ fetchAsync: async () => app.filter(list => eligible(list, selector)) }),
+      findOneAsync: async selector => app.find(list => list._id === selector._id && eligible(list, selector)),
+    },
+    listCan: (_board, list) => !list.locked,
+    assertConflictAccess: async () => null,
+    async syncOneList(list, options) {
+      calls.push(list._id);
+      await options.assertConflictAccess();
+      if (list._id === 'failed') throw new Error('private upstream details');
+      if (list._id === 'conflict') return { error: 'conflict', conflicts: [{}] };
+      return { updated: 1 };
+    },
+  });
+  const result = await syncBoardListsNow.call({ userId: 'writer' }, 'target');
+  assert.deepEqual(calls, ['failed', 'conflict', 'valid']);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), [
+    { listId: 'failed', status: 'sync-report-failed' },
+    { listId: 'conflict', status: 'sync-conflict-heading' },
+    { listId: 'valid', status: 'sync-report-completed' },
+  ]);
+  await assert.rejects(syncBoardListsNow.call({ userId: 'writer' }, 'foreign'), /not-authorized/);
+  await assert.rejects(syncBoardListsNow.call({ userId: 'writer' }, {}), /invalid-id/);
+  assignedOnly = true;
+  await assert.rejects(syncBoardListsNow.call({ userId: 'writer' }, 'target'), /not-authorized/);
+  assert.deepEqual(calls, ['failed', 'conflict', 'valid']);
+});

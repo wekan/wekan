@@ -1164,6 +1164,14 @@ template(name="boardSyncPopup")
           | {{title}}
           if listSyncSwimlane
             span.quiet  ({{listSyncSwimlane}})
+        if listSyncStatus
+          span.quiet {{listSyncStatus}}
+  if canRunBoardSync
+    button.primary.js-run-board-sync(type="button" disabled=boardSyncBusy) {{_ 'list-sync-now'}}
+  if boardSyncBusy
+    p.quiet(role="status") {{_ 'list-sync-now-pending'}}
+  if boardSyncError
+    p.warning(role="alert") {{boardSyncError}}
 
 template(name="boardViewSettingsPopup")
   form.board-view-settings(class="{{#if publicBoardsHidden}}hide-public-columns{{/if}}")

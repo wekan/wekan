@@ -458,6 +458,43 @@ Meteor.methods({
       assertConflictAccess: () => assertConflictAccess(this.userId, list) });
   },
 
+  async syncBoardListsNow(boardId) {
+    check(boardId, String);
+    const authorizeBoard = async () => {
+      const board = await assertWriteAccess(this.userId, boardId);
+      if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+      return board;
+    };
+    const board = await authorizeBoard();
+    const selector = { boardId, archived: { $ne: true },
+      'syncSource.type': { $in: SYNC_CAPABLE_SOURCES }, 'syncSource.enabled': { $ne: false } };
+    const lists = await Lists.find(selector, {
+      fields: { roleExceptions: 1 }, sort: { sort: 1, _id: 1 },
+    }).fetchAsync();
+    const results = [];
+    for (const target of lists.filter(list => listCan(board, list, this.userId, 'write'))) {
+      const current = await Lists.findOneAsync({ ...selector, _id: target._id });
+      if (!current || !listCan(await authorizeBoard(), current, this.userId, 'write')) continue;
+      let status;
+      try {
+        const result = await syncOneList(current, {
+          assertConflictAccess: async () => {
+            if (await assertConflictAccess(this.userId, current)) throw new Meteor.Error('not-authorized');
+            return null;
+          },
+        });
+        if (result?.conflicts?.length) status = 'sync-conflict-heading';
+        else if (result?.error) status = 'sync-report-failed';
+        else status = result?.skipped ? 'sync-report-skipped' : 'sync-report-completed';
+      } catch {
+        status = 'sync-report-failed';
+      }
+      results.push({ listId: current._id, status });
+    }
+    await authorizeBoard();
+    return results;
+  },
+
   async syncRecoveryReport(query) {
     check(query, { search: String, status: String, page: Number });
     const assertAdmin = async () => {
@@ -746,3 +783,6 @@ DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',
 
 DDPRateLimiter.addRule({ type: 'method', name: name => ['exportOpenProjectCardTimeEntries', 'browseOpenProjectCardTimeEntries'].includes(name),
   connectionId: () => true }, 3, 10000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'syncBoardListsNow',
+  userId: id => Boolean(id) }, 2, 60000);
