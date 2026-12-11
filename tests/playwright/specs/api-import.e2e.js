@@ -8,6 +8,8 @@ const http = require('node:http');
 const { listenReachable } = require('../helpers/reachable-server.cjs');
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
+const BoardPage = require('../pages/BoardPage');
+const CardPage = require('../pages/CardPage');
 const { navigateInApp, loginWithToken, openBoard } = require('../helpers/auth');
 const { waitForImportedBoard } = require('../helpers/import');
 
@@ -1778,6 +1780,75 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
     }
   } finally {
     db.deleteMany('scrumReleases', { _id: { $in: [releaseId, unassignedId] } });
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('OpenProject API exports live attachments from the selected card and reports denied files', async ({ boardPage: page, board }) => {
+  const boardView = new BoardPage(page);
+  const cardView = new CardPage(page);
+  const alpha = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const beta = db.findOne('cards', { boardId: board.boardId, title: 'Beta Card' });
+  const contents = Buffer.from(' résumé \r\n', 'utf8');
+  const files = names => names.map(name => ({ name, mimeType: 'text/plain', buffer: contents }));
+  for (const [card, names] of [[beta, ['Sibling.txt']], [alpha, ['Résumé.txt', 'Denied.txt', 'Deleted.txt']]]) {
+    await boardView.clickCard(card.listId, card.title);
+    await cardView.waitForOpen();
+    await cardView.openAttachmentPanel();
+    await page.locator('.js-pop-over .js-attach-file').setInputFiles(files(names));
+    await expect.poll(() => db.find('attachments', { 'meta.cardId': card._id })
+      .filter(attachment => attachment.uploadedAtOstrio).map(attachment => attachment.name).sort(),
+      { timeout: 30_000 }).toEqual(names.slice().sort());
+    await cardView.close();
+  }
+  db.updateOne('attachments', { 'meta.cardId': alpha._id, name: 'Deleted.txt' }, { $set: { deletedAt: new Date() } });
+  const uploads = [];
+  const server = http.createServer(async (request, response) => {
+    const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
+    if (request.method === 'GET') return reply(200, {
+      _type: 'Collection', total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
+    });
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    if (request.url === '/api/v3/projects/7/work_packages') return reply(201, {
+      _type: 'WorkPackage', id: 21, _links: { project: { href: '/api/v3/projects/7' } },
+    });
+    const boundary = /^multipart\/form-data; boundary=([a-zA-Z0-9-]+)$/.exec(request.headers['content-type'] || '')?.[1];
+    if (request.url !== '/api/v3/work_packages/21/attachments' || !boundary) return reply(404, { _type: 'Error' });
+    const separator = Buffer.from('\r\n\r\n');
+    const start = body.indexOf(separator) + separator.length;
+    const metadataEnd = body.indexOf(Buffer.from(`\r\n--${boundary}\r\n`), start);
+    const fileStart = body.indexOf(separator, metadataEnd) + separator.length;
+    const fileEnd = body.indexOf(Buffer.from(`\r\n--${boundary}--\r\n`), fileStart);
+    if (metadataEnd < start || fileEnd < fileStart) return reply(400, { _type: 'Error' });
+    const { fileName } = JSON.parse(body.toString('utf8', start, metadataEnd));
+    uploads.push({ fileName, bytes: body.subarray(fileStart, fileEnd) });
+    return fileName === 'Denied.txt' ? reply(403, { _type: 'Error' }) : reply(200, {
+      _type: 'Attachment', id: 1, fileName, fileSize: fileEnd - fileStart, status: 'uploaded',
+      _links: { container: { href: '/api/v3/work_packages/21' } },
+    });
+  });
+  const url = await listenReachable(server);
+  try {
+    await page.evaluate(source => Popup.open('exportCard', { dataContext: source })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    }), alpha);
+    for (const toggle of await page.locator('.js-export-field-toggle').all()) {
+      const expected = await toggle.getAttribute('data-field') === 'attachments';
+      if ((await toggle.getAttribute('aria-checked') === 'true') !== expected) await toggle.click();
+    }
+    await page.getByText('OpenProject API', { exact: true }).click();
+    const form = page.locator('details').filter({ has: page.getByText('OpenProject API', { exact: true }) }).locator('form');
+    await form.locator('[name="url"]').fill(url);
+    await form.locator('[name="token"]').fill('fixture-token');
+    await form.locator('[value="list"]').click();
+    await form.locator('[value="export"]').click();
+    await expect(form.locator('li')).toHaveText('21');
+    await expect(form.getByText('Attachments — Skipped 1', { exact: true })).toBeVisible();
+    expect(uploads.map(file => file.fileName).sort()).toEqual(['Denied.txt', 'Résumé.txt']);
+    for (const file of uploads) expect(file.bytes).toEqual(contents);
+  } finally {
     await new Promise(resolve => server.close(resolve));
   }
 });
