@@ -355,6 +355,10 @@ This release adds the following features:
   Board and scoped reimport restore label colors. Scoped exports also retain
   component metadata when a component first appears on a later page. Thanks to
   xet7.
+- [Discover shared OpenProject sprints during import and Sync](https://github.com/wekan/wekan/commit/c4c1720d973ff0f3cc1d0c497f393fb29e185b72).
+  Shared sprints appear in project planning even before work packages
+  are assigned. Filtered Sync can resolve a shared sprint by title.
+  Thanks to xet7.
 - [Export OpenProject sprints shared with the destination project](https://github.com/wekan/wekan/commit/2ba8f87ee777b89a5202ab8184a368f569c0a9fa).
   Direct export checks the destination project’s sprint list and still
   requires the create form to confirm the assignment. Thanks to xet7.
