@@ -171,7 +171,11 @@ This release fixes platform builds:
 - [Keep historical release recovery out of Snap Store channels](https://github.com/wekan/wekan/commit/6466d47211f8eacfb70c386939544f55df105b85).
   Release All Missing can attach recoverable GitHub assets for older
   versions and automatically publishes Snaps only for the latest
-  release. Thanks to xet7.
+  release. The staged v13.51 s390x WeKan and Ondra Snap payloads both
+  started with their bundled Node.js and FerretDB under Linux s390x
+  emulation and returned HTTP 200 on the health and home pages. A
+  comparison of 41,275 extracted paths found only the Snap name and
+  title changed. Thanks to xet7.
 
 - [Promote Snaps by release version before Store revision](https://github.com/wekan/wekan/commit/aeef98480afa50147c69b03547934e9457e0338a).
   The Store sweep and
