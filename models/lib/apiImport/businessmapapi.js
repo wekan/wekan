@@ -112,14 +112,15 @@ export async function fetch(credentials, boardId, request, fields) {
   const tasks = [];
   const seen = new Set();
   const includeComments = !fields?.length || fields.includes('comments');
+  const includeChecklists = !fields?.length || fields.includes('checklists');
   const cardFields = 'card_id,board_id,column_id,lane_id,title,description,deadline,section,created_at' +
+    (includeChecklists ? ',finished_subtask_count,unfinished_subtask_count' : '') +
     (includeComments ? ',comment_count' : '');
   const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
   const includeTags = !fields?.length || fields.includes('labels');
   const includeAttachmentLinks = !fields?.length || (fields.includes('attachments') && fields.includes('description'));
   const expansions = [];
   if (includeTags) expansions.push('tag_ids');
-  const includeChecklists = !fields?.length || fields.includes('checklists');
   if (includeChecklists || includeAttachmentLinks) expansions.push('subtasks');
   if (expansions.length) query.set('expand', expansions.join(','));
   let pages;

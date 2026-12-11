@@ -1,3 +1,4 @@
+import { syncBusinessmapChecklists } from '/server/lib/businessmapSyncChecklists';
 import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
 // applied after a GitHub / GitLab / Gitea / Forgejo sync of a list has
@@ -53,8 +54,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   const selectedLabels = LABEL_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('labels');
   const taigaAttachments = source?.type === 'taiga' && source.fields?.includes('attachments');
-  const plankaChecklists = source?.type === 'planka' && source.fields?.includes('checklists');
-  if (!commentsOnly && !fullDetails && !selectedLabels && !taigaAttachments && !plankaChecklists) return counts;
+  const syncChecklists = source?.fields?.includes('checklists') &&
+    { planka: syncPlankaChecklists, businessmapapi: syncBusinessmapChecklists }[source.type];
+  if (!commentsOnly && !fullDetails && !selectedLabels && !taigaAttachments && !syncChecklists) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
@@ -69,9 +71,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   };
   const components = source.type === 'jira' && selectedLabels ? sourceComponents || new Map() : new Map();
   if (!cards.length && !components.size) return counts;
-  if (plankaChecklists) {
+  if (syncChecklists) {
     for (const card of cards) {
-      if (await syncPlankaChecklists({ card, scope, task: byExternalId.get(card.syncExternalId), assertCurrent })) {
+      if (await syncChecklists({ card, scope, task: byExternalId.get(card.syncExternalId), assertCurrent })) {
         markChanged?.(card._id);
       }
     }

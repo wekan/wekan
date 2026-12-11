@@ -42,15 +42,16 @@ function businessmapChecklist(row, warnings, people) {
     seen.add(subtask.subtask_id);
     const due = businessmapDate(subtask.deadline);
     const finished = businessmapDate(subtask.finished_at);
+    const validDates = (subtask.deadline == null || Boolean(due)) && (subtask.finished_at == null || Boolean(finished));
     const position = Number.isSafeInteger(subtask.position) && subtask.position >= 0
       ? subtask.position : Number.MAX_SAFE_INTEGER;
     const owner = subtask.owner_user_id;
     const ownerKey = people && Number.isSafeInteger(owner) && owner > 0 ? 'businessmap:' + owner : undefined;
-    items.push({ position, item: { title, done: Boolean(finished), ...(due ? { due } : {}),
+    items.push({ position, validDates, hasDue: Object.hasOwn(subtask, 'deadline'),
+      hasFinished: Object.hasOwn(subtask, 'finished_at'), externalId: String(subtask.subtask_id), item: { title, done: Boolean(finished), ...(due ? { due } : {}),
       ...(ownerKey ? { assignee: ownerKey, assigneeName: people.get(owner) } : {}) } });
   }
-  if (items.length) return [{ title: 'Subtasks', items: items.sort((a, b) => a.position - b.position).map(row => row.item) }];
-  return undefined;
+  return items.sort((a, b) => a.position - b.position);
 }
 
 function businessmapSubtaskFileLinks(row, origin, warnings) {
@@ -100,7 +101,14 @@ export function parseBusinessmapApi(document, fields) {
     const id = String(row.card_id);
     const due = businessmapDate(row.deadline);
     const created = businessmapDate(row.created_at);
-    const checklists = includeChecklists ? businessmapChecklist(row, warnings, people) : undefined;
+    const subtasks = includeChecklists ? businessmapChecklist(row, warnings, people) : undefined;
+    const expectedSubtasks = Number.isSafeInteger(row.finished_subtask_count) && Number.isSafeInteger(row.unfinished_subtask_count)
+      ? row.finished_subtask_count + row.unfinished_subtask_count : undefined;
+    const completeSubtasks = subtasks && subtasks.length === row.subtasks.length && subtasks.every(subtask => subtask.validDates) &&
+      (expectedSubtasks === undefined || subtasks.length === expectedSubtasks);
+    if (!completeSubtasks && (subtasks || (includeChecklists && expectedSubtasks > 0))) warnings.push({
+      path: '/tasks/' + id + '/subtasks', reason: 'Businessmap subtasks were only partly read.',
+    });
     const complete = [4, 5].includes(row.section);
     const cardTags = Array.isArray(row.tag_ids) ? [...new Set(row.tag_ids)].map(id => tags.get(id)) : undefined;
     if (cardTags?.some(tag => !tag)) warnings.push({
@@ -123,7 +131,12 @@ export function parseBusinessmapApi(document, fields) {
       column_name: columns.get(String(row.column_id)) || 'Imported',
       swimlane_name: lanes.get(String(row.lane_id)) || 'Default',
       ...(comments ? { comments } : {}),
-      ...(checklists ? { checklists } : {}),
+      ...(subtasks?.length ? { checklists: [{ title: 'Subtasks', items: subtasks.map(({ item }) => item) }] } : {}),
+      ...(completeSubtasks ? { businessmapSubtasks: subtasks.map(({ externalId, item, hasDue, hasFinished }, sort) => ({
+        externalId, title: item.title, sort,
+        ...(hasFinished ? { isFinished: item.done } : {}),
+        ...(hasDue ? { dueAt: item.due ?? null } : {}),
+      })) } : {}),
       ...(cardTags?.every(Boolean) ? { tags: cardTags } : {}),
       ...(description !== undefined || files.length ? {
         description: files.length ? [description, files.join('\n')].filter(Boolean).join('\n\n') : description,

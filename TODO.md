@@ -176,7 +176,8 @@ not have:
   multiple card pages, workflows, lanes, tags, plain comments, subtasks, and
   completed and reopened cards. Verify subtask owner mapping. Extend Businessmap
   subtask import to copy file contents after verifying the download
-  authentication on a live account, and add checklist Sync.
+  authentication on a live account. Verify checklist Sync against the
+  same account, including remote removals and local edits.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
 - Verify Todoist member Sync against a live shared project, including

@@ -222,3 +222,81 @@ test('Businessmap subtask attachment links come only from the selected account a
   assert.equal(scopedExternalDocument(scope, { importFields: fields }).cards[0].description, expected);
   assert.equal(scopedExternalDocument(scope, { importFields: ['description'] }).cards[0].description, 'Review the change');
 });
+
+test('Businessmap checklist Sync previews and applies complete snapshots while preserving local edits', async () => {
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { createHash } = require('node:crypto');
+  const { isDeepStrictEqual } = require('node:util');
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const vm = require('node:vm');
+  const matches = (row, selector) => Object.entries(selector).every(([key, value]) => {
+    if (value && typeof value === 'object' && '$exists' in value) return (row[key] !== undefined) === value.$exists;
+    if (value && typeof value === 'object' && '$nin' in value) return !value.$nin.includes(row[key]);
+    if (value && typeof value === 'object' && '$eq' in value) return isDeepStrictEqual(row[key], value.$eq);
+    return isDeepStrictEqual(row[key], value);
+  });
+  const collection = () => {
+    const rows = new Map();
+    const matching = selector => [...rows.values()].filter(row => matches(row, selector));
+    const set = (row, field, value, unset = false) => {
+      const [base, key] = field.split('.');
+      const target = key ? row[base] : row;
+      if (unset) delete target[key || base];
+      else target[key || base] = value;
+    };
+    return { rows, find: selector => ({ fetchAsync: async () => matching(selector) }),
+      findOneAsync: async selector => matching(selector)[0],
+      direct: {
+        upsertAsync: async (selector, { $setOnInsert }) => {
+          if (matching(selector).length) return {};
+          assert.equal(rows.has($setOnInsert._id), false);
+          rows.set($setOnInsert._id, structuredClone($setOnInsert));
+          return { insertedId: $setOnInsert._id };
+        },
+        updateAsync: async (selector, { $set, $unset }) => {
+          const row = matching(selector)[0];
+          if (!row) return 0;
+          for (const [field, value] of Object.entries($set || {})) set(row, field, value);
+          for (const field of Object.keys($unset || {})) set(row, field, undefined, true);
+          return 1;
+        },
+        removeAsync: async selector => Number(rows.delete(matching(selector)[0]?._id)),
+      } };
+  };
+  const Checklists = collection();
+  const ChecklistItems = collection();
+  const Cards = { findOneAsync: async () => ({ _id: 'card' }) };
+  const source = readFileSync(join(__dirname, '../server/lib/businessmapSyncChecklists.js'), 'utf8');
+  const sync = vm.runInNewContext(source.replace(/^import .*$/gm, '').replace('export async', 'async') +
+    '\nsyncBusinessmapChecklists', { Checklists, ChecklistItems, Cards, Date, createHash, isDeepStrictEqual,
+    require: () => require('../models/lib/exactFieldSelector.js') });
+  const from = (subtasks, count = subtasks.length) => parseBusinessmapApi({
+    businessmapApi: true, board, tasks: [{ ...card, subtasks, finished_subtask_count: 0, unfinished_subtask_count: count }],
+  }).tasks[0];
+  const initial = [
+    { subtask_id: 1, description: 'First', deadline: card.deadline, finished_at: null },
+    { subtask_id: 2, description: 'Second', deadline: null, finished_at: null },
+    { subtask_id: 3, description: 'Third', deadline: null, finished_at: null },
+  ];
+  const options = { card: { _id: 'card', syncExternalId: '201' },
+    scope: { boardId: 'board', listId: 'list', syncSourceKey: 'key' }, assertCurrent: async () => {} };
+  const apply = (task, dryRun = false) => sync({ ...options, task, dryRun });
+  assert.equal(await apply(from(initial), true), true);
+  assert.equal(Checklists.rows.size, 0);
+  assert.equal(await apply(from(initial)), true);
+  assert.equal(await apply(from(initial)), false);
+  assert.equal(await apply(from([], 1)), false);
+  const items = [...ChecklistItems.rows.values()];
+  items[0].title = 'My title';
+  items[2].assigneeId = 'local-member';
+  assert.equal(await apply(from([
+    { ...initial[0], description: 'Remote rename', deadline: null, finished_at: '2026-12-11T08:30:00Z' },
+  ])), true);
+  assert.equal(items[0].title, 'My title');
+  assert.equal(items[0].dueAt, undefined);
+  assert.equal(items[0].isFinished, true);
+  assert.equal(ChecklistItems.rows.has(items[1]._id), false);
+  assert.equal(ChecklistItems.rows.get(items[2]._id).assigneeId, 'local-member');
+  assert.equal(await apply(from([])), false);
+});

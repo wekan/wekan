@@ -12,6 +12,12 @@ const ChecklistItems = new Mongo.Collection('checklistItems');
  */
 ChecklistItems.attachSchema(
   new SimpleSchema({
+    businessmapSyncSourceKey: { type: String, optional: true },
+    businessmapSyncBaseline: { type: Object, optional: true },
+    'businessmapSyncBaseline.title': { type: String },
+    'businessmapSyncBaseline.sort': { type: Number },
+    'businessmapSyncBaseline.isFinished': { type: Boolean },
+    'businessmapSyncBaseline.dueAt': { type: Date, optional: true },
     plankaSyncTitle: { type: String, optional: true },
     plankaRemoteId: { type: String, optional: true },
     plankaCreateStartedAt: { type: Date, optional: true },

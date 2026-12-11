@@ -328,7 +328,13 @@ due dates. Select **People** as well to map subtask owners. In a scoped
 import, assignees must be active members of the destination board.
 Select **Attachments** and **Description** to append links to Businessmap-hosted
 subtask files. Open the links with a Businessmap account that can access
-the files. Copying file contents and checklist Sync still need support.
+the files. Copying file contents still needs support.
+
+Select **Checklists** in List Sync to mirror subtask titles, order,
+completion and due dates by Businessmap subtask ID. Sync keeps local
+edits and leaves the checklist as it was if the subtask response is
+incomplete. It removes unchanged synced items when they disappear from
+a complete source response.
 
 Select **Comments** to import or mirror plain comments. Sync keeps local
 comments and uses Businessmap comment IDs to apply source edits and
