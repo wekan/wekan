@@ -961,17 +961,16 @@ test('OpenProject reads work package independent planning from the selected proj
     { body: { id: 12 } }, collection([]),
     collection([
       { id: 8, name: 'Owned sprint', _links: { definingWorkspace: { href: '/api/v3/projects/12' } } },
-      { id: 9, name: 'Other sprint', _links: { definingWorkspace: { href: '/api/v3/workspaces/13' } } },
+      { id: 9, name: 'Shared sprint', _links: { definingWorkspace: { href: '/api/v3/workspaces/13' } } },
     ]),
     collection([{ id: 90, name: 'Available version', status: 'closed' }]),
   ], { readOpenProjectPlanningCatalog, readOpenProjectPlanning });
   const fields = ['sprint', 'releases'];
   const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields }, { token: 'test' });
   assert.equal(new URL(calls[3].url).pathname, '/api/v3/projects/12/versions');
-  assert.deepEqual(JSON.parse(new URL(calls[2].url).searchParams.get('filters')),
-    [{ definingWorkspace: { operator: '=', values: ['12'] } }]);
+  assert.equal(new URL(calls[2].url).pathname, '/api/v3/projects/12/sprints');
   assert.deepEqual(planning.sourceProjectPlanning('openproject', raw, fields)
-    .map(({ kind, recordId }) => [kind, recordId]), [['sprint', '8'], ['release', '90']]);
+    .map(({ kind, recordId }) => [kind, recordId]), [['sprint', '8'], ['sprint', '9'], ['release', '90']]);
 });
 
 

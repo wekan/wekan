@@ -579,7 +579,7 @@ test.beforeAll(async () => {
       });
       return;
     }
-    if (url.pathname === '/api/v3/projects/811/versions' || url.pathname === '/api/v3/sprints') {
+    if (url.pathname === '/api/v3/projects/811/versions' || url.pathname === '/api/v3/projects/811/sprints') {
       openProjectCatalogRequests++;
       const versions = url.pathname.endsWith('/versions');
       const elements = versions ? [
@@ -588,7 +588,7 @@ test.beforeAll(async () => {
         ...(openProjectCatalogWorkPackage ? [{ id: 84, name: openProjectCatalogWorkPackage._embedded?.version?.name || 'Unrelated version' }] : []),
       ] : [
         { id: 82, name: 'Unassigned OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/811' } } },
-        { id: 83, name: 'Foreign sprint', _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
+        { id: 83, name: 'Shared OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
       ];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
@@ -6735,8 +6735,10 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     const releases = db.find('scrumReleases', { boardId: board.boardId });
     const sprints = db.find('scrumSprints', { boardId: board.boardId });
-    expect(sprints).toMatchObject([{ name: 'Unassigned OpenProject sprint',
-      state: 'planned', provenance: { system: 'openproject', recordId: '82' } }]);
+    expect(sprints.sort((left, right) => left.name.localeCompare(right.name))).toMatchObject([
+      { name: 'Shared OpenProject sprint', state: 'planned', provenance: { system: 'openproject', recordId: '83' } },
+      { name: 'Unassigned OpenProject sprint', state: 'planned', provenance: { system: 'openproject', recordId: '82' } },
+    ]);
     expect(releases).toMatchObject([{ name: 'Unassigned OpenProject version',
       provenance: { system: 'openproject', recordId: '81', openProjectVersionLocked: true, openProjectVersionSharing: 'tree' } }]);
     const readRelease = () => db.findOne('scrumReleases', { _id: releases[0]._id });
@@ -6846,7 +6848,8 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     }));
     await call(page, 'syncListNow', listId);
     expect(assignments()).toMatchObject(expected);
-    expect(db.find('scrumSprints', { boardId: board.boardId })).toHaveLength(1);
+    expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
+      .toEqual(sprints.map(row => row._id).sort());
   } finally {
     openProjectVersionMetadata = undefined;
     openProjectCatalogWorkPackage = undefined;
@@ -6862,7 +6865,7 @@ test('OpenProject catalog Sync resolves named assignments on a filtered list', a
   db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: { enabled: true } } });
   openProjectCatalogWorkPackage = { id: 1, subject: 'Filtered planning', _links: {
     version: { title: 'Unassigned OpenProject version' },
-    sprint: { title: 'Unassigned OpenProject sprint' },
+    sprint: { title: 'Shared OpenProject sprint' },
   } };
   try {
     await loginWithToken(page, user.id, user.token);
@@ -6875,13 +6878,13 @@ test('OpenProject catalog Sync resolves named assignments on a filtered list', a
     const releases = db.find('scrumReleases', { boardId: board.boardId });
     const sprints = db.find('scrumSprints', { boardId: board.boardId });
     expect(releases.map(row => row.provenance.recordId)).toEqual(['81']);
-    expect(sprints.map(row => row.provenance.recordId)).toEqual(['82']);
+    expect(sprints.map(row => row.provenance.recordId)).toEqual(['83']);
     expect(db.findOne('cards', { listId, syncExternalId: '1' }).scrum).toMatchObject({
       releaseId: releases[0]._id, sprintId: sprints[0]._id,
     });
     openProjectCatalogWorkPackage._embedded = {
       version: { id: 84, name: releases[0].name },
-      sprint: { id: 82, name: sprints[0].name },
+      sprint: { id: 83, name: sprints[0].name },
     };
     const catalogRequests = openProjectCatalogRequests;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });

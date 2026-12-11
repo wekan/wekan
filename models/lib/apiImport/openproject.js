@@ -708,16 +708,13 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
   if (!/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject catalog project ID');
   const [sprints, versions] = await Promise.all([
     fields.includes('sprint')
-      ? optionalCollection(get, '/api/v3/sprints', [{ definingWorkspace: { operator: '=', values: [projectId] } }])
+      ? readOpenProjectAssignableSprints(get, projectId)
       : [],
     fields.includes('releases') ? optionalCollection(get, `/api/v3/projects/${projectId}/versions`, [],
       `/api/v3/workspaces/${projectId}/versions`) : [],
   ]);
   return {
-    sprints: (sprints || []).filter(sprint => {
-      const href = sprint._links?.definingWorkspace?.href;
-      return typeof href === 'string' && /\/api\/v3\/(?:projects|workspaces)\/(\d+)\/?$/.exec(href)?.[1] === projectId;
-    }),
+    sprints: sprints || [],
     versions: versions || [],
     unavailable: [sprints === undefined ? 'sprints' : null, versions === undefined ? 'versions' : null].filter(Boolean),
   };
@@ -729,12 +726,16 @@ export async function readOpenProjectAssignableSprints(get, projectId) {
   try {
     return await collection(get, `/api/v3/projects/${projectId}/sprints`, [], () => { receivedPage = true; });
   } catch (error) {
+    if (error.status === 403) return undefined;
     if (receivedPage || ![404, 410].includes(error.status)) throw error;
   }
   // Older instances list sprints by their defining project only.
-  const { sprints } = await readOpenProjectPlanningCatalog(get, projectId, ['sprint']);
+  const rows = await optionalCollection(get, '/api/v3/sprints', [{ definingWorkspace: { operator: '=', values: [projectId] } }]);
   const workspaces = [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`];
-  return sprints.filter(sprint => workspaces.includes(sprint._links?.definingWorkspace?.href));
+  return rows?.filter(sprint => {
+    const href = sprint._links?.definingWorkspace?.href;
+    return typeof href === 'string' && workspaces.includes(href.replace(/\/$/, ''));
+  });
 }
 
 export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false } = {}) {
