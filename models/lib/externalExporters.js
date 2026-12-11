@@ -539,6 +539,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       openProjectScopedList: listRecords.get(cardSelector.listId),
       openProjectScopedSwimlane: swimlanes.find(lane => lane._id === cardSelector.swimlaneId),
     } : {}),
+    ...(format === 'jira' && !cardSelector && want('scrum') ? {
+      jiraListCategories: lists.map(list => ({ title: list.title, category: list.scrum?.category ?? null })),
+    } : {}),
     ...(format === 'jira' && !cardSelector && want('scrum') && board.jiraProjectStatuses?.length
       ? { jiraProjectStatuses: board.jiraProjectStatuses } : {}),
     ...(format === 'jira' && !cardSelector && want('description') && board.jiraProjectIdentity

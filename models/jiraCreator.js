@@ -230,7 +230,8 @@ export class JiraCreator {
 
   async createLists(data, boardId) {
     const portable = jiraTextIsMarkdown(data);
-    const categories = jiraScrumListCategories(this._issues(data), portable);
+    const categories = jiraScrumListCategories(this._issues(data), portable,
+      this.includeProjectPlanning ? data.wekanListCategories : undefined);
     let sort = 0;
     const statusNames = new Set(portable && Array.isArray(data.wekanLists)
       ? data.wekanLists.filter(name => typeof name === 'string' && name.trim()) : []);

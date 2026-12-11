@@ -21,7 +21,7 @@ function jiraImportListName(issue, portable) {
   return typeof title === 'string' && title.trim() ? title : issue?.fields?.status?.name || 'Imported';
 }
 
-function jiraScrumListCategories(issues, portable = false) {
+function jiraScrumListCategories(issues, portable = false, listCategories) {
   const result = new Map();
   const mixed = new Set();
   for (const issue of issues) {
@@ -38,6 +38,13 @@ function jiraScrumListCategories(issues, portable = false) {
       continue;
     }
     result.set(name, list.category);
+  }
+  if (portable && Array.isArray(listCategories)) {
+    for (const entry of listCategories) {
+      if (typeof entry?.title !== 'string' || !entry.title.trim()) continue;
+      if (entry.category === null) result.delete(entry.title);
+      else if (jiraCategories.has(entry.category)) result.set(entry.title, entry.category);
+    }
   }
   return result;
 }

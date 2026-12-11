@@ -990,6 +990,8 @@ export const formatters = {
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
       ...(!collected.scoped && collected.lists?.length ? { wekanLists: collected.lists.map(list => list.title) } : {}),
+      ...(!collected.scoped && collected.jiraListCategories?.length
+        ? { wekanListCategories: collected.jiraListCategories } : {}),
       ...(!collected.scoped && collected.swimlanes?.length
         ? { wekanSwimlanes: collected.swimlanes.map(lane => lane.title) } : {}),
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
