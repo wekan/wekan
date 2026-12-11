@@ -194,3 +194,31 @@ test('Businessmap subtask owners use the board and scoped import member maps', a
   assert.deepEqual(scopedExternalDocument(scope, { ...options, includePeople: false }).checklistItems
     .map(item => item.assigneeId), [undefined, undefined]);
 });
+
+test('Businessmap subtask attachment links come only from the selected account and field selection', async () => {
+  const client = await import('../models/lib/apiImport/businessmapapi.js');
+  const { parseBusinessmapApi } = await import('../models/lib/businessmapApiFormat.js');
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const fields = ['description', 'attachments'];
+  const file = { file_name: 'Design [draft].pdf', link: '/files/AB12_cd' };
+  const raw = await client.fetch(credentials, '12', async target => {
+    const endpoint = new URL(target);
+    if (endpoint.pathname.endsWith('/currentStructure')) return { data: board };
+    assert.equal(endpoint.pathname, '/api/v2/cards');
+    assert.equal(endpoint.searchParams.get('expand'), 'subtasks');
+    return page([{ ...card, subtasks: [
+      { attachments: [file, { ...file, link: '//elsewhere.example/files/a' }, { ...file, link: '/files/../settings' }] },
+      { attachments: [file] },
+    ] }]);
+  }, fields);
+  const { tasks, warnings } = parseBusinessmapApi(raw, fields);
+  const expected = 'Review the change\n\n- [Design \\[draft\\].pdf](<' + url + '/files/AB12_cd>)';
+  assert.equal(tasks[0].description, expected);
+  assert.equal(tasks[0].checklists, undefined);
+  assert.equal(warnings.length, 2);
+  assert.equal(parseBusinessmapApi({ ...raw, attachmentOrigin: 'https://elsewhere.example' }, fields).tasks[0].description,
+    'Review the change');
+  const scope = { scopedApiSource: 'businessmapapi', scopedApiDocument: raw };
+  assert.equal(scopedExternalDocument(scope, { importFields: fields }).cards[0].description, expected);
+  assert.equal(scopedExternalDocument(scope, { importFields: ['description'] }).cards[0].description, 'Review the change');
+});

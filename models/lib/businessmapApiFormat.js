@@ -1,5 +1,6 @@
 import issueDates from './listSyncIssueDueDates.js';
 import emailToCard from './emailToCard.js';
+import { businessmapOrigin } from './apiImport/businessmapapi.js';
 
 const { isCalendarDate } = issueDates;
 const { htmlToText } = emailToCard;
@@ -52,10 +53,33 @@ function businessmapChecklist(row, warnings, people) {
   return undefined;
 }
 
+function businessmapSubtaskFileLinks(row, origin, warnings) {
+  const links = new Map();
+  for (const subtask of Array.isArray(row.subtasks) ? row.subtasks : []) {
+    if (!Array.isArray(subtask?.attachments)) continue;
+    for (const file of subtask.attachments) {
+      const path = file?.link;
+      if (typeof path !== 'string' || !/^\/files\/[A-Za-z0-9_-]{1,250}$/.test(path)) {
+        warnings.push({ path: '/tasks/' + row.card_id + '/subtasks/attachments',
+          reason: 'A Businessmap subtask file link was skipped.' });
+        continue;
+      }
+      if (!links.has(path)) {
+        const name = typeof file.file_name === 'string' ? file.file_name.replace(/[\x00-\x1f\x7f]/g, ' ').trim() : '';
+        const label = plainMarkdown(name || 'Attachment');
+        links.set(path, '- [' + label + '](<' + origin + path + '>)');
+      }
+    }
+  }
+  return [...links.values()];
+}
+
 export function parseBusinessmapApi(document, fields) {
   const { board, tasks: rows } = document || {};
   if (document?.businessmapApi !== true || !Number.isSafeInteger(board?.board_id) ||
       typeof board.name !== 'string' || !Array.isArray(rows)) throw new Error('Invalid Businessmap document');
+  const attachmentOrigin = (!fields?.length || (fields.includes('attachments') && fields.includes('description')))
+    ? businessmapOrigin(document.attachmentOrigin) : undefined;
   const includeChecklists = !fields?.length || fields.includes('checklists');
   const people = !fields?.length || fields.includes('people')
     ? new Map((Array.isArray(document.people) ? document.people : []).map(user => [user?.id, user?.name])) : null;
@@ -82,6 +106,7 @@ export function parseBusinessmapApi(document, fields) {
     if (cardTags?.some(tag => !tag)) warnings.push({
       path: '/tasks/' + id + '/tag_ids', reason: 'One or more Businessmap tags were unavailable.',
     });
+    const files = attachmentOrigin ? businessmapSubtaskFileLinks(row, attachmentOrigin, warnings) : [];
     const description = typeof row.description === 'string'
       ? plainMarkdown(row.description) : undefined;
     if (row.commentsUnavailable) warnings.push({
@@ -100,7 +125,9 @@ export function parseBusinessmapApi(document, fields) {
       ...(comments ? { comments } : {}),
       ...(checklists ? { checklists } : {}),
       ...(cardTags?.every(Boolean) ? { tags: cardTags } : {}),
-      ...(description !== undefined ? { description } : {}),
+      ...(description !== undefined || files.length ? {
+        description: files.length ? [description, files.join('\n')].filter(Boolean).join('\n\n') : description,
+      } : {}),
       ...(due ? { date_due: due, dueDate: due } : row.deadline === null ? { dueDate: '' } : {}),
       ...(created ? { date_creation: created } : {}),
       ...([1, 2, 3, 4, 5].includes(row.section) ? { due_complete: complete, dueComplete: complete } : {}),

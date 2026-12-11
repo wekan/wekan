@@ -325,8 +325,10 @@ stay in WeKan.
 Select **Checklists** to import Businessmap subtasks into a card's
 **Subtasks** checklist. WeKan keeps their order, titles, completion and
 due dates. Select **People** as well to map subtask owners. In a scoped
-import, assignees must be active members of the destination board. Subtask
-attachments and checklist Sync still need support.
+import, assignees must be active members of the destination board.
+Select **Attachments** and **Description** to append links to Businessmap-hosted
+subtask files. Open the links with a Businessmap account that can access
+the files. Copying file contents and checklist Sync still need support.
 
 Select **Comments** to import or mirror plain comments. Sync keeps local
 comments and uses Businessmap comment IDs to apply source edits and

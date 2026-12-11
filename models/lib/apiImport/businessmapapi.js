@@ -3,13 +3,17 @@ const MAX_CARDS = 20000;
 const id = value => Number.isSafeInteger(value) && value > 0;
 const title = value => typeof value === 'string' && value.trim();
 
-function businessmapClient({ url, token }, request) {
+export function businessmapOrigin(url) {
   const match = /^https:\/\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.kanbanize\.com)\/?$/i.exec(url || '');
-  if (!match) throw new Error('Enter the HTTPS address of your Businessmap account on kanbanize.com');
+  return match ? 'https://' + match[1].toLowerCase() : undefined;
+}
+
+function businessmapClient({ url, token }, request) {
+  const origin = businessmapOrigin(url);
+  if (!origin) throw new Error('Enter the HTTPS address of your Businessmap account on kanbanize.com');
   if (typeof token !== 'string' || !token.trim()) throw new Error('Enter a Businessmap API key');
   const headers = { apikey: token.trim(), Accept: 'application/json' };
-  return async path => (await request('https://' + match[1].toLowerCase() + '/api/v2' + path,
-    { method: 'GET', headers }))?.data;
+  return async path => (await request(origin + '/api/v2' + path, { method: 'GET', headers }))?.data;
 }
 
 export async function list(credentials, request) {
@@ -96,6 +100,10 @@ async function readComments(get, tasks) {
   }
 }
 
+export function fetchForSync(credentials, boardId, request, fields) {
+  return fetch(credentials, boardId, request, fields?.length ? fields : ['title', 'description']);
+}
+
 export async function fetch(credentials, boardId, request, fields) {
   if (!/^[1-9]\d{0,14}$/.test(boardId)) throw new Error('Choose a Businessmap board');
   const get = businessmapClient(credentials, request);
@@ -108,10 +116,11 @@ export async function fetch(credentials, boardId, request, fields) {
     (includeComments ? ',comment_count' : '');
   const query = new URLSearchParams({ board_ids: boardId, state: 'active', fields: cardFields, per_page: String(PAGE_SIZE) });
   const includeTags = !fields?.length || fields.includes('labels');
+  const includeAttachmentLinks = !fields?.length || (fields.includes('attachments') && fields.includes('description'));
   const expansions = [];
   if (includeTags) expansions.push('tag_ids');
   const includeChecklists = !fields?.length || fields.includes('checklists');
-  if (includeChecklists) expansions.push('subtasks');
+  if (includeChecklists || includeAttachmentLinks) expansions.push('subtasks');
   if (expansions.length) query.set('expand', expansions.join(','));
   let pages;
   for (let page = 1; page <= MAX_CARDS / PAGE_SIZE; page++) {
@@ -137,7 +146,9 @@ export async function fetch(credentials, boardId, request, fields) {
       if (includeComments) await readComments(get, tasks);
       const people = includeChecklists && (!fields?.length || fields.includes('people'))
         ? await readSubtaskOwners(get, tasks) : undefined;
-      return { businessmapApi: true, board, tasks, ...(tags ? { tags } : {}), ...(people ? { people } : {}) };
+      return { businessmapApi: true, board, tasks,
+        ...(includeAttachmentLinks ? { attachmentOrigin: businessmapOrigin(credentials.url) } : {}),
+        ...(tags ? { tags } : {}), ...(people ? { people } : {}) };
     }
   }
   throw new Error('Businessmap card pagination did not finish');

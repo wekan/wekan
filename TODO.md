@@ -175,7 +175,8 @@ not have:
 - Verify Businessmap API import and List Sync against a live board with
   multiple card pages, workflows, lanes, tags, plain comments, subtasks, and
   completed and reopened cards. Verify subtask owner mapping. Extend Businessmap
-  subtask import to attachments, and add checklist Sync.
+  subtask import to copy file contents after verifying the download
+  authentication on a live account, and add checklist Sync.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
 - Verify Todoist member Sync against a live shared project, including
