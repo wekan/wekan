@@ -3904,6 +3904,50 @@ test('OpenProject List Sync writes scalar custom fields only while the upstream 
   }
 });
 
+test('OpenProject card and swimlane previews resolve only their own custom field conflicts', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('op-scoped-conflict');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'External count' });
+  openProjectScalarValues = { customField9: 5 };
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '13',
+      token: 'fixture', fields: ['title', 'openProjectHierarchy'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = () => db.findOne('cards', { listId, syncExternalId: '18' });
+    const edit = (local, remote) => {
+      db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: local }] } });
+      openProjectScalarValues.customField9 = remote;
+    };
+    edit(6, 7);
+    const [review] = (await call(page, 'previewCardListSync', card()._id)).conflicts;
+    expect(review).toMatchObject({ fieldName: 'External count', local: '6', incoming: '7' });
+    const resolution = { cardId: review.cardId, field: review.field, fingerprint: review.fingerprint, choice: 'source' };
+    expect(await call(page, 'resolveScopedSyncConflict', 'swimlane', card().swimlaneId, listId, resolution)).toHaveProperty('error');
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 6 });
+    await page.getByText('List choice', { exact: true }).click();
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-preview-card-sync').click();
+    const cardPopup = page.locator('.js-pop-over');
+    await expect(cardPopup).toContainText('External count');
+    await cardPopup.getByRole('button', { name: 'Use source value' }).click();
+    await expect(cardPopup).toContainText('No results');
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 7 });
+
+    edit(8, 9);
+    await openBoard(page, board.boardId, board.slug);
+    await page.locator('.js-open-swimlane-menu:visible').first().click();
+    await page.locator('.js-preview-swimlane-sync').click();
+    const swimlanePopup = page.locator('.js-pop-over');
+    await expect(swimlanePopup).toContainText('External count');
+    await swimlanePopup.getByRole('button', { name: 'Keep WeKan value' }).click();
+    await expect(swimlanePopup).toContainText('No results');
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 8 });
+    expect((await call(page, 'previewCardListSync', card()._id)).conflicts).toEqual([]);
+  } finally {
+    openProjectScalarValues = undefined;
+  }
+});
+
 test('OpenProject List Sync writes and clears mapped dropdown fields by source reference', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const material = db.uid('op-writable-material');

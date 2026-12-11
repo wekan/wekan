@@ -121,10 +121,16 @@ Template.swimlaneSyncPreviewPopup.onCreated(function () {
   const swimlane = Template.currentData();
   this.result = new ReactiveVar(null);
   this.busy = new ReactiveVar(false);
-  Meteor.callAsync('previewSwimlaneListSync', swimlane._id).then(
-    lists => { if (!this.view.isDestroyed) this.result.set({ lists }); },
-    error => { if (!this.view.isDestroyed) this.result.set({ error: error.reason || error.message }); },
-  );
+  this.loadPreview = async () => {
+    this.result.set(null);
+    try {
+      const lists = await Meteor.callAsync('previewSwimlaneListSync', swimlane._id);
+      if (!this.view.isDestroyed) this.result.set({ lists });
+    } catch (error) {
+      if (!this.view.isDestroyed) this.result.set({ error: error.reason || error.message });
+    }
+  };
+  void this.loadPreview();
 });
 
 Template.swimlaneSyncPreviewPopup.helpers({
@@ -139,6 +145,22 @@ Template.swimlaneSyncPreviewPopup.helpers({
 });
 
 Template.swimlaneSyncPreviewPopup.events({
+  async 'click .js-resolve-swimlane-sync-conflict'(event, tpl) {
+    if (tpl.busy.get() || !this.fingerprint) return;
+    const resolution = { cardId: this.cardId, field: this.field, fingerprint: this.fingerprint,
+      choice: event.currentTarget.dataset.choice };
+    tpl.busy.set(true);
+    try {
+      const result = await Meteor.callAsync('resolveScopedSyncConflict', 'swimlane', tpl.data._id, this.listId, resolution);
+      if (tpl.view.isDestroyed) return;
+      if (result?.resolved) await tpl.loadPreview();
+      else tpl.result.set({ error: result?.error || TAPi18n.__('sync-conflict-refresh') });
+    } catch (error) {
+      if (!tpl.view.isDestroyed) tpl.result.set({ error: error.reason || error.message });
+    } finally {
+      if (!tpl.view.isDestroyed) tpl.busy.set(false);
+    }
+  },
   async 'click .js-apply-swimlane-sync'(event, tpl) {
     if (tpl.busy.get()) return;
     tpl.busy.set(true);

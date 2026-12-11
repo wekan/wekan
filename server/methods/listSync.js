@@ -42,6 +42,9 @@ const { csvLine } = require('/models/lib/adminCsvExport');
 const { listCan } = require('/models/lib/listPermissions');
 const { assignedOnlyAllowsCard, assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 
+const openProjectCustomConflictField = Match.Where(field =>
+  typeof field === 'string' && /^openProjectCustom:[A-Za-z0-9_-]{1,128}$/.test(field));
+
 async function assertWriteAccess(userId, boardId) {
   if (!userId) {
     throw new Meteor.Error('not-authorized', 'You must be logged in.');
@@ -697,10 +700,30 @@ Meteor.methods({
       assertConflictAccess: () => assertConflictAccess(this.userId, list) });
   },
 
+  async resolveScopedSyncConflict(type, id, listId, resolution) {
+    check(type, Match.OneOf('card', 'swimlane'));
+    check(id, String);
+    check(listId, String);
+    check(resolution, { cardId: String, field: openProjectCustomConflictField,
+      choice: Match.OneOf('local', 'source'), fingerprint: String });
+    if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');
+    if (type === 'card') {
+      const { list, card, authorize } = await readCardSyncTarget(this.userId, id);
+      if (list._id !== listId || card._id !== resolution.cardId) throw new Meteor.Error('not-authorized');
+      return syncOneList(list, { resolution, assertConflictAccess: authorize,
+        targetCard: { cardId: id, externalId: card.syncExternalId, sourceKey: card.syncSourceKey } });
+    }
+    const { targets, authorize } = await readSwimlaneSyncTargets(this.userId, id);
+    const target = targets.find(({ list }) => list._id === listId);
+    if (!target) throw new Meteor.Error('not-authorized');
+    return syncOneList(target.list, { resolution, assertConflictAccess: () => authorize(target.list),
+      targetSwimlane: { swimlaneId: id, sourceKey: target.sourceKey } });
+  },
+
   async resolveListSyncConflict(listId, resolution) {
     check(listId, String);
     check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'reminderDate', 'dueComplete', 'syncExternalId', 'archive', 'creation',
-      Match.Where(field => typeof field === 'string' && /^openProjectCustom:[A-Za-z0-9_-]{1,128}$/.test(field))),
+      openProjectCustomConflictField),
       choice: Match.OneOf('local', 'source', 'detach', 'replace'), fingerprint: String });
     if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');
     const list = await Lists.findOneAsync(listId);

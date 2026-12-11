@@ -2015,7 +2015,10 @@ template(name="cardSyncPreviewPopup")
               li {{_ 'sync-conflict-archive'}}
             else
               li
-                strong= field
+                if fieldName
+                  strong= fieldName
+                else
+                  strong= field
                 if fingerprint
                   p {{_ 'sync-conflict-local'}}
                   pre= local

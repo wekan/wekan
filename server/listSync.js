@@ -97,7 +97,7 @@ export async function syncOneList(list, options = {}) {
           assertCurrent: lease.assertCurrent,
         });
       }
-      if (!options.dryRun && (options.targetCard || options.targetSwimlane)) {
+      if (!options.dryRun && !options.resolution && (options.targetCard || options.targetSwimlane)) {
         if (!options.assertConflictAccess || await options.assertConflictAccess()) throw new Meteor.Error('not-authorized');
         const target = options.targetCard ? { type: 'card', id: options.targetCard.cardId }
           : { type: 'swimlane', id: options.targetSwimlane.swimlaneId };
@@ -216,10 +216,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, targetCard, targetSwimlane } = {}, { assertCurrent }) {
   const scoped = targetCard || targetSwimlane;
   const scopedRun = Boolean(scoped && !dryRun);
-  const scopedSettings = scoped ? await readScopedSyncSettings(list,
-    targetCard ? 'card' : 'swimlane', targetCard ? targetCard.cardId : targetSwimlane.swimlaneId) : undefined;
+  const scopeType = targetCard ? 'card' : 'swimlane';
+  const scopeId = targetCard ? targetCard.cardId : targetSwimlane?.swimlaneId;
+  const scopedSettings = scoped ? await readScopedSyncSettings(list, scopeType, scopeId) : undefined;
   const source = scopedSettings ? applyScopedSyncSettings(list.syncSource, scopedSettings) : list.syncSource;
-  if (scopedRun && (resolution || scheduled || !assertConflictAccess || !canApplyScopedSync(source))) {
+  const scopedCustomResolution = resolution?.field.startsWith('openProjectCustom:') && source?.type === 'openproject';
+  if (scopedRun && ((resolution && !scopedCustomResolution) || scheduled || !assertConflictAccess || !canApplyScopedSync(source))) {
     return { error: 'Run List Sync to use these settings.' };
   }
   if (dryRun && resolution) return { error: 'Preview cannot resolve conflicts.' };
@@ -289,7 +291,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     assertCurrent = async () => {
       await assertScopedCurrent();
       await assertConflictAccess();
-      if (!await Lists.findOneAsync({ ...listSelector, archived: { $ne: true } })) {
+      if (!await Lists.findOneAsync({ ...listSelector, archived: { $ne: true } }) ||
+          (resolution && (await readScopedSyncSettings(list, scopeType, scopeId))?.version !== scopedSettings?.version)) {
         throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Run Sync again.');
       }
     };
@@ -728,6 +731,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const hierarchyAllowed = !hierarchySelected || (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor());
   const customConflicts = hierarchySelected && hierarchyAllowed && !merge.conflicts.length
     ? await inspectOpenProjectCustomConflicts(list.boardId, sourceKey, parsed.tasks, existingCards) : [];
+  if (scoped) {
+    for (const conflict of customConflicts) conflict.resolutionScope = [scopeType, scopeId, scopedSettings?.version];
+  }
   const plan = merge.conflicts.length || customConflicts.length ? null
     : planListSyncReconcile({ externalTasks: merge.tasks, existingCards });
   const syncSourceSubtasks = SUBTASK_SYNC_SOURCES.includes(source.type) && source.fields?.includes('subtasks');
@@ -947,9 +953,13 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
     return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates, sprintWriteBack,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
-      conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
-        ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.customField?.field.name || conflict.field }
-        : describeSyncConflict(conflict, cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
+      conflicts: conflicts.slice(0, 50).map(conflict => {
+        const card = cardsById.get(conflict.cardId);
+        if (!targetSwimlane) return describeSyncConflict(conflict, card,
+          tasksById.get(conflict.externalId), list, sourceKey, existingCards);
+        return { ...(conflict.customField ? describeSyncConflict(conflict, card, null, list, sourceKey)
+          : { field: conflict.field }), title: card?.title || '' };
+      }) };
   }
   if (resolution) {
     if (resolution.field === 'creation') {
@@ -978,6 +988,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       await assertHierarchyAccess();
       const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
       const selector = { ...syncTextSelector(card, list.boardId, list._id), deletedAt: null,
+        ...(targetSwimlane ? { swimlaneId: targetSwimlane.swimlaneId } : {}),
         ...exactFieldSelector(card, ['customFields']) };
       const changed = await fieldReadContext.exit(() => Cards.updateAsync(
         currentScope ? { $and: [selector, currentScope] } : selector,

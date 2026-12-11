@@ -2091,7 +2091,9 @@ Template.cardSyncPreviewPopup.events({
     try {
       const result = apply
         ? await Meteor.callAsync('syncCardNow', tpl.data._id)
-        : await Meteor.callAsync('resolveListSyncConflict', tpl.data.listId, resolution);
+        : this.fieldName
+          ? await Meteor.callAsync('resolveScopedSyncConflict', 'card', tpl.data._id, tpl.data.listId, resolution)
+          : await Meteor.callAsync('resolveListSyncConflict', tpl.data.listId, resolution);
       if (tpl.view.isDestroyed) return;
       if (apply && result && !result.error && !result.skipped) {
         tpl.result.set({ success: true });

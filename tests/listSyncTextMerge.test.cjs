@@ -154,3 +154,18 @@ test('OpenProject custom conflict review fingerprints values and hides server-on
   const updated = { ...existing, customFields: [{ _id: 'review', value: 'other' }] };
   assert.notEqual(describeSyncConflict(conflict, updated, null, list, 'openproject').fingerprint, preview.fingerprint);
 });
+
+test('OpenProject custom conflict fingerprints are bound to the reviewed scope and settings version', () => {
+  const { describeSyncConflict } = require('../server/lib/listSyncConflict');
+  const field = { _id: 'review', name: 'External review', type: 'text' };
+  const conflict = { cardId: card._id, externalId: '1', field: 'openProjectCustom:review',
+    customField: { field, definition: field, localText: 'local', incomingText: 'source' } };
+  const list = { _id: 'list', boardId: 'board', syncRevision: 1 };
+  const describe = scope => describeSyncConflict({ ...conflict, resolutionScope: scope }, card, null, list, 'openproject');
+  const cardReview = describe(['card', card._id, 'version']);
+  assert.equal(cardReview.listId, list._id);
+  assert.equal(cardReview.resolutionScope, undefined);
+  assert.notEqual(cardReview.fingerprint, describe(['card', card._id, 'new-version']).fingerprint);
+  assert.notEqual(cardReview.fingerprint, describe(['swimlane', 'lane', 'version']).fingerprint);
+  assert.notEqual(cardReview.fingerprint, describe(undefined).fingerprint);
+});
