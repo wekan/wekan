@@ -126,7 +126,12 @@ ${snapcraftFails ? 'echo "403 Forbidden" >&2; exit 1' : 'exit 0'}
     for (const f of ['curl', 'mksquashfs', 'snapcraft']) fs.chmodSync(path.join(bin, f), 0o755);
     fs.writeFileSync(path.join(dir, 'big.md'), BIG);
     const r = spawnSync('bash', [path.join(ROOT, 'releases/snap-listing-update.sh'), name, '13.30', path.join(dir, 'big.md')], {
-      encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_STEP_SUMMARY: '' },
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: [bin, path.dirname(process.execPath), process.env.PATH].join(path.delimiter),
+        GITHUB_STEP_SUMMARY: '',
+      },
     });
     const sent = path.join(dir, 'sent', 'meta');
     return {
