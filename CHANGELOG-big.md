@@ -141,6 +141,8 @@ Imports also keep individual time entries with their day, mapped member,
 and note when the corresponding import fields are selected.
 Chromium verified stored time entries and card totals for both import paths.
 The Quire guide covers API import and one-way List Sync setup.
+List Sync preserves existing labels when Quire omits tags or returns an
+incomplete tag list. An explicit empty list clears labels added by Sync.
 
 </details>
 

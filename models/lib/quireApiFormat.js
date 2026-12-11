@@ -44,6 +44,8 @@ export function parseQuireApi({ project, tasks: source }, fields) {
         .filter(link => text(link?.oid)).map(link => ({ ref: link.oid, type: 'blocks' })) : []),
     ];
     const people = Array.isArray(item.assignees) ? item.assignees.map(person => text(person?.name)).filter(Boolean) : [];
+    const tags = Array.isArray(item.tags) && item.tags.every(tag => text(tag?.name))
+      ? item.tags.map(tag => text(tag.name)) : undefined;
     columns.add(status);
     if (item.commentsUnavailable === true) {
       warnings.push({ path: '/tasks/' + item.id + '/comments', reason: 'Quire did not allow reading the task comments.' });
@@ -72,7 +74,7 @@ export function parseQuireApi({ project, tasks: source }, fields) {
         ...(estimate !== undefined ? { 'Quire estimated hours': estimate } : {}),
       } } : {}),
       ...(people.length ? { owner_username: people[0], assignees: people.slice(1) } : {}),
-      tags: Array.isArray(item.tags) ? item.tags.map(tag => text(tag?.name)).filter(Boolean) : [],
+      ...(tags ? { tags } : {}),
       dependencies,
       ...(comments ? { comments } : {}),
     };

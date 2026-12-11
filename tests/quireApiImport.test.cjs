@@ -137,3 +137,17 @@ test('Quire records completed time logs with their day, owner and note', async (
   ]);
   assert.equal(parseQuireApi({ project, tasks: [item] }, ['titles']).tasks[0].worklogs, undefined);
 });
+
+test('Quire Sync retains labels when tags are unavailable and accepts an explicit clear', async () => {
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails');
+  const selected = values => selectedIssueLabelNames(
+    parseQuireApi({ project, tasks: [{ ...child, ...values }] }).tasks[0], 'quireapi',
+  );
+  assert.equal(selected({}), undefined);
+  assert.equal(selected({ tags: null }), undefined);
+  assert.equal(selected({ tags: [{ name: 'Review' }, {}] }), undefined);
+  assert.deepEqual(selected({ tags: [{ name: ' Review ' }] }), ['Review']);
+  assert.deepEqual(planIssueLabels({ labelIds: ['local', 'owned'], syncLabelIds: ['owned'] },
+    selected({ tags: [] }), new Map()), { labelIds: ['local'], syncLabelIds: [] });
+});
