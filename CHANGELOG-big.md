@@ -130,6 +130,8 @@ This release adds the following features:
   API import carries card order, color, blocking, custom ID, priority, size and the new board’s description. Thanks to xet7.
 - [Import and mirror Businessmap card owners](https://github.com/wekan/wekan/commit/39573b9f53bdf3c98934f0f0285c93a86d11635b).
   API import offers member mapping, and List Sync matches verified WeKan email addresses. A Meteor full-app test verified preview, unassignment and preservation of manual members. Thanks to xet7.
+- [Round-trip Businessmap API card identifiers through workbook export](https://github.com/wekan/wekan/commit/d73daac20a31f81c05325cde6949cf21b038ed96).
+  API imports keep the internal and custom card IDs, workflow, size and priority in the corresponding workbook columns. Thanks to xet7.
 
 - [Preserve zero booked time in OpenProject JSON exports](https://github.com/wekan/wekan/commit/77ec54ee923048427926bd18b01173391f666dca).
   A card with zero booked hours retains that value when imported again.
