@@ -30,11 +30,20 @@ repository, for example in your shell's profile.
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
 | `focalboardapi-import` | checks board discovery, imported fields and List Sync planning | `WEKAN_LIVE_FOCALBOARD_URL`, `WEKAN_LIVE_FOCALBOARD_TOKEN`, `WEKAN_LIVE_FOCALBOARD_BOARD` (board ID) |
 | `quireapi-import` | checks cursor pagination, nested subtasks and separate completed status mappings | `WEKAN_LIVE_QUIRE_TOKEN`, `WEKAN_LIVE_QUIRE_PROJECT` (project OID) |
-| `zenkit-import` | verifies paginated API import and List Sync parsing for more than 100 active entries | `WEKAN_LIVE_ZENKIT_TOKEN`, `WEKAN_LIVE_ZENKIT_COLLECTION` (collection short ID) |
+| `zenkit-import` | checks pagination, dates, labels, parent links and dependencies for more than 100 active entries | `WEKAN_LIVE_ZENKIT_TOKEN`, `WEKAN_LIVE_ZENKIT_COLLECTION` (collection short ID) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
 
 The import tests only read. The GitLab test writes, to the scratch issue it
 creates and removes.
+
+## Zenkit import and Sync
+
+Use a collection with more than 100 active entries, a child with an active
+parent, a dependency between active entries, and a card with a label and
+due date. Run `node releases/live-tests/run.mjs zenkit-import` with the
+collection short ID and read token. Then run List Sync in WeKan and confirm
+that renaming the source entry updates the existing card and that reduced
+source visibility preserves it.
 
 ## Quire import and Sync
 

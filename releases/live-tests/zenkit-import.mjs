@@ -5,41 +5,56 @@ import { list, fetch as fetchCollection } from '../../models/lib/apiImport/zenki
 import { parseZenkit } from '../../models/lib/externalParsers.js';
 import { validateListSyncTasks } from '../../models/lib/listSyncReconcile.js';
 
-export default async function run({ log = console.log } = {}) {
-  const token = process.env.WEKAN_LIVE_ZENKIT_TOKEN;
-  const collection = process.env.WEKAN_LIVE_ZENKIT_COLLECTION;
+async function request(url, { method, headers, body }) {
+  const response = await fetch(url, {
+    method,
+    headers: { ...headers, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    redirect: 'error',
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw new Error(`Zenkit answered HTTP ${response.status}`);
+  return response.json();
+}
+
+export default async function run({ log = console.log, readRequest = request, env = process.env } = {}) {
+  const token = env.WEKAN_LIVE_ZENKIT_TOKEN;
+  const collection = env.WEKAN_LIVE_ZENKIT_COLLECTION;
   if (!token || !collection) {
     log('SKIP zenkit-import: set WEKAN_LIVE_ZENKIT_TOKEN and WEKAN_LIVE_ZENKIT_COLLECTION');
     return 'skipped';
   }
 
   let pages = 0;
-  async function request(url, { method, headers, body }) {
-    const response = await fetch(url, {
-      method,
-      headers: { ...headers, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-      redirect: 'error',
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!response.ok) throw new Error(`Zenkit answered HTTP ${response.status}`);
-    if (method === 'POST') pages += 1;
-    return response.json();
-  }
+  const read = (url, options) => {
+    if (options.method === 'POST') pages += 1;
+    return readRequest(url, options);
+  };
 
   const credentials = { token };
-  const collections = await list(credentials, request);
+  const collections = await list(credentials, read);
   assert.ok(collections.some(({ id }) => id === collection), 'The configured collection must appear in the API list');
-  const data = await fetchCollection(credentials, collection, request);
+  const data = await fetchCollection(credentials, collection, read);
   assert.ok(pages > 1 && data.entries.length > 100, 'Use a collection with more than 100 entries');
   const imported = parseZenkit(data);
-  const synced = parseZenkit(data, { syncFields: ['dueDate', 'startDate', 'labels'] });
+  const synced = parseZenkit(data, { syncFields: ['dueDate', 'startDate', 'labels', 'subtasks', 'dependencies'] });
   validateListSyncTasks(synced.tasks);
   assert.ok(synced.tasks.length > 100, 'The fixture must have more than 100 active entries');
   assert.ok(imported.tasks.length === synced.tasks.length &&
     imported.tasks.every((task, index) => task.externalId === synced.tasks[index].externalId),
   'Import and Sync must identify the same active entries');
-  log(`PASS zenkit-import: ${pages} pages and ${synced.tasks.length} active entries with stable IDs`);
+  const byId = new Map(imported.tasks.map(task => [task.externalId, task]));
+  const parents = synced.tasks.filter(task => task.parent_ref && byId.has(task.parent_ref));
+  assert.ok(parents.length && parents.every(task => task.parent_ref === byId.get(task.externalId).parent_ref),
+    'Use a collection with an active parent and child whose link survives Sync parsing');
+  const dependencies = synced.tasks.filter(task => task.dependencies?.length);
+  assert.ok(dependencies.length && dependencies.every(task =>
+    task.dependencies.every(link => byId.has(link.ref) && byId.get(task.externalId).dependencies?.some(
+      importedLink => importedLink.ref === link.ref && importedLink.type === link.type))),
+  'Use a collection with a dependency between two active entries');
+  assert.ok(synced.tasks.some(task => task.zenkitLabels?.length && task.dueDate),
+    'Use a collection with an active entry that has a label and a due date');
+  log(`PASS zenkit-import: ${pages} pages and ${synced.tasks.length} active entries with stable IDs, dates, labels and task links`);
   return 'passed';
 }
 
