@@ -206,7 +206,9 @@ Completed import, export and sync changes are recorded in the
   tenant with the [Field Schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)
   beta enabled and global Jira administration permission. Verify the legacy
   field configuration fallback on a company-managed Jira Cloud project where
-  the beta API is unavailable. Verify classification configuration import on
+  the beta API is unavailable. Both modes are covered by the
+  [read-only Jira metadata check](releases/live-tests/README.md#jira-project-metadata).
+  Verify classification configuration import on
   a live Jira Cloud project with data classification enabled, including the
   project default, organization default, and permitted levels.
   Verify project avatar metadata on live Jira Cloud and Data Center projects

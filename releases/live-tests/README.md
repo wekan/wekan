@@ -106,6 +106,15 @@ organization default, and one or more permitted classification levels. The
 read-only test compares the imported selection and Cloud classification IDs
 with the API responses and checks the exported project's metadata.
 
+To check Jira Cloud field configuration instead, set
+`WEKAN_LIVE_JIRA_FIELD_SCHEME=modern` or `WEKAN_LIVE_JIRA_FIELD_SCHEME=legacy`
+when running the same command. For modern mode, use a project with an
+admin-readable Field Scheme, a field restricted to a work type, and at least
+one work-type override of its required setting. For legacy mode, use a
+company-managed project where the modern API is unavailable and a legacy
+field configuration identifies a work type and at least one required
+or optional field. Each mode verifies the imported settings and JSON export.
+
 ## Teamwork import and Sync
 
 Use a test project with two populated lists sharing a name, a subtask with

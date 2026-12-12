@@ -1668,10 +1668,11 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
   }
 });
 
-test('the live Jira metadata checker verifies Cloud classification and Cloud or Data Center custom avatars', async t => {
+test('the live Jira metadata checker verifies avatars, Cloud classification and both Cloud field scheme APIs', async t => {
   const { default: run } = await import('../releases/live-tests/jira-project-metadata.mjs');
   const level = { id: 'ari:cloud:platform::classification-tag/5bfa70f7-4af1-44f5-9e12-1ce185f15a38', name: 'Restricted' };
-  const secrets = ['WEKAN_LIVE_JIRA_URL', 'WEKAN_LIVE_JIRA_TOKEN', 'WEKAN_LIVE_JIRA_PROJECT', 'WEKAN_LIVE_JIRA_USERNAME'];
+  const secrets = ['WEKAN_LIVE_JIRA_URL', 'WEKAN_LIVE_JIRA_TOKEN', 'WEKAN_LIVE_JIRA_PROJECT', 'WEKAN_LIVE_JIRA_USERNAME',
+    'WEKAN_LIVE_JIRA_FIELD_SCHEME'];
   const original = Object.fromEntries(secrets.map(name => [name, process.env[name]]));
   t.after(() => {
     for (const [name, value] of Object.entries(original)) {
@@ -1693,6 +1694,24 @@ test('the live Jira metadata checker verifies Cloud classification and Cloud or 
       async read(address, { method }) {
         assert.equal(method, 'GET');
         const { pathname } = new URL(address);
+        const mode = process.env.WEKAN_LIVE_JIRA_FIELD_SCHEME;
+        const page = values => ({ startAt: 0, total: values.length, isLast: true, values });
+        if (mode === 'modern' && pathname.endsWith('/config/fieldschemes')) {
+          return page([{ id: '98', name: 'Modern', fieldsCount: 1, matchedFilters: { projectIds: ['84'] } }]);
+        }
+        if (pathname.endsWith('/config/fieldschemes/98/fields')) {
+          return page([{ fieldId: 'customfield_10', restrictedToWorkTypes: ['7'],
+            workTypeParameters: [{ workTypeId: '7', ...(hasDefault ? { isRequired: false } : {}) }] }]);
+        }
+        if (mode === 'legacy' && pathname.endsWith('/fieldconfigurationscheme/project')) {
+          return page([{ projectIds: ['84'], fieldConfigurationScheme: { id: '99', name: 'Legacy' } }]);
+        }
+        if (pathname.endsWith('/fieldconfigurationscheme/mapping')) {
+          return page([{ fieldConfigurationSchemeId: '99', issueTypeId: '7', fieldConfigurationId: '51' }]);
+        }
+        if (pathname.endsWith('/fieldconfiguration/51/fields')) {
+          return page([{ id: 'description', ...(hasDefault ? { isRequired: false } : {}) }]);
+        }
         if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
         if (pathname.endsWith('/search')) return { issues: [], startAt: 0, total: 0 };
         if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84', name: 'Demo' };
@@ -1710,6 +1729,14 @@ test('the live Jira metadata checker verifies Cloud classification and Cloud or 
     assert.equal(await runFixture(true), 'passed');
     assert.equal(checkedCloud, expectedCloud);
     await assert.rejects(runFixture(false), /selected custom avatar/);
-    if (expectedCloud) await assert.rejects(runFixture(true, false), /project default/);
+    if (expectedCloud) {
+      await assert.rejects(runFixture(true, false), /project default/);
+      for (const mode of ['modern', 'legacy']) {
+        process.env.WEKAN_LIVE_JIRA_FIELD_SCHEME = mode;
+        assert.equal(await runFixture(false), 'passed');
+        await assert.rejects(runFixture(false, false), /field scheme did not preserve/);
+      }
+      delete process.env.WEKAN_LIVE_JIRA_FIELD_SCHEME;
+    }
   }
 });
