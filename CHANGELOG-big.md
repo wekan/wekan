@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep Jira export priority labels that do not fit the single priority field](https://github.com/wekan/wekan/commit/b0bc9fa9f4ee8eb7b9b78a09889a914e024ef451).
+  Thanks to xet7.
+
 - [Verify reported relation endpoints in OpenProject API exports](https://github.com/wekan/wekan/commit/583a4025b344bb84c086a4dc7b7546f6f0dfcc95).
   Thanks to xet7.
 
