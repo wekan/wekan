@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve Jira aggregate time tracking totals](https://github.com/wekan/wekan/commit/7d4a8eb755a77cc0936a99a525ecfde54a2ef1d2).
+  Sync and round-trip the issue and subtask totals for original
+  estimate, remaining estimate, and time spent. The totals are stored
+  separately from direct issue time. Thanks to xet7.
+
 - [Preserve Jira status category change timestamps](https://github.com/wekan/wekan/commit/5429db0d6ec2023668630ad44132e93e81fbaa21).
   Mirror the Jira Cloud timestamp when an issue changes status category,
   and retain the original value and offset in Jira JSON. Thanks to xet7.

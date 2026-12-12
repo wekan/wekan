@@ -319,6 +319,8 @@ not have:
   including a conflicting local goal and a non-UTC Jira timestamp.
   Verify manual write-back from a board administrator for a future sprint,
   and check Jira’s behavior when clearing a sprint date.
+- Verify aggregate time tracking totals on live Jira Cloud and Data Center
+  projects with work logged on subtasks and with time tracking disabled.
 - Verify Jira status category change timestamps on a live Jira Cloud project
   with transitions within the same category and between categories.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
