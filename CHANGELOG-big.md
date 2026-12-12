@@ -572,6 +572,11 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Keep Jira custom fields with the same title distinct](https://github.com/wekan/wekan/commit/0bfbde899d1e5035184793adc7c8eadd6c79052b).
+  Preserve source titles in full and scoped Jira JSON. API export matches
+  each field by title and type, including single-line and multiline fields.
+  Thanks to xet7.
+
 - [Keep Jira multiline custom field types](https://github.com/wekan/wekan/commit/98b148142ce8f4bd27d4728f06b0696b2e8ec647).
   Preserve multiline text in Jira JSON and match it to the destination
   multiline field when a single-line field shares its name. Thanks to xet7.

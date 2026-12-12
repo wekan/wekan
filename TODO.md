@@ -383,8 +383,9 @@ not have:
   with time tracking enabled. Check the logged day and duration, the remaining
   estimate, and the receipt when the account cannot log work.
 - Verify numeric, single-line text, date, and date-time field export on live Jira
-  Cloud and Data Center create screens, including same-name fields of
-  different types and a field missing from the create screen. Verify
+  Cloud and Data Center create screens, including duplicate source titles,
+  destination fields of different types sharing a title, and a field missing
+  from the create screen. Verify
   single- and multi-select dropdowns, radio buttons, checkboxes, and cascading
   selects in each issue type's option context. Check custom labels alongside
   standard issue labels and same-name multi-select fields. Verify URL and
