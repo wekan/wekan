@@ -762,6 +762,9 @@ This release fixes Jira release date Sync:
 
 This release improves Jira project import and export:
 
+- [Ignore malformed Jira sprint dates during import and Sync](https://github.com/wekan/wekan/commit/43854b140b9d5aea8fd8cf7e162964f23b17a31a).
+  Thanks to xet7.
+
 - [Require timezone-aware Jira sprint category timestamps](https://github.com/wekan/wekan/commit/e93ca56c4c704445eabc78b14571830482e65080).
   Sprint history uses the reported offset for category changes and avoids
   inferring completion from partial timestamps. Thanks to xet7.
