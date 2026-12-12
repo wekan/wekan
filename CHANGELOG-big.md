@@ -288,6 +288,15 @@ before reusing a saved reference. An explicit priority field still wins.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e609c38c4678059de17e82d52ab65f8538e4d15c">Export reviewer choices from paginated OpenProject catalogs</a>. Thanks to xet7.</summary>
+
+API export reads all pages of the form's filtered principal list before
+matching a reviewer or another user or group field. Incomplete catalogs
+leave the affected field unset.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d2a8f44d5d9924f58b9ec8491d6cd96580b5fd67">Export OpenProject priority assignments from card labels</a>. Thanks to xet7.</summary>
 
 API export can use one priority label to resolve an allowed destination
