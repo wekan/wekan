@@ -235,7 +235,8 @@ not have:
 
 - Verify Azure DevOps Boards API import and List Sync against a live
   organization. Check work item types with custom states, date and tag
-  changes, and a work item that the token can no longer read.
+  changes, and a work item that the token can no longer read. See the
+  [Azure DevOps live checklist](releases/live-tests/README.md#azure-devops-boards-import-and-sync).
 - Verify TickTick API import and List Sync against a live Kanban project
   with several columns. Check task column IDs, unassigned tasks, and the
   behavior when a task is completed or moved to another column.

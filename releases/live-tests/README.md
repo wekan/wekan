@@ -20,9 +20,31 @@ repository, for example in your shell's profile.
 | `onenote-import` | Microsoft OneNote: the first notebook - read only | `WEKAN_LIVE_ONENOTE_TOKEN` (Microsoft Graph, Notes.Read) |
 | `teams-import` | Microsoft Teams: the first chat or channel - read only | `WEKAN_LIVE_TEAMS_TOKEN` (Microsoft Graph, Chat.Read; channels also ChannelMessage.Read.All) |
 | `kanbanflow-import` | the token's board - read only | `WEKAN_LIVE_KANBANFLOW_TOKEN` |
+| `azuredevopsapi-import` | discovers the configured project and parses its work items into workflow-state lists | `WEKAN_LIVE_AZURE_DEVOPS_URL`, `WEKAN_LIVE_AZURE_DEVOPS_TOKEN`, `WEKAN_LIVE_AZURE_DEVOPS_PROJECT` (project UUID) |
 | `basecamp-import` | lists your projects, fetches the first - read only | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN` |
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
 
 The import tests only read. The GitLab test writes, to the scratch issue it
 creates and removes.
+
+## Azure DevOps Boards import and Sync
+
+Use a test project containing work items in custom states, including one in a
+completed category. Run `node releases/live-tests/run.mjs azuredevopsapi-import`
+with a personal access token that can read the project and its work items.
+
+1. Import the project through the WeKan import wizard and check that each
+   work item lands in its state list with the expected completion flag.
+2. On a separate WeKan test board, map the whole project to a single list
+   through Board Settings → Sync. Select Dates and Labels in List Sync and
+   run Sync to create the cards. Record the ID of one card to verify it
+   stays the same on subsequent runs.
+3. In Azure DevOps, change that work item's start date, due date, and tags.
+   Run Sync and check that the existing card reflects the changes. Run Sync
+   again and verify that it reports no further changes to those fields.
+4. Remove the token owner's read access to a work item while leaving the
+   project and another work item readable. Run Sync again and verify that
+   the existing WeKan card for the inaccessible item stays in place. If the
+   service refuses the snapshot, check that Sync reports the error and the
+   previously synced cards remain in place.
