@@ -6,9 +6,12 @@ const DEFAULT_LIST = 'Tasks';
 function taskDate(value, allDay) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string' || !isCalendarDate(value.slice(0, 10))) return undefined;
-  if (allDay) return value.slice(0, 10);
+  const day = value.slice(0, 10);
+  if (value === day) return allDay ? day : day + 'T00:00:00.000Z';
+  if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})$/.test(value)) return undefined;
   const instant = Date.parse(value);
-  return Number.isFinite(instant) ? new Date(instant).toISOString() : undefined;
+  if (!Number.isFinite(instant)) return undefined;
+  return allDay ? day : new Date(instant).toISOString();
 }
 
 export function parseTickTickApi(data) {

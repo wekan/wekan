@@ -79,6 +79,25 @@ test('TickTick column lookup and Sync keep the project identity and scope tasks 
   })), /Invalid or repeated TickTick column/);
 });
 
+test('TickTick rejects malformed timed and all-day dates without treating them as clears', async () => {
+  const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
+  const project = { id: 'list-1', name: 'Planning' };
+  const task = { id: 'task-8', projectId: project.id, title: 'Release' };
+  for (const isAllDay of [true, false]) {
+    const { tasks: [parsed], unsupported } = parseTickTickApi({ project, tasks: [
+      { ...task, isAllDay, startDate: '2028-02-29T24:00:00Z', dueDate: '2028-02-29garbage' },
+    ] });
+    assert.equal(parsed.startDate, undefined);
+    assert.equal(parsed.dueDate, undefined);
+    assert.deepEqual(unsupported.map(item => item.path), ['/tasks/0/startDate', '/tasks/0/dueDate']);
+  }
+  const { tasks: [valid] } = parseTickTickApi({ project, tasks: [
+    { ...task, startDate: '2028-02-29T23:00:00-1200', dueDate: null },
+  ] });
+  assert.equal(valid.startDate, '2028-03-01T11:00:00.000Z');
+  assert.equal(valid.dueDate, '');
+});
+
 test('TickTick completion Sync compares the current card and preserves unavailable values', async () => {
   const { readFileSync } = require('node:fs');
   const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
