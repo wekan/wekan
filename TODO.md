@@ -202,7 +202,8 @@ Completed import, export and sync changes are recorded in the
     against a standalone server and the Mattermost Boards plugin. Run the
     `focalboardapi-import` [live check](releases/live-tests/README.md#focalboard-import-and-sync)
     and verify that a source rename updates the existing card and that
-    a source comment edit updates the existing comment in WeKan.
+    a source comment edit updates the existing comment in WeKan. Verify
+    column discovery and separate mappings for columns with the same name.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).

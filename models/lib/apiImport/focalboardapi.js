@@ -1,4 +1,4 @@
-import { MAX_FOCALBOARD_BLOCKS } from '../focalboardFormat.js';
+import { MAX_FOCALBOARD_BLOCKS, parseFocalboardApi } from '../focalboardFormat.js';
 
 const sourceId = /^[A-Za-z0-9_-]{1,100}$/;
 
@@ -43,4 +43,18 @@ export async function fetch(credentials, id, request) {
     blockIds.add(block.id);
   }
   return { board, blocks };
+}
+
+export async function fetchForSync(credentials, key, request) {
+  const [boardId, ...columnTarget] = key.split('/');
+  if (columnTarget.length && (columnTarget.length !== 2 || !columnTarget.every(id => sourceId.test(id)))) {
+    throw new Error('Invalid Focalboard column target.');
+  }
+  const data = await fetch(credentials, boardId, request);
+  return columnTarget.length ? { ...data, columnTarget } : data;
+}
+
+export async function listSyncFocalboardColumns(credentials, boardId, request) {
+  const data = await fetch(credentials, boardId, request);
+  return parseFocalboardApi(data, { includeColumnChoices: true });
 }

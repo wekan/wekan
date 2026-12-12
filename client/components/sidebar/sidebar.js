@@ -1154,8 +1154,8 @@ async function runBoardSyncOperation(tpl, method, ...args) {
 
 const boardSyncRepositoryLookupTypes = ['github', 'gitlab', 'gitea', 'forgejo'];
 const boardSyncStatusTypes = ['jira', 'openproject'];
-const boardSyncColumnTypes = ['deck', 'planka', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
-const boardSyncProjectTargetTypes = ['focalboardapi', 'zenkit', 'plannerapi', 'basecamp', ...boardSyncColumnTypes, ...boardSyncRepositoryLookupTypes];
+const boardSyncColumnTypes = ['focalboardapi', 'deck', 'planka', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
+const boardSyncProjectTargetTypes = ['zenkit', 'plannerapi', 'basecamp', ...boardSyncColumnTypes, ...boardSyncRepositoryLookupTypes];
 const boardSyncLookupTypes = ['focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi'];
 
 function clearBoardSyncMappings(form) {
@@ -1209,6 +1209,7 @@ Template.boardSyncPopup.helpers({
     return boardSyncProjectTargetTypes.includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncIsTickTick() { return Template.instance().boardSyncSource.get() === 'ticktickapi'; },
+  manualBoardSyncIsFocalboard() { return Template.instance().boardSyncSource.get() === 'focalboardapi'; },
   manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
   manualBoardSyncIsBasecamp() { return Template.instance().boardSyncSource.get() === 'basecamp'; },
   boardSyncLookupProjects() { return Template.instance().boardSyncLookupProjects.get(); },

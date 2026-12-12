@@ -32,7 +32,7 @@ const archive = [
 ].join('\n');
 
 test('the Focalboard API import discovers boards and reads their complete block collection', async () => {
-  const { list, fetch } = await import('../models/lib/apiImport/focalboardapi.js');
+  const { list, fetch, fetchForSync, listSyncFocalboardColumns } = await import('../models/lib/apiImport/focalboardapi.js');
   const { parseFocalboardApi } = await import('../models/lib/focalboardFormat.js');
   const rows = archive.split('\n').map(line => JSON.parse(line));
   const board = { ...rows.find(row => row.type === 'board').data, teamId: 'team1' };
@@ -63,6 +63,15 @@ test('the Focalboard API import discovers boards and reads their complete block 
   });
   assert.equal(result.toCreate.length, 0);
   assert.equal(result.toUpdate[0].cardId, 'same-card');
+
+  assert.deepEqual(await listSyncFocalboardColumns(credentials, 'b1', request), [
+    { id: 'b1/pStatus/o1', name: 'Not started' }, { id: 'b1/pStatus/o2', name: 'Done' },
+  ]);
+  board.cardProperties[0].options[0].value = 'Done';
+  const scoped = await fetchForSync(credentials, 'b1/pStatus/o1', request);
+  assert.deepEqual(parseFocalboardApi(scoped).tasks.map(task => task.externalId), ['c1']);
+  assert.throws(() => parseFocalboardApi({ ...scoped, columnTarget: ['pPri', 'h'] }), /no longer available/);
+  await assert.rejects(fetchForSync(credentials, 'b1/o1', request), /column target/);
 
   await assert.rejects(fetch(credentials, '../outside', request), /board ID/);
   responses.set('/plugin/api/v2/boards/b1/blocks?all=true', [{ ...blocks[0], boardId: 'other' }]);

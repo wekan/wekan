@@ -1343,6 +1343,8 @@ template(name="boardSyncPopup")
                       input(type="text" list="board-sync-source-lists" maxlength="201" data-list-id=_id placeholder="owner/repo · owner/repo/7")
                     else if manualBoardSyncUsesRepositoryLookup
                       input(type="text" list="board-sync-source-lists" maxlength="218" data-list-id=_id placeholder="owner/repo · owner/repo@7")
+                    else if manualBoardSyncIsFocalboard
+                      input(type="text" list="board-sync-source-lists" maxlength="302" data-list-id=_id placeholder="board · board/property/column")
                     else if manualBoardSyncIsPlanner
                       input(type="text" list="board-sync-source-lists" maxlength="257" data-list-id=_id placeholder="plan/bucket")
                     else if manualBoardSyncIsTickTick

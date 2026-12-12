@@ -47,7 +47,10 @@ planning. In WeKan, also import the board, configure a list mapping with date,
 label, checklist and comment fields enabled. Rename a source card, edit
 one of its comments and run Sync again. Check that the existing card and
 comment update, the card retains its mirrored fields and comments written
-in WeKan are preserved.
+in WeKan are preserved. In Board Settings, find the Focalboard board,
+then find its lists and map two source columns to separate WeKan lists.
+Use columns with the same name to verify that each mapping follows its
+source option ID.
 
 ## Azure DevOps Boards import and Sync
 
