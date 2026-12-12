@@ -105,9 +105,7 @@ details; WeKan's are below.
   and
   [hosted ARM64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150078298635)
   exited 127 during staging and did not publish the executables.
-  Build and verify the Android ARMv7 release ZIP on the
-  updated x86-64 runner. The local x86-64 reproduction stopped after
-  Docker disconnected, before it produced a ZIP. The verified local
+  The staged v13.52 Android
   ARMv7 recovery ZIP with native Sharp
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   The ZIP passed CRC and SHA-256 verification again on December 12.

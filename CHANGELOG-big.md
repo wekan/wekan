@@ -189,6 +189,16 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4f80596f582da45c00236ff95c0542aaeace3708">Verify the hosted Android ARMv7 bundle</a>. Thanks to xet7.</summary>
+
+The [v13.53 ARMv7 job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534800989)
+rebuilt the bundle and passed the Termux startup check under QEMU on
+the x86-64 runner. The published ZIP passed its SHA-256 and archive
+integrity checks.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/213937257c1cc8f7cdecaebaa078cdc8c6afa8fc">Verify the hosted ARMHF AppImage</a>. Thanks to xet7.</summary>
 
 The [v13.53 ARMHF job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150535054616)
