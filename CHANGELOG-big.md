@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve available Jira project avatar groups when the response is partial](https://github.com/wekan/wekan/commit/60447a92dc0373162ab0ee5e2215b20d5167e27c).
+  Thanks to xet7.
+
 - [Complete partial Jira project classification metadata during import](https://github.com/wekan/wekan/commit/54b2680d469e78c03666614582fb227b21d17865).
   Thanks to xet7.
 
