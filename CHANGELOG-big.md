@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Reject rollover timestamps in OpenProject custom field import and Sync](https://github.com/wekan/wekan/commit/64102cfce3c27db83868e8fd403a18df337ca1fe).
+  Thanks to xet7.
+
 - [Require valid timezone-aware date-time values for OpenProject export and write-back](https://github.com/wekan/wekan/commit/adce545c632a711feef7309001ca296296a5cd34).
   Thanks to xet7.
 
