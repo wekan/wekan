@@ -812,6 +812,8 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Preserve OpenProject project phases in API export using verified IDs](https://github.com/wekan/wekan/commit/900f14dfebf4e262fc7bbf84eb2e2c6cd4b28881).
+
 - [Reuse verified OpenProject type, status and priority IDs in same-server API export](https://github.com/wekan/wekan/commit/b5e33a59fd3565443a7ad11236b74e0062b6f795).
 
 - [Reuse verified OpenProject budget IDs in API export when the destination allows them](https://github.com/wekan/wekan/commit/b5063f4c56e5c7d588b81c03c79e7f713a6951b3).
