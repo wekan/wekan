@@ -1654,6 +1654,18 @@ test('exports an OpenProject URL field as a scalar Link, preserving its query an
   assert.equal(result.skippedWorkFields, 2);
 });
 
+test('OpenProject DateTime values require a valid calendar date and explicit offset', async () => {
+  const { scalarWorkValue, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const expected = '2028-03-01T00:00:00.000Z';
+  for (const invalid of ['2028-03-01', '2028-03-01T00:00:00', '2028-02-30T00:00:00Z']) {
+    assert.equal(scalarWorkValue('date', invalid, 'DateTime'), undefined);
+    assert.equal(sameScalarWorkValue(invalid, expected, 'DateTime'), false);
+  }
+  const offset = '2028-03-01T02:00:00+02:00';
+  assert.equal(scalarWorkValue('date', offset, 'DateTime'), offset);
+  assert.equal(sameScalarWorkValue(offset, expected, 'DateTime'), true);
+});
+
 test('exports source timestamps only when the OpenProject form and created work package confirm them', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } = await import('../models/lib/openProjectApiExport.js');
   const createdAt = '2028-02-29T04:05:06.789Z';

@@ -17,7 +17,7 @@ export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FI
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
 const { openProjectChoicePath, openProjectHierarchyTrail, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, sameOpenProjectLabels } = openProjectVersions;
-const { hasOpenProjectScalarType, openProjectHasClearedMappedValue } = openProjectDurations;
+const { hasOpenProjectScalarType, openProjectHasClearedMappedValue, validOpenProjectTimestamp } = openProjectDurations;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
 function matchesCustomFieldName(key, property, name, aliases) {
@@ -152,7 +152,7 @@ export function scalarWorkValue(type, value, targetType) {
   if (type === 'number' && (targetType === 'Integer' ? Number.isSafeInteger(value)
     : targetType === 'Float' && Number.isFinite(value))) return value;
   if (type === 'dateOnly' && targetType === 'Date' && exportDay(value) === value) return value;
-  if (type === 'date' && targetType === 'DateTime' && typeof value === 'string' && Number.isFinite(Date.parse(value))) return value;
+  if (type === 'date' && targetType === 'DateTime' && validOpenProjectTimestamp(value)) return value;
   return undefined;
 }
 
@@ -190,7 +190,10 @@ export function sameScalarWorkValue(actual, expected, type) {
   if (expected === null) return actual === null;
   if (type === 'Link') return validOpenProjectCustomLink(actual) && new URL(actual).href === new URL(expected).href;
   if (type === 'Formattable') return actual?.raw === expected.raw;
-  if (type === 'DateTime') return typeof actual === 'string' && Date.parse(actual) === Date.parse(expected);
+  if (type === 'DateTime') {
+    return validOpenProjectTimestamp(actual) && validOpenProjectTimestamp(expected) &&
+      Date.parse(actual) === Date.parse(expected);
+  }
   return actual === expected;
 }
 
