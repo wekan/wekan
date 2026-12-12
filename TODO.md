@@ -287,8 +287,6 @@ not have:
   status changes, and tasks shared across lists with different workflows.
 - Verify Asana section mappings on a live project in both list and board
   views, including tasks in several projects and moves between sections.
-- Verify Redmine status mappings on a running instance with custom open
-  and closed statuses, a subproject, and issues that change status.
 - Verify Taiga status mappings on a running instance with user stories,
   tasks, issues, and epics that share status names and change status.
 - Verify Plane workflow state mappings on live API v2 and Community
