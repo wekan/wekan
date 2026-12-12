@@ -297,7 +297,12 @@ function jiraSprintBoardColumns(values) {
     if (!ids.length || ids.some(id => !id) || new Set(ids).size !== ids.length) continue;
     const done = new Set(mapped.at(-1));
     const key = id + '/' + at;
-    boundaries.set(key, boundaries.has(key) ? null : new Map(ids.map(id => [id, done.has(id)])));
+    const previous = boundaries.get(key);
+    if (previous === undefined) {
+      boundaries.set(key, new Map(ids.map(id => [id, done.has(id)])));
+    } else if (previous && (previous.size !== ids.length || ids.some(id => previous.get(id) !== done.has(id)))) {
+      boundaries.set(key, null);
+    }
   }
   return boundaries;
 }

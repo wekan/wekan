@@ -985,7 +985,11 @@ test('Jira uses the supplied rightmost board column at the matching sprint bound
   assert.deepEqual(checks(), [{ 'COLUMN-1': false, 'COLUMN-2': false, 'COLUMN-3': true }, categories]);
   doc.jiraSprintBoardColumns[0].columns.pop();
   assert.deepEqual(checks(), [{ 'COLUMN-1': true, 'COLUMN-2': false, 'COLUMN-3': true }, categories]);
+  doc.jiraSprintBoardColumns.push({ sprintId: '21', at: '2028-04-04T02:00:00+02:00', columns: [[18], ['19']] });
+  assert.deepEqual(checks(), [{ 'COLUMN-1': true, 'COLUMN-2': false, 'COLUMN-3': true }, categories]);
   doc.jiraSprintBoardColumns.push({ sprintId: 21, at: started, columns: [['19'], ['18']] });
+  assert.deepEqual(checks(), [categories, categories]);
+  doc.jiraSprintBoardColumns.push({ sprintId: 21, at: started, columns: [['18'], ['19']] });
   assert.deepEqual(checks(), [categories, categories]);
   doc.jiraSprintBoardColumns = [{ sprintId: 21, at: started, columns: [[19], [19, '18']] }];
   assert.deepEqual(checks(), [categories, categories]);
