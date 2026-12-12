@@ -139,6 +139,14 @@ watcher errors after the first scan finishes.
 This release improves OpenProject integration:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/726150ee973f46be1a760b84c9ceb79a315e02c7">Preserve concurrent OpenProject priority edits in List Sync</a>. Thanks to xet7.</summary>
+
+WeKan rechecks the priority assignment before writing. If OpenProject
+changed it, Sync preserves the remote priority and sends independent edits.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2af5bbcdf5c8f2010ec1fce9f596b89afcaa0fc3">Respect removed or ambiguous OpenProject priority labels in API export</a>. Thanks to xet7.</summary>
 
 When Labels are selected, the exporter checks the current priority label
