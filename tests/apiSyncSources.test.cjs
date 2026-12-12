@@ -124,7 +124,7 @@ test('each service is a Sync source, and its parser gives every task its id as e
   assert.deepEqual(apiSync.listSyncFields('teams'), ['title', 'description', 'comments']);
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('teams'));
   assert.ok(SYNC_CAPABLE_SOURCES.includes('focalboardapi'));
-  assert.deepEqual(apiSync.listSyncFields('focalboardapi'), ['title', 'description']);
+  assert.deepEqual(apiSync.listSyncFields('focalboardapi'), ['title', 'description', 'dueDate', 'startDate']);
   assert.equal(apiSync.listSyncProvider('focalboardapi').archiveMissing, false);
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('focalboardapi'));
   assert.ok(SYNC_CAPABLE_SOURCES.includes('zenkit'));

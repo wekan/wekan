@@ -56,13 +56,17 @@ function readLines(text) {
   return rows;
 }
 
-const iso = ms => (Number.isFinite(Number(ms)) && Number(ms) > 0 ? new Date(Number(ms)).toISOString() : undefined);
+function iso(value) {
+  const ms = Number(value);
+  return ms > 0 && ms <= 8640000000000000 ? new Date(ms).toISOString() : undefined;
+}
 // A date property's value: '{"from":ms,"to":ms}' (a JSON string).
-function dateRange(value) {
+function dateRange(value, { strict = false } = {}) {
   let range = value;
   if (typeof value === 'string') { try { range = JSON.parse(value); } catch (error) { return null; } }
   if (!range || typeof range !== 'object') return null;
   const from = iso(range.from), to = iso(range.to);
+  if (strict && range.to != null && range.to !== '' && range.to !== 0 && range.to !== '0' && !to) return null;
   return from ? { from, ...(to ? { to } : {}) } : null;
 }
 const flat = order => (Array.isArray(order) ? order.flatMap(item => (Array.isArray(item) ? flat(item) : [item])) : []);
@@ -71,16 +75,16 @@ export function parseFocalboard(text) {
   return parseFocalboardRows(readLines(text));
 }
 
-export function parseFocalboardApi(data) {
+export function parseFocalboardApi(data, { syncFields = [] } = {}) {
   if (!data?.board || typeof data.board.title !== 'string' || !Array.isArray(data.blocks) ||
       data.blocks.length >= MAX_FOCALBOARD_BLOCKS) throw new Error('Invalid Focalboard API document.');
   return parseFocalboardRows([
     { type: 'board', data: data.board, line: 1 },
     ...data.blocks.map((block, index) => ({ type: 'block', data: block, line: index + 2 })),
-  ]);
+  ], syncFields);
 }
 
-function parseFocalboardRows(rows) {
+function parseFocalboardRows(rows, syncFields = []) {
   const unsupported = [];
   let board = null;
   const blocks = [];
@@ -100,6 +104,8 @@ function parseFocalboardRows(rows) {
   const properties = (Array.isArray(board.cardProperties) ? board.cardProperties : [])
     .filter(property => property && typeof property.id === 'string' && typeof property.name === 'string');
   const byId = new Map(properties.map(property => [property.id, property]));
+  const syncDateProperty = syncFields.some(field => field === 'startDate' || field === 'dueDate')
+    ? properties.find(property => property.type === 'date') : undefined;
   const live = blocks.filter(block => block && typeof block.id === 'string' && !(Number(block.deleteAt) > 0));
   const view = live.find(block => block.type === 'view' && block.fields?.viewType === 'board' &&
     byId.get(block.fields.groupById)?.type === 'select');
@@ -168,9 +174,18 @@ function parseFocalboardRows(rows) {
         unsupported.push({ path: `${at}/${block.id}`, reason: `a Focalboard ${block.type}: the file is in the archive, not in board.jsonl` });
       } else unsupported.push({ path: `${at}/${block.id}`, reason: `Focalboard ${block.type} block has no WeKan field` });
     }
+    const dateValue = syncDateProperty && values[syncDateProperty.id];
+    const syncRange = dateRange(dateValue, { strict: true });
+    const dateCleared = dateValue === null || dateValue === '';
+    const syncDates = {};
+    if (syncRange || dateCleared) {
+      if (syncFields.includes('startDate')) syncDates.startDate = syncRange?.to ? syncRange.from : '';
+      if (syncFields.includes('dueDate')) syncDates.dueDate = syncRange?.to || syncRange?.from || '';
+    }
     // Comments are children of the card too.
     tasks.push({
       ref: card.id,
+      ...syncDates,
       ...(card.id.trim() ? { externalId: card.id } : {}),
       title: typeof card.title === 'string' && card.title.trim() ? card.title.trim() : 'Imported card',
       description: description.join('\n\n'),

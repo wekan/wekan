@@ -69,6 +69,28 @@ test('the Focalboard API import discovers boards and reads their complete block 
   await assert.rejects(fetch(credentials, 'b1', request), /Focalboard block/);
 });
 
+test('Focalboard Sync uses the primary date property and distinguishes clears from omissions', async () => {
+  const { parseFocalboardApi } = await import('../models/lib/focalboardFormat.js');
+  const board = { title: 'Board', cardProperties: [
+    { id: 'due', name: 'Schedule', type: 'date' },
+    { id: 'other', name: 'Review', type: 'date' },
+  ] };
+  const from = Date.UTC(2026, 8, 1);
+  const to = Date.UTC(2026, 8, 4);
+  const read = properties => {
+    const [task] = parseFocalboardApi({
+      board, blocks: [{ id: 'card', title: 'Card', type: 'card', fields: { properties } }],
+    }, { syncFields: ['dueDate', 'startDate'] }).tasks;
+    return [task.startDate, task.dueDate];
+  };
+  assert.deepEqual(read({ due: { from, to } }), ['2026-09-01T00:00:00.000Z', '2026-09-04T00:00:00.000Z']);
+  assert.deepEqual(read({ due: { from } }), ['', '2026-09-01T00:00:00.000Z']);
+  assert.deepEqual(read({ due: null, other: { from } }), ['', '']);
+  assert.deepEqual(read({ other: { from } }), [undefined, undefined]);
+  assert.deepEqual(read({ due: { from, to: 'invalid' } }), [undefined, undefined]);
+  assert.deepEqual(read({ due: { from: 8640000000000001 } }), [undefined, undefined]);
+});
+
 test('a board.jsonl maps to lists, labels, dates, description, checklist and comments', () => {
   const parsed = parseFocalboard(archive);
   assert.deepEqual([parsed.board.name, parsed.columns.map(c => c.title)], ['Plant', ['Not started', 'Done']]);
