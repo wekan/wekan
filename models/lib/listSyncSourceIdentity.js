@@ -35,6 +35,9 @@ function normalizeSyncSource(source) {
   if (source.type === 'taiga' && !/^[1-9]\d{0,15}(?:\/(?:userstories|tasks|issues|epics)\/[1-9]\d{0,15})?$/.test(projectKey)) {
     throw new Error('Use a Taiga project ID or project/resource/status.');
   }
+  if (source.type === 'redmineapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(projectKey)) {
+    throw new Error('Use a Redmine project ID or project/status.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

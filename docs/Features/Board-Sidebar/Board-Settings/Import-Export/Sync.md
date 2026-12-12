@@ -134,7 +134,10 @@ Redmine API key. Use the lookup to assign individual projects to WeKan
 lists. For Taiga, select a project and look up its statuses for user
 stories, tasks, issues, and epics. Assign a status using its
 `project/resource/status` ID. A whole-project mapping blocks
-status mappings for that project.
+status mappings for that project. For Redmine, choose a project and
+look up the server's issue statuses. Assign each WeKan list by its
+`project/status` ID. A whole-project mapping blocks status
+mappings for the same project.
 For Plane, enter the workspace URL and API key. Choose a project and
 look up its workflow states. Map each WeKan list by its
 `project/state` ID. A whole-project mapping blocks mappings for

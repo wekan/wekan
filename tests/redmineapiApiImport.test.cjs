@@ -223,3 +223,39 @@ test('Redmine API imports completion with Dates even on issues without a due dat
   await fetch(credentials, '7', request, ['title']);
   assert.equal(statusReads, 1);
 });
+
+test('Redmine Board Sync looks up stable status IDs and scopes the issue request', async () => {
+  const { fetchForSync, listSyncRedmineStatuses } = await import('../models/lib/apiImport/redmineapi.js');
+  const credentials = { url: 'https://redmine.example/tracker', token: 'fixture' };
+  const statuses = [{ id: 2, name: 'Review', is_closed: false }, { id: 3, name: 'Closed', is_closed: true }];
+  let statusReads = 0;
+  let outOfScope = false;
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/projects/5.json')) return { project: { id: 5, name: 'Project' } };
+    if (url.pathname.endsWith('/issue_statuses.json')) {
+      statusReads++;
+      return { issue_statuses: statuses };
+    }
+    assert.ok(url.pathname.endsWith('/issues.json'));
+    assert.equal(url.searchParams.get('project_id'), '5');
+    assert.equal(url.searchParams.get('subproject_id'), '!*');
+    const target = url.searchParams.get('status_id');
+    assert.ok(['*', '2', '3'].includes(target));
+    const selected = statuses.filter(status => target === '*' || String(status.id) === target);
+    return { offset: 0, total_count: selected.length,
+      issues: selected.map(status => ({ id: status.id + 10, project: { id: 5 }, subject: status.name,
+        status: outOfScope ? statuses[0] : status })) };
+  };
+  assert.deepEqual(await listSyncRedmineStatuses(credentials, '5', request),
+    [{ id: '5/2', name: 'Review' }, { id: '5/3', name: 'Closed' }]);
+  statusReads = 0;
+  const closed = await fetchForSync(credentials, '5/3', request, ['dueComplete']);
+  assert.deepEqual(closed.issues.map(issue => issue.id), [13]);
+  assert.equal(closed.issueStatuses.find(status => status.id === 3).is_closed, true);
+  assert.equal(statusReads, 1);
+  assert.equal((await fetchForSync(credentials, '5', request)).issues.length, 2);
+  await assert.rejects(() => fetchForSync(credentials, '5/4', request), /did not confirm the selected status/);
+  outOfScope = true;
+  await assert.rejects(() => fetchForSync(credentials, '5/3', request), /outside the selected status/);
+});
