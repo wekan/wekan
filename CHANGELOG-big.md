@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve Jira members when assignee email is redacted](https://github.com/wekan/wekan/commit/053e1f6542c64ea4366d772874c717281e6333c5).
+  Keep linked WeKan members when Jira omits the email or returns an
+  invalid address. An explicit unassignment still removes synced members.
+  Thanks to xet7.
+
 - [Add a live Trello member Sync check](https://github.com/wekan/wekan/commit/1de0b04b15d8c87b16a71caf072b40264462a68c).
   Verify that the token owner resolves to an email, that assignments to
   other members remain incomplete, and that unassigned cards return an
