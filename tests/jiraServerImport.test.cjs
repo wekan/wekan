@@ -492,7 +492,9 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const exported = formatters.jira({ board: { title: 'Board' }, items: [
     { cardId: 'card', title: 'Issue', description: markdownText, createdAt: '2028-01-02T03:00:00Z', customFields: { 'Jira watcher count': 0, 'Jira source status': 'Awaiting review', 'Jira source status category': 'indeterminate', 'Jira source creation time': '2028-01-01T04:05:06+0200', 'Jira source update time': '2028-01-03T00:00:00Z',
-      'Jira status category changed time': '2028-01-02T03:04:05.001-0800' } },
+      'Jira status category changed time': '2028-01-02T03:04:05.001-0800',
+      'Jira aggregate original estimate (seconds)': 3600, 'Jira aggregate remaining estimate (seconds)': 0,
+      'Jira aggregate time spent (seconds)': 3600 } },
   ] });
   assert.equal(exported.wekanTextFormat, 'markdown');
   assert.deepEqual(exported.issues[0].fields.watches, { watchCount: 0 });
@@ -502,6 +504,10 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira source status'], 'Awaiting review');
   assert.equal(exported.issues[0].fields.created, '2028-01-01T04:05:06+0200');
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira source update time'], '2028-01-03T00:00:00Z');
+  assert.equal(exported.issues[0].fields.aggregatetimeoriginalestimate, 3600);
+  assert.equal(exported.issues[0].fields.aggregatetimeestimate, 0);
+  assert.equal(exported.issues[0].fields.aggregatetimespent, 3600);
+  assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira aggregate remaining estimate (seconds)'], 0);
   assert.equal(exported.issues[0].fields.statuscategorychangedate, '2028-01-02T03:04:05.001-0800');
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira status category changed time'], '2028-01-02T03:04:05.001-0800');
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira watcher count'], 0);

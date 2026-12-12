@@ -1,5 +1,7 @@
 'use strict';
 
+const { JIRA_AGGREGATE_TIME_FIELDS } = require('./jiraVotes');
+
 // WHAT TO IMPORT, applied to the document before a creator sees it (#1173).
 //
 // The selection popup is one list, and on an export it says what goes out. On
@@ -201,6 +203,7 @@ function pruneImportDocument(doc, fields, source) {
       delete values.environment;
       delete values.timeoriginalestimate;
       delete values.timeestimate;
+      for (const { sourceField } of Object.values(JIRA_AGGREGATE_TIME_FIELDS)) delete values[sourceField];
       if (tracking && typeof tracking === 'object') {
         delete tracking.originalEstimateSeconds;
         delete tracking.remainingEstimateSeconds;

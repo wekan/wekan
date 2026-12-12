@@ -2,6 +2,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
 function harness(responses){
  const calls=[];const context={URL,Buffer,AbortController,setTimeout,clearTimeout,process:{env:{}},...require('../models/lib/listSyncIssueDetails.js'),
+    ...require('../models/lib/jiraVotes.js'),
  // SyncBleed: every request goes through the SSRF guard; stub it in its place.
  fetchSafe:async(url,options)=>{calls.push({url,options});const response=responses.shift();if(!response)throw new Error('Unexpected request');if(response.error)throw new Error(response.error);return {ok:(response.status || 200) < 400,status:response.status || 200,headers:new Headers(response.headers),json:async()=>response.body};}};
  vm.createContext(context);vm.runInContext(fs.readFileSync('server/lib/listSyncFetch.js','utf8').replace(/^import .*$/gm,'').replace(/export /g,''),context);
@@ -100,6 +101,19 @@ test('Jira Cloud and Data Center Sync reject a repeated issue ID under a differe
     ]);
     await assert.rejects(context.fetchJiraIssues({ ...config, url }, credential), /Repeated Jira issue ID/);
     assert.equal(calls.length, 2);
+  }
+});
+
+test('Jira search requests the selected aggregate time fields in Cloud and Data Center', async () => {
+  for (const [url, body] of [
+    ['https://team.atlassian.net', { issues: [], isLast: true }],
+    ['https://tracker.example', { issues: [], startAt: 0, total: 0 }],
+  ]) {
+    const { context, calls } = harness([{ body }]);
+    await context.fetchJiraIssues({ ...config, url, fields: ['jiraAggregateTimeSpent'] }, credential);
+    const requested = new URL(calls[0].url).searchParams.get('fields').split(',');
+    assert.ok(requested.includes('aggregatetimespent'));
+    assert.ok(!requested.includes('aggregatetimeoriginalestimate'));
   }
 });
 

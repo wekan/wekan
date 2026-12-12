@@ -14,7 +14,7 @@ import { SCOPED_PORTABLE_CUSTOM_FIELD_TYPES } from './importedTaskPlan.js';
 import { validJiraStatusCategory } from './jiraScrumMetadata.js';
 import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { JIRA_CREATOR_FIELD, JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, validJiraResolution, JIRA_SYNC_TIMESTAMPS, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
-import { JIRA_WATCH_COUNT_FIELD, validJiraCount } from './jiraVotes.js';
+import { JIRA_WATCH_COUNT_FIELD, JIRA_AGGREGATE_TIME_FIELDS, validJiraCount } from './jiraVotes.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD, jiraDescriptionWithoutLinks, jiraRemoteLinkRecords, JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS } from './jiraIssueExtras.js';
 import { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -950,12 +950,17 @@ export const formatters = {
     const timestampsOf = item => Object.fromEntries(timestampFields
       .filter(({ name }) => validJiraResolutionTimestamp(item.customFields?.[name]))
       .map(({ name, sourceField }) => [sourceField, item.customFields[name]]));
+    const aggregateTimeFields = Object.values(JIRA_AGGREGATE_TIME_FIELDS);
+    const aggregateTimeOf = item => Object.fromEntries(aggregateTimeFields
+      .filter(({ name }) => validJiraCount(item.customFields?.[name]))
+      .map(({ name, sourceField }) => [sourceField, item.customFields[name]]));
     const customFieldsOf = item => Object.entries(item.customFields || {}).filter(([name, value]) =>
       !(name === JIRA_CREATOR_FIELD && validJiraResolution(value)) &&
       !(name === JIRA_WATCH_COUNT_FIELD && validJiraCount(value)) && !isVoteCount(name, value) && !(name === JIRA_ENVIRONMENT_FIELD && environmentOf(item)) &&
       !([JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD].includes(name) && validJiraResolution(value)) &&
       !(name === JIRA_STATUS_CATEGORY_FIELD && validJiraStatusCategory(value)) &&
-      !(validJiraResolutionTimestamp(value) && timestampFields.some(field => field.name === name)));
+      !(validJiraResolutionTimestamp(value) && timestampFields.some(field => field.name === name)) &&
+      !(validJiraCount(value) && aggregateTimeFields.some(field => field.name === name)));
     const typesByName = new Map();
     for (const item of all) {
       for (const [name] of customFieldsOf(item)) {
@@ -1148,6 +1153,7 @@ export const formatters = {
           ...(has(i.createdAt) ? { created: i.createdAt } : {}),
           ...(has(i.modifiedAt) ? { updated: i.modifiedAt } : {}),
           ...timestampsOf(i),
+          ...aggregateTimeOf(i),
           ...(validJiraResolution(i.customFields?.[JIRA_CREATOR_FIELD])
             ? { creator: { displayName: i.customFields[JIRA_CREATOR_FIELD] } } : {}),
           ...(has(i.owner) ? { assignee: { name: i.owner } } : {}),

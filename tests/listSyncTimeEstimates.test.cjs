@@ -219,6 +219,19 @@ test('Jira watcher count distinguishes zero, missing data and the legacy watcher
   assert.deepEqual(time.syncValueChanges({ jiraWatchCount: 0 }, { watchers: ['user'] }, null, mappings),
     { customFields: [{ _id: 'watch-count', value: 0 }] });
 });
+test('Jira aggregate time stays separate from direct time and distinguishes zero, null and omitted', () => {
+  const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraAggregateTimeSpent'] }, [
+    { _id: 'total', name: 'Jira aggregate time spent (seconds)', type: 'number' },
+  ]);
+  const read = fields => time.addSyncTimeEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields }] }, mappings)[0];
+  assert.deepEqual(read({ timespent: 45, aggregatetimespent: 3600 }), { externalId: 'A', jiraAggregateTimeSpent: 3600 });
+  assert.equal(read({ aggregatetimespent: 0 }).jiraAggregateTimeSpent, 0);
+  assert.equal(read({ aggregatetimespent: null }).jiraAggregateTimeSpent, null);
+  assert.equal(read({ timespent: 45 }).jiraAggregateTimeSpent, undefined);
+  assert.throws(() => read({ aggregatetimespent: '60' }), /Invalid Jira aggregate/);
+});
+
 test('Jira source timestamps keep their offset and skip omissions and impossible dates', () => {
   const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraCreatedTimestamp', 'jiraUpdatedTimestamp', 'jiraStatusCategoryChangedTimestamp'] }, [
     { _id: 'created', name: 'Jira source creation time', type: 'text' },

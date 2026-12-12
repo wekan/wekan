@@ -53,7 +53,7 @@ function jiraName(value, formatDocument = adfPlainText) {
   return undefined;
 }
 
-import { JIRA_VOTES_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_COUNT_FIELDS, validJiraCount } from './jiraVotes.js';
+import { JIRA_VOTES_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_COUNT_FIELDS, JIRA_AGGREGATE_TIME_FIELDS, validJiraCount } from './jiraVotes.js';
 export { JIRA_VOTES_FIELD };
 import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
 import { JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
@@ -63,7 +63,7 @@ import { JIRA_CREATOR_FIELD, JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, JIR
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 export const reservedJiraCustomFieldNames = new Set([
   ...JIRA_ESTIMATE_FIELDS.map(field => field.name),
-  ...Object.values(JIRA_SYNC_TIMESTAMPS).map(field => field.name),
+  ...[...Object.values(JIRA_SYNC_TIMESTAMPS), ...Object.values(JIRA_AGGREGATE_TIME_FIELDS)].map(field => field.name),
   JIRA_ENVIRONMENT_FIELD, JIRA_WATCH_COUNT_FIELD, JIRA_VOTES_FIELD,
   JIRA_STATUS_FIELD, JIRA_STATUS_CATEGORY_FIELD, JIRA_RESOLUTION_FIELD, JIRA_CREATOR_FIELD,
 ]);
@@ -211,6 +211,9 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
   const watchCount = JIRA_COUNT_FIELDS.jiraWatchCount.read(fields);
   if (validJiraCount(watchCount)) custom[JIRA_WATCH_COUNT_FIELD] = watchCount;
+  for (const { name, sourceField } of Object.values(JIRA_AGGREGATE_TIME_FIELDS)) {
+    if (validJiraCount(fields[sourceField])) custom[name] = fields[sourceField];
+  }
   const skip = new Set(skipFields);
   const environment = text(fields.environment);
   const resolution = fields.resolution?.name;

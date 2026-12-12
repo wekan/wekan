@@ -1618,6 +1618,13 @@ or manual time edits participate in conflict detection. This syncs the aggregate
 total, not individual worklogs. Sprints and releases sync through their own
 opt-in switches; see "Sprints and releases (Scrum planning)" below.
 
+Jira aggregate time fields mirror the combined time of the issue and its
+subtasks in seconds. Use board-visible numeric fields named **Jira aggregate
+original estimate (seconds)**, **Jira aggregate remaining estimate (seconds)**,
+and **Jira aggregate time spent (seconds)**. These read-only totals stay
+separate from the issue's own estimates and time spent. Jira JSON import and
+export preserve the totals, including zero.
+
 Jira also offers **Original time estimate (hours)** and **Remaining time estimate
 (hours)**. Each is opt-in and uses the numeric field created by Jira import,
 identified by its original/remaining time marker. Exactly one matching numeric
