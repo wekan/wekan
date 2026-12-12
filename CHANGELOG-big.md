@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Fetch missing Jira permission grants and issue security levels](https://github.com/wekan/wekan/commit/7b9c405b9034843e685e06545515018e75d749c4).
+  Thanks to xet7.
+
 - [Fetch missing Jira project notification events](https://github.com/wekan/wekan/commit/1f64fc0b8a36d1b78e57c70abe542dcf067e4aa9).
   Thanks to xet7.
 
