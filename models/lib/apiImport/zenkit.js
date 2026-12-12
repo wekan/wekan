@@ -32,16 +32,24 @@ export function zenkitStageElement(elements) {
   return categories.find(element => /stage|status|state|column/i.test(element.name || '')) || categories[0];
 }
 
-function stageChoices(elements) {
-  const stage = zenkitStageElement(elements);
-  const rows = stage?.elementData?.predefinedCategories;
-  if (!stage || !shortId.test(stage.uuid) || !Array.isArray(rows) ||
-      rows.some(row => !Number.isSafeInteger(row?.id) || row.id < 1 ||
+function categoryChoices(elements) {
+  const fields = elements.filter(field => typeof field?.uuid === 'string' && shortId.test(field.uuid) &&
+    Number(field.elementcategory) === 6 && !field.isPrimary && Array.isArray(field.elementData?.predefinedCategories));
+  const counts = new Map();
+  for (const { uuid } of fields) counts.set(uuid, (counts.get(uuid) || 0) + 1);
+  const names = new Map();
+  for (const field of fields) {
+    if (counts.get(field.uuid) !== 1) continue;
+    const rows = field.elementData.predefinedCategories;
+    if (rows.some(row => !Number.isSafeInteger(row?.id) || row.id < 1 ||
         typeof row.name !== 'string' || !row.name.trim()) ||
-      new Set(rows.map(row => row.id)).size !== rows.length) return new Map();
-  const names = new Map(rows.map(row => [stage.uuid + '/' + row.id, row.name.trim()]));
-  const label = typeof stage.name === 'string' && stage.name.trim() || 'Stage';
-  names.set(stage.uuid + '/~', 'No ' + label);
+        new Set(rows.map(row => row.id)).size !== rows.length) continue;
+    const label = typeof field.name === 'string' && field.name.trim() || 'Stage';
+    for (const { id, name } of rows) {
+      names.set(field.uuid + '/' + id, fields.length > 1 ? label + ' · ' + name.trim() : name.trim());
+    }
+    names.set(field.uuid + '/~', 'No ' + label);
+  }
   return distinctTaskListTitles(names);
 }
 
@@ -57,7 +65,7 @@ async function collection(send, id) {
 
 export async function listSyncZenkitStages(credentials, id, request) {
   const { elements } = await collection(transport(credentials, request), id);
-  return [...stageChoices(elements)].map(([key, name]) => ({ id: id + '/' + key, name }));
+  return [...categoryChoices(elements)].map(([key, name]) => ({ id: id + '/' + key, name }));
 }
 
 export async function fetchForSync(credentials, key, request) {
@@ -68,11 +76,11 @@ export async function fetchForSync(credentials, key, request) {
 export async function fetch(credentials, id, request, stage) {
   const send = transport(credentials, request);
   const { list, elements, path } = await collection(send, id);
-  if (stage !== undefined && !stageChoices(elements).has(stage)) {
+  if (stage !== undefined && !categoryChoices(elements).has(stage)) {
     throw new Error('Zenkit did not confirm the selected stage');
   }
 
-  const stageId = stage?.split('/')[1];
+  const [field, stageId] = stage?.split('/') || [];
   const entries = new Map();
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const rows = await send(path + '/entries/filter', {
@@ -86,7 +94,7 @@ export async function fetch(credentials, id, request, stage) {
       }
       entries.set(row.uuid, row.deprecated_at === 'null' ? { ...row, deprecated_at: null } : row);
     }
-    if (rows.length < PAGE_SIZE) return { list, elements, entries: [...entries.values()], ...(stageId === undefined ? {} : { stageTarget: stageId === '~' ? null : Number(stageId) }) };
+    if (rows.length < PAGE_SIZE) return { list, elements, entries: [...entries.values()], ...(stageId === undefined ? {} : { stageTarget: { field, categoryId: stageId === '~' ? null : Number(stageId) } }) };
   }
   throw new Error('Zenkit entry pagination did not finish');
 }

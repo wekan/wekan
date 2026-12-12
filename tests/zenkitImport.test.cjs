@@ -169,6 +169,16 @@ async function main() {
   assert.deepEqual(parseZenkit(unassigned, { stageTarget: unassigned.stageTarget }).tasks.map(task => task.externalId),
     [entryRows[98].uuid]);
   await assert.rejects(zenkit.fetchForSync(credentials, 'collection-A/e-stage/3', request), /selected stage/);
+  const labels = apiDoc.elements.find(element => element.uuid === 'e-labels');
+  labels.elementData = { predefinedCategories: [{ id: 3, name: 'Audit label' }] };
+  const allChoices = await zenkit.listSyncZenkitStages(credentials, 'collection-A', request);
+  assert.ok(allChoices.some(choice => choice.id === 'collection-A/e-labels/3' && choice.name === 'Labels · Audit label'));
+  entryRows[100]['e-labels_categories_sort'] = [];
+  const byLabel = await zenkit.fetchForSync(credentials, 'collection-A/e-labels/3', request);
+  assert.equal(parseZenkit(byLabel, { stageTarget: byLabel.stageTarget }).tasks.length, 100);
+  labels.name = 'Renamed labels';
+  const afterRename = await zenkit.fetchForSync(credentials, 'collection-A/e-labels/3', request);
+  assert.deepEqual(afterRename.stageTarget, byLabel.stageTarget);
   await assert.rejects(zenkit.fetch(credentials, '../outside', request), /collection ID/);
   const duplicate = async (url, options) => {
     if (options.body?.skip === 100) return [entryRows[0]];

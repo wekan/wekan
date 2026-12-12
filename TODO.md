@@ -197,8 +197,8 @@ Completed import, export and sync changes are recorded in the
     collection containing more than one page of entries. Use the
     `zenkit-import` [live check](releases/live-tests/README.md#zenkit-import-and-sync). Verify a rename
     updates the existing card and reduced source visibility keeps it.
-    Check stage mappings with same-name categories and explicitly empty
-    stages. Check dates, labels,
+    Check mappings across multiple category fields, including same-name
+    categories and explicitly empty values. Check dates, labels,
     and links between cards in separate stage mappings in a
     [live synced list](docs/Features/Board-Sidebar/Board-Settings/Import-Export/ZenKit/README.md#sync-a-collection-with-a-wekan-list).
   - **Focalboard** still needs live API import and List Sync verification
