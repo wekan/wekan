@@ -392,10 +392,12 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       if (timeMappings.customFieldObjects) {
         const records = openProjectTextValue(issue, 'customFieldObjects');
         if (records !== undefined) {
-          for (const key of Object.keys(JSON.parse(records))) {
-            if (Object.hasOwn(issue, key)) rules[key] = mapped('customFieldObjects', true);
-          }
-          if (Object.hasOwn(issue, 'customFieldObjects')) {
+          const sourceKeys = Object.keys(JSON.parse(records)).filter(key => {
+            const value = issue[key];
+            return value && typeof value === 'object' && !Array.isArray(value) && value.raw === undefined;
+          });
+          for (const key of sourceKeys) rules[key] = mapped('customFieldObjects', true);
+          if (!sourceKeys.length && Object.hasOwn(issue, 'customFieldObjects')) {
             rules.customFieldObjects = mapped('customFieldObjects', true);
           }
         }

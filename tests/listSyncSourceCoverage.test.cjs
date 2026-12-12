@@ -382,6 +382,16 @@ test('OpenProject coverage counts preserved custom field objects without exposin
   assert.equal(row(result, path, 'unmapped').count, 1);
   assert.equal(row(report('openproject', raw, [], null, mappings), path, 'excluded').count, 1);
   assert.doesNotMatch(JSON.stringify(result), /source-private/);
+  const portablePath = '/_embedded/elements/*/customFieldObjects';
+  const mixed = { _embedded: { elements: [
+    { id: 1, customField1: { amount: 12 }, customFieldObjects: '{"customField2":{"amount":9}}' },
+    { id: 2, customField1: 'Normal text', customFieldObjects: '{"customField1":{"amount":9}}' },
+  ] } };
+  const mixedResult = report('openproject', mixed, ['customFieldObjects'], null, mappings);
+  assert.equal(row(mixedResult, portablePath, 'converted').count, 1);
+  assert.equal(row(mixedResult, portablePath, 'unmapped').count, 1);
+  assert.equal(row(mixedResult, path, 'converted').count, 1);
+  assert.equal(row(mixedResult, path, 'unmapped').count, 1);
 });
 
 test('OpenProject coverage reports complete and empty file link collections without exposing records', () => {
