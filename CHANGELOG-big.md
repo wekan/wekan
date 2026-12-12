@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep OpenProject category Sync stable when the API reorders category links](https://github.com/wekan/wekan/commit/e8f31486f7752f2a45137473a92390a27569c515).
+
 - [Retain verified same-name OpenProject category assignments when writing back category labels](https://github.com/wekan/wekan/commit/49e1dd5264059dbaa31d509b87f15d0a99b9c928).
 
 - [Preserve OpenProject multi-category references in JSON import and export and List Sync](https://github.com/wekan/wekan/commit/d8e2f6c946ff7336b798ad8d480e461ee5492d3a).
