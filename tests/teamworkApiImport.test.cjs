@@ -166,6 +166,7 @@ test('Teamwork estimate write-back sends whole minutes after checking the remote
 
 test('Teamwork maps named task lists and rejects write-back after a task moves', async () => {
   const { fetchForSync, listSyncTeamworkTaskLists, updateTask } = await import('../models/lib/apiImport/teamworkapi.js');
+  const { parseTeamworkApi } = await import('../models/lib/teamworkApiFormat.js');
   const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
   const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Task', status: 'active' };
   const completed = { ...task, id: 73, tasklistId: 74, status: 'completed' };
@@ -176,7 +177,8 @@ test('Teamwork maps named task lists and rejects write-back after a task moves',
     if (url.pathname.endsWith('/projects/70.json')) return { project: { id: 70, name: 'Project' } };
     if (url.pathname.endsWith('/tasklists.json')) {
       assert.equal(url.searchParams.get('getEmptyLists'), 'true');
-      return { ...page, tasklists: [{ id: 71, projectId: 70, name: 'Review' }, { id: 74, projectId: 70, name: 'Review' }] };
+      return { ...page, tasklists: [{ id: 71, projectId: 70, name: 'Review' }, { id: 74, projectId: 70, name: 'Review' },
+        { id: 76, projectId: 70, name: 'Review (71)' }] };
     }
     assert.ok(url.pathname.endsWith('/projects/70/tasks.json'));
     assert.equal(url.searchParams.get('includeCompletedTasks'), 'true');
@@ -184,10 +186,12 @@ test('Teamwork maps named task lists and rejects write-back after a task moves',
     return { ...page, tasks: [task, completed].filter(row => !filter || wrongList || String(row.tasklistId) === filter) };
   };
   assert.deepEqual(await listSyncTeamworkTaskLists(credentials, '70', request),
-    [{ id: '70/71', name: 'Review' }, { id: '70/74', name: 'Review' }]);
+    [{ id: '70/71', name: 'Review (71) (2)' }, { id: '70/74', name: 'Review (74)' },
+      { id: '70/76', name: 'Review (71)' }]);
   assert.deepEqual((await fetchForSync(credentials, '70/71', request)).tasks.map(row => row.id), [72]);
   assert.deepEqual((await fetchForSync(credentials, '70/74', request)).tasks.map(row => row.id), [73]);
-  assert.equal((await fetchForSync(credentials, '70', request)).tasks.length, 2);
+  const whole = await fetchForSync(credentials, '70', request);
+  assert.deepEqual(parseTeamworkApi(whole).tasks.map(row => row.column_name), ['Review (71) (2)', 'Review (74)']);
   await assert.rejects(() => fetchForSync(credentials, '70/75', request), /did not confirm the selected task list/);
   wrongList = true;
   await assert.rejects(() => fetchForSync(credentials, '70/71', request), /outside the selected task list/);

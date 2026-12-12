@@ -23,12 +23,9 @@ function calendarFields(value, importer, sync) {
   return date && isCalendarDate(date) ? { [importer]: date, [sync]: date } : {};
 }
 
-export function parseTeamworkApi(document, fields) {
-  const projectId = teamworkId(document?.project?.id);
-  if (!projectId || typeof document.project.name !== 'string' || !Array.isArray(document.tasks) ||
-      !Array.isArray(document.tasklists)) throw new Error('Invalid Teamwork project.');
+export function teamworkTaskListTitles(tasklists) {
   const lists = new Map();
-  for (const list of document.tasklists) {
+  for (const list of tasklists) {
     const id = teamworkId(list?.id);
     if (!id || lists.has(id) || typeof list.name !== 'string' || !list.name.trim()) {
       throw new Error('Invalid or repeated Teamwork task list.');
@@ -37,7 +34,26 @@ export function parseTeamworkApi(document, fields) {
   }
   const names = new Map();
   for (const name of lists.values()) names.set(name, (names.get(name) || 0) + 1);
-  const titleOf = id => names.get(lists.get(id)) > 1 ? lists.get(id) + ' (' + id + ')' : lists.get(id);
+  const titles = new Map();
+  const used = new Set(lists.values());
+  for (const [id, name] of lists) {
+    let title = name;
+    if (names.get(name) > 1) {
+      const base = name + ' (' + id + ')';
+      title = base;
+      for (let suffix = 2; used.has(title); suffix += 1) title = base + ' (' + suffix + ')';
+      used.add(title);
+    }
+    titles.set(id, title);
+  }
+  return titles;
+}
+
+export function parseTeamworkApi(document, fields) {
+  const projectId = teamworkId(document?.project?.id);
+  if (!projectId || typeof document.project.name !== 'string' || !Array.isArray(document.tasks) ||
+      !Array.isArray(document.tasklists)) throw new Error('Invalid Teamwork project.');
+  const lists = teamworkTaskListTitles(document.tasklists);
   const includeCustomFields = !fields?.length || fields.includes('custom-fields');
   const includeLabels = !fields?.length || fields.includes('labels');
   const includePeople = !fields?.length || fields.includes('people');
@@ -85,7 +101,7 @@ export function parseTeamworkApi(document, fields) {
       return typeof name === 'string' && name.trim() ? [['teamwork-user:' + userId, name]] : [];
     }));
     return {
-      externalId: id, ref: id, title: task.name, column_name: titleOf(listId),
+      externalId: id, ref: id, title: task.name, column_name: lists.get(listId),
       ...(description !== undefined ? { description } : {}),
       ...(assignees.length ? { assignees: assignees.map(userId => 'teamwork-user:' + userId), assigneeNames } : {}),
       ...(Object.keys(customFields).length ? { custom_fields: customFields } : {}),
@@ -98,5 +114,5 @@ export function parseTeamworkApi(document, fields) {
     };
   });
   return { board: { name: document.project.name },
-    columns: [...lists.keys()].map(id => ({ title: titleOf(id) })), tasks, unsupported };
+    columns: [...lists.values()].map(title => ({ title })), tasks, unsupported };
 }

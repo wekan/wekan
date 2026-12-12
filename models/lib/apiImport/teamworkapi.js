@@ -1,4 +1,4 @@
-import { teamworkId, teamworkTaskComplete } from '../teamworkApiFormat.js';
+import { teamworkId, teamworkTaskComplete, teamworkTaskListTitles } from '../teamworkApiFormat.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -67,7 +67,7 @@ export async function listSyncTeamworkTaskLists(credentials, id, request) {
   const projectId = teamworkId(id);
   if (!projectId) throw new Error('Choose a Teamwork project.');
   const { tasklists } = await readProjectTaskLists(readV3(credentials, request), projectId);
-  return tasklists.map(list => ({ id: projectId + '/' + teamworkId(list.id), name: list.name }));
+  return [...teamworkTaskListTitles(tasklists)].map(([id, name]) => ({ id: projectId + '/' + id, name }));
 }
 
 async function fetchProject(credentials, id, request, fields, syncPeople, listId) {
