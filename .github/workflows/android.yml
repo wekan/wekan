@@ -111,6 +111,7 @@ jobs:
             echo "::notice::$TARGET: $TAG has no $zip; skipped."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           else
+            echo "::error::$TARGET: unable to stage input bundle $zip from $TAG."
             exit 1
           fi
           sha256sum -c "$zip.sha256sum"

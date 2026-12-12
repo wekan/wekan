@@ -110,6 +110,7 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           else
+            echo "::error::$TARGET: unable to stage input bundle $zip from $TAG."
             exit 1
           fi
           case "$TARGET" in windows-*) bun=bun.exe ext=.exe ;; *) bun=bun ext= ;; esac
