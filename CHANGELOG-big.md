@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Reject conflicting OpenProject version and sprint resource identities during import and Sync](https://github.com/wekan/wekan/commit/0ea4dc9ecd7f18c5953e48091225d2a9d515d346).
+  Thanks to xet7.
+
 - [Require complete embedded catalogs when resolving OpenProject version references by title](https://github.com/wekan/wekan/commit/413b221b87ea08573bcd3137c1a14ad35f5a3dea).
   Thanks to xet7.
 
