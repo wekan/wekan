@@ -807,14 +807,17 @@ const canonicalRelationTypes = new Map([
   ['partof', 'includes'], ['required', 'requires'],
 ]);
 
-function confirmsSourceRelation(result, { from, to, type, description, lag }) {
+function confirmsRelation(result, { from, to, type, description, lag }, servicePath) {
   const responseFrom = result._links?.from?.href;
   const responseTo = result._links?.to?.href;
-  const fromPath = `/api/v3/work_packages/${from}`;
-  const toPath = `/api/v3/work_packages/${to}`;
-  const same = result.type === type && responseFrom === fromPath && responseTo === toPath;
-  const reversed = result.type === canonicalRelationTypes.get(type) && canonicalRelationTypes.has(type) &&
-    responseFrom === toPath && responseTo === fromPath;
+  const matchesId = (href, id) => {
+    const path = `/api/v3/work_packages/${id}`;
+    return href === path || href === servicePath + path;
+  };
+  const same = result.type === type && matchesId(responseFrom, from) && matchesId(responseTo, to);
+  const reverseType = type === 'relates' ? type : canonicalRelationTypes.get(type);
+  const reversed = reverseType && result.type === reverseType &&
+    matchesId(responseFrom, to) && matchesId(responseTo, from);
   return (same || reversed) && (description === undefined || result.description === description) &&
     (lag === undefined || result.lag === lag);
 }
@@ -825,6 +828,7 @@ async function createRelations(credentials, headers, cards, createdIds, request)
   if (!links.size && !skippedDependencies) return {};
 
   const sourceDetails = sourceRelationDetails(cards, byCard);
+  const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
   let createdDependencies = 0, skippedDetails = 0;
   const counts = () => ({ createdDependencies, skippedDependencies, skippedDetails });
   for (const [key, link] of links) {
@@ -844,8 +848,10 @@ async function createRelations(credentials, headers, cards, createdIds, request)
       return { ...counts(),
         dependencyFailure: { ...requestFailure(error), remaining: links.size - createdDependencies - 1 } };
     }
+    const identifiesRelation = result?.type !== undefined ||
+      result?._links?.from !== undefined || result?._links?.to !== undefined;
     if (result?._type !== 'Relation' || !Number.isSafeInteger(result.id) || result.id < 1 ||
-        (source && !confirmsSourceRelation(result, source))) {
+        ((source || identifiesRelation) && !confirmsRelation(result, source || link, servicePath))) {
       return { ...counts(),
         dependencyFailure: { ...requestFailure(), remaining: links.size - createdDependencies - 1 } };
     }

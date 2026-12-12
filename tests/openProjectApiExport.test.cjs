@@ -512,6 +512,28 @@ test('creates each selected dependency once and preserves confirmed work package
   });
 });
 
+test('confirms reported OpenProject relation endpoints before counting export success', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const selected = [
+    { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'related-to' }] },
+    cards[1],
+  ];
+  for (const [type, to, success] of [['relates', 1, true], ['blocks', 1, false], ['relates', 3, false]]) {
+    let count = 0;
+    const result = await createOpenProjectWorkPackages(credentials,
+      '5', selected, async url => {
+        if (!url.endsWith('/relations')) return packageResponse(++count);
+        return { _type: 'Relation', id: 3, type, _links: {
+          from: { href: '/subpath/api/v3/work_packages/2' },
+          to: { href: '/subpath/api/v3/work_packages/' + to },
+        } };
+      });
+    assert.equal(result.created.length, 2);
+    assert.equal(result.createdDependencies, success ? 1 : 0);
+    assert.equal(result.dependencyFailure?.outcome, success ? undefined : 'unknown');
+  }
+});
+
 test('uses the work package create schema for mapped estimates and progress', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');
