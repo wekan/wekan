@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep duplicate Asana project sections distinct](https://github.com/wekan/wekan/commit/ed0833c2ea388346cb3d0e80987eff082e9f2e27).
+  Import and Board Sync distinguish same-name sections by ID and use the
+  selected project's membership for tasks shared across projects.
+  Thanks to xet7.
+
 - [Keep ClickUp workflow status names distinct by ID](https://github.com/wekan/wekan/commit/364af1b095ee920fd84dc57f3a9e650ce0856c68).
   Import and Board Sync distinguish duplicate names. Imported tasks use the
   current list status name when its ID matches, and shared tasks from other
