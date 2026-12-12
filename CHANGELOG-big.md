@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Add a live Azure DevOps Boards import check](https://github.com/wekan/wekan/commit/9ca24ceff7cd48a83750d33f4ca2cb2adcc546ff).
+  Read a test project's work items and verify their workflow-state lists.
+  The live checklist also covers date and tag changes and inaccessible work
+  items in List Sync. Thanks to xet7.
+
 - [Keep known Azure DevOps workflow states when metadata is incomplete](https://github.com/wekan/wekan/commit/62f82d0336c55332b1fb60210c388a1f64cc45b2).
   Import and Sync apply known completion categories and leave completion
   untouched when a state's category is missing or ambiguous. Thanks to xet7.
