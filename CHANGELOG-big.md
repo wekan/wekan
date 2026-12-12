@@ -752,6 +752,11 @@ when identical names cannot be distinguished by their hierarchy branch.
   account. Chromium confirmed that List Sync kept all five saved collections
   after switching to that account. Thanks to xet7.
 
+This release fixes Jira release date Sync:
+
+- [Require consistent Jira responses before confirming a cleared release date](https://github.com/wekan/wekan/commit/5a04a0800e4f24607fde7b4951e232e46315ca7f).
+  Thanks to xet7.
+
 This release improves Jira project import and export:
 
 - [Require timezone-aware Jira sprint category timestamps](https://github.com/wekan/wekan/commit/e93ca56c4c704445eabc78b14571830482e65080).
