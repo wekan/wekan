@@ -213,8 +213,12 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
       if (importPeople) assignees = known.filter(person => validName(person.name))
         .map(person => ({ id: person.id, name: person.name.trim() }));
       if (syncPeople) {
-        const emails = known.map(person => typeof person.email_address === 'string'
-          ? person.email_address.trim().toLowerCase() : '').filter(email => /^[^\s@]+@[^\s@]+$/.test(email));
+        const byId = new Map();
+        for (const person of known) {
+          const email = typeof person.email_address === 'string' ? person.email_address.trim().toLowerCase() : '';
+          byId.set(person.id, !byId.has(person.id) && /^[^\s@]+@[^\s@]+$/.test(email) ? email : undefined);
+        }
+        const emails = [...byId.values()].filter(Boolean);
         memberSnapshots.set(id, { emails: [...new Set(emails)],
           complete: card.has_more_assignees === false && emails.length === card.assignees.length });
       }

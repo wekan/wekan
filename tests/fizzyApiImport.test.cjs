@@ -178,6 +178,9 @@ test('Fizzy exposes assignee names to import and keeps matching addresses on the
   card.has_more_assignees = false;
   card.assignees = [{ ...person, email_address: null }];
   assert.deepEqual(await read(), { emails: [], complete: false });
+  card.assignees = [person, { ...person, email_address: 'conflicting@example.test' },
+    { ...person, id: 'person2', email_address: 'confirmed@example.test' }];
+  assert.deepEqual(await read(), { emails: ['confirmed@example.test'], complete: false });
   card.assignees = [];
   assert.deepEqual(await read(), { emails: [], complete: true });
   delete card.assignees;
