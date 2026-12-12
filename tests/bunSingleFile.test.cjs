@@ -188,6 +188,8 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   const recovery = read('.github/workflows/release-all-missing.yml');
   assert.match(recovery, /^  bun-single-file:[\s\S]*?needs: \[plan, bun\][\s\S]*?uses: \.\/\.github\/workflows\/bun-single-file\.yml[\s\S]*?missing_only: true/m);
   assert.match(wf, /alpine:3\.23/, 'musl in Alpine, as bun.yml builds it');
+  assert.match(wf, /if download_release_asset_pair "\$GITHUB_REPOSITORY" "\$TAG" "\$zip"; then/);
+  assert.match(wf, /elif \[ "\$\?" -eq 3 \]; then[\s\S]*?skip=true[\s\S]*?else\s+exit 1/);
   assert.match(wf, /uses: actions\/setup-python@/);
   assert.match(wf, /python - "\$zip" "\$bun" <<'PYTHON'/);
   assert.match(read('releases/single-file/bun/build-and-check.sh'), /WEKAN_SINGLE_FILE_OUTPUT="\$OUT" "\$BUN" -e/);

@@ -102,12 +102,16 @@ jobs:
           set -euo pipefail
           version="${TAG#v}"
           zip="wekan-${version}-bun-${TARGET}.zip"
-          if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$zip" --pattern "$zip.sha256sum" || [ ! -f "$zip" ]; then
+          . releases/list-release-assets.sh
+          if download_release_asset_pair "$GITHUB_REPOSITORY" "$TAG" "$zip"; then
+            :
+          elif [ "$?" -eq 3 ]; then
             echo "::notice::$TARGET: $TAG has no $zip; skipped."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
+          else
+            exit 1
           fi
-          [ -f "$zip.sha256sum" ] || { echo "::error::$zip has no published .sha256sum; a single file is never built from an unverified bundle."; exit 1; }
           case "$TARGET" in windows-*) bun=bun.exe ext=.exe ;; *) bun=bun ext= ;; esac
           # Windows Git Bash does not guarantee external checksum and ZIP tools.
           python - "$zip" "$bun" <<'PYTHON'
