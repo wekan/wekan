@@ -835,7 +835,13 @@ export async function readOpenProjectCompletion(get, workPackages, { includeComp
   });
 }
 
-export async function readOpenProjectRelations(get, workPackages, { optional = false } = {}) {
+export async function readOpenProjectRelations(get, workPackages, { optional = false, servicePath = '' } = {}) {
+  const relationWorkPackageId = link => {
+    const href = link?.href;
+    if (typeof href !== 'string') return undefined;
+    const path = servicePath && href.startsWith(servicePath + '/') ? href.slice(servicePath.length) : href;
+    return /^\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(path)?.[1];
+  };
   const relationsById = new Map();
   for (const workPackage of workPackages) {
     const id = String(workPackage?.id);
@@ -854,12 +860,16 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
       continue;
     }
     for (const relation of relations) {
-      const from = workPackageId(relation._links?.from);
-      const to = workPackageId(relation._links?.to);
+      const from = relationWorkPackageId(relation._links?.from);
+      const to = relationWorkPackageId(relation._links?.to);
       if (!batch.has(from) || !to || typeof relation.type !== 'string') {
         throw new Error('Invalid OpenProject work package relation');
       }
-      relationsById.get(from).push(relation);
+      relationsById.get(from).push({ ...relation, _links: {
+        ...relation._links,
+        from: { ...relation._links.from, href: '/api/v3/work_packages/' + from },
+        to: { ...relation._links.to, href: '/api/v3/work_packages/' + to },
+      } });
     }
   }
   return workPackages.map(workPackage => {
@@ -1026,11 +1036,12 @@ export async function fetch(credentials, id, request, fields) {
       !(Array.isArray(embedded?.elements ?? embedded?._embedded?.elements) &&
       embedded.total === (embedded.elements ?? embedded._embedded.elements).length);
   }) : [];
-  const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true });
+  const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
+  const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true, servicePath });
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const details = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields,
-    { servicePath: new URL(credentials.url).pathname.replace(/\/+$/, '') });
+    { servicePath });
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');
   const planning = !fields?.length || fields.includes('scrum');
