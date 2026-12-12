@@ -772,9 +772,12 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         const scheme = await readJiraCloudFieldScheme(get, projectIdentity.id, embeddedFieldScheme?.id);
         if (scheme) {
           projectIdentity.fieldScheme = { ...embeddedFieldScheme, ...scheme };
-        } else if (!embeddedFieldScheme && !projectIdentity.fieldConfigurationScheme) {
-          const legacy = await readJiraLegacyFieldConfiguration(get, projectIdentity.id);
-          if (legacy) projectIdentity.fieldConfigurationScheme = legacy;
+        } else if (!embeddedFieldScheme) {
+          const embeddedLegacy = projectIdentity.fieldConfigurationScheme;
+          if (!embeddedLegacy?.isDefault && !embeddedLegacy?.configurations) {
+            const legacy = await readJiraLegacyFieldConfiguration(get, projectIdentity.id, embeddedLegacy?.id);
+            if (legacy) projectIdentity.fieldConfigurationScheme = { ...embeddedLegacy, ...legacy };
+          }
         }
       }
       const embeddedWorkflowScheme = projectIdentity.workflowScheme;
@@ -856,7 +859,7 @@ async function readJiraCloudFieldScheme(get, projectId, expectedSchemeId) {
   return scheme;
 }
 
-async function readJiraLegacyFieldConfiguration(get, projectId) {
+async function readJiraLegacyFieldConfiguration(get, projectId, expectedSchemeId) {
   const root = '/rest/api/3/fieldconfigurationscheme';
   const read = path => readOptionalIssueDetail(get, path).catch(error => {
     if (![400, 401, 410].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
@@ -867,9 +870,9 @@ async function readJiraLegacyFieldConfiguration(get, projectId) {
       (page.total !== undefined && page.total !== 1)) return undefined;
   const [record] = page.values;
   if (!Array.isArray(record?.projectIds) || !record.projectIds.some(id => jiraScreenId(id) === projectId)) return undefined;
-  if (record.fieldConfigurationScheme == null) return { isDefault: true };
+  if (record.fieldConfigurationScheme == null) return expectedSchemeId ? undefined : { isDefault: true };
   const scheme = jiraLegacyFieldConfiguration(record.fieldConfigurationScheme);
-  if (!scheme?.id) return undefined;
+  if (!scheme?.id || (expectedSchemeId && scheme.id !== expectedSchemeId)) return undefined;
 
   const readPages = async (path, params, limit) => {
     const values = [];

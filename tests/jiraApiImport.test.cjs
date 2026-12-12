@@ -1613,13 +1613,16 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
   const base = { id: '98', name: 'Legacy configuration', description: 'Project configuration' };
   const mapping = { fieldConfigurationSchemeId: '98', issueTypeId: 'default', fieldConfigurationId: '51' };
   const field = { id: 'description', isHidden: false, isRequired: true, renderer: 'wiki-renderer', description: 'Enter details' };
-  for (const mode of ['mapped', 'default', 'wrong-project', 'wrong-scheme', 'denied', 'removed', 'partial', 'modern']) {
+  for (const mode of ['mapped', 'default', 'wrong-project', 'wrong-scheme', 'denied', 'removed', 'partial', 'modern', 'embedded', 'embedded-denied', 'embedded-mismatch', 'embedded-default']) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async address => {
       const url = new URL(address);
       const { pathname, searchParams } = url;
       if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
-      if (pathname === '/rest/api/3/project/DEMO') return { key: 'DEMO', id: '84', name: 'Demo' };
+      if (pathname === '/rest/api/3/project/DEMO') return { key: 'DEMO', id: '84', name: 'Demo',
+        ...(mode.startsWith('embedded') ? {
+          fieldConfigurationScheme: mode === 'embedded-default' ? { isDefault: true } : base,
+        } : {}) };
       if (pathname === '/rest/api/3/config/fieldschemes' && mode === 'modern') {
         return { total: 1, startAt: 0, isLast: true, values: [{
           id: '99', name: 'Modern', fieldsCount: 0, matchedFilters: { projectIds: ['84'] },
@@ -1629,9 +1632,9 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
       calls.push(pathname);
       if (pathname === root + '/project') {
         assert.equal(searchParams.get('projectId'), '84');
-        if (mode === 'denied' || mode === 'removed') throw Object.assign(new Error('Unavailable'), { status: mode === 'denied' ? 403 : 410 });
+        if (['denied', 'removed', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Unavailable'), { status: mode === 'removed' ? 410 : 403 });
         return { startAt: 0, total: 1, isLast: true, values: [{ projectIds: [mode === 'wrong-project' ? '85' : '84'],
-          ...(mode === 'default' ? {} : { fieldConfigurationScheme: base }) }] };
+          ...(mode === 'default' ? {} : { fieldConfigurationScheme: mode === 'embedded-mismatch' ? { ...base, id: '99' } : base }) }] };
       }
       if (pathname === root + '/mapping') {
         assert.equal(searchParams.get('fieldConfigurationSchemeId'), '98');
@@ -1644,11 +1647,12 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
       return { values: [{ ...field, self: 'ignored' }], startAt: 0, isLast: true, total: mode === 'partial' ? 2 : 1 };
     }, ['description', 'custom-fields']);
     const identity = result.board.projectIdentity;
-    assert.equal(calls.length, mode === 'modern' ? 0 : ['partial', 'mapped'].includes(mode) ? 4 : mode === 'wrong-scheme' ? 3 : 1, mode);
-    const expected = mode === 'default' ? { isDefault: true } : mode === 'wrong-scheme' ? base
-      : ['mapped', 'partial'].includes(mode) ? { ...base,
+    assert.equal(calls.length, ['modern', 'embedded-default'].includes(mode) ? 0 : ['partial', 'mapped', 'embedded'].includes(mode) ? 4 : mode === 'wrong-scheme' ? 3 : 1, mode);
+    const expected = ['default', 'embedded-default'].includes(mode) ? { isDefault: true }
+      : ['wrong-scheme', 'embedded-denied', 'embedded-mismatch'].includes(mode) ? base
+      : ['mapped', 'partial', 'embedded'].includes(mode) ? { ...base,
         issueTypeMappings: [{ issueTypeId: 'default', fieldConfigurationId: '51' }, { issueTypeId: '7', fieldConfigurationId: '51' }],
-        ...(mode === 'mapped' ? { configurations: [{ id: '51', fields: [field] }] } : {}),
+        ...(mode !== 'partial' ? { configurations: [{ id: '51', fields: [field] }] } : {}),
       } : undefined;
     assert.deepEqual(identity.fieldConfigurationScheme, expected, mode);
     const exported = formatters.jira({ board: { title: 'Board' }, items: [], jiraProjectIdentity: identity });
