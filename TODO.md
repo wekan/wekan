@@ -248,6 +248,7 @@ not have:
   Verify attachment import and Sync against live Fizzy disk and CDN storage.
   Verify assignee discovery against a live board with more than five
   assignees per card and accounts missing from the board access directory.
+  See the [Fizzy live checklist](releases/live-tests/README.md#fizzy-import-and-sync).
 - Verify Teamwork project import, assignee and subtask Sync, and title and
   completion write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text

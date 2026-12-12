@@ -22,6 +22,7 @@ repository, for example in your shell's profile.
 | `kanbanflow-import` | the token's board - read only | `WEKAN_LIVE_KANBANFLOW_TOKEN` |
 | `azuredevopsapi-import` | discovers the configured project and parses its work items into workflow-state lists | `WEKAN_LIVE_AZURE_DEVOPS_URL`, `WEKAN_LIVE_AZURE_DEVOPS_TOKEN`, `WEKAN_LIVE_AZURE_DEVOPS_PROJECT` (project UUID) |
 | `ticktickapi-import` | checks Kanban column lookup, unassigned tasks and column-scoped reads | `WEKAN_LIVE_TICKTICK_TOKEN` (tasks:read), `WEKAN_LIVE_TICKTICK_PROJECT` (project ID) |
+| `fizzyapi-import` | checks card states, steps, comments, assignees and a column-scoped read | `WEKAN_LIVE_FIZZY_URL`, `WEKAN_LIVE_FIZZY_TOKEN`, `WEKAN_LIVE_FIZZY_BOARD` (board ID) |
 | `basecamp-import` | lists your projects, fetches the first - read only | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN` |
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
@@ -69,3 +70,22 @@ the project and column reads.
 4. Move a task to the other column and repeat the scoped reads. Verify that
    its ID is returned only under the destination column. Check both WeKan
    lists and record how the existing card is handled.
+
+## Fizzy import and Sync
+
+Use a test board with open, closed and postponed cards, a populated custom
+column, and cards with steps, comments and assignees. Run
+`node releases/live-tests/run.mjs fizzyapi-import` with the account URL
+including its numeric path and a token that can read the board.
+
+1. Import the board and check each card state and its imported steps,
+   comments and assignees. Include a card with more than five assignees.
+   Check the Sync preview for incomplete assignee data when someone is
+   missing from the board's access directory.
+2. On a separate WeKan test board, map two lists to distinct Fizzy columns.
+   Rename one column and move a card between the columns. Verify that lookup
+   reports the new name for the same ID and that the scoped API reads report
+   the moved card only in the destination.
+3. Repeat with published cards containing attachments on both disk-backed
+   and CDN-backed Fizzy test installations. Check that the imported and
+   synced files open in WeKan and match the original files.
