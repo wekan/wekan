@@ -124,7 +124,7 @@
     "underscore": "^1.13.8",
     "unzipper": "^0.12.5",
     "wasmagic": "1.0.12",
-    "web-push": "3.6.7",
+    "web-push": "4.0.0",
     "yjs": "13.6.33"
   },
   "overrides": {
