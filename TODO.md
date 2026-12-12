@@ -200,7 +200,8 @@ Completed import, export and sync changes are recorded in the
   real Jira Cloud Data Lake export. Compare the reconstructed
   snapshots with a Jira Sprint Report using the supplied boundary column
   configuration, including a rightmost column that differs from the Done
-  status category.
+  status category. Use the
+  [offline Sprint Report comparison](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md#compare-reconstructed-snapshots-with-a-jira-sprint-report).
   Preserve other project-wide records. Verify field scheme import, including
   field-to-work-type associations and per-work-type settings, on a live
   tenant with the [Field Schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)

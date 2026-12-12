@@ -389,6 +389,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
       + '      MONGO_URL, --board/--null-board, the exact writer or migration UUID\n'
       + '      and --offline, which asserts every writer is stopped. Run by hand\n'
       + '      during recovery, never from a build menu',
+    'compare-jira-sprint-report.cjs': 'an offline check that takes a Jira export and a separate expected Sprint Report file',
     'recover-scrum-history.cjs': 'an offline Scrum History recovery tool: it needs\n'
       + '      MONGO_URL, --board, the inspected --checkpoint key and --offline,\n'
       + '      which asserts every writer is stopped. Run by hand during recovery,\n'

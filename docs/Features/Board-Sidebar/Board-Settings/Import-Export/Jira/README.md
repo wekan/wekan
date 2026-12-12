@@ -688,6 +688,29 @@ Compare the board scope and these completion rules before treating a
 difference in counts as a missing item.
 [Atlassian's comparison of sprint templates and Jira reports](https://support.atlassian.com/atlassian-analytics/kb/comparing-sprint-template-data-in-atlassian-analytics-and-jira/).
 
+#### Compare reconstructed snapshots with a Jira Sprint Report
+
+Use a Jira issue export for the same board and sprint, with the audit or Data
+Lake history and boundary columns described above. Record the expected start
+and close snapshots from Jira. Use issue keys, their completion state, and
+optionally the estimate at each boundary. An estimate of `null` means
+explicitly unestimated. Leave out `estimate` when the report has no value to
+compare.
+
+```json
+{
+  "sprintId": "97",
+  "start": { "at": "2028-04-04T10:00:00Z", "issues": { "DEMO-1": { "done": false, "estimate": 3.5 } } },
+  "close": { "at": "2028-04-09T12:00:00Z", "issues": { "DEMO-1": { "done": true, "estimate": 3.5 } } }
+}
+```
+
+Run `node releases/compare-jira-sprint-report.cjs JIRA_EXPORT.json EXPECTED_REPORT.json`
+to compare the timestamps, memberships, completion flags and supplied estimates.
+The command exits with status 1 if either snapshot differs. It reads local
+files and uses the same reconstruction and estimate mapping as the Jira
+import. It does not import the board or contact Jira.
+
 The import reports these on the loss report:
 
 - an attachment that could not be downloaded, and why (no sign-in given, a

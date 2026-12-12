@@ -1094,3 +1094,26 @@ test('Jira Data Lake membership does not backdate current fields after an issue 
   assert.deepEqual(rows(startSnapshot), [['LATE-1', 'Imported', null, false], ['LATE-2', 'Imported', null, true]]);
   assert.deepEqual(rows(closeSnapshot), [['LATE-1', 'Released', 7, true], ['LATE-2', 'Released', 7, true]]);
 });
+
+test('the offline Jira Sprint Report comparison checks membership, completion, estimates and both timestamps', () => {
+  const { compareJiraSprintReport } = require('../releases/compare-jira-sprint-report.cjs');
+  const start = '2028-04-04T00:00:00Z';
+  const close = '2028-04-09T00:00:00Z';
+  const sprint = { id: 21, name: 'Report', state: 'closed', activatedDate: start, completeDate: close };
+  const doc = { schema: { customfield_10: { type: 'number' } },
+    wekanScrumMapping: { estimateFieldId: 'customfield_10', estimateUnit: 'points' },
+    issues: [{ key: 'REPORT-1', fields: { security: null, sprint, customfield_10: 3,
+      status: { name: 'Done', statusCategory: { key: 'done' } } }, changelog: { histories: [] } }],
+  };
+  const issues = { 'REPORT-1': { done: true, estimate: 3 } };
+  const report = { sprintId: '21', start: { at: start, issues }, close: { at: close, issues } };
+  assert.deepEqual(compareJiraSprintReport(doc, report), ['start', 'close'].map(boundary => ({
+    boundary, timestampMatches: true, missing: [], extra: [], different: [],
+  })));
+  const [before, after] = compareJiraSprintReport(doc, { ...report,
+    start: { at: '2028-04-05T00:00:00Z', issues: { 'REPORT-2': { done: false } } },
+    close: { at: close, issues: { 'REPORT-1': { done: true, estimate: 4 } } },
+  });
+  assert.deepEqual(before, { boundary: 'start', timestampMatches: false, missing: ['REPORT-2'], extra: ['REPORT-1'], different: [] });
+  assert.deepEqual(after, { boundary: 'close', timestampMatches: true, missing: [], extra: [], different: ['REPORT-1'] });
+});
