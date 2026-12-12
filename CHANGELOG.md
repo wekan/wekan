@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.54 2026-12-12 WeKan ® release
 
 Import and sync YouTrack projects, Zenkit collections and
 Focalboard boards directly through their APIs. Jira Cloud description edits
@@ -13,7 +13,7 @@ preserve embedded links, and OpenProject Sync preserves more source fields and
 concurrent edits. Platform release jobs report missing artifacts and retry
 bundle downloads. Continuous backup tests handle watcher startup failures.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.54](CHANGELOG-big.md#v1354-2026-12-12-wekan--release)
 
 # v13.53 2026-12-12 WeKan ® release
 
@@ -72,10 +72,3 @@ subtasks and writes back titles and completion. **PDF previews** in Chrome
 show the selected attachment when navigating or reopening the viewer.
 
 [All changes in v13.50](CHANGELOG-big.md#v1350-2026-12-08-wekan--release)
-
-# v13.49 2026-12-08 WeKan ® release
-
-The vendored **ExcelJS** package uses a patched unzipper release
-in standalone installations.
-
-[All changes in v13.49](CHANGELOG-big.md#v1349-2026-12-08-wekan--release)

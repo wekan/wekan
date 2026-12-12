@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.54 2026-12-12 WeKan ® release
 
 **In short:** Import and sync YouTrack projects, Zenkit collections and
 Focalboard boards directly through their APIs. Jira Cloud description edits
