@@ -29,19 +29,23 @@ function openProjectVersionLinks(workPackage) {
   return links.version ? [links.version] : undefined;
 }
 
+function embeddedVersionRows(collection) {
+  if (collection == null) return [];
+  const rows = Array.isArray(collection) ? collection : collection._embedded?.elements ?? collection.elements;
+  if (!Array.isArray(rows) || collection._links?.nextByOffset?.href ||
+      ['total', 'count'].some(key => Object.hasOwn(collection, key) && collection[key] !== rows.length)) return undefined;
+  return rows;
+}
+
 function openProjectEmbeddedVersions(workPackage) {
   const embedded = workPackage?._embedded;
-  const target = embedded?.targetVersions;
-  const rows = Array.isArray(target) ? target : target?.elements;
-  const versions = Array.isArray(rows) ? rows : [];
+  const versions = embeddedVersionRows(embedded?.targetVersions) ?? [];
   const legacy = embedded?.version;
   return legacy && !versions.some(version => String(version?.id) === String(legacy.id)) ? [...versions, legacy] : versions;
 }
 
 function openProjectEmbeddedObservedVersions(workPackage) {
-  const versions = workPackage?._embedded?.observedInVersions;
-  const rows = Array.isArray(versions) ? versions : versions?.elements;
-  return Array.isArray(rows) ? rows : [];
+  return embeddedVersionRows(workPackage?._embedded?.observedInVersions) ?? [];
 }
 
 function openProjectChoicePath(href) {
@@ -111,6 +115,7 @@ function openProjectPlanningAssignmentId(workPackage, link, kind, idsByTitle) {
   const title = openProjectTitleKey(link?.title);
   if (!title) return undefined;
   const embedded = kind === 'version' ? openProjectEmbeddedVersions(workPackage) : [workPackage?._embedded?.sprint];
+  if (kind === 'version' && !embeddedVersionRows(workPackage?._embedded?.targetVersions)) return undefined;
   const matchingIds = embeddedIdsByTitle(embedded, title);
   if (matchingIds.size === 1) return matchingIds.values().next().value;
   return matchingIds.size === 0 ? idsByTitle?.get(title) : undefined;
@@ -125,6 +130,8 @@ function openProjectVersionReferenceLinks(workPackage, { observed = false } = {}
   for (const link of links) {
     let href = link?.href;
     if (href === undefined && openProjectTitleKey(link?.title)) {
+      const key = observed ? 'observedInVersions' : 'targetVersions';
+      if (!embeddedVersionRows(workPackage?._embedded?.[key])) return undefined;
       const ids = embeddedIdsByTitle(embedded, openProjectTitleKey(link.title));
       if (ids.size === 1) href = '/api/v3/versions/' + ids.values().next().value;
     }

@@ -2377,11 +2377,18 @@ test('OpenProject List Sync mirrors complete version references without resolvin
     { ...wp(1, 'Assigned'), _links: { targetVersions: [target], observedInVersions: [observed] } },
     { ...wp(2, 'Cleared'), _links: { targetVersions: [], observedInVersions: [] } },
     { ...wp(3, 'Incomplete'), _links: { observedInVersions: [{ title: 'No source path' }] } },
+    ...[1, 2].map((total, index) => ({
+      ...wp(4 + index, 'Embedded collection'),
+      _links: { targetVersions: [target], observedInVersions: [{ title: 'Release' }] },
+      _embedded: { observedInVersions: { total, count: 1, _embedded: { elements: [{ id: 4, name: 'Release' }] } } },
+    })),
   ];
   const tasks = addSyncTimeEstimates(rows.map(row => ({ externalId: String(row.id) })),
     { _embedded: { elements: rows } }, syncTimeMappings(source, definitions));
   assert.deepEqual(tasks.map(task => fields.map(field => task[field])), [
     [JSON.stringify([target]), JSON.stringify([observed])], ['[]', '[]'], [undefined, undefined],
+    [JSON.stringify([target]), JSON.stringify([{ ...observed, title: 'Release' }])],
+    [JSON.stringify([target]), undefined],
   ]);
 });
 
