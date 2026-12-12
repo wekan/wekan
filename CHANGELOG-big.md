@@ -2074,6 +2074,23 @@ and updates the following build and test checks:
   updates in the other tab, and persistence after reload. Thanks to sirup and
   xet7.
 
+- Verified published WeKan v13.52 bundles for Linux, macOS, BSD and
+  Android, including the published Bun bundles. Checksum sidecars for
+  the Windows ARM64 and x86 ZIPs and single-file executables match
+  GitHub's SHA-256 digests. The same comparison passed for the published
+  macOS DMGs, five AppImage variants, and 19 single-file executables.
+  The CycloneDX 1.5 SBOM identifies WeKan v13.52.0 and lists 459 components.
+  The Sandstorm SPK and both Snap variants on amd64, arm64, ppc64el,
+  armhf and s390x matched the published digests. Both Snap variants reached
+  stable, candidate, beta and edge on those architectures.
+  Docker Hub, GHCR and Quay served the same seven-platform image manifest.
+  The Helm chart 13.52.0 matched its index digest and identified app
+  version 13.52. The Linux AMD64 single-file executable passed all 22
+  hosted browser tests.
+  [Release assets](https://github.com/wekan/wekan/releases/tag/v13.52),
+  [hosted build](https://github.com/wekan/wekan/actions/runs/48802125238)
+  and [Helm index](https://wekan.github.io/charts/index.yaml).
+
 - Verified the published wena v0.09 Linux ARMv5 and MIPS64LE binaries.
   Both hosted build jobs succeeded. The downloaded ELF binaries matched
   the published SHA-256 digests and their expected architectures. Local

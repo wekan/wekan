@@ -68,45 +68,13 @@ details; WeKan's are below.
   is still queued, with an estimated finish on December 12. Recover
   that build after Launchpad finishes. The current workflow's Launchpad
   retry and variant planner fixtures both pass.
-- Verify the published v13.52 release assets when the
-  [corrected hosted run](https://github.com/wekan/wekan/actions/runs/48802125238)
-  finishes. The Linux amd64, arm64, i386, armhf, armv7, armv6, s390x and
-  ppc64le, riscv64 and loong64 bundles, the Linux musl x64 and arm64 bundles, the macOS x64
-  and arm64 bundles, the FreeBSD, NetBSD and OpenBSD x64 bundles, and the
-  Android x64, ARM64 and x86 bundles are published. The Bun bundles for
-  Linux, Linux musl, macOS, Android, and Windows are also published
-  on x64 and ARM64, including FreeBSD. Their
-  [ZIP checksums](https://github.com/wekan/wekan/releases/tag/v13.52) match
-  GitHub's reported digests. The macOS x64 and ARM64 DMGs and the aarch64,
-  aarch64-musl, i686, x86_64 and x86_64-musl AppImages also have matching
-  published checksums. The hosted SBOM job passed, and the
-  published CycloneDX 1.5 SBOM identifies WeKan v13.52.0, lists 459
-  components, and matches GitHub's reported digest. The Sandstorm build
-  passed, and the downloaded SPK matches the job's reported byte count
-  and the release page's SHA-256 digest. The downloaded wekan and
-  wekan-ondra Snaps for AMD64 and ARM64 also match their release page
-  digests. The Snap Store reports 13.52 for both packages on both
-  architectures in stable, candidate, beta and edge. Both packages'
-  ppc64el, armhf and s390x downloads also match GitHub's digests.
-  Both packages are at 13.52 in all four channels on ppc64el,
-  armhf and s390x. Both RISC-V packages remained at 13.37 in the
-  Store. The v13.52
+- Finish the remaining v13.52 release assets. Both RISC-V Snap packages
+  remain at 13.37 in the Store. The v13.52
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f224133ad03562c95ec8c41b3301f879/+build/3383783)
   is still queued. The
   [hosted job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150060444844)
   ended without a Snap and skipped Store and GitHub publishing. Rerun
   the job after Launchpad finishes to recover and publish that build.
-  Docker Hub, GHCR
-  and Quay serve the same multi-architecture v13.52 manifest for
-  Linux amd64, arm64, 386, arm/v7, ppc64le, riscv64 and s390x.
-  The published Helm chart 13.52.0 declares app version 13.52 and
-  matches the [chart index](https://wekan.github.io/charts/index.yaml)
-  digest. The Linux AMD64 single-file executable passed all 22 hosted
-  browser tests. The
-  [single-file publish job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150068856191)
-  succeeded and attached 19 executables. All 19 published checksums
-  match GitHub's digests. Verify the remaining Snaps once the
-  Launchpad jobs finish.
   Attach the two staged v13.52 Flatpaks and their checksum files from
   `.tools/recovery/v13.52-flatpak/` to the GitHub release. The new
   Flatpak job in Release All still needs a hosted run.
