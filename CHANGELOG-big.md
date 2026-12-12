@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Clear board Sync mappings on server changes and reset credentials when switching providers](https://github.com/wekan/wekan/commit/1bb15c3c1f28b6e982548c52c4d36ba9648dc36f).
+
 - [Clear stale board Sync mappings when the provider, shared project or mapping type changes](https://github.com/wekan/wekan/commit/2a9aa23b31dc72dca0bee93333243dafe6aa278d).
 
 - [Show only distinct valid provider targets in board-wide Sync lookup](https://github.com/wekan/wekan/commit/aa8d27b6868997f0c3a1668ffa017264b872a212).
