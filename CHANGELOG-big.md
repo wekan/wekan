@@ -746,6 +746,11 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Use verified Jira sprint IDs when another board is inaccessible](https://github.com/wekan/wekan/commit/d08d1ad8569fcb4c206bebc1b40238367dd989e0).
+  Export can assign a sprint whose ID Jira confirmed on an accessible
+  board. Name matching still requires the complete project sprint catalog.
+  Thanks to xet7.
+
 - [Keep legacy Jira Cloud field configuration schemes](https://github.com/wekan/wekan/commit/52875a4da203e1e9902ea24453657c17760cd5ae).
   When the newer Field Schemes API is unavailable, preserve verified
   issue type mappings, field visibility, required flags, and renderers.
