@@ -132,7 +132,10 @@ for the same source blocks column mappings.
 For Taiga and Redmine, enter the server URL and a Taiga access token or
 Redmine API key. Use the lookup to assign individual projects to WeKan
 lists. You can also enter their numeric project IDs directly.
-For Plane, enter the workspace URL and API key. For Vikunja, enter
+For Plane, enter the workspace URL and API key. Choose a project and
+look up its workflow states. Map each WeKan list by its
+`project/state` ID. A whole-project mapping blocks mappings for
+that project's states. For Vikunja, enter
 the instance URL and API token. Look up projects and assign one to
 each selected WeKan list.
 For Kanboard, enter the URL, username and API token to look up

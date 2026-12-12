@@ -111,29 +111,48 @@ export function planeAssignees(task) {
   return task.assignee_ids.map(id => duplicates.has(id) ? undefined : members.get(id));
 }
 
-async function fetchProject(credentials, id, request, people) {
+const stateFields = { fields: 'id,name,group,sequence' };
+
+async function openProject(credentials, id, request) {
   if (!isPlaneId(id)) throw new Error('Choose a Plane project.');
   const path = '/projects/' + id + '/';
   const { get, version, first: project } = await firstRequest(credentials, request, path);
   if (project?.id !== id || project.archived_at || typeof project.name !== 'string' || !project.name.trim()) {
     throw new Error('Plane did not return the selected active project.');
   }
+  return { path, get, version, project };
+}
+
+export async function listSyncPlaneStates(credentials, projectId, request) {
+  const { path, get, version } = await openProject(credentials, projectId, request);
+  const states = await collect(get, version, path + 'states/', MAX_PROJECTS, stateFields);
+  return states.filter(state => typeof state.name === 'string' && state.name.trim())
+    .map(state => ({ id: projectId + '/' + state.id, name: state.name.trim() }));
+}
+
+async function fetchProject(credentials, id, request, people, stateId) {
+  const { path, get, version, project } = await openProject(credentials, id, request);
   const relations = version === 1 ? 'project,state,labels,parent' : 'project_id,state_id,label_ids,parent_id';
   const peopleField = version === 1 ? 'assignees' : 'assignee_ids';
   const [states, workItems] = await Promise.all([
-    collect(get, version, path + 'states/', MAX_PROJECTS, { fields: 'id,name,group,sequence' }),
+    collect(get, version, path + 'states/', MAX_PROJECTS, stateFields),
     collect(get, version, path + 'work-items/', MAX_PLANE_API_TASKS, {
       fields: `id,name,description_html,${relations},priority,start_date,target_date,created_at,completed_at` +
         (people ? ',' + peopleField : ''),
       expand: people ? 'state,labels,assignees' : 'state,labels',
+      ...(version === 2 && stateId ? { state_id: stateId } : {}),
     }),
   ]);
   const tasks = version === 1 ? workItems.map(adaptV1Task) : workItems;
   if (tasks.some(task => task.project_id !== id || typeof task.name !== 'string' || !task.name.trim())) {
     throw new Error('Plane returned work items outside the selected project or without a title.');
   }
+  if (stateId && !states.some(state => state.id === stateId)) {
+    throw new Error('Plane did not confirm the selected state.');
+  }
+  const selectedTasks = stateId ? tasks.filter(task => task.state_id === stateId) : tasks;
   // Convert rich descriptions before the import transfer sanitizes raw HTML.
-  const converted = tasks.map(({ description_html: html, ...task }) => {
+  const converted = selectedTasks.map(({ description_html: html, ...task }) => {
     if (typeof html !== 'string') return task;
     const { text: description, checklists } = vikunjaHtmlToText(html);
     return { ...task, description, ...(checklists.length ? { checklists } : {}) };
@@ -147,9 +166,13 @@ export function fetch(credentials, id, request, fields) {
   return fetchProject(credentials, id, request, !fields?.length || fields.includes('people'));
 }
 
-export async function fetchForSync(credentials, id, request, fields) {
+export async function fetchForSync(credentials, target, request, fields) {
+  const [id, stateId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (stateId !== undefined && !isPlaneId(stateId))) {
+    throw new Error('Choose a Plane project or project/state.');
+  }
   const people = fields?.includes('planePeople');
-  const project = await fetchProject(credentials, id, request, people);
+  const project = await fetchProject(credentials, id, request, people, stateId);
   if (people) project.memberSnapshots = assigneeEmailSnapshots(project.tasks, 'id', planeAssignees);
   return project;
 }

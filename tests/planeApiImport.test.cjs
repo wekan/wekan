@@ -145,3 +145,26 @@ test('Plane Community Edition API v1 shares the v2 item and assignee identities'
   await assert.rejects(fetchForSync(credentials, project, request, ['planePeople']), /HTTP 404/);
   assert.ok(calls.every(path => path.includes('/v2/')));
 });
+
+test('Plane Board Sync maps workflow states on v2 and Community Edition', async () => {
+  const { fetchForSync, listSyncPlaneStates } = await import('../models/lib/apiImport/planeapi.js');
+  const matches = { id: parent, name: 'Selected', project_id: project, state_id: state };
+  const outside = { id: child, name: 'Other state', project_id: project, state_id: label };
+  for (const version of [1, 2]) {
+    const request = async address => {
+      const url = new URL(address);
+      if (version === 1 && url.pathname.includes('/v2/')) throw Object.assign(new Error('Unavailable'), { status: 404 });
+      if (url.pathname.endsWith('/' + project + '/')) return { id: project, name: 'Project' };
+      const wrap = rows => version === 1 ? { results: rows, next_page_results: false } : page(rows);
+      if (url.pathname.endsWith('/states/')) return wrap([{ id: state, name: 'Review' }, { id: label, name: 'Done' }]);
+      assert.ok(url.pathname.endsWith('/work-items/'));
+      assert.equal(url.searchParams.get('state_id'), version === 2 ? state : null);
+      return wrap([matches, outside].map(item => version === 1
+        ? { id: item.id, name: item.name, project, state: item.state_id } : item));
+    };
+    assert.deepEqual(await listSyncPlaneStates(credentials, project, request), [
+      { id: project + '/' + state, name: 'Review' }, { id: project + '/' + label, name: 'Done' },
+    ]);
+    assert.deepEqual((await fetchForSync(credentials, project + '/' + state, request)).tasks.map(item => item.id), [parent]);
+  }
+});

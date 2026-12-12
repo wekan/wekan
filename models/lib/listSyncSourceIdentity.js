@@ -25,6 +25,13 @@ function normalizeSyncSource(source) {
   if (source.type === 'businessmapapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(projectKey)) {
     throw new Error('Use a Businessmap board ID or board/column.');
   }
+  if (source.type === 'planeapi') {
+    const ids = projectKey.split('/');
+    const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+    if (ids.length > 2 || !ids.every(id => uuid.test(id))) {
+      throw new Error('Use a Plane project ID or project/state.');
+    }
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

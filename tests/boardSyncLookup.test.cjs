@@ -84,7 +84,7 @@ test('board Sync ignores a stale column error and shows the new project choices'
 });
 
 for (const [provider, target] of [
-  ['meistertaskapi', '8/20'], ['fizzyapi', '8/review'], ['businessmapapi', '8/20'], ['kanboard', '8/20'],
+  ['meistertaskapi', '8/20'], ['fizzyapi', '8/review'], ['businessmapapi', '8/20'], ['kanboard', '8/20'], ['planeapi', 'project/review'],
 ]) {
   test('board Sync looks up columns after selecting a ' + provider + ' project', async () => {
     const { tpl, elements, methods, start, reply } = setup();
