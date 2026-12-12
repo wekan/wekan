@@ -28,11 +28,24 @@ repository, for example in your shell's profile.
 | `trello-members` | checks member Sync for assigned and unassigned cards | `WEKAN_LIVE_TRELLO_KEY`, `WEKAN_LIVE_TRELLO_TOKEN` (read and account scopes), `WEKAN_LIVE_TRELLO_LIST` (list ID) |
 | `basecamp-import` | lists your projects, fetches the first - read only | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN` |
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
+| `focalboardapi-import` | checks board discovery, imported fields and List Sync planning | `WEKAN_LIVE_FOCALBOARD_URL`, `WEKAN_LIVE_FOCALBOARD_TOKEN`, `WEKAN_LIVE_FOCALBOARD_BOARD` (board ID) |
 | `zenkit-import` | verifies paginated API import and List Sync parsing for more than 100 active entries | `WEKAN_LIVE_ZENKIT_TOKEN`, `WEKAN_LIVE_ZENKIT_COLLECTION` (collection short ID) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
 
 The import tests only read. The GitLab test writes, to the scratch issue it
 creates and removes.
+
+## Focalboard import and Sync
+
+Run `node releases/live-tests/run.mjs focalboardapi-import` once with a
+standalone Focalboard server and once with a Mattermost Boards plugin URL,
+including the plugin prefix. Use a board with a card that has the first board
+date property set, a select label and a completed checkbox.
+
+The read-only check exercises board discovery, fetch, parsing and Sync
+planning. In WeKan, also import the board, configure a list mapping with date,
+label and checklist fields enabled, rename a source card, and run Sync again.
+Check that the existing card updates and still has its mirrored fields.
 
 ## Azure DevOps Boards import and Sync
 

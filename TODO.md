@@ -194,7 +194,9 @@ Completed import, export and sync changes are recorded in the
     Check dates, labels, parent links, and dependency references in a
     [live synced list](docs/Features/Board-Sidebar/Board-Settings/Import-Export/ZenKit/README.md#sync-a-collection-with-a-wekan-list).
   - **Focalboard** still needs live API import and List Sync verification
-    against a standalone server and the Mattermost Boards plugin.
+    against a standalone server and the Mattermost Boards plugin. Run the
+    `focalboardapi-import` [live check](releases/live-tests/README.md#focalboard-import-and-sync)
+    and verify a source rename updates the existing card in WeKan.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
