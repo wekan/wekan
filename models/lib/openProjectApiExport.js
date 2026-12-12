@@ -288,9 +288,10 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
     if (!allowed) continue;
     const links = choices.map(({ title, trail }) => {
       let matches = allowed.filter(choice => choice.titles.includes(title));
-      if (matches.length > 1 && type === 'CustomField::Hierarchy::Item' && trail &&
-          matches.every(choice => choice.trail?.length >= trail.length)) {
-        matches = matches.filter(choice => choice.trail.slice(-trail.length).every((name, index) => name === trail[index]));
+      if (type === 'CustomField::Hierarchy::Item' && trail) {
+        if (matches.some(choice => !choice.trail)) return undefined;
+        matches = matches.filter(choice => choice.trail.length >= trail.length &&
+          choice.trail.slice(-trail.length).every((name, index) => name === trail[index]));
       }
       const hrefs = new Set(matches.map(choice => choice.href));
       return hrefs.size === 1 ? { href: hrefs.values().next().value } : undefined;

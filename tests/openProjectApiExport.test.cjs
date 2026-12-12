@@ -2092,7 +2092,7 @@ test('OpenProject API export confirms an untitled principal choice only when the
   }
 });
 
-test('OpenProject export resolves duplicate hierarchy labels by the source branch', async () => {
+test('OpenProject export requires the matching source branch for hierarchy labels', async () => {
   const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
   const path = id => '/api/v3/custom_field_items/' + id;
   const source = [{ _id: 'p', name: 'Engineering', openProjectHref: path(80) },
@@ -2106,11 +2106,12 @@ test('OpenProject export resolves duplicate hierarchy labels by the source branc
   const entry = (id, label, parent) => ({ label, _links: {
     self: { href: path(id) }, ...(parent ? { parent: { href: path(parent) } } : {}),
   } });
-  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview']) {
+  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch']) {
     const linked = { customField9: { href: path(7) } };
     const catalog = [entry(5, 'Engineering', mode === 'cycle' ? 7 : undefined),
       entry(6, mode === 'ambiguous' ? 'Engineering' : 'Product'),
-      entry(7, 'Review', 5), entry(8, 'Review', mode === 'missing-parent' ? 99 : 6)];
+      ...(['wrong-branch', 'unverified-branch'].includes(mode) ? [] : [entry(7, 'Review', 5)]),
+      entry(8, 'Review', ['missing-parent', 'unverified-branch'].includes(mode) ? 99 : 6)];
     let created;
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'item', title: 'Review', choiceFields: fields },
