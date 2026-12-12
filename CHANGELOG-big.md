@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Add a live Fizzy board import and Sync check](https://github.com/wekan/wekan/commit/819cd979b2003c3d84fce01dbf66e429178ec32a).
+  Read open, closed and postponed cards with steps, comments and assignees,
+  and compare a column-scoped read with the whole-board snapshot.
+  Thanks to xet7.
+
 - [Add a live TickTick Kanban import check](https://github.com/wekan/wekan/commit/429b67a6907096b7b2deefb52dc626a38d0d25b0).
   Verify column lookup, unassigned tasks and two column-scoped reads.
   The live checklist covers completing, reopening and moving a task.
