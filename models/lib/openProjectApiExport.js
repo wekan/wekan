@@ -31,7 +31,7 @@ const linkedFields = {
   status: /^\/api\/v3\/statuses\/[1-9]\d*$/,
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
-const linkedFieldReferences = new Map(Object.keys(linkedFields).map(field => [field + 'Reference', field]));
+const linkedFieldReferences = new Map([...Object.keys(linkedFields), 'projectPhase'].map(field => [field + 'Reference', field]));
 const sourceTimestamps = ['createdAt', 'updatedAt'];
 const nullableEffortFields = new Set([...Object.values(OPENPROJECT_TIME_FIELDS).map(({ remote }) => remote), 'percentageDone', 'storyPoints']);
 const clearableWorkBaselines = new Map([
@@ -91,7 +91,8 @@ function sameOpenProjectSource(card, destinationUrl) {
   }
 }
 
-export function openProjectExportWorkValues(card, mappings, destinationUrl, categoryLabels) {
+export function openProjectExportWorkValues(card, mappings, destinationUrl, labelValues) {
+  const categoryLabels = labelValues?.categories ?? (labelValues ? [] : undefined);
   const values = {};
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
@@ -125,6 +126,11 @@ export function openProjectExportWorkValues(card, mappings, destinationUrl, cate
     const href = values[reference];
     delete values[reference];
     const currentValue = values[field];
+    if (field === 'projectPhase' && labelValues && !Object.hasOwn(values, field)) {
+      const labels = labelValues.projectPhase ?? [];
+      if (labels.length !== (baseline?.projectPhase ? 1 : 0) ||
+          labels.some(label => label !== baseline?.projectPhase)) continue;
+    }
     if (sameServer && OPENPROJECT_TEXT_FIELDS[reference].valid(href) &&
         baseline?.[reference] === href &&
         baseline[reference + 'Mapping'] === JSON.stringify([mappings.get(reference), reference, 'text']) &&
@@ -383,7 +389,8 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       if (Array.isArray(value)) continue;
       delete payload.projectPhase;
       if (value === null || value === '') payload.projectPhase = [];
-      else if (OPENPROJECT_TEXT_FIELDS.projectPhase.valid(value)) payload.projectPhase = [value];
+      else if (OPENPROJECT_TEXT_FIELDS.projectPhase.valid(value) ||
+          OPENPROJECT_TEXT_FIELDS.projectPhaseReference.valid(value?.href)) payload.projectPhase = [value];
       else skipped += 1;
     } else if (remote === 'category') {
       // The editable category is the card's current value. An old imported

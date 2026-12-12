@@ -421,7 +421,7 @@ Meteor.methods({
           choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
         ...(workMappings.size || includeLabels || releaseVersions.size ? { workFields: {
           ...labels,
-          ...openProjectExportWorkValues(card, workMappings, clean.url, includeLabels ? labels.categories ?? [] : undefined),
+          ...openProjectExportWorkValues(card, workMappings, clean.url, includeLabels ? labels : undefined),
           ...(includeReleases && cardReleaseIds(card.scrum).length ? {
             targetVersions: [...new Set(cardReleaseIds(card.scrum).map(id => releaseVersions.get(id)).filter(Boolean))],
           } : {}),

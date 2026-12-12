@@ -986,6 +986,35 @@ test('exports the mapped OpenProject phase instead of its older label', async ()
   }
 });
 
+test('OpenProject API export reuses a verified same-server phase without overriding label edits', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([{ _id: 'ref', type: 'text', name: 'OpenProject source phase path' }]);
+  const href = '/api/v3/project_phases/9';
+  const card = { syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', credentials.url, '8']),
+    customFields: [{ _id: 'ref', value: href }],
+    syncLastSource: { projectPhase: 'Delivery', projectPhaseReference: href,
+      projectPhaseReferenceMapping: JSON.stringify(['ref', 'projectPhaseReference', 'text']) },
+  };
+  const labels = { projectPhase: ['Delivery'] };
+  const workFields = openProjectExportWorkValues(card, mappings, credentials.url, labels);
+  assert.deepEqual(workFields, { projectPhase: { href } });
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url, { projectPhase: ['Edited'] }), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url, {}), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/other', labels), {});
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'One', workFields }],
+    async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        projectPhase: { writable: true, _links: { allowedValues: [
+          { href, title: 'Delivery' }, { href: '/api/v3/project_phases/10', title: 'Delivery' },
+        ] } },
+      } } };
+      assert.deepEqual(body._links, { projectPhase: { href } });
+      return { ...packageResponse(1), _links: body._links };
+    });
+  assert.equal(result.skippedWorkFields, undefined);
+});
+
 test('exports the edited OpenProject category field ahead of an older category label', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');
@@ -2306,10 +2335,10 @@ test('OpenProject API export preserves same-name category assignments with verif
     syncLastSource: { categoryReferences: value, categoryReferencesMapping: '["categories","categoryReferences","text"]' },
   };
   const expected = { categories: allowed.map(({ href }) => ({ href })) };
-  const workFields = openProjectExportWorkValues(card, mappings, credentials.url, ['Delivery']);
+  const workFields = openProjectExportWorkValues(card, mappings, credentials.url, { categories: ['Delivery'] });
   assert.deepEqual(workFields, expected);
-  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url, ['Other']), {});
-  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/other', ['Delivery']), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url, { categories: ['Other'] }), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/other', { categories: ['Delivery'] }), {});
   assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url), {});
   for (const choices of [allowed, allowed.slice(0, 1)]) {
     const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'One', workFields }],
