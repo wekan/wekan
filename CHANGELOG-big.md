@@ -189,6 +189,16 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d8abd7ea9a43d62048fcb8a467742ce2588f4c08">Verify hosted Windows Bun single-file builds</a>. Thanks to xet7.</summary>
+
+The [v13.53 workflow](https://github.com/wekan/wekan/actions/runs/48941507513/job/150540283859)
+built, smoke-tested, and published the Windows x64
+and ARM64 Bun executables. Both downloads matched their published
+SHA-256 checksums and had the expected Windows executable architecture.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b6e6090d67b426a26af76de720543ce9f9536bb3">Retry Bun single-file bundle downloads</a>. Thanks to xet7.</summary>
 
 Check the release inventory before downloading the input ZIP and its
