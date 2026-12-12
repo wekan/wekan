@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Import nested OneNote sections and distinguish same-name mappings](https://github.com/wekan/wekan/commit/3e0f8ac86ea09316cd16873dd5d583b9d18654f6).
+  API import reads nested section groups and page levels. Use section IDs
+  to distinguish duplicate names on import and in the Board Sync picker.
+  Thanks to xet7.
+
 - [Prevent Businessmap placement name collisions](https://github.com/wekan/wekan/commit/f0833370f570777457aa2161b1325da4374aebc5).
   Keep columns and swimlanes distinct when a source name already matches
   a generated name with an ID suffix. Thanks to xet7.
