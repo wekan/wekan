@@ -203,6 +203,14 @@ function linkedSyncSource(sourceKey, type) {
   }
 }
 
+function zenkitCollectionStageKeyPattern(sourceKey) {
+  const source = linkedSyncSource(sourceKey, 'zenkit');
+  if (!source?.projectKey.includes('/')) return undefined;
+  const collection = source.projectKey.split('/')[0];
+  const prefix = syncSourceKey({ ...source, projectKey: collection }).slice(0, -2);
+  return '^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/[A-Za-z0-9_-]{1,64}/[1-9]\\d{0,15}"\\]$';
+}
+
 function plannedApiImportSource(type, url, projectKey) {
   if (type === 'ticktickapi') {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
@@ -219,4 +227,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource };
+module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, zenkitCollectionStageKeyPattern };

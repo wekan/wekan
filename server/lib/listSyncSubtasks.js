@@ -1,4 +1,5 @@
 import Cards from '/models/cards';
+import { zenkitCollectionStageKeyPattern } from '/models/lib/listSyncSourceIdentity';
 const { cardParentIds, parentFields, collectAllAncestorIds, wouldCreateParentCycle } = require('/models/lib/cardParents');
 
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
@@ -12,20 +13,25 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, pres
     transform: null, fields: { ...fields, syncExternalId: 1, syncParentId: 1,
       ...(googleTaskParentSince ? { googleTaskParentBaseline: 1 } : {}) },
   }).fetchAsync();
-  const references = cardScope ? await Cards.find({ ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
-    syncExternalId: { $in: [...taskById.keys()] },
+  const zenkitStages = zenkitCollectionStageKeyPattern(sourceKey);
+  const referenceScope = zenkitStages
+    ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: zenkitStages } } : listScope;
+  const referenceIds = zenkitStages ? [...new Set(tasks.map(task => task.parent_ref).filter(Boolean))] : [...taskById.keys()];
+  const checkReferences = cardScope || zenkitStages;
+  const references = checkReferences ? await Cards.find({ ...referenceScope, deletedAt: null, syncSourceType: list.syncSource.type,
+    syncExternalId: { $in: referenceIds },
   }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
   const ids = new Map();
   for (const card of references) {
-    ids.set(card.syncExternalId, cardScope && ids.has(card.syncExternalId) ? undefined : card._id);
+    ids.set(card.syncExternalId, checkReferences && ids.has(card.syncExternalId) ? undefined : card._id);
   }
-  const hasMissingParent = parent => cardScope && parent && !ids.get(parent);
+  const hasMissingParent = parent => checkReferences && parent && !ids.get(parent);
   const updated = new Set();
 
   async function write(card, parents, owned) {
     if (!dryRun) {
       await assertCurrent();
-      if (cardScope && owned && !await Cards.findOneAsync({ ...listScope, _id: owned, deletedAt: null,
+      if (checkReferences && owned && !await Cards.findOneAsync({ ...referenceScope, _id: owned, deletedAt: null,
         syncSourceType: list.syncSource.type, syncExternalId: taskById.get(card.syncExternalId).parent_ref },
       { fields: { _id: 1 } })) throw new Error('The synced parent card moved.');
     }

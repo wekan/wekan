@@ -41,12 +41,13 @@ test('subtask pull establishes a baseline and keeps a pending local detach until
   const vm = require('node:vm');
   const parentHelpers = require('../models/lib/cardParents');
   const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
+  const { zenkitCollectionStageKeyPattern } = require('../models/lib/listSyncSourceIdentity');
   const code = fs.readFileSync(require.resolve('../server/lib/listSyncSubtasks.js'), 'utf8')
     .split('export async function syncSubtasks')[1];
   const child = { _id: 'card', syncExternalId: 'task', parentIds: ['parent'], parentId: 'parent', syncParentId: 'parent' };
   const rows = [child, { ...parent }];
   const simulate = vm.runInNewContext(`(async function syncSubtasks${code})`, {
-    ...parentHelpers, exactFieldSelector,
+    ...parentHelpers, exactFieldSelector, zenkitCollectionStageKeyPattern,
     Cards: {
       find: () => ({ fetchAsync: async () => rows }),
       updateAsync: async (selector, modifier) => {
@@ -80,6 +81,7 @@ test('Google Tasks List Sync sends a mapped parent move after checking the curre
   const { moveTask } = await import('../models/lib/apiImport/googletasks.js');
   const { parseGoogleTasksApi } = await import('../models/lib/googletasksApiFormat.js');
   const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
+  const { zenkitCollectionStageKeyPattern } = require('../models/lib/listSyncSourceIdentity');
   const code = fs.readFileSync(require.resolve('../server/lib/listSyncWriteBack.js'), 'utf8')
     .split('export async function writeBackToGoogleTasks')[1].split('export async function')[0];
   const next = { ...task.task, etag: '"before"' };
@@ -112,4 +114,50 @@ test('Google Tasks List Sync sends a mapped parent move after checking the curre
   next.parent = 'other-remote-parent';
   await run(options);
   assert.equal(writes.length, 1);
+});
+
+test('Zenkit stage Sync resolves a parent in a sibling stage and preserves it when temporarily unavailable', async () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const parentHelpers = require('../models/lib/cardParents');
+  const { syncSourceKey, zenkitCollectionStageKeyPattern } = require('../models/lib/listSyncSourceIdentity');
+  const code = fs.readFileSync(require.resolve('../server/lib/listSyncSubtasks.js'), 'utf8')
+    .split('export async function syncSubtasks')[1];
+  const child = { _id: 'child', syncExternalId: 'child-uuid' };
+  const sibling = { _id: 'parent', syncExternalId: 'parent-uuid',
+    syncSourceKey: syncSourceKey({ type: 'zenkit', projectKey: 'collection/status/2' }) };
+  let visible = true;
+  const sync = vm.runInNewContext(`(async function syncSubtasks${code})`, {
+    ...parentHelpers, zenkitCollectionStageKeyPattern,
+    Cards: {
+      find(selector) {
+        if (selector.listId) return { fetchAsync: async () => [child] };
+        if (selector._id) return { fetchAsync: async () => [sibling] };
+        assert.equal(selector.boardId, 'board');
+        assert.match(sibling.syncSourceKey, new RegExp(selector.syncSourceKey.$regex));
+        return { fetchAsync: async () => visible ? [sibling] : [] };
+      },
+      async findOneAsync(selector) {
+        assert.equal(selector._id, sibling._id);
+        assert.equal(selector.syncExternalId, sibling.syncExternalId);
+        return sibling;
+      },
+      async updateAsync(_selector, modifier) {
+        Object.assign(child, modifier.$set);
+        for (const key of Object.keys(modifier.$unset || {})) delete child[key];
+        return 1;
+      },
+    },
+  });
+  const task = { externalId: child.syncExternalId, parent_ref: sibling.syncExternalId };
+  const options = { list: { _id: 'list', boardId: 'board', syncSource: { type: 'zenkit' } },
+    sourceKey: syncSourceKey({ type: 'zenkit', projectKey: 'collection/status/1' }), tasks: [task],
+    assertCurrent: async () => {} };
+  assert.equal(await sync(options), 1);
+  assert.equal(child.parentId, sibling._id);
+  visible = false;
+  assert.equal(await sync(options), 0);
+  task.parent_ref = null;
+  assert.equal(await sync(options), 1);
+  assert.equal(child.syncParentId, undefined);
 });

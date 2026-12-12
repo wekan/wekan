@@ -1,6 +1,6 @@
 import Cards from '/models/cards';
 import { planSyncedDependencies } from '/models/lib/listSyncDependencies';
-import { linkedSyncSource, syncSourceKey } from '/models/lib/listSyncSourceIdentity';
+import { linkedSyncSource, syncSourceKey, zenkitCollectionStageKeyPattern } from '/models/lib/listSyncSourceIdentity';
 
 function notionDataSourceKey(key) {
   const source = linkedSyncSource(key, 'notionapi');
@@ -20,7 +20,10 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...taskById.keys()] } }, {
     transform: null, fields: { syncExternalId: 1, cardDependencies: 1, syncDependencyKeys: 1 },
   }).fetchAsync();
-  const resolveOmittedTargets = ['quireapi', 'businessmapapi'].includes(list.syncSource?.type);
+  const zenkitStages = zenkitCollectionStageKeyPattern(sourceKey);
+  const resolveOmittedTargets = zenkitStages || ['quireapi', 'businessmapapi'].includes(list.syncSource?.type);
+  const referenceScope = zenkitStages
+    ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: zenkitStages } } : listScope;
   const referenceIds = new Set(taskById.keys());
   if (resolveOmittedTargets) {
     for (const task of tasks) {
@@ -28,17 +31,18 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
     }
   }
   const references = cardScope || resolveOmittedTargets ? await Cards.find({
-    ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
+    ...referenceScope, deletedAt: null, syncSourceType: list.syncSource.type,
     syncExternalId: { $in: [...referenceIds] },
-  }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
+  }, { transform: null, fields: { syncExternalId: 1, syncSourceKey: 1 } }).fetchAsync() : cards;
   const cardIdByExternalId = new Map();
   const ambiguous = new Set();
   const verifiedTargets = new Map();
   for (const card of references) {
     if ((cardScope || resolveOmittedTargets) && cardIdByExternalId.has(card.syncExternalId)) ambiguous.add(card.syncExternalId);
     cardIdByExternalId.set(card.syncExternalId, card._id);
-    if (cardScope) verifiedTargets.set(card.syncExternalId, {
-      _id: card._id, syncExternalId: card.syncExternalId, listId: list._id, syncSourceKey: sourceKey,
+    if (cardScope || zenkitStages) verifiedTargets.set(card.syncExternalId, {
+      _id: card._id, syncExternalId: card.syncExternalId,
+      ...(zenkitStages ? { syncSourceKey: card.syncSourceKey } : { listId: list._id, syncSourceKey: sourceKey }),
     });
   }
   const ownNotionKey = notionCrossSources ? notionDataSourceKey(sourceKey) : undefined;
@@ -100,8 +104,10 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
         if (key && !checked.has(key)) preserveTargets.add(edge.cardId);
       }
     }
-    const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId,
-      preserveTargets, resolveOmittedTargets ? task.incompleteDependencyTypes : undefined);
+    const incompleteTypes = zenkitStages
+      ? (task.dependencies || []).filter(edge => !cardIdByExternalId.has(edge.ref)).map(edge => edge.type)
+      : resolveOmittedTargets ? task.incompleteDependencyTypes : undefined;
+    const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId, preserveTargets, incompleteTypes);
     if (!changes) continue;
     if (dryRun) {
       markChanged?.(card._id);
@@ -109,7 +115,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       continue;
     }
     await assertCurrent();
-    if (cardScope) {
+    if (cardScope || zenkitStages) {
       const pairs = new Map();
       for (const { ref } of task.dependencies || []) {
         const target = verifiedTargets.get(ref);

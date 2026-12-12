@@ -141,6 +141,33 @@ test('List Sync resolves Notion cross-source relations and Quire references to r
     assert.equal(await syncDependencies(quire), 1);
     assert.deepEqual(doc.cardDependencies.map(({ cardId }) => cardId), ['target']);
     assert.equal(await syncDependencies(quire), 0);
+
+    const zenkitSource = projectKey => syncSourceKey({ type: 'zenkit', projectKey });
+    const zenkitTarget = { _id: 'zenkit-target', syncExternalId: 'target-oid',
+      syncSourceKey: zenkitSource('collection/status/2') };
+    let visible = true;
+    globalThis.testNotionDependencyCards.find = selector => {
+      assert.equal(selector.boardId, 'board');
+      if (selector.listId) return { fetchAsync: async () => [doc] };
+      if (selector.$or) {
+        assert.deepEqual(selector.$or, [zenkitTarget]);
+        return { countAsync: async () => 1 };
+      }
+      const pattern = new RegExp(selector.syncSourceKey.$regex);
+      assert.match(zenkitTarget.syncSourceKey, pattern);
+      assert.doesNotMatch(zenkitSource('collection-other/status/2'), pattern);
+      assert.doesNotMatch(zenkitSource('collection'), pattern);
+      return { fetchAsync: async () => visible ? [zenkitTarget] : [] };
+    };
+    const zenkit = { ...quire, sourceKey: zenkitSource('collection/status/1'),
+      list: { ...quire.list, syncSource: { type: 'zenkit' } } };
+    assert.equal(await syncDependencies(zenkit), 1);
+    assert.deepEqual(doc.cardDependencies.map(({ cardId }) => cardId), ['zenkit-target']);
+    visible = false;
+    assert.equal(await syncDependencies(zenkit), 0);
+    zenkit.tasks[0].dependencies = [];
+    assert.equal(await syncDependencies(zenkit), 1);
+    assert.deepEqual(doc.cardDependencies, []);
   } finally {
     hook.deregister();
     delete globalThis.testNotionDependencyCards;
