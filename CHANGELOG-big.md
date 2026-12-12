@@ -142,7 +142,7 @@ This release improves OpenProject integration:
 <summary><a href="https://github.com/wekan/wekan/commit/35df489f2c64b483af9935a2e7eac50d5644f4cc">Preserve OpenProject custom field objects as source records</a>. Thanks to xet7.</summary>
 
 Import stores custom-field objects without a native WeKan field type as
-JSON text on the card. OpenProject JSON export retains the record, and
+JSON text on the card, including [ordered collections of objects](https://github.com/wekan/wekan/commit/f28da31fc5b772a0eb1c6dc2f2efac163afa3c8b). OpenProject JSON export retains the record, and
 List Sync can map it to a read-only source field. [Stable JSON key ordering](https://github.com/wekan/wekan/commit/099974a78e1e48bb4ff46d03462a8d600fe37571)
 keeps reordered responses from appearing as changes. The [Sync coverage report](https://github.com/wekan/wekan/commit/87d2868ed6fe2895ff17e5450cabbc88c15af7d8)
 counts preserved objects without showing their values. When the source
