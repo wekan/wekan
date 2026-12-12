@@ -1333,14 +1333,17 @@ function run_playwright_spec(){
 	echo "Spec: $spec  Browsers: ${browsers[*]}${grep:+  Title filter: $grep}"
 	echo "Logs: $logdir/"
 	ensure_playwright_test_dependencies || return 1
-	start_spec_test_server "$logdir" "$mode" || { stop_spec_test_server; return 1; }
-	local pwdir="$WEKAN_DIR/tests/playwright" b rc=0 one results=()
+	local pwdir="$WEKAN_DIR/tests/playwright" b rc=0 one server_ready=0 results=()
 	for b in "${browsers[@]}"; do
 		local log="$logdir/wekan-playwright-$b.log"
 		local runtime
 		if ! runtime="$(playwright_test_runtime "$b" 2>"$log")"; then
 			cat "$log"
 			results+=("FAIL     $b (browser setup, $log)"); rc=1; continue
+		fi
+		if [ "$server_ready" -eq 0 ]; then
+			start_spec_test_server "$logdir" "$mode" || { stop_spec_test_server; return 1; }
+			server_ready=1
 		fi
 		[ ! -s "$log" ] || cat "$log"
 		if [ "$runtime" = docker ]; then
@@ -1360,7 +1363,7 @@ function run_playwright_spec(){
 		fi
 		[ "$one" -eq 0 ] && results+=("PASS     $b") || { results+=("FAIL     $b (exit $one, $log)"); rc=1; }
 	done
-	stop_spec_test_server
+	[ "$server_ready" -eq 0 ] || stop_spec_test_server
 	echo; echo "===== $spec ====="; printf '  %s\n' "${results[@]}"
 	return "$rc"
 }

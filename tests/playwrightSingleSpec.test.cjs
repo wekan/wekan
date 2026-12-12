@@ -167,3 +167,28 @@ test('Playwright honors explicit runtime choices and checks daemon readiness in 
   assert.strictEqual(linuxWithoutDocker.status, 0);
   assert.strictEqual(linuxWithoutDocker.stdout, 'native\n');
 });
+
+test('single-spec runner skips the server when every browser launch fails', () => {
+  const script = [
+    fn('run_playwright_spec'),
+    'playwright_specs_matching() { echo specs/rest-card-list-fields.e2e.js; }',
+    'log_directory() { echo "$TMPDIR"; }',
+    'ensure_playwright_test_dependencies() { return 0; }',
+    'playwright_test_runtime() { echo "browser failed: $1" >&2; return 1; }',
+    'start_spec_test_server() { echo "unexpected server startup"; return 1; }',
+    'run_playwright_spec rest-card-list-fields all "" auto',
+  ].join('\n');
+  const temp = fs.mkdtempSync(path.join(process.env.TMPDIR || path.join(root, '.tools/tmp'), 'spec-runner-'));
+  try {
+    const result = spawnSync('bash', ['-c', script], {
+      encoding: 'utf8', env: { ...process.env, TMPDIR: temp },
+    });
+    assert.strictEqual(result.status, 1);
+    for (const browser of ['chromium', 'firefox', 'webkit']) {
+      assert.ok(result.stdout.includes('browser failed: ' + browser));
+    }
+    assert.doesNotMatch(result.stdout, /unexpected server startup/);
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
