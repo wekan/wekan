@@ -1,4 +1,4 @@
-import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
+import { jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
@@ -340,8 +340,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
 
   const portableFieldDefinitions = ['jira', 'openproject'].includes(format) && want('custom-fields')
     ? definitions.flatMap(field => {
+      const jiraSourceFieldName = field.settings?.jiraSourceFieldName;
+      const hasJiraSourceName = format === 'jira' && validJiraSourceFieldName(jiraSourceFieldName);
       if (field.adminOnly || !PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) ||
-          (cardSelector && (!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) || !scopedCustomFieldIds.has(field._id))) ||
+          (cardSelector && ((!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type) && !hasJiraSourceName) ||
+            !scopedCustomFieldIds.has(field._id))) ||
           ((anonymized || !want('people')) && isImportedPersonField(field)) ||
           !exportNames.has(field._id)) return [];
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
@@ -349,6 +352,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const jiraFieldType = format === 'jira' ? jiraPortableFieldType(field) : undefined;
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
         ...(jiraFieldType ? { jiraFieldType } : {}),
+        ...(hasJiraSourceName ? { jiraSourceFieldName } : {}),
         ...(!cardSelector ? portableCustomFieldDisplay(field) : {}), ...(currencyCode ? { currencyCode } : {}),
         ...(field.type === 'stringtemplate' ? portableStringTemplateSettings(field.settings) : {}) }];
     }) : [];

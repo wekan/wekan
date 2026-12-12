@@ -1598,3 +1598,44 @@ test('Jira export resolves a cascading child only within the selected destinatio
     }
   }
 });
+
+test('Jira export matches distinct source fields that share a title by their destination types', async () => {
+  const { jiraIssueExtras, planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+  const { importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const base = 'com.atlassian.jira.plugin.system.customfieldtypes:';
+  const singleLine = { type: 'string', custom: base + 'textfield' };
+  const multiline = { type: 'string', custom: base + 'textarea' };
+  const metadata = { names: { customfield_10: 'Details', customfield_11: 'Details' },
+    schema: { customfield_10: singleLine, customfield_11: multiline } };
+  const task = jiraIssueExtras({ key: 'PROJ-9', fields: { customfield_10: 'Short', customfield_11: '*Ready*' } }, metadata);
+  const { fields } = planJiraCustomFields([task], metadata);
+  assert.deepEqual(fields.map(field => [field.name, field.settings.jiraSourceFieldName]), [
+    ['customfield_10', 'Details'], ['customfield_11', 'Details'],
+  ]);
+  const customFieldValues = jiraExportCustomFields({ customFields: importedCustomFieldValues(task, fields)
+    .map(({ name, value }) => ({ _id: name, value })) }, new Map(fields.map(field => [field.name, field])));
+  assert.deepEqual(customFieldValues, [
+    { name: 'Details', type: 'jiraSingleLine', value: 'Short' },
+    { name: 'Details', type: 'jiraRichText', value: '**Ready**' },
+  ]);
+  for (const ambiguous of [false, true]) {
+    const destination = [
+      { fieldId: 'customfield_30', name: 'Details', operations: ['set'], schema: singleLine },
+      { fieldId: 'customfield_31', name: 'Details', operations: ['set'], schema: multiline },
+    ];
+    if (ambiguous) destination.push({ ...destination[0], fieldId: 'customfield_32' });
+    const body = { ...(!ambiguous ? { customfield_30: 'Short' } : {}), customfield_31: '*Ready*' };
+    const result = await createJiraIssues({ url: 'https://jira.example.test/jira', token: 'fixture' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) return { startAt: 0, total: destination.length, values: destination };
+        if (options.method === 'POST') {
+          assert.deepEqual(Object.fromEntries(Object.entries(options.body.fields).filter(([id]) => id.startsWith('customfield_'))), body);
+          return { id: '101', key: 'PROJ-9' };
+        }
+        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, ...body } };
+      });
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      ...(ambiguous ? { skippedWorkFields: 1 } : {}) });
+  }
+});

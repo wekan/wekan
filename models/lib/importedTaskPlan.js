@@ -1,4 +1,4 @@
-import { JIRA_PORTABLE_FIELD_TYPES, jiraPortableFieldType } from './jiraCustomFieldTypes.js';
+import { JIRA_PORTABLE_FIELD_TYPES, jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import cardKinds from './cardKinds.js';
 import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
 import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
@@ -564,6 +564,9 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       field.settings = portableStringTemplateSettings(entry);
     }
     if (!field || field.type !== entry.type) continue;
+    if (jira && validJiraSourceFieldName(entry.jiraSourceFieldName)) {
+      field.settings = { ...field.settings, jiraSourceFieldName: entry.jiraSourceFieldName };
+    }
     const jiraFieldType = entry.jiraFieldType;
     if (jira && JIRA_PORTABLE_FIELD_TYPES.get(jiraFieldType) === field.type && !jiraPortableFieldType(field)) {
       field.settings = { ...field.settings, [jiraFieldType]: true };

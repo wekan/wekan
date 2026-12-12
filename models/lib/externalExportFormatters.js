@@ -61,13 +61,16 @@ import { formatMbox } from './mailFormat.js';
 import { formatEnex } from './enexFormat.js';
 import { formatWxr, formatWordPressJson, formatGhost, formatBlogger, markdownSiteFiles, htmlSiteFiles } from './websiteFormat.js';
 import { formatMattermostBulk, formatRocketChat, formatTeams } from './chatExportFormats.js';
+import { validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { formatOrgMode } from './orgModeFormat.js';
 
 function portableFieldMetadata({ scoped, portableFieldDefinitions }) {
-  const definitions = scoped ? portableFieldDefinitions?.filter(field => SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(field.type))
-    .map(({ name, type, currencyCode, stringtemplateFormat, stringtemplateSeparator }) => ({
-      name, type, ...(type === 'currency' ? { currencyCode } : { stringtemplateFormat, stringtemplateSeparator }),
-    }))
+  const definitions = scoped ? portableFieldDefinitions?.flatMap(field => {
+    const { name, type, currencyCode, stringtemplateFormat, stringtemplateSeparator, jiraSourceFieldName } = field;
+    if (validJiraSourceFieldName(jiraSourceFieldName)) return [{ name, type, jiraSourceFieldName }];
+    if (!SCOPED_PORTABLE_CUSTOM_FIELD_TYPES.includes(type)) return [];
+    return [{ name, type, ...(type === 'currency' ? { currencyCode } : { stringtemplateFormat, stringtemplateSeparator }) }];
+  })
     : portableFieldDefinitions;
   return definitions?.length ? { wekanCustomFieldDefinitions: definitions } : {};
 }

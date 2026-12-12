@@ -3,9 +3,15 @@ export const JIRA_PORTABLE_FIELD_TYPES = new Map([
   ['jiraLabels', 'dropdownMultiSelect'],
   ['jiraUrl', 'text'],
   ['jiraRichText', 'text'],
+  ['jiraSingleLine', 'text'],
   ['jiraDateOnly', 'date'],
   ['jiraDateTime', 'date'],
 ]);
+
+export function validJiraSourceFieldName(value) {
+  return typeof value === 'string' && value.length <= 100 && Boolean(value) && value === value.trim() &&
+    !/[\x00-\x1f\x7f]/.test(value) && !/^customfield_\d+$/.test(value);
+}
 
 export function jiraPortableFieldType(field) {
   for (const [kind, type] of JIRA_PORTABLE_FIELD_TYPES) {

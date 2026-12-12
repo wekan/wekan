@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {jiraPortableFieldType}=require('../models/lib/jiraCustomFieldTypes.js');
+const {jiraPortableFieldType,validJiraSourceFieldName}=require('../models/lib/jiraCustomFieldTypes.js');
 const source=fs.readFileSync('client/components/sidebar/sidebarCustomFields.js','utf8');
 const start=source.indexOf("  'click .primary'(evt, tpl) {");
 // The save ends where it steps back from its own popup, closes its panel in
@@ -16,7 +16,7 @@ function save(type,marker,settings={},originalType=type){
  const field={_id:'field',type:originalType,settings:{jiraTimeField:marker,...settings}};
  const handler=vm.runInNewContext(`(function(evt,tpl){${body}})`,{
   Template:{currentData:()=>field},ReactiveCache:{getCustomField:()=>field},
-  jiraPortableFieldType,getSettings:()=>({}),CustomFields:{update:(id,modifier)=>{update=modifier.$set;}},
+  jiraPortableFieldType,validJiraSourceFieldName,getSettings:()=>({}),CustomFields:{update:(id,modifier)=>{update=modifier.$set;}},
  });
  handler({preventDefault(){}},{type:{get:()=>type},find:selector=>selector==='.js-field-name'?{value:'Renamed'}:null});
  return update;
@@ -34,8 +34,13 @@ test('non-numeric and invalid integration markers do not survive a field save',(
 });
 test('saving display settings retains matching Jira field types',()=>{
  for(const [type,kind] of [['dropdown','jiraCascade'],['dropdownMultiSelect','jiraLabels'],
-   ['text','jiraUrl'],['text','jiraRichText'],['date','jiraDateOnly'],['date','jiraDateTime']]){
+   ['text','jiraUrl'],['text','jiraRichText'],['text','jiraSingleLine'],['date','jiraDateOnly'],['date','jiraDateTime']]){
   assert.equal(save(type,undefined,{[kind]:true}).settings[kind],true);
   assert.equal(save('number',undefined,{[kind]:true},type).settings[kind],undefined);
  }
+});
+test('saving field settings preserves the original Jira title for the same type',()=>{
+ const settings={jiraSourceFieldName:'Details'};
+ assert.equal(save('text',undefined,settings).settings.jiraSourceFieldName,'Details');
+ assert.equal(save('number',undefined,settings,'text').settings.jiraSourceFieldName,undefined);
 });

@@ -1,4 +1,4 @@
-import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
+import { jiraPortableFieldType, validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -51,7 +51,10 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
         : Array.isArray(value) ? value.map(id => byId.get(id)) : undefined;
     }
     if (type === 'jiraCascade') exported = exported === null ? null : jiraCascadeSelection(exported);
-    return [{ name: importedCustomFieldName(field.name), type, value: exported }];
+    const sourceName = field.settings?.jiraSourceFieldName;
+    const name = validJiraSourceFieldName(sourceName) ? sourceName : importedCustomFieldName(field.name);
+    if (reservedCustomFieldNames.has(name)) return [];
+    return [{ name, type, value: exported }];
   });
 }
 
@@ -115,7 +118,8 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
   for (const { name, type, value } of values) {
     if (typeof name !== 'string' || jiraCustomFieldId.test(name)) continue;
     const matches = targets.filter(target => target.name === name &&
-      (target.type === type || (type === 'dropdownMultiSelect' && target.type === 'jiraLabels') ||
+      (target.type === type || (type === 'jiraSingleLine' && target.type === 'text') ||
+       (type === 'dropdownMultiSelect' && target.type === 'jiraLabels') ||
        (type === 'text' && target.type === 'jiraRichText')));
     const exact = matches.filter(target => target.type === type);
     // Untyped text retains the legacy fallback when there is just one writable text field.

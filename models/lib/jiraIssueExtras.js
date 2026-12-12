@@ -1,3 +1,4 @@
+import { validJiraSourceFieldName } from './jiraCustomFieldTypes.js';
 import { jiraCascadeChoice } from './jiraCascadingSelect.js';
 import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
@@ -94,6 +95,7 @@ export function validJiraCustomUrl(value) {
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   jiraCascade: { type: 'option-with-child', custom: jiraFieldPlugin + 'cascadingselect' },
   jiraLabels: { type: 'array', items: 'string', custom: jiraFieldPlugin + 'labels' },
+  jiraSingleLine: { type: 'string', custom: jiraFieldPlugin + 'textfield' },
   jiraRichText: { type: 'string', custom: jiraFieldPlugin + 'textarea' },
   jiraUrl: { type: 'string', custom: jiraFieldPlugin + 'url' },
   date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
@@ -104,8 +106,22 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
 };
 
 export function planJiraCustomFields(tasks, data) {
-  if (!jiraTextIsMarkdown(data)) return planImportedCustomFields(tasks);
-  return planImportedCustomFields(tasks, data.wekanDropdownCatalogs, { fieldDefinitions: data.wekanCustomFieldDefinitions, jira: true });
+  const portable = jiraTextIsMarkdown(data);
+  const plan = planImportedCustomFields(tasks, portable ? data.wekanDropdownCatalogs : undefined, {
+    fieldDefinitions: portable ? data.wekanCustomFieldDefinitions : undefined, jira: portable,
+  });
+  for (const field of plan.fields) {
+    // When the source title collided on import, the field's local name is
+    // the source ID. Keep the title for destination name matching.
+    const sourceName = data?.names?.[field.name];
+    if (/^customfield_\d+$/.test(field.name) && typeof sourceName === 'string' && !field.settings?.jiraSourceFieldName) {
+      const title = sourceName.trim();
+      if (validJiraSourceFieldName(title) && !reservedJiraCustomFieldNames.has(title)) {
+        field.settings = { ...field.settings, jiraSourceFieldName: title };
+      }
+    }
+  }
+  return plan;
 }
 
 export function jiraPortableLabelColors(data) {
@@ -286,6 +302,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         : typed === 'date' ? isCalendarDate(sourceValue)
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)
+        : typed === 'jiraSingleLine' ? typeof sourceValue === 'string'
         : ['dropdown', 'jiraCascade', 'jiraRichText'].includes(typed) ? typeof value === 'string'
         : typed === 'jiraLabels' ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
