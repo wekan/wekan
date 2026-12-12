@@ -543,7 +543,7 @@ test('uses the work package create schema for mapped estimates and progress', as
 });
 
 test('exports synced effort clears only when the create form confirms optional writable fields', async () => {
-  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportClearableSourceFields } =
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportWorkSourceFields } =
     await import('../models/lib/openProjectApiExport.js');
   const mappings = openProjectExportWorkFields([
     { _id: 'estimate', type: 'number', name: 'Estimated time (hours)' },
@@ -552,7 +552,7 @@ test('exports synced effort clears only when the create form confirms optional w
     { _id: 'points', type: 'number', name: 'Story points' },
   ]);
   assert.deepEqual(openProjectExportWorkValues({ customFields: [] }, mappings), {});
-  assert.deepEqual(openProjectExportClearableSourceFields(mappings), ['originalEstimate', 'remainingEstimate', 'progress', 'estimate']);
+  assert.deepEqual(openProjectExportWorkSourceFields(mappings), ['originalEstimate', 'remainingEstimate', 'progress', 'estimate']);
   const workFields = openProjectExportWorkValues({ syncSourceType: 'openproject', syncLastSource: {
     originalEstimate: null, originalEstimateMapping: JSON.stringify(['estimate', 'estimatedTime', 'hours']),
     remainingEstimate: null, remainingEstimateMapping: JSON.stringify(['remaining', 'remainingTime', 'hours']),
@@ -2171,6 +2171,47 @@ test('exports mapped source version references by portable title and respects ex
           targetVersions: property, observedInVersions: property,
         } } };
         assert.deepEqual(body._links, { ...(expected ? { targetVersions: expected } : {}), observedInVersions: [] });
+        return { _type: 'WorkPackage', id: 1, _links: body._links };
+      });
+    assert.equal(result.skippedWorkFields, skipped);
+  }
+});
+
+test('OpenProject API export uses verified same-server IDs for same-title version references', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkSourceFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'target', type: 'text', name: 'OpenProject source target versions' },
+    { _id: 'observed', type: 'text', name: 'OpenProject source observed versions' },
+  ]);
+  assert.deepEqual(openProjectExportWorkSourceFields(mappings), ['targetVersionReferences', 'observedVersionReferences']);
+  const choices = [4, 5].map(id => ({ href: '/api/v3/versions/' + id, title: 'Release' }));
+  const target = JSON.stringify([choices[0]]);
+  const observed = JSON.stringify([choices[1]]);
+  const card = { syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', credentials.url, '8']),
+    customFields: [{ _id: 'target', value: target }, { _id: 'observed', value: observed }],
+    syncLastSource: {
+      targetVersionReferences: target, targetVersionReferencesMapping: '["target","targetVersionReferences","text"]',
+      observedVersionReferences: observed, observedVersionReferencesMapping: '["observed","observedVersionReferences","text"]',
+    },
+  };
+  const expected = { targetVersions: [{ href: choices[0].href }], observedInVersions: [{ href: choices[1].href }] };
+  const portable = { targetVersions: ['Release'], observedInVersions: ['Release'] };
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url), expected);
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/different'), portable);
+  assert.deepEqual(openProjectExportWorkValues({ ...card, syncLastSource: {} }, mappings, credentials.url), portable);
+  for (const [workFields, allowed, sent, skipped] of [
+    [expected, choices, expected, undefined],
+    [expected, choices.slice(0, 1), { targetVersions: expected.targetVersions }, 1],
+    [portable, choices, undefined, 2],
+  ]) {
+    const property = { writable: true, _links: { allowedValues: allowed } };
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'First', workFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          targetVersions: property, observedInVersions: property,
+        } } };
+        assert.deepEqual(body._links, sent);
         return { _type: 'WorkPackage', id: 1, _links: body._links };
       });
     assert.equal(result.skippedWorkFields, skipped);

@@ -22,7 +22,7 @@ import ScrumSprints from '/models/scrumSprints';
 import { cardReleaseIds } from '/models/lib/scrum';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportClearableSourceFields, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, openProjectExportRelationSource, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportWorkSourceFields, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, openProjectExportRelationSource, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { openProjectActivity } from '/models/lib/externalExportFormatters';
 import { createPlannerTasks, MAX_PLANNER_EXPORT_CARDS } from '/models/lib/plannerApiExport';
 import { createJiraIssues, jiraExportCustomFields } from '/models/lib/jiraApiExport';
@@ -371,8 +371,8 @@ Meteor.methods({
       ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
       : [];
     const workMappings = openProjectExportWorkFields(definitions, { dates: includeDates, customFields: includeWorkFields });
-    const clearableWorkFields = openProjectExportClearableSourceFields(workMappings);
-    const clearableSourceFields = Object.fromEntries(clearableWorkFields.flatMap(field => [
+    const workSourceFields = openProjectExportWorkSourceFields(workMappings);
+    const workSourceProjection = Object.fromEntries(workSourceFields.flatMap(field => [
       [`syncLastSource.${field}`, 1], [`syncLastSource.${field}Mapping`, 1],
     ]));
     const peopleMappings = new Map();
@@ -392,7 +392,7 @@ Meteor.methods({
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeDependencies && includeWorkFields ? { syncSourceType: 1, syncSourceKey: 1, syncExternalId: 1 } : {}),
         ...(includeWorkFields || workMappings.size || peopleMappings.size ? { customFields: 1 } : {}),
-        ...(clearableWorkFields.length ? { syncSourceType: 1, ...clearableSourceFields } : {}),
+        ...(workSourceFields.length ? { syncSourceType: 1, syncSourceKey: 1, ...workSourceProjection } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}),
         ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
@@ -419,7 +419,7 @@ Meteor.methods({
         choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
       ...(workMappings.size || includeLabels || releaseVersions.size ? { workFields: {
         ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
-        ...openProjectExportWorkValues(card, workMappings),
+        ...openProjectExportWorkValues(card, workMappings, clean.url),
         ...(includeReleases && cardReleaseIds(card.scrum).length ? {
           targetVersions: [...new Set(cardReleaseIds(card.scrum).map(id => releaseVersions.get(id)).filter(Boolean))],
         } : {}),

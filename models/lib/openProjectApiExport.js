@@ -66,15 +66,27 @@ export function openProjectExportWorkFields(definitions, { dates = true, customF
   return mappings;
 }
 
-export function openProjectExportClearableSourceFields(mappings) {
+export function openProjectExportWorkSourceFields(mappings) {
   return [...mappings.keys()].flatMap(remote => {
     const baseline = clearableWorkBaselines.get(remote);
     if (baseline) return [baseline.field];
+    const versionReference = workFields.find(field => field.remote === remote)?.versionReference;
+    if (versionReference) return [versionReference];
     return OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) ? [remote] : [];
   });
 }
 
-export function openProjectExportWorkValues(card, mappings) {
+function sameOpenProjectSource(card, destinationUrl) {
+  if (!destinationUrl || card.syncSourceType !== 'openproject' || typeof card.syncSourceKey !== 'string') return false;
+  try {
+    const key = JSON.parse(card.syncSourceKey);
+    return Array.isArray(key) && key.length === 3 && key[0] === 'openproject' && key[1] === destinationUrl;
+  } catch {
+    return false;
+  }
+}
+
+export function openProjectExportWorkValues(card, mappings, destinationUrl) {
   const values = {};
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
@@ -82,9 +94,13 @@ export function openProjectExportWorkValues(card, mappings) {
       const field = workFields.find(field => field.remote === remote);
       if (field?.versionReference) {
         const links = openProjectDurations.readOpenProjectLinkCollection(entries[0].value, field.versionReference);
-        // Source IDs are not portable. Invalid or untitled references must not
-        // fall back to a possibly stale label from the imported board.
-        values[remote] = links ? links.map(link => link.title) : undefined;
+        const baseline = card.syncLastSource;
+        const source = field.versionReference;
+        const sameSource = sameOpenProjectSource(card, destinationUrl) &&
+          baseline?.[source + 'Mapping'] === JSON.stringify([id, source, 'text']) &&
+          baseline[source] === entries[0].value;
+        // Exact IDs require a verified source baseline and the same server.
+        values[remote] = links?.map(link => sameSource ? { href: link.href } : link.title);
       } else values[remote] = entries[0].value;
     }
     else if (OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) && openProjectHasClearedLink(card, remote, id)) values[remote] = null;
@@ -323,7 +339,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
     }
     if (!values[field].length && !versionField) continue;
     if (values[field].every(value => OPENPROJECT_TEXT_FIELDS.priority.valid(value) ||
-        (field === 'targetVersions' && typeof value?.href === 'string' && labelCollections.targetVersions.path.test(value.href)))) {
+        (versionField && typeof value?.href === 'string' && labelCollections[field].path.test(value.href)))) {
       payload[field] = values[field];
     }
     else skipped += 1;
