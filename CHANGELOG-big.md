@@ -746,6 +746,10 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Honor the Dates selection when fetching Jira worklogs](https://github.com/wekan/wekan/commit/19cb266bba3b9399a1b217888f322fc0321a8e87).
+  Skip extra worklog requests when Dates is off. Full imports and imports
+  with Dates selected still read missing worklog pages. Thanks to xet7.
+
 - [Use verified Jira sprint IDs when another board is inaccessible](https://github.com/wekan/wekan/commit/d08d1ad8569fcb4c206bebc1b40238367dd989e0).
   Export can assign a sprint whose ID Jira confirmed on an accessible
   board. Name matching still requires the complete project sprint catalog.
