@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep duplicate Plane workflow state names distinct](https://github.com/wekan/wekan/commit/f62ef409f641b733dcbd21c4319a98ecacedb4ab).
+  Import and Board Sync distinguish same-name states by ID and use the
+  current workflow catalog name. Thanks to xet7.
+
 - [Keep duplicate Asana project sections distinct](https://github.com/wekan/wekan/commit/ed0833c2ea388346cb3d0e80987eff082e9f2e27).
   Import and Board Sync distinguish same-name sections by ID and use the
   selected project's membership for tasks shared across projects.
