@@ -181,6 +181,14 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5b4048c3b94f11ff15b379bcc16dc4325d2ed506">Retry musl source bundle downloads</a>. Thanks to xet7.</summary>
+
+Android and musl jobs share the inventory and download checks. Both report
+failed transfers of published ZIPs and checksums after retrying.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/423cd5c8e0afeb790630e897c71d540964038f86">Report Node.js lookup failures in platform repack jobs</a>. Thanks to xet7.</summary>
 
 Android, BSD and musl builds distinguish an unpublished runtime from a
