@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve concurrent OpenProject budget and project phase changes during List Sync write-back](https://github.com/wekan/wekan/commit/f58f9e393e9a7cf84cb2ff2ee14832813f22bc52).
+
 - [Keep OpenProject category Sync stable when the API reorders category links](https://github.com/wekan/wekan/commit/e8f31486f7752f2a45137473a92390a27569c515).
 
 - [Retain verified same-name OpenProject category assignments when writing back category labels](https://github.com/wekan/wekan/commit/49e1dd5264059dbaa31d509b87f15d0a99b9c928).
