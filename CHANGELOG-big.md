@@ -143,6 +143,7 @@ The read-only live check verifies that a paginated collection preserves
 parent and dependency references between active entries and exposes due
 dates and labels to List Sync.
 [Stage mappings](https://github.com/wekan/wekan/commit/1ae576ca2e44a3f80665db7341bd813550cc3f6f) let Board Settings discover Zenkit categories and Sync each stage into a separate list by ID.
+[The list Sync popup](https://github.com/wekan/wekan/commit/967901f6068b23a6dc52b25fa0ec25b2a0a4dfae) can also discover stages for the selected collection.
 
 </details>
 
