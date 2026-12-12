@@ -891,6 +891,9 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 This release improves release tests:
 
+- [Let Playwright reproduce browser-specific issues with a selected Chromium executable](https://github.com/wekan/wekan/commit/345806fa367397eb336746494223ea0e1b92f1eb).
+  Thanks to xet7.
+
 - [Reject duplicate YAML keys in the generated REST API specification test](https://github.com/wekan/wekan/commit/13d2f41f235c769ebdc2df3e79be7060fc8ca1da).
   Thanks to xet7.
 
