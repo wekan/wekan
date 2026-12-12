@@ -348,6 +348,8 @@ not have:
   that returns a paginated version catalog. The API fixture covers this
   response shape. OpenProject 18.0.2 returned all 127 versions at once,
   even when asked for pages of 50.
+  Verify List Sync of source version references on a live workspace with
+  same-title versions and an explicitly cleared version collection.
 - Verify shared-sprint List Sync against a live OpenProject response that
   identifies the sprint by title alone. The Chromium fixture covers that
   response shape. OpenProject 18.0.2 returned both the title and ID link.

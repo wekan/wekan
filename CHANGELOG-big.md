@@ -480,6 +480,10 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Keep OpenProject target and observed version references](https://github.com/wekan/wekan/commit/7031bc79c5bc23923ed2901700d7cbeb19e8abb9).
+  Import, JSON export, and List Sync preserve source version IDs and
+  distinguish versions with the same title. Thanks to xet7.
+
 - [Preserve OpenProject activity collection paths](https://github.com/wekan/wekan/commit/0c867c0db49bfffb5db2b11adefdc8050b4b3dac).
   Import and export the source path and refresh it through List Sync.
   WeKan checks that it belongs to the source work package. Thanks to xet7.
