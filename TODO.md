@@ -385,8 +385,8 @@ not have:
 - Verify numeric, single-line text, date, and date-time field export on live Jira
   Cloud and Data Center create screens, including same-name fields of
   different types and a field missing from the create screen. Verify
-  single- and multi-select dropdowns, radio buttons, and checkboxes in each
-  issue type's option context, custom labels alongside standard issue labels
+  single- and multi-select dropdowns, radio buttons, checkboxes, and
+  cascading selects in each issue type's option context, custom labels alongside standard issue labels
   and same-name multi-select fields,
   URL fields alongside same-name text fields, and multiline text with Cloud
   ADF and the Data Center wiki renderer.

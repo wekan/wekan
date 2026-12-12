@@ -572,6 +572,11 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Preserve Jira cascading selects](https://github.com/wekan/wekan/commit/adae4120470aa0ebf6bec8dad702d03940ece50d).
+  Keep each parent and child together as a WeKan dropdown choice and
+  resolve both levels against the destination issue type on API export.
+  Thanks to xet7.
+
 - [Keep unused Jira custom field types in board JSON](https://github.com/wekan/wekan/commit/5e2d3d44e608ac929605d4908615d21be1f69855).
   Preserve custom label, URL, date-only, and date-time field definitions
   even when no card has a value. Thanks to xet7.
