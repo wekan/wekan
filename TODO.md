@@ -198,10 +198,11 @@ Completed import, export and sync changes are recorded in the
   Preserve other project-wide records. Verify field scheme import, including
   field-to-work-type associations and per-work-type settings, on a live
   tenant with the [Field Schemes API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-field-schemes/)
-  beta enabled and global Jira administration permission. Verify
-  classification configuration import on a live Jira Cloud project
-  with data classification enabled, including the project default,
-  organization default, and permitted levels.
+  beta enabled and global Jira administration permission. Verify the legacy
+  field configuration fallback on a company-managed Jira Cloud project where
+  the beta API is unavailable. Verify classification configuration import on
+  a live Jira Cloud project with data classification enabled, including the
+  project default, organization default, and permitted levels.
   Verify project avatar metadata on live Jira Cloud and Data Center projects
   with a selected custom avatar.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export

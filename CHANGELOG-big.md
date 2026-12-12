@@ -572,6 +572,11 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Keep legacy Jira Cloud field configuration schemes](https://github.com/wekan/wekan/commit/52875a4da203e1e9902ea24453657c17760cd5ae).
+  When the newer Field Schemes API is unavailable, preserve verified
+  issue type mappings, field visibility, required flags, and renderers.
+  The sidebar and Jira board JSON carry the source settings. Thanks to xet7.
+
 - [Keep Jira project avatar metadata](https://github.com/wekan/wekan/commit/4f8ad33faa1d4fbc1684d1cfaf960b7114fd3f0d).
   Jira Cloud and Data Center import preserve system and custom avatar IDs
   in board JSON. The sidebar displays the selected source ID. Thanks to xet7.
