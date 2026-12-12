@@ -181,6 +181,14 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/423cd5c8e0afeb790630e897c71d540964038f86">Report Node.js lookup failures in platform repack jobs</a>. Thanks to xet7.</summary>
+
+Android, BSD and musl builds distinguish an unpublished runtime from a
+failed runtime lookup or invalid resolver output.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2155291f2254dc017c4470afc4d2b48dbf1e1649">Retry Android source bundle downloads</a>. Thanks to xet7.</summary>
 
 Android builds check the release inventory before downloading. A missing
