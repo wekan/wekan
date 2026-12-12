@@ -1126,6 +1126,8 @@ This release improves release tests:
 
 This release fixes build reporting:
 
+- [Avoid falsely reporting published assets as missing on large releases](https://github.com/wekan/wekan/commit/d3c8f36fdf2972fde42a91fe36d03a364513dfd3).
+
 - [Retry transient release asset lookup failures before wrapping the Windows x64 bundle](https://github.com/wekan/wekan/commit/a4d8b79f27a8dba89bc2b225fae303deb4f89a9c).
 
 - [Wait for single-file builds before checking the final Release All Missing asset inventory](https://github.com/wekan/wekan/commit/8bbb31bbfaef8b23480e05f29f20bc3f0937f149).
