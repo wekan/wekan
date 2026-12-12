@@ -1476,7 +1476,7 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
   const sprintField = 'customfield_10104';
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const base = `/rest/api/${version}`;
-    for (const mode of ['named', 'renamed', 'ambiguous', 'missing-field', 'unconfirmed', 'partial-id', 'partial-name']) {
+    for (const mode of ['named', 'renamed', 'ambiguous', 'missing-field', 'unconfirmed', 'partial-id', 'partial-name', 'scalar-id', 'scalar-unknown']) {
       const current = { id: 31, name: mode === 'renamed' ? 'Renamed' : 'Sprint A', state: 'active', originBoardId: 7 };
       const catalog = [
         current,
@@ -1512,14 +1512,15 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
           assert.equal(endpoint, `${base}/issue/PROJ-9?fields=project,${sprintField}`);
           const savedSprint = version === '2'
             ? 'Sprint[id=31,name=Sprint A,state=ACTIVE]' : current;
+          const returnedSprint = { unconfirmed: [], 'scalar-id': 31, 'scalar-unknown': 99 }[mode] ?? [savedSprint];
           return { id: '10003', key: 'PROJ-9', fields: {
-            project: { key: 'PROJ' }, [sprintField]: mode === 'unconfirmed' ? [] : [savedSprint],
+            project: { key: 'PROJ' }, [sprintField]: returnedSprint,
           } };
         });
       assert.equal(boardReads, mode === 'missing-field' ? 0 : 1);
       assert.equal(issueFields[sprintField], ['ambiguous', 'missing-field', 'partial-name'].includes(mode) ? undefined : 31);
       assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
-        ...(['named', 'renamed', 'partial-id'].includes(mode) ? {} : { skippedSprints: 1 }),
+        ...(['named', 'renamed', 'partial-id', 'scalar-id'].includes(mode) ? {} : { skippedSprints: 1 }),
       });
     }
   }

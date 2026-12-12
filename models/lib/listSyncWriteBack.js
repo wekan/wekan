@@ -170,8 +170,8 @@ function jiraOpenSprintId(fields, fieldId, catalog) {
   const { jiraIssueSprint } = require('./jiraScrumPlanning');
   const value = fields?.[fieldId];
   if (value === null) return '';
-  if (!Array.isArray(value)) return undefined;
-  const parsed = value.map(row => jiraIssueSprint(row, catalog));
+  const entries = Array.isArray(value) ? value : [value];
+  const parsed = entries.map(row => jiraIssueSprint(row, catalog));
   if (parsed.some(row => !row)) return undefined;
   const ids = [...new Set(parsed.filter(row => row.state !== 'closed').map(row => row.id))];
   return ids.length <= 1 ? ids[0] || '' : undefined;
