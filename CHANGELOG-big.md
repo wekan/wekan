@@ -519,7 +519,8 @@ This release improves OpenProject integration:
 - [Preserve OpenProject version titles in selective imports](https://github.com/wekan/wekan/commit/52c8a2a5a81c3c36e86009510ee6f8a3f60cb037).
   Custom Fields imports resolve target and observed version titles without
   requiring Labels or Scrum. Same-title versions retain their distinct IDs.
-  Thanks to xet7.
+  [REST coverage](https://github.com/wekan/wekan/commit/3a3c6c099281d542d5fc71ec17c6d22c93fc069f)
+  verifies catalog-derived titles and explicit clears. Thanks to xet7.
 
 - [Resolve OpenProject version reference titles during List Sync](https://github.com/wekan/wekan/commit/6c4244cafe972909e5a4c2969fc1093ca8cbddf5).
   Look up missing target and observed version titles by ID, even when Labels
