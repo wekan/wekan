@@ -511,6 +511,11 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Keep verified OpenProject version IDs on same-server API export](https://github.com/wekan/wekan/commit/30670129e800079bceb2551a9eba01a206688c40).
+  Use the last synced target and observed version IDs when the destination
+  is the same server and its form allows those IDs. This preserves
+  assignments to versions with the same title. Thanks to xet7.
+
 - [Preserve embedded OpenProject version references in import and Sync](https://github.com/wekan/wekan/commit/522a1ff026618b2d8867da92f350970b6b3881c4).
   Resolve title-only target and observed version links when an embedded
   record identifies the version. Keep explicit clears and leave ambiguous
