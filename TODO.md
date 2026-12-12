@@ -214,7 +214,8 @@ Completed import, export and sync changes are recorded in the
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
     descriptions containing inline media, embedded links, or Jira-managed
-    links with metadata.
+    links with metadata. Use the [read-only Jira Cloud description check](releases/live-tests/README.md#jira-cloud-description)
+    to verify the outgoing document before testing the write.
     For Data Center,
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
     Nested multiline quote macros still need a Data Center renderer test
