@@ -139,6 +139,14 @@ watcher errors after the first scan finishes.
 This release improves OpenProject integration:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f580aa40dc88ff3bd8db5bce37c3b0a127f04605">Preserve concurrent OpenProject status transitions during List Sync</a>. Thanks to xet7.</summary>
+
+WeKan rechecks the status assignment before a status or completion update.
+A remote status transition is preserved while unrelated changes still sync.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/726150ee973f46be1a760b84c9ceb79a315e02c7">Preserve concurrent OpenProject priority edits in List Sync</a>. Thanks to xet7.</summary>
 
 WeKan rechecks the priority assignment before writing. If OpenProject
