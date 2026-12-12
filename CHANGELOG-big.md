@@ -511,6 +511,11 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Preserve concurrent OpenProject sprint and version assignments](https://github.com/wekan/wekan/commit/118b6193e7c9a523eddc6000b1e8fa4f60fb66d0).
+  List Sync rechecks work package assignments before writing back. It
+  reports a remote change and can still save independent edits.
+  Thanks to xet7.
+
 - [Preserve concurrent OpenProject category changes](https://github.com/wekan/wekan/commit/5e13c4d80b70c1bacda6af725ad1b952a61603b2).
   List Sync rechecks the current category assignment before writing a
   category custom field back. Thanks to xet7.
