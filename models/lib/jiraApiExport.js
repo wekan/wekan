@@ -14,7 +14,7 @@ import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
-import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches } from './jiraIssueExtras.js';
+import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches, isJiraCustomLabelsField } from './jiraIssueExtras.js';
 
 const jiraCustomFieldId = /^customfield_[1-9]\d{0,15}$/;
 const jiraCustomFieldTypes = {
@@ -72,6 +72,9 @@ function jiraCustomFieldValue(value, target, cloud) {
   const names = multi ? value : value === null ? [] : [value];
   if (!Array.isArray(names)) return undefined;
   if (!names.length) return required === false ? multi ? [] : null : undefined;
+  if (target.customLabels) {
+    return names.every(validLabel) && new Set(names).size === names.length ? names : undefined;
+  }
   if (!Array.isArray(allowedValues)) return undefined;
   const choices = [];
   for (const name of names) {
@@ -103,6 +106,7 @@ function sameJiraCustomFieldValue(actual, expected, type) {
   if (type === 'jiraDateTime') return validJiraResolutionTimestamp(actual) && Date.parse(actual) === Date.parse(expected);
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+    if (typeof expected[0] === 'string') return expected.every(label => actual.includes(label));
     const ids = new Set(actual.map(value => value?.id));
     return expected.every(value => ids.has(value.id));
   }
@@ -153,6 +157,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
         })) {
           customFieldTargets.push({ id: field, name: importedCustomFieldName(metadata.name),
             type: type === 'richText' ? 'text' : type, richText: type === 'richText',
+            customLabels: isJiraCustomLabelsField(metadata.schema),
             allowedValues: metadata.allowedValues, required: metadata.required });
         }
       }

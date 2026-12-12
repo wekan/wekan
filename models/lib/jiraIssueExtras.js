@@ -74,7 +74,13 @@ export const JIRA_CHOICE_FIELD_ALIASES = {
   [jiraFieldPlugin + 'multicheckboxes']: 'dropdownMultiSelect',
 };
 
+export function isJiraCustomLabelsField(metadata) {
+  return metadata?.type === 'array' && metadata.items === 'string' &&
+    metadata.custom === jiraFieldPlugin + 'labels';
+}
+
 export function jiraCustomFieldSchemaMatches(metadata, type, schema) {
+  if (type === 'dropdownMultiSelect' && isJiraCustomLabelsField(metadata)) return true;
   return metadata?.type === schema.type && (!schema.items || metadata.items === schema.items) &&
     (metadata.custom === schema.custom || JIRA_CHOICE_FIELD_ALIASES[metadata.custom] === type);
 }
@@ -247,6 +253,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     const metadata = schema?.[key];
     const multiline = metadata?.type === 'string' &&
       metadata.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:textarea';
+    const customLabels = isJiraCustomLabelsField(metadata);
     const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([type, spec]) =>
       jiraCustomFieldSchemaMatches(metadata, type, spec))?.[0];
     let value = multiline && typeof sourceValue === 'string'
@@ -257,13 +264,15 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
     }
     if (typed === 'dropdownMultiSelect' && ((Array.isArray(sourceValue) && !sourceValue.length) ||
-        (sourceValue === null && JIRA_CHOICE_FIELD_ALIASES[metadata?.custom] === typed))) value = [];
+        (sourceValue === null && (customLabels || JIRA_CHOICE_FIELD_ALIASES[metadata?.custom] === typed)))) value = [];
+    if (customLabels && Array.isArray(sourceValue)) value = sourceValue;
     if (typed === 'dropdown' && sourceValue === '') value = '';
     if (typed && sourceValue != null) {
       const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)
         : typed === 'date' ? isCalendarDate(sourceValue)
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'dropdown' ? typeof value === 'string'
+        : customLabels ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
           value.every(option => typeof option === 'string' && option.trim());
       if (!valid) {

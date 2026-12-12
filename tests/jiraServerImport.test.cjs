@@ -2356,3 +2356,17 @@ require('node:test').test('Jira checkbox and radio choices import as typed dropd
     ['Regions', 'dropdownMultiSelect', []],
   ]);
 });
+
+require('node:test').test('Jira custom labels import separately from issue labels', async () => {
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const labelSchema = { type: 'array', items: 'string',
+    custom: 'com.atlassian.jira.plugin.system.customfieldtypes:labels' };
+  const task = jiraIssueExtras({ key: 'PROJ-9', fields: { summary: 'Test labels', labels: ['ordinary'],
+    customfield_10: ['desktop', 'mobile'], customfield_11: null, customfield_12: [{ value: 'desktop' }] } }, {
+    names: { customfield_10: 'Targets', customfield_11: 'Regions', customfield_12: 'Malformed' },
+    schema: { customfield_10: labelSchema, customfield_11: labelSchema, customfield_12: labelSchema },
+  });
+  assert.deepEqual(task.tags, []);
+  assert.deepEqual(task.custom_fields, { Targets: ['desktop', 'mobile'], Regions: [] });
+  assert.deepEqual(task.custom_field_types, { Targets: 'dropdownMultiSelect', Regions: 'dropdownMultiSelect' });
+});

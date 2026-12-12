@@ -455,7 +455,9 @@ match must be unique. Dropdown options match by name within the destination
 field. If any selected option is unavailable, the export skips that field.
 Jira radio buttons import as single-select dropdowns, and checkboxes import
 as multi-select dropdowns. The same WeKan fields can populate matching Jira
-radio-button or checkbox fields through API export.
+radio-button or checkbox fields through API export. Jira custom label fields
+also import as multi-select dropdowns and export as label names. Jira's
+standard issue labels continue to map to WeKan board labels.
 For multiline text fields, WeKan sends Atlassian Document Format to Jira
 Cloud and wiki markup to Jira Data Center. A Data Center field configured
 with the plain text renderer will display the markup literally.

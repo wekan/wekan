@@ -1505,3 +1505,29 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
     }
   }
 });
+
+test('Jira export sends custom labels as strings and checks the saved values', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const schema = { type: 'array', items: 'string',
+    custom: 'com.atlassian.jira.plugin.system.customfieldtypes:labels' };
+  const metadata = { fieldId: 'customfield_10', name: 'Targets', operations: ['set'], required: false, schema };
+  const labels = ['desktop', 'mobile'];
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    for (const [saved, skippedWorkFields] of [[['mobile', 'desktop'], 0], [['desktop', 'other'], 1], [['desktop', 'desktop'], 1]]) {
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', customFieldValues: [{ name: 'Targets', type: 'dropdownMultiSelect', value: labels }] }],
+        async (target, options) => {
+          if (target.includes('/createmeta/')) {
+            return { startAt: 0, total: 1, [version === '3' ? 'fields' : 'values']: [metadata] };
+          }
+          if (options.method === 'POST') {
+            assert.deepEqual(options.body.fields.customfield_10, labels);
+            return { id: '101', key: 'PROJ-9' };
+          }
+          return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };
+        });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(skippedWorkFields ? { skippedWorkFields } : {}) });
+    }
+  }
+});
