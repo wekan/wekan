@@ -1046,14 +1046,19 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
   const labels = ['priority:High'];
   const cards = [{ cardId: 'one', title: 'First', labelNames: labels }];
-  for (const [options, expected, operations] of [
+  for (const [options, expected, operations, changed] of [
     [[{ id: '2', name: 'High' }], { id: '2' }],
+    [[{ id: '2', name: 'High' }], { id: '2' }, undefined, true],
     [[{ id: '2', name: 'High' }, { id: '3', name: 'HIGH' }], undefined],
     [[{ id: '2', name: 'Low' }], undefined],
     [[{ id: '2', name: 'High' }], undefined, ['add']],
   ]) {
     let fields;
     const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
+      if (url.endsWith('/PROJ-9?fields=project,priority')) {
+        return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' },
+          priority: changed ? { id: '3' } : expected } };
+      }
       if (request.method === 'GET') return { start: 0, last: true, values: [
         { fieldId: 'priority', allowedValues: options, operations }, { fieldId: 'labels' },
       ] };
@@ -1061,6 +1066,7 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
       return { key: 'PROJ-9', id: '10003' };
     });
     assert.equal(result.created.length, 1);
+    assert.equal(result.skippedWorkFields, changed ? 1 : undefined);
     assert.deepEqual(fields.priority, expected);
     assert.deepEqual(fields.labels, expected ? undefined : labels);
   }
@@ -1068,6 +1074,9 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
   const result = await createJiraIssues(credentials, 'PROJ', '10000', [{
     ...cards[0], labelNames: ['priority:High', 'priority:Low', 'Support'],
   }], async (url, request) => {
+    if (url.endsWith('/PROJ-9?fields=project,priority')) {
+      return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' }, priority: { id: '2' } } };
+    }
     if (request.method === 'GET') return { start: 0, last: true, values: [
       { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }, { id: '3', name: 'Low' }] },
       { fieldId: 'labels' },
@@ -1078,6 +1087,7 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
   assert.equal(result.created.length, 1);
   assert.deepEqual(fields.priority, { id: '2' });
   assert.deepEqual(fields.labels, ['priority:Low', 'Support']);
+  assert.equal(result.skippedWorkFields, undefined);
 });
 
 test('exports fix and affected versions to the selected Jira issue type without guessing', async () => {

@@ -851,13 +851,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
     skippedWorkFields += customFieldValues.length - assignments.length;
-    if (assignments.length || selectedSprint) {
-      const fieldNames = [...assignments.map(([id]) => id), ...(selectedSprint ? [sprintField] : [])].join(',');
-      const saved = await client.get(`${base}/issue/${key}?fields=project,${fieldNames}`).catch(() => undefined);
+    const fieldsToConfirm = assignments.map(([id]) => id);
+    if (selectedSprint) fieldsToConfirm.push(sprintField);
+    if (fields.priority) fieldsToConfirm.push('priority');
+    if (fieldsToConfirm.length) {
+      const saved = await client.get(`${base}/issue/${key}?fields=project,${fieldsToConfirm.join(',')}`).catch(() => undefined);
       const savedProjectKey = saved?.fields?.project?.key;
       const confirmed = typeof result.id === 'string' && saved?.id === result.id && saved.key === key &&
         typeof savedProjectKey === 'string' && savedProjectKey.toUpperCase() === projectKey.toUpperCase();
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
+      if (fields.priority && (!confirmed || saved.fields?.priority?.id !== fields.priority.id)) skippedWorkFields += 1;
       if (selectedSprint && (!confirmed || jiraOpenSprintId(saved.fields, sprintField, (await sprintCatalog).sprints) !== selectedSprint)) {
         skippedSprints += 1;
       }
