@@ -194,7 +194,9 @@ jobs:
             --version $version
           $output = "dist/WeKan-$version-win64.exe"
           if ((Get-Item $output).Length -lt 10MB) { throw 'The EXE is too small to contain WeKan.' }
-          node releases/append-windows-payload.mjs --verify $output
+          $published = ((Get-Content "wekan-$version-win64.zip.sha256sum" -Raw).Trim() -split '\s+')[0]
+          node releases/append-windows-payload.mjs --verify $output --payload-sha256 $published
+          if ($LASTEXITCODE -ne 0) { throw 'The packaged EXE failed payload verification.' }
           $hash = (Get-FileHash $output -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  WeKan-$version-win64.exe" |
             Out-File "$output.sha256sum" -Encoding ascii

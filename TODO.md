@@ -83,7 +83,9 @@ details; WeKan's are below.
   was unavailable. The single EXE job was skipped. An x64 ZIP and
   single-file EXE with the tagged Node.js version are staged in
   `.tools/recovery/v13.52-windows-x64/node-26.15.0/`. Attach the ZIP and
-  its checksum. The EXE needs a native Windows run before publication.
+  its checksum. Both staged SHA-256 files passed, the ZIP passed its CRC
+  check, and the EXE's embedded payload matches that ZIP. The EXE still
+  needs a native Windows run before publication.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Verify the native ARM64 packer and QEMU AppImage smoke check in a
