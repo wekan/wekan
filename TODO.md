@@ -321,6 +321,9 @@ not have:
   and check Jira’s behavior when clearing a sprint date.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
+- Verify custom action detail import and Sync against a live OpenProject
+  workspace with actions enabled, including an API account that can see the
+  work package but cannot read its actions.
 - Verify scalar custom-field write-back against a live OpenProject form
   that exposes a read-only field. The unit test covers a read-only field
   alongside a permitted edit. A calculated field seeded in a disposable
