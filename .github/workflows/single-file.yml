@@ -115,6 +115,14 @@ jobs:
           persist-credentials: false
           ref: ${{ needs.plan.outputs.tag }}
 
+      - name: Ensure bundle verification and extraction tools on Linux
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          if ! command -v sha256sum >/dev/null || ! command -v unzip >/dev/null; then
+            bash "$GITHUB_WORKSPACE/releases/apt-install.sh" coreutils unzip
+          fi
+
       - name: Fetch and verify ${{ matrix.target }}'s published bundle
         id: fetch
         env:

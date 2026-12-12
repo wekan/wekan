@@ -694,6 +694,8 @@ test('the workflow builds every platform with a bundle, from that bundle, and st
     assert.equal(t.build_on, /^mac/.test(t.target) ? 'macos-15' : 'ubuntu-24.04', `${t.target} is built where it can be signed`);
   }
   assert.match(wf, /node releases\/single-file\/build\.mjs/);
+  assert.match(wf, /runner\.os == 'Linux'[\s\S]*apt-install\.sh" coreutils unzip[\s\S]*Fetch and verify/,
+    'Linux runners install missing checksum and ZIP tools before fetching bundles');
   assert.match(wf, /sha256sum -c/, 'the platform bundle is verified before it is repackaged');
   assert.match(wf, /skip=true/, 'a platform whose bundle is not published is skipped, not failed');
   assert.match(wf, /WEKAN_SINGLE_FILE_FILES/, 'the browser test runs against the built file');
