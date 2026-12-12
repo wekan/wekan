@@ -180,6 +180,9 @@ tags. List Sync uses stable YouTrack database IDs to mirror titles,
 descriptions and labels, and keeps cards when their issues are no longer
 visible to the token.
 [Issue resolution](https://github.com/wekan/wekan/commit/aa61663d2f504a9c1a7750e9cd628bcf9bf7a14f) sets the WeKan done tick, and a reopened issue clears it.
+[Issue comments](https://github.com/wekan/wekan/commit/f60c182484b80769d540e3e6a2fa12f99cfe7fa4)
+with unrestricted visibility can be imported and synced. Comment edits follow
+the original comment ID, and List Sync preserves local comments.
 
 </details>
 
