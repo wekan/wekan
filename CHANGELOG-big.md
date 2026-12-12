@@ -1074,6 +1074,9 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 This release improves release tests:
 
+- [Add an offline comparison for Jira Sprint Report snapshots](https://github.com/wekan/wekan/commit/cf0ac6debb02225cc764ae1e783b3c50d390ed03).
+  Thanks to xet7.
+
 - [Verify modern and legacy Jira field schemes in the read-only live check](https://github.com/wekan/wekan/commit/e3060964bfb3af56c5b3f7f82ef6eb8768fc2717).
   Thanks to xet7.
 
