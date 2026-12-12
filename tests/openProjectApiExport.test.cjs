@@ -2227,6 +2227,36 @@ test('exports mapped source version references by portable title and respects ex
   }
 });
 
+test('OpenProject API export preserves same-name category assignments with verified references', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkSourceFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([{ _id: 'categories', type: 'text', name: 'OpenProject source categories' }]);
+  assert.deepEqual(openProjectExportWorkSourceFields(mappings), ['categoryReferences']);
+  const allowed = [4, 5].map(id => ({ href: '/api/v3/categories/' + id, title: 'Delivery' }));
+  const value = JSON.stringify(allowed);
+  const card = { syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', credentials.url, '8']),
+    customFields: [{ _id: 'categories', value }],
+    syncLastSource: { categoryReferences: value, categoryReferencesMapping: '["categories","categoryReferences","text"]' },
+  };
+  const expected = { categories: allowed.map(({ href }) => ({ href })) };
+  const workFields = openProjectExportWorkValues(card, mappings, credentials.url, ['Delivery']);
+  assert.deepEqual(workFields, expected);
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url, ['Other']), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/other', ['Delivery']), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url), {});
+  for (const choices of [allowed, allowed.slice(0, 1)]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'One', workFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          categories: { writable: true, _links: { allowedValues: choices } },
+        } } };
+        assert.deepEqual(body._links, choices.length === 2 ? expected : undefined);
+        return { _type: 'WorkPackage', id: 1, _links: body._links };
+      });
+    assert.equal(result.skippedWorkFields, choices.length === 2 ? undefined : 1);
+  }
+});
+
 test('OpenProject API export uses verified same-server IDs for same-title version references', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkSourceFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');

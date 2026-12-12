@@ -410,21 +410,24 @@ Meteor.methods({
       return [_id, sameServer && /^[1-9]\d{0,15}$/.test(recordId)
         ? { href: `/api/v3/versions/${recordId}` } : name];
     }));
-    const records = cards.map(card => ({
-      cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
-      spentTime: card.spentTime, parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
-      ...(includeReleases && card.scrum?.sprintId ? { sprint: sprintReferences.get(card.scrum.sprintId) || {} } : {}),
-      ...(includeDependencies && includeWorkFields ? { relationSource: openProjectExportRelationSource(card, definitions) } : {}),
-      ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
-        choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
-      ...(workMappings.size || includeLabels || releaseVersions.size ? { workFields: {
-        ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
-        ...openProjectExportWorkValues(card, workMappings, clean.url),
-        ...(includeReleases && cardReleaseIds(card.scrum).length ? {
-          targetVersions: [...new Set(cardReleaseIds(card.scrum).map(id => releaseVersions.get(id)).filter(Boolean))],
-        } : {}),
-      } } : {}),
-    }));
+    const records = cards.map(card => {
+      const labels = openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id)));
+      return {
+        cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
+        spentTime: card.spentTime, parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
+        ...(includeReleases && card.scrum?.sprintId ? { sprint: sprintReferences.get(card.scrum.sprintId) || {} } : {}),
+        ...(includeDependencies && includeWorkFields ? { relationSource: openProjectExportRelationSource(card, definitions) } : {}),
+        ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
+          choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
+        ...(workMappings.size || includeLabels || releaseVersions.size ? { workFields: {
+          ...labels,
+          ...openProjectExportWorkValues(card, workMappings, clean.url, includeLabels ? labels.categories ?? [] : undefined),
+          ...(includeReleases && cardReleaseIds(card.scrum).length ? {
+            targetVersions: [...new Set(cardReleaseIds(card.scrum).map(id => releaseVersions.get(id)).filter(Boolean))],
+          } : {}),
+        } } : {}),
+      };
+    });
     if (fields?.includes('dates')) await prepareExportTimeEntries(boardId, records);
     const readAttachment = await prepareExportAttachments(boardId, records, fields?.includes('attachments'));
     const anonymized = await prepareExportComments(boardId, records, user, includeComments,

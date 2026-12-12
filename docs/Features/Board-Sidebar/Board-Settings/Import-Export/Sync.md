@@ -1162,6 +1162,10 @@ Select **OpenProject source categories** to mirror the original category
 links in a board text field. JSON import and export preserve every distinct
 category ID, including categories with the same display name. Category
 labels continue to control category write-back.
+When API export includes both Labels and Custom Fields, it can reuse the
+source category IDs on the same server if the saved Sync references still
+match the card's category labels and the destination form allows every ID.
+
 
 OpenProject exposes read-only origin metadata for some work packages.
 Select **OpenProject origin source**, **OpenProject origin identifier**,

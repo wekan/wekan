@@ -51,9 +51,11 @@ const workFields = [
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
   ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'category', name: OPENPROJECT_TEXT_FIELDS.category.name, type: 'text' },
+  { remote: 'categories', name: OPENPROJECT_TEXT_FIELDS.categoryReferences.name, type: 'text',
+    sourceReference: 'categoryReferences' },
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
   ...Object.entries(openProjectDurations.OPENPROJECT_VERSION_REFERENCE_FIELDS)
-    .map(([source, { name, link }]) => ({ name, remote: link, type: 'text', versionReference: source })),
+    .map(([source, { name, link }]) => ({ name, remote: link, type: 'text', sourceReference: source })),
 ];
 
 export function openProjectExportWorkFields(definitions, { dates = true, customFields = true } = {}) {
@@ -70,8 +72,8 @@ export function openProjectExportWorkSourceFields(mappings) {
   return [...mappings.keys()].flatMap(remote => {
     const baseline = clearableWorkBaselines.get(remote);
     if (baseline) return [baseline.field];
-    const versionReference = workFields.find(field => field.remote === remote)?.versionReference;
-    if (versionReference) return [versionReference];
+    const sourceReference = workFields.find(field => field.remote === remote)?.sourceReference;
+    if (sourceReference) return [sourceReference];
     return OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) ? [remote] : [];
   });
 }
@@ -86,19 +88,24 @@ function sameOpenProjectSource(card, destinationUrl) {
   }
 }
 
-export function openProjectExportWorkValues(card, mappings, destinationUrl) {
+export function openProjectExportWorkValues(card, mappings, destinationUrl, categoryLabels) {
   const values = {};
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
     if (entries.length === 1) {
       const field = workFields.find(field => field.remote === remote);
-      if (field?.versionReference) {
-        const links = openProjectDurations.readOpenProjectLinkCollection(entries[0].value, field.versionReference);
+      if (field?.sourceReference) {
+        const links = openProjectDurations.readOpenProjectLinkCollection(entries[0].value, field.sourceReference);
         const baseline = card.syncLastSource;
-        const source = field.versionReference;
+        const source = field.sourceReference;
         const sameSource = sameOpenProjectSource(card, destinationUrl) &&
           baseline?.[source + 'Mapping'] === JSON.stringify([id, source, 'text']) &&
           baseline[source] === entries[0].value;
+        if (remote === 'categories') {
+          const names = new Set(links?.map(link => link.title).filter(Boolean));
+          if (!links || !sameSource || !categoryLabels || names.size !== categoryLabels.length ||
+              !categoryLabels.every(name => names.has(name))) continue;
+        }
         // Exact IDs require a verified source baseline and the same server.
         values[remote] = links?.map(link => sameSource ? { href: link.href } : link.title);
       } else values[remote] = entries[0].value;
@@ -336,6 +343,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   let skipped = 0;
   for (const field of Object.keys(labelCollections)) {
     const versionField = field === 'targetVersions' || field === 'observedInVersions';
+    const acceptsReferences = versionField || field === 'categories';
     if (!Object.hasOwn(values, field)) continue;
     if (!Array.isArray(values[field])) {
       if (versionField) skipped += 1;
@@ -343,14 +351,14 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
     }
     if (!values[field].length && !versionField) continue;
     if (values[field].every(value => OPENPROJECT_TEXT_FIELDS.priority.valid(value) ||
-        (versionField && typeof value?.href === 'string' && labelCollections[field].path.test(value.href)))) {
+        (acceptsReferences && typeof value?.href === 'string' && labelCollections[field].path.test(value.href)))) {
       payload[field] = values[field];
     }
     else skipped += 1;
   }
   let automatic = false;
-  for (const { remote, versionReference } of workFields) {
-    if (versionReference || !Object.hasOwn(values, remote)) continue;
+  for (const { remote, sourceReference } of workFields) {
+    if (sourceReference || !Object.hasOwn(values, remote)) continue;
     const value = values[remote];
     if (value === null && nullableEffortFields.has(remote)) {
       payload[remote] = null;
