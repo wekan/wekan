@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Skip Fizzy assignee matches with conflicting contact details](https://github.com/wekan/wekan/commit/4edcaea52af76bb72b927659968621d0173bce63).
+  Thanks to xet7.
+
 - [Skip ambiguous Fizzy board access records during assignee discovery](https://github.com/wekan/wekan/commit/c6d63d8ee95f4bf9cee01bc9742dbbbd232e037d).
   Thanks to xet7.
 
