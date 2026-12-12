@@ -189,7 +189,13 @@ function parseFocalboardRows(rows, syncFields = []) {
       else if (/^h[1-3]$/.test(block.type)) { if (content) description.push(`${'#'.repeat(Number(block.type[1]))} ${content}`); }
       else if (block.type === 'divider') description.push('---');
       else if (block.type === 'checkbox') { if (content) items.push({ title: content, done: block.fields?.value === true }); }
-      else if (block.type === 'comment') { if (content) comments.push({ text: content, date: iso(block.createAt) }); }
+      else if (block.type === 'comment') {
+        if (content) comments.push({
+          text: content,
+          date: iso(block.createAt),
+          ...(syncFields.includes('comments') && { externalId: 'focalboard:' + block.id }),
+        });
+      }
       else if (['image', 'attachment'].includes(block.type)) {
         unsupported.push({ path: `${at}/${block.id}`, reason: `a Focalboard ${block.type}: the file is in the archive, not in board.jsonl` });
       } else unsupported.push({ path: `${at}/${block.id}`, reason: `Focalboard ${block.type} block has no WeKan field` });

@@ -184,3 +184,26 @@ test('export writes what the import reads back', () => {
   assert.equal(formatFocalboard({ board: { _id: 'w' }, items: [] }, { now: 1 }),
     formatFocalboard({ board: { _id: 'w' }, items: [] }, { now: 1 }), 'deterministic');
 });
+
+test('Focalboard Sync updates a comment by block ID and preserves local and missing comments', async () => {
+  const { parseFocalboardApi } = await import('../models/lib/focalboardFormat.js');
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails.js');
+  const data = {
+    board: { id: 'board', title: 'Board' },
+    blocks: [
+      { id: 'card', type: 'card', title: 'Card' },
+      { id: 'remote', type: 'comment', parentId: 'card', title: 'Revised' },
+    ],
+  };
+  const existing = [
+    { _id: 'stored', syncCommentId: 'focalboard:remote', text: 'Original' },
+    { _id: 'missing', syncCommentId: 'focalboard:missing', text: 'Earlier' },
+    { _id: 'local', text: 'Original' },
+  ];
+  const [task] = parseFocalboardApi(data, { syncFields: ['comments'] }).tasks;
+  assert.equal(parseFocalboardApi(data).tasks[0].comments[0].externalId, undefined);
+  assert.equal(planIssueComments(task).insertComments[0].syncCommentId, 'focalboard:remote');
+  assert.deepEqual(planIssueComments(task, existing), {
+    insertComments: [], updateComments: [{ _id: 'stored', text: 'Revised' }], removeComments: [],
+  });
+});

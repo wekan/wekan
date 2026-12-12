@@ -44,8 +44,10 @@ date property set, a select label and a completed checkbox.
 
 The read-only check exercises board discovery, fetch, parsing and Sync
 planning. In WeKan, also import the board, configure a list mapping with date,
-label and checklist fields enabled, rename a source card, and run Sync again.
-Check that the existing card updates and still has its mirrored fields.
+label, checklist and comment fields enabled. Rename a source card, edit
+one of its comments and run Sync again. Check that the existing card and
+comment update, the card retains its mirrored fields and comments written
+in WeKan are preserved.
 
 ## Azure DevOps Boards import and Sync
 
