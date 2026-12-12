@@ -4,7 +4,7 @@
 #
 # Prints one line per PRIMARY asset:
 #
-#   <kind> <selector> <asset-name> <sums|nosums>
+#   <kind> <selector> <asset-name> <sums|bothsums|nosums>
 #
 # `kind` says WHICH build makes it, and that is the interesting part here,
 # because only ONE of them runs Meteor:
@@ -29,7 +29,8 @@
 #
 # CHECKSUMS are derived, not listed: every bundle is published with a
 # `<name>.sha256sum` beside it, so `sums` means "and that as well", and an asset
-# counts as present only when both are there. A bundle whose checksum upload
+# counts as present only when both are there. AppImage and Flatpak use
+# `bothsums` to require the MD5 sidecar as well. A bundle whose checksum upload
 # failed is a half-published release.
 #
 # `nosums` is for the Sandstorm .spk, which is signed rather than checksummed,
@@ -77,13 +78,13 @@ if version_at_least 12.41; then
     appimage_arches="$appimage_arches x86_64-musl aarch64-musl"
 fi
 for arch in $appimage_arches; do
-    echo "appimage ${arch} WeKan-${v}-${arch}.AppImage sums"
+    echo "appimage ${arch} WeKan-${v}-${arch}.AppImage bothsums"
 done
 for arch in arm64 amd64; do
     echo "mac ${arch} WeKan-${v}-mac-${arch}.dmg sums"
 done
 for arch in x86_64 aarch64; do
-    echo "flatpak ${arch} WeKan-${v}-${arch}.flatpak sums"
+    echo "flatpak ${arch} WeKan-${v}-${arch}.flatpak bothsums"
 done
 
 # The single EXE is the win64 launcher with the win64 ZIP appended, so it

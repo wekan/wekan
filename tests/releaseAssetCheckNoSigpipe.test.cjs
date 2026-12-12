@@ -38,10 +38,11 @@ test('every release-asset check reads the list before matching', () => {
 
 test('release scan counts only missing files in a large asset inventory', () => {
   for (const [missing, expected] of [['', ''], ['wekan-13.52-amd64.zip.sha256sum', '13.52 1'],
+    ['WeKan-13.52-armhf.AppImage.md5sum', '13.52 1'],
     ['wekan-13.52-win64-single-file.exe.sha256sum', '13.52 1'], ['wekan-13.52-win64-single-file.exe', '13.52 1']]) {
     const result = bash(`
       asset_names() {
-        awk '{ print $3; if ($4 == "sums") print $3 ".sha256sum" }'
+        awk '{ print $3; if ($4 != "nosums") print $3 ".sha256sum"; if ($4 == "bothsums") print $3 ".md5sum" }'
       }
       base=$(bash releases/expected-assets.sh 13.52 | asset_names)
       inventory=$(bash releases/expected-assets.sh 13.52 --published-assets <<< "$base" | asset_names)

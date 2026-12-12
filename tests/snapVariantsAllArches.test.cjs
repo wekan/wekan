@@ -221,7 +221,8 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
   assert.equal(catalog.status, 0, catalog.stderr);
   const assets = catalog.stdout.trim().split('\n').flatMap(row => {
     const [, , asset, sums] = row.split(' ');
-    return sums === 'sums' ? [asset, asset + '.sha256sum'] : [asset];
+    return [asset, ...(sums === 'nosums' ? [] : [asset + '.sha256sum']),
+      ...(sums === 'bothsums' ? [asset + '.md5sum'] : [])];
   });
   const bunTargets = JSON.parse(read('releases/bun/targets.json'));
   for (const target of bunTargets.filter(item => ['native', 'musl'].includes(item.kind))) {
@@ -243,6 +244,7 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
       [['wekan-13.51-win64.zip', 'WeKan-13.51-win64.exe.sha256sum', 'wekan_13.51_armhf.snap'],
         /only release-all\.yml builds: repack\/win64 snap\/wekan:armhf\. Inspect/,
         /still missing: windows\/win64\. Inspect/],
+      [['WeKan-13.51-x86_64.flatpak.md5sum'], /still missing: flatpak\/x86_64/],
       [[], /v13\.51 is complete/],
     ]) {
       assert.ok(missing.every(asset => assets.includes(asset)));

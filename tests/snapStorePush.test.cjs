@@ -317,7 +317,8 @@ test('the scan lists the releases missing something, with a fake gh; negative: a
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin);
   const complete = spawnSync('bash', [path.join(ROOT, 'releases/expected-assets.sh'), '13.21'], { encoding: 'utf8' }).stdout
-    .trim().split('\n').flatMap(line => { const [, , asset, sums] = line.split(' '); return sums === 'sums' ? [asset, `${asset}.sha256sum`] : [asset]; });
+    .trim().split('\n').flatMap(line => { const [, , asset, sums] = line.split(' '); return [asset, ...(sums === 'nosums' ? [] : [asset + '.sha256sum']),
+      ...(sums === 'bothsums' ? [asset + '.md5sum'] : [])]; });
   const bunTargets = JSON.parse(read('releases/bun/targets.json'));
   for (const target of bunTargets.filter(item => ['native', 'musl'].includes(item.kind))) {
     const exe = `wekan-13.21-bun-${target.target}-single-file${target.platform === 'win32' ? '.exe' : ''}`;

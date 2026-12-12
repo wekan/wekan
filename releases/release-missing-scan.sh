@@ -34,9 +34,10 @@ while read -r tag; do
   expected=$(bash "$here/expected-assets.sh" "$version" --published-assets <<< "$existing")
   missing=0
   while read -r kind selector asset sums; do
-    need="$asset"
-    [ "$sums" = "sums" ] && need="$need ${asset}.sha256sum"
-    for n in $need; do
+    need=("$asset")
+    [ "$sums" = "nosums" ] || need+=("${asset}.sha256sum")
+    [ "$sums" != "bothsums" ] || need+=("${asset}.md5sum")
+    for n in "${need[@]}"; do
       if ! grep -qxF "$n" <<< "$existing"; then missing=$((missing + 1)); break; fi
     done
   done <<< "$expected"

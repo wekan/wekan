@@ -140,7 +140,7 @@ test('recovery plans all AppImage variants when their release supported them', (
   assert.equal(expected('10.77').length, 2);
   assert.equal(expected('12.40').length, 4);
   assert.deepEqual(expected('13.52'), ['x86_64', 'aarch64', 'i686', 'armhf', 'x86_64-musl', 'aarch64-musl']
-    .map(arch => `appimage ${arch} WeKan-13.52-${arch}.AppImage sums`));
+    .map(arch => `appimage ${arch} WeKan-13.52-${arch}.AppImage bothsums`));
 });
 
 console.log(`\nappImageRuntime: ${passed} tests passed`);

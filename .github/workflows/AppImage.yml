@@ -580,7 +580,7 @@ jobs:
               if base not in published:
                   print(f"::notice::{arch}: {tag} has no {base}; skipped.")
                   continue
-              missing = [asset for asset in (app, app + ".sha256sum") if asset not in published]
+              missing = [asset for asset in (app, app + ".sha256sum", app + ".md5sum") if asset not in published]
               if missing:
                   optional = cancelled or target.get("tolerate_failure", False)
                   missing_files = ", ".join(missing)
@@ -588,6 +588,6 @@ jobs:
                   print(f"::{level}::{arch}: missing {missing_files} on {tag}.")
                   missing_required |= not optional
               else:
-                  print(f"{arch}: {app} and its checksum are published on {tag}.")
+                  print(f"{arch}: {app} and its checksums are published on {tag}.")
           sys.exit(1 if missing_required else 0)
           ' <<< "$assets"
