@@ -46,6 +46,12 @@ async function main() {
   assert.deepEqual(api.tasks.map(t => t.title), [expected.title, 'Audit child'], 'sorted; the deleted entry is skipped');
   assert.deepEqual(api.warnings, [{ path: '/entries', reason: '1 deleted entr(ies) skipped' }]);
   const [first, child] = api.tasks;
+  assert.deepEqual(api.tasks.map(task => task.externalId), api.tasks.map(task => task.ref));
+  const renamedEntry = apiDoc.entries.find(entry => entry.uuid === first.externalId);
+  const renamed = parseZenkit({ ...apiDoc, entries: [{ ...renamedEntry, displayString: 'Renamed', sortOrder: 900 }] });
+  assert.equal(renamed.tasks[0].externalId, first.externalId);
+  assert.equal(parseZenkit({ elements: [], entries: [{ displayString: 'Missing ID' }] }).tasks[0].externalId, undefined);
+
   assert.equal(first.description, expected.description);
   assert.equal(first.column_name, 'Audit list');
   assert.equal(first.date_due, '2026-09-30');

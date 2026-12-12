@@ -1658,6 +1658,7 @@ function parseZenkitApi(data) {
     if (comments) unsupported.push({ path: `/entries/${index}/comment_count`, reason: `${comments} comment(s) are fetched separately from Zenkit` });
     return {
       ref: entry.uuid,
+      ...(typeof entry.uuid === 'string' && entry.uuid.trim() ? { externalId: entry.uuid } : {}),
       parent_ref: parent,
       dependencies: dependencies.flatMap(d => zenkitNames(value(d, 'references_sort'), 'uuid'))
         .map(ref => ({ ref, type: 'related-to' })),
