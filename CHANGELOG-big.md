@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep same-name Quire statuses distinct](https://github.com/wekan/wekan/commit/97adedefa6b980e527de121ede45c8cd58662643).
+  Use the numeric status to distinguish duplicate names in the Board Sync
+  picker and create separate lists on import. Thanks to xet7.
+
 - [Keep same-name MeisterTask sections distinct](https://github.com/wekan/wekan/commit/cc7968f785b3cadc9afa7aa83213fe8fb3b43259).
   Use section IDs to distinguish duplicate names in the Board Sync picker
   and keep imported tasks in separate lists. Thanks to xet7.
