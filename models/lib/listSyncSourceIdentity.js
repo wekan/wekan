@@ -173,7 +173,7 @@ function normalizeSyncSource(source) {
     baseUrl = baseUrl.replace(/\/jsonrpc\.php$/, '');
   }
   if (source.type === 'focalboardapi') {
-    if (!/^[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100})?$/.test(projectKey)) {
+    if (!/^[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100}\/(?:[A-Za-z0-9_-]{1,100}|~))?$/.test(projectKey)) {
       throw new Error('Choose a Focalboard board or column.');
     }
     baseUrl = baseUrl.replace(/\/api\/v2$/, '');

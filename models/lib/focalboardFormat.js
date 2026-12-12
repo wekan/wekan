@@ -112,14 +112,17 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
   const groupBy = view ? byId.get(view.fields.groupById) : properties.find(property => property.type === 'select');
   const option = (property, id) => (property.options || []).find(item => item && item.id === id);
   const [propertyId, columnId] = columnTarget || [];
-  if (columnTarget && (groupBy?.id !== propertyId || !option(groupBy, columnId))) {
+  if (columnTarget && (groupBy?.id !== propertyId || (columnId !== '~' && !option(groupBy, columnId)))) {
     throw new Error('The Focalboard column is no longer available in the board grouping.');
   }
   if (includeColumnChoices) {
-    return (groupBy?.options || []).filter(item => typeof item?.id === 'string' &&
+    if (!groupBy) return [];
+    const choices = (groupBy.options || []).filter(item => typeof item?.id === 'string' &&
       typeof item.value === 'string' && item.value.trim()).map(item => ({
       id: [board.id, groupBy.id, item.id].join('/'), name: item.value,
     }));
+    choices.push({ id: [board.id, groupBy.id, '~'].join('/'), name: 'No ' + groupBy.name });
+    return choices;
   }
   const labelProperties = syncFields.includes('labels')
     ? properties.filter(property => property !== groupBy && ['select', 'multiSelect'].includes(property.type)) : [];
@@ -137,7 +140,11 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
       return;
     }
     const values = card.fields?.properties && typeof card.fields.properties === 'object' ? card.fields.properties : {};
-    if (columnTarget && values[propertyId] !== columnId) return;
+    if (columnTarget) {
+      const value = values[propertyId];
+      const selected = columnId === '~' ? value == null || value === '' : value === columnId;
+      if (!selected) return;
+    }
     const tags = [], custom = {};
     let column = groupBy ? `No ${groupBy.name}` : 'Cards';
     let dates = null;

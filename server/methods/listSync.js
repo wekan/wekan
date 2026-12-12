@@ -254,7 +254,7 @@ const boardSyncTargetPatterns = {
   asana: /^\d{1,32}(?:\/\d{1,32})?$/,
   googlekeep: /^all$/,
   zenkit: /^[A-Za-z0-9_-]{1,64}$/,
-  focalboardapi: /^[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100})?$/,
+  focalboardapi: /^[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100}\/(?:[A-Za-z0-9_-]{1,100}|~))?$/,
   azuredevopsapi: /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
   ticktickapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   onenote: /^[A-Za-z0-9!_.+@=:-]{1,256}(?:\/[A-Za-z0-9!_.+@=:-]{1,256})?$/,

@@ -66,12 +66,18 @@ test('the Focalboard API import discovers boards and reads their complete block 
 
   assert.deepEqual(await listSyncFocalboardColumns(credentials, 'b1', request), [
     { id: 'b1/pStatus/o1', name: 'Not started' }, { id: 'b1/pStatus/o2', name: 'Done' },
+    { id: 'b1/pStatus/~', name: 'No Status' },
   ]);
   board.cardProperties[0].options[0].value = 'Done';
   const scoped = await fetchForSync(credentials, 'b1/pStatus/o1', request);
   assert.deepEqual(parseFocalboardApi(scoped).tasks.map(task => task.externalId), ['c1']);
   assert.throws(() => parseFocalboardApi({ ...scoped, columnTarget: ['pPri', 'h'] }), /no longer available/);
   await assert.rejects(fetchForSync(credentials, 'b1/o1', request), /column target/);
+  const unassigned = { id: 'c5', boardId: 'b1', parentId: 'b1', type: 'card', title: 'Unassigned' };
+  const unknownOption = { ...unassigned, id: 'c6', fields: { properties: { pStatus: 'unknown' } } };
+  responses.set('/plugin/api/v2/boards/b1/blocks?all=true', [...blocks, unassigned, unknownOption]);
+  const emptyColumn = await fetchForSync(credentials, 'b1/pStatus/~', request);
+  assert.deepEqual(parseFocalboardApi(emptyColumn).tasks.map(task => task.externalId), ['c5']);
 
   await assert.rejects(fetch(credentials, '../outside', request), /board ID/);
   responses.set('/plugin/api/v2/boards/b1/blocks?all=true', [{ ...blocks[0], boardId: 'other' }]);

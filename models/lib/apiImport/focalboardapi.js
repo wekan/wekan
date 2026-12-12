@@ -47,7 +47,9 @@ export async function fetch(credentials, id, request) {
 
 export async function fetchForSync(credentials, key, request) {
   const [boardId, ...columnTarget] = key.split('/');
-  if (columnTarget.length && (columnTarget.length !== 2 || !columnTarget.every(id => sourceId.test(id)))) {
+  const [propertyId, columnId] = columnTarget;
+  if (columnTarget.length && (columnTarget.length !== 2 || !sourceId.test(propertyId) ||
+      (columnId !== '~' && !sourceId.test(columnId)))) {
     throw new Error('Invalid Focalboard column target.');
   }
   const data = await fetch(credentials, boardId, request);
