@@ -652,15 +652,21 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           const scheme = jiraNotificationScheme({ ...source, events });
           if (scheme) projectIdentity.notificationScheme = scheme;
         }
-        if (cloud && !projectIdentity.classification) {
+        const embeddedClassification = projectIdentity.classification;
+        const defaultLevelKeys = ['defaultClassificationLevel', 'organizationClassificationLevel'];
+        if (cloud && [...defaultLevelKeys, 'classificationLevels', 'containerOverride']
+          .some(key => !Object.hasOwn(embeddedClassification || {}, key))) {
           const config = await read('/classification-config');
-          let classification = jiraProjectClassification(config);
-          if (!classification?.defaultClassificationLevel && config?.defaultClassificationLevel !== null) {
-            const fallback = await read('/classification-level/default');
-            const defaultLevel = jiraProjectClassification({ defaultClassificationLevel: fallback?.classification });
-            if (defaultLevel) classification = { ...classification, ...defaultLevel };
+          const classification = { ...embeddedClassification, ...jiraProjectClassification(config) };
+          for (const key of defaultLevelKeys) {
+            if (config?.[key] === null) delete classification[key];
           }
-          if (classification) projectIdentity.classification = classification;
+          if (!classification.defaultClassificationLevel && config?.defaultClassificationLevel !== null) {
+            const fallback = await read('/classification-level/default');
+            Object.assign(classification, jiraProjectClassification({ defaultClassificationLevel: fallback?.classification }));
+          }
+          if (Object.keys(classification).length) projectIdentity.classification = classification;
+          else delete projectIdentity.classification;
         }
         if (cloud) {
           const details = await read('/roledetails');

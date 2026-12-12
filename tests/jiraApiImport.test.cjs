@@ -1469,14 +1469,15 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
       content: [{ type: 'text', text: 'Use only for project work.', marks: [{ type: 'strong' }] }] }] }) };
   const orgLevel = { id: 'ari:cloud:platform::classification-tag/a82d653e-1035-4aa2-b9de-4265511fd487', name: 'Confidential' };
   for (const mode of ['available', 'denied', 'duplicate', 'not-selected', 'fallback', 'unset',
-    'partial', 'partial-invalid', 'partial-denied', 'partial-unset']) {
+    'partial', 'partial-invalid', 'partial-denied', 'partial-unset', 'embedded', 'embedded-denied', 'embedded-unset']) {
     let calls = 0;
     let fallbackCalls = 0;
     const result = await fetch(credentials, 'DEMO', async address => {
       const { pathname } = new URL(address);
       if (pathname.endsWith('/search/jql')) return { issues: [{ id: '106', key: 'DEMO-1',
         fields: { summary: 'Imported issue', project: { id: '84', key: 'DEMO' } } }], isLast: true };
-      if (pathname === '/rest/api/3/project/DEMO') return { id: '84', key: 'DEMO' };
+      if (pathname === '/rest/api/3/project/DEMO') return { id: '84', key: 'DEMO',
+        ...(mode.startsWith('embedded') ? { classification: { defaultClassificationLevel: level } } : {}) };
       if (pathname === '/rest/api/3/project/84/classification-level/default') {
         fallbackCalls++;
         if (['denied', 'partial-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
@@ -1484,27 +1485,27 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
       }
       if (pathname !== '/rest/api/3/project/84/classification-config') return undefined;
       calls++;
-      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      if (['denied', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
       if (mode === 'fallback') throw Object.assign(new Error('Unavailable'), { status: 404 });
-      if (mode === 'unset') return { defaultClassificationLevel: null };
+      if (['unset', 'embedded-unset'].includes(mode)) return { defaultClassificationLevel: null };
       if (mode.startsWith('partial')) return {
         classificationLevels: [level], organizationClassificationLevel: orgLevel, containerOverride: 'ANY',
         ...(mode === 'partial-invalid' ? { defaultClassificationLevel: { id: 'invalid' } } : {}),
         ...(mode === 'partial-unset' ? { defaultClassificationLevel: null } : {}),
       };
       return { classificationLevels: [{ ...level, extra: true }, ...(mode === 'duplicate' ? [level] : [])],
-        containerOverride: 'ANY', defaultClassificationLevel: level,
+        containerOverride: 'ANY', ...(mode === 'embedded' ? {} : { defaultClassificationLevel: level }),
         organizationClassificationLevel: { ...orgLevel, guidelineADF: 'invalid JSON' } };
     }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
     assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
     assert.equal(fallbackCalls, ['fallback', 'denied', 'partial', 'partial-invalid', 'partial-denied'].includes(mode) ? 1 : 0, mode);
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1']);
     const { projectIdentity } = result.board;
-    assert.deepEqual(projectIdentity.classification, (['available', 'duplicate'].includes(mode) || mode.startsWith('partial')) ? {
+    assert.deepEqual(projectIdentity.classification, (['available', 'duplicate', 'embedded'].includes(mode) || mode.startsWith('partial')) ? {
       ...(mode === 'duplicate' ? {} : { classificationLevels: [level] }),
       ...(['partial-denied', 'partial-unset'].includes(mode) ? {} : { defaultClassificationLevel: level }),
       containerOverride: 'ANY', organizationClassificationLevel: orgLevel,
-    } : mode === 'fallback' ? { defaultClassificationLevel: level } : undefined, mode);
+    } : ['fallback', 'embedded-denied'].includes(mode) ? { defaultClassificationLevel: level } : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(projectIdentity))), projectIdentity, mode);
   }
 });
