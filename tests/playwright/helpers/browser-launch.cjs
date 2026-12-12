@@ -13,6 +13,9 @@ function browserLaunchOptions(browser, {
   env = process.env,
   tempRoot = path.resolve(__dirname, '../../../.tools/tmp'),
 } = {}) {
+  if (browser === 'chromium' && env.WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE) {
+    return { executablePath: env.WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE };
+  }
   if (browser !== 'firefox' || platform !== 'darwin') return {};
   if (env.MOZ_APP_DATA && env.MOZ_LOCAL_APP_DATA) return { env: { ...env } };
   fs.mkdirSync(tempRoot, { recursive: true });

@@ -959,6 +959,13 @@ function native_browser_is_installed(){
 
 function ensure_native_playwright_browser(){
 	local browser="$1" pwdir="$WEKAN_DIR/tests/playwright"
+	if [ "$browser" = chromium ] && [ -n "${WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE:-}" ]; then
+		if [ -f "$WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE" ] && [ -x "$WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE" ]; then
+			return 0
+		fi
+		echo "ERROR: WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE must name an executable file." >&2
+		return 1
+	fi
 	set_playwright_browser_path
 	if native_browser_is_installed "$browser"; then
 		echo "Using cached Playwright $browser browser from $PLAYWRIGHT_BROWSERS_PATH."
@@ -983,7 +990,9 @@ function native_browser_can_launch(){
 function playwright_test_runtime(){
 	local browser="$1" preference probe
 	preference="$(playwright_docker_preference "$browser")"
-	if [ "$preference" = 1 ] || { browser_needs_docker "$browser" &&
+	if [ "$browser" = chromium ] && [ -n "${WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE:-}" ]; then
+		preference=native
+	elif [ "$preference" = 1 ] || { browser_needs_docker "$browser" &&
 	    docker_available && docker_exec info --format '{{.ServerVersion}}' >/dev/null 2>&1; }; then
 		printf '%s\n' docker
 		return 0

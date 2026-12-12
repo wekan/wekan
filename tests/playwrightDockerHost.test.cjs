@@ -40,7 +40,7 @@ test("the runner installs local browsers and falls back per browser", () => {
   assert.ok(build.includes("function ensure_playwright_test_dependencies()"));
   assert.ok(build.includes("function ensure_native_playwright_browser()"));
   assert.ok(build.includes("$WEKAN_DIR/.tools/ms-playwright"));
-  assert.match(build, /elif ! ensure_native_playwright_browser "\$browser" \|\| ! native_browser_can_launch "\$browser"/);
+  assert.match(build, /ensure_native_playwright_browser "\$browser" 2>&1 && native_browser_can_launch "\$browser" 2>&1/);
   const config = fs.readFileSync(path.join(__dirname, "playwright", "playwright.config.js"), "utf8");
   assert.ok(config.includes("LOCAL_BROWSER_CACHE"));
   assert.ok(config.includes("ms-playwright"));
@@ -60,7 +60,7 @@ test('parallel browsers leave site-wide and SMTP fixtures for the serial browser
     const result = spawnSync('bash', ['-c', `
       ensure_test_results_writable() { :; }
       ensure_playwright_test_dependencies() { :; }
-      browser_needs_docker() { :; }
+      playwright_test_runtime() { echo docker; }
       run_playwright_docker() { printf '%s %s SMTP=%s\n' "$PLAYWRIGHT_JSON_OUTPUT_NAME" "$*" "$WEKAN_TEST_SMTP_PORT"; }
       ${runner}
       run_pw_all_browser firefox parallel
@@ -89,9 +89,13 @@ test('a Docker fallback failure cannot leave a previous browser report', () => {
       ensure_test_results_writable() { :; }
       ensure_playwright_test_dependencies() { :; }
       browser_needs_docker() { return 1; }
+      playwright_docker_preference() { echo auto; }
+      docker_available() { :; }
+      docker_exec() { :; }
       ensure_native_playwright_browser() { :; }
       native_browser_can_launch() { return 1; }
       run_playwright_docker() { return 37; }
+      ${build.slice(build.indexOf('function playwright_test_runtime'), build.indexOf('function run_pw_all_browser'))}
       ${runner}
       run_pw_all_browser firefox
     `], { env: { ...process.env, WEKAN_DIR: root }, encoding: 'utf8' });

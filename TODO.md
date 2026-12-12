@@ -161,7 +161,9 @@ details; WeKan's are below.
   passed with desktop and narrow tabs open together. Each tab could save
   a setting and see changes from the other without a reload. The reporter's
   failure still needs their Chrome version, affected popup, board role,
-  and any console error.
+  and any console error. With that browser executable available, run
+  `WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome ./build.sh --playwright-spec minicard-spacing-6943 chromium`
+  to repeat the checks against that version.
 
 ## Feature requests: Import, Export and Sync with other programs
 

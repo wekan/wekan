@@ -29,6 +29,12 @@ test('other browsers and platforms are unchanged, and explicit app-data override
   assert.equal(browserLaunchOptions('firefox', { platform: 'darwin', env: { MOZ_APP_DATA: '/custom/data' } }).env.MOZ_APP_DATA, '/custom/data');
 });
 
+test('an explicit Chromium executable is passed to the probe and project', () => {
+  const env = { WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE: '/test/Google Chrome for Testing' };
+  assert.deepEqual(browserLaunchOptions('chromium', { env }), { executablePath: env.WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+  assert.deepEqual(browserLaunchOptions('webkit', { env }), {});
+});
+
 test('build-menu probe, config probe and real projects share the launch helper', () => {
   const build = fs.readFileSync(path.join(root, 'build.sh'), 'utf8');
   const config = fs.readFileSync(path.join(root, 'tests/playwright/playwright.config.js'), 'utf8');
