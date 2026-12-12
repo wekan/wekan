@@ -107,6 +107,11 @@ async function readComments(client, card) {
   return result;
 }
 
+function personEmail(person) {
+  const email = typeof person.email_address === 'string' ? person.email_address.trim().toLowerCase() : '';
+  return /^[^\s@]+@[^\s@]+$/.test(email) ? email : undefined;
+}
+
 function uniquePeople(rows) {
   const people = new Map();
   for (const row of rows) {
@@ -152,9 +157,9 @@ async function expandCardAssignees(client, boardId, cards) {
           throw new Error('Invalid Fizzy filtered assignee response');
         }
         hit.add(row.id);
-      }
-      for (const id of hit) {
-        const card = batch.get(id);
+        const returned = Array.isArray(row.assignees) ? row.assignees.filter(user => user?.id === person.id) : [];
+        const email = returned.length === 1 ? personEmail(returned[0]) : undefined;
+        if (returned.length > 1 || (email && email !== personEmail(person))) continue;
         card.assignees = [...card.assignees, person];
       }
     }
@@ -220,8 +225,7 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
       if (importPeople) assignees = known.filter(person => validName(person.name))
         .map(person => ({ id: person.id, name: person.name.trim() }));
       if (syncPeople) {
-        const emails = known.map(person => typeof person.email_address === 'string'
-          ? person.email_address.trim().toLowerCase() : '').filter(email => /^[^\s@]+@[^\s@]+$/.test(email));
+        const emails = known.map(personEmail).filter(Boolean);
         memberSnapshots.set(id, { emails: [...new Set(emails)],
           complete: card.has_more_assignees === false && emails.length === card.assignees.length });
       }

@@ -262,6 +262,7 @@ test('Fizzy recovers capped assignees through individual board-scoped card filte
   const path = '/42/boards/board1/accesses';
   let wrongBoard = false;
   let duplicateAccess = false;
+  let addressChanged = false;
   let lookups = 0;
   const get = async (target, options) => {
     const url = new URL(target);
@@ -276,7 +277,8 @@ test('Fizzy recovers capped assignees through individual board-scoped card filte
       assert.deepEqual(url.searchParams.getAll('assignee_ids[]'), [hidden.id]);
       assert.deepEqual(url.searchParams.getAll('card_ids[]'), [card.id]);
       assert.deepEqual(url.searchParams.getAll('board_ids[]'), [board.id]);
-      return { data: [{ ...card, ...(wrongBoard ? { board: { id: 'wrong' } } : {}) }] };
+      return { data: [{ ...card, ...(wrongBoard ? { board: { id: 'wrong' } } : {}),
+        ...(addressChanged ? { assignees: [{ ...hidden, email_address: 'changed@example.test' }] } : {}) }] };
     }
     return request(target, options);
   };
@@ -287,6 +289,10 @@ test('Fizzy recovers capped assignees through individual board-scoped card filte
   assert.doesNotMatch(JSON.stringify(imported), /hidden@example/);
   const synced = await fetchForSync(credentials, board.id, get, ['fizzyPeople']);
   assert.deepEqual(synced.memberSnapshots.get(card.id), { emails: [hidden.email_address], complete: false });
+  addressChanged = true;
+  const changedAddress = await fetchForSync(credentials, board.id, get, ['fizzyPeople']);
+  assert.deepEqual(changedAddress.memberSnapshots.get(card.id), { emails: [], complete: false });
+  addressChanged = false;
   wrongBoard = true;
   await assert.rejects(() => fetchForSync(credentials, board.id, get, ['fizzyPeople']), /filtered assignee response/);
   duplicateAccess = true;
