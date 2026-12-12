@@ -49,10 +49,13 @@ complete project snapshot. Keep the fixture stable during the check.
 Run `node releases/live-tests/run.mjs focalboardapi-import` once with a
 standalone Focalboard server and once with a Mattermost Boards plugin URL,
 including the plugin prefix. Use a board with a card that has the first board
-date property set, a select label and a completed checkbox.
+date property set, a select label and a completed checkbox. Include two
+columns with the same name and at least one card in each, plus a card
+with no column value.
 
 The read-only check exercises board discovery, fetch, parsing and Sync
-planning. In WeKan, also import the board, configure a list mapping with date,
+planning, then compares each mapped column with the complete board.
+Keep the board stable during those reads. In WeKan, also import the board, configure a list mapping with date,
 label, checklist and comment fields enabled. Rename a source card, edit
 one of its comments and run Sync again. Check that the existing card and
 comment update, the card retains its mirrored fields and comments written
