@@ -105,7 +105,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
-          INPUTS_ONLY: ${{ inputs.only }}
+          NEEDS_RELEASE_MATRIX: ${{ needs.release.outputs.matrix }}
           GITHUB_CTX_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -561,48 +561,33 @@ jobs:
           GITHUB_CTX_REPOSITORY: ${{ github.repository }}
           NEEDS_RELEASE_TAG: ${{ needs.release.outputs.tag }}
           NEEDS_BUILD_RESULT: ${{ needs.build.result }}
-          INPUTS_ONLY: ${{ inputs.only }}
+          NEEDS_RELEASE_MATRIX: ${{ needs.release.outputs.matrix }}
         run: |
           set -euo pipefail
-          version="${NEEDS_RELEASE_VERSION}"
-          # The architectures THIS run builds: the musl run asked after the
-          # glibc AppImages, which another run attaches, and warned of all
-          # four as missing (v12.54).
-          wants="x86_64 aarch64 i686 armhf x86_64-musl aarch64-musl"
-          if [ -n "${INPUTS_ONLY}" ]; then
-            wants="$(python3 -c 'import json, sys; print(" ".join(json.loads(sys.argv[1])))' "${INPUTS_ONLY}")"
-          fi
-          gh release view --repo "${GITHUB_CTX_REPOSITORY}" "${NEEDS_RELEASE_TAG}" \
-            --json assets --jq '.assets[].name' > published.txt
-          if grep -qE "^WeKan-${version}-.*\.AppImage$" published.txt; then
-            # Every architecture the matrix builds. A missing one WARNS rather
-            # than fails: the 32-bit pair is allowed not to build, and an
-            # architecture whose base bundle was never published has nothing to
-            # wrap. What must not happen silently is one going missing unnoticed.
-            for want in $wants; do
-              for f in "WeKan-${version}-${want}.AppImage" "WeKan-${version}-${want}.AppImage.sha256sum"; do
-                grep -qxF "$f" published.txt || \
-                  echo "::warning::$f is not on ${NEEDS_RELEASE_TAG} - see the AppImage $want build job's log"
-              done
-            done
-            echo "AppImages on $(gh release view --repo "${GITHUB_CTX_REPOSITORY}" "${NEEDS_RELEASE_TAG}" --json url --jq .url):"
-            grep -E "^WeKan-${version}-.*\.AppImage" published.txt || true
-          else
-            # No AppImage was attached. That is only a FAILURE if there was a base
-            # bundle to wrap: an AppImage cannot be built without one, and the
-            # build jobs skip (not fail) when the base bundle is not published yet.
-            base_present=false
-            for arch in amd64 arm64 i386 armhf; do
-              grep -qx "wekan-${version}-${arch}.zip" published.txt && base_present=true
-            done
-            if [ "$base_present" = false ]; then
-              echo "::notice::No base bundle (wekan-${version}-{amd64,arm64}.zip) is on ${NEEDS_RELEASE_TAG} yet, so there is nothing to wrap - skipping. release-all.yml builds the AppImages once the base bundles are published."
-              exit 0
-            fi
-            if [ "${NEEDS_BUILD_RESULT}" = "cancelled" ]; then
-              echo "::warning::The run was cancelled before any AppImage finished building; nothing was attached."
-              exit 0
-            fi
-            echo "::error::A base bundle is published but no architecture attached an AppImage - every build job failed. Their logs say why."
-            exit 1
-          fi
+          assets="$(gh release view --repo "$GITHUB_CTX_REPOSITORY" "$NEEDS_RELEASE_TAG" \
+            --json assets --jq '.assets[].name')"
+          python3 -c '
+          import json, os, sys
+          published = set(sys.stdin.read().splitlines())
+          version = os.environ["NEEDS_RELEASE_VERSION"]
+          tag = os.environ["NEEDS_RELEASE_TAG"]
+          cancelled = os.environ["NEEDS_BUILD_RESULT"] == "cancelled"
+          missing_required = False
+          for target in json.loads(os.environ["NEEDS_RELEASE_MATRIX"])["include"]:
+              arch = target.get("name_arch", target["appimage_arch"])
+              base = "wekan-{}-{}.zip".format(version, target["bundle_arch"])
+              app = f"WeKan-{version}-{arch}.AppImage"
+              if base not in published:
+                  print(f"::notice::{arch}: {tag} has no {base}; skipped.")
+                  continue
+              missing = [asset for asset in (app, app + ".sha256sum") if asset not in published]
+              if missing:
+                  optional = cancelled or target.get("tolerate_failure", False)
+                  missing_files = ", ".join(missing)
+                  level = "warning" if optional else "error"
+                  print(f"::{level}::{arch}: missing {missing_files} on {tag}.")
+                  missing_required |= not optional
+              else:
+                  print(f"{arch}: {app} and its checksum are published on {tag}.")
+          sys.exit(1 if missing_required else 0)
+          ' <<< "$assets"
