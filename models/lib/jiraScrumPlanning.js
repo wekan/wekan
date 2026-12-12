@@ -838,8 +838,10 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const boardDone = boardColumns.get(sprint.id + '/' + Number(at));
       const observed = dataLake.statuses.get(issue)?.filter(row => row.start <= at && at < row.end);
       if (observed?.length && observed.every(row => row.name === observed[0].name && row.category === observed[0].category)) {
-        const { id, name, category } = observed[0];
-        const done = observed.every(row => row.id === id) ? boardDone?.get(id) : undefined;
+        const { name, category } = observed[0];
+        const ids = new Set(observed.map(row => row.id).filter(Boolean));
+        const [id] = ids;
+        const done = ids.size === 1 ? boardDone?.get(id) : undefined;
         return { cardId: issue.key, listId: name, estimate: estimateOf(issue, at),
           done: done ?? (category === 'done'), archived: false };
       }
