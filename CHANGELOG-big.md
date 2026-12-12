@@ -143,8 +143,9 @@ This release improves OpenProject integration:
 
 Import stores custom-field objects without a native WeKan field type as
 JSON text on the card. OpenProject JSON export retains the record, and
-List Sync can map it to a read-only source field. Oversized records are
-reported when skipped.
+List Sync can map it to a read-only source field. [Stable JSON key ordering](https://github.com/wekan/wekan/commit/099974a78e1e48bb4ff46d03462a8d600fe37571)
+keeps reordered responses from appearing as changes. Oversized records
+are reported when skipped.
 
 </details>
 
