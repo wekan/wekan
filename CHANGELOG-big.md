@@ -136,6 +136,16 @@ watcher errors after the first scan finishes.
 
 </details>
 
+This release improves Zenkit import:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f42f2ba719fb410075d92bb28459910a10f7f2db">Keep Zenkit entry UUIDs in normalized API tasks</a>. Thanks to xet7.</summary>
+
+Keep the source UUID when parsing an API-shaped export, independent of
+the entry title and position.
+
+</details>
+
 This release improves OpenProject integration:
 
 <details>
