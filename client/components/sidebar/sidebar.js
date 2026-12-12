@@ -510,6 +510,10 @@ Template.homeSidebar.helpers({
   jiraPreviousProjectKeys() {
     return this.previousKeys?.join(', ');
   },
+  jiraProjectSelectedAvatar() {
+    return [...(this.avatars?.system || []), ...(this.avatars?.custom || [])]
+      .find(avatar => avatar.isSelected)?.id;
+  },
   jiraProjectIssueCount() {
     return this.insight?.totalIssueCount?.toLocaleString();
   },

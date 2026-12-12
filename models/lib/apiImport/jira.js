@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectClassification, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectAvatars, jiraProjectClassification, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -674,6 +674,15 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
             }
           }
         }
+      }
+      if ((!fields?.length || fields.includes('scrum')) && !projectIdentity.avatars) {
+        const path = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectIdentity.id || projectIdentity.key)}/avatars`;
+        const source = await readOptionalIssueDetail(get, path).catch(error => {
+          if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+          return undefined;
+        });
+        const avatars = jiraProjectAvatars(source);
+        if (avatars) projectIdentity.avatars = avatars;
       }
       if (cloud && projectIdentity.id && projectIdentity.projectTypeKey === 'software' &&
           (!fields?.length || fields.includes('scrum')) && !projectIdentity.features) {

@@ -447,6 +447,11 @@ status change, it reads the issue back to confirm the new resolution.
 Sync also reads Jira description and Environment edits back in their source
 format. It reports either field as unconfirmed if the saved value differs.
 
+When importing a Jira project with **Description** and **Scrum**, WeKan
+keeps the source's system and custom avatar IDs and their selection state.
+The board sidebar displays the selected source ID. Jira board JSON carries
+the metadata without loading avatar images.
+
 With **Custom Fields** selected, Jira API export matches board-visible
 numbers, single-line text, calendar dates, date-times, and single- and
 multi-select dropdowns to writable Jira custom fields of the same name

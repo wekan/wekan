@@ -19,6 +19,7 @@ for (const cloud of [true, false]) {
       if (pathname.endsWith('/project/DEMO')) return {
         ...project, description: 'Project overview', ...(cloud ? { insight } : {}),
       };
+      if (pathname.endsWith('/avatars')) return undefined;
       if (pathname.endsWith('/versions')) return [{ id: '32', name: 'Unassigned release' }];
       if (pathname.endsWith('/statuses')) return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
       if (pathname.endsWith('/components')) return [{ id: '41', name: 'Unassigned component' }];
@@ -376,6 +377,7 @@ test('Jira API import includes complete history in all-fields and Comments impor
           assert.ok(!fields?.length || scrumOnly);
           return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
         }
+        if (pathname.endsWith('/avatars')) return undefined;
         if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO' };
         if (pathname.endsWith('/versions') || pathname.endsWith('/components')) return [];
         if (pathname.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
@@ -945,6 +947,7 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
       };
+      if (url.pathname === '/rest/api/3/project/84/avatars') return undefined;
       if (url.pathname === '/rest/api/3/project/84/hierarchy') return undefined;
       if (url.pathname === '/rest/api/3/issuetypescheme/mapping') {
         assert.equal(url.searchParams.get('issueTypeSchemeId'), expected.id);
@@ -1110,6 +1113,7 @@ test('Jira Cloud and Data Center import only the requested project’s active wo
       if (url.pathname.endsWith('/versions') || url.pathname.endsWith('/statuses')) return [];
       if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
       if (url.pathname === base + '/project/DEMO') return { key: 'DEMO', id: '84', name: 'Engineering' };
+      if (url.pathname === base + '/project/84/avatars') return undefined;
       if (url.pathname === base + '/issuetypescheme/project') return { values: [], startAt: 0, isLast: true };
       if (url.pathname === base + '/priority/search' || url.pathname === base + '/project/84/priorityscheme') {
         throw Object.assign(new Error('Forbidden'), { status: 403 });
@@ -1147,6 +1151,7 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
       if (url.pathname.endsWith('/versions') || url.pathname.endsWith('/statuses')) return [];
       if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
       if (url.pathname === base + '/project/DEMO') return { key: 'DEMO', id: '84', name: 'Engineering' };
+      if (url.pathname === base + '/project/84/avatars') return undefined;
       if (url.pathname === base + '/issuetypescheme/project' || url.pathname === base + '/workflowscheme/project' ||
           url.pathname === base + '/project/84/workflowscheme') throw Object.assign(new Error('Forbidden'), { status: 403 });
       if (cloud) {
@@ -1480,5 +1485,49 @@ test('Jira Cloud preserves project classification metadata and keeps issues when
       containerOverride: 'ANY', organizationClassificationLevel: orgLevel,
     } : mode === 'fallback' ? { defaultClassificationLevel: level } : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(projectIdentity))), projectIdentity, mode);
+  }
+});
+
+test('Jira project metadata preserves avatar records from Cloud and Data Center', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const system = { id: 101, isSystemAvatar: true, isSelected: false, isDeletable: false };
+  const custom = { id: '102', isSystemAvatar: false, selected: true, isDeletable: true,
+    urls: { '48x48': 'https://images.example.test/private?token=sample' }, owner: 'private' };
+  const expected = {
+    system: [{ id: '101', isSelected: false, isDeletable: false }],
+    custom: [{ id: '102', isSelected: true, isDeletable: true }],
+  };
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    const base = '/rest/api/' + version;
+    for (const mode of ['matched', 'denied', 'duplicate', 'contradictory', 'multiple-selected', 'not-selected']) {
+      let avatarReads = 0;
+      const result = await fetch({ url, username: 'admin@example.test', token: 'fixture' }, 'DEMO',
+        async (address, options) => {
+          assert.equal(options.method, 'GET');
+          const path = new URL(address).pathname;
+          if (path === (new URL(url).pathname.replace(/\/$/, '') + base + '/project/84/avatars')) {
+            avatarReads++;
+            if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+            return { system: [{ ...system, isSelected: mode === 'multiple-selected' }], custom: [{
+              ...custom, ...(mode === 'duplicate' ? { id: '101' } : {}),
+              ...(mode === 'contradictory' ? { isSystemAvatar: true } : {}),
+            }] };
+          }
+          if (path.endsWith('/search/jql')) return { issues: [], isLast: true };
+          if (path.endsWith('/search')) return { issues: [], startAt: 0, total: 0 };
+          if (path.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84', name: 'Demo' };
+          if (path.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
+          if (path.endsWith('/versions') || path.endsWith('/statuses')) return [];
+          return undefined;
+        }, mode === 'not-selected' ? ['description'] : ['description', 'scrum']);
+      const identity = result.board.projectIdentity;
+      assert.equal(avatarReads, mode === 'not-selected' ? 0 : 1);
+      assert.deepEqual(identity.avatars, mode === 'matched' ? expected : undefined);
+      const exported = formatters.jira({ board: { title: 'Board' }, items: [], jiraProjectIdentity: identity });
+      assert.deepEqual(jiraProjectIdentity(exported.board.projectIdentity), identity);
+      assert.doesNotMatch(JSON.stringify(exported), /private|token=|images.example/);
+    }
   }
 });

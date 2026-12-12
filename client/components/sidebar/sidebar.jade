@@ -49,6 +49,8 @@ template(name='homeSidebar')
         p.jira-project-issue-count {{_ 'vcs-issues'}} · {{jiraProjectIssueCount}}
       if jiraProjectLastIssueUpdate
         p.jira-project-last-issue-update {{_ 'last-modified'}} · {{jiraProjectLastIssueUpdate}}
+      if jiraProjectSelectedAvatar
+        p.jira-project-selected-avatar Jira · {{_ 'avatars'}} · {{jiraProjectSelectedAvatar}}
       if priorities.length
         details.jira-project-priorities
           summary

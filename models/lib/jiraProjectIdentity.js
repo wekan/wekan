@@ -57,6 +57,27 @@ function jiraProjectFeatures(value) {
   });
 }
 
+function jiraProjectAvatars(value) {
+  function normalize(rows, system) {
+    return jiraScreenRecords(rows, row => {
+      const id = jiraScreenId(row?.id);
+      if (!id || (typeof row.isSystemAvatar === 'boolean' && row.isSystemAvatar !== system)) return undefined;
+      const isSelected = row.isSelected ?? row.selected;
+      return { id,
+        ...(typeof isSelected === 'boolean' ? { isSelected } : {}),
+        ...(typeof row.isDeletable === 'boolean' ? { isDeletable: row.isDeletable } : {}),
+      };
+    });
+  }
+  const system = normalize(value?.system, true);
+  const custom = normalize(value?.custom, false);
+  if (!system || !custom || system.length + custom.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
+  const avatars = [...system, ...custom];
+  if (new Set(avatars.map(avatar => avatar.id)).size !== avatars.length ||
+      avatars.filter(avatar => avatar.isSelected).length > 1) return undefined;
+  return { system, custom };
+}
+
 function jiraIssueSecurityScheme(value) {
   const scheme = jiraScreenRecord(value);
   if (!scheme) return undefined;
@@ -401,6 +422,8 @@ function jiraProjectIdentity(project) {
     insight.lastIssueUpdateTime = lastIssueUpdateTime;
   }
   if (Object.keys(insight).length) identity.insight = insight;
+  const avatars = jiraProjectAvatars(project.avatars);
+  if (avatars) identity.avatars = avatars;
   const features = jiraProjectFeatures(project.features);
   if (features) identity.features = features;
   const hierarchy = jiraProjectHierarchy(project.hierarchy);
@@ -434,4 +457,4 @@ function jiraProjectIdentity(project) {
   return identity;
 }
 
-module.exports = { jiraProjectIdentity, jiraProjectClassification, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
+module.exports = { jiraProjectIdentity, jiraProjectAvatars, jiraProjectClassification, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities };
