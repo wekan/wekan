@@ -1681,7 +1681,7 @@ test('Jira project metadata preserves avatar records from Cloud and Data Center'
         : ['system-only', 'embedded-denied'].includes(mode) ? { system: expected.system } : undefined);
       const exported = formatters.jira({ board: { title: 'Board' }, items: [], jiraProjectIdentity: identity });
       assert.deepEqual(jiraProjectIdentity(exported.board.projectIdentity), identity);
-      assert.doesNotMatch(JSON.stringify(exported), /private|token=|images.example/);
+      assert.doesNotMatch(JSON.stringify(exported), /private|token=|images\.example/);
     }
   }
 });
