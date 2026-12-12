@@ -319,7 +319,8 @@ not have:
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible
-  users and collaborators, including changes to both assignment types.
+  users and collaborators, including changes to both assignment types. See the
+  [KanbanFlow live checklist](releases/live-tests/README.md#kanbanflow-member-sync).
 - Verify Trello member Sync against a live list, including assignments to
   the token owner with the account scope and assignments to other members.
 - Verify direct sprint export on live Jira Cloud and Data Center projects.

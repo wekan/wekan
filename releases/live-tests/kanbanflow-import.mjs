@@ -21,8 +21,7 @@ async function request(url, { method = 'GET', headers = {}, body } = {}) {
   const response = await fetch(url, { method, headers, body, redirect: 'error', signal: AbortSignal.timeout(30000) });
   const text = await response.text();
   if (!response.ok) {
-    // The path only: the token is in the header, never in the message.
-    const error = new Error(`GET ${new URL(url).pathname}: HTTP ${response.status}`);
+    const error = new Error(`KanbanFlow returned HTTP ${response.status}`);
     error.status = response.status;
     throw error;
   }
@@ -44,7 +43,6 @@ export default async function run({ log = console.log } = {}) {
 
   const boards = await client.list({ token }, request);
   check(boards.length === 1 && boards[0].id, 'the token lists its one board');
-  log(`kanbanflow-import: "${boards[0].name}"`);
   const data = await client.fetch({ token }, boards[0].id, request);
   check(data.kanbanflow === true && Array.isArray(data.tasks), `fetched ${data.tasks.length} tasks`);
   const parsed = parseKanbanflowApi(data);
@@ -54,6 +52,29 @@ export default async function run({ log = console.log } = {}) {
   check(parsed.tasks.every(t => parsed.columns.some(c => c.title === t.column_name)), 'every task is in a column');
   check(JSON.stringify(parsed).indexOf(token) === -1, 'the token is not in the imported data');
   if (parsed.unsupported.length) log(`  reported: ${parsed.unsupported.length} losses`);
+
+  if (process.env.WEKAN_LIVE_KANBANFLOW_VERIFY_MEMBERS === '1') {
+    const sync = await client.fetchForSync({ token }, boards[0].id, request, ['kanbanflowPeople']);
+    const emails = new Map(sync.users.map(user => [user._id, user.email?.trim().toLowerCase()]));
+    const shared = sync.tasks.find(task => {
+      const owner = emails.get(task.responsibleUserId);
+      return owner && Array.isArray(task.collaborators) && task.collaborators.some(person => {
+        const collaborator = emails.get(person?.userId);
+        return collaborator && collaborator !== owner;
+      });
+    });
+    check(Boolean(shared), 'the test board has a task with a responsible user and a different collaborator');
+    const snapshot = sync.memberSnapshots.get(shared._id);
+    const expected = new Set([emails.get(shared.responsibleUserId),
+      ...shared.collaborators.map(person => emails.get(person?.userId))]);
+    check(snapshot?.complete && snapshot.emails.length === expected.size &&
+      snapshot.emails.every(email => expected.has(email)), 'member Sync returns the complete responsible user and collaborator set');
+    const unassigned = sync.tasks.find(task => !task.responsibleUserId &&
+      (!task.collaborators || Array.isArray(task.collaborators) && !task.collaborators.length));
+    check(Boolean(unassigned), 'the test board has an unassigned task');
+    const empty = sync.memberSnapshots.get(unassigned._id);
+    check(empty?.complete && !empty.emails.length, 'member Sync reports a complete empty assignment');
+  }
 
   // Negative: a wrong token is refused by KanbanFlow, not imported as empty.
   let refused = null;
