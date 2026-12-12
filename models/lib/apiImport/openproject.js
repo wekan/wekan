@@ -495,6 +495,11 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const embedded = { ...workPackage._embedded };
+  const revisionsPath = path + '/revisions';
+  const revisions = workPackage._links?.revisions;
+  if (servicePath && revisions?.href === servicePath + revisionsPath) {
+    workPackage = { ...workPackage, _links: { ...workPackage._links, revisions: { ...revisions, href: revisionsPath } } };
+  }
   for (const [field, key] of [
     ['comments', 'activities'], ['attachments', 'attachments'],
     ['people', 'watchers'],
@@ -504,7 +509,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const initial = embedded[key];
     if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
     if (key === 'revisions') delete embedded.revisionsUnavailable;
-    if (key === 'revisions' && workPackage._links?.revisions?.href !== `${path}/revisions`) {
+    if (key === 'revisions' && workPackage._links?.revisions?.href !== revisionsPath) {
       if (requireComplete) delete embedded.revisions;
       continue;
     }

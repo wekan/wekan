@@ -1674,6 +1674,18 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
   assert.equal(parseOpenProject([external]).tasks[0].custom_fields?.[field], undefined);
   assert.deepEqual(requests, [href]);
 
+  const prefixed = { ...source, _links: { revisions: { href: '/tracker' + href } } };
+  for (const [fields, requireComplete] of [[['custom-fields'], false], [['revisionRecords'], true]]) {
+    const [detail] = await readOpenProjectWorkPackageDetails(get, [prefixed], fields, {
+      requireComplete, servicePath: '/tracker',
+    });
+    const parsed = parseOpenProject([detail]).tasks[0].custom_fields;
+    assert.equal(parsed['OpenProject source revisions path'], href);
+    assert.deepEqual(JSON.parse(parsed[field]), [record]);
+  }
+  assert.deepEqual(requests, [href, href, href]);
+  assert.equal(prefixed._links.revisions.href, '/tracker' + href);
+
   const withEmbedded = { ...source, _embedded: { revisions: [wireRecord] } };
   for (const status of [403, 404]) {
     const [unavailable] = await readOpenProjectWorkPackageDetails(async url => {
