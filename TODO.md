@@ -269,6 +269,8 @@ not have:
   same account, including remote removals and local edits. Verify imports
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
+- Verify Asana section mappings on a live project in both list and board
+  views, including tasks in several projects and moves between sections.
 - Verify Redmine status mappings on a running instance with custom open
   and closed statuses, a subproject, and issues that change status.
 - Verify Taiga status mappings on a running instance with user stories,

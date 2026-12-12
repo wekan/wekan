@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Asana sections to WeKan lists](https://github.com/wekan/wekan/commit/81aedc9cb9da25218f4fcd60db9d340be33b7417).
+  Look up sections in a selected project and map them by ID. Sync uses
+  the selected project's memberships to place tasks and keeps nested
+  tasks when subtask Sync is enabled. Thanks to xet7.
+
 - [Map Redmine issue statuses to WeKan lists](https://github.com/wekan/wekan/commit/e09e12075807d1b29d4f3c4a74a7a4ca7fee4973).
   Look up the server's issue statuses and map them to lists in the
   selected project. Each mapped list requests issues by status ID and
