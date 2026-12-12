@@ -469,6 +469,10 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   assert.deepEqual(partial.tasks[0].dependencies, []);
   assert.deepEqual(partial.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
   assert.deepEqual(partial.tasks[0].watchers, ['Alice']);
+  assert.deepEqual(partial.warnings, [{
+    path: '/_embedded/elements/0/_embedded/relations',
+    reason: 'OpenProject did not provide all work package relations.',
+  }]);
 });
 
 test('OpenProject retains fetched relation records with the configured installation prefix', async () => {
@@ -493,6 +497,14 @@ test('OpenProject retains fetched relation records with the configured installat
     },
   }]);
   assert.equal(relation._links.from.href, '/tracker/api/v3/work_packages/1');
+  const denied = await readOpenProjectRelations(async () => {
+    throw Object.assign(new Error('Forbidden'), { status: 403 });
+  }, result, { optional: true, servicePath: '/tracker' });
+  assert.equal(parseOpenProject(denied).tasks[0].custom_fields?.['OpenProject source relation records'], undefined);
+  const empty = await readOpenProjectRelations(async () => ({
+    total: 0, _embedded: { elements: [] },
+  }), denied, { optional: true, servicePath: '/tracker' });
+  assert.equal(parseOpenProject(empty).tasks[0].custom_fields['OpenProject source relation records'], '[]');
   await assert.rejects(() => readOpenProjectRelations(async () => page({
     ...relation, _links: { ...relation._links, to: { href: '/other/api/v3/work_packages/3' } },
   }), source, { servicePath: '/tracker' }), /Invalid OpenProject work package relation/);

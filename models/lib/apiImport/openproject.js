@@ -894,7 +894,14 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
   }
   return workPackages.map(workPackage => {
     const relations = relationsById.get(String(workPackage.id));
-    return relations ? { ...workPackage, _embedded: { ...workPackage._embedded, relations } } : workPackage;
+    const embedded = { ...workPackage._embedded };
+    if (relations) {
+      embedded.relations = relations;
+      delete embedded.relationsUnavailable;
+    } else {
+      embedded.relationsUnavailable = true;
+    }
+    return { ...workPackage, _embedded: embedded };
   });
 }
 

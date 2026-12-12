@@ -914,8 +914,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     const dependencies = [];
     const relationCollection = wp._embedded?.relations;
     const relations = openProjectRelationRows(relationCollection) || [];
-    if (!forSync && !Array.isArray(relationCollection) &&
-        Number.isSafeInteger(relationCollection?.total) && relationCollection.total > relations.length) {
+    if (!forSync && (wp._embedded?.relationsUnavailable === true ||
+        (!Array.isArray(relationCollection) && Number.isSafeInteger(relationCollection?.total) &&
+          relationCollection.total > relations.length))) {
       warnings.push({ path: at + '/_embedded/relations', reason: 'OpenProject did not provide all work package relations.' });
     }
     relations.forEach(rel => {

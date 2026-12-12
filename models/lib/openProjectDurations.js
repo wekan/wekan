@@ -567,6 +567,7 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
   if (field === 'relationRecords') {
+    if (workPackage?._embedded?.relationsUnavailable === true) return undefined;
     if (Object.hasOwn(workPackage || {}, field)) return readOpenProjectRelationRecords(workPackage[field]);
     const collection = workPackage?._embedded?.relations;
     const rows = openProjectRelationRows(collection);

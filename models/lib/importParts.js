@@ -70,7 +70,10 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanAttachments;
     }
     if (!wanted.has('dependencies')) {
-      if (details) delete details.relations;
+      if (details) {
+        delete details.relations;
+        delete details.relationsUnavailable;
+      }
       delete row.relationRecords;
     }
     if (!wanted.has('people')) {
