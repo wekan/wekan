@@ -15,6 +15,18 @@ async function openSyncSettings(page) {
   return form;
 }
 
+async function fillLookupFields(form, values) {
+  // Wait for Blaze to render the selected provider's fields before filling
+  // them together. The credential inputs invalidate the lookup on input.
+  for (const field of Object.keys(values)) await expect(form.locator('input[name="' + field + '"]')).toBeVisible();
+  await form.evaluate((element, fields) => {
+    for (const [field, value] of Object.entries(fields)) {
+      element.elements[field].value = value;
+      element.elements[field].dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }, values);
+}
+
 test('Board Settings looks up named GitLab milestones and syncs each chosen list', async ({ boardPage: page, board }) => {
   const repository = '/api/v4/projects/group%2Fproject';
   const milestones = [{ id: 17, iid: 1, title: 'First sprint' }, { id: 18, iid: 2, title: 'Second sprint' }];
@@ -36,8 +48,8 @@ test('Board Settings looks up named GitLab milestones and syncs each chosen list
   try {
     const form = await openSyncSettings(page);
     await form.locator('select[name="type"]').selectOption('gitlab');
-    await form.locator('input[name="url"]').fill(base);
-    await form.locator('input[name="token"]').fill('fixture-token');
+    await expect(form.locator('input[name="lookupProject"]')).toBeVisible();
+    await fillLookupFields(form, { url: base, token: 'fixture-token' });
 
     const lookup = form.locator('.js-board-sync-find-lists');
     await lookup.click();
@@ -96,9 +108,7 @@ for (const type of ['jira', 'openproject']) {
     try {
       const form = await openSyncSettings(page);
       await form.locator('select[name="type"]').selectOption(type);
-      await form.locator('input[name="url"]').fill(base);
-      await form.locator('input[name="token"]').fill('fixture-token');
-      await form.locator('input[name="projectKey"]').fill(project);
+      await fillLookupFields(form, { url: base, token: 'fixture-token', projectKey: project });
       const lookup = form.locator('.js-board-sync-find-lists');
       const suggestions = form.locator('#board-sync-source-lists option');
       await lookup.click();
@@ -130,12 +140,7 @@ test('Board Settings looks up Kanboard columns and syncs each chosen list', asyn
     const form = await openSyncSettings(page);
     await form.locator('select[name="type"]').selectOption('kanboard');
     await expect(form.locator('input[name="lookupProject"]')).toBeVisible();
-    await form.evaluate((element, url) => {
-      for (const [field, value] of Object.entries({ url, username: 'operator', token: 'fixture' })) {
-        element.elements[field].value = value;
-        element.elements[field].dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    }, remote.url);
+    await fillLookupFields(form, { url: remote.url, username: 'operator', token: 'fixture' });
     const lookup = form.locator('.js-board-sync-find-lists');
     await lookup.click();
     await expect(form.locator('#board-sync-lookup-projects option')).toHaveAttribute('value', '8');
