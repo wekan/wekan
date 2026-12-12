@@ -499,6 +499,7 @@ function scrumIssueHistory(issue, numericFields, numericNames, sprintField) {
 
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields, projectKey) {
   const includeComments = !fields?.length || fields.includes('comments');
+  const includeWorklogs = !fields?.length || fields.includes('dates');
   const includeWatchers = !fields?.length || fields.includes('people');
   const includeLinks = !fields?.length || fields.includes('description');
   const apiVersion = cloud ? 3 : 2;
@@ -506,7 +507,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   for (const issue of issues) {
     const issuePath = `${base}/${encodeURIComponent(issue.key)}`;
     for (const [field, key] of [['comment', 'comments'], ['worklog', 'worklogs']]) {
-      if (field === 'comment' && !includeComments) continue;
+      if (field === 'comment' ? !includeComments : !includeWorklogs) continue;
       const current = issue.fields?.[field];
       const count = current?.[key]?.length || 0;
       const spent = issue.fields?.timetracking?.timeSpentSeconds ?? issue.fields?.timespent;

@@ -84,7 +84,7 @@ test('Jira Cloud and Data Center import reject a repeated issue ID under a diffe
   }
 });
 
-test('Jira follows truncated comments and worklogs, honoring the comment selection', async () => {
+test('Jira follows truncated comments and worklogs only when selected', async () => {
   const client = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://example.test', token: 'fixture' };
   const calls = [];
@@ -116,6 +116,9 @@ test('Jira follows truncated comments and worklogs, honoring the comment selecti
   calls.length = 0;
   await client.fetch(credentials, 'DEMO', request, ['dates']);
   assert.deepEqual(calls, ['worklogs', 'worklogs']);
+  calls.length = 0;
+  await client.fetch(credentials, 'DEMO', request, ['comments']);
+  assert.deepEqual(calls, ['comments', 'comments']);
 });
 
 test('Jira import retrieves omitted worklogs when the issue reports spent time', async () => {
