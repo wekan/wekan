@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve Basecamp completion and distinguish Sync targets](https://github.com/wekan/wekan/commit/22e73e24944eba65f10a43833acb3d3426341112).
+  Import completed cards and to-dos even when they have no due date, and
+  show IDs beside duplicate names in the Board Sync picker. Thanks to xet7.
+
 - [Keep duplicate Plane workflow state names distinct](https://github.com/wekan/wekan/commit/f62ef409f641b733dcbd21c4319a98ecacedb4ab).
   Import and Board Sync distinguish same-name states by ID and use the
   current workflow catalog name. Thanks to xet7.
