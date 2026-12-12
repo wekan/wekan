@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Redmine issue statuses to WeKan lists](https://github.com/wekan/wekan/commit/e09e12075807d1b29d4f3c4a74a7a4ca7fee4973).
+  Look up the server's issue statuses and map them to lists in the
+  selected project. Each mapped list requests issues by status ID and
+  preserves Redmine's open or closed flag. Thanks to xet7.
+
 - [Map Taiga work item statuses to WeKan lists](https://github.com/wekan/wekan/commit/897fc698cc970b65f93e767d3aee9a5278405cab).
   Look up statuses for user stories, tasks, issues, and epics in the
   selected project. Each mapped list syncs the selected work-item type
