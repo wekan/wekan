@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Require valid timezone-aware date-time values for OpenProject export and write-back](https://github.com/wekan/wekan/commit/adce545c632a711feef7309001ca296296a5cd34).
+  Thanks to xet7.
+
 - [Skip custom fields whose destination type changes in the OpenProject export preview](https://github.com/wekan/wekan/commit/3d38a13d7459919df5dae42c56fc8cf54e5bcad3).
   Thanks to xet7.
 
