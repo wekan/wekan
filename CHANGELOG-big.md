@@ -321,6 +321,7 @@ on December 12.
 Release All Missing lists each absent download and SHA-256 checksum in
 the final job summary. The job still reports which workflow can build
 each incomplete target.
+[AppImage and Flatpak checks](https://github.com/wekan/wekan/commit/dc6419b861410c998c0c5a645f17286e2a529573) also require the published MD5 files. The v13.53 inventory contains both checksum files for all eight packages.
 
 </details>
 
