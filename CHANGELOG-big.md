@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Ignore malformed Teamwork scheduling dates during import and Sync](https://github.com/wekan/wekan/commit/6c7ef2bae0377947a83e46173a56004ea4705106).
+  Thanks to xet7.
+
 - [Prevent rounded Teamwork task IDs in estimate write-back](https://github.com/wekan/wekan/commit/6446b4bcc92f66c80f9d46528bfca77fbcb68453).
   Thanks to xet7.
 
