@@ -14,7 +14,7 @@ import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
-import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches, isJiraCustomLabelsField, validJiraCustomUrl } from './jiraIssueExtras.js';
+import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches, validJiraCustomUrl } from './jiraIssueExtras.js';
 
 const jiraCustomFieldId = /^customfield_[1-9]\d{0,15}$/;
 const jiraCustomFieldTypes = {
@@ -26,6 +26,7 @@ const jiraCustomFieldTypes = {
   jiraDateTime: { type: 'datetime', plugin: 'datetime' },
   dropdown: { type: 'option', plugin: 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', plugin: 'multiselect' },
+  jiraLabels: { type: 'array', items: 'string', plugin: 'labels' },
 };
 const reservedCustomFieldNames = new Set([...reservedJiraCustomFieldNames,
   ...Object.values(JIRA_SYNC_PEOPLE_FIELDS).map(field => field.name)]);
@@ -37,6 +38,7 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
         !Object.hasOwn(jiraCustomFieldTypes, field.type) || reservedCustomFieldNames.has(field.name)) return [];
     let exported = value;
     let type = field.type;
+    if (type === 'dropdownMultiSelect' && field.settings?.jiraLabels === true) type = 'jiraLabels';
     if (type === 'text' && field.settings?.jiraUrl === true) type = 'jiraUrl';
     if (type === 'date' && field.settings?.jiraDateTime === true) type = 'jiraDateTime';
     if (field.type === 'date' && value instanceof Date) {
@@ -72,11 +74,11 @@ function jiraCustomFieldValue(value, target, cloud) {
   if (type === 'jiraDateTime') {
     return validJiraResolutionTimestamp(value) ? new Date(value).toISOString().replace(/Z$/, '+0000') : undefined;
   }
-  const multi = type === 'dropdownMultiSelect';
+  const multi = type === 'dropdownMultiSelect' || type === 'jiraLabels';
   const names = multi ? value : value === null ? [] : [value];
   if (!Array.isArray(names)) return undefined;
   if (!names.length) return required === false ? multi ? [] : null : undefined;
-  if (target.customLabels) {
+  if (type === 'jiraLabels') {
     return names.every(validLabel) && new Set(names).size === names.length ? names : undefined;
   }
   if (!Array.isArray(allowedValues)) return undefined;
@@ -95,9 +97,12 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
   const candidates = new Map();
   for (const { name, type, value } of values) {
     if (typeof name !== 'string' || jiraCustomFieldId.test(name)) continue;
-    const matches = targets.filter(target => target.type === type && target.name === name);
-    if (matches.length !== 1 || Object.hasOwn(fields, matches[0].id)) continue;
-    const target = matches[0];
+    const matches = targets.filter(target => target.name === name &&
+      (target.type === type || (type === 'dropdownMultiSelect' && target.type === 'jiraLabels')));
+    const exact = matches.filter(target => target.type === type);
+    const candidatesForField = exact.length ? exact : matches;
+    if (candidatesForField.length !== 1 || Object.hasOwn(fields, candidatesForField[0].id)) continue;
+    const [target] = candidatesForField;
     const entries = candidates.get(target.id) || [];
     entries.push({ value: jiraCustomFieldValue(value, target, cloud), type });
     candidates.set(target.id, entries);
@@ -161,7 +166,6 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
         })) {
           customFieldTargets.push({ id: field, name: importedCustomFieldName(metadata.name),
             type: type === 'richText' ? 'text' : type, richText: type === 'richText',
-            customLabels: isJiraCustomLabelsField(metadata.schema),
             allowedValues: metadata.allowedValues, required: metadata.required });
         }
       }

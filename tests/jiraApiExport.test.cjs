@@ -1513,21 +1513,34 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
 });
 
 test('Jira export sends custom labels as strings and checks the saved values', async () => {
-  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const schema = { type: 'array', items: 'string',
     custom: 'com.atlassian.jira.plugin.system.customfieldtypes:labels' };
   const metadata = { fieldId: 'customfield_10', name: 'Targets', operations: ['set'], required: false, schema };
   const labels = ['desktop', 'mobile'];
+  const competingField = { ...metadata, fieldId: 'customfield_11', schema: { ...schema, items: 'option',
+    custom: 'com.atlassian.jira.plugin.system.customfieldtypes:multiselect' } };
+  const typed = jiraExportCustomFields({ customFields: [{ _id: 'targets', value: ['d', 'm'] }] }, new Map([
+    ['targets', { name: 'Targets', type: 'dropdownMultiSelect', settings: { jiraLabels: true,
+      dropdownItems: [{ _id: 'd', name: 'desktop' }, { _id: 'm', name: 'mobile' }] } }],
+  ]));
+  assert.deepEqual(typed, [{ name: 'Targets', type: 'jiraLabels', value: labels }]);
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
-    for (const [saved, skippedWorkFields] of [[['mobile', 'desktop'], 0], [['desktop', 'other'], 1], [['desktop', 'desktop'], 1]]) {
+    for (const [saved, skippedWorkFields, legacy] of [
+      [['mobile', 'desktop'], 0, true], [['mobile', 'desktop'], 0, false],
+      [['desktop', 'other'], 1, false], [['desktop', 'desktop'], 1, false],
+    ]) {
+      const fields = legacy ? [metadata] : [metadata, competingField];
+      const customFieldValues = legacy ? [{ ...typed[0], type: 'dropdownMultiSelect' }] : typed;
       const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
-        [{ cardId: 'one', title: 'Card', customFieldValues: [{ name: 'Targets', type: 'dropdownMultiSelect', value: labels }] }],
+        [{ cardId: 'one', title: 'Card', customFieldValues }],
         async (target, options) => {
           if (target.includes('/createmeta/')) {
-            return { startAt: 0, total: 1, [version === '3' ? 'fields' : 'values']: [metadata] };
+            return { startAt: 0, total: fields.length, [version === '3' ? 'fields' : 'values']: fields };
           }
           if (options.method === 'POST') {
             assert.deepEqual(options.body.fields.customfield_10, labels);
+            assert.equal(options.body.fields.customfield_11, undefined);
             return { id: '101', key: 'PROJ-9' };
           }
           return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };

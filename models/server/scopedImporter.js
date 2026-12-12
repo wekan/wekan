@@ -736,21 +736,24 @@ class ScopedImporter {
         : field.settings?.jiraDateTime ? 'jiraDateTime' : undefined;
       const dateKind = jiraDate ? jiraDateKind(source) : undefined;
       const jiraUrl = jira && source.type === 'text' && source.settings?.jiraUrl === true;
+      const jiraLabels = jira && source.type === 'dropdownMultiSelect' && source.settings?.jiraLabels === true;
       const identity = openProject ? openProjectScopedFieldIdentity(source, resource)
-        : jiraUrl ? [source.name, 'jiraUrl'] : dateKind ? [source.name, dateKind] : null;
+        : jiraLabels ? [source.name, 'jiraLabels']
+          : jiraUrl ? [source.name, 'jiraUrl'] : dateKind ? [source.name, dateKind] : null;
       const signature = openProject && JSON.stringify(identity);
       const matches = existing.filter(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (!signature ||
           JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature) &&
         (!jiraDate || jiraDateKind(field) === dateKind) &&
-        (!jira || source.type !== 'text' || (field.settings?.jiraUrl === true) === jiraUrl));
+        (!jira || source.type !== 'text' || (field.settings?.jiraUrl === true) === jiraUrl) &&
+        (!jira || source.type !== 'dropdownMultiSelect' || (field.settings?.jiraLabels === true) === jiraLabels));
       const currency = source.type === 'currency';
       const accessible = matches.filter(field => (isAdmin || !(field.adminOnly || field.readOnly)) &&
         (!currency || fieldsCompatible(source, field)));
       const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
       const stringTemplate = source.type === 'stringtemplate';
       let destination = (openProject || jiraDropdown || jiraDate || jiraUrl || stringTemplate || currency) && accessible.length > 1 ? undefined : accessible[0];
-      const exists = openProject || jiraDate || jiraUrl ? matches.length : existing.some(field => field.name === source.name);
+      const exists = openProject || jiraDate || jiraUrl || jiraLabels ? matches.length : existing.some(field => field.name === source.name);
       if (!destination && this._externalSource && !exists) {
         if (openProjectCatalog) await assertCatalogAccess();
         destination = await this._createExternalField(board._id, source, identity);

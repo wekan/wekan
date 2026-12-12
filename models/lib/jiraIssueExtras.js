@@ -74,13 +74,7 @@ export const JIRA_CHOICE_FIELD_ALIASES = {
   [jiraFieldPlugin + 'multicheckboxes']: 'dropdownMultiSelect',
 };
 
-export function isJiraCustomLabelsField(metadata) {
-  return metadata?.type === 'array' && metadata.items === 'string' &&
-    metadata.custom === jiraFieldPlugin + 'labels';
-}
-
 export function jiraCustomFieldSchemaMatches(metadata, type, schema) {
-  if (type === 'dropdownMultiSelect' && isJiraCustomLabelsField(metadata)) return true;
   return metadata?.type === schema.type && (!schema.items || metadata.items === schema.items) &&
     (metadata.custom === schema.custom || JIRA_CHOICE_FIELD_ALIASES[metadata.custom] === type);
 }
@@ -97,6 +91,7 @@ export function validJiraCustomUrl(value) {
 }
 
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
+  jiraLabels: { type: 'array', items: 'string', custom: jiraFieldPlugin + 'labels' },
   jiraUrl: { type: 'string', custom: jiraFieldPlugin + 'url' },
   date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
   jiraDateTime: { type: 'datetime', custom: jiraFieldPlugin + 'datetime' },
@@ -265,7 +260,6 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     const metadata = schema?.[key];
     const multiline = metadata?.type === 'string' &&
       metadata.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:textarea';
-    const customLabels = isJiraCustomLabelsField(metadata);
     const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([type, spec]) =>
       jiraCustomFieldSchemaMatches(metadata, type, spec))?.[0];
     let value = multiline && typeof sourceValue === 'string'
@@ -276,8 +270,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
     }
     if (typed === 'dropdownMultiSelect' && ((Array.isArray(sourceValue) && !sourceValue.length) ||
-        (sourceValue === null && (customLabels || JIRA_CHOICE_FIELD_ALIASES[metadata?.custom] === typed)))) value = [];
-    if (customLabels && Array.isArray(sourceValue)) value = sourceValue;
+        (sourceValue === null && JIRA_CHOICE_FIELD_ALIASES[metadata?.custom] === typed))) value = [];
+    if (typed === 'jiraLabels') value = sourceValue === null ? [] : sourceValue;
     if (typed === 'dropdown' && sourceValue === '') value = '';
     if (typed && sourceValue != null) {
       const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)
@@ -285,7 +279,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)
         : typed === 'dropdown' ? typeof value === 'string'
-        : customLabels ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
+        : typed === 'jiraLabels' ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
           value.every(option => typeof option === 'string' && option.trim());
       if (!valid) {

@@ -2358,7 +2358,9 @@ require('node:test').test('Jira checkbox and radio choices import as typed dropd
 });
 
 require('node:test').test('Jira custom labels import separately from issue labels', async () => {
-  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const { jiraIssueExtras, planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
   const labelSchema = { type: 'array', items: 'string',
     custom: 'com.atlassian.jira.plugin.system.customfieldtypes:labels' };
   const task = jiraIssueExtras({ key: 'PROJ-9', fields: { summary: 'Test labels', labels: ['ordinary'],
@@ -2368,7 +2370,21 @@ require('node:test').test('Jira custom labels import separately from issue label
   });
   assert.deepEqual(task.tags, []);
   assert.deepEqual(task.custom_fields, { Targets: ['desktop', 'mobile'], Regions: [] });
-  assert.deepEqual(task.custom_field_types, { Targets: 'dropdownMultiSelect', Regions: 'dropdownMultiSelect' });
+  assert.deepEqual(task.custom_field_types, { Targets: 'jiraLabels', Regions: 'jiraLabels' });
+  const doc = formatters.jira({ board: { title: 'Board' }, items: [{
+    cardId: 'card', title: 'Test labels', labels: ['ordinary'],
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+  }] });
+  const reimported = jiraIssueExtras(doc.issues[0], doc);
+  assert.deepEqual(doc.issues[0].fields.labels, ['ordinary']);
+  assert.deepEqual(reimported.custom_fields, task.custom_fields);
+  const { fields } = planJiraCustomFields([reimported], doc);
+  assert.deepEqual(fields.map(field => [field.name, field.type, field.settings.jiraLabels]), [
+    ['Targets', 'dropdownMultiSelect', true], ['Regions', 'dropdownMultiSelect', true],
+  ]);
+  assert.deepEqual(importedCustomFieldValues(reimported, fields), [
+    { name: 'Targets', value: ['1', '2'] }, { name: 'Regions', value: [] },
+  ]);
 });
 
 require('node:test').test('Jira URL fields retain their type through Jira JSON', async () => {

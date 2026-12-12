@@ -385,7 +385,7 @@ function customFieldValue(value) {
 
 function isEmptyDropdownValue(type, value) {
   return type === 'dropdown' ? value === ''
-    : type === 'dropdownMultiSelect' && Array.isArray(value) && value.length === 0;
+    : ['dropdownMultiSelect', 'jiraLabels'].includes(type) && Array.isArray(value) && value.length === 0;
 }
 
 // One WeKan custom field per distinct source field name, typed from the values
@@ -489,7 +489,7 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       hint === type && (typeof rawValue === scalar.valueType || rawValue === null))) {
       return { name, type: scalar.fieldType, settings: { openProjectScalarType: type } };
     }
-    if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
+    if (['dropdown', 'dropdownMultiSelect', 'jiraLabels'].includes(type) && hints.every(({ hint, rawValue }) =>
       hint === type && (rawValue == null || (type === 'dropdown' ? typeof rawValue === 'string' :
         Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string'))))) {
       const choices = new Map();
@@ -515,7 +515,8 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       const emptyChoiceResource = hints[0].emptyChoiceResource;
       const preserveResource = !choices.size && ['principals', 'versions', 'custom_field_items', 'custom_options'].includes(emptyChoiceResource) &&
         hints.every(hint => hint.emptyChoiceResource === emptyChoiceResource);
-      return { name, type, settings: { ...(preserveResource ? { openProjectEmptyChoiceResource: emptyChoiceResource } : {}),
+      return { name, type: type === 'jiraLabels' ? 'dropdownMultiSelect' : type,
+        settings: { ...(type === 'jiraLabels' ? { jiraLabels: true } : {}), ...(preserveResource ? { openProjectEmptyChoiceResource: emptyChoiceResource } : {}),
         dropdownItems: [...choices.values()].map(({ title, href, weight, parent, label, short }, index) => ({
         _id: String(index + 1), name: title, ...(href ? { openProjectHref: href } : {}),
         ...(weight === null ? { openProjectUnweighted: true } : weight !== undefined ? { openProjectWeight: weight } : {}),
@@ -628,7 +629,8 @@ export function importedCustomFieldValues(task, fields) {
     let value = customFieldValue(rawValue);
     if (!field) continue;
     const hint = task.custom_field_types?.[rawName];
-    if (explicitOpenProjectScalarType(hint, rawValue) === field.type || (hint === field.type && isEmptyDropdownValue(field.type, rawValue))) {
+    if (explicitOpenProjectScalarType(hint, rawValue) === field.type || (isEmptyDropdownValue(hint, rawValue) &&
+      (hint === field.type || (hint === 'jiraLabels' && field.settings?.jiraLabels === true)))) {
       out.push({ name: field.name, value: rawValue });
       continue;
     }
