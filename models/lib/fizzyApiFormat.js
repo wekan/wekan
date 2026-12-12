@@ -11,7 +11,22 @@ function plainDescription(text) {
 }
 
 export function parseFizzyApi({ board, columns, tasks: source }, fields) {
-  const byId = new Map(columns.map(column => [column.id, column.name]));
+  const namesTaken = new Set([FIZZY_TRIAGE, FIZZY_NOT_NOW, FIZZY_DONE]);
+  const sourceNames = new Set(columns.map(column => column.name));
+  const nextSuffix = new Map();
+  const byId = new Map(columns.map(({ id, name }) => {
+    let title = name;
+    if (namesTaken.has(title)) {
+      let suffix = nextSuffix.get(name) || 2;
+      do {
+        title = name + ' (' + suffix + ')';
+        suffix += 1;
+      } while (namesTaken.has(title) || sourceNames.has(title));
+      nextSuffix.set(name, suffix);
+    }
+    namesTaken.add(title);
+    return [id, title];
+  }));
   const used = new Set();
   const includeSteps = !fields?.length || fields.includes('checklists');
   const tasks = source.map(card => {
