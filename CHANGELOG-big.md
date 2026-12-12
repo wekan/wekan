@@ -164,6 +164,7 @@ separate mappings for two completed statuses.
 WeKan keeps top-level Jira embedded links and their layout data when
 writing edits to the surrounding text back to Jira Cloud.
 [Embedded links inside table cells](https://github.com/wekan/wekan/commit/c2f12385b9d824f3f133615bd0ee871c07b825ae) also retain their layout alongside existing media.
+[Embedded links on WeKan cards](https://github.com/wekan/wekan/commit/e3a1cd30641a4ca4514e8a2014f9e5fa95bc671f) are clickable while retaining their Jira layout on write-back.
 
 </details>
 
