@@ -2057,6 +2057,18 @@ test('OpenProject preserves available custom action descriptions without importi
   assert.equal(openProjectTextValue(unavailable, fields[0]), undefined);
   assert.equal(openProjectTextValue(empty, fields[0]), '[]');
   assert.equal(openProjectTextValue(invalid, fields[0]), undefined);
+
+  const otherHref = '/api/v3/custom_actions/10';
+  const multiAction = { ...detail, _links: { customActions: [{ href }, { href: otherHref }] } };
+  const partial = { _type: 'CustomAction', name: 'Approve', _links: { self: { href: otherHref } } };
+  const read = async other => (await readOpenProjectWorkPackageDetails(
+    async address => address === href ? action : other, [multiAction], fields, { requireComplete: true },
+  ))[0];
+  const incomplete = await read(partial);
+  assert.equal(incomplete._embedded.customActionsUnavailable, true);
+  assert.equal(openProjectTextValue(incomplete, fields[0]), undefined);
+  const complete = await read({ ...partial, description: '' });
+  assert.deepEqual(JSON.parse(openProjectTextValue(complete, fields[0])), [expected, { ...partial, description: '' }]);
 });
 
 test('OpenProject custom-fields import resolves same-title version references without Labels or Scrum', async () => {

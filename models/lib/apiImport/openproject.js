@@ -478,7 +478,8 @@ async function readCustomActionRecords(get, links, servicePath, cache) {
       return undefined;
     }));
     const row = await cache.get(path);
-    if (!row || ![path, servicePath + path].includes(row._links?.self?.href)) return undefined;
+    if (row?._type !== 'CustomAction' || typeof row.name !== 'string' ||
+        !Object.hasOwn(row, 'description') || ![path, servicePath + path].includes(row._links?.self?.href)) return undefined;
     rows.push({ ...row, _links: { self: { href: path } } });
   }
   return rows;
