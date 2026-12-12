@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Skip custom fields whose destination type changes in the OpenProject export preview](https://github.com/wekan/wekan/commit/3d38a13d7459919df5dae42c56fc8cf54e5bcad3).
+  Thanks to xet7.
+
 - [Skip clears for custom fields that turn required in the OpenProject export preview](https://github.com/wekan/wekan/commit/2748b189d943089b127a95c3eab12d58c9370b4c).
   Thanks to xet7.
 
