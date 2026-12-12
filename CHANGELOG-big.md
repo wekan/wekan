@@ -227,6 +227,7 @@ SHA-256 checksums and had the expected Windows executable architecture.
 Check the release inventory before downloading the input ZIP and its
 checksum. Skip an unpublished ZIP and report transfer failures after
 retrying a published ZIP.
+[Staging failures](https://github.com/wekan/wekan/commit/d8cc41febeff6af6030fbbb16c25246c04653c3a) identify the target, ZIP, and tag in Android, musl, and Bun single-file jobs.
 
 </details>
 
