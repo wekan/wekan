@@ -86,7 +86,7 @@ function normalizeSyncSource(source) {
       throw new Error('Use a OneNote notebook ID or notebook/section.');
     }
   }
-  if (source.type === 'vikunjaapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/[1-9]\d{0,14})?$/.test(projectKey)) {
+  if (source.type === 'vikunjaapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/(?:[1-9]\d{0,14}|rule-[a-f0-9]{64}))?$/.test(projectKey)) {
     throw new Error('Use a Vikunja project ID or project/view/bucket.');
   }
   let url = source.url || '';
