@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep same-name MeisterTask sections distinct](https://github.com/wekan/wekan/commit/cc7968f785b3cadc9afa7aa83213fe8fb3b43259).
+  Use section IDs to distinguish duplicate names in the Board Sync picker
+  and keep imported tasks in separate lists. Thanks to xet7.
+
 - [Add a live Teamwork task-list and assignee check](https://github.com/wekan/wekan/commit/fa300e252750a07ff54da0c1d9bfc6a878cf37c1).
   Read subtasks and assignee data and verify separate reads for two lists
   sharing a name. The live checklist also covers write-back after a task
