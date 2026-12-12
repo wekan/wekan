@@ -250,7 +250,8 @@ not have:
   mapping against a live project with duplicate section names and tasks
   moved between sections.
 - Verify Quire API import and List Sync against a live project with multiple
-  task pages, nested subtasks, and custom completion statuses.
+  task pages, nested subtasks, and custom completion statuses. Verify
+  separate mappings for completed statuses with different numeric values.
 - Verify Microsoft Planner API import and List Sync against a live basic
   plan shared with a work or school account. Check paginated buckets and
   tasks, details permissions, due-date clears, completed tasks, label changes

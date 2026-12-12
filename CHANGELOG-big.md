@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Quire task statuses to WeKan lists](https://github.com/wekan/wekan/commit/8ae989ec6bc46657b93b4e5a33600ec3e24b6d96).
+  Look up a project's statuses and sync each one by its exact value.
+  A matching subtask appears even when its parent is in another
+  status. Thanks to xet7.
+
 - [Map Linear workflow states to WeKan lists](https://github.com/wekan/wekan/commit/0f596c29d027cc3b54bec3ab58edf268b8ae4825).
   Look up a team's workflow states by name and sync each one to a
   separate list by state ID. Thanks to xet7.
