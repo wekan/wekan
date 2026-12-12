@@ -104,9 +104,19 @@ function openProjectPlanningLinkId(href, kind) {
   return match && match[1] === kind + 's' ? match[2] : undefined;
 }
 
-function embeddedIdsByTitle(records, title) {
+function matchesOpenProjectPlanningResource(record, id, kind) {
+  const type = kind === 'version' ? 'Version' : 'Sprint';
+  return String(record?.id) === id && (record._type === undefined || record._type === type) &&
+    (record._links?.self === undefined || openProjectPlanningLinkId(record._links.self?.href, kind) === id);
+}
+
+function embeddedIdsByTitle(records, title, kind) {
   return new Set(records
-    .filter(record => openProjectTitleKey(record?.name) === title && /^\d+$/.test(String(record?.id)))
+    .filter(record => {
+      const id = String(record?.id);
+      return /^\d+$/.test(id) && openProjectTitleKey(record?.name) === title &&
+        matchesOpenProjectPlanningResource(record, id, kind);
+    })
     .map(record => String(record.id)));
 }
 
@@ -116,7 +126,7 @@ function openProjectPlanningAssignmentId(workPackage, link, kind, idsByTitle) {
   if (!title) return undefined;
   const embedded = kind === 'version' ? openProjectEmbeddedVersions(workPackage) : [workPackage?._embedded?.sprint];
   if (kind === 'version' && !embeddedVersionRows(workPackage?._embedded?.targetVersions)) return undefined;
-  const matchingIds = embeddedIdsByTitle(embedded, title);
+  const matchingIds = embeddedIdsByTitle(embedded, title, kind);
   if (matchingIds.size === 1) return matchingIds.values().next().value;
   return matchingIds.size === 0 ? idsByTitle?.get(title) : undefined;
 }
@@ -132,7 +142,7 @@ function openProjectVersionReferenceLinks(workPackage, { observed = false } = {}
     if (href === undefined && openProjectTitleKey(link?.title)) {
       const key = observed ? 'observedInVersions' : 'targetVersions';
       if (!embeddedVersionRows(workPackage?._embedded?.[key])) return undefined;
-      const ids = embeddedIdsByTitle(embedded, openProjectTitleKey(link.title));
+      const ids = embeddedIdsByTitle(embedded, openProjectTitleKey(link.title), 'version');
       if (ids.size === 1) href = '/api/v3/versions/' + ids.values().next().value;
     }
     if (typeof href !== 'string' || !OPENPROJECT_VERSION_PATH.test(href) || seen.has(href)) return undefined;
@@ -268,4 +278,4 @@ function planOpenProjectSingleLabelWriteBack(card, boardLabels, remote) {
   return values;
 }
 
-module.exports = { openProjectVersionReferenceLinks, openProjectSprintAssignment, openProjectHierarchyTrail, planOpenProjectSingleLabelWriteBack, OPENPROJECT_PRIORITY_PREFIX, OPENPROJECT_PHASE_PREFIX, planOpenProjectCategoryLabelWriteBack, OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH, planOpenProjectObservedVersionWriteBack, OPENPROJECT_VERSION_PATH, planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+module.exports = { openProjectVersionReferenceLinks, openProjectSprintAssignment, openProjectHierarchyTrail, planOpenProjectSingleLabelWriteBack, OPENPROJECT_PRIORITY_PREFIX, OPENPROJECT_PHASE_PREFIX, planOpenProjectCategoryLabelWriteBack, OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH, planOpenProjectObservedVersionWriteBack, OPENPROJECT_VERSION_PATH, planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, matchesOpenProjectPlanningResource, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

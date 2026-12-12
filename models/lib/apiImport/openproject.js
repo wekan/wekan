@@ -1,6 +1,6 @@
 import openProjectDurations from '../openProjectDurations.js';
 
-import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
+import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningAssignmentId, matchesOpenProjectPlanningResource, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
 const { OPENPROJECT_REPOSITORY_FIELDS } = openProjectDurations;
 const PAGE_SIZE = 100;
@@ -888,10 +888,6 @@ export async function readOpenProjectAssignableSprints(get, projectId) {
 }
 
 export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false } = {}) {
-  const type = kind === 'version' ? 'Version' : 'Sprint';
-  const matchesResource = (record, id) => String(record?.id) === id &&
-    (record._type === undefined || record._type === type) &&
-    (record._links?.self === undefined || openProjectPlanningLinkId(record._links.self?.href, kind) === id);
   const records = new Map();
   const fallbackVersions = new Map();
   for (const item of workPackages) {
@@ -900,13 +896,12 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
     const observed = kind === 'version' ? openProjectEmbeddedObservedVersions(item) : [];
     for (const link of links) {
       if (onlyUntitled && typeof link?.title === 'string' && link.title.trim()) continue;
-      const href = link?.href;
-      const id = openProjectPlanningLinkId(href, kind);
+      const id = openProjectPlanningAssignmentId(item, link, kind);
       if (!id || records.get(id)) continue;
       const observedVersion = observed.find(record =>
-        matchesResource(record, id) && typeof record.name === 'string' && record.name.trim());
+        matchesOpenProjectPlanningResource(record, id, kind) && typeof record.name === 'string' && record.name.trim());
       if (observedVersion) fallbackVersions.set(id, observedVersion);
-      const embeddedRecord = embedded.find(record => matchesResource(record, id) &&
+      const embeddedRecord = embedded.find(record => matchesOpenProjectPlanningResource(record, id, kind) &&
         (!onlyUntitled || (typeof record.name === 'string' && record.name.trim())));
       records.set(id, embeddedRecord || (onlyUntitled && observedVersion) || null);
     }
@@ -916,7 +911,7 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
     await Promise.all(missing.slice(index, index + 4).map(async id => {
       try {
         const record = await get(`/api/v3/${kind}s/${id}`);
-        if (!matchesResource(record, id)) throw new Error('Invalid OpenProject planning resource');
+        if (!matchesOpenProjectPlanningResource(record, id, kind)) throw new Error('Invalid OpenProject planning resource');
         records.set(id, record);
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;

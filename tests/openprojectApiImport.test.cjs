@@ -1706,6 +1706,17 @@ test('OpenProject reads full target planning details when only an observed versi
   }
 });
 
+test('OpenProject planning reads title-only sprints through a matching embedded identity', async () => {
+  const { readOpenProjectPlanning } = await import('../models/lib/apiImport/openproject.js');
+  const sprint = { id: 8, name: 'Sprint', _type: 'Sprint', _links: { self: { href: '/api/v3/sprints/8' } } };
+  const read = record => readOpenProjectPlanning(() => assert.fail('Unexpected lookup'), [
+    { _links: { sprint: { title: 'Sprint' } }, _embedded: { sprint: record } },
+  ], 'sprint');
+  assert.deepEqual(await read(sprint), [sprint]);
+  assert.deepEqual(await read({ ...sprint, _type: 'Version' }), []);
+  assert.deepEqual(await read({ ...sprint, _links: { self: { href: '/api/v3/sprints/9' } } }), []);
+});
+
 test('OpenProject typed choice imports reject a different resource or cardinality', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const schemas = [{ customField1: { name: 'Release choice', type: 'Version' } }];
