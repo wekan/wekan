@@ -178,6 +178,9 @@ list using its `board/group` ID. A whole-board mapping blocks group
 mappings for the same monday.com board.
 For OneNote or Teams, use one Microsoft Graph access token to look up
 notebooks or conversations and map them to selected WeKan lists.
+Choose a OneNote notebook and look up its sections, including those
+inside nested section groups. Map by `notebook/section` ID. A whole
+notebook mapping blocks its section mappings.
 Enable **Comments** in a Teams list's Sync settings to include messages.
 For Google Keep, enter an access token and choose the all-notes source
 for one WeKan list. Sync reads the notes visible to that token.

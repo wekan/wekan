@@ -24,14 +24,33 @@ export async function fetch(credentials, notebookId, request) {
   return fetchNotebook(credentials, notebookId, request);
 }
 
-export async function fetchForSync(credentials, notebookId, request, fields) {
-  return fetchNotebook(credentials, notebookId, request, fields || ['title', 'description']);
+const mappingId = value => /^[A-Za-z0-9!_.+@=:-]{1,256}$/.test(value) && value !== '.' && value !== '..';
+
+export async function listSyncOneNoteSections(credentials, notebookId, request) {
+  if (!mappingId(notebookId)) throw new Error('Choose a OneNote notebook');
+  const { sections } = await readNotebookSections(notebookId, graphHeaders(credentials), request, { pages: 0 }, true);
+  return sections.filter(section => mappingId(section.id))
+    .map(section => ({ id: notebookId + '/' + section.id, name: String(section.displayName || section.id) }));
 }
 
-async function fetchNotebook(credentials, notebookId, request, syncFields) {
-  const headers = graphHeaders(credentials);
+export async function fetchForSync(credentials, target, request, fields) {
+  const [notebookId, sectionId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (sectionId !== undefined && (!mappingId(notebookId) || !mappingId(sectionId)))) {
+    throw new Error('Choose a OneNote notebook or notebook/section');
+  }
+  return fetchNotebook(credentials, notebookId, request, fields || ['title', 'description'], sectionId);
+}
+
+function checkIdentity(item, seen) {
+  const value = item?.id;
+  if (typeof value !== 'string' || !value.trim() || value === '.' || value === '..' || seen.has(value)) {
+    throw new Error('OneNote returned a missing or repeated identity');
+  }
+  seen.add(value);
+}
+
+async function readNotebookSections(notebookId, headers, request, state, includeGroups) {
   if (typeof notebookId !== 'string' || !notebookId) throw new Error('Choose what to import');
-  const state = { pages: 0 };
   const limit = { max: MAX_ONENOTE_REQUESTS };
   const notebooks = await graphAll(`${GRAPH}/me/onenote/notebooks`, headers, request, state, { what: 'OneNote notebooks', ...limit });
   const notebook = notebooks.find(n => n && n.id === notebookId);
@@ -39,36 +58,39 @@ async function fetchNotebook(credentials, notebookId, request, syncFields) {
   const notebookPath = `${GRAPH}/me/onenote/notebooks/${id(notebookId)}`;
   const sectionsAt = path => graphAll(`${path}/sections`, headers, request, state, { what: 'OneNote sections', ...limit });
   const sections = await sectionsAt(notebookPath);
-  const identity = (item, seen) => {
-    const value = item?.id;
-    if (typeof value !== 'string' || !value.trim() || value === '.' || value === '..' || seen.has(value)) {
-      throw new Error('OneNote returned a missing or repeated identity');
-    }
-    seen.add(value);
-  };
-  if (syncFields) {
+  if (includeGroups) {
     const groupsAt = path => graphAll(`${path}/sectionGroups`, headers, request, state,
       { what: 'OneNote section groups', ...limit });
     const groups = await groupsAt(notebookPath);
     const groupIds = new Set();
     for (const group of groups) {
-      identity(group, groupIds);
+      checkIdentity(group, groupIds);
       const path = `${GRAPH}/me/onenote/sectionGroups/${id(group.id)}`;
       for (const section of await sectionsAt(path)) sections.push(section);
       for (const child of await groupsAt(path)) groups.push(child);
     }
     const sectionIds = new Set();
-    for (const section of sections) identity(section, sectionIds);
+    for (const section of sections) checkIdentity(section, sectionIds);
   }
+  return { notebook, sections };
+}
+
+async function fetchNotebook(credentials, notebookId, request, syncFields, sectionId) {
+  const headers = graphHeaders(credentials);
+  const state = { pages: 0 };
+  const limit = { max: MAX_ONENOTE_REQUESTS };
+  const { notebook, sections } = await readNotebookSections(notebookId, headers, request, state, !!syncFields);
+  const selectedSections = sectionId ? sections.filter(section => section.id === sectionId) : sections;
+  if (sectionId && !selectedSections.length) throw new Error('OneNote did not confirm the selected section');
   const pageIds = new Set();
   const includeContent = !syncFields || syncFields.includes('description');
   let total = 0;
   const out = [];
-  for (const section of sections.filter(s => s && typeof s.id === 'string')) {
+  for (const section of selectedSections.filter(s => s && typeof s.id === 'string')) {
     const query = '$select=id,title,level,order,createdDateTime' + (syncFields ? '&pagelevel=true' : '');
     const pages = await graphAll(`${GRAPH}/me/onenote/sections/${id(section.id)}/pages?${query}`,
       headers, request, state, { what: 'OneNote pages', ...limit });
-    if (syncFields) for (const page of pages) identity(page, pageIds);
+    if (syncFields) for (const page of pages) checkIdentity(page, pageIds);
     total += pages.length;
     if (total > MAX_ONENOTE_PAGES) throw new Error(`OneNote has more than ${MAX_ONENOTE_PAGES} pages in this notebook`);
     const withContent = [];

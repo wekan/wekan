@@ -80,6 +80,12 @@ function normalizeSyncSource(source) {
   if (source.type === 'teamworkapi' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {
     throw new Error('Use a Teamwork project ID or project/task-list.');
   }
+  if (source.type === 'onenote' && projectKey.includes('/')) {
+    const ids = projectKey.split('/');
+    if (ids.length !== 2 || !ids.every(id => /^[A-Za-z0-9!_.+@=:-]{1,256}$/.test(id) && !['.', '..'].includes(id))) {
+      throw new Error('Use a OneNote notebook ID or notebook/section.');
+    }
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

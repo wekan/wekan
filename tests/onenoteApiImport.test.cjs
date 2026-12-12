@@ -185,6 +185,17 @@ test('Sync follows section groups, keeps page IDs, and requests content only whe
   assert.ok(one.parseOnenoteApi(withContent, { forSync: true }).tasks.every(task => task.description === 'Page content'));
   const empty = { onenote: true, notebooks: [{ id: 'nb', sections: [] }] };
   assert.deepStrictEqual(one.parseOnenoteApi(empty, { forSync: true }).tasks, []);
+  const credentials = { token: 'fixture' };
+  calls.length = 0;
+  assert.deepStrictEqual(await client.listSyncOneNoteSections(credentials, 'nb', request), [
+    { id: 'nb/s1', name: 's1' }, { id: 'nb/s2', name: 's2' },
+  ]);
+  assert.ok(!calls.some(route => route.endsWith('/pages')));
+  const scoped = await client.fetchForSync(credentials, 'nb/s2', request, ['description']);
+  assert.deepStrictEqual(one.parseOnenoteApi(scoped, { forSync: true }).tasks.map(task => task.externalId), ['p3']);
+  assert.ok(!calls.includes('sections/s1/pages'));
+  assert.ok(!calls.includes('pages/p1/content'));
+  await assert.rejects(client.fetchForSync(credentials, 'nb/other', request, ['title']), /did not confirm the selected section/);
   duplicate = true;
   await assert.rejects(client.fetchForSync({ token: 'fixture' }, 'nb', request, ['title']), /repeated identity/);
 });
