@@ -729,16 +729,21 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           if (hierarchy) projectIdentity.hierarchy = hierarchy;
         }
       }
+      const embeddedIssueTypeScheme = projectIdentity.issueTypeScheme;
       if (cloud && projectIdentity.id && !teamManaged &&
-          (!fields?.length || fields.includes('scrum')) && !projectIdentity.issueTypeScheme) {
-        const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id);
-        if (scheme) projectIdentity.issueTypeScheme = scheme;
+          (!fields?.length || fields.includes('scrum')) && !embeddedIssueTypeScheme?.issueTypeIds) {
+        const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id, {
+          expectedSchemeId: embeddedIssueTypeScheme?.id,
+        });
+        if (scheme) projectIdentity.issueTypeScheme = { ...embeddedIssueTypeScheme, ...scheme };
       }
       const embeddedScreenScheme = projectIdentity.issueTypeScreenScheme;
       if (cloud && projectIdentity.id && !teamManaged &&
           (!fields?.length || fields.includes('custom-fields')) && !embeddedScreenScheme?.screens) {
         const scheme = embeddedScreenScheme?.issueTypeMappings ? embeddedScreenScheme
-          : await readJiraCloudProjectScheme(get, projectIdentity.id, true, embeddedScreenScheme?.id);
+          : await readJiraCloudProjectScheme(get, projectIdentity.id, {
+            screenScheme: true, expectedSchemeId: embeddedScreenScheme?.id,
+          });
         if (scheme) {
           projectIdentity.issueTypeScreenScheme = await readJiraCloudScreens(
             get, { ...embeddedScreenScheme, ...scheme }, projectIdentity.key,
@@ -876,7 +881,7 @@ async function readJiraLegacyFieldConfiguration(get, projectId) {
   return { ...mapped, ...(configurations.length ? { configurations } : {}) };
 }
 
-async function readJiraCloudProjectScheme(get, projectId, screenScheme = false, expectedSchemeId) {
+async function readJiraCloudProjectScheme(get, projectId, { screenScheme = false, expectedSchemeId } = {}) {
   const read = path => readOptionalIssueDetail(get, path).catch(error => {
     if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
     return undefined;
@@ -885,9 +890,10 @@ async function readJiraCloudProjectScheme(get, projectId, screenScheme = false, 
   const parameter = property + 'Id';
   const root = '/rest/api/3/' + property.toLowerCase();
   const page = await read(root + '/project?projectId=' + projectId);
-  if (page?.isLast !== true || page.startAt !== 0 || !Array.isArray(page.values) || page.values.length !== 1) return undefined;
+  if (page?.isLast !== true || page.startAt !== 0 || (page.total !== undefined && page.total !== 1) ||
+      !Array.isArray(page.values) || page.values.length !== 1) return undefined;
   const [match] = page.values;
-  if (!Array.isArray(match?.projectIds) || !match.projectIds.includes(projectId)) return undefined;
+  if (!Array.isArray(match?.projectIds) || !match.projectIds.some(id => jiraScreenId(id) === projectId)) return undefined;
   const normalize = screenScheme ? jiraIssueTypeScreenScheme : jiraIssueTypeScheme;
   const scheme = normalize(match[property]);
   if (expectedSchemeId && scheme?.id !== expectedSchemeId) return undefined;

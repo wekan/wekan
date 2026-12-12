@@ -957,7 +957,7 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
   const expected = { id: '99', name: 'Engineering issue types', description: 'Project scheme',
     defaultIssueTypeId: '7', isDefault: false };
   for (const mode of ['match', 'mapping-denied', 'mapping-foreign', 'mapping-repeat',
-    'other-project', 'denied', 'partial', 'duplicate', 'team-managed', 'not-selected']) {
+    'other-project', 'denied', 'partial', 'duplicate', 'team-managed', 'not-selected', 'embedded', 'embedded-denied', 'embedded-mismatch', 'count-mismatch']) {
     let calls = 0;
     const result = await fetch(credentials, 'DEMO', async address => {
       const url = new URL(address);
@@ -966,6 +966,7 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
       if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
+        ...(mode.startsWith('embedded') ? { issueTypeScheme: expected } : {}),
       };
       if (url.pathname === '/rest/api/3/project/84/avatars') return undefined;
       if (url.pathname === '/rest/api/3/project/84/hierarchy') return undefined;
@@ -984,13 +985,16 @@ test('Jira Cloud import preserves the confirmed company-managed issue type schem
       assert.equal(url.pathname, '/rest/api/3/issuetypescheme/project');
       assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
       calls++;
-      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-      const row = { projectIds: [mode === 'other-project' ? '123' : '84'], issueTypeScheme: { ...expected, extra: 'ignored' } };
-      return { isLast: mode !== 'partial', startAt: 0, values: mode === 'duplicate' ? [row, row] : [row] };
+      if (['denied', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      const row = { projectIds: [mode === 'other-project' ? '123' : 84], issueTypeScheme: {
+        ...expected, ...(mode === 'embedded-mismatch' ? { id: '100' } : {}), extra: 'ignored',
+      } };
+      return { isLast: mode !== 'partial', startAt: 0, total: mode === 'count-mismatch' ? 2 : 1,
+        values: mode === 'duplicate' ? [row, row] : [row] };
     }, mode === 'not-selected' ? ['description'] : ['description', 'scrum']);
     assert.equal(calls, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
-    const scheme = mode === 'match' ? { ...expected, issueTypeIds: ['7', '9'] }
-      : mode.startsWith('mapping-') ? expected : undefined;
+    const scheme = ['match', 'embedded'].includes(mode) ? { ...expected, issueTypeIds: ['7', '9'] }
+      : (mode.startsWith('mapping-') || mode.startsWith('embedded-')) ? expected : undefined;
     assert.deepEqual(result.board.projectIdentity.issueTypeScheme, scheme, mode);
   }
 });
