@@ -276,6 +276,12 @@ priority. A mapped priority field takes precedence.
 
 This release fixes platform builds:
 
+The [v13.53 GitHub release](https://github.com/wekan/wekan/releases/expanded_assets/v13.53)
+and the [WeKan](https://api.snapcraft.io/v2/snaps/info/wekan) and
+[WeKan Ondra](https://api.snapcraft.io/v2/snaps/info/wekan-ondra) stable Store
+channels had the v13.53 amd64, arm64, armhf, ppc64el and s390x Snaps
+on December 12.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d8abd7ea9a43d62048fcb8a467742ce2588f4c08">Verify hosted Windows Bun single-file builds</a>. Thanks to xet7.</summary>
 

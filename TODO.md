@@ -109,6 +109,11 @@ details; WeKan's are below.
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   The ZIP passed CRC and SHA-256 verification again on December 12.
   Attach both to the GitHub release.
+- Finish the v13.53 RISC-V WeKan and Ondra Snaps. Both stable Store
+  channels reported 13.37 and neither v13.53 RISC-V Snap was listed in
+  the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.53)
+  on December 12. Check the [release run](https://github.com/wekan/wekan/actions/runs/48941507513)
+  and publish both packages when the RISC-V build is available.
 - Confirm the status of the SAML browser binding and comment reaction
   advisories in the GitHub security dashboard. The December 11 snapshot
   still listed both as open. The v13.52 changelog records both fixes,
