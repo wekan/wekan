@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 import { vikunjaHtmlToText } from '../vikunjaFormat.js';
 
@@ -123,11 +124,16 @@ async function openProject(credentials, id, request) {
   return { path, get, version, project };
 }
 
+export function planeStateTitles(states) {
+  return distinctTaskListTitles(new Map(states.filter(state =>
+    isPlaneId(state?.id) && typeof state.name === 'string' && state.name.trim())
+    .map(state => [state.id, state.name.trim()])));
+}
+
 export async function listSyncPlaneStates(credentials, projectId, request) {
   const { path, get, version } = await openProject(credentials, projectId, request);
   const states = await collect(get, version, path + 'states/', MAX_PROJECTS, stateFields);
-  return states.filter(state => typeof state.name === 'string' && state.name.trim())
-    .map(state => ({ id: projectId + '/' + state.id, name: state.name.trim() }));
+  return [...planeStateTitles(states)].map(([id, name]) => ({ id: projectId + '/' + id, name }));
 }
 
 async function fetchProject(credentials, id, request, people, stateId) {

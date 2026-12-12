@@ -1,4 +1,4 @@
-import { isPlaneId, MAX_PLANE_API_TASKS, planeAssignees } from './apiImport/planeapi.js';
+import { isPlaneId, MAX_PLANE_API_TASKS, planeAssignees, planeStateTitles } from './apiImport/planeapi.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
 const priorities = new Set(['urgent', 'high', 'medium', 'low']);
@@ -15,8 +15,7 @@ function taskLabels(task) {
 export function parsePlaneApi({ project, states, tasks } = {}) {
   if (!isPlaneId(project?.id) || !text(project.name) || !Array.isArray(states) ||
       !Array.isArray(tasks) || tasks.length > MAX_PLANE_API_TASKS) throw new Error('Invalid Plane project data.');
-  const stateNames = new Map(states.filter(state => isPlaneId(state?.id) && text(state.name))
-    .map(state => [state.id, text(state.name)]));
+  const stateNames = planeStateTitles(states);
   const columns = new Set(stateNames.values());
   const ids = new Set();
   const rows = tasks.map(task => {

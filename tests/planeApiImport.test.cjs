@@ -148,7 +148,8 @@ test('Plane Community Edition API v1 shares the v2 item and assignee identities'
 
 test('Plane Board Sync maps workflow states on v2 and Community Edition', async () => {
   const { fetchForSync, listSyncPlaneStates } = await import('../models/lib/apiImport/planeapi.js');
-  const matches = { id: parent, name: 'Selected', project_id: project, state_id: state };
+  const { parsePlaneApi } = await import('../models/lib/planeApiFormat.js');
+  const matches = { id: parent, name: 'Selected', project_id: project, state_id: state, state: { id: state, name: 'Old name' } };
   const outside = { id: child, name: 'Other state', project_id: project, state_id: label };
   for (const version of [1, 2]) {
     const request = async address => {
@@ -156,15 +157,20 @@ test('Plane Board Sync maps workflow states on v2 and Community Edition', async 
       if (version === 1 && url.pathname.includes('/v2/')) throw Object.assign(new Error('Unavailable'), { status: 404 });
       if (url.pathname.endsWith('/' + project + '/')) return { id: project, name: 'Project' };
       const wrap = rows => version === 1 ? { results: rows, next_page_results: false } : page(rows);
-      if (url.pathname.endsWith('/states/')) return wrap([{ id: state, name: 'Review' }, { id: label, name: 'Done' }]);
+      if (url.pathname.endsWith('/states/')) return wrap([{ id: state, name: 'Review' }, { id: label, name: 'Review' }]);
       assert.ok(url.pathname.endsWith('/work-items/'));
       assert.equal(url.searchParams.get('state_id'), version === 2 ? state : null);
       return wrap([matches, outside].map(item => version === 1
         ? { id: item.id, name: item.name, project, state: item.state_id } : item));
     };
     assert.deepEqual(await listSyncPlaneStates(credentials, project, request), [
-      { id: project + '/' + state, name: 'Review' }, { id: project + '/' + label, name: 'Done' },
+      { id: project + '/' + state, name: 'Review (' + state + ')' },
+      { id: project + '/' + label, name: 'Review (' + label + ')' },
     ]);
-    assert.deepEqual((await fetchForSync(credentials, project + '/' + state, request)).tasks.map(item => item.id), [parent]);
+    const scoped = await fetchForSync(credentials, project + '/' + state, request);
+    assert.deepEqual(scoped.tasks.map(item => item.id), [parent]);
+    assert.deepEqual(parsePlaneApi(scoped).tasks.map(item => item.column_name), ['Review (' + state + ')']);
+    assert.deepEqual(parsePlaneApi({ ...scoped, tasks: [matches, outside] }).tasks.map(item => item.column_name),
+      ['Review (' + state + ')', 'Review (' + label + ')']);
   }
 });
