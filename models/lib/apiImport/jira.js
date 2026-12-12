@@ -643,14 +643,17 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           const scheme = jiraPermissionScheme({ ...source, grants });
           if (scheme) projectIdentity.permissionScheme = scheme;
         }
-        if (!projectIdentity.notificationScheme) {
+        const embeddedNotificationScheme = projectIdentity.notificationScheme;
+        if (!embeddedNotificationScheme?.events) {
           const source = await read('/notificationscheme' + (cloud ? '?expand=notificationSchemeEvents' : ''));
           const events = Array.isArray(source?.notificationSchemeEvents) && source.notificationSchemeEvents.map(row => ({
             ...row?.event,
             recipientTypes: Array.isArray(row?.notifications) ? row.notifications.map(rule => rule?.notificationType) : undefined,
           }));
           const scheme = jiraNotificationScheme({ ...source, events });
-          if (scheme) projectIdentity.notificationScheme = scheme;
+          if (scheme && (!embeddedNotificationScheme || embeddedNotificationScheme.id === scheme.id)) {
+            projectIdentity.notificationScheme = { ...embeddedNotificationScheme, ...scheme };
+          }
         }
         const embeddedClassification = projectIdentity.classification;
         const defaultLevelKeys = ['defaultClassificationLevel', 'organizationClassificationLevel'];

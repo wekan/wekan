@@ -1270,8 +1270,10 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
 test('Jira project import preserves notification events without recipient identities', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
-  for (const mode of ['cloud', 'data-center', 'denied', 'not-selected']) {
-    const cloud = mode !== 'data-center';
+  const header = { id: '45', name: 'Engineering notifications', description: 'Project notifications' };
+  for (const mode of ['cloud', 'data-center', 'data-center-events', 'denied', 'not-selected',
+    'embedded', 'embedded-denied', 'embedded-mismatch', 'embedded-empty']) {
+    const cloud = !mode.startsWith('data-center');
     const root = '/rest/api/' + (cloud ? '3' : '2');
     const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
       username: 'admin@example.test', token: 'fixture' };
@@ -1280,13 +1282,16 @@ test('Jira project import preserves notification events without recipient identi
       const url = new URL(address);
       if (url.pathname === root + '/search/jql') return { issues: [], isLast: true };
       if (url.pathname === root + '/search') return { issues: [], startAt: 0, total: 0 };
-      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84' };
+      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84',
+        ...(mode.startsWith('embedded') ? { notificationScheme: {
+          ...header, ...(mode === 'embedded-empty' ? { events: [] } : {}),
+        } } : {}) };
       if (url.pathname !== root + '/project/84/notificationscheme') return undefined;
       calls++;
       assert.equal(url.searchParams.get('expand'), cloud ? 'notificationSchemeEvents' : null);
-      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-      return { id: 45, name: 'Engineering notifications', description: 'Project notifications',
-        ...(cloud ? { notificationSchemeEvents: [{
+      if (['denied', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { ...header, id: mode === 'embedded-mismatch' ? 46 : 45,
+        ...(cloud || mode === 'data-center-events' ? { notificationSchemeEvents: [{
           event: { id: 1, name: 'Issue created', description: 'New issue' },
           notifications: [
             { notificationType: 'EmailAddress', emailAddress: 'private@example.test' },
@@ -1296,13 +1301,13 @@ test('Jira project import preserves notification events without recipient identi
           ],
         }] } : {}) };
     }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
-    const header = { id: '45', name: 'Engineering notifications', description: 'Project notifications' };
     const identity = result.board.projectIdentity;
-    assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
-    assert.deepEqual(identity.notificationScheme, mode === 'cloud' ? { ...header, events: [
+    assert.equal(calls, ['not-selected', 'embedded-empty'].includes(mode) ? 0 : 1, mode);
+    assert.deepEqual(identity.notificationScheme, ['cloud', 'embedded', 'data-center-events'].includes(mode) ? { ...header, events: [
       { id: '1', name: 'Issue created', description: 'New issue',
         recipientTypes: ['EmailAddress', 'User', 'ProjectRole'] },
-    ] } : mode === 'data-center' ? header : undefined, mode);
+    ] } : mode === 'embedded-empty' ? { ...header, events: [] }
+      : ['data-center', 'embedded-denied', 'embedded-mismatch'].includes(mode) ? header : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });
