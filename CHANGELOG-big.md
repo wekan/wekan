@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Validate Azure DevOps snapshot and scheduling timestamps during import and Sync](https://github.com/wekan/wekan/commit/18e4f4a2bfaa1e2c66449f0b85cdb50e0579d9c1).
+  Thanks to xet7.
+
 - [Discard outdated board Sync choices when autofill changes the connection fields](https://github.com/wekan/wekan/commit/9d31ae79f34a7c7de2346dbd6ec21f9d3579506c).
   Thanks to xet7.
 
