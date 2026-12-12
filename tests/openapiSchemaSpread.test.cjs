@@ -72,6 +72,15 @@ test('the whole generator runs and documents notificationDelivery (python + espr
   const spec = yaml.load(gen.stdout);
   assert.strictEqual(spec.swagger, '2.0');
   assert.ok(spec.paths['/api/boards']);
+  assert.doesNotMatch(gen.stderr, /a spread in schema Boards has no name/);
+  const classificationDefinitions = Object.entries(spec.definitions)
+    .filter(([name]) => /^BoardsJiraProjectIdentityClassification(?:ClassificationLevels|DefaultClassificationLevel|OrganizationClassificationLevel)$/i.test(name));
+  assert.equal(classificationDefinitions.length, 3);
+  for (const [, definition] of classificationDefinitions) {
+    for (const field of ['id', 'name', 'rank', 'status', 'color', 'description', 'guideline', 'guidelineADF']) {
+      assert.ok(Object.hasOwn(definition.properties, field), field);
+    }
+  }
 
   const defs = gen.stdout.slice(gen.stdout.indexOf('\ndefinitions:'));
   // One definition: from "  Name:" to the next line indented two spaces.
