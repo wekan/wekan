@@ -233,6 +233,9 @@ color, Blocked), and a WeKan board's every field by
 `tests/wekanCardFields.test.cjs`. What is left needs what this checkout does
 not have:
 
+- Verify Azure DevOps Boards API import and List Sync against a live
+  organization. Check work item types with custom states, date and tag
+  changes, and a work item that the token can no longer read.
 - Verify TickTick API import and List Sync against a live Kanban project
   with several columns. Check task column IDs, unassigned tasks, and the
   behavior when a task is completed or moved to another column.
