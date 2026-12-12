@@ -736,6 +736,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       if (references?.length) choiceLinks[name] = references;
       if (associatedFields.has(key) || /^customComment/.test(key)) commentKeysByName[name] = key;
     };
+    const objectSource = Object.fromEntries(Object.entries(wp)
+      .filter(([key]) => schema?.[key]?.type !== 'WeKan::StringTemplate'));
+    const preservedObjects = openProjectTextValue(objectSource, 'customFieldObjects');
     customKeys(wp).forEach(key => {
       const value = wp[key];
       const property = schema?.[key];
@@ -758,7 +761,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       }
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         if (value.raw === undefined) {
-          unsupported.push({ path: `${at}/${key}`, reason: 'Unsupported OpenProject custom field object.' });
+          if (!preservedObjects) {
+            unsupported.push({ path: `${at}/${key}`, reason: 'Unsupported OpenProject custom field object.' });
+          }
         } else {
           addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
         }
@@ -848,7 +853,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     }
     for (const [remote, { name, valid }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {
       if (!includeLabelMetadata && labelMetadataFields.has(remote)) continue;
-      const value = openProjectTextValue(wp, remote, { projectVersions });
+      const value = remote === 'customFieldObjects' ? preservedObjects : openProjectTextValue(wp, remote, { projectVersions });
       if (valid(value)) {
         custom[name] = value;
         delete customTypes[name];

@@ -697,10 +697,21 @@ async function main() {
       id: 21, subject: 'Object custom fields', customField1: { amount: 12, unit: 'USD' },
       customField2: { raw: 'Notes' },
     }]);
-    assert.deepEqual(objectFields.unsupported, [{
+    assert.deepEqual(objectFields.unsupported, []);
+    assert.deepEqual(Object.values(objectFields.tasks[0].custom_fields), [
+      'Notes', '{"customField1":{"amount":12,"unit":"USD"}}',
+    ]);
+    const exportedObjects = formatters.openproject({
+      items: [{ cardId: 'objects', title: 'Objects', customFields: objectFields.tasks[0].custom_fields }],
+    });
+    assert.equal(parseOpenProject(exportedObjects).tasks[0].custom_fields['OpenProject source custom field objects'],
+      '{"customField1":{"amount":12,"unit":"USD"}}');
+    const oversized = parseOpenProject([{
+      id: 22, subject: 'Oversized object', customField1: { text: 'a'.repeat(10001) },
+    }]);
+    assert.deepEqual(oversized.unsupported, [{
       path: '/_embedded/elements/0/customField1', reason: 'Unsupported OpenProject custom field object.',
     }]);
-    assert.deepEqual(Object.values(objectFields.tasks[0].custom_fields), ['Notes']);
 
     const scalarDocument = { _embedded: {
       schemas: [{

@@ -507,6 +507,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
   ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { name }]) =>
     [field, { name, valid: value => Boolean(readOpenProjectRepositoryRecords(value, field)) }])),
+  customFieldObjects: { name: 'OpenProject source custom field objects', valid: validOpenProjectCustomFieldObjects },
   fileLinkRecords: { name: 'OpenProject source file link records', valid: value => Boolean(readOpenProjectFileLinks(value)) },
   fileLinks: { name: 'OpenProject source file links path', linked: true, sourceHrefProperty: 'wekanSourceFileLinks', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/file_links$/.test(value) },
@@ -578,7 +579,31 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
     !(card.customFields || []).some(entry => entry._id === fieldId));
 }
 
+function isOpenProjectCustomFieldObject(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value) && value.raw === undefined);
+}
+
+function validOpenProjectCustomFieldObjects(value) {
+  if (typeof value !== 'string' || value.length > OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT) return false;
+  try {
+    const records = JSON.parse(value);
+    return Boolean(records && typeof records === 'object' && !Array.isArray(records) &&
+      Object.entries(records).every(([key, record]) => /^customField[1-9]\d{0,15}$/.test(key) &&
+        isOpenProjectCustomFieldObject(record)));
+  } catch {
+    return false;
+  }
+}
+
 function openProjectTextValue(workPackage, field, { allowSingleCategoryCollection = false, projectVersions } = {}) {
+  if (field === 'customFieldObjects') {
+    const records = Object.entries(workPackage || {}).filter(([key, value]) =>
+      /^customField[1-9]\d{0,15}$/.test(key) && isOpenProjectCustomFieldObject(value));
+    if (records.length) {
+      const value = JSON.stringify(Object.fromEntries(records));
+      return validOpenProjectCustomFieldObjects(value) ? value : undefined;
+    }
+  }
   if (Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field)) {
     const links = Object.hasOwn(workPackage || {}, field) ? readOpenProjectLinkCollection(workPackage[field], field)
       : openProjectLinks(openProjectVersionReferenceLinks(workPackage,

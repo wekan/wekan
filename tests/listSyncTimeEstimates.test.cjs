@@ -714,6 +714,18 @@ test('OpenProject Sync stores the source file links path and tolerates omission'
   assert.equal(read({}).fileLinks, undefined);
 });
 
+test('OpenProject Sync maps unknown custom field objects as read-only text', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['customFieldObjects'] }, [
+    { _id: 'objects', name: 'OpenProject source custom field objects', type: 'text' },
+  ]);
+  const [task] = time.addSyncTimeEstimates([{ externalId: '16' }], {
+    _embedded: { elements: [{ id: 16, customField1: { amount: 12 }, customField2: { raw: 'Notes' } }] },
+  }, mappings);
+  assert.equal(task.customFieldObjects, '{"customField1":{"amount":12}}');
+  assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(task, null, null, mappings), mappings),
+    { customFieldObjects: task.customFieldObjects });
+});
+
 test('OpenProject Sync stores complete file link records and distinguishes omission from empty', () => {
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['fileLinkRecords'] }, [
     { _id: 'files', name: 'OpenProject source file link records', type: 'text' },
