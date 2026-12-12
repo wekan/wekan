@@ -136,6 +136,16 @@ watcher errors after the first scan finishes.
 
 </details>
 
+This release improves Focalboard import:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/902a5d6b3b86dcbfcbbd2e7ba17cdec9036323ab">Keep Focalboard card IDs in normalized imports</a>. Thanks to xet7.</summary>
+
+Keep the source block ID as the card's external identity even when the
+source title changes.
+
+</details>
+
 This release improves Zenkit import and Sync:
 
 <details>
