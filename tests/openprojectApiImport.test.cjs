@@ -498,6 +498,34 @@ test('OpenProject retains fetched relation records with the configured installat
   }), source, { servicePath: '/tracker' }), /Invalid OpenProject work package relation/);
 });
 
+test('OpenProject imports embedded relation metadata from a subpath installation', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const relation = { id: 2, type: 'blocks', description: 'Wait for review', _links: {
+    from: { href: '/tracker/api/v3/work_packages/1' },
+    to: { href: '/tracker/api/v3/work_packages/3' },
+  } };
+  const page = elements => ({ total: elements.length, _embedded: { elements } });
+  for (const relations of [[relation], { total: 1, elements: [relation] }, page([relation])]) {
+    const raw = await fetch({ url: 'https://example.test/tracker', token: 'fixture' }, '5', async url => {
+      const { pathname } = new URL(url);
+      if (pathname === '/tracker/api/v3/projects/5') return { id: 5, name: 'Project' };
+      assert.equal(pathname, '/tracker/api/v3/projects/5/work_packages');
+      return page([{ id: 1, subject: 'Source', _embedded: { relations },
+        _links: { relations: { href: '/tracker/api/v3/work_packages/1/relations' } } }]);
+    }, ['dependencies']);
+    const [task] = parseOpenProject(raw).tasks;
+    assert.deepEqual(task.dependencies, [{ ref: '3', type: 'blocks' }]);
+    assert.deepEqual(JSON.parse(task.custom_fields['OpenProject source relation records']), [{
+      ...relation, _links: {
+        from: { href: '/api/v3/work_packages/1' },
+        to: { href: '/api/v3/work_packages/3' },
+      },
+    }]);
+  }
+  assert.equal(relation._links.from.href, '/tracker/api/v3/work_packages/1');
+});
+
 test('OpenProject keeps time with an invalid calendar date as undated', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const board = parseOpenProject({ _embedded: { elements: [{
