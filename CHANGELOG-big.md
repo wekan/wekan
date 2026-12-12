@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve Jira direct and aggregate progress times](https://github.com/wekan/wekan/commit/d0d3674677585af0d91986fbbf04528178a1e4dd).
+  Sync and round-trip the elapsed and total values for the issue and
+  for the issue with its subtasks. Thanks to xet7.
+
 - [Preserve Jira aggregate time tracking totals](https://github.com/wekan/wekan/commit/7d4a8eb755a77cc0936a99a525ecfde54a2ef1d2).
   Sync and round-trip the issue and subtask totals for original
   estimate, remaining estimate, and time spent. The totals are stored
