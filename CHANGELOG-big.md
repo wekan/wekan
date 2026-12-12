@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map OneNote sections to WeKan lists](https://github.com/wekan/wekan/commit/bd32bf47e76b24c36b22741aa795db8f416d15c6).
+  Look up sections inside a notebook, including nested section groups.
+  Sync reads only the pages in the mapped section. Thanks to xet7.
+
 - [Map Teamwork task lists to WeKan lists](https://github.com/wekan/wekan/commit/9ab3324156970d80e2e969072bf36081ba8cb13b).
   Look up task lists in a selected project and map them by ID.
   Sync includes completed tasks and checks the current task list
