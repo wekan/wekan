@@ -1543,6 +1543,41 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
   }
 });
 
+test('Jira export preserves explicit nulls for optional scalar custom fields', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const specifications = [
+    ['text', 'string', 'textfield'], ['number', 'number', 'float'],
+    ['date', 'date', 'datepicker'], ['jiraDateTime', 'datetime', 'datetime'],
+    ['jiraUrl', 'string', 'url'], ['jiraRichText', 'string', 'textarea'],
+  ];
+  const fields = specifications.map(([, type, plugin], index) => ({
+    fieldId: 'customfield_' + (10 + index), name: 'Field ' + index, operations: ['set'],
+    required: index === 1,
+    schema: { type, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + plugin },
+  }));
+  const customFieldValues = specifications.map(([type], index) => ({
+    name: 'Field ' + index, type, value: null,
+  }));
+  const expected = Object.fromEntries(fields.filter(field => !field.required).map(field => [field.fieldId, null]));
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    let sent;
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) {
+          return { startAt: 0, total: fields.length, [version === '3' ? 'fields' : 'values']: fields };
+        }
+        if (options.method === 'POST') {
+          sent = Object.fromEntries(Object.entries(options.body.fields).filter(([id]) => id.startsWith('customfield_')));
+          return { id: '101', key: 'PROJ-9' };
+        }
+        const { customfield_13, ...saved } = expected;
+        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, ...saved } };
+      });
+    assert.deepEqual(sent, expected);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedWorkFields: 2 });
+  }
+});
+
 test('Jira export sends custom labels as strings and checks the saved values', async () => {
   const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const schema = { type: 'array', items: 'string',

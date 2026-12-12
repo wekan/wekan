@@ -65,6 +65,9 @@ function jiraOptionMatches(options, name) {
 
 function jiraCustomFieldValue(value, target, cloud) {
   const { type, allowedValues, required } = target;
+  if (value === null && ['text', 'number', 'date', 'jiraDateTime', 'jiraUrl', 'jiraRichText'].includes(type)) {
+    return required === false ? null : undefined;
+  }
   if (type === 'jiraRichText') {
     if (typeof value !== 'string' || value.includes('\0')) return undefined;
     if (!value.trim()) return required === false ? null : undefined;
@@ -135,6 +138,7 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
 }
 
 function sameJiraCustomFieldValue(actual, expected, type) {
+  if (expected === null) return actual === null;
   if (type === 'jiraDateTime') return validJiraResolutionTimestamp(actual) && Date.parse(actual) === Date.parse(expected);
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual) || actual.length !== expected.length) return false;
