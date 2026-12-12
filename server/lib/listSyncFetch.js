@@ -26,7 +26,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
-import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
+import { openProjectSprintAssignment, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
@@ -1635,10 +1635,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (confirmed === undefined) return;
     if (!confirmed) warnings.push(`OpenProject did not confirm the requested ${nickname}.`);
   }
-  const sameSprint = item => {
-    const link = item?._links?.sprint;
-    return (link === null ? null : link?.href) === fields.sprint;
-  };
+  const sameSprint = item => openProjectSprintAssignment(item) === fields.sprint;
   if (Object.hasOwn(fields, 'sprint')) {
     if (!Object.hasOwn(workPackage._links || {}, 'sprint') ||
         (fields.sprint !== null && !/^\/api\/v3\/sprints\/[1-9]\d{0,15}$/.test(fields.sprint))) {
@@ -1717,7 +1714,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     for (const field of assignmentFields) {
       const expected = workPackage._links[field];
       const actual = current?._links?.[field];
-      const matches = field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
+      const beforeSprint = field === 'sprint' ? openProjectSprintAssignment(workPackage) : undefined;
+      const matches = field === 'sprint' ? beforeSprint !== undefined && openProjectSprintAssignment(current) === beforeSprint
+        : field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
         : sameCustomChoice(actual, expected ?? { href: null });
       if (current?.id === id && matches) continue;
       delete payload._links[field];

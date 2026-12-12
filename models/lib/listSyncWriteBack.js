@@ -1,5 +1,6 @@
 'use strict';
 const { sameOpenProjectDuration } = require('./openProjectDurations');
+const { openProjectSprintAssignment } = require('./openProjectVersions');
 
 // #2698: List Sync's write-back to GitLab (syncSource.writeBack). Before a
 // GitLab list is synced, what members changed on its cards in WeKan goes to
@@ -157,11 +158,10 @@ function planOpenProjectSprintWriteBack({ card, origin, sprints, remote }) {
     return '/api/v3/sprints/' + provenance.recordId;
   };
   if (local && !['planned', 'active'].includes(sprints.get(local)?.state)) return;
-  const link = remote?._links?.sprint;
   const before = hrefFor(baseline);
   const desired = hrefFor(local);
   if (before === undefined || desired === undefined || before === desired ||
-      (link === null ? null : link?.href) !== before) return;
+      openProjectSprintAssignment(remote) !== before) return;
   return desired;
 }
 

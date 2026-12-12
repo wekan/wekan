@@ -2380,3 +2380,28 @@ test('OpenProject version references resolve display names by ID without selecti
   assert.equal(openProjectTextValue(cleared, 'observedVersionReferences'), '[]');
   assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [second, unavailable]);
 });
+
+test('OpenProject sprint write-back uses embedded identity and rejects a different same-title sprint', async () => {
+  const { planOpenProjectSprintWriteBack } = require('../models/lib/listSyncWriteBack');
+  const origin = 'https://openproject.example';
+  const sprint = id => ({ state: 'planned', provenance: { system: 'openproject', projectId: origin, recordId: id } });
+  const sprints = new Map([['before', sprint('7')], ['after', sprint('9')]]);
+  const card = { scrum: { sprintId: 'after' }, syncLastSource: { sprint: 'before' } };
+  const remote = { id: 41, lockVersion: 5, _links: { sprint: { title: 'Release' } },
+    _embedded: { sprint: { id: 7, name: 'Release' } } };
+  const desired = '/api/v3/sprints/9';
+  assert.equal(planOpenProjectSprintWriteBack({ card, origin, sprints, remote }), desired);
+  assert.equal(planOpenProjectSprintWriteBack({ card, origin, sprints, remote: { ...remote, _embedded: {} } }), undefined);
+  const updated = { id: 41, _links: { sprint: { title: 'Release' } }, _embedded: { sprint: { id: 9, name: 'Release' } } };
+  const form = { body: { _type: 'Form', _embedded: { payload: updated } } };
+  const accepted = harness([form, { body: remote }, { body: updated }]);
+  assert.equal(await accepted.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, remote,
+    { sprint: desired }), undefined);
+  assert.deepEqual(JSON.parse(accepted.calls[2].options.body), {
+    lockVersion: 5, _links: { sprint: { href: desired } },
+  });
+  const changed = harness([form, { body: updated }]);
+  assert.match(await changed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, remote,
+    { sprint: desired }), /sprint changed before write-back/);
+  assert.equal(changed.calls.length, 2);
+});
