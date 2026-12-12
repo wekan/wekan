@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Use distinct Teamwork list names in import and Board Sync](https://github.com/wekan/wekan/commit/ad752a82c353cac9352d8a79984ddf9608ae0c35).
+  Identify duplicate task-list names by ID in the picker and keep imported
+  lists separate even when a source name already includes that suffix.
+  Thanks to xet7.
+
 - [Distinguish duplicate Fizzy columns in Board Sync](https://github.com/wekan/wekan/commit/28a19144bb81b69690661757d1d08157f3ba394a).
   The column picker shows the stable ID beside duplicate names.
   Thanks to xet7.
