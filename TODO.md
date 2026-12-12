@@ -323,6 +323,7 @@ not have:
   [KanbanFlow live checklist](releases/live-tests/README.md#kanbanflow-member-sync).
 - Verify Trello member Sync against a live list, including assignments to
   the token owner with the account scope and assignments to other members.
+  See the [Trello live checklist](releases/live-tests/README.md#trello-member-sync).
 - Verify direct sprint export on live Jira Cloud and Data Center projects.
   Check a renamed sprint selected by ID, duplicate sprint names, and an
   issue type without a writable Sprint field.

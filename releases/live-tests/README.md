@@ -24,6 +24,7 @@ repository, for example in your shell's profile.
 | `ticktickapi-import` | checks Kanban column lookup, unassigned tasks and column-scoped reads | `WEKAN_LIVE_TICKTICK_TOKEN` (tasks:read), `WEKAN_LIVE_TICKTICK_PROJECT` (project ID) |
 | `fizzyapi-import` | checks card states, steps, comments, assignees and a column-scoped read | `WEKAN_LIVE_FIZZY_URL`, `WEKAN_LIVE_FIZZY_TOKEN`, `WEKAN_LIVE_FIZZY_BOARD` (board ID) |
 | `teamworkapi-import` | checks subtasks, assignee data and two same-name task-list mappings | `WEKAN_LIVE_TEAMWORK_URL`, `WEKAN_LIVE_TEAMWORK_TOKEN` (API key), `WEKAN_LIVE_TEAMWORK_PROJECT` (numeric project ID) |
+| `trello-members` | checks member Sync for assigned and unassigned cards | `WEKAN_LIVE_TRELLO_KEY`, `WEKAN_LIVE_TRELLO_TOKEN` (read and account scopes), `WEKAN_LIVE_TRELLO_LIST` (list ID) |
 | `basecamp-import` | lists your projects, fetches the first - read only | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN` |
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
@@ -119,3 +120,16 @@ Map the test board to a WeKan list with Members enabled. Run Sync, change the
 responsible user and collaborator in KanbanFlow, then run Sync again. Check
 that the linked card shows the new members. Clear both assignments on the
 source and verify that the synced members are cleared in WeKan.
+
+## Trello member Sync
+
+Use an open test list with one card assigned only to the token owner, one
+assigned only to someone else, and one unassigned. Run
+`node releases/live-tests/run.mjs trello-members` with a token that can
+read the list and the owner's account profile.
+
+In WeKan, map the list and enable Members. Run Sync and check that the owner
+maps to the WeKan account with the matching email. A card assigned only to an
+unresolved member should keep its existing WeKan members. Clear the source
+assignment on the owner-only card, run Sync again, and check that the synced
+member is removed.
