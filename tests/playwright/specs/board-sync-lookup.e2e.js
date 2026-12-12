@@ -164,13 +164,15 @@ test('Board Settings looks up Kanboard columns and syncs each chosen list', asyn
   }
 });
 
-test('Board Settings looks up Vikunja buckets and syncs each chosen list', async ({ boardPage: page, board }) => {
-  const view = { id: 5, project_id: 12, title: 'Workflow', view_kind: 'kanban', bucket_configuration_mode: 'manual' };
+for (const mode of ['manual', 'filter']) test('Board Settings looks up Vikunja buckets in ' + mode + ' views', async ({ boardPage: page, board }) => {
+  const view = { id: 5, project_id: 12, title: 'Workflow', view_kind: 'kanban', bucket_configuration_mode: mode };
   const project = { id: 12, title: 'Project', views: [view] };
   const buckets = [
     { id: 20, title: 'Review', project_view_id: view.id },
     { id: 21, title: 'Done', project_view_id: view.id },
   ];
+  const rules = buckets.map(bucket => ({ title: bucket.title, filter: { filter: 'priority = ' + (bucket.id - 19) } }));
+  if (mode === 'filter') view.bucket_configuration = rules.slice();
   const tasks = buckets.map(bucket => ({
     id: bucket.id + 10, title: bucket.title + ' task', project_id: project.id, buckets: [bucket],
     description: '', done: false, labels: [], related_tasks: {},
@@ -185,6 +187,11 @@ test('Board Settings looks up Vikunja buckets and syncs each chosen list', async
     else if (pathname === '/api/v1/projects/12/views/5/tasks' && searchParams.get('expand') === 'buckets') {
       body = tasks.filter(task => searchParams.get('filter') === 'bucket_id = ' + task.buckets[0].id);
     }
+    else if (pathname === '/api/v2/projects/12/tasks') {
+      const index = rules.findIndex(rule => searchParams.get('filter') === '(' + rule.filter.filter + ')');
+      if (index < 0) return response.writeHead(400).end();
+      body = { items: [tasks[index]], total: 1, total_pages: 1, page: 1, per_page: 50 };
+    }
     else if (['/api/v1/tasks/30/comments', '/api/v1/tasks/31/comments'].includes(pathname)) body = [];
     if (!body) return response.writeHead(404).end();
     if (Array.isArray(body)) {
@@ -197,24 +204,32 @@ test('Board Settings looks up Vikunja buckets and syncs each chosen list', async
   try {
     const form = await openSyncSettings(page);
     await form.locator('select[name="type"]').selectOption('vikunjaapi');
-    await fillLookupFields(form, { url: base, token: 'fixture-token' });
-    const lookup = form.locator('.js-board-sync-find-lists');
-    await lookup.click();
-    await expect(form.locator('#board-sync-lookup-projects option')).toHaveAttribute('value', '12');
-    await form.locator('input[name="lookupProject"]').fill('12');
-    await lookup.click();
+    await fillLookupFields(form, { url: base, token: 'fixture-token', lookupProject: '12' });
+    await form.locator('.js-board-sync-find-lists').click();
+    const mappings = [];
     for (const [index, bucket] of buckets.entries()) {
       const option = form.locator('#board-sync-source-lists option[label="Workflow · ' + bucket.title + '"]');
-      await expect(option).toHaveAttribute('value', '12/5/' + bucket.id);
-      await form.locator('input[data-list-id="' + board.listIds[index] + '"]').fill(await option.getAttribute('value'));
+      await expect(option).toHaveAttribute('value',
+        mode === 'manual' ? '12/5/' + bucket.id : new RegExp('^12/5/rule-[a-f0-9]{64}$'));
+      const key = await option.getAttribute('value');
+      mappings.push(key);
+      await form.locator('input[data-list-id="' + board.listIds[index] + '"]').fill(key);
     }
     await form.locator('button[type="submit"]').click();
     await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.projectKey))
-      .toEqual(['12/5/20', '12/5/21']);
+      .toEqual(mappings);
+    if (mode === 'filter') view.bucket_configuration.reverse();
     await page.locator('.js-run-board-sync').click();
     for (const [index, task] of tasks.entries()) {
       await expect.poll(() => db.findOne('cards', { listId: board.listIds[index], syncExternalId: String(task.id) })?.title)
         .toBe(task.title);
+    }
+    if (mode === 'filter') {
+      view.bucket_configuration.push({ ...rules[0], title: 'Duplicate review' });
+      await page.locator('.js-run-board-sync').click();
+      await expect.poll(() => db.findOne('lists', { _id: board.listIds[0] })?.syncSource?.lastSyncError)
+        .toContain('bucket rule is missing or ambiguous');
+      expect(db.findOne('cards', { listId: board.listIds[0], syncExternalId: '30' })?.title).toBe(tasks[0].title);
     }
   } finally {
     await new Promise(resolve => server.close(resolve));
