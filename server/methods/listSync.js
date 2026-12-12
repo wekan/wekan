@@ -20,6 +20,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
 import { listSyncFizzyColumns } from '/models/lib/apiImport/fizzyapi';
+import { listSyncAsanaSections } from '/models/lib/apiImport/asana';
 import { listSyncRedmineStatuses } from '/models/lib/apiImport/redmineapi';
 import { listSyncTaigaStatuses } from '/models/lib/apiImport/taiga';
 import { listSyncPlaneStates } from '/models/lib/apiImport/planeapi';
@@ -239,7 +240,7 @@ const boardSyncTargetPatterns = {
   googletasks: /^[A-Za-z0-9_+=-]+$/,
   mstodo: /^[A-Za-z0-9_+/=-]+$/,
   clickupapi: /^\d{1,32}$/,
-  asana: /^\d{1,32}$/,
+  asana: /^\d{1,32}(?:\/\d{1,32})?$/,
   googlekeep: /^all$/,
   ticktickapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   onenote: /^[A-Za-z0-9!_.+@=:-]{1,256}$/,
@@ -289,7 +290,7 @@ function validBoardSyncTarget(type, projectKey) {
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -880,7 +881,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -899,6 +900,7 @@ const listSyncMethods = {
       else if (type === 'planeapi') targets = await listSyncPlaneStates(clean, projectId, apiImportRequest);
       else if (type === 'taiga') targets = await listSyncTaigaStatuses(clean, projectId, apiImportRequest);
       else if (type === 'redmineapi') targets = await listSyncRedmineStatuses(clean, projectId, apiImportRequest);
+      else if (type === 'asana') targets = await listSyncAsanaSections(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

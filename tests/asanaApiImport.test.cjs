@@ -146,3 +146,29 @@ test('Asana requests assignee email only when member Sync is selected', async ()
   assert.ok(fieldLists[1].includes('assignee.email'));
   assert.equal(result.data[0].assignee.email, 'member@example.test');
 });
+
+test('Asana section Sync follows selected-project memberships and keeps nested tasks', async () => {
+  const { fetchForSync, listSyncAsanaSections } = await import('../models/lib/apiImport/asana.js');
+  const credentials = { token: 'fixture' };
+  const membership = (project, section) => ({ project: { gid: project }, section: { gid: section, name: 'Review' } });
+  const task = { gid: '21', name: 'Selected', memberships: [membership('20', '81')], num_subtasks: 2 };
+  const other = { gid: '22', name: 'Other', memberships: [membership('20', '82'), membership('19', '81')], num_subtasks: 0 };
+  const inherited = { gid: '23', name: 'Nested', memberships: [], num_subtasks: 0 };
+  const page = data => ({ data, next_page: null });
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/projects/20')) return { data: { gid: '20', name: 'Project' } };
+    if (url.pathname.endsWith('/projects/20/sections')) return page([
+      { gid: '81', name: 'Review' }, { gid: '82', name: 'Review' },
+    ]);
+    if (url.pathname.endsWith('/tasks/21/subtasks')) return page([inherited, other]);
+    assert.ok(url.pathname.endsWith('/projects/20/tasks'));
+    return page([task, other]);
+  };
+  assert.deepEqual(await listSyncAsanaSections(credentials, '20', request),
+    [{ id: '20/81', name: 'Review' }, { id: '20/82', name: 'Review' }]);
+  assert.deepEqual((await fetchForSync(credentials, '20/81', request, ['subtasks'])).data.map(row => row.gid), ['21', '23']);
+  assert.deepEqual((await fetchForSync(credentials, '20/82', request)).data.map(row => row.gid), ['22']);
+  assert.equal((await fetchForSync(credentials, '20', request)).data.length, 2);
+  await assert.rejects(() => fetchForSync(credentials, '20/89', request), /did not confirm the selected section/);
+});

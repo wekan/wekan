@@ -95,6 +95,9 @@ For Google Tasks or Microsoft To Do, enter one access token and use the
 same lookup to choose an individual task list for each selected WeKan
 list. Enter the exact list ID when filling it in manually.
 For ClickUp or Asana, the lookup lists ClickUp lists or Asana projects.
+Choose an Asana project and look up its sections to map individual
+WeKan lists by `project/section` ID. A whole-project mapping blocks
+section mappings for that project.
 Enter one access token and assign a different list or project to each
 selected WeKan list. You can also paste its numeric ID directly.
 For Nextcloud Deck, enter the instance URL, username and app password.

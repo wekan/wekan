@@ -38,6 +38,9 @@ function normalizeSyncSource(source) {
   if (source.type === 'redmineapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(projectKey)) {
     throw new Error('Use a Redmine project ID or project/status.');
   }
+  if (source.type === 'asana' && !/^\d{1,32}(?:\/\d{1,32})?$/.test(projectKey)) {
+    throw new Error('Use an Asana project ID or project/section.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

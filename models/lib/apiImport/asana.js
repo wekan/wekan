@@ -45,7 +45,7 @@ export async function list(credentials, request) {
   return [...projects.values()];
 }
 
-async function readSubtasks(credentials, request, tasks, optFields) {
+async function readSubtasks(credentials, request, tasks, optFields, withinScope = () => true) {
   const byId = new Map(tasks.map(task => [task.gid, task]));
   for (const parent of tasks) {
     if (parent.num_subtasks === 0) continue;
@@ -56,6 +56,7 @@ async function readSubtasks(credentials, request, tasks, optFields) {
           [existing?.parent?.gid, child.parent?.gid].some(id => id && id !== parent.gid)) {
         throw new Error('Asana returned an inconsistent subtask hierarchy');
       }
+      if (!withinScope(child)) continue;
       if (existing) {
         existing.parent = { gid: parent.gid };
         continue;
@@ -100,13 +101,39 @@ async function readTaskDetails(credentials, request, tasks, include) {
   }
 }
 
-export async function fetch(credentials, id, request, fields) {
+async function readProject(credentials, request, id) {
   if (!gid(id)) throw new Error('Invalid Asana project ID');
   const project = (await read(credentials, request, `projects/${id}`, { opt_fields: 'name' }))?.data;
   if (project?.gid !== id || typeof project.name !== 'string') throw new Error('Asana did not return the selected project');
+  return project;
+}
+
+function readSections(credentials, request, id) {
+  return pages(credentials, request, `projects/${id}/sections`, { opt_fields: 'name' });
+}
+
+export async function listSyncAsanaSections(credentials, id, request) {
+  await readProject(credentials, request, id);
+  const sections = await readSections(credentials, request, id);
+  return sections.filter(section => typeof section.name === 'string' && section.name.trim())
+    .map(section => ({ id: id + '/' + section.gid, name: section.name.trim() }));
+}
+
+export async function fetch(credentials, id, request, fields) {
+  return fetchProject(credentials, id, request, fields);
+}
+
+async function fetchProject(credentials, id, request, fields, sectionId) {
+  const project = await readProject(credentials, request, id);
+  if (sectionId && !(await readSections(credentials, request, id)).some(section => section.gid === sectionId)) {
+    throw new Error('Asana did not confirm the selected section');
+  }
+  const projectMemberships = task => (Array.isArray(task.memberships) ? task.memberships : [])
+    .filter(membership => membership?.project?.gid === id);
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
   const optFields = ['name', 'completed', 'memberships.project.gid', 'memberships.section.name',
+    ...(sectionId ? ['memberships.section.gid'] : []),
     ...(include('description') ? ['notes', 'permalink_url'] : []),
     ...(include('people') ? ['assignee.name', 'followers.name'] : []),
     ...(selected.has('asanaPeople') ? ['assignee.email'] : []),
@@ -117,20 +144,28 @@ export async function fetch(credentials, id, request, fields) {
     ...(include('custom-fields') ? ['custom_fields.name', 'custom_fields.display_value'] : []),
     ...(include('scrum') ? ['resource_subtype'] : []),
   ].join(',');
-  const tasks = await pages(credentials, request, `projects/${id}/tasks`, { opt_fields: optFields });
-  if (include('subtasks')) await readSubtasks(credentials, request, tasks, optFields);
+  const projectTasks = await pages(credentials, request, `projects/${id}/tasks`, { opt_fields: optFields });
+  const matchesSection = memberships => memberships.some(membership => membership.section?.gid === sectionId);
+  const tasks = sectionId ? projectTasks.filter(task => matchesSection(projectMemberships(task))) : projectTasks;
+  if (include('subtasks')) await readSubtasks(credentials, request, tasks, optFields, child => {
+    const memberships = projectMemberships(child);
+    return !sectionId || !memberships.length || matchesSection(memberships);
+  });
   for (const task of tasks) {
     if (typeof task.name !== 'string' || !task.name.trim()) throw new Error('Asana returned an unnamed task');
-    task.memberships = (Array.isArray(task.memberships) ? task.memberships : [])
-      .filter(membership => membership?.project?.gid === id);
+    task.memberships = projectMemberships(task);
   }
   if (include('comments') || include('attachments')) await readTaskDetails(credentials, request, tasks, include);
   return { project, data: tasks };
 }
 
-export function fetchForSync(credentials, id, request, fields) {
+export async function fetchForSync(credentials, target, request, fields) {
+  const [id, sectionId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (sectionId !== undefined && !gid(sectionId))) {
+    throw new Error('Choose an Asana project or project/section');
+  }
   const selected = ['description', 'dates'];
   if (fields?.includes('subtasks')) selected.push('subtasks');
   if (fields?.includes('asanaPeople')) selected.push('asanaPeople');
-  return fetch(credentials, id, request, selected);
+  return fetchProject(credentials, id, request, selected, sectionId);
 }
