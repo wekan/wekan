@@ -147,6 +147,7 @@ dates and labels to List Sync.
 [Parent and dependency links](https://github.com/wekan/wekan/commit/255b00e77fbfd9e351e9a4c55c66a5d574fe91c6) resolve across lists mapped to stages of the same Zenkit collection. Existing links survive temporarily unavailable targets.
 [Unassigned Zenkit entries](https://github.com/wekan/wekan/commit/9fe12a81d6b6b1558b9619afd9951cead5d5eaa7) can sync to a separate list when the API confirms their stage is empty.
 [The live check](https://github.com/wekan/wekan/commit/da1272e6d0d28807cf17c0f14dbdbcd936c43994) now compares same-name and unassigned stage mappings with the complete collection.
+[Category field mappings](https://github.com/wekan/wekan/commit/a18b9196712be0860e4f5befb047e87d125a638e) can use any Zenkit category field. The stored field and category IDs survive renames.
 
 </details>
 
