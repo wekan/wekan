@@ -297,3 +297,29 @@ test('Fizzy board Sync looks up named columns and scopes cards by stable column 
   await assert.rejects(() => fetchForSync(credentials, 'board1/missing', request), /did not confirm the column/);
   await assert.rejects(() => fetchForSync(credentials, 'board1/qa/extra', request), /Choose a Fizzy board/);
 });
+
+test('Fizzy uses the board column name when cards omit it or report an old name', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { parseFizzyApi } = await import('../models/lib/fizzyApiFormat.js');
+  const original = { id: 'qa', name: 'Ready for review' };
+  const destination = { id: 'shipped', name: 'Shipped' };
+  let assignment = { id: original.id };
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/42/boards/board1') return board;
+    if (url.pathname === '/42/boards/board1/columns') return { data: [original, destination] };
+    assert.equal(url.pathname, '/42/cards');
+    return { data: url.searchParams.get('indexed_by') === 'all'
+      ? [{ id: 'cardA', title: 'Review', board, column: assignment, closed: false }] : [] };
+  };
+  const snapshot = await fetch(credentials, board.id, request, ['title']);
+  assert.deepEqual(snapshot.tasks[0].column, original);
+  assert.equal(parseFizzyApi(snapshot).tasks[0].column_name, original.name);
+  assignment = { id: original.id, name: 'Old name' };
+  assert.deepEqual((await fetchForSync(credentials, 'board1/qa', request)).tasks[0].column, original);
+  assignment = { id: destination.id };
+  assert.deepEqual((await fetchForSync(credentials, 'board1/qa', request)).tasks, []);
+  const moved = (await fetchForSync(credentials, 'board1/shipped', request)).tasks[0];
+  assert.equal(moved.id, 'cardA');
+  assert.deepEqual(moved.column, destination);
+});

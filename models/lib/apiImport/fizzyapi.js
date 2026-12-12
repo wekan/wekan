@@ -180,7 +180,8 @@ export async function listSyncFizzyColumns(credentials, boardId, request) {
 async function fetchBoard(credentials, boardId, request, fields, syncPeople = false, columnId) {
   const client = fizzyClient(credentials, request);
   const { sourceBoard, columns } = await boardColumns(client, boardId);
-  if (columnId && !columns.some(column => column.id === columnId)) throw new Error('Fizzy did not confirm the column');
+  const columnsById = new Map(columns.map(column => [column.id, column]));
+  if (columnId && !columnsById.has(columnId)) throw new Error('Fizzy did not confirm the column');
   // Fizzy's default result excludes both closed and postponed cards.
   const visibleCards = [];
   for (const indexed_by of ['all', 'closed', 'not_now']) {
@@ -213,11 +214,12 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
           complete: card.has_more_assignees === false && emails.length === card.assignees.length });
       }
     }
+    const reported = card.column;
+    const column = columnsById.get(reported?.id) ||
+      (validId(reported?.id) && validName(reported.name) ? { id: reported.id, name: reported.name.trim() } : undefined);
     return { id, title, description, tags, closed, postponed, created_at, last_active_at,
       ...(assignees?.length ? { assignees } : {}),
-      ...(validId(card.column?.id) && validName(card.column.name) ? {
-        column: { id: card.column.id, name: card.column.name.trim() },
-      } : {}),
+      ...(column ? { column } : {}),
     };
   });
   if (!fields?.length || fields.includes('checklists')) {
