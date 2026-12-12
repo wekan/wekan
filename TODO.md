@@ -191,6 +191,8 @@ Completed import, export and sync changes are recorded in the
     collection containing more than one page of entries. Use the
     `zenkit-import` [live check](releases/live-tests/README.md). Verify a rename
     updates the existing card and reduced source visibility keeps it.
+    Check dates, labels, parent links, and dependency references in a
+    [live synced list](docs/Features/Board-Sidebar/Board-Settings/Import-Export/ZenKit/README.md#sync-a-collection-with-a-wekan-list).
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).

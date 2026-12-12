@@ -32,7 +32,30 @@ Each task has its own steps below: importing one board, importing many
 boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.
 
-### How to import
+### Import directly from Zenkit
+
+1. In Zenkit, open your profile settings and create an API key under
+   **Integrations**.
+2. In WeKan, select **All Boards → Add Board → Import → Import board → Zenkit**.
+3. Enter the key and list the available collections. Choose a collection
+   and fetch it into the import form.
+4. Choose the fields to include, import the board, and review the loss
+   report.
+
+### Sync a collection with a WeKan list
+
+Open the list's menu, select **Sync**, and choose **Zenkit**. Enter the profile
+API key and choose a collection. The board Sync setup can map collections to
+separate lists in the same board. Sync can mirror titles, descriptions, start
+and due dates, labels, parent links, and dependencies.
+
+WeKan matches entries by UUID. Save a rename in Zenkit and run Sync again to
+verify that it updates the same card. If an entry becomes unavailable to the
+API key, its card stays in WeKan. For pagination verification, run
+[`zenkit-import`](../../../../../../releases/live-tests/README.md) with a
+collection containing more than 100 active entries.
+
+### Import a file
 
 1. Get the list as JSON. Two ways work:
    - From Zenkit's [API](https://public.zenkit.com/documentation): the list,

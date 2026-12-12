@@ -2209,7 +2209,7 @@ From | Import | Export | Sync | In Progress
 [Trello](./Trello/trello/Migrating-from-Trello.md) | JSON, [Feedback](https://github.com/wekan/wekan/issues/1467), [File Upload](https://github.com/wekan/wekan/issues/529) | | | [Attachments](https://github.com/wekan/wekan/issues/4877), [Sandstorm Attachments](https://github.com/wekan/wekan/issues/2893), [CheckLists UserId](https://github.com/wekan/wekan/issues/4417)
 [Jira](./Jira/README.md) | | | |
 [Asana](./Asana/README.md) | | | |
-[Zenkit](./ZenKit/README.md) | | | |
+[Zenkit](./ZenKit/README.md) | API and JSON | JSON | [Zenkit → WeKan](./ZenKit/README.md#sync-a-collection-with-a-wekan-list) |
 
 ### Wishes
 
