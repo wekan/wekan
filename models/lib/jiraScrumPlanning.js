@@ -253,7 +253,8 @@ function jiraSprintAuditEvent(row) {
   return { sprintId: row.ENTITY_ID, operation: data?.operation, time };
 }
 
-function jiraSuppliedSprintBoundaries(auditRows, dataLakeRows) {
+function jiraSuppliedSprintBoundaries(auditRows, dataLake) {
+  const { sprints: dataLakeRows, workspaceId } = dataLake || {};
   const events = new Map();
   const add = (id, operation, time) => {
     if (!id || !Number.isFinite(time)) return;
@@ -270,9 +271,16 @@ function jiraSuppliedSprintBoundaries(auditRows, dataLakeRows) {
   }
   if (Array.isArray(dataLakeRows) && dataLakeRows.length <= 20000) {
     for (const row of dataLakeRows) {
-      const id = jiraEvidenceId(row?.sprintId);
-      add(id, 'OPEN', jiraEvidenceTimestamp(row?.activatedAt));
-      add(id, 'CLOSE', jiraEvidenceTimestamp(row?.completedAt));
+      if (row && Object.hasOwn(row, 'sprint_ref')) {
+        if (typeof workspaceId !== 'string' || !workspaceId.trim() || row.workspace_id !== workspaceId) continue;
+        const id = jiraEvidenceId(row.sprint_ref);
+        add(id, 'OPEN', jiraEvidenceTimestamp(row.activated_at));
+        add(id, 'CLOSE', jiraEvidenceTimestamp(row.completed_at));
+      } else {
+        const id = jiraEvidenceId(row?.sprintId);
+        add(id, 'OPEN', jiraEvidenceTimestamp(row?.activatedAt));
+        add(id, 'CLOSE', jiraEvidenceTimestamp(row?.completedAt));
+      }
     }
   }
   return events;
@@ -537,7 +545,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   }
   const dataLakeInput = includeProjectPlanning ? data?.jiraDataLakeSprintHistory : undefined;
   const supplied = jiraSuppliedSprintBoundaries(
-    includeProjectPlanning ? data?.jiraSprintAuditEvents : undefined, dataLakeInput?.sprints);
+    includeProjectPlanning ? data?.jiraSprintAuditEvents : undefined, dataLakeInput);
   for (const [id, events] of supplied) {
     const sprint = closed.get(id) || sprints.get(id);
     if (sprint) applyJiraSuppliedSprintBoundaries(sprint, events);

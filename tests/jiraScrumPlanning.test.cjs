@@ -1048,6 +1048,30 @@ test('Jira Cloud Data Lake dates supply actual boundaries without overriding Jir
   assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
 });
 
+test('Jira Cloud imports raw sprint dates only from the selected Data Lake workspace', () => {
+  const opened = '2028-04-04T00:00:00.000Z';
+  const closed = '2028-04-09T00:00:00.000Z';
+  const data = {
+    issues: [],
+    jiraProjectSprints: [21, 22].map(id => ({ id, name: 'Sprint ' + id, state: 'closed' })),
+    jiraDataLakeSprintHistory: {
+      workspaceId: 'original-workspace',
+      sprints: [
+        { workspace_id: 'original-workspace', sprint_id: 'another-id', sprint_ref: '21',
+          activated_at: opened, completed_at: closed },
+        { workspace_id: 'other-workspace', sprint_ref: 21, completed_at: '2028-04-10T00:00:00Z' },
+        { workspace_id: 'original-workspace', sprint_id: '22', activated_at: opened, completed_at: closed },
+      ],
+    },
+  };
+  const [first, second] = P.jiraScrumPlanning(data).transfer.sprints;
+  assert.equal(first.startedAt.toISOString(), opened);
+  assert.equal(first.completedAt.toISOString(), closed);
+  assert.equal(second.startedAt, undefined);
+  delete data.jiraDataLakeSprintHistory.workspaceId;
+  assert.equal(P.jiraScrumPlanning(data).transfer.sprints[0].startedAt, undefined);
+});
+
 test('Jira Data Lake estimate intervals use the mapped field and preserve zero and explicit clears', () => {
   const started = '2028-04-04T00:00:00Z';
   const completed = '2028-04-09T00:00:00Z';

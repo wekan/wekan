@@ -635,6 +635,12 @@ timezone. WeKan uses these rows to fill missing actual dates on already known
 sprints. Existing actual dates take precedence, and conflicting evidence for
 the same sprint is ignored.
 
+You can also put unrenamed `jsw_sprint` rows in `sprints`. Set
+`jiraDataLakeSprintHistory.workspaceId` to the workspace that supplied the
+Jira issue export. WeKan reads `sprint_ref`, `activated_at`, and `completed_at`
+from rows whose `workspace_id` matches. The warehouse's `sprint_id` is a join
+key and does not identify a sprint in the Jira issue export.
+
 Use `added` or `removed` for membership actions and `To do`, `In progress`,
 or `Done` for status categories. Use timestamps with an explicit timezone
 and `null` for a status interval still open. The Jira issue must explicitly
