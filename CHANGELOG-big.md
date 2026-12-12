@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Prevent Businessmap placement name collisions](https://github.com/wekan/wekan/commit/f0833370f570777457aa2161b1325da4374aebc5).
+  Keep columns and swimlanes distinct when a source name already matches
+  a generated name with an ID suffix. Thanks to xet7.
+
 - [Keep duplicate Planner buckets distinct in import and lookup](https://github.com/wekan/wekan/commit/2408a5f44be8fa03abd2e9314ebf1c1ef58c6c8a).
   Show bucket IDs beside duplicate names in the Sync and export pickers
   and keep imported lists distinct. Thanks to xet7.
