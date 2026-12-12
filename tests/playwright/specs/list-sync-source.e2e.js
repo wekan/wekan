@@ -79,6 +79,35 @@ test.beforeAll(async () => {
     const attachmentMount = openProjectAttachmentFixture?.mount;
     const servedUnderMount = attachmentMount && url.pathname.startsWith(attachmentMount + '/');
     if (servedUnderMount) url.pathname = url.pathname.slice(attachmentMount.length);
+    if (url.pathname.startsWith('/focalboard/api/v2/')) {
+      const fixtureBoard = { id: 'release-board', teamId: 'team', title: 'Focalboard fixture', cardProperties: [
+        { id: 'status', name: 'Status', type: 'select', options: [
+          { id: 'review', value: 'Same name' }, { id: 'done', value: 'Same name' },
+        ] },
+      ] };
+      const card = (id, title, properties) => ({
+        id, title, type: 'card', boardId: fixtureBoard.id, parentId: fixtureBoard.id, fields: { properties },
+      });
+      const responses = {
+        '/focalboard/api/v2/teams': [{ id: 'team' }],
+        '/focalboard/api/v2/teams/team/boards': [fixtureBoard],
+        '/focalboard/api/v2/boards/release-board': fixtureBoard,
+        '/focalboard/api/v2/boards/release-board/blocks': [
+          card('review-card', 'Review card', { status: 'review' }),
+          card('done-card', 'Done card', { status: 'done' }),
+          card('empty-card', 'Unassigned card', {}),
+        ],
+      };
+      if (req.headers.authorization !== 'Bearer focalboard-fixture' ||
+          req.headers['x-requested-with'] !== 'XMLHttpRequest' || !Object.hasOwn(responses, url.pathname)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(responses[url.pathname]));
+      return;
+    }
     const repositoryPath = '/api/v1/repos/scoped/reports/issues';
     if (repositoryIssueDetails && [repositoryPath, repositoryPath + '/comments'].includes(url.pathname)) {
       const fixture = repositoryIssueDetails;
@@ -7888,6 +7917,30 @@ test('List Sync provider capabilities control project lookup and write-back choi
   await completion.click();
   await expect(completion.locator('.materialCheckBox')).toHaveClass(/is-checked/);
   await expect(writeBack).toHaveCount(0);
+});
+
+test('Focalboard List Sync discovers and syncs a selected column', async ({ boardPage: page, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  await openSync(page, listId);
+  await page.locator('.js-list-sync-type').selectOption({ label: 'Focalboard' });
+  await page.locator('.js-list-sync-url').fill(base + '/focalboard');
+  await page.locator('.js-list-sync-token').fill('focalboard-fixture');
+  await page.locator('.js-list-sync-find').click();
+  await expect(page.locator('.js-list-sync-project-key')).toHaveValue('release-board');
+
+  await page.locator('.js-list-sync-find-columns').click();
+  const options = page.locator('.js-list-sync-found option');
+  await expect(options.filter({ hasText: 'Same name' })).toHaveCount(2);
+  await expect(options.filter({ hasText: 'No Status' })).toHaveCount(1);
+  await page.locator('.js-list-sync-found').selectOption('release-board/status/done');
+  await expect(page.locator('.js-list-sync-project-key')).toHaveValue('release-board/status/done');
+  await page.locator('.js-list-sync-save').click();
+  await expect.poll(() => db.findOne('lists', { _id: listId })?.syncSource?.projectKey).toBe('release-board/status/done');
+
+  await call(page, 'syncListNow', listId);
+  await expect(page.locator('.minicard-title', { hasText: 'Done card' })).toBeVisible();
+  expect(db.find('cards', { listId, syncSourceType: 'focalboardapi' }).map(card => card.syncExternalId)).toEqual(['done-card']);
 });
 
 test('Taiga List Sync looks up a project and updates cards and their parent links', async ({ boardPage: page, board }) => {
