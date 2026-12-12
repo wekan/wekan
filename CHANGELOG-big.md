@@ -149,6 +149,7 @@ counts preserved objects without showing their values. When the source
 contains both live fields and saved JSON, the report [identifies the representation Sync used](https://github.com/wekan/wekan/commit/5ddbe44bb6069c9370d6a19bf9d9934490d9a4c2).
 [The import report identifies each skipped source field](https://github.com/wekan/wekan/commit/f20dd25ee63d05ff97bc858bdda326a7c55c59e8),
 including when other objects on the same work package were preserved.
+[Sync journal tests](https://github.com/wekan/wekan/commit/8d77d0db47f6250b03ac5889a8b5d8ee2ac5cdf8) cover creation, updates, and clears of mapped object records.
 
 </details>
 
