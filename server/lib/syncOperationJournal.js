@@ -25,7 +25,7 @@ function identity(scope) {
 }
 const plain = value => value && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const estimateFields = ['estimate', ...MAPPED_FIELDS];
-const { JIRA_COUNT_FIELDS } = require('../../models/lib/jiraVotes');
+const { JIRA_COUNT_FIELDS, JIRA_COMPUTED_TIME_FIELDS, validJiraCount } = require('../../models/lib/jiraVotes');
 const OPENPROJECT_ESTIMATES = {
   estimate: ['openproject:storyPoints', 'points'],
   ...Object.fromEntries(Object.entries(OPENPROJECT_READ_ONLY_FIELDS).map(([key, spec]) => [key, [spec.remote, spec.identityUnit || spec.unit]])),
@@ -95,6 +95,7 @@ function validateEstimateChange(step) {
     if (value === undefined || value === null) continue;
     const unit = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit;
     const valid = Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field) ? JIRA_SYNC_TEXT_FIELDS[field].valid(value)
+      : Object.hasOwn(JIRA_COUNT_FIELDS, field) ? validJiraCount(value, JIRA_COMPUTED_TIME_FIELDS[field]?.max)
       : unit === 'text' ? value === '' || OPENPROJECT_TEXT_FIELDS[field].valid(value)
       : unit === 'boolean' ? typeof value === 'boolean'
       : unit === 'date' ? value === '' || (value instanceof Date && Number.isFinite(value.getTime()))
@@ -149,12 +150,13 @@ function validateStep(step) {
       } else if (estimateFields.includes(key)) {
         const unit = OPENPROJECT_READ_ONLY_FIELDS[key]?.unit;
         const valid = Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, key) ? JIRA_SYNC_TEXT_FIELDS[key].valid(value)
+          : Object.hasOwn(JIRA_COUNT_FIELDS, key) ? validJiraCount(value, JIRA_COMPUTED_TIME_FIELDS[key]?.max)
           : unit === 'text' ? OPENPROJECT_TEXT_FIELDS[key].valid(value)
           : unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
           : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
         if (value !== null && !valid) fail('invalid-sync-operation-estimate');
         if (value !== null && ((OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'percent' && (!Number.isInteger(value) || value > 100)) ||
-            ((['rank', 'integer'].includes(unit) || Object.hasOwn(JIRA_COUNT_FIELDS, key) || (key === 'estimate' && snapshot.syncSourceType === 'openproject')) && !Number.isSafeInteger(value)))) {
+            ((['rank', 'integer'].includes(unit) || (key === 'estimate' && snapshot.syncSourceType === 'openproject')) && !Number.isSafeInteger(value)))) {
           fail('invalid-sync-operation-estimate');
         }
         estimateIdentity(snapshot.syncLastSource[`${key}Mapping`], key, snapshot.syncSourceType);

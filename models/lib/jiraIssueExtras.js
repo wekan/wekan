@@ -213,7 +213,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   if (validJiraCount(watchCount)) custom[JIRA_WATCH_COUNT_FIELD] = watchCount;
   for (const spec of Object.values(JIRA_COMPUTED_TIME_FIELDS)) {
     const value = readJiraComputedTime(fields, spec);
-    if (validJiraCount(value)) custom[spec.name] = value;
+    if (validJiraCount(value, spec.max)) custom[spec.name] = value;
   }
   const skip = new Set(skipFields);
   const environment = text(fields.environment);

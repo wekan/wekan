@@ -164,7 +164,8 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
       if (Object.hasOwn(JIRA_COUNT_FIELDS, field)) {
         const value = JIRA_COUNT_FIELDS[field].read(source);
         if (value === undefined) continue;
-        if (!validJiraCount(value) && !(value === null && Object.hasOwn(JIRA_COMPUTED_TIME_FIELDS, field))) {
+        if (!validJiraCount(value, JIRA_COMPUTED_TIME_FIELDS[field]?.max) &&
+            !(value === null && Object.hasOwn(JIRA_COMPUTED_TIME_FIELDS, field))) {
           invalid(`Invalid ${JIRA_COUNT_FIELDS[field].name}.`);
         }
         result[field] = value;

@@ -495,7 +495,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
       'Jira status category changed time': '2028-01-02T03:04:05.001-0800',
       'Jira aggregate original estimate (seconds)': 3600, 'Jira aggregate remaining estimate (seconds)': 0,
       'Jira aggregate time spent (seconds)': 3600, 'Jira progress elapsed (seconds)': 0,
-      'Jira aggregate progress elapsed (seconds)': 50, 'Jira aggregate progress total (seconds)': 100 } },
+      'Jira aggregate progress elapsed (seconds)': 50, 'Jira aggregate progress total (seconds)': 100, 'Jira aggregate progress (%)': 50 } },
   ] });
   assert.equal(exported.wekanTextFormat, 'markdown');
   assert.deepEqual(exported.issues[0].fields.watches, { watchCount: 0 });
@@ -509,9 +509,10 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(exported.issues[0].fields.aggregatetimeestimate, 0);
   assert.equal(exported.issues[0].fields.aggregatetimespent, 3600);
   assert.deepEqual(exported.issues[0].fields.progress, { progress: 0 });
-  assert.deepEqual(exported.issues[0].fields.aggregateprogress, { progress: 50, total: 100 });
+  assert.deepEqual(exported.issues[0].fields.aggregateprogress, { progress: 50, total: 100, percent: 50 });
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira progress elapsed (seconds)'], 0);
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira aggregate progress total (seconds)'], 100);
+  assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira aggregate progress (%)'], 50);
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira aggregate remaining estimate (seconds)'], 0);
   assert.equal(exported.issues[0].fields.statuscategorychangedate, '2028-01-02T03:04:05.001-0800');
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira status category changed time'], '2028-01-02T03:04:05.001-0800');

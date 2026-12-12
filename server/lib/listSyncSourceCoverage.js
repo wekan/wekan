@@ -32,7 +32,7 @@ function jiraComputedTimeRules(fields, mappings) {
   for (const [field, spec] of Object.entries(JIRA_COMPUTED_TIME_FIELDS)) {
     if (!mappings[field]) continue;
     const value = readJiraComputedTime(fields, spec);
-    const rule = value === null || validJiraCount(value)
+    const rule = value === null || validJiraCount(value, spec.max)
       ? { ...mapped(field), includeEmpty: true } : { reason: 'unmapped' };
     if (spec.sourcePart && fields[spec.sourceField] !== null) (rules[spec.sourceField] ??= {})[spec.sourcePart] = rule;
     else rules[spec.sourceField] = rule;

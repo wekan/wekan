@@ -953,9 +953,9 @@ export const formatters = {
     const computedTimeFields = Object.values(JIRA_COMPUTED_TIME_FIELDS);
     const computedTimeOf = item => {
       const fields = {};
-      for (const { name, sourceField, sourcePart } of computedTimeFields) {
+      for (const { name, sourceField, sourcePart, max } of computedTimeFields) {
         const value = item.customFields?.[name];
-        if (!validJiraCount(value)) continue;
+        if (!validJiraCount(value, max)) continue;
         if (sourcePart) (fields[sourceField] ??= {})[sourcePart] = value;
         else fields[sourceField] = value;
       }
@@ -967,7 +967,7 @@ export const formatters = {
       !([JIRA_RESOLUTION_FIELD, JIRA_STATUS_FIELD].includes(name) && validJiraResolution(value)) &&
       !(name === JIRA_STATUS_CATEGORY_FIELD && validJiraStatusCategory(value)) &&
       !(validJiraResolutionTimestamp(value) && timestampFields.some(field => field.name === name)) &&
-      !(validJiraCount(value) && computedTimeFields.some(field => field.name === name)));
+      !(computedTimeFields.some(field => field.name === name && validJiraCount(value, field.max))));
     const typesByName = new Map();
     for (const item of all) {
       for (const [name] of customFieldsOf(item)) {
