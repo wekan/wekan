@@ -1761,3 +1761,23 @@ test('Jira export matches distinct source fields that share a title by their des
       ...(ambiguous ? { skippedWorkFields: 1 } : {}) });
   }
 });
+
+test('exports a preserved Jira embedded card as a plain hyperlink on a new issue', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'fixture' };
+  const url = 'https://example.test/guide?build=4&mode=preview';
+  const embed = { type: 'embedCard', attrs: { url, layout: 'center', localId: 'original-embed' } };
+  const description = jiraTextToMarkdown({ type: 'doc', version: 1, content: [embed] }, adfPlainText);
+  const result = await createJiraIssues(credentials, 'PROJ', '10000',
+    [{ cardId: 'one', title: 'Card', description }], async (endpoint, { method, body }) => {
+      if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
+      assert.equal(endpoint, credentials.url + '/rest/api/3/issue');
+      assert.deepEqual(body.fields.description, { type: 'doc', version: 1, content: [
+        { type: 'paragraph', content: [{ type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] }] },
+      ] });
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
+});

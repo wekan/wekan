@@ -325,6 +325,12 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
       continue;
     }
     if (!wiki && token.type === 'link_open' && !active.length) {
+      const embed = mediaReferencesAsText && readEmbeddedLinkMarker(tokens, index);
+      if (embed) {
+        content.push({ type: 'text', text: embed.url, marks: [{ type: 'link', attrs: { href: token.attrGet('href') } }] });
+        index += 2;
+        continue;
+      }
       const title = /^jira-inline-card(?::(.+))?$/.exec(token.attrGet('title') || '');
       if (title) {
         const [label, close] = tokens.slice(index + 1, index + 3);

@@ -2490,7 +2490,7 @@ require('node:test').test('editing Jira Cloud prose preserves a top-level embedd
   assert.throws(() => assertEquivalentDescription(legacy.replace('link 1', 'link 2'),
     jiraTextToMarkdown(restored, adfPlainText)), /formatting/);
   const portable = jiraCloudDescription(markdown, null, { mediaReferencesAsText: true });
-  assert.equal(portable.content[1].content[0].marks[0].attrs.href, embed.attrs.url);
+  assert.deepEqual(portable.content[1].content[0].marks, [{ type: 'link', attrs: { href: embed.attrs.url } }]);
   assert.throws(() => jiraCloudDescription(markdown.replace('jira-embedded-link:root:1', 'jira-embedded-link:root:2'), doc), /does not support/);
   assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
   assert.throws(() => jiraCloudDescription(markdown.replaceAll('/guide', '/different'), doc), /formatting/);
