@@ -77,8 +77,7 @@ details; WeKan's are below.
   ended without a Snap and skipped Store and GitHub publishing. Rerun
   the job after Launchpad finishes to recover and publish that build.
   Attach the two staged v13.52 Flatpaks and their checksum files from
-  `.tools/recovery/v13.52-flatpak/` to the GitHub release. The new
-  Flatpak job in Release All still needs a hosted run. Both staged
+  `.tools/recovery/v13.52-flatpak/` to the GitHub release. Both staged
   Flatpaks and the ARMHF AppImage passed SHA-256 and MD5 verification
   on December 12.
   The
