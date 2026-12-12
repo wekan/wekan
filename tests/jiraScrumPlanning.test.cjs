@@ -1072,6 +1072,33 @@ test('Jira Cloud imports raw sprint dates only from the selected Data Lake works
   assert.equal(P.jiraScrumPlanning(data).transfer.sprints[0].startedAt, undefined);
 });
 
+test('Jira uses workspace-scoped sprint membership joined by REST references', () => {
+  const item = (id, key, security = null) => ({
+    id, key, jiraHistoryUnavailable: true, fields: { security, status: { name: 'Current' } },
+  });
+  const row = (issue_ref, action, day) => ({
+    issue_ref, sprint_ref: '21', action, workspace_id: 'site-a',
+    action_at: '2028-04-0' + day + 'T00:00:00Z',
+  });
+  const data = {
+    issues: [item('101', 'JIRA-1'), item('102', 'JIRA-2'), item('103', 'JIRA-3', { id: 'secret' }),
+      item('104', 'JIRA-4'), item('104', 'JIRA-5')],
+    jiraProjectSprints: [{ id: 21, name: 'Sprint', state: 'closed',
+      activatedDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-09T00:00:00Z' }],
+    jiraDataLakeSprintHistory: {
+      workspaceId: 'site-a',
+      membership: [row('101', 'added', 3), row('101', 'removed', 7), row('102', 'added', 5),
+        { ...row('101', 'removed', 3), workspace_id: 'site-b' },
+        row('103', 'added', 3), row('104', 'added', 3)],
+    },
+  };
+  const [sprint] = P.jiraScrumPlanning(data).transfer.sprints;
+  assert.deepEqual(sprint.startSnapshot.cards.map(card => card.cardId), ['JIRA-1']);
+  assert.deepEqual(sprint.closeSnapshot.cards.map(card => card.cardId), ['JIRA-2']);
+  delete data.jiraDataLakeSprintHistory.workspaceId;
+  assert.deepEqual(P.jiraScrumPlanning(data).transfer.sprints[0].startSnapshot?.cards ?? [], []);
+});
+
 test('Jira Data Lake estimate intervals use the mapped field and preserve zero and explicit clears', () => {
   const started = '2028-04-04T00:00:00Z';
   const completed = '2028-04-09T00:00:00Z';

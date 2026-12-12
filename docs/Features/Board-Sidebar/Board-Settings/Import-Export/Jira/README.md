@@ -641,6 +641,13 @@ Jira issue export. WeKan reads `sprint_ref`, `activated_at`, and `completed_at`
 from rows whose `workspace_id` matches. The warehouse's `sprint_id` is a join
 key and does not identify a sprint in the Jira issue export.
 
+For SQL exports, join `jsw_issue_sprint_history` to `jira_issue` on
+`issue_id` and to `jsw_sprint` on `sprint_id`. Include `workspace_id` in
+both joins. Put the result in `membership` with `workspace_id`, `issue_ref`,
+`sprint_ref`, `action`, and `action_at`. WeKan matches these rows to the
+selected `workspaceId` and uses `issue_ref` to look up the issue's Jira REST
+ID. Export `action_at` with an explicit timezone.
+
 Use `added` or `removed` for membership actions and `To do`, `In progress`,
 or `Done` for status categories. Use timestamps with an explicit timezone
 and `null` for a status interval still open. The Jira issue must explicitly
