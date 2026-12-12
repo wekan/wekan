@@ -1,5 +1,6 @@
 'use strict';
 const { jiraEstimateValue, jiraNumericHistoryId, jiraNumericHistoryNames } = require('./jiraEstimateMapping');
+const { validJiraResolutionTimestamp } = require('./jiraSyncTextFields');
 // Jira sprints, fix versions, rank and epic links as WeKan Scrum planning data
 // (docs/Features/Board-Header/Board-Views/Scrum/Scrum-Design.md:
 // "Jira mappings use the supplied field schema and explicit user choices, not
@@ -835,7 +836,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const historicalId = String(then?.id ?? '');
       let isDone;
       const { statuscategorychangedate: categoryChangedAt, created } = issue.fields;
-      const categoryChanged = typeof categoryChangedAt === 'string' ? Date.parse(categoryChangedAt) : NaN;
+      const categoryChanged = validJiraResolutionTimestamp(categoryChangedAt) ? Date.parse(categoryChangedAt) : NaN;
       const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
       // The category can be known even when there is no evidence for the
       // exact historical status within that category.

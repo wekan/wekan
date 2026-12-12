@@ -630,11 +630,15 @@ test('Jira category change dates establish sprint completion when status history
     makeIssue('DATE-2', '2028-04-02T00:00:00Z', 'indeterminate', { resolutiondate: '2028-04-03T00:00:00Z' }),
     makeIssue('DATE-3', '2028-04-13T00:00:00Z', 'done'),
     makeIssue('DATE-4', '2028-04-02T00:00:00Z', 'done', { security: { id: '9' } }),
+    makeIssue('DATE-5', '2028-04-08', 'done'),
+    makeIssue('DATE-6', '2028-04-08T00:00:00', 'done'),
+    makeIssue('DATE-7', '2028-04-11T21:00:00-0400', 'done'),
+    makeIssue('DATE-8', '2028-04-11T21:00:00+0400', 'done'),
   ] });
   const { startSnapshot, closeSnapshot } = plan.transfer.sprints[0];
   const done = snapshot => snapshot.cards.filter(card => card.done).map(card => card.cardId);
   assert.deepEqual(done(startSnapshot), []);
-  assert.deepEqual(done(closeSnapshot), ['DATE-1']);
+  assert.deepEqual(done(closeSnapshot), ['DATE-1', 'DATE-8']);
 });
 
 test('Jira sprint history uses category dates when the historical status has no catalog entry', () => {
