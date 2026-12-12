@@ -104,11 +104,27 @@ jobs:
           set -euo pipefail
           version="${TAG#v}"
           zip="wekan-${version}-${BASE}.zip"
-          if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$zip" --pattern "$zip.sha256sum" || [ ! -f "$zip" ]; then
+          . releases/list-release-assets.sh
+          assets="$(list_release_assets "$GITHUB_REPOSITORY" "$TAG")"
+          if ! grep -qxF "$zip" <<< "$assets"; then
             echo "::notice::$TARGET: $TAG has no $zip; skipped."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          [ -f "$zip.sha256sum" ] || { echo "::error::$zip has no published .sha256sum; a bundle is never rebuilt from an unverified one."; exit 1; }
+          if ! grep -qxF "$zip.sha256sum" <<< "$assets"; then
+            echo "::error::$zip has no published .sha256sum; a bundle is never rebuilt from an unverified one."
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            if gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$zip" --pattern "$zip.sha256sum" --clobber &&
+                [ -f "$zip" ] && [ -f "$zip.sha256sum" ]; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Failed to download the published $zip and its checksum after three attempts."
+              exit 1
+            fi
+            sleep "$attempt"
+          done
           sha256sum -c "$zip.sha256sum"
           unzip -q "$zip"
           if [ -f bundle/launcher-release.json ]; then

@@ -76,6 +76,32 @@ test('argon2 and bcrypt are compiled for Android and must load before the bundle
   assert.match(build, /::error::\$\{name\} has no Android addon/);
 });
 
+test('Android recovery distinguishes missing bundles from failed downloads', () => {
+  const { spawnSync } = require('node:child_process');
+  const workflow = read('.github/workflows/android.yml');
+  const staging = workflow.match(/        id: fetch\n[\s\S]*?        run: \|\n([\s\S]*?)\n          sha256sum -c/)[1];
+  for (const [mode, status, attempts] of [['absent', 0, 0], ['no-checksum', 1, 0], ['offline', 1, 3]]) {
+    const result = spawnSync('bash', ['-c', `
+      GITHUB_OUTPUT=/dev/stdout
+      GITHUB_REPOSITORY=wekan/wekan
+      TAG=v13.53
+      TARGET=android-armv7
+      BASE=armv7
+      gh() {
+        if [ "$2" = download ]; then echo download-attempt >&2; return 1; fi
+        if [ "${mode}" != absent ]; then echo wekan-13.53-armv7.zip; fi
+        if [ "${mode}" = offline ]; then echo wekan-13.53-armv7.zip.sha256sum; fi
+        return 0
+      }
+      sleep() { :; }
+      ${staging}
+    `], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(result.status, status, result.stderr);
+    assert.equal((result.stderr.match(/download-attempt/g) || []).length, attempts);
+    assert.equal(result.stdout.includes('skip=true'), mode === 'absent');
+  }
+});
+
 test('negative: nothing is built from an unverified download, and a missing Node.js skips', () => {
   const wf = read('.github/workflows/android.yml');
   assert.match(wf, /sha256sum -c "\$zip\.sha256sum"/);
