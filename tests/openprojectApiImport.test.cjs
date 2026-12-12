@@ -338,6 +338,37 @@ test('OpenProject uses one schema request per work package type and preserves na
   assert.equal(schemaRequests, 3);
 });
 
+test('OpenProject resolves priority and category names for custom-fields-only API import', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const credentials = { url: 'https://example.test/work', token: 'test-key' };
+  const names = new Map([
+    ['/api/v3/priorities/2', { id: 2, _type: 'Priority', name: 'Urgent' }],
+    ['/api/v3/categories/4', { id: 4, _type: 'Category', name: 'Operations' }],
+  ]);
+  const requests = [];
+  const request = async url => {
+    const path = new URL(url).pathname.replace(/^[/]work/, '');
+    if (path === '/api/v3/projects/1') return { id: 1, name: 'Project' };
+    if (path.endsWith('/work_packages')) return { total: 1, _embedded: { elements: [{
+      id: 1, subject: 'Task', _links: { priority: { href: '/api/v3/priorities/2' },
+        categories: [{ href: '/api/v3/categories/4' }] },
+    }] } };
+    if (names.has(path)) {
+      requests.push(path);
+      return { ...names.get(path), _links: { self: { href: path } } };
+    }
+    throw Object.assign(new Error('Unavailable'), { status: 404 });
+  };
+  const fields = ['custom-fields'];
+  const [task] = parseOpenProject(await fetch(credentials, '1', request, fields), fields).tasks;
+  assert.equal(task.custom_fields['OpenProject work package priority'], 'Urgent');
+  assert.deepEqual(JSON.parse(task.custom_fields['OpenProject source categories']),
+    [{ href: '/api/v3/categories/4', title: 'Operations' }]);
+  assert.deepEqual(task.tags, []);
+  assert.deepEqual(requests.sort(), [...names.keys()].sort());
+});
+
 test('OpenProject field selection filters embedded data from an export before parsing', async () => {
   const { pruneImportDocument } = await import('../models/lib/importParts.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
