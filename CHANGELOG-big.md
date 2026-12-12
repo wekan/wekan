@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Plane workflow states to WeKan lists](https://github.com/wekan/wekan/commit/92d4c9d9f93baabd4cefdc1c796e277e3ac07da8).
+  Look up the selected project's workflow states and sync each one
+  into a separate list. Plane API v2 and the Community Edition API v1
+  are supported. Thanks to xet7.
+
 - [Map Kanboard columns to WeKan lists](https://github.com/wekan/wekan/commit/4930ec2c1ea8e7b6ed308ec5dade6ab61b76436f).
   Look up columns in a selected project and sync each one across
   swimlanes. Column-scoped write-back checks the task's current column
