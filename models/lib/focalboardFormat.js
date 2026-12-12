@@ -175,6 +175,14 @@ function parseFocalboardRows(rows, syncFields = []) {
     const sorted = [...order.map(id => own.find(block => block.id === id)).filter(Boolean),
       ...own.filter(block => !order.includes(block.id)).sort((a, b) => Number(a.createAt) - Number(b.createAt))];
     const description = [], items = [], comments = [];
+    const checkboxBlocks = new Map(sorted.filter(block => block.type === 'checkbox').map(block => [block.id, block]));
+    const sourceChecklist = syncFields.includes('checklists') && order.every(id => own.some(block => block.id === id)) &&
+      [...checkboxBlocks.values()].every(block => block.id.trim() && typeof block.title === 'string' &&
+        (!block.title.trim() || typeof block.fields?.value === 'boolean'))
+      ? [...checkboxBlocks.values()].filter(block => block.title.trim()).map((block, sort) => ({
+        externalId: block.id, title: block.title, sort, isFinished: block.fields.value,
+      })) : undefined;
+
     for (const block of sorted) {
       const content = typeof block.title === 'string' ? block.title : '';
       if (block.type === 'text') { if (content) description.push(content); }
@@ -208,6 +216,7 @@ function parseFocalboardRows(rows, syncFields = []) {
       ...(dates ? (dates.to ? { date_started: dates.from, date_due: dates.to } : { date_due: dates.from }) : {}),
       ...(iso(card.createAt) ? { date_creation: iso(card.createAt) } : {}),
       ...(items.length ? { checklists: [{ title: 'Checklist', items }] } : {}),
+      ...(sourceChecklist ? { focalboardChecklist: sourceChecklist } : {}),
       ...(comments.length ? { comments } : {}),
       ...(Object.keys(custom).length ? { custom_fields: custom } : {}),
     });

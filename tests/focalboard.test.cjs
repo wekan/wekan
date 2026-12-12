@@ -112,6 +112,22 @@ test('Focalboard Sync mirrors complete label options without changing local owne
     { labelIds: ['local'], syncLabelIds: [] });
 });
 
+test('Focalboard checklist Sync uses stable checkbox IDs and skips incomplete content', async () => {
+  const { parseFocalboardApi } = await import('../models/lib/focalboardFormat.js');
+  const board = { title: 'Board' };
+  const read = (contentOrder, blocks) => parseFocalboardApi({
+    board, blocks: [{ id: 'card', title: 'Card', type: 'card', fields: { contentOrder } }, ...blocks],
+  }, { syncFields: ['checklists'] }).tasks[0].focalboardChecklist;
+  const checkbox = { id: 'checkbox', parentId: 'card', type: 'checkbox', title: 'Work', fields: { value: false } };
+  assert.deepEqual(read(['checkbox', 'checkbox'], [checkbox]),
+    [{ externalId: 'checkbox', title: 'Work', sort: 0, isFinished: false }]);
+  assert.deepEqual(read(['checkbox'], [{ ...checkbox, title: 'Renamed', fields: { value: true } }]),
+    [{ externalId: 'checkbox', title: 'Renamed', sort: 0, isFinished: true }]);
+  assert.equal(read(['checkbox'], []), undefined);
+  assert.equal(read(['checkbox'], [{ ...checkbox, fields: {} }]), undefined);
+  assert.deepEqual(read([], []), []);
+});
+
 test('a board.jsonl maps to lists, labels, dates, description, checklist and comments', () => {
   const parsed = parseFocalboard(archive);
   assert.deepEqual([parsed.board.name, parsed.columns.map(c => c.title)], ['Plant', ['Not started', 'Done']]);

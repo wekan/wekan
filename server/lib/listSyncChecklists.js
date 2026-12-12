@@ -29,6 +29,7 @@ function syncBasecampChecklists(options) {
 }
 
 export const sourceChecklistSync = {
+  focalboardapi: options => syncSourceChecklist(options, options.task?.focalboardChecklist, 'focalboard', 'Checklist'),
   basecamp: syncBasecampChecklists,
   businessmapapi: syncBusinessmapChecklists,
   fizzyapi: syncFizzyChecklists,

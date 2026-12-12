@@ -229,6 +229,7 @@ function listSyncFields(type) {
     ...(['github', 'gitlab', 'gitea', 'forgejo'].includes(type) ? ['repositoryPeople'] : []),
     ...(['planka', 'notionapi'].includes(type) ? ['spentTime'] : []),
     ...(type === 'planka' ? ['checklists', 'plankaPeople'] : []),
+    ...(type === 'focalboardapi' ? ['checklists'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),
     ...(type === 'googletasks' ? ['taskOrder'] : []),
   ];
