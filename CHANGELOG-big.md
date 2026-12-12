@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Import dependencies from nested OpenProject relation collections](https://github.com/wekan/wekan/commit/0ce8bac10b4ae40771452dcd18fe045b60852ec6).
+  Thanks to xet7.
+
 - [Preserve fetched OpenProject relations from subpath installations](https://github.com/wekan/wekan/commit/bdcab8308af9616181f26a99823ab76770d2639c).
   Thanks to xet7.
 
