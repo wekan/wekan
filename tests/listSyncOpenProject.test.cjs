@@ -1184,8 +1184,9 @@ test('OpenProject confirms a type from the destination workspace collection befo
 });
 
 test('OpenProject writes a category from the current workspace edit form', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const { openProjectCategoryLinks } = await import('../models/lib/apiImport/openproject.js');
-  const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/workspaces/10' } } };
+  const workPackage = { id: 41, lockVersion: 7, _links: { category: null, project: { href: '/api/v3/workspaces/10' } } };
   const href = '/api/v3/categories/12';
   const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
     { _type: 'Category', id: 12, name: 'Operations', _links: { self: { href } } },
@@ -1194,11 +1195,20 @@ test('OpenProject writes a category from the current workspace edit form', async
     category: { writable: true, _links: { allowedValues: { href: path } } },
   } } } });
   const path = '/api/v3/workspaces/10/categories';
-  const allowed = harness([form(path), catalog, { body: { id: 41, _links: { category: { href } } } }],
-    { openProjectCategoryLinks });
+  const allowed = harness([form(path), catalog, { body: workPackage }, { body: { id: 41, _links: { category: { href } } } }],
+    { openProjectCategoryLinks, sameCustomChoice });
   await allowed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { category: 'Operations' });
   assert.equal(new URL(allowed.calls[1].url).pathname, path);
-  assert.deepEqual(JSON.parse(allowed.calls[2].options.body), { lockVersion: 7, _links: { category: { href } } });
+  assert.deepEqual(JSON.parse(allowed.calls[3].options.body), { lockVersion: 7, _links: { category: { href } } });
+  const changed = harness([form(path), catalog,
+    { body: { ...workPackage, _links: { ...workPackage._links, category: { href: '/api/v3/categories/13' } } } }],
+    { openProjectCategoryLinks, sameCustomChoice });
+  assert.match(await changed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { category: 'Operations' }), /categories changed before write-back/);
+  assert.equal(changed.calls.length, 3);
+  assert.equal(new URL(changed.calls[2].url).pathname, '/api/v3/work_packages/41');
+  assert.equal(changed.calls[2].options.method ?? 'GET', 'GET');
+
   const foreign = harness([form('/api/v3/workspaces/11/categories')]);
   assert.match(await foreign.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
     { category: 'Operations' }), /not report this category/);
@@ -1206,6 +1216,7 @@ test('OpenProject writes a category from the current workspace edit form', async
 });
 
 test('OpenProject single-category write-back supports singleton collections and protects multiple assignments', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const href = '/api/v3/categories/12';
   const existing = { href: '/api/v3/categories/11' };
   const form = required => ({ body: { _type: 'Form', _embedded: { schema: {
@@ -1213,10 +1224,10 @@ test('OpenProject single-category write-back supports singleton collections and 
   } } } });
   for (const [current, category, expected] of [[[], 'Operations', [{ href }]], [[existing], null, []]]) {
     const workPackage = { id: 41, lockVersion: 7, _links: { categories: current } };
-    const accepted = harness([form(false), { body: { id: 41, _links: { categories: expected } } }]);
+    const accepted = harness([form(false), { body: workPackage }, { body: { id: 41, _links: { categories: expected } } }], { sameCustomChoice });
     assert.equal(await accepted.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { category }), undefined);
-    assert.deepEqual(JSON.parse(accepted.calls[1].options.body), { lockVersion: 7, _links: { categories: expected } });
-    const unconfirmed = harness([form(false), { body: { id: 41, _links: { categories: current } } }]);
+    assert.deepEqual(JSON.parse(accepted.calls[2].options.body), { lockVersion: 7, _links: { categories: expected } });
+    const unconfirmed = harness([form(false), { body: workPackage }, { body: { id: 41, _links: { categories: current } } }], { sameCustomChoice });
     assert.match(await unconfirmed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { category }),
       /did not confirm the update/);
   }

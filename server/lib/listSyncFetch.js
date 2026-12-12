@@ -1703,7 +1703,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
   }
   const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions' };
-  if (Object.hasOwn(fields, 'categoryLabels')) {
+  if (Object.hasOwn(fields, 'categoryLabels') || Object.hasOwn(fields, 'category')) {
     assignmentNames.category = 'categories';
     assignmentNames.categories = 'categories';
   }
@@ -1742,13 +1742,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
         if (field === 'sprint') return !sameSprint(updated);
         if (field === 'labels') return !sameOpenProjectLabels(updated._links?.labels, link, true);
-        if (field === 'observedInVersions' || (Object.hasOwn(fields, 'categoryLabels') && ['category', 'categories'].includes(field))) {
+        if (field === 'observedInVersions' || Object.hasOwn(assignmentNames, field)) {
           return !sameCustomChoice(updated._links?.[field], link);
         }
         if (/^customField[1-9]\d{0,15}$/.test(field)) return false; // Confirmed by the custom field matcher above.
         const confirmed = updated._links?.[field];
-        if (field === 'categories') return !Array.isArray(confirmed) || confirmed.length !== link.length ||
-          link.some((category, index) => confirmed[index]?.href !== category.href);
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
       estimates.some(([remote, expected]) => {
