@@ -105,6 +105,14 @@ file watcher startup errors promptly.
 This release improves release tests:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/37ff3cbb46c54ef649cfd9ccb3b7316ef1179cf6">Verify backup restores when filesystem watchers are unavailable</a>. Thanks to xet7.</summary>
+
+The test reports a skip for live watcher events when an independent watcher
+fails with a host resource error. It still verifies the restore using a scan.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/55970744dcc7d4ef3bb637dac9746dab7fac1f99">Report backup watcher startup errors promptly</a>. Thanks to xet7.</summary>
 
 The test registers cleanup before starting its backup engine and reports
