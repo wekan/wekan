@@ -236,22 +236,27 @@ test('file streams: attachments, avatars and logs, with watching, restored to a 
   const target = await store.openTarget(path.join(root, 'target'));
   const generation = await store.createGeneration(target, {});
   let state = {};
-  const engine = await new FileEngine({ sources, target, generation, scanMs: 3600000, sealMs: 100,
-    onError: error => { throw error; }, onState: async s => { state = s; } }).start();
-  // Its seal and scan timers keep the process alive: stop it however this test
-  // ends, or a failed assertion below becomes a 300 s suite timeout.
+  const errors = [];
+  const engine = new FileEngine({ sources, target, generation, scanMs: 3600000, sealMs: 100,
+    onError: error => errors.push(error), onState: async s => { state = s; } });
+  // Watcher errors can arrive while start is still scanning. Register cleanup
+  // before starting and report those errors from the test, after the scan.
   stopEngine = () => engine.stop();
+  await engine.start();
+  assert.ifError(errors[0]);
   assert.equal(engine.status().files, 4, 'the symbolic link is skipped');
   // Watching notices a change without a rescan (the scan runs hourly here).
   // File-system events can lag by seconds on a loaded machine: allow 20 s.
   fs.appendFileSync(path.join(live, 'logs', 'wekan.log'), 'line 2\n');
-  for (let i = 0; i < 200 && engine.status().puts < 5; i += 1) await sleep(100);
+  for (let i = 0; i < 200 && !errors.length && engine.status().puts < 5; i += 1) await sleep(100);
+  assert.ifError(errors[0]);
   assert.equal(engine.status().puts, 5, 'the appended log line was streamed by watching');
   await sleep(20); const middle = Date.now(); await sleep(20);
   fs.writeFileSync(path.join(live, 'attachments', 'board', 'one.txt'), 'one, edited');
   fs.writeFileSync(path.join(live, 'attachments', 'board', 'two.txt'), 'two');
   fs.rmSync(path.join(live, 'avatars', 'me.png'));
   await engine.scan(); await engine.stop();
+  assert.ifError(errors[0]);
   assert.equal(Object.keys(state.known).length, 4, 'two added, the avatar deleted');
   // The same content twice is stored once.
   fs.writeFileSync(path.join(live, 'attachments', 'board', 'copy.txt'), 'two');
