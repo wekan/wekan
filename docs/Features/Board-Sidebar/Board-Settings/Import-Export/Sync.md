@@ -118,9 +118,11 @@ mappings.
 Use the lookup to find boards for Deck and Planka, then choose a board
 in **Project key** and run the lookup again to find its stacks or lists.
 For KanbanFlow, the lookup goes directly to the token's board columns.
-For Todoist or Linear, use one API token to look up Todoist projects or
-Linear teams and assign them to the selected WeKan lists. Choose a
-Linear team and look up its workflow states to map lists by
+For Todoist, use an API token to look up projects. Choose a project and
+run lookup again to assign its active sections by `project/section` ID.
+A whole-project mapping blocks section mappings for that project. For
+Linear, use an API token to look up teams. Choose a team and look up its
+workflow states to map lists by
 `team/state` ID. A whole-team mapping blocks state mappings for that
 team. For Teamwork,
 enter the site URL and API key to look up projects. Choose a project
@@ -743,13 +745,15 @@ archives the missing parent if card archiving is enabled.
 
 For Todoist, select **Comments** to sync comments of active tasks and the
 project discussion. The discussion goes on its own project-named card in
-the list. Sync adds new comments and updates their text by comment ID. Comments
+the list when the entire project is mapped. Section mappings sync comments
+from their own tasks. Sync adds new comments and updates their text by comment ID. Comments
 written in WeKan and previously imported comments without a Sync ID are
 preserved.
 
 The **WeKan → Todoist** option writes changes to the selected title and
 description fields of an active task when the Todoist value still matches
 the last synced value. Edits on both sides appear as a Sync conflict.
+When a section is mapped, Sync checks the task's section before sending edits.
 With **Comments** selected, new WeKan comments also go to the matching
 task or project. Todoist's command ID prevents duplicates if a reply is
 lost. An unconfirmed send older than 14 days is reported for review.

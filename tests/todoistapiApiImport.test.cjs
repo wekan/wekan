@@ -343,3 +343,54 @@ test('Todoist member Sync resolves assignees through the selected project collab
   const hidden = await fetchForSync(credentials, 'P1', request, ['todoistPeople']);
   assert.deepEqual(hidden.memberSnapshots.get('T1'), { emails: [], complete: false });
 });
+
+test('Todoist maps active sections and checks section membership before writes', async () => {
+  const { fetchForSync, listSyncTodoistSections, updateTask, setTaskClosed, assertTodoistTaskScope,
+    completeRecurringOccurrence } = await import('../models/lib/apiImport/todoistapi.js');
+  const credentials = { token: 'fixture' };
+  const task = { id: 'Task1', project_id: 'P1', section_id: 'S1', content: 'Review', checked: false, note_count: 1 };
+  let currentSection = 'S1';
+  let wrongCollection = false;
+  const mutations = [];
+  const request = async (address, options) => {
+    const { pathname, searchParams } = new URL(address);
+    if (options.method === 'POST') {
+      mutations.push(pathname);
+      return { ...task, section_id: currentSection, ...options.body };
+    }
+    if (pathname === '/api/v1/projects/P1') return { id: 'P1', name: 'Project' };
+    if (pathname === '/api/v1/sections') {
+      assert.equal(searchParams.get('project_id'), 'P1');
+      return { results: [
+        { id: 'S1', name: 'Review', project_id: 'P1' },
+        { id: 'S2', name: 'Archived', project_id: 'P1', is_archived: true },
+      ], next_cursor: null };
+    }
+    if (pathname === '/api/v1/tasks') {
+      assert.equal(searchParams.get('section_id'), 'S1');
+      assert.equal(searchParams.get('project_id'), 'P1');
+      return { results: [{ ...task, section_id: wrongCollection ? 'S2' : 'S1' }], next_cursor: null };
+    }
+    if (pathname === '/api/v1/comments') {
+      assert.equal(searchParams.get('task_id'), 'Task1');
+      return { results: [], next_cursor: null };
+    }
+    assert.equal(pathname, '/api/v1/tasks/Task1');
+    return { ...task, section_id: currentSection };
+  };
+  assert.deepEqual(await listSyncTodoistSections(credentials, 'P1', request), [{ id: 'P1/S1', name: 'Review' }]);
+  const data = await fetchForSync(credentials, 'P1/S1', request, ['comments']);
+  assert.deepEqual(data.tasks.map(row => row.id), ['Task1']);
+  assert.equal(data.projectComments, undefined);
+  const title = await updateTask(credentials, 'Task1', 'P1/S1', request, { content: 'Changed' }, async () => {});
+  assert.equal(title.content, 'Changed');
+  currentSection = 'S2';
+  await assert.rejects(() => updateTask(credentials, 'Task1', 'P1/S1', request, { content: 'Rejected' }, async () => {}), /moved out/);
+  await assert.rejects(() => assertTodoistTaskScope(credentials, 'Task1', 'P1/S1', request), /moved out/);
+  await assert.rejects(() => setTaskClosed(credentials, 'Task1', 'P1/S1', request, true, async () => {}), /selected task state/);
+  await assert.rejects(() => completeRecurringOccurrence({ credentials, request, id: 'Task1', projectId: 'P1/S1',
+    occurrence: '2026-12-12', commandId: 'c70d5a5a-8e3f-4f4b-8c83-12fc807af796', assertCurrent: async () => {} }), /selected task state/);
+  wrongCollection = true;
+  await assert.rejects(() => fetchForSync(credentials, 'P1/S1', request), /invalid item/);
+  assert.deepEqual(mutations, ['/api/v1/tasks/Task1']);
+});

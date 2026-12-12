@@ -636,7 +636,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const { isDeepStrictEqual } = require('node:util');
   const jiraCollectionChanged = ({ rows, cardField }, card) => rows.has(card.syncExternalId) &&
     !isDeepStrictEqual(rows.get(card.syncExternalId), card[cardField] || []);
-  const discussionId = source.type === 'todoistapi' ? todoistDiscussionId(source.projectKey) : null;
+  const discussionId = source.type === 'todoistapi' && !source.projectKey.includes('/')
+    ? todoistDiscussionId(source.projectKey) : null;
   const discussionMissing = discussionId && !parsed.tasks.some(task => String(task.externalId) === discussionId);
   let existingCards = (
     await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,

@@ -15,7 +15,7 @@ import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // the plan read it. A write that GitLab took but WeKan could not record is
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
-import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed, completeRecurringOccurrence, recurringOccurrence } from '/models/lib/apiImport/todoistapi';
+import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, assertTodoistTaskScope, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed, completeRecurringOccurrence, recurringOccurrence } from '/models/lib/apiImport/todoistapi';
 import { writeGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrderWriteBack';
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask, moveTask as moveGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
@@ -136,10 +136,10 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   const raw = await fetchTodoist(credential, projectId, request);
   const { tasks } = parseTodoistApi(raw);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
-  const discussionId = todoistDiscussionId(projectId);
+  const discussionId = projectId.includes('/') ? null : todoistDiscussionId(projectId);
   const taskIds = tasks.map(task => task.externalId);
   const cards = await Cards.find({ ...scope, $and: [{ $or: [
-    { syncExternalId: { $in: [...taskIds, discussionId] } }, { syncClosedByWeKan: true },
+    { syncExternalId: { $in: discussionId ? [...taskIds, discussionId] : taskIds } }, { syncClosedByWeKan: true },
   ] }] },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1,
       syncLastSource: 1, syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 } }).fetchAsync();
@@ -150,7 +150,10 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
     await assertCurrent();
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     await assertCurrent();
-    const task = await updateTodoistTask(credential, card.syncExternalId, projectId, request, body);
+    const task = await updateTodoistTask(credential, card.syncExternalId, projectId, request, body, async () => {
+      await assertCurrent();
+      if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) throw new Error('Sync card changed while updating Todoist.');
+    });
     const [parsed] = parseTodoistApi({ ...raw, tasks: [task] }).tasks;
     if (!parsed) throw new Error('Todoist did not return an active task');
     const baseline = { ...card.syncLastSource };
@@ -238,6 +241,7 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
     await assertCurrent();
     if (!await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
       archived: { $ne: true } }, { fields: { _id: 1 } })) continue;
+    await assertTodoistTaskScope(credential, card.syncExternalId, projectId, request);
     const attemptedAt = started || new Date();
     if (!await CardComments.updateAsync(filter, { $set: { todoistSendStartedAt: attemptedAt } })) continue;
     const hex = createHash('sha256').update(JSON.stringify([sourceKey, card._id, comment._id])).digest('hex');

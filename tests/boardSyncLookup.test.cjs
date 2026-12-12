@@ -84,7 +84,7 @@ test('board Sync ignores a stale column error and shows the new project choices'
 });
 
 for (const [provider, target] of [
-  ['meistertaskapi', '8/20'], ['fizzyapi', '8/review'], ['businessmapapi', '8/20'], ['kanboard', '8/20'], ['planeapi', 'project/review'], ['taiga', '8/tasks/20'], ['redmineapi', '8/20'], ['asana', '8/20'], ['clickupapi', '8/p8_review'], ['mondayapi', '8/review'], ['linearapi', 'team/state'], ['quireapi', 'project/100'], ['wrikeapi', 'folder/AAAAAAAAAAAAAAAA'], ['notionapi', 'source/status'], ['teamworkapi', '70/71'], ['onenote', 'notebook/section'], ['vikunjaapi', '12/5/20'],
+  ['meistertaskapi', '8/20'], ['fizzyapi', '8/review'], ['businessmapapi', '8/20'], ['kanboard', '8/20'], ['planeapi', 'project/review'], ['taiga', '8/tasks/20'], ['redmineapi', '8/20'], ['asana', '8/20'], ['clickupapi', '8/p8_review'], ['mondayapi', '8/review'], ['linearapi', 'team/state'], ['quireapi', 'project/100'], ['wrikeapi', 'folder/AAAAAAAAAAAAAAAA'], ['notionapi', 'source/status'], ['teamworkapi', '70/71'], ['onenote', 'notebook/section'], ['vikunjaapi', '12/5/20'], ['todoistapi', 'P1/S1'],
 ]) {
   test('board Sync looks up columns after selecting a ' + provider + ' project', async () => {
     const { tpl, elements, methods, start, reply } = setup();

@@ -295,6 +295,15 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     { listId: 'ready', projectKey: 'PrJ1' }, { listId: 'done', projectKey: 'prj1' },
   ]);
   writes.length = 0;
+  await assert.rejects(taskList('todoistapi', [
+    { listId: 'ready', projectKey: 'PrJ1' }, { listId: 'done', projectKey: 'PrJ1/Review' },
+  ]), /invalid-sync-source/);
+  assert.deepEqual(writes, []);
+  await taskList('todoistapi', [{ listId: 'ready', projectKey: 'PrJ1/Review' }, { listId: 'done', projectKey: 'PrJ1/Done' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    { listId: 'ready', projectKey: 'PrJ1/Review' }, { listId: 'done', projectKey: 'PrJ1/Done' },
+  ]);
+  writes.length = 0;
   await assert.rejects(taskList('linearapi', [{ listId: 'ready', projectKey: 'TEAM' }]), /invalid-sync-source/);
   const teamId = 'c0d0e0f0-1234-5678-9012-a0b0c0d0e0f0';
   await taskList('linearapi', [{ listId: 'ready', projectKey: teamId }]);

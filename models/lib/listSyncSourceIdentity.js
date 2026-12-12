@@ -86,6 +86,9 @@ function normalizeSyncSource(source) {
       throw new Error('Use a OneNote notebook ID or notebook/section.');
     }
   }
+  if (source.type === 'todoistapi' && !/^[A-Za-z0-9]+(?:\/[A-Za-z0-9]+)?$/.test(projectKey)) {
+    throw new Error('Use a Todoist project ID or project/section.');
+  }
   if (source.type === 'vikunjaapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/(?:[1-9]\d{0,14}|rule-[a-f0-9]{64}))?$/.test(projectKey)) {
     throw new Error('Use a Vikunja project ID or project/view/bucket.');
   }
