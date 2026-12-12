@@ -462,7 +462,29 @@ async function readRepositoryPipelines(get, mergeRequests, servicePath) {
   return pipelines;
 }
 
-async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath }) {
+async function readCustomActionRecords(get, links, servicePath, cache) {
+  if (!Array.isArray(links) || links.length > 100) return undefined;
+  const paths = links.map(link => {
+    const href = link?.href;
+    return servicePath && typeof href === 'string' && href.startsWith(servicePath + '/')
+      ? href.slice(servicePath.length) : href;
+  });
+  if (new Set(paths).size !== paths.length ||
+      paths.some(path => typeof path !== 'string' || !/^\/api\/v3\/custom_actions\/[1-9]\d{0,15}$/.test(path))) return undefined;
+  const rows = [];
+  for (const path of paths) {
+    if (!cache.has(path)) cache.set(path, get(path).catch(error => {
+      if (!unavailableOpenProjectStatus(error)) throw error;
+      return undefined;
+    }));
+    const row = await cache.get(path);
+    if (!row || ![path, servicePath + path].includes(row._links?.self?.href)) return undefined;
+    rows.push({ ...row, _links: { self: { href: path } } });
+  }
+  return rows;
+}
+
+async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, actionCache }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const embedded = { ...workPackage._embedded };
@@ -523,6 +545,20 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       }
     }
   }
+  if ((!fields?.length || fields.includes(requireComplete ? 'customActionRecords' : 'custom-fields')) &&
+      (requireComplete || !embedded.customActions)) {
+    const links = workPackage._links?.customActions;
+    if (links !== undefined) {
+      const rows = await readCustomActionRecords(get, links, servicePath, actionCache);
+      if (rows) {
+        embedded.customActions = rows;
+        delete embedded.customActionsUnavailable;
+      } else {
+        delete embedded.customActions;
+        embedded.customActionsUnavailable = true;
+      }
+    } else if (requireComplete) delete embedded.customActions;
+  }
   const fetchPipelines = !fields?.length || fields.includes(requireComplete ? 'repositoryPipelineRecords' : 'custom-fields');
   for (const [field, { key, resource, nested }] of Object.entries(OPENPROJECT_REPOSITORY_FIELDS)) {
     if (nested) continue;
@@ -564,9 +600,10 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
 
 export async function readOpenProjectWorkPackageDetails(get, workPackages, fields, { requireComplete = false, servicePath = '' } = {}) {
   const elements = [];
+  const actionCache = new Map();
   for (let at = 0; at < workPackages.length; at += 4) {
     elements.push(...await Promise.all(workPackages.slice(at, at + 4)
-      .map(workPackage => readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath }))));
+      .map(workPackage => readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, actionCache }))));
   }
   return elements;
 }

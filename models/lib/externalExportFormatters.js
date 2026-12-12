@@ -19,7 +19,7 @@ import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD,
 import { OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -696,7 +696,7 @@ export const formatters = {
           const customValues = {};
           const customLinks = {};
           const workPackageFields = {};
-          let revisions, fileLinkRecords, activityReactions;
+          let revisions, fileLinkRecords, activityReactions, customActions;
           const repositoryRecords = {};
           for (const [name, value] of Object.entries(i.customFields || {})) {
             if (isMilestoneMarker(i, name, value) || isSourcePosition(i, name, value)) continue;
@@ -705,6 +705,8 @@ export const formatters = {
               const { sourceHrefProperty, linked } = OPENPROJECT_TEXT_FIELDS[textField];
               if (textField === 'revisionRecords') {
                 revisions = readOpenProjectRevisionRecords(value);
+              } else if (textField === 'customActionRecords') {
+                customActions = readOpenProjectCustomActionRecords(value);
               } else if (textField === 'activityReactionRecords') {
                 activityReactions = readOpenProjectActivityReactions(value);
               } else if (textField === 'fileLinkRecords') {
@@ -816,9 +818,10 @@ export const formatters = {
               ...(localParent !== undefined ? { parent: { href: `/api/v3/work_packages/${localParent}` } } : {}),
             },
             // Comments and relations use the work package API shapes.
-            ...(revisions || fileLinkRecords || activityReactions || Object.keys(repositoryRecords).length || timeEntries.length || list(i.watchers).length || list(i.comments).length || relations.has(i.cardId) ? { _embedded: {
+            ...(revisions || fileLinkRecords || activityReactions || customActions || Object.keys(repositoryRecords).length || timeEntries.length || list(i.watchers).length || list(i.comments).length || relations.has(i.cardId) ? { _embedded: {
               ...(revisions ? { revisions } : {}),
               ...(activityReactions ? { activityEmojiReactions: activityReactions } : {}),
+              ...(customActions ? { customActions } : {}),
               ...(fileLinkRecords ? { fileLinks: fileLinkRecords } : {}),
               ...repositoryRecords,
               ...(timeEntries.length ? { timeEntries } : {}),

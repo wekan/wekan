@@ -2020,3 +2020,41 @@ test('OpenProject activity reactions round-trip as counts and preserve the disti
     assert.equal(openProjectTextValue(result, selection[0]), undefined);
   }
 });
+
+test('OpenProject preserves available custom action descriptions without importing execution instructions', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations');
+  const href = '/api/v3/custom_actions/9';
+  const action = { _type: 'CustomAction', name: 'Request review', description: 'Ask a reviewer to check the draft.',
+    _links: { self: { href }, executeImmediately: { href: href + '/execute', method: 'post' } } };
+  const source = { id: 8, subject: 'Draft', _links: { customActions: [{ href, title: action.name }] } };
+  const fields = ['customActionRecords'];
+  let reads = 0;
+  const [detail, shared] = await readOpenProjectWorkPackageDetails(async address => {
+    assert.equal(address, href);
+    reads++;
+    return action;
+  }, [source, { ...source, id: 10 }], fields, { requireComplete: true });
+  assert.equal(reads, 1);
+  const expected = { ...action, _links: { self: { href } } };
+  assert.deepEqual(JSON.parse(openProjectTextValue(shared, fields[0])), [expected]);
+  const name = 'OpenProject custom action details';
+  const { custom_fields: customFields } = parseOpenProject([detail]).tasks[0];
+  assert.deepEqual(JSON.parse(customFields[name]), [expected]);
+  const document = formatters.openproject({ items: [{ cardId: 'draft', title: 'Draft', customFields }] });
+  assert.deepEqual(document._embedded.elements[0]._embedded.customActions, [expected]);
+  assert.equal(parseOpenProject(document).tasks[0].custom_fields[name], customFields[name]);
+
+  const blocked = async () => { throw Object.assign(new Error('Unavailable'), { status: 403 }); };
+  const [unavailable, empty, invalid] = await readOpenProjectWorkPackageDetails(blocked, [
+    detail,
+    { ...source, _links: { customActions: [] } },
+    { ...source, _links: { customActions: [{ href: href + '/execute' }] } },
+  ], fields, { requireComplete: true });
+  assert.equal(unavailable._embedded.customActionsUnavailable, true);
+  assert.equal(openProjectTextValue(unavailable, fields[0]), undefined);
+  assert.equal(openProjectTextValue(empty, fields[0]), '[]');
+  assert.equal(openProjectTextValue(invalid, fields[0]), undefined);
+});

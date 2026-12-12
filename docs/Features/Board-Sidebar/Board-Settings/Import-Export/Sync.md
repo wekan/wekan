@@ -550,6 +550,12 @@ source collection is unavailable or incomplete. A complete empty collection
 is saved as an empty list.
 [OpenProject activity reactions API](https://www.openproject.org/docs/api/endpoints/work-packages/#list-emoji-reactions-by-work-package-activities).
 
+Select **OpenProject custom action details** to mirror the names and
+descriptions of actions advertised on a work package. API import and
+OpenProject JSON export carry the same details. Sync keeps saved details
+when an action cannot be read and records an empty list when no actions
+are explicitly advertised. These records are read-only.
+
 Select **OpenProject source revisions path** to mirror the work package's
 read-only revisions link in a board-visible text field of that name. JSON
 import and export preserve the source path. Sync keeps the existing value
