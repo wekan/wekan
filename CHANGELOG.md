@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The continuous backup test now stops its engine and reports
+file watcher startup errors promptly.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.53 2026-12-12 WeKan ® release
 
 Card values and List Sync conflict previews distinguish
