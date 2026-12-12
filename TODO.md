@@ -65,6 +65,8 @@ details; WeKan's are below.
   succeeded. Its original Snap and a locally repacked Ondra Snap are
   staged in `.tools/recovery/v13.51-s390x/`. Attach both to the GitHub
   release while keeping v13.52 in the s390x Snap Store channels.
+  All four staged v13.51 ARMHF and s390x Snaps matched their SHA-256
+  checksum files on December 12.
   The v13.51
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-fff919ba874d8cb00b34d633aa5d8664/+build/3381574)
   was still queued on December 12. Recover it after Launchpad finishes. The current workflow's Launchpad
