@@ -2473,3 +2473,29 @@ test('exports principal choices from later pages and skips incomplete catalogs',
     assert.equal(result.skippedWorkFields, complete ? undefined : 1);
   }
 });
+
+test('exports principal choices embedded in the destination form', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const principalFields = [{ name: 'Reviewer', multi: false, complete: true, choices: [{ title: 'Sam Lee', kind: 'users' }] }];
+  const user = id => ({ firstName: 'Sam', lastName: 'Lee', _links: { self: { href: '/api/v3/users/' + id } } });
+  for (const ambiguous of [false, true]) {
+    const schema = {
+      customField40: { name: 'Reviewer', type: 'User', writable: true, _embedded: {
+        allowedValues: ambiguous ? [user(16), user(17)] : [user(16)],
+      } },
+    };
+    let submitted;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], principalFields }],
+      async (address, options) => {
+        assert.equal(options.method, 'POST');
+        if (address.endsWith('/form')) {
+          return { _type: 'Form', _embedded: { schema, payload: options.body, validationErrors: {} } };
+        }
+        submitted = options.body._links?.customField40;
+        const created = packageResponse(1);
+        return { ...created, _links: { ...created._links, customField40: submitted } };
+      });
+    assert.deepEqual(submitted, ambiguous ? undefined : { href: '/api/v3/users/16' });
+    assert.equal(result.skippedWorkFields, ambiguous ? 1 : undefined);
+  }
+});

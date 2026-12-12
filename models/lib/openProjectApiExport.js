@@ -550,6 +550,15 @@ async function readWorkspaceChoices(request, base, path, headers, identify, init
   return undefined;
 }
 
+function principalChoicesFromResources(resources) {
+  return resources.flatMap(row => {
+    const self = row?._links?.self;
+    if (typeof self?.href !== 'string' || !principalPath.test(self.href)) return [];
+    const fullName = [row.firstName, row.lastName].filter(Boolean).join(' ');
+    return [{ href: self.href, titles: [self.title, row.name, fullName].filter(Boolean) }];
+  });
+}
+
 async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   const applied = [];
   const candidates = new Map();
@@ -571,7 +580,7 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
       continue;
     }
     if (!choices.length || (!multi && choices.length !== 1)) continue;
-    const remote = await loadPrincipals(property._links?.allowedValues, new Set(choices.map(choice => choice.kind)));
+    const remote = await loadPrincipals(property, new Set(choices.map(choice => choice.kind)));
     if (!remote) continue;
     const links = choices.map(({ title, kind }) => {
       const candidates = remote.filter(choice => principalPath.exec(choice.href)?.[1] === kind);
@@ -1151,22 +1160,20 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             return typeof self === 'string' && principalPath.test(self) ? self : undefined;
           }, query);
         }
-        return elements?.flatMap(row => {
-          const self = row?._links?.self;
-          if (typeof self?.href !== 'string' || !principalPath.test(self.href)) return [];
-          const fullName = [row.firstName, row.lastName].filter(Boolean).join(' ');
-          return [{ href: self.href, titles: [self.title, row.name, fullName].filter(Boolean) }];
-        });
+        return elements && principalChoicesFromResources(elements);
       }).catch(() => undefined));
     }
     return principalChoices.get(href);
   };
   const principalNames = new Map();
-  const loadPrincipals = async (allowed, kinds) => {
+  const loadPrincipals = async (property, kinds) => {
+    const allowed = property._links?.allowedValues;
+    const embedded = property._embedded?.allowedValues;
     const candidates = Array.isArray(allowed)
       ? allowed.filter(choice => typeof choice?.href === 'string')
         .map(({ href, title }) => ({ href, titles: [title] }))
-      : await loadPrincipalCollection(allowed?.href);
+      : allowed == null && Array.isArray(embedded) ? principalChoicesFromResources(embedded)
+        : await loadPrincipalCollection(allowed?.href);
     if (!candidates) return undefined;
     const eligible = candidates.filter(choice => kinds.has(principalPath.exec(choice.href)?.[1]));
     const named = new Set(eligible.filter(choice => choice.titles.some(title =>
