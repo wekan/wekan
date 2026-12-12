@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep duplicate monday.com group names distinct](https://github.com/wekan/wekan/commit/04ea5fda0d39a9e2136c3d2090dabe4bddcffbc5).
+  Show group IDs beside duplicate names in the Board Sync picker and keep
+  imported items and subitems in the correct WeKan lists. Thanks to xet7.
+
 - [Keep Linear workflow states distinct by ID](https://github.com/wekan/wekan/commit/b2d07755367d4bbeb5020e2c0c5be53088814338).
   Import and Board Sync distinguish same-name states, and a scoped Sync
   uses the selected state's current title. Thanks to xet7.
