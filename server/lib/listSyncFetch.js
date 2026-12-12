@@ -1707,7 +1707,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions',
     version: 'target versions', targetVersions: 'target versions', sprint: 'sprint',
-    budget: 'budget', projectPhase: 'project phase' };
+    budget: 'budget', projectPhase: 'project phase', priority: 'priority' };
   if (Object.hasOwn(fields, 'categoryLabels') || Object.hasOwn(fields, 'category')) {
     assignmentNames.category = 'categories';
     assignmentNames.categories = 'categories';
@@ -1728,7 +1728,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         : field === 'version' || field === 'targetVersions'
           ? beforeVersions !== undefined && sameCustomChoice(openProjectVersionReferenceLinks(current), beforeVersions)
         : field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
-        : field === 'budget' || field === 'projectPhase'
+        : ['budget', 'projectPhase', 'priority'].includes(field)
           ? (actual === null ? null : actual?.href) === (expected === null ? null : expected?.href)
         : sameCustomChoice(actual, expected ?? { href: null });
       if (current?.id === id && matches) continue;

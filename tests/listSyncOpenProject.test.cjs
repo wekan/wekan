@@ -1150,6 +1150,7 @@ test('OpenProject priority write-back ignores choices outside the priority resou
 
 test('OpenProject priority write-back uses the advertised collection and skips inactive choices', async () => {
   const { openProjectPriorityChoices } = await import('../models/lib/apiImport/openproject.js');
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7 };
   const href = '/api/v3/priorities/4';
@@ -1159,11 +1160,11 @@ test('OpenProject priority write-back uses the advertised collection and skips i
   const catalog = isActive => ({ body: { _type: 'Collection', count: 1, total: 1, _embedded: { elements: [
     { _type: 'Priority', id: 4, name: 'High', isActive, _links: { self: { href } } },
   ] } } });
-  const valid = harness([form, catalog(true), { body: { id: 41, _links: { priority: { href } } } }],
-    { openProjectPriorityChoices });
+  const valid = harness([form, catalog(true), { body: workPackage }, { body: { id: 41, _links: { priority: { href } } } }],
+    { openProjectPriorityChoices, sameCustomChoice });
   assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }), undefined);
   assert.equal(new URL(valid.calls[1].url).pathname, '/api/v3/priorities');
-  assert.deepEqual(JSON.parse(valid.calls[2].options.body), { lockVersion: 7, _links: { priority: { href } } });
+  assert.deepEqual(JSON.parse(valid.calls[3].options.body), { lockVersion: 7, _links: { priority: { href } } });
   const inactive = harness([form, catalog(false)], { openProjectPriorityChoices });
   assert.match(await inactive.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }),
     /unique allowed value/);
@@ -1651,8 +1652,8 @@ test('OpenProject phase write-back requires a unique allowed phase on the versio
   }
 });
 
-test('OpenProject keeps concurrent budget and phase changes while sending independent edits', async () => {
-  for (const [field, resource, label] of [['budget', 'budgets', 'budget'], ['projectPhase', 'project_phases', 'project phase']]) {
+test('OpenProject keeps concurrent budget, phase and priority changes while sending independent edits', async () => {
+  for (const [field, resource, label] of [['budget', 'budgets', 'budget'], ['projectPhase', 'project_phases', 'project phase'], ['priority', 'priorities', 'priority']]) {
     const item = { id: 41, lockVersion: 7, _links: { [field]: { href: '/api/v3/' + resource + '/1' } } };
     const current = { ...item, _links: { [field]: { href: '/api/v3/' + resource + '/3' } } };
     const { context, calls } = harness([
@@ -2314,6 +2315,7 @@ test('Jira sprint write-back rechecks identity, date range and scope before send
 });
 
 test('OpenProject resolves bare priority choices before applying versioned write-back', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7 };
   const first = '/api/v3/priorities/4';
@@ -2333,11 +2335,13 @@ test('OpenProject resolves bare priority choices before applying versioned write
   ]) {
     const confirmed = { id: 41, subject: 'Independent edit',
       ...(mode === 'unique' ? { _links: { priority } } : {}) };
-    const { context, calls } = harness([form, choice(4, 'High'), response, { body: confirmed }]);
+    const { context, calls } = harness([form, choice(4, 'High'), response,
+      ...(mode === 'unique' ? [{ body: workPackage }] : []), { body: confirmed }], { sameCustomChoice });
     const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage,
       { priority: 'High', title: 'Independent edit' });
     assert.deepEqual(calls.map(call => new URL(call.url).pathname), [
       '/api/v3/work_packages/41/form', first, second, '/api/v3/work_packages/41',
+      ...(mode === 'unique' ? ['/api/v3/work_packages/41'] : []),
     ]);
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
       lockVersion: 7, subject: confirmed.subject, ...(confirmed._links ? { _links: confirmed._links } : {}),
