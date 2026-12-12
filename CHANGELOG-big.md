@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Distinguish duplicate Todoist sections in Board Sync](https://github.com/wekan/wekan/commit/61ed85dedc855ec979d40edfe056d108f9ffe746).
+  Show section IDs beside duplicate names and avoid clashes with names
+  that already contain an ID suffix. Thanks to xet7.
+
 - [Preserve Basecamp completion and distinguish Sync targets](https://github.com/wekan/wekan/commit/22e73e24944eba65f10a43833acb3d3426341112).
   Import completed cards and to-dos even when they have no due date, and
   show IDs beside duplicate names in the Board Sync picker. Thanks to xet7.
