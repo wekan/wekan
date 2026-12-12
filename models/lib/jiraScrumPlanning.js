@@ -124,7 +124,8 @@ function jiraChangelogIncomplete(changelog) {
       (total !== undefined && total !== histories.length)) return true;
   const ids = new Set();
   for (const history of histories) {
-    if (history?.id == null) continue;
+    if (!Number.isFinite(jiraEvidenceTimestamp(history?.created)) || !Array.isArray(history.items)) return true;
+    if (history.id == null) continue;
     const id = String(history.id);
     if (ids.has(id)) return true;
     ids.add(id);
@@ -144,8 +145,7 @@ function jiraHistoryNewestFirst(issue) {
   // in reverse source order instead of relying on the timestamp alone.
   const oldestFirst = issue.changelog.oldestFirst === true;
   return histories
-    .map((history, index) => ({ index, created: new Date(history?.created).getTime(), items: Array.isArray(history?.items) ? history.items : [] }))
-    .filter(history => Number.isFinite(history.created))
+    .map((history, index) => ({ index, created: jiraEvidenceTimestamp(history.created), items: history.items }))
     .sort((a, b) => b.created - a.created || (oldestFirst ? b.index - a.index : a.index - b.index));
 }
 
@@ -690,8 +690,8 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const history = historyUnavailable ? undefined : jiraHistoryNewestFirst(issue);
     if (!history) {
       const { created, updated, security } = issue.fields;
-      const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
-      const updatedAt = typeof updated === 'string' ? Date.parse(updated) : NaN;
+      const createdAt = jiraEvidenceTimestamp(created);
+      const updatedAt = jiraEvidenceTimestamp(updated);
       if (security === null && Number.isFinite(createdAt) && Number.isFinite(updatedAt) && updatedAt >= createdAt) {
         updatedWithoutHistory.set(issue, updatedAt);
       } else if (historyUnavailable || issue.changelog != null) {
@@ -806,7 +806,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       dataLake.members.get(issue)?.get(sprint.id)?.find(([time]) => time <= at)?.[1];
     const inSprintAt = (issue, at) => {
       const created = issue.fields.created;
-      if (typeof created === 'string' && new Date(created) > at) return false;
+      if (jiraEvidenceTimestamp(created) > at) return false;
       const membership = dataLakeMembershipAt(issue, at);
       if (typeof membership === 'boolean') return membership;
       if (membershipOnly.has(issue) || updatedWithoutHistory.get(issue) > at) return false;
@@ -853,7 +853,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       let isDone;
       const { statuscategorychangedate: categoryChangedAt, created } = issue.fields;
       const categoryChanged = validJiraResolutionTimestamp(categoryChangedAt) ? Date.parse(categoryChangedAt) : NaN;
-      const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
+      const createdAt = jiraEvidenceTimestamp(created);
       // The category can be known even when there is no evidence for the
       // exact historical status within that category.
       const currentCategory = !issue.fields.security && Number.isFinite(categoryChanged) &&

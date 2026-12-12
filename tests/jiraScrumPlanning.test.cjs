@@ -583,9 +583,13 @@ test('Jira file imports exclude incomplete changelogs from sprint reconstruction
       makeIssue('FILE-5', { startAt: 0, total: 2, histories: [
         { id: '18', created: '2028-04-13T00:00:00Z', items: [{ field: 'status', fromString: 'To do' }] },
         { id: 18, created: '2028-04-13T00:00:00Z', items: [{ field: 'status', fromString: 'To do' }] },
-      ] })],
+      ] }),
+      makeIssue('FILE-6', { total: 1, histories: [{ created: '2028-02-30T00:00:00Z',
+        items: [{ field: 'status', fromString: 'To do' }] }] }),
+      makeIssue('FILE-7', { total: 1, histories: [{ created: '2028-04-13T00:00:00Z' }] }),
+      makeIssue('FILE-8', { total: 2, histories: [] }, '2028-02-30T00:00:00Z')],
   });
-  assert.match(result.losses.find(loss => loss.path === 'issues/changelog').reason, /count: 4/);
+  assert.match(result.losses.find(loss => loss.path === 'issues/changelog').reason, /count: 7/);
   const { startSnapshot, closeSnapshot } = result.transfer.sprints[0];
   const rows = snapshot => snapshot.cards.map(({ cardId, listId, done }) => [cardId, listId, done]);
   assert.deepEqual(rows(startSnapshot), [['FILE-1', 'To do', false]]);
