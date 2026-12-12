@@ -488,6 +488,8 @@ template(name="listSyncPopup")
       if isApiSyncType
         p
           button.js-list-sync-find(type="button" disabled=syncFinding) {{_ 'api-import-list'}}
+          if isFocalboardSyncType
+            button.js-list-sync-find-columns(type="button" disabled=syncFinding) {{_ 'search'}} · {{_ 'lists'}}
         if syncFoundItems.length
           p
             select.js-list-sync-found

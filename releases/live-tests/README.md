@@ -71,7 +71,8 @@ comment update, the card retains its mirrored fields and comments written
 in WeKan are preserved. In Board Settings, find the Focalboard board,
 then find its lists and map two source columns to separate WeKan lists.
 Use columns with the same name to verify that each mapping follows its
-source option ID.
+source option ID. Also open Sync from a single list, find and select the
+Focalboard board, then use **Search · Lists** to choose a column.
 
 ## Azure DevOps Boards import and Sync
 

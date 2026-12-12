@@ -1270,6 +1270,9 @@ Template.listSyncPopup.helpers({
   isApiSyncType() {
     return supportsProjectLookup(Template.instance().selectedSyncType.get());
   },
+  isFocalboardSyncType() {
+    return Template.instance().selectedSyncType.get() === 'focalboardapi';
+  },
   syncUrlPlaceholder() {
     return Template.instance().selectedSyncType.get() === 'basecamp'
       ? 'https://3.basecampapi.com/123456' : TAPi18n.__('list-sync-url-placeholder');
@@ -1380,13 +1383,21 @@ function clearMismatchedImportStatus(tpl) {
 Template.listSyncPopup.events({
   // A service's own list of what can be synced, with the sign-in typed in
   // this popup - sent for this one request, as the API import does.
-  async 'click .js-list-sync-find'(event, tpl) {
+  async 'click .js-list-sync-find, click .js-list-sync-find-columns'(event, tpl) {
     event.preventDefault();
     const type = tpl.selectedSyncType.get();
     if (!supportsProjectLookup(type) || tpl.syncFinding.get()) return;
     const token = tpl.$('.js-list-sync-token').val() || '';
     const username = (tpl.$('.js-list-sync-username').val() || '').trim();
     const url = (tpl.$('.js-list-sync-url').val() || '').trim();
+    const columns = event.currentTarget.classList.contains('js-list-sync-find-columns');
+    const projectInput = tpl.find('.js-list-sync-project-key');
+    const target = projectInput?.value.trim();
+    const boardId = tpl.data?.boardId;
+    if (columns && (type !== 'focalboardapi' || !boardId || !target || !token.trim())) {
+      tpl.syncFindMessage.set(TAPi18n.__('api-import-nothing'));
+      return;
+    }
     const sign = API_SYNC_SOURCES[type]?.sign;
     let account;
     if (sign === 'accounttoken') {
@@ -1403,10 +1414,14 @@ Template.listSyncPopup.events({
     try {
       const saved = tpl.importSyncSource.get();
       const reuse = !token && !username && saved?.hasCredential && saved.type === type && saved.url === url;
-      const items = reuse ? await Meteor.callAsync('listSyncImportProjects', Template.currentData()._id, type, url)
-        : await Meteor.callAsync('apiImportList', type, credentials);
-      if (tpl.view.isDestroyed || tpl.projectLookup !== request) return;
-      tpl.syncFoundItems.set(items || []);
+      const items = columns
+        ? await Meteor.callAsync('listBoardSyncColumns', boardId, type, target.split('/')[0], credentials)
+        : reuse ? await Meteor.callAsync('listSyncImportProjects', Template.currentData()._id, type, url)
+          : await Meteor.callAsync('apiImportList', type, credentials);
+      if (tpl.view.isDestroyed || tpl.projectLookup !== request || (columns && projectInput.value.trim() !== target)) return;
+      const current = columns && items?.length
+        ? items.find(item => item.id === target) || { id: target, name: target } : undefined;
+      tpl.syncFoundItems.set(current ? [current, ...items.filter(item => item.id !== target)] : items || []);
       if (!items || !items.length) tpl.syncFindMessage.set(TAPi18n.__('api-import-nothing'));
       else if (!tpl.$('.js-list-sync-project-key').val()) tpl.$('.js-list-sync-project-key').val(items[0].id);
     } catch (error) {
@@ -1448,7 +1463,10 @@ Template.listSyncPopup.events({
   },
   'input .js-list-sync-project-key, input .js-list-sync-status-id, input .js-list-sync-filter-id'(event, tpl) {
     tpl.clearSyncPreview();
-    if (event.currentTarget.matches('.js-list-sync-project-key')) clearMismatchedImportStatus(tpl);
+    if (event.currentTarget.matches('.js-list-sync-project-key')) {
+      clearMismatchedImportStatus(tpl);
+      if (tpl.selectedSyncType.get() === 'focalboardapi') clearProjectLookup(tpl);
+    }
   },
   'input .js-list-sync-url, input .js-list-sync-token, input .js-list-sync-username'(event, tpl) {
     tpl.clearSyncPreview();

@@ -163,3 +163,39 @@ test('board Sync offers Azure DevOps projects as list targets', async () => {
   assert.deepEqual(methods, ['apiImportList']);
   assert.equal(tpl.boardSyncTargetChoices.get()[0], project);
 });
+
+test('the list popup looks up Focalboard columns for the selected board', async () => {
+  const source = fs.readFileSync('client/components/lists/listHeader.js', 'utf8');
+  const start = source.indexOf('Template.listSyncPopup.events({');
+  const end = source.indexOf("  'change .js-list-sync-found'", start);
+  let handlers;
+  let call;
+  const results = [];
+  const input = { value: 'remote-board/property/column' };
+  const tpl = {
+    data: { boardId: 'wekan-board' },
+    selectedSyncType: { get: () => 'focalboardapi' },
+    syncFinding: { get: () => false, set() {} },
+    syncFindMessage: { set() {} },
+    syncFoundItems: { set: items => results.push(JSON.parse(JSON.stringify(items))) },
+    view: {},
+    find: () => input,
+    $: selector => ({ val: () => ({ '.js-list-sync-token': 'fixture', '.js-list-sync-url': 'https://boards.example.test' })[selector] }),
+    importSyncSource: { get: () => undefined },
+  };
+  vm.runInNewContext(source.slice(start, end) + '});', {
+    Template: { listSyncPopup: { events: events => { handlers = events; } } },
+    Meteor: { callAsync: async (...args) => {
+      call = JSON.parse(JSON.stringify(args));
+      return [{ id: 'remote-board/property/~', name: 'No Status' }];
+    } },
+    API_SYNC_SOURCES: { focalboardapi: { sign: 'urltoken' } },
+    supportsProjectLookup: () => true,
+  });
+  const click = handlers['click .js-list-sync-find, click .js-list-sync-find-columns'];
+  await click({ preventDefault() {}, currentTarget: { classList: { contains: () => true } } }, tpl);
+  assert.deepEqual(call, ['listBoardSyncColumns', 'wekan-board', 'focalboardapi', 'remote-board',
+    { url: 'https://boards.example.test', token: 'fixture' }]);
+  assert.deepEqual(results[0].map(item => item.id), ['remote-board/property/column', 'remote-board/property/~']);
+  assert.equal(input.value, 'remote-board/property/column');
+});
