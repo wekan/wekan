@@ -71,6 +71,16 @@ function validExpandAttributes(attrs) {
     : key === 'localId' && validJiraAdfLocalId(attrs.localId));
 }
 
+function readEmbeddedLinkMarker(tokens, index = 0) {
+  const [open, label, close] = tokens.slice(index, index + 3);
+  const marker = open?.type === 'link_open' &&
+    /^jira-embedded-link:(root|table):([1-9]\d*)$/.exec(open.attrGet('title') || '');
+  if (!marker) return undefined;
+  if (label?.type !== 'text' || close?.type !== 'link_close' ||
+      parser.normalizeLink(label.content) !== open.attrGet('href')) unsupported();
+  return { scope: marker[1], number: Number(marker[2]), url: label.content };
+}
+
 function readLocalIdAttribute(encodedId, key = 'localId') {
   if (encodedId === undefined) return {};
   let localId;
@@ -626,16 +636,18 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
     let mediaIndex = 0;
     return {
       read() {
+        if (!nextMediaGroup || !isHtml(tokens[index], '<span data-jira-cell-block="p">')) return undefined;
+        const embed = readEmbeddedLinkMarker(tokens, index + 1);
         const code = tokens[index + 1];
-        const marker = nextMediaGroup && isHtml(tokens[index], '<span data-jira-cell-block="p">') &&
-          code?.type === 'code_inline' && /^\[Jira (table(?: quote| panel| list)?|disclosure) (media|embedded link) ([1-9]\d*)\]$/.exec(code.content);
-        if (!marker || !isHtml(tokens[index + 2], '</span>')) return undefined;
-        if (marker[1] !== kind) unsupported();
+        const marker = code?.type === 'code_inline' && /^\[Jira (table(?: quote| panel| list)?|disclosure) (media|embedded link) ([1-9]\d*)\]$/.exec(code.content);
+        const closingIndex = index + (embed ? 4 : 2);
+        if ((!marker && !embed) || !isHtml(tokens[closingIndex], '</span>')) return undefined;
+        if ((embed?.scope || marker[1]) !== kind) unsupported();
         media ??= nextMediaGroup(kind);
         const entry = media[mediaIndex++];
         if (!entry) unsupported();
-        index += 3;
-        return entry(Number(marker[3]), marker[2] === 'embedded link');
+        index = closingIndex + 1;
+        return embed ? entry(embed.number, true, embed.url) : entry(Number(marker[3]), marker[2] === 'embedded link');
       },
       verify() {
         if (media && mediaIndex !== media.length) unsupported();
@@ -719,9 +731,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     if (!media) unsupported();
     tableMediaGroups.set(kind, index + 1);
     restoredMedia += media.length;
-    return media.map(node => (number, embedded) => {
+    return media.map(node => (number, embedded, url) => {
       if (number !== (tableMediaNumbers.get(kind) || 0) + 1 ||
-          embedded !== (node.type === 'embedCard')) unsupported();
+          embedded !== (node.type === 'embedCard') || (url !== undefined && url !== node.attrs.url)) unsupported();
       tableMediaNumbers.set(kind, number);
       return structuredClone(node);
     });
@@ -923,6 +935,16 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
         if (!wiki && !endType && !inExpand && type === 'paragraph' && inline.children?.length === 3) {
           const [open, label, close] = inline.children;
+          const embed = !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
+          if (embed) {
+            const node = media[nextMedia];
+            if (embed.scope !== 'root' || embed.number !== nextMedia + 1 ||
+                node?.type !== 'embedCard' || embed.url !== node.attrs.url) unsupported();
+            content.push(structuredClone(node));
+            nextMedia += 1;
+            restoredMedia += 1;
+            continue;
+          }
           const title = open.type === 'link_open' && /^jira-block-card(?::(.+))?$/.exec(open.attrGet('title') || '');
           if (title && label.type === 'text' && close.type === 'link_close') {
             const attrs = jiraAdfUrlCardAttributes({

@@ -1103,6 +1103,11 @@ function jiraAdfPanelOpenTag(attrs) {
   return `<div data-jira-panel="${attrs.panelType}"${localId}${metadata}>`;
 }
 
+function embeddedLinkMarkdown(node, scope, index) {
+  const { url } = node.attrs;
+  return markdownLink(escapeAdfSpanText(url), { href: url, title: `jira-embedded-link:${scope}:${index}` });
+}
+
 const mediaMarker = Symbol();
 
 // Convert Markdown-capable nodes before the plain reader joins the document.
@@ -1189,7 +1194,8 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   const children = ['doc', 'expand'].includes(node.type) ? node.content.map(child => {
     const embed = node.type === 'doc' && jiraAdfEmbeddedLink(child);
     if (!embed && !jiraAdfMediaBlock(child)) return child;
-    const marker = '\x60[Jira ' + (embed ? 'embedded link ' : 'media ') + (++mediaIndex) + ']\x60';
+    mediaIndex += 1;
+    const marker = embed ? embeddedLinkMarkdown(child, 'root', mediaIndex) : '\x60[Jira media ' + mediaIndex + ']\x60';
     return { [mediaMarker]: node.type === 'doc' ? `\n${marker}\n\n` : marker };
   }) : node.content || [];
   const content = adfMarkdownContent(children, readText);
@@ -1249,8 +1255,9 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
       const embed = isCell && jiraAdfEmbeddedLink(child);
       const media = container && (node.type !== 'listItem' || child?.type === 'mediaSingle') && jiraAdfMediaBlock(child);
       if (!embed && !media) return containerMediaReferences(child, inCell || isCell);
-      const kind = embed ? 'embedded link' : 'media';
-      return { [mediaMarker]: '\x60[Jira ' + container + ' ' + kind + ' ' + (++mediaNumbers[container]) + ']\x60' };
+      const index = ++mediaNumbers[container];
+      return { [mediaMarker]: embed ? embeddedLinkMarkdown(child, 'table', index)
+        : '\x60[Jira ' + container + ' media ' + index + ']\x60' };
     }) };
   };
   return adfPlainText(adfWithMarkdown(containerMediaReferences(withReferences), adfPlainText)).replace(/^\n+/, '');

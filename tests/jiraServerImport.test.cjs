@@ -2479,12 +2479,16 @@ require('node:test').test('editing Jira Cloud prose preserves a top-level embedd
     { type: 'paragraph', content: [{ type: 'text', text: 'Read this first.' }] }, embed,
   ] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
-  assert.match(markdown, /\[Jira embedded link 1\]/);
+  assert.match(markdown, /jira-embedded-link:root:1/);
   const updated = jiraCloudDescription(markdown.replace('Read', 'Review'), doc);
   assert.deepEqual(updated.content[1], embed);
   assert.equal(updated.content[0].content[0].text, 'Review this first.');
-  assert.throws(() => jiraCloudDescription(markdown.replace('embedded link', 'media'), doc), /does not support/);
+  assert.deepEqual(jiraCloudDescription('Review this first.\n\n`[Jira embedded link 1]`', doc).content[1], embed);
+  const portable = jiraCloudDescription(markdown, null, { mediaReferencesAsText: true });
+  assert.equal(portable.content[1].content[0].marks[0].attrs.href, embed.attrs.url);
+  assert.throws(() => jiraCloudDescription(markdown.replace('jira-embedded-link:root:1', 'jira-embedded-link:root:2'), doc), /does not support/);
   assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
+  assert.throws(() => jiraCloudDescription(markdown.replaceAll('/guide', '/different'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription('Review this first.', doc), /does not support/);
 });
 
@@ -2502,12 +2506,12 @@ require('node:test').test('editing a Jira Cloud table preserves a cell embedded 
     ] }] },
   ] }] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
-  assert.match(markdown, /\[Jira table embedded link 1\]/);
+  assert.match(markdown, /jira-embedded-link:table:1/);
   assert.match(markdown, /\[Jira table media 2\]/);
   const updated = jiraCloudDescription(markdown.replace('Read', 'Review'), doc);
   const blocks = updated.content[0].content[0].content[0].content;
   assert.equal(blocks[0].content[0].text, 'Review this first.');
   assert.deepEqual(blocks.slice(1), [embed, media]);
-  assert.throws(() => jiraCloudDescription(markdown.replace('embedded link', 'media'), doc), /formatting/);
-  assert.throws(() => jiraCloudDescription(markdown.replace('`[Jira table embedded link 1]`', ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('jira-embedded-link:table:1', 'jira-embedded-link:table:2'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace(/\[[^\]]+\]\([^\n]+jira-embedded-link:table:1[^\n]*?\)/, ''), doc), /formatting/);
 });
