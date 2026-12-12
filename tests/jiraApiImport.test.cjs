@@ -1613,7 +1613,11 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
   const base = { id: '98', name: 'Legacy configuration', description: 'Project configuration' };
   const mapping = { fieldConfigurationSchemeId: '98', issueTypeId: 'default', fieldConfigurationId: '51' };
   const field = { id: 'description', isHidden: false, isRequired: true, renderer: 'wiki-renderer', description: 'Enter details' };
-  for (const mode of ['mapped', 'default', 'wrong-project', 'wrong-scheme', 'denied', 'removed', 'partial', 'modern', 'embedded', 'embedded-denied', 'embedded-mismatch', 'embedded-default']) {
+  const partialEmbedded = { ...base,
+    issueTypeMappings: [{ issueTypeId: 'default', fieldConfigurationId: '51' }, { issueTypeId: '7', fieldConfigurationId: '52' }],
+    configurations: [{ id: '51', fields: [field] }],
+  };
+  for (const mode of ['mapped', 'default', 'wrong-project', 'wrong-scheme', 'denied', 'removed', 'partial', 'modern', 'embedded', 'embedded-denied', 'embedded-mismatch', 'embedded-default', 'embedded-partial']) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async address => {
       const url = new URL(address);
@@ -1621,7 +1625,8 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
       if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (pathname === '/rest/api/3/project/DEMO') return { key: 'DEMO', id: '84', name: 'Demo',
         ...(mode.startsWith('embedded') ? {
-          fieldConfigurationScheme: mode === 'embedded-default' ? { isDefault: true } : base,
+          fieldConfigurationScheme: mode === 'embedded-default' ? { isDefault: true }
+            : mode === 'embedded-partial' ? partialEmbedded : base,
         } : {}) };
       if (pathname === '/rest/api/3/config/fieldschemes' && mode === 'modern') {
         return { total: 1, startAt: 0, isLast: true, values: [{
@@ -1640,17 +1645,20 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
         assert.equal(searchParams.get('fieldConfigurationSchemeId'), '98');
         const offset = Number(searchParams.get('startAt'));
         assert.ok([0, 1].includes(offset));
-        const values = offset ? [{ ...mapping, issueTypeId: '7', fieldConfigurationSchemeId: mode === 'wrong-scheme' ? '100' : '98' }] : [mapping];
+        const values = offset ? [{ ...mapping, issueTypeId: '7',
+          fieldConfigurationId: mode === 'embedded-partial' ? '52' : '51', fieldConfigurationSchemeId: mode === 'wrong-scheme' ? '100' : '98' }] : [mapping];
         return { startAt: offset, total: 2, isLast: offset === 1, values };
       }
-      assert.equal(pathname, '/rest/api/3/fieldconfiguration/51/fields');
+      assert.equal(pathname, '/rest/api/3/fieldconfiguration/' + (mode === 'embedded-partial' ? '52' : '51') + '/fields');
       return { values: [{ ...field, self: 'ignored' }], startAt: 0, isLast: true, total: mode === 'partial' ? 2 : 1 };
     }, ['description', 'custom-fields']);
     const identity = result.board.projectIdentity;
-    assert.equal(calls.length, ['modern', 'embedded-default'].includes(mode) ? 0 : ['partial', 'mapped', 'embedded'].includes(mode) ? 4 : mode === 'wrong-scheme' ? 3 : 1, mode);
+    assert.equal(calls.length, ['modern', 'embedded-default'].includes(mode) ? 0 : ['partial', 'mapped', 'embedded', 'embedded-partial'].includes(mode) ? 4 : mode === 'wrong-scheme' ? 3 : 1, mode);
     const expected = ['default', 'embedded-default'].includes(mode) ? { isDefault: true }
       : ['wrong-scheme', 'embedded-denied', 'embedded-mismatch'].includes(mode) ? base
-      : ['mapped', 'partial', 'embedded'].includes(mode) ? { ...base,
+      : mode === 'embedded-partial' ? { ...partialEmbedded,
+        configurations: [...partialEmbedded.configurations, { id: '52', fields: [field] }],
+      } : ['mapped', 'partial', 'embedded'].includes(mode) ? { ...base,
         issueTypeMappings: [{ issueTypeId: 'default', fieldConfigurationId: '51' }, { issueTypeId: '7', fieldConfigurationId: '51' }],
         ...(mode !== 'partial' ? { configurations: [{ id: '51', fields: [field] }] } : {}),
       } : undefined;

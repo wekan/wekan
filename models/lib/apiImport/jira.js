@@ -774,9 +774,16 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           projectIdentity.fieldScheme = { ...embeddedFieldScheme, ...scheme };
         } else if (!embeddedFieldScheme) {
           const embeddedLegacy = projectIdentity.fieldConfigurationScheme;
-          if (!embeddedLegacy?.isDefault && !embeddedLegacy?.configurations) {
-            const legacy = await readJiraLegacyFieldConfiguration(get, projectIdentity.id, embeddedLegacy?.id);
-            if (legacy) projectIdentity.fieldConfigurationScheme = { ...embeddedLegacy, ...legacy };
+          const configuredIds = new Set(embeddedLegacy?.configurations?.map(row => row.id));
+          const complete = embeddedLegacy?.issueTypeMappings?.every(row => configuredIds.has(row.fieldConfigurationId));
+          if (!embeddedLegacy?.isDefault && !complete) {
+            const legacy = await readJiraLegacyFieldConfiguration(get, projectIdentity.id, embeddedLegacy);
+            if (legacy) {
+              projectIdentity.fieldConfigurationScheme = jiraLegacyFieldConfiguration({
+                ...embeddedLegacy, ...legacy,
+                ...(legacy.issueTypeMappings ? { configurations: legacy.configurations } : {}),
+              });
+            }
           }
         }
       }
@@ -859,7 +866,8 @@ async function readJiraCloudFieldScheme(get, projectId, expectedSchemeId) {
   return scheme;
 }
 
-async function readJiraLegacyFieldConfiguration(get, projectId, expectedSchemeId) {
+async function readJiraLegacyFieldConfiguration(get, projectId, embedded) {
+  const expectedSchemeId = embedded?.id;
   const root = '/rest/api/3/fieldconfigurationscheme';
   const read = path => readOptionalIssueDetail(get, path).catch(error => {
     if (![400, 401, 410].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
@@ -899,10 +907,12 @@ async function readJiraLegacyFieldConfiguration(get, projectId, expectedSchemeId
   }
   const mapped = jiraLegacyFieldConfiguration({ ...scheme, issueTypeMappings });
   const ids = [...new Set(mapped.issueTypeMappings?.map(row => row.fieldConfigurationId))];
-  const configurations = [];
-  let remaining = 1000;
+  const mappedIds = new Set(ids);
+  const configurations = (embedded?.configurations || []).filter(row => mappedIds.has(row.id));
+  const embeddedIds = new Set(configurations.map(row => row.id));
+  let remaining = 1000 - configurations.reduce((count, row) => count + row.fields.length, 0);
   // Bound requests even when each configuration has no field settings.
-  for (const id of ids.slice(0, MAX_PAGES)) {
+  for (const id of ids.filter(id => !embeddedIds.has(id)).slice(0, MAX_PAGES)) {
     const fields = await readPages('/rest/api/3/fieldconfiguration/' + id + '/fields', {}, remaining);
     if (!fields) continue;
     const validated = jiraLegacyFieldConfiguration({ ...mapped, configurations: [{ id, fields }] });
