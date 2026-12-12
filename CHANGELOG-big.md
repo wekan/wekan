@@ -139,6 +139,15 @@ watcher errors after the first scan finishes.
 This release improves Focalboard import:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/82051aefa9e9c7ecc585ef342d5f60508f5ede23">Import Focalboard boards directly through the API</a>. Thanks to xet7.</summary>
+
+Use a Focalboard server or plugin URL and session token to choose a board.
+WeKan imports its cards and content blocks using the archive parser's
+existing mappings.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/902a5d6b3b86dcbfcbbd2e7ba17cdec9036323ab">Keep Focalboard card IDs in normalized imports</a>. Thanks to xet7.</summary>
 
 Keep the source block ID as the card's external identity even when the
