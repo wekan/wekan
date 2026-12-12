@@ -1172,17 +1172,24 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const urgency = { id: '1', name: 'Urgent', description: 'Requires immediate action', statusColor: '#ff0000' };
   const normal = { id: '2', name: 'Normal' };
-  for (const [cloud, mode] of [[true, 'match'], [true, 'partial'], [false, 'match'], [false, 'catalog-denied']]) {
+  for (const [cloud, mode] of [
+    [true, 'match'], [true, 'partial'], [true, 'embedded'], [true, 'embedded-partial'],
+    [false, 'match'], [false, 'catalog-denied'], [false, 'embedded'], [false, 'embedded-catalog-denied'],
+    [false, 'embedded-mismatch'],
+  ]) {
     const base = `/rest/api/${cloud ? 3 : 2}`;
     const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
       username: 'admin@example.test', token: 'fixture' };
+    const embedded = mode.startsWith('embedded') ? [{ id: '2', name: 'Existing name' }, { id: '1' }] : undefined;
+    const restrictedScheme = mode === 'embedded-mismatch' ? '50' : '51';
     const result = await fetch(credentials, 'DEMO', async address => {
       const url = new URL(address);
       if (url.pathname === base + '/search/jql') return { issues: [], isLast: true, names: { priority: 'Issue priority' } };
       if (url.pathname === base + '/search') return { issues: [], startAt: 0, total: 0 };
       if (url.pathname.endsWith('/versions') || url.pathname.endsWith('/statuses')) return [];
       if (url.pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
-      if (url.pathname === base + '/project/DEMO') return { key: 'DEMO', id: '84', name: 'Engineering' };
+      if (url.pathname === base + '/project/DEMO') return { key: 'DEMO', id: '84', name: 'Engineering',
+        ...(embedded ? { priorities: embedded, ...(!cloud ? { prioritySchemeId: restrictedScheme } : {}) } : {}) };
       if (url.pathname === base + '/project/84/avatars') return undefined;
       if (url.pathname === base + '/issuetypescheme/project' || url.pathname === base + '/workflowscheme/project' ||
           url.pathname === base + '/project/84/workflowscheme') throw Object.assign(new Error('Forbidden'), { status: 403 });
@@ -1191,7 +1198,7 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
         assert.equal(url.searchParams.get('projectId'), '84');
         const offset = Number(url.searchParams.get('startAt'));
         assert.ok([0, 1].includes(offset));
-        if (offset && mode === 'partial') throw Object.assign(new Error('Forbidden'), { status: 403 });
+        if (offset && ['partial', 'embedded-partial'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
         return { values: [offset ? { ...normal, isDefault: true } : { ...urgency, iconUrl: 'ignored' }],
           startAt: offset, total: 2, isLast: offset === 1 };
       }
@@ -1199,16 +1206,18 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
         id: 51, name: 'Engineering priorities', optionIds: ['2', '1'], defaultOptionId: '2',
       };
       assert.equal(url.pathname, base + '/priority');
-      if (mode === 'catalog-denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      if (['catalog-denied', 'embedded-catalog-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
       return [urgency, normal, { id: '3', name: 'Other scheme' }];
     }, ['description', 'scrum']);
     const { priorities, priorityCatalogName, prioritySchemeId } = result.board.projectIdentity;
-    assert.deepEqual(priorities, cloud ? (mode === 'partial' ? undefined : [urgency, { ...normal, isDefault: true }])
-      : mode === 'catalog-denied' ? [{ id: '2', isDefault: true }, { id: '1', isDefault: false }]
-        : [{ ...normal, isDefault: true }, { ...urgency, isDefault: false }]);
+    assert.deepEqual(priorities, cloud ? (['partial', 'embedded-partial'].includes(mode) ? embedded : [urgency, { ...normal, isDefault: true }])
+      : mode === 'embedded-mismatch' ? embedded
+        : ['catalog-denied', 'embedded-catalog-denied'].includes(mode) ? [
+          { ...(embedded?.[0] || { id: '2' }), isDefault: true }, { id: '1', isDefault: false },
+        ] : [{ ...normal, isDefault: true }, { ...urgency, isDefault: false }]);
     if (!cloud) {
-      assert.equal(priorityCatalogName, 'Engineering priorities');
-      assert.equal(prioritySchemeId, '51');
+      assert.equal(priorityCatalogName, mode === 'embedded-mismatch' ? undefined : 'Engineering priorities');
+      assert.equal(prioritySchemeId, restrictedScheme);
     }
   }
 });

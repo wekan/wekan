@@ -780,9 +780,19 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           projectIdentity.workflowScheme = { ...embeddedWorkflowScheme, ...scheme };
         }
       }
-      if (fields?.includes('scrum') && !projectIdentity.priorities) {
-        const priorities = await readJiraProjectPriorities(get, cloud, projectIdentity, names?.priority);
-        if (priorities) Object.assign(projectIdentity, priorities);
+      const embeddedPriorities = projectIdentity.priorities;
+      if (fields?.includes('scrum') && (!embeddedPriorities || embeddedPriorities.some(priority => !priority.name))) {
+        const catalog = await readJiraProjectPriorities(get, cloud, projectIdentity, names?.priority);
+        if (catalog && (!projectIdentity.prioritySchemeId || !catalog.prioritySchemeId ||
+            projectIdentity.prioritySchemeId === catalog.prioritySchemeId)) {
+          const existing = new Map(embeddedPriorities?.map(priority => [priority.id, priority]));
+          const priorities = catalog.priorities.map(priority => {
+            const { name, description, statusColor } = existing.get(priority.id) || {};
+            return { ...(name ? { name } : {}), ...(description !== undefined ? { description } : {}),
+              ...(statusColor ? { statusColor } : {}), ...priority };
+          });
+          Object.assign(projectIdentity, catalog, { priorities });
+        }
       }
       const projectCategory = jiraProjectCategory(
         Object.hasOwn(project, 'projectCategory') ? project.projectCategory : embeddedProject?.projectCategory);
