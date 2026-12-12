@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve Teamwork member assignments when email values are unavailable](https://github.com/wekan/wekan/commit/02aa67f4583b0efe7565e31da8c198611ae7ee71).
+  Thanks to xet7.
+
 - [Keep card-reported Fizzy columns distinct from same-name board columns during import](https://github.com/wekan/wekan/commit/6cf769be2a698d2708260205bcdaa7a963bdca15).
   Thanks to xet7.
 
