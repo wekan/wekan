@@ -130,11 +130,17 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
     if (candidatesForField.length !== 1 || Object.hasOwn(fields, candidatesForField[0].id)) continue;
     const [target] = candidatesForField;
     const entries = candidates.get(target.id) || [];
-    entries.push({ value: jiraCustomFieldValue(value, target, cloud), type });
+    const exactType = type === target.type || (type === 'jiraSingleLine' && target.type === 'text');
+    entries.push({ value: jiraCustomFieldValue(value, target, cloud), type: target.type, exactType });
     candidates.set(target.id, entries);
   }
-  return [...candidates].filter(([, values]) => values.length === 1 && values[0].value !== undefined)
-    .map(([id, [{ value, type }]]) => [id, value, type]);
+  return [...candidates].flatMap(([id, entries]) => {
+    const exact = entries.filter(entry => entry.exactType);
+    const matches = exact.length ? exact : entries;
+    if (matches.length !== 1 || matches[0].value === undefined) return [];
+    const [{ value, type }] = matches;
+    return [[id, value, type]];
+  });
 }
 
 function sameJiraCustomFieldValue(actual, expected, type) {

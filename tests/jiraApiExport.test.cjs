@@ -1617,6 +1617,37 @@ test('Jira export sends custom labels as strings and checks the saved values', a
   }
 });
 
+test('Jira export prefers a typed labels field over a legacy same-title dropdown', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test/jira', token: 'fixture' };
+  const labels = { name: 'Targets', type: 'jiraLabels', value: ['desktop'] };
+  const legacy = { name: 'Targets', type: 'dropdownMultiSelect', value: ['mobile'] };
+  const fields = [{
+    fieldId: 'customfield_10', name: 'Targets', operations: ['set'],
+    schema: { type: 'array', items: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:labels' },
+  }];
+  for (const [customFieldValues, expected] of [
+    [[legacy, labels], ['desktop']],
+    [[labels, legacy], ['desktop']],
+    [[legacy, { ...labels, value: ['invalid label'] }], undefined],
+    [[labels, { ...labels, value: ['mobile'] }], undefined],
+  ]) {
+    let sent;
+    const result = await createJiraIssues(credentials, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+        if (target.includes('/createmeta/')) return { startAt: 0, total: fields.length, values: fields };
+        if (options.method === 'POST') {
+          sent = options.body.fields.customfield_10;
+          return { id: '101', key: 'PROJ-9' };
+        }
+        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: sent } };
+      });
+    assert.deepEqual(sent, expected);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      skippedWorkFields: expected ? 1 : 2 });
+  }
+});
+
 test('Jira export resolves a cascading child only within the selected destination parent', async () => {
   const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const field = { fieldId: 'customfield_10', name: 'Platform', operations: ['set'], required: false,
