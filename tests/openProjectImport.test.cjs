@@ -705,6 +705,13 @@ async function main() {
     });
     assert.equal(parseOpenProject(exportedObjects).tasks[0].custom_fields['OpenProject source custom field objects'],
       objectRecord);
+    const partial = parseOpenProject([{
+      id: 22, subject: 'Unknown object field', customField1: { amount: 12 }, customField0: { amount: 1 },
+    }]);
+    assert.deepEqual(partial.unsupported, [{
+      path: '/_embedded/elements/0/customField0', reason: 'Unsupported OpenProject custom field object.',
+    }]);
+    assert.equal(partial.tasks[0].custom_fields['OpenProject source custom field objects'], '{"customField1":{"amount":12}}');
     const oversized = parseOpenProject([{
       id: 22, subject: 'Oversized object', customField1: { text: 'a'.repeat(10001) },
     }]);

@@ -740,6 +740,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       .filter(([key]) => schema?.[key]?.type !== 'WeKan::StringTemplate'));
     const portableObjects = !forSync && openProjectTextValue({ customFieldObjects: wp.customFieldObjects }, 'customFieldObjects');
     const preservedObjects = portableObjects || openProjectTextValue(objectSource, 'customFieldObjects');
+    const preservedObjectFields = preservedObjects ? JSON.parse(preservedObjects) : {};
     customKeys(wp).forEach(key => {
       const value = wp[key];
       const property = schema?.[key];
@@ -762,7 +763,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       }
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         if (value.raw === undefined) {
-          if (!preservedObjects) {
+          if (!Object.hasOwn(preservedObjectFields, key)) {
             unsupported.push({ path: `${at}/${key}`, reason: 'Unsupported OpenProject custom field object.' });
           }
         } else {
