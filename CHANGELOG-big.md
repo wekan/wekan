@@ -139,6 +139,14 @@ watcher errors after the first scan finishes.
 This release improves Zenkit import:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3bd1b1f757ebf1a33e23b49eab8a42765fbe5ac9">Import Zenkit collections directly through the API</a>. Thanks to xet7.</summary>
+
+Use a Zenkit profile API key to choose a collection and import its field
+definitions and paginated entries into a WeKan board.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f42f2ba719fb410075d92bb28459910a10f7f2db">Keep Zenkit entry UUIDs in normalized API tasks</a>. Thanks to xet7.</summary>
 
 Keep the source UUID when parsing an API-shaped export, independent of
