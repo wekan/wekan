@@ -679,7 +679,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     for (const [field, prefix] of Object.entries({ priority: 'priority:', ...optionLabels })) {
       const entries = names.filter(label => typeof label === 'string' && label.toLowerCase().startsWith(prefix))
         .map(label => ({ label, name: label.slice(prefix.length).trim().toLowerCase() })).filter(entry => entry.name);
-      if (entries.length && (field !== 'priority' || entries.length === 1)) {
+      if (entries.length) {
         selectedOptions[field] = entries;
         requested.add(field);
       }

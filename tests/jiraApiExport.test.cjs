@@ -1052,26 +1052,32 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
     [[{ id: '2', name: 'Low' }], undefined],
     [[{ id: '2', name: 'High' }], undefined, ['add']],
   ]) {
-    await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
+    let fields;
+    const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
       if (request.method === 'GET') return { start: 0, last: true, values: [
         { fieldId: 'priority', allowedValues: options, operations }, { fieldId: 'labels' },
       ] };
-      assert.deepEqual(request.body.fields.priority, expected);
-      assert.deepEqual(request.body.fields.labels, expected ? undefined : labels);
+      fields = request.body.fields;
       return { key: 'PROJ-9', id: '10003' };
     });
+    assert.equal(result.created.length, 1);
+    assert.deepEqual(fields.priority, expected);
+    assert.deepEqual(fields.labels, expected ? undefined : labels);
   }
-  await createJiraIssues(credentials, 'PROJ', '10000', [{
+  let fields;
+  const result = await createJiraIssues(credentials, 'PROJ', '10000', [{
     ...cards[0], labelNames: ['priority:High', 'priority:Low', 'Support'],
   }], async (url, request) => {
     if (request.method === 'GET') return { start: 0, last: true, values: [
       { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }, { id: '3', name: 'Low' }] },
       { fieldId: 'labels' },
     ] };
-    assert.deepEqual(request.body.fields.priority, { id: '2' });
-    assert.deepEqual(request.body.fields.labels, ['priority:Low', 'Support']);
+    fields = request.body.fields;
     return { key: 'PROJ-9', id: '10003' };
   });
+  assert.equal(result.created.length, 1);
+  assert.deepEqual(fields.priority, { id: '2' });
+  assert.deepEqual(fields.labels, ['priority:Low', 'Support']);
 });
 
 test('exports fix and affected versions to the selected Jira issue type without guessing', async () => {
