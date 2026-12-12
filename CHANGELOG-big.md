@@ -570,8 +570,9 @@ This release improves Jira project import and export:
 
 - [Import and export Jira custom label fields](https://github.com/wekan/wekan/commit/9b46f40e4a7c04f981e9f06db9a2a553d796b723).
   Import custom labels as multi-select dropdowns and export the selected
-  names to matching Jira fields. Standard issue labels map to board
-  labels. Thanks to xet7.
+  names to matching Jira fields. [Keep the custom label type in Jira JSON](https://github.com/wekan/wekan/commit/ba5417e214420d45640afd6b9101f99e3ee1639d)
+  so API export can distinguish a label field from a same-name dropdown.
+  Standard issue labels map to board labels. Thanks to xet7.
 
 - [Import and export Jira radio buttons and checkboxes](https://github.com/wekan/wekan/commit/cf0753a6aa5dd221eee30249800d659d4c57ff36).
   Import the options as single- or multi-select dropdowns, and resolve
