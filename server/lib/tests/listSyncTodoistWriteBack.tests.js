@@ -14,12 +14,16 @@ import { syncOneList } from '/server/listSync';
 describe('List Sync Todoist write-back', function () {
   this.timeout(60000);
 
-  it('sends local text updates once and preserves upstream conflicts', async function () {
+  for (const scoped of [false, true]) it(`sends ${scoped ? 'section' : 'project'} edits once and preserves upstream conflicts`, async function () {
     if (!Meteor.isAppTest) this.skip();
     const actor = Random.id(), boardId = Random.id(), listId = Random.id(), swimlaneId = Random.id();
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
-    const task = { id: 'T1', project_id: 'P1', content: 'Pump', description: 'Old text' };
+    const task = { id: 'T1', project_id: 'P1', content: 'Pump', description: 'Old text',
+      ...(scoped ? { section_id: 'S1' } : {}) };
+    const sections = scoped ? [{ id: 'S1', project_id: 'P1', name: 'Review' }] : [];
+    const projectKey = scoped ? 'P1/S1' : 'P1';
+    let moveBeforeWrite = false;
     const project = { id: 'P1', name: 'Pumps' };
     const writes = [];
     const stateWrites = [];
@@ -30,10 +34,13 @@ describe('List Sync Todoist write-back', function () {
     const commands = new Map();
     let loseReply = false;
     const request = async (url, options) => {
-      const { pathname } = new URL(url);
+      const { pathname, searchParams } = new URL(url);
       if (pathname.endsWith('/projects/P1')) return project;
-      if (pathname.endsWith('/sections')) return { results: [], next_cursor: null };
-      if (pathname.endsWith('/tasks')) return { results: task.checked ? [] : [{ ...task }], next_cursor: null };
+      if (pathname.endsWith('/sections')) return { results: sections, next_cursor: null };
+      if (pathname.endsWith('/tasks')) {
+        assert.equal(searchParams.get('section_id'), scoped ? 'S1' : null);
+        return { results: task.checked ? [] : [{ ...task }], next_cursor: null };
+      }
       if (pathname.endsWith('/sync')) {
         const [command] = JSON.parse(options.body.get('commands'));
         assert.equal(command.type, 'note_add');
@@ -48,6 +55,7 @@ describe('List Sync Todoist write-back', function () {
         return { sync_status: { [command.uuid]: 'ok' }, temp_id_mapping: { [command.temp_id]: id } };
       }
       if (pathname.endsWith('/completed/by_completion_date')) {
+        assert.equal(searchParams.get('section_id'), scoped ? 'S1' : null);
         return { items: task.checked ? [{ ...task, completed_at: completedAt }] : [], next_cursor: null };
       }
       if (pathname.endsWith('/T1/close') || pathname.endsWith('/T1/reopen')) {
@@ -60,7 +68,7 @@ describe('List Sync Todoist write-back', function () {
       assert.equal(pathname, '/api/v1/tasks/T1');
       if (options.method === 'GET') {
         if (task.checked) throw Object.assign(new Error('Active task not found'), { status: 404 });
-        return { ...task };
+        return { ...task, ...(moveBeforeWrite ? { section_id: 'S2' } : {}) };
       }
       assert.equal(options.method, 'POST');
       writes.push(options.body);
@@ -68,8 +76,8 @@ describe('List Sync Todoist write-back', function () {
       return { ...task };
     };
     const fetchers = { todoistapi: async source => ({
-      project, sections: [], tasks: task.checked ? [] : [{ ...task, comments: taskNotes }],
-      ...(source.fields.includes('comments') ? { projectComments: notes } : {}),
+      project, sections, tasks: task.checked ? [] : [{ ...task, comments: taskNotes }],
+      ...(!scoped && source.fields.includes('comments') ? { projectComments: notes } : {}),
     }) };
     const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
@@ -80,9 +88,9 @@ describe('List Sync Todoist write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'todoistapi', projectKey: 'P1', token: 'fixture', fields: ['title', 'description', 'comments'], writeBack: true, writeBackState: true,
+        type: 'todoistapi', projectKey, token: 'fixture', fields: ['title', 'description', 'comments'], writeBack: true, writeBackState: true,
       }]));
-      assert.equal((await run()).created, 2);
+      assert.equal((await run()).created, scoped ? 1 : 2);
       const local = await card('T1');
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New title', description: '' } });
       const runCard = () => run({
@@ -96,8 +104,19 @@ describe('List Sync Todoist write-back', function () {
       assert.equal((await run()).error, undefined);
       assert.equal(writes.length, 1);
 
+      if (scoped) {
+        moveBeforeWrite = true;
+        await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'After task moved' } });
+        assert.match((await runCard()).error, /moved out of the selected section/);
+        assert.equal(writes.length, 1);
+        moveBeforeWrite = false;
+        await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: task.content } });
+      }
+
       const discussion = await card('todoist-project:P1');
-      const localNotes = [[local._id, 'Task question'], [discussion._id, 'Project question']];
+      if (scoped) assert.equal(discussion, null);
+      const localNotes = [[local._id, 'Task question']];
+      if (discussion) localNotes.push([discussion._id, 'Project question']);
       const ids = [];
       for (const [cardId, text] of localNotes) {
         const _id = Random.id();
@@ -107,23 +126,23 @@ describe('List Sync Todoist write-back', function () {
       loseReply = true;
       assert.match((await runCard()).error, /Reply lost after success/);
       assert.equal(commands.size, 1);
-      assert.equal((await CardComments.rawCollection().findOne({ _id: ids[1] })).todoistSendStartedAt, undefined);
-      assert.equal(await CardComments.rawCollection().countDocuments({ boardId }), 3);
+      if (discussion) assert.equal((await CardComments.rawCollection().findOne({ _id: ids[1] })).todoistSendStartedAt, undefined);
+      assert.equal(await CardComments.rawCollection().countDocuments({ boardId }), scoped ? 1 : 3);
       const retried = await run();
       assert.equal(retried.error, undefined, JSON.stringify(retried));
-      assert.equal(commands.size, 2);
+      assert.equal(commands.size, scoped ? 1 : 2);
       const synced = await CardComments.rawCollection().find({ _id: { $in: ids } }).toArray();
-      assert.equal(synced.filter(row => row.syncCommentId && !row.todoistSendStartedAt).length, 2);
-      assert.equal(await CardComments.rawCollection().countDocuments({ boardId }), 3);
+      assert.equal(synced.filter(row => row.syncCommentId && !row.todoistSendStartedAt).length, ids.length);
+      assert.equal(await CardComments.rawCollection().countDocuments({ boardId }), scoped ? 1 : 3);
       assert.equal(taskNotes[0].content, 'Task question');
-      assert.equal(notes[1].content, 'Project question');
+      if (discussion) assert.equal(notes[1].content, 'Project question');
 
       const expired = Random.id();
       await CardComments.rawCollection().insertOne({ _id: expired, boardId, cardId: local._id,
         text: 'Unconfirmed old delivery', userId: actor, createdAt: new Date(),
         todoistSendStartedAt: new Date(Date.now() - 15 * 86400000) });
       await run();
-      assert.equal(commands.size, 2);
+      assert.equal(commands.size, scoped ? 1 : 2);
       assert.match((await Lists.rawCollection().findOne({ _id: listId })).syncWriteBackError, /retry period has expired/);
 
       task.content = 'Todoist edit';
@@ -155,6 +174,7 @@ describe('List Sync Todoist write-back', function () {
       task.checked = false;
       await run();
       assert.deepEqual(stateWrites, [true, false]);
+
     } finally {
       await CardComments.rawCollection().deleteMany({ boardId });
       await ListSyncTargets.rawCollection().deleteMany({ listId });
