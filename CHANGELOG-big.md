@@ -286,6 +286,15 @@ channels had the v13.53 amd64, arm64, armhf, ppc64el and s390x Snaps
 on December 12.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/42ac8197cfcf4d98e3f18f4bd7dc894cdb149847">List missing release filenames and checksums</a>. Thanks to xet7.</summary>
+
+Release All Missing lists each absent download and SHA-256 checksum in
+the final job summary. The job still reports which workflow can build
+each incomplete target.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8d0c6e4adeb8ac5947a1bcd5480e86504f86a78e">Check Playwright before building for a single spec</a>. Thanks to xet7.</summary>
 
 On macOS and Linux, the single-spec runner starts the WeKan test server
