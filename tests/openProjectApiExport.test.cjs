@@ -2106,7 +2106,7 @@ test('OpenProject export resolves duplicate hierarchy labels by the source branc
   const entry = (id, label, parent) => ({ label, _links: {
     self: { href: path(id) }, ...(parent ? { parent: { href: path(parent) } } : {}),
   } });
-  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle']) {
+  for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview']) {
     const linked = { customField9: { href: path(7) } };
     const catalog = [entry(5, 'Engineering', mode === 'cycle' ? 7 : undefined),
       entry(6, mode === 'ambiguous' ? 'Engineering' : 'Product'),
@@ -2119,7 +2119,11 @@ test('OpenProject export resolves duplicate hierarchy labels by the source branc
         assert.ok(url.endsWith(collection));
         return { _type: 'Collection', total: catalog.length, _embedded: { elements: catalog } };
       }
-      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: { _links: body._links } } };
+      if (url.endsWith('/form')) {
+        const previewSchema = mode === 'read-only-preview' && body._links?.customField9
+          ? { customField9: { ...schema.customField9, writable: false } } : schema;
+        return { _type: 'Form', _embedded: { schema: previewSchema, payload: { _links: body._links } } };
+      }
       created = body;
       return { ...packageResponse(1), _links: body._links };
     });

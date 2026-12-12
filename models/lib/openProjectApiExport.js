@@ -1394,8 +1394,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (appliedScalars.length || appliedChoices.length || authorLink) {
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
-        const { payload, validationErrors } = preview?._embedded || {};
-        const confirmed = key => preview?._type === 'Form' && !Object.hasOwn(validationErrors || {}, key);
+        const { payload, schema: previewSchema, validationErrors } = preview?._embedded || {};
+        const confirmed = key => preview?._type === 'Form' && previewSchema?.[key]?.writable !== false &&
+          !Object.hasOwn(validationErrors || {}, key);
         appliedScalars = appliedScalars.filter(([key, type]) => {
           if (confirmed(key) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
           delete body[key];
