@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve Teamwork labels when a tag name is missing on another page](https://github.com/wekan/wekan/commit/a1f6c9e5209bb95fb3d53cdbcf2fea4e92e74772).
+  Thanks to xet7.
+
 - [Preserve Teamwork member assignments when email visibility changes across pages](https://github.com/wekan/wekan/commit/2e204244c18bdabcc667f3277d000eb3e17c1c9d).
   Thanks to xet7.
 
