@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Complete partial Jira project classification metadata during import](https://github.com/wekan/wekan/commit/54b2680d469e78c03666614582fb227b21d17865).
+  Thanks to xet7.
+
 - [Confirm Jira versions and components after API export creates the issue](https://github.com/wekan/wekan/commit/568737724fde0d73a1162a564669612d307ebd17).
   Thanks to xet7.
 
