@@ -110,22 +110,28 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
   const view = live.find(block => block.type === 'view' && block.fields?.viewType === 'board' &&
     byId.get(block.fields.groupById)?.type === 'select');
   const groupBy = view ? byId.get(view.fields.groupById) : properties.find(property => property.type === 'select');
-  const option = (property, id) => (property.options || []).find(item => item && item.id === id);
+  const option = (property, id) => Array.isArray(property.options) && property.options.find(item => item && item.id === id);
   const [propertyId, columnId] = columnTarget || [];
-  if (columnTarget && (groupBy?.id !== propertyId || (columnId !== '~' && !option(groupBy, columnId)))) {
-    throw new Error('The Focalboard column is no longer available in the board grouping.');
+  const selectProperties = [...byId.values()].filter(property => ['select', 'multiSelect'].includes(property.type));
+  const targetProperty = byId.get(propertyId);
+  if (columnTarget && (!selectProperties.includes(targetProperty) ||
+      (columnId !== '~' && !option(targetProperty, columnId)))) {
+    throw new Error('The Focalboard column or select option is no longer available.');
   }
   if (includeColumnChoices) {
-    if (!groupBy) return [];
-    const choices = (groupBy.options || []).filter(item => typeof item?.id === 'string' &&
-      typeof item.value === 'string' && item.value.trim()).map(item => ({
-      id: [board.id, groupBy.id, item.id].join('/'), name: item.value,
-    }));
-    choices.push({ id: [board.id, groupBy.id, '~'].join('/'), name: 'No ' + groupBy.name });
-    return choices;
+    const targets = groupBy ? [groupBy, ...selectProperties.filter(property => property !== groupBy)] : selectProperties;
+    return targets.flatMap(property => {
+      const prefix = property === groupBy ? '' : property.name + ' · ';
+      const choices = (Array.isArray(property.options) ? property.options : []).filter(item =>
+        typeof item?.id === 'string' && typeof item.value === 'string' && item.value.trim()).map(item => ({
+        id: [board.id, property.id, item.id].join('/'), name: prefix + item.value,
+      }));
+      choices.push({ id: [board.id, property.id, '~'].join('/'), name: 'No ' + property.name });
+      return choices;
+    });
   }
   const labelProperties = syncFields.includes('labels')
-    ? properties.filter(property => property !== groupBy && ['select', 'multiSelect'].includes(property.type)) : [];
+    ? selectProperties.filter(property => property !== groupBy) : [];
 
   const children = new Map();
   for (const block of live) {
@@ -142,7 +148,9 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
     const values = card.fields?.properties && typeof card.fields.properties === 'object' ? card.fields.properties : {};
     if (columnTarget) {
       const value = values[propertyId];
-      const selected = columnId === '~' ? value == null || value === '' : value === columnId;
+      const multiple = targetProperty.type === 'multiSelect' && Array.isArray(value);
+      const selected = columnId === '~' ? value == null || value === '' || (multiple && !value.length)
+        : multiple ? value.includes(columnId) : value === columnId;
       if (!selected) return;
     }
     const tags = [], custom = {};

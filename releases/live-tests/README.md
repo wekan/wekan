@@ -76,7 +76,8 @@ in WeKan are preserved. In Board Settings, find the Focalboard board,
 then find its lists and map two source columns to separate WeKan lists.
 Use columns with the same name to verify that each mapping follows its
 source option ID. Also open Sync from a single list, find and select the
-Focalboard board, then use **Search · Lists** to choose a column.
+Focalboard board, then use **Search · Lists** to choose a column. Verify that
+a secondary select or multi-select value can also scope the list.
 
 ## Azure DevOps Boards import and Sync
 

@@ -67,11 +67,19 @@ test('the Focalboard API import discovers boards and reads their complete block 
   assert.deepEqual(await listSyncFocalboardColumns(credentials, 'b1', request), [
     { id: 'b1/pStatus/o1', name: 'Not started' }, { id: 'b1/pStatus/o2', name: 'Done' },
     { id: 'b1/pStatus/~', name: 'No Status' },
+    { id: 'b1/pPri/h', name: 'Priority · High' }, { id: 'b1/pPri/~', name: 'No Priority' },
+    { id: 'b1/pTags/t1', name: 'Tags · shop' }, { id: 'b1/pTags/t2', name: 'Tags · urgent' },
+    { id: 'b1/pTags/~', name: 'No Tags' },
   ]);
   board.cardProperties[0].options[0].value = 'Done';
   const scoped = await fetchForSync(credentials, 'b1/pStatus/o1', request);
   assert.deepEqual(parseFocalboardApi(scoped).tasks.map(task => task.externalId), ['c1']);
-  assert.throws(() => parseFocalboardApi({ ...scoped, columnTarget: ['pPri', 'h'] }), /no longer available/);
+  const tagged = await fetchForSync(credentials, 'b1/pTags/t2', request);
+  assert.deepEqual(parseFocalboardApi(tagged).tasks.map(task => task.externalId), ['c1']);
+  const priority = await fetchForSync(credentials, 'b1/pPri/h', request);
+  board.cardProperties[1].name = 'Renamed priority';
+  assert.deepEqual(parseFocalboardApi(priority).tasks.map(task => task.externalId), ['c1']);
+  assert.throws(() => parseFocalboardApi({ ...scoped, columnTarget: ['pDate', 'h'] }), /no longer available/);
   await assert.rejects(fetchForSync(credentials, 'b1/o1', request), /column target/);
   const unassigned = { id: 'c5', boardId: 'b1', parentId: 'b1', type: 'card', title: 'Unassigned' };
   const unknownOption = { ...unassigned, id: 'c6', fields: { properties: { pStatus: 'unknown' } } };
