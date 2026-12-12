@@ -1010,6 +1010,9 @@ This release improves release tests:
 
 This release fixes build reporting:
 
+- [Document Jira classification levels in the generated Boards API schema](https://github.com/wekan/wekan/commit/f11594709496420b20fed9a6cde90a4757a84745).
+  Thanks to xet7.
+
 - [Keep existing API docs when regeneration or rendering fails](https://github.com/wekan/wekan/commit/f14a2c17b08967fd5878dbdd5f371e91539add4d).
   Thanks to xet7.
 
