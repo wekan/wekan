@@ -1389,11 +1389,14 @@ test('OpenProject custom versions read all pages of the linked workspace catalog
   assert.equal(await readOpenProjectVersionChoices(get, '/api/v3/workspaces/14/versions', '13'), undefined);
   assert.equal(requests.length, 3);
 
-  for (const inconsistentPage of ['1', '2']) {
+  for (const inconsistency of ['total-on-first-page', 'total-on-second-page', 'wrong-resource-type']) {
     const changed = await readOpenProjectHierarchyMetadata(async path => {
       const page = await get(path);
       const offset = new URL(path, 'https://example.test').searchParams.get('offset');
-      return offset === inconsistentPage ? { ...page, total: 3 } : page;
+      if (inconsistency === 'wrong-resource-type' && offset === '2') page._embedded.elements[0]._type = 'Category';
+      if ((inconsistency === 'total-on-first-page' && offset === '1') ||
+          (inconsistency === 'total-on-second-page' && offset === '2')) page.total = 3;
+      return page;
     }, '13', [workPackage]);
     assert.equal(changed.customFieldCatalogsUnavailable, 1);
     const partial = parseOpenProject({ ...changed, _embedded: { ...changed._embedded, elements: [workPackage] } });

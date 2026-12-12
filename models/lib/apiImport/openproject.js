@@ -175,6 +175,7 @@ export async function readOpenProjectVersionChoices(get, path, projectId) {
   for (const row of rows) {
     const href = row?._links?.self?.href;
     if (typeof href !== 'string' || !/^\/api\/v3\/versions\/[1-9]\d{0,15}$/.test(href) ||
+        (row._type !== undefined && row._type !== 'Version') ||
         (row.id !== undefined && href !== '/api/v3/versions/' + row.id) || refs.has(href)) return undefined;
     refs.add(href);
   }
