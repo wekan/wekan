@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve OpenProject budget references in JSON import and export and List Sync](https://github.com/wekan/wekan/commit/1b2a73334db19953f6e4661b593962970a0938a5).
+
 - [Import Jira Cloud Data Lake field history for historical sprint estimates](https://github.com/wekan/wekan/commit/d42d3d022fe91acee8a929419e05aa20f0e90561).
 
 - [Import Jira Cloud Data Lake status intervals into reconstructed sprint snapshots](https://github.com/wekan/wekan/commit/7da4494867668fbe2cb96bc5ad012e6211ee8cb1).
