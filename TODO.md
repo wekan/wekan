@@ -304,6 +304,8 @@ not have:
   concurrent edit between the source read and update. Verify attachment import
   and Sync with real Basecamp download redirects, restricted file inventories,
   and repeated attachment references.
+- Verify Todoist section mappings on a live project with duplicate section
+  names, subtasks, recurring tasks, and tasks moved between sections.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible
