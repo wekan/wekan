@@ -1108,6 +1108,8 @@ This release improves release tests:
 
 This release fixes build reporting:
 
+- [Wait for single-file builds before checking the final Release All Missing asset inventory](https://github.com/wekan/wekan/commit/8bbb31bbfaef8b23480e05f29f20bc3f0937f149).
+
 - [Document Jira classification levels in the generated Boards API schema](https://github.com/wekan/wekan/commit/f11594709496420b20fed9a6cde90a4757a84745).
   Thanks to xet7.
 
