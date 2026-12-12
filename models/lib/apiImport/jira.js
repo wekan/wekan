@@ -739,12 +739,13 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id, true);
         if (scheme) projectIdentity.issueTypeScreenScheme = await readJiraCloudScreens(get, scheme, projectIdentity.key);
       }
+      const embeddedFieldScheme = projectIdentity.fieldScheme;
       if (cloud && projectIdentity.id && !teamManaged &&
-          (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.fieldScheme) {
-        const scheme = await readJiraCloudFieldScheme(get, projectIdentity.id);
+          (!fields?.length || fields.includes('custom-fields')) && !embeddedFieldScheme?.fields) {
+        const scheme = await readJiraCloudFieldScheme(get, projectIdentity.id, embeddedFieldScheme?.id);
         if (scheme) {
-          projectIdentity.fieldScheme = scheme;
-        } else if (!projectIdentity.fieldConfigurationScheme) {
+          projectIdentity.fieldScheme = { ...embeddedFieldScheme, ...scheme };
+        } else if (!embeddedFieldScheme && !projectIdentity.fieldConfigurationScheme) {
           const legacy = await readJiraLegacyFieldConfiguration(get, projectIdentity.id);
           if (legacy) projectIdentity.fieldConfigurationScheme = legacy;
         }
@@ -774,7 +775,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   };
 }
 
-async function readJiraCloudFieldScheme(get, projectId) {
+async function readJiraCloudFieldScheme(get, projectId, expectedSchemeId) {
   const root = '/rest/api/3/config/fieldschemes';
   const read = path => readOptionalIssueDetail(get, path).catch(error => {
     if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
@@ -788,6 +789,7 @@ async function readJiraCloudFieldScheme(get, projectId) {
   const projects = record?.matchedFilters?.projectIds;
   if (!Array.isArray(projects) || !projects.some(id => jiraScreenId(id) === projectId)) return undefined;
   const scheme = jiraFieldScheme(record);
+  if (expectedSchemeId && scheme?.id !== expectedSchemeId) return undefined;
   if (!scheme || scheme.fieldsCount > 1000) return scheme;
   const fields = [];
   let total = scheme.fieldsCount;

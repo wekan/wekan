@@ -1214,7 +1214,7 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
     { fieldId: 'summary', allowedOperations: ['not a Jira operation'] },
   ];
   for (const mode of ['matched', 'denied', 'wrong-project', 'incomplete', 'team-managed', 'not-selected',
-    'denied-details', 'duplicate-field', 'count-mismatch']) {
+    'denied-details', 'duplicate-field', 'count-mismatch', 'embedded', 'embedded-denied', 'embedded-mismatch']) {
     let calls = 0;
     const offsets = [];
     const result = await fetch(credentials, 'DEMO', async address => {
@@ -1222,6 +1222,7 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
       if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
+        ...(mode.startsWith('embedded') ? { fieldScheme: expected } : {}),
       };
       if (url.pathname === '/rest/api/3/config/fieldschemes/98/fields') {
         const offset = Number(url.searchParams.get('startAt'));
@@ -1233,22 +1234,24 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
       if (url.pathname !== '/rest/api/3/config/fieldschemes') return undefined;
       calls++;
       assert.equal(url.searchParams.get('projectId'), '84');
-      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      if (['denied', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
       return { isLast: mode !== 'incomplete', startAt: 0, total: 1, values: [{
-        ...expected, id: 98, matchedFilters: { projectIds: [mode === 'wrong-project' ? 85 : 84] },
+        ...expected, id: mode === 'embedded-mismatch' ? 99 : 98, matchedFilters: { projectIds: [mode === 'wrong-project' ? 85 : 84] },
         links: { associations: 'https://example.test/ignore' },
       }] };
     }, mode === 'not-selected' ? ['description'] : ['description', 'custom-fields']);
     assert.equal(calls, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
     const identity = result.board.projectIdentity;
-    const header = ['matched', 'denied-details', 'duplicate-field', 'count-mismatch'].includes(mode);
-    assert.deepEqual(offsets, header ? (['matched', 'duplicate-field'].includes(mode) ? [0, 1] : [0]) : [], mode);
+    const complete = ['matched', 'embedded'].includes(mode);
+    const header = ['denied-details', 'duplicate-field', 'count-mismatch', 'embedded-denied', 'embedded-mismatch'].includes(mode);
+    assert.deepEqual(offsets, complete || mode === 'duplicate-field' ? [0, 1]
+      : ['denied-details', 'count-mismatch'].includes(mode) ? [0] : [], mode);
     const expectedFields = [
       { id: 'customfield_51', allowedOperations: ['REMOVE', 'CHANGE_REQUIRED'], restrictedToWorkTypes: ['7'], parameters: fields[0].parameters,
         workTypeParameters: fields[0].workTypeParameters },
       { id: 'summary' },
     ];
-    assert.deepEqual(identity.fieldScheme, mode === 'matched' ? { ...expected, fields: expectedFields }
+    assert.deepEqual(identity.fieldScheme, complete ? { ...expected, fields: expectedFields }
       : header ? expected : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
     const exported = formatters.jira({ board: { title: 'Board' }, items: [], jiraProjectIdentity: identity });
