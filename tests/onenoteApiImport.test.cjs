@@ -111,7 +111,8 @@ test('the API client lists notebooks and fetches one notebook\'s pages with thei
   const answers = {
     [`${G}/me/onenote/notebooks`]: { value: [{ id: 'nb', displayName: 'Team notes' }] },
     [`${G}/me/onenote/notebooks/nb/sections`]: { value: [{ id: 's1', displayName: 'Meetings' }] },
-    [`${G}/me/onenote/sections/s1/pages?$select=id,title,level,order,createdDateTime`]: { value: [{ id: 'p1', title: 'Kickoff', level: 0, order: 0 }] },
+    [`${G}/me/onenote/notebooks/nb/sectionGroups`]: { value: [] },
+    [`${G}/me/onenote/sections/s1/pages?$select=id,title,level,order,createdDateTime&pagelevel=true`]: { value: [{ id: 'p1', title: 'Kickoff', level: 0, order: 0 }] },
     [`${G}/me/onenote/pages/p1/content`]: PAGE,
   };
   const accepts = [];
@@ -148,7 +149,7 @@ test('a page\'s comments cannot splice a script or another comment back together
   assert.strictEqual(one.onenotePage('<p>a &lt;!-- b</p><!-- c --><p>d</p>').text.replace(/\s+/g, ' '), 'a <!-- b d');
 });
 
-test('Sync follows section groups, keeps page IDs, and requests content only when selected', async () => {
+test('Import and Sync follow section groups and keep same-name sections separate', async () => {
   const calls = [];
   let duplicate = false;
   const graph = 'https://graph.microsoft.com';
@@ -162,9 +163,9 @@ test('Sync follows section groups, keeps page IDs, and requests content only whe
     if (route === 'notebooks') return collection([{ id: 'nb', displayName: 'Notebook' }]);
     if (route === 'notebooks/nb/sections') return collection([]);
     if (route === 'notebooks/nb/sectionGroups') return collection([{ id: 'g1' }]);
-    if (route === 'sectionGroups/g1/sections') return collection([{ id: 's1' }]);
+    if (route === 'sectionGroups/g1/sections') return collection([{ id: 's1', displayName: 'Notes' }]);
     if (route === 'sectionGroups/g1/sectionGroups') return collection([{ id: 'g2' }]);
-    if (route === 'sectionGroups/g2/sections') return collection([{ id: 's2' }]);
+    if (route === 'sectionGroups/g2/sections') return collection([{ id: 's2', displayName: 'Notes' }]);
     if (route === 'sectionGroups/g2/sectionGroups') return collection([]);
     if (route === 'sections/s1/pages') {
       assert.strictEqual(url.searchParams.get('pagelevel'), 'true');
@@ -188,7 +189,7 @@ test('Sync follows section groups, keeps page IDs, and requests content only whe
   const credentials = { token: 'fixture' };
   calls.length = 0;
   assert.deepStrictEqual(await client.listSyncOneNoteSections(credentials, 'nb', request), [
-    { id: 'nb/s1', name: 's1' }, { id: 'nb/s2', name: 's2' },
+    { id: 'nb/s1', name: 'Notes (s1)' }, { id: 'nb/s2', name: 'Notes (s2)' },
   ]);
   assert.ok(!calls.some(route => route.endsWith('/pages')));
   const scoped = await client.fetchForSync(credentials, 'nb/s2', request, ['description']);
@@ -196,6 +197,10 @@ test('Sync follows section groups, keeps page IDs, and requests content only whe
   assert.ok(!calls.includes('sections/s1/pages'));
   assert.ok(!calls.includes('pages/p1/content'));
   await assert.rejects(client.fetchForSync(credentials, 'nb/other', request, ['title']), /did not confirm the selected section/);
+  const imported = one.parseOnenoteApi(await client.fetch(credentials, 'nb', request));
+  assert.deepStrictEqual(imported.columns.map(column => column.title), ['Notes (s1)', 'Notes (s2)']);
+  assert.deepStrictEqual(imported.tasks.map(task => [task.title, task.column_name]),
+    [['Parent', 'Notes (s1)'], ['Child', 'Notes (s1)'], ['Independent', 'Notes (s2)']]);
   duplicate = true;
   await assert.rejects(client.fetchForSync({ token: 'fixture' }, 'nb', request, ['title']), /repeated identity/);
 });

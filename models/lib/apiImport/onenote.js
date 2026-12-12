@@ -6,6 +6,7 @@
 // The token is a Microsoft Graph access token with Notes.Read (Graph
 // Explorer shows one). It goes only into the Authorization header of
 // requests to graph.microsoft.com.
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import { GRAPH, graphHeaders, graphAll } from './graph.js';
 
 export const MAX_ONENOTE_REQUESTS = 5000;
@@ -28,9 +29,9 @@ const mappingId = value => /^[A-Za-z0-9!_.+@=:-]{1,256}$/.test(value) && value !
 
 export async function listSyncOneNoteSections(credentials, notebookId, request) {
   if (!mappingId(notebookId)) throw new Error('Choose a OneNote notebook');
-  const { sections } = await readNotebookSections(notebookId, graphHeaders(credentials), request, { pages: 0 }, true);
+  const { sections, titles } = await readNotebookSections(notebookId, graphHeaders(credentials), request, { pages: 0 });
   return sections.filter(section => mappingId(section.id))
-    .map(section => ({ id: notebookId + '/' + section.id, name: String(section.displayName || section.id) }));
+    .map(section => ({ id: notebookId + '/' + section.id, name: titles.get(section.id) }));
 }
 
 export async function fetchForSync(credentials, target, request, fields) {
@@ -49,7 +50,7 @@ function checkIdentity(item, seen) {
   seen.add(value);
 }
 
-async function readNotebookSections(notebookId, headers, request, state, includeGroups) {
+async function readNotebookSections(notebookId, headers, request, state) {
   if (typeof notebookId !== 'string' || !notebookId) throw new Error('Choose what to import');
   const limit = { max: MAX_ONENOTE_REQUESTS };
   const notebooks = await graphAll(`${GRAPH}/me/onenote/notebooks`, headers, request, state, { what: 'OneNote notebooks', ...limit });
@@ -58,28 +59,28 @@ async function readNotebookSections(notebookId, headers, request, state, include
   const notebookPath = `${GRAPH}/me/onenote/notebooks/${id(notebookId)}`;
   const sectionsAt = path => graphAll(`${path}/sections`, headers, request, state, { what: 'OneNote sections', ...limit });
   const sections = await sectionsAt(notebookPath);
-  if (includeGroups) {
-    const groupsAt = path => graphAll(`${path}/sectionGroups`, headers, request, state,
-      { what: 'OneNote section groups', ...limit });
-    const groups = await groupsAt(notebookPath);
-    const groupIds = new Set();
-    for (const group of groups) {
-      checkIdentity(group, groupIds);
-      const path = `${GRAPH}/me/onenote/sectionGroups/${id(group.id)}`;
-      for (const section of await sectionsAt(path)) sections.push(section);
-      for (const child of await groupsAt(path)) groups.push(child);
-    }
-    const sectionIds = new Set();
-    for (const section of sections) checkIdentity(section, sectionIds);
+  const groupsAt = path => graphAll(`${path}/sectionGroups`, headers, request, state,
+    { what: 'OneNote section groups', ...limit });
+  const groups = await groupsAt(notebookPath);
+  const groupIds = new Set();
+  for (const group of groups) {
+    checkIdentity(group, groupIds);
+    const path = `${GRAPH}/me/onenote/sectionGroups/${id(group.id)}`;
+    for (const section of await sectionsAt(path)) sections.push(section);
+    for (const child of await groupsAt(path)) groups.push(child);
   }
-  return { notebook, sections };
+  const sectionIds = new Set();
+  for (const section of sections) checkIdentity(section, sectionIds);
+  const titles = distinctTaskListTitles(new Map(sections.map(section =>
+    [section.id, String(section.displayName || '').trim() || section.id])));
+  return { notebook, sections, titles };
 }
 
 async function fetchNotebook(credentials, notebookId, request, syncFields, sectionId) {
   const headers = graphHeaders(credentials);
   const state = { pages: 0 };
   const limit = { max: MAX_ONENOTE_REQUESTS };
-  const { notebook, sections } = await readNotebookSections(notebookId, headers, request, state, !!syncFields);
+  const { notebook, sections, titles } = await readNotebookSections(notebookId, headers, request, state);
   const selectedSections = sectionId ? sections.filter(section => section.id === sectionId) : sections;
   if (sectionId && !selectedSections.length) throw new Error('OneNote did not confirm the selected section');
   const pageIds = new Set();
@@ -87,10 +88,10 @@ async function fetchNotebook(credentials, notebookId, request, syncFields, secti
   let total = 0;
   const out = [];
   for (const section of selectedSections.filter(s => s && typeof s.id === 'string')) {
-    const query = '$select=id,title,level,order,createdDateTime' + (syncFields ? '&pagelevel=true' : '');
+    const query = '$select=id,title,level,order,createdDateTime&pagelevel=true';
     const pages = await graphAll(`${GRAPH}/me/onenote/sections/${id(section.id)}/pages?${query}`,
       headers, request, state, { what: 'OneNote pages', ...limit });
-    if (syncFields) for (const page of pages) checkIdentity(page, pageIds);
+    for (const page of pages) checkIdentity(page, pageIds);
     total += pages.length;
     if (total > MAX_ONENOTE_PAGES) throw new Error(`OneNote has more than ${MAX_ONENOTE_PAGES} pages in this notebook`);
     const withContent = [];
@@ -107,7 +108,7 @@ async function fetchNotebook(credentials, notebookId, request, syncFields, secti
       withContent.push({ id: page.id, title: String(page.title || ''), level: Number(page.level) || 0, order: Number(page.order) || 0,
         createdDateTime: page.createdDateTime || '', content: typeof content === 'string' ? content : '' });
     }
-    out.push({ id: section.id, displayName: String(section.displayName || ''), pages: withContent });
+    out.push({ id: section.id, displayName: titles.get(section.id), pages: withContent });
   }
   return { onenote: true, notebooks: [{ id: notebook.id, displayName: String(notebook.displayName || ''), sections: out }] };
 }
