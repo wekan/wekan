@@ -23,8 +23,9 @@ async function collection(get, path, limit, identify) {
   const rows = [];
   const seen = new Set();
   let totalPages;
+  const separator = path.includes('?') ? '&' : '?';
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const result = await get(`${path}?page=${page}&per_page=${PAGE_SIZE}`, { pagination: true });
+    const result = await get(`${path}${separator}page=${page}&per_page=${PAGE_SIZE}`, { pagination: true });
     const items = result?.data;
     const pages = result?.totalPages;
     if (!Array.isArray(items) || !Number.isSafeInteger(pages) || pages < 0 || pages > MAX_PAGES ||
@@ -52,19 +53,79 @@ export async function list(credentials, request) {
     .map(project => ({ id: String(project.id), name: project.title || String(project.id) }));
 }
 
-async function fetchProject(get, id) {
-  const projectId = idOf(id);
-  if (!projectId) throw new Error('Choose a Vikunja project.');
+function syncTarget(value) {
+  const [projectId, viewId, bucketId, extra] = String(value || '').split('/');
+  if (!idOf(projectId) || extra !== undefined ||
+      (viewId !== undefined && (!idOf(viewId) || !idOf(bucketId)))) {
+    throw new Error('Choose a Vikunja project or project/view/bucket.');
+  }
+  return { projectId, viewId, bucketId };
+}
+
+async function readProject(get, projectId) {
   const project = await get(`/projects/${projectId}`);
   if (idOf(project?.id) !== projectId || project.is_archived === true || typeof project.title !== 'string') {
     throw new Error('Vikunja did not confirm the selected active project.');
   }
-  const view = Array.isArray(project.views) && project.views.find(item => idOf(item?.id) &&
-    idOf(item.project_id) === projectId && viewKinds.has(item.view_kind) &&
-    (item.filter == null || item.filter.filter === ''));
-  if (!view) throw new Error('The Vikunja project needs an unfiltered List, Table or Gantt view.');
-  const tasks = await collection(get, `/projects/${projectId}/views/${view.id}/tasks`, MAX_VIKUNJA_TASKS,
-    task => idOf(task?.project_id) === projectId && typeof task.title === 'string' && task.title.trim() ? idOf(task.id) : undefined);
+  return project;
+}
+
+function manualKanbanViews(project) {
+  return (Array.isArray(project.views) ? project.views : []).filter(view => idOf(view?.id) &&
+    idOf(view.project_id) === idOf(project.id) && view.view_kind === 'kanban' && view.bucket_configuration_mode === 'manual');
+}
+
+async function readBuckets(get, projectId, viewId) {
+  const buckets = await get(`/projects/${projectId}/views/${viewId}/buckets`);
+  if (!Array.isArray(buckets) || buckets.length > MAX_VIKUNJA_TASKS ||
+      buckets.some(bucket => !idOf(bucket?.id) || idOf(bucket.project_view_id) !== viewId ||
+        typeof bucket.title !== 'string' || !bucket.title.trim()) ||
+      new Set(buckets.map(bucket => idOf(bucket.id))).size !== buckets.length) {
+    throw new Error('Vikunja returned an invalid Kanban bucket list.');
+  }
+  return buckets;
+}
+
+export async function listSyncVikunjaBuckets(credentials, id, request) {
+  const projectId = idOf(id);
+  if (!projectId) throw new Error('Choose a Vikunja project.');
+  const get = client(credentials, request);
+  const project = await readProject(get, projectId);
+  const choices = [];
+  for (const view of manualKanbanViews(project)) {
+    const buckets = await readBuckets(get, projectId, String(view.id));
+    for (const bucket of buckets) choices.push({
+      id: projectId + '/' + view.id + '/' + bucket.id,
+      name: (view.title || String(view.id)) + ' · ' + bucket.title.trim(),
+    });
+    if (choices.length > MAX_VIKUNJA_TASKS) throw new Error('Vikunja returned too many buckets.');
+  }
+  return choices;
+}
+
+function inBucket(task, viewId, bucketId) {
+  return Array.isArray(task?.buckets) && task.buckets.some(bucket =>
+    idOf(bucket?.project_view_id) === viewId && idOf(bucket.id) === bucketId);
+}
+
+async function fetchProject(get, id, viewId, bucketId) {
+  const projectId = idOf(id);
+  if (!projectId) throw new Error('Choose a Vikunja project.');
+  const project = await readProject(get, projectId);
+  const view = bucketId
+    ? manualKanbanViews(project).find(item => idOf(item.id) === viewId)
+    : Array.isArray(project.views) && project.views.find(item => idOf(item?.id) &&
+      idOf(item.project_id) === projectId && viewKinds.has(item.view_kind) &&
+      (item.filter == null || item.filter.filter === ''));
+  if (!view) throw new Error(bucketId ? 'Vikunja did not confirm the selected manual Kanban view.'
+    : 'The Vikunja project needs an unfiltered List, Table or Gantt view.');
+  if (bucketId && !(await readBuckets(get, projectId, viewId)).some(bucket => idOf(bucket.id) === bucketId)) {
+    throw new Error('Vikunja did not confirm the selected bucket.');
+  }
+  const query = bucketId ? '?' + new URLSearchParams({ filter: 'bucket_id = ' + bucketId, expand: 'buckets' }) : '';
+  const tasks = await collection(get, `/projects/${projectId}/views/${view.id}/tasks${query}`, MAX_VIKUNJA_TASKS,
+    task => idOf(task?.project_id) === projectId && typeof task.title === 'string' && task.title.trim() &&
+      (!bucketId || inBucket(task, viewId, bucketId)) ? idOf(task.id) : undefined);
   return { vikunjaApi: true, project: { id: project.id, title: project.title },
     tasks: tasks.map(({ comments, ...task }) => task) };
 }
@@ -97,9 +158,10 @@ export async function fetch(credentials, id, request, fields = []) {
   return data;
 }
 
-export async function fetchForSync(credentials, id, request, fields = []) {
+export async function fetchForSync(credentials, target, request, fields = []) {
   const get = client(credentials, request);
-  const data = await fetchProject(get, id);
+  const { projectId, viewId, bucketId } = syncTarget(target);
+  const data = await fetchProject(get, projectId, viewId, bucketId);
   if (fields.includes('labels') && data.tasks.some(task => task.labels !== null &&
       (!Array.isArray(task.labels) || task.labels.some(label => typeof label?.title !== 'string' || !label.title.trim())))) {
     throw new Error('Vikunja returned incomplete task labels.');
@@ -126,9 +188,10 @@ export function vikunjaCanWriteCompletion(task) {
   return typeof task?.done === 'boolean' && task.repeat_after === 0 && [0, 2].includes(task.repeat_mode);
 }
 
-export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
+export async function updateTask(credentials, target, previous, request, changes, assertCurrent) {
+  const { projectId, viewId, bucketId } = syncTarget(target);
   const id = idOf(previous?.id);
-  if (!id || !idOf(projectId) || idOf(previous.project_id) !== idOf(projectId)) {
+  if (!id || idOf(previous.project_id) !== projectId || (bucketId && !inBucket(previous, viewId, bucketId))) {
     throw new Error('Invalid Vikunja task or project ID.');
   }
   const fields = Object.keys(changes);
@@ -156,6 +219,12 @@ export async function updateTask(credentials, projectId, previous, request, chan
     op: 'replace', path: '/' + taskFields[field],
     value: Object.hasOwn(dateFields, field) && values[field] === '' ? zeroDate : values[field],
   }));
+  if (bucketId) {
+    const current = await get(`/tasks/${id}?expand=buckets`);
+    if (idOf(current?.id) !== id || idOf(current.project_id) !== projectId || !inBucket(current, viewId, bucketId)) {
+      throw new Error('Vikunja task moved out of the selected bucket.');
+    }
+  }
   await assertCurrent();
   const task = await get(`/tasks/${id}`, { method: 'PATCH', jsonPatch: true, body: [...tests, ...replacements] });
   if (idOf(task?.id) !== id || idOf(task.project_id) !== idOf(projectId) ||

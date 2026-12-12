@@ -20,6 +20,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
 import { listSyncFizzyColumns } from '/models/lib/apiImport/fizzyapi';
+import { listSyncVikunjaBuckets } from '/models/lib/apiImport/vikunjaapi';
 import { listSyncOneNoteSections } from '/models/lib/apiImport/onenote';
 import { listSyncTeamworkTaskLists } from '/models/lib/apiImport/teamworkapi';
 import { listSyncNotionStatuses } from '/models/lib/apiImport/notionapi';
@@ -260,7 +261,7 @@ const boardSyncTargetPatterns = {
   notionapi: /^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}(?:\/(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384})?$/,
   kanboard: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
   planeapi: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/,
-  vikunjaapi: /^[1-9]\d{0,14}$/,
+  vikunjaapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/[1-9]\d{0,14})?$/,
   taiga: /^[1-9]\d{0,15}(?:\/(?:userstories|tasks|issues|epics)\/[1-9]\d{0,15})?$/,
   redmineapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/,
   fizzyapi: /^[a-z0-9]{1,64}(?:\/[a-z0-9]{1,64})?$/i,
@@ -301,7 +302,7 @@ function validBoardSyncTarget(type, projectKey) {
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -892,7 +893,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -920,6 +921,7 @@ const listSyncMethods = {
       else if (type === 'notionapi') targets = await listSyncNotionStatuses(clean, projectId, apiImportRequest);
       else if (type === 'teamworkapi') targets = await listSyncTeamworkTaskLists(clean, projectId, apiImportRequest);
       else if (type === 'onenote') targets = await listSyncOneNoteSections(clean, projectId, apiImportRequest);
+      else if (type === 'vikunjaapi') targets = await listSyncVikunjaBuckets(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

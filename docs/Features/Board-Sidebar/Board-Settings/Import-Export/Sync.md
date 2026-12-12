@@ -157,8 +157,9 @@ For Plane, enter the workspace URL and API key. Choose a project and
 look up its workflow states. Map each WeKan list by its
 `project/state` ID. A whole-project mapping blocks mappings for
 that project's states. For Vikunja, enter
-the instance URL and API token. Look up projects and assign one to
-each selected WeKan list.
+the instance URL and API token. Choose a project and look up its manual
+Kanban buckets. Assign a bucket by its `project/view/bucket` ID.
+A whole-project mapping blocks bucket mappings for that project.
 For Kanboard, enter the URL, username and API token to look up
 projects. Choose a project and look up its columns, then map separate
 WeKan lists using the `project/column` IDs. A whole-project mapping
