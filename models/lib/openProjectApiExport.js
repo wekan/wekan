@@ -445,7 +445,10 @@ export function allowedWorkLink(value, property, path, titleField = 'name') {
   const embedded = property._embedded?.allowedValues;
   const candidates = [
     ...(Array.isArray(links) ? links : []),
-    ...(Array.isArray(embedded) ? embedded.map(item => ({ title: item?.[titleField], href: item?._links?.self?.href })) : []),
+    ...(Array.isArray(embedded) ? embedded.flatMap(item => {
+      const self = item?._links?.self;
+      return [{ title: item?.[titleField], href: self?.href }, { title: self?.title, href: self?.href }];
+    }) : []),
   ];
   const matched = new Set(candidates.filter(link => typeof link?.href === 'string' && path.test(link.href) &&
     (typeof value === 'string' ? link.title === value : link.href === value?.href)).map(link => link.href));
