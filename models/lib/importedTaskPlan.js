@@ -463,6 +463,9 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
     if (hints.every(({ hint, rawValue }) => hint === 'jiraDateOnly' && importedDate(rawValue))) {
       return { name, type: 'date', settings: { jiraDateOnly: true } };
     }
+    if (hints.every(({ hint, rawValue }) => hint === 'jiraUrl' && typeof rawValue === 'string')) {
+      return { name, type: 'text', settings: { jiraUrl: true } };
+    }
     if (hints.every(({ hint, rawValue }) => hint === 'jiraDateTime' && importedDate(rawValue))) {
       return { name, type: 'date', settings: { jiraDateTime: true } };
     }

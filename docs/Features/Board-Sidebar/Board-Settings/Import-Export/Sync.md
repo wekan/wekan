@@ -458,6 +458,9 @@ as multi-select dropdowns. The same WeKan fields can populate matching Jira
 radio-button or checkbox fields through API export. Jira custom label fields
 also import as multi-select dropdowns and export as label names. Jira's
 standard issue labels continue to map to WeKan board labels.
+Jira URL fields import as text fields that retain the Jira URL type for
+Jira JSON and API export. API export writes HTTP and HTTPS addresses up to
+255 characters to matching Jira URL fields.
 For multiline text fields, WeKan sends Atlassian Document Format to Jira
 Cloud and wiki markup to Jira Data Center. A Data Center field configured
 with the plain text renderer will display the markup literally.

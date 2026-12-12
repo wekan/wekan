@@ -2370,3 +2370,24 @@ require('node:test').test('Jira custom labels import separately from issue label
   assert.deepEqual(task.custom_fields, { Targets: ['desktop', 'mobile'], Regions: [] });
   assert.deepEqual(task.custom_field_types, { Targets: 'dropdownMultiSelect', Regions: 'dropdownMultiSelect' });
 });
+
+require('node:test').test('Jira URL fields retain their type through Jira JSON', async () => {
+  const { jiraIssueExtras, planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const schema = { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:url' };
+  const url = 'https://docs.example.test/reference?a=1';
+  const task = jiraIssueExtras({ key: 'PROJ-9', fields: { summary: 'Test URLs', customfield_10: url,
+    customfield_11: 'file:///local', customfield_12: 'https://user:pass@docs.example.test/reference' } }, {
+    names: { customfield_10: 'Reference', customfield_11: 'Local path', customfield_12: 'Private link' },
+    schema: { customfield_10: schema, customfield_11: schema, customfield_12: schema },
+  });
+  assert.deepEqual(task.custom_fields, { Reference: url });
+  const doc = formatters.jira({ board: { title: 'Board' }, items: [{
+    cardId: 'card', title: 'Test URLs', customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+  }] });
+  const reimported = jiraIssueExtras(doc.issues[0], doc);
+  assert.deepEqual(reimported.custom_fields, { Reference: url });
+  assert.deepEqual(planJiraCustomFields([reimported], doc).fields, [
+    { name: 'Reference', type: 'text', settings: { jiraUrl: true } },
+  ]);
+});

@@ -425,6 +425,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         continue;
       }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
+      if (format === 'jira' && type === 'text' && settings?.jiraUrl === true) {
+        if (typeof value === 'string' && value) {
+          customFieldTypes[name] = 'jiraUrl';
+          customFields[name] = value;
+        }
+        continue;
+      }
       if (format === 'jira' && type === 'date') {
         const dateTime = settings?.jiraDateTime === true;
         const day = exportDay(value);

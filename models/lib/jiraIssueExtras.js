@@ -85,7 +85,19 @@ export function jiraCustomFieldSchemaMatches(metadata, type, schema) {
     (metadata.custom === schema.custom || JIRA_CHOICE_FIELD_ALIASES[metadata.custom] === type);
 }
 
+export function validJiraCustomUrl(value) {
+  if (typeof value !== 'string' || value.length > 255 || !/^https?:\/\//i.test(value) ||
+      /[\s\x00-\x1f\x7f<>"\\]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return Boolean(url.hostname && !url.username && !url.password);
+  } catch {
+    return false;
+  }
+}
+
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
+  jiraUrl: { type: 'string', custom: jiraFieldPlugin + 'url' },
   date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
   jiraDateTime: { type: 'datetime', custom: jiraFieldPlugin + 'datetime' },
   dropdown: { type: 'option', custom: jiraFieldPlugin + 'select' },
@@ -271,6 +283,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)
         : typed === 'date' ? isCalendarDate(sourceValue)
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
+        : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)
         : typed === 'dropdown' ? typeof value === 'string'
         : customLabels ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&

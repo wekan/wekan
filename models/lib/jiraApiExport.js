@@ -14,12 +14,13 @@ import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
-import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches, isJiraCustomLabelsField } from './jiraIssueExtras.js';
+import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches, isJiraCustomLabelsField, validJiraCustomUrl } from './jiraIssueExtras.js';
 
 const jiraCustomFieldId = /^customfield_[1-9]\d{0,15}$/;
 const jiraCustomFieldTypes = {
   number: { type: 'number', plugin: 'float' },
   text: { type: 'string', plugin: 'textfield' },
+  jiraUrl: { type: 'string', plugin: 'url' },
   richText: { type: 'string', plugin: 'textarea' },
   date: { type: 'date', plugin: 'datepicker' },
   jiraDateTime: { type: 'datetime', plugin: 'datetime' },
@@ -35,7 +36,9 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
     if (!field || field.adminOnly || _id === estimateFieldId || field.settings?.jiraTimeField ||
         !Object.hasOwn(jiraCustomFieldTypes, field.type) || reservedCustomFieldNames.has(field.name)) return [];
     let exported = value;
-    const type = field.type === 'date' && field.settings?.jiraDateTime === true ? 'jiraDateTime' : field.type;
+    let type = field.type;
+    if (type === 'text' && field.settings?.jiraUrl === true) type = 'jiraUrl';
+    if (type === 'date' && field.settings?.jiraDateTime === true) type = 'jiraDateTime';
     if (field.type === 'date' && value instanceof Date) {
       exported = type === 'jiraDateTime' && Number.isFinite(value.getTime()) ? value.toISOString() : exportDay(value);
     }
@@ -60,6 +63,7 @@ function jiraCustomFieldValue(value, target, cloud) {
       return undefined;
     }
   }
+  if (type === 'jiraUrl') return validJiraCustomUrl(value) ? value : undefined;
   if (type === 'text') {
     return typeof value === 'string' && value.length <= 255 && !/[\r\n\x00]/.test(value) ? value : undefined;
   }
