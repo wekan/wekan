@@ -361,6 +361,11 @@ runs do (mongod on `:3001`, the bundle on `:3000`), and both are stopped when
 the spec is done. In this sandbox Chromium runs natively; Firefox and WebKit
 need the Playwright container, so they are skipped when Docker is unavailable.
 Logs: `.tools/log/test-playwright-spec/<datetime>/`.
+Set `WEKAN_PLAYWRIGHT_DOCKER=0` to require native browsers or
+`WEKAN_PLAYWRIGHT_DOCKER=1` to require Docker. Without an explicit choice,
+the runner can switch runtimes when the preferred one is unavailable.
+A failed native launch is recorded in the browser log if the runner has no
+available fallback.
 
 Use this when you want one command block that prepares required paths/dependencies and runs Playwright Chromium tests.
 

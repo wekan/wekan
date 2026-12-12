@@ -113,3 +113,47 @@ test('build.bat: the same option, with the same server steps', () => {
   // Stops the server only when this option started it.
   assert.match(body, /if "%PW_STARTED%"=="1" call :stop_test_databases/);
 });
+
+test('Playwright honors explicit runtime choices and checks daemon readiness in auto mode', () => {
+  const script = `
+    ${['playwright_docker_preference', 'browser_needs_docker', 'playwright_test_runtime'].map(fn).join('\n')}
+    docker_available() { return 0; }
+    docker_exec() { echo 'daemon checked' >&2; return "$DAEMON_STATUS"; }
+    ensure_native_playwright_browser() { echo 'browser installed'; }
+    native_browser_can_launch() { echo 'native launch diagnostic'; return "$NATIVE_STATUS"; }
+    playwright_test_runtime chromium
+  `;
+  function run({ global = '', browser = '', platform = 'osx', native = 1, daemon = 0 }) {
+    return spawnSync('bash', ['-c', script], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        WEKAN_PLAYWRIGHT_DOCKER: global,
+        WEKAN_CHROMIUM_DOCKER: browser,
+        PLATFORM_OS: platform,
+        PLATFORM_ARCH: 'arm64',
+        NATIVE_STATUS: String(native),
+        DAEMON_STATUS: String(daemon),
+      },
+    });
+  }
+  for (const options of [{ global: '0', browser: '1' }, { browser: '0', platform: 'linux' }]) {
+    const result = run(options);
+    assert.strictEqual(result.status, 1);
+    assert.strictEqual(result.stdout, '');
+    assert.match(result.stderr, /native launch diagnostic/);
+  }
+  const dockerOnly = run({ global: '1', browser: '0', daemon: 1 });
+  assert.strictEqual(dockerOnly.status, 0);
+  assert.strictEqual(dockerOnly.stdout, 'docker\n');
+  const fallback = run({});
+  assert.strictEqual(fallback.status, 0);
+  assert.strictEqual(fallback.stdout, 'docker\n');
+  assert.match(fallback.stderr, /trying the official container/);
+  const offline = run({ daemon: 1 });
+  assert.strictEqual(offline.status, 1);
+  assert.match(offline.stderr, /native launch diagnostic/);
+  const linuxWithoutDocker = run({ platform: 'linux', daemon: 1, native: 0 });
+  assert.strictEqual(linuxWithoutDocker.status, 0);
+  assert.strictEqual(linuxWithoutDocker.stdout, 'native\n');
+});

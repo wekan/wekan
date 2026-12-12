@@ -608,14 +608,21 @@ echo "Platform: $PLATFORM_OS $PLATFORM_ARCH"
 #   2. Per browser: WEKAN_CHROMIUM_DOCKER / WEKAN_FIREFOX_DOCKER / WEKAN_WEBKIT_DOCKER (1/0).
 #   3. Auto (default): on Linux arm64 ALL browsers (Chromium, Firefox, WebKit)
 #      go through Docker; on every other platform they run natively.
+function playwright_docker_preference(){
+	local browser="$1"
+	local var="WEKAN_$(printf '%s' "$browser" | tr '[:lower:]' '[:upper:]')_DOCKER"
+	case "${WEKAN_PLAYWRIGHT_DOCKER:-}" in
+		1|0) printf '%s\n' "$WEKAN_PLAYWRIGHT_DOCKER"; return ;;
+	esac
+	case "${!var:-auto}" in
+		1|0) printf '%s\n' "${!var}" ;;
+		*) printf '%s\n' auto ;;
+	esac
+}
+
 function browser_needs_docker(){
 	local browser="$1"
-	case "${WEKAN_PLAYWRIGHT_DOCKER:-}" in
-		1) return 0 ;;
-		0) return 1 ;;
-	esac
-	local var="WEKAN_$(printf '%s' "$browser" | tr '[:lower:]' '[:upper:]')_DOCKER"
-	case "${!var:-auto}" in
+	case "$(playwright_docker_preference "$browser")" in
 		1) return 0 ;;
 		0) return 1 ;;
 	esac
@@ -970,7 +977,29 @@ function native_browser_can_launch(){
 		unset CHROME_DEVEL_SANDBOX
 		set_playwright_browser_path
 		node helpers/browser-launch.cjs "$browser"
-	) >/dev/null 2>&1
+	)
+}
+
+function playwright_test_runtime(){
+	local browser="$1" preference probe
+	preference="$(playwright_docker_preference "$browser")"
+	if [ "$preference" = 1 ] || { browser_needs_docker "$browser" &&
+	    docker_available && docker_exec info --format '{{.ServerVersion}}' >/dev/null 2>&1; }; then
+		printf '%s\n' docker
+		return 0
+	fi
+	if probe="$(ensure_native_playwright_browser "$browser" 2>&1 && native_browser_can_launch "$browser" 2>&1)"; then
+		printf '%s\n' native
+		return 0
+	fi
+	if [ "$preference" = auto ] && docker_available &&
+	    docker_exec info --format '{{.ServerVersion}}' >/dev/null 2>&1; then
+		echo "Native Playwright $browser is unavailable; trying the official container." >&2
+		printf '%s\n' docker
+		return 0
+	fi
+	printf 'ERROR: Native Playwright %s could not start.\n%s\n' "$browser" "$probe" >&2
+	return 1
 }
 
 # Run one Playwright browser project for the whole-suite flows.
@@ -1000,14 +1029,9 @@ function run_pw_all_browser(){
 	ensure_test_results_writable
 	rm -f "$pwdir/$json" || return 1
 	ensure_playwright_test_dependencies || return 1
-	local use_docker=0
-	if browser_needs_docker "$browser"; then
-		use_docker=1
-	elif ! ensure_native_playwright_browser "$browser" || ! native_browser_can_launch "$browser"; then
-		echo "Native Playwright $browser is unavailable; trying the official container."
-		use_docker=1
-	fi
-	if [ "$use_docker" = 1 ]; then
+	local runtime
+	runtime="$(playwright_test_runtime "$browser")" || return 1
+	if [ "$runtime" = docker ]; then
 		( cd "$pwdir" && export PLAYWRIGHT_JSON_OUTPUT_NAME="$json" && run_playwright_docker "$browser" --output="$outdir" --reporter=list,json "${filters[@]}" )
 		return $?
 	fi
@@ -1304,23 +1328,14 @@ function run_playwright_spec(){
 	local pwdir="$WEKAN_DIR/tests/playwright" b rc=0 one results=()
 	for b in "${browsers[@]}"; do
 		local log="$logdir/wekan-playwright-$b.log"
-		# Docker where this platform wants it or the native browser cannot start;
-		# native where Docker is missing but the browser starts (Chromium in the
-		# VSCodium Flatpak on arm64 does, although auto picks Docker there).
-		local use_docker=0
-		browser_needs_docker "$b" && use_docker=1
-		if [ "$use_docker" = 1 ] && ! docker_available; then
-			use_docker=0
-		elif [ "$use_docker" = 0 ]; then
-			ensure_native_playwright_browser "$b" >/dev/null 2>&1
-			native_browser_can_launch "$b" || { docker_available && use_docker=1; }
+		local runtime
+		if ! runtime="$(playwright_test_runtime "$b" 2>"$log")"; then
+			cat "$log"
+			results+=("FAIL     $b (browser setup, $log)"); rc=1; continue
 		fi
-		if [ "$use_docker" = 0 ] && ! native_browser_can_launch "$b"; then
-			echo "SKIPPED $b: it cannot launch natively here and Docker is unavailable."
-			results+=("SKIPPED  $b"); rc=1; continue
-		fi
-		if [ "$use_docker" = 1 ]; then
-			( cd "$pwdir" && run_playwright_docker "$b" --output="test-results/spec-$b" --reporter=list "${args[@]}" ) 2>&1 | tee "$log"
+		[ ! -s "$log" ] || cat "$log"
+		if [ "$runtime" = docker ]; then
+			( cd "$pwdir" && run_playwright_docker "$b" --output="test-results/spec-$b" --reporter=list "${args[@]}" ) 2>&1 | tee -a "$log"
 			one=${PIPESTATUS[0]}
 		else
 			(
@@ -1331,7 +1346,7 @@ function run_playwright_spec(){
 				export WEKAN_PLAYWRIGHT_ALL=1 WEKAN_PLAYWRIGHT_PROJECT="$b"
 				PLAYWRIGHT_HTML_OPEN=never meteor npm exec playwright test -- --project="$b" \
 					--output="test-results/spec-$b" --reporter=list "${args[@]}"
-			) 2>&1 | tee "$log"
+			) 2>&1 | tee -a "$log"
 			one=${PIPESTATUS[0]}
 		fi
 		[ "$one" -eq 0 ] && results+=("PASS     $b") || { results+=("FAIL     $b (exit $one, $log)"); rc=1; }
