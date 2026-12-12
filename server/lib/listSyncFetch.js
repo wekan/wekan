@@ -1705,9 +1705,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
   }
+  const scalarAssignments = { budget: 'budget', projectPhase: 'project phase', priority: 'priority', status: 'status' };
   const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions',
-    version: 'target versions', targetVersions: 'target versions', sprint: 'sprint',
-    budget: 'budget', projectPhase: 'project phase', priority: 'priority' };
+    version: 'target versions', targetVersions: 'target versions', sprint: 'sprint', ...scalarAssignments };
   if (Object.hasOwn(fields, 'categoryLabels') || Object.hasOwn(fields, 'category')) {
     assignmentNames.category = 'categories';
     assignmentNames.categories = 'categories';
@@ -1728,7 +1728,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         : field === 'version' || field === 'targetVersions'
           ? beforeVersions !== undefined && sameCustomChoice(openProjectVersionReferenceLinks(current), beforeVersions)
         : field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
-        : ['budget', 'projectPhase', 'priority'].includes(field)
+        : Object.hasOwn(scalarAssignments, field)
           ? (actual === null ? null : actual?.href) === (expected === null ? null : expected?.href)
         : sameCustomChoice(actual, expected ?? { href: null });
       if (current?.id === id && matches) continue;
@@ -1755,7 +1755,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
         if (field === 'sprint') return !sameSprint(updated);
         if (field === 'labels') return !sameOpenProjectLabels(updated._links?.labels, link, true);
-        if (field === 'observedInVersions' || Object.hasOwn(assignmentNames, field)) {
+        if (Object.hasOwn(assignmentNames, field) && !Object.hasOwn(scalarAssignments, field)) {
           return !sameCustomChoice(updated._links?.[field], link);
         }
         if (/^customField[1-9]\d{0,15}$/.test(field)) return false; // Confirmed by the custom field matcher above.
