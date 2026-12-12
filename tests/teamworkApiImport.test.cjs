@@ -134,6 +134,31 @@ test('Teamwork Sync reads assignee emails only for Members and preserves incompl
   });
 });
 
+test('Teamwork treats an assignee email redacted on either page as unavailable', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/teamworkapi.js');
+  const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
+  const task = { projectId: 70, tasklistId: 71, name: 'Task', assigneeUserIds: [21] };
+  const onePage = { meta: { page: { pageOffset: 0, hasMore: false } } };
+  for (const redactedPage of [1, 2]) {
+    const { memberSnapshots } = await fetchForSync(credentials, '70', async address => {
+      const url = new URL(address);
+      if (url.pathname.endsWith('/70.json')) return { project: { id: 70, name: 'Project' } };
+      if (url.pathname.endsWith('/tasklists.json')) {
+        return { ...onePage, tasklists: [{ id: 71, projectId: 70, name: 'List' }] };
+      }
+      const page = Number(url.searchParams.get('page'));
+      return {
+        meta: { page: { pageOffset: page - 1, hasMore: page === 1 } },
+        tasks: [{ ...task, id: 71 + page }],
+        included: { users: { 21: { id: 21, email: page === redactedPage ? null : 'jo@example.test' } } },
+      };
+    }, ['teamworkPeople']);
+    assert.deepEqual([...memberSnapshots.values()], [
+      { emails: [], complete: false }, { emails: [], complete: false },
+    ]);
+  }
+});
+
 test('Teamwork write-back rechecks task identity and skips a stale or revoked edit', async () => {
   const { updateTask } = await import('../models/lib/apiImport/teamworkapi.js');
   const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };

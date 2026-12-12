@@ -101,7 +101,7 @@ async function fetchProject(credentials, id, request, fields, syncPeople, listId
       if (teamworkId(person?.id) !== id) continue;
       if (syncPeople) {
         const address = typeof person.email === 'string' ? person.email.trim().toLowerCase() : '';
-        if (address) emails.set(id, emails.has(id) && emails.get(id) !== address ? null : address);
+        emails.set(id, emails.has(id) && emails.get(id) !== address ? null : address);
         continue;
       }
       const name = [person.firstName, person.lastName].filter(value => typeof value === 'string' && value.trim())
