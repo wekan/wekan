@@ -272,9 +272,8 @@ not have:
   same account, including remote removals and local edits. Verify imports
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
-- Support Vikunja filter-based buckets using a mapping tied to the filter
-  rule. Verify reordering and reject ambiguous or missing rules before
-  applying Sync or writing back.
+- Verify Vikunja filter bucket mappings through the WeKan Board Settings UI
+  and the scheduled runner after someone reorders or duplicates rules.
 - Verify OneNote section mappings on a live notebook with nested section
   groups, duplicate section names, and pages moved between sections.
 - Verify Notion status mappings on a live data source with renamed
