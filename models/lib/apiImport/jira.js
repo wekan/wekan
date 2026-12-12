@@ -772,9 +772,13 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           if (legacy) projectIdentity.fieldConfigurationScheme = legacy;
         }
       }
-      if (fields?.includes('scrum') && !projectIdentity.workflowScheme) {
+      const embeddedWorkflowScheme = projectIdentity.workflowScheme;
+      if (fields?.includes('scrum') && (!embeddedWorkflowScheme?.issueTypeMappings || !embeddedWorkflowScheme.defaultWorkflow)) {
         const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
-        if (scheme) projectIdentity.workflowScheme = scheme;
+        if (scheme && (!embeddedWorkflowScheme || (embeddedWorkflowScheme.id === scheme.id &&
+          (scheme.id || embeddedWorkflowScheme.name === scheme.name)))) {
+          projectIdentity.workflowScheme = { ...embeddedWorkflowScheme, ...scheme };
+        }
       }
       if (fields?.includes('scrum') && !projectIdentity.priorities) {
         const priorities = await readJiraProjectPriorities(get, cloud, projectIdentity, names?.priority);
@@ -1003,7 +1007,7 @@ async function readJiraWorkflowScheme(get, cloud, project, simplified) {
   if (!cloud) return jiraWorkflowScheme(data);
   if (!Array.isArray(data?.values) || data.values.length !== 1) return undefined;
   const [association] = data.values;
-  if (!Array.isArray(association?.projectIds) || !association.projectIds.includes(project.id)) return undefined;
+  if (!Array.isArray(association?.projectIds) || !association.projectIds.some(id => jiraScreenId(id) === project.id)) return undefined;
   return jiraWorkflowScheme(association.workflowScheme);
 }
 
