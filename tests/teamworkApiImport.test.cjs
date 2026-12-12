@@ -72,6 +72,22 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   await assert.rejects(() => fetch({ ...credentials, url: 'http://example.teamwork.com' }, '70', request), /site URL/);
 });
 
+test('Teamwork dates preserve source days and explicit clears without accepting malformed values', async () => {
+  const { parseTeamworkApi } = await import('../models/lib/teamworkApiFormat.js');
+  const project = { id: 70, name: 'Project' };
+  const tasklists = [{ id: 71, projectId: 70, name: 'List' }];
+  const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Task' };
+  const parse = (startDate, dueDate) => parseTeamworkApi({ project, tasklists,
+    tasks: [{ ...task, startDate, dueDate }],
+  }).tasks[0];
+  const malformed = parse('2028-02-29garbage', '2028-02-29T24:00:00Z');
+  assert.equal(malformed.startDate, undefined);
+  assert.equal(malformed.dueDate, undefined);
+  const valid = parse('2028-02-29T23:59:59-03:00', null);
+  assert.equal(valid.startDate, '2028-02-29');
+  assert.equal(valid.dueDate, '');
+});
+
 test('Teamwork Sync reads assignee emails only for Members and preserves incomplete snapshots', async () => {
   const { fetchForSync } = await import('../models/lib/apiImport/teamworkapi.js');
   const { planSyncMembers, verifiedMemberIds } = require('../models/lib/notionSyncMembers.js');

@@ -20,8 +20,11 @@ export function teamworkTaskComplete(task) {
 
 function calendarFields(value, importer, sync) {
   if (value === null || value === '') return { [sync]: '' };
-  const date = typeof value === 'string' && value.slice(0, 10);
-  return date && isCalendarDate(date) ? { [importer]: date, [sync]: date } : {};
+  if (typeof value !== 'string') return {};
+  const date = value.slice(0, 10);
+  const timed = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})$/;
+  if (!isCalendarDate(date) || (value !== date && (!timed.test(value) || !Number.isFinite(Date.parse(value))))) return {};
+  return { [importer]: date, [sync]: date };
 }
 
 export function teamworkTaskListTitles(tasklists) {
