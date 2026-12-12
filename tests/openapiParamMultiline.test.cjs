@@ -51,18 +51,23 @@ test('the generated spec parses as YAML (python3 + PyYAML and esprima, when avai
     console.log('    (python3 with PyYAML and esprima not available here - skipped; CI has them)');
     return;
   }
-  const outDir = path.join(ROOT, '.tools', 'tmp', 'openapi-test');
-  fs.mkdirSync(outDir, { recursive: true });
-  const yml = path.join(outDir, 'wekan.yml');
   const gen = spawnSync('python3', ['openapi/generate_openapi.py', '--release', 'vtest', 'models', 'server/models'],
     { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   assert.strictEqual(gen.status, 0, `generator failed: ${gen.stderr.slice(0, 500)}`);
-  fs.writeFileSync(yml, gen.stdout);
   assert.ok(!/unknown type object/.test(gen.stderr), 'no "unknown type object" warnings');
   const { CALENDAR_SYSTEM_IDS } = require('../imports/lib/calendarSystems');
   const check = spawnSync('python3', ['-c', [
     'import sys, yaml',
-    `d = yaml.safe_load(open(${JSON.stringify(yml)}))`,
+    'class UniqueKeyLoader(yaml.SafeLoader):',
+    '    def construct_mapping(self, node, deep=False):',
+    '        keys = set()',
+    '        for key_node, _ in node.value:',
+    '            key = self.construct_object(key_node, deep=deep)',
+    '            if key in keys:',
+    '                raise ValueError(f"duplicate mapping key {key!r} at {key_node.start_mark}")',
+    '            keys.add(key)',
+    '        return super().construct_mapping(node, deep=deep)',
+    'd = yaml.load(sys.stdin, Loader=UniqueKeyLoader)',
     "p = d['paths']['/api/boards/{board}/charts/{chartKey}/exportPDF']['get']['parameters']",
     "ck = [x for x in p if x['name'] == 'chartKey'][0]",
     "assert 'controlChart' in ck['description'] and 'time' in ck['description'], ck",
@@ -78,7 +83,7 @@ test('the generated spec parses as YAML (python3 + PyYAML and esprima, when avai
     'assert all(field.get("enum") == expected for field in fields), fields',
     'assert "gregory" not in expected and "persian" not in expected',
     "print('ok', len(d['paths']))",
-  ].join('\n')], { encoding: 'utf8' });
+  ].join('\n')], { input: gen.stdout, encoding: 'utf8' });
   assert.strictEqual(check.status, 0, `generated wekan.yml does not parse: ${check.stderr.slice(0, 600)}`);
   assert.ok(/^ok \d+/.test(check.stdout.trim()));
 });
