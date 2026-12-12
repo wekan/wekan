@@ -188,6 +188,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     revisionRecords: '[]',
     fileLinks: '/api/v3/work_packages/41/file_links',
     fileLinkRecords: '[]',
+    customFieldObjects: '{"customField1":{"amount":12}}',
     activityReactionRecords: '[]',
     customActionRecords: '[]',
     repositoryIssueRecords: '[]',
