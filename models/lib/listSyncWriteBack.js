@@ -1,6 +1,6 @@
 'use strict';
 const { sameOpenProjectDuration } = require('./openProjectDurations');
-const { openProjectSprintAssignment } = require('./openProjectVersions');
+const { openProjectSprintAssignment, openProjectTargetVersionAssignments } = require('./openProjectVersions');
 
 // #2698: List Sync's write-back to GitLab (syncSource.writeBack). Before a
 // GitLab list is synced, what members changed on its cards in WeKan goes to
@@ -131,8 +131,7 @@ function planReleaseAssignmentWriteBack({ card, origin, releases, system, upstre
 }
 
 function planOpenProjectReleaseWriteBack({ card, origin, releases, remote }) {
-  const { openProjectVersionLinks } = require('./openProjectVersions');
-  const upstream = openProjectVersionLinks(remote)?.map(link => /^\/api\/v3\/versions\/([1-9]\d{0,15})$/.exec(link?.href)?.[1]);
+  const upstream = openProjectTargetVersionAssignments(remote)?.map(link => link.href.split('/').at(-1));
   return planReleaseAssignmentWriteBack({ card, origin, releases, system: 'openproject', upstream })
     ?.map(id => '/api/v3/versions/' + id);
 }

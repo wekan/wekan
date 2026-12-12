@@ -112,6 +112,19 @@ function openProjectPlanningAssignmentId(workPackage, link, kind, idsByTitle) {
   return matchingIds.size === 0 ? idsByTitle?.get(title) : undefined;
 }
 
+function openProjectTargetVersionAssignments(workPackage) {
+  const links = openProjectVersionLinks(workPackage);
+  if (!Array.isArray(links)) return undefined;
+  const hrefs = links.map(link => {
+    if (link?.href !== undefined) return link.href;
+    const id = openProjectPlanningAssignmentId(workPackage, link, 'version');
+    return '/api/v3/versions/' + id;
+  });
+  if (new Set(hrefs).size !== hrefs.length ||
+      hrefs.some(href => typeof href !== 'string' || !OPENPROJECT_VERSION_PATH.test(href))) return undefined;
+  return hrefs.map(href => ({ href }));
+}
+
 function openProjectSprintAssignment(workPackage) {
   const link = workPackage?._links?.sprint;
   if (link === null || link?.href === null) return null;
@@ -238,4 +251,4 @@ function planOpenProjectSingleLabelWriteBack(card, boardLabels, remote) {
   return values;
 }
 
-module.exports = { openProjectSprintAssignment, openProjectHierarchyTrail, planOpenProjectSingleLabelWriteBack, OPENPROJECT_PRIORITY_PREFIX, OPENPROJECT_PHASE_PREFIX, planOpenProjectCategoryLabelWriteBack, OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH, planOpenProjectObservedVersionWriteBack, OPENPROJECT_VERSION_PATH, planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+module.exports = { openProjectTargetVersionAssignments, openProjectSprintAssignment, openProjectHierarchyTrail, planOpenProjectSingleLabelWriteBack, OPENPROJECT_PRIORITY_PREFIX, OPENPROJECT_PHASE_PREFIX, planOpenProjectCategoryLabelWriteBack, OPENPROJECT_CATEGORY_PREFIX, OPENPROJECT_CATEGORY_PATH, planOpenProjectObservedVersionWriteBack, OPENPROJECT_VERSION_PATH, planOpenProjectLabelWriteBack, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, validOpenProjectLabelName, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, validOpenProjectVersionSharing, openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

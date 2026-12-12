@@ -2405,3 +2405,33 @@ test('OpenProject sprint write-back uses embedded identity and rejects a differe
     { sprint: desired }), /sprint changed before write-back/);
   assert.equal(changed.calls.length, 2);
 });
+
+test('OpenProject version write-back checks embedded identity when assignment links supply only titles', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const { planOpenProjectReleaseWriteBack } = require('../models/lib/listSyncWriteBack');
+  const origin = 'https://openproject.example';
+  const releases = ['7', '9'].map(recordId => ({
+    _id: recordId, provenance: { system: 'openproject', projectId: origin, recordId },
+  }));
+  const card = { scrum: { releaseIds: ['9'] }, syncLastSource: { releases: ['7'] } };
+  const remote = id => ({ id: 41, lockVersion: 5, _links: { targetVersions: [{ title: 'Release' }] },
+    _embedded: { targetVersions: [{ id, name: 'Release' }] } });
+  const before = remote(7);
+  const updated = remote(9);
+  const desired = ['/api/v3/versions/9'];
+  assert.deepEqual(planOpenProjectReleaseWriteBack({ card, origin, releases, remote: before }), desired);
+  assert.equal(planOpenProjectReleaseWriteBack({ card, origin, releases, remote: {
+    ...before, _embedded: { targetVersions: [{ id: 7, name: 'Release' }, { id: 9, name: 'Release' }] },
+  } }), undefined);
+  const form = { body: { _type: 'Form', _embedded: { payload: updated } } };
+  const accepted = harness([form, { body: before }, { body: updated }], { sameCustomChoice });
+  assert.equal(await accepted.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, before,
+    { targetVersions: desired }), undefined);
+  assert.deepEqual(JSON.parse(accepted.calls[2].options.body), {
+    lockVersion: 5, _links: { targetVersions: [{ href: desired[0] }] },
+  });
+  const changed = harness([form, { body: remote(8) }], { sameCustomChoice });
+  assert.match(await changed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, before,
+    { targetVersions: desired }), /target versions changed before write-back/);
+  assert.equal(changed.calls.length, 2);
+});

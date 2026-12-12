@@ -26,7 +26,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
-import { openProjectSprintAssignment, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
+import { openProjectSprintAssignment, openProjectTargetVersionAssignments, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
@@ -1647,7 +1647,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
   }
   const sameVersions = item => {
-    const links = openProjectVersionLinks(item);
+    const links = openProjectTargetVersionAssignments(item);
     const expected = fields.targetVersions;
     return Array.isArray(links) && links.length === expected.length &&
       expected.every(href => links.some(link => link?.href === href));
@@ -1715,7 +1715,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       const expected = workPackage._links[field];
       const actual = current?._links?.[field];
       const beforeSprint = field === 'sprint' ? openProjectSprintAssignment(workPackage) : undefined;
+      const beforeVersions = field === 'version' || field === 'targetVersions'
+        ? openProjectTargetVersionAssignments(workPackage) : undefined;
       const matches = field === 'sprint' ? beforeSprint !== undefined && openProjectSprintAssignment(current) === beforeSprint
+        : field === 'version' || field === 'targetVersions'
+          ? beforeVersions !== undefined && sameCustomChoice(openProjectTargetVersionAssignments(current), beforeVersions)
         : field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
         : sameCustomChoice(actual, expected ?? { href: null });
       if (current?.id === id && matches) continue;
