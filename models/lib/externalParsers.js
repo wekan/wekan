@@ -17,7 +17,7 @@ import { jiraSyncFieldLabels } from './jiraLabelWriteBack.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, isOpenProjectPrincipalPath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -576,9 +576,7 @@ function openProjectScalarSelection(type, value) {
     if (type === 'Float' && !Number.isFinite(value)) return undefined;
     if (type === 'Boolean' && typeof value !== 'boolean') return undefined;
     if (type === 'Date' && !isCalendarDate(value)) return undefined;
-    if (type === 'DateTime' && (typeof value !== 'string' ||
-        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ||
-        !isCalendarDate(value.slice(0, 10)) || !Number.isFinite(Date.parse(value)))) return undefined;
+    if (type === 'DateTime' && !validOpenProjectTimestamp(value)) return undefined;
     if (localType === 'text') {
       if (typeof value !== 'string') return undefined;
       value = value.slice(0, MAX_CUSTOM_FIELD_TEXT);

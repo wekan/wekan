@@ -720,6 +720,18 @@ test('OpenProject date-only custom fields export as calendar days alongside time
   });
 });
 
+test('OpenProject import and Sync reject rollover DateTime custom fields', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const schemas = [{ customField1: { name: 'Moment', type: 'DateTime' } }];
+  const valid = '2028-03-01T00:00:00-03:00';
+  const elements = ['2028-02-29T24:00:00-03:00', '2028-03-01T03:00:00', valid, null]
+    .map((customField1, index) => ({ id: index + 1, subject: 'Task', customField1 }));
+  for (const forSync of [false, true]) {
+    const { tasks } = parseOpenProject({ _embedded: { schemas, elements } }, undefined, { forSync });
+    assert.deepEqual(tasks.map(task => task.custom_fields?.Moment), [undefined, undefined, valid, null]);
+  }
+});
+
 test('OpenProject field comments keep their pairing when exported field numbers change', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
