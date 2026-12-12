@@ -19,10 +19,17 @@ export function azureWorkItemId(value) {
   return Number.isInteger(value) && value > 0 && value <= 2147483647;
 }
 
+export function azureApiTimestamp(value) {
+  return typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+}
+
 function calendarDate(value, imported, synced) {
   if (value === null || value === '') return { [synced]: '' };
-  const date = typeof value === 'string' && value.slice(0, 10);
-  return date && isCalendarDate(date) ? { [imported]: date, [synced]: date } : {};
+  if (!isCalendarDate(value) && !azureApiTimestamp(value)) return {};
+  const date = value.slice(0, 10);
+  return { [imported]: date, [synced]: date };
 }
 
 export function azureWorkItemTypes(rows) {
@@ -79,7 +86,7 @@ export function parseAzureDevOpsApi(data) {
         ? { tags: [...new Set((tags || '').split(';').map(tag => tag.trim()).filter(Boolean))] } : {}),
       ...(azureWorkItemId(parent) && parent !== item.id ? { parent_ref: String(parent) } : {}),
       ...(Number.isFinite(estimate) && estimate >= 0 ? { spentTime: estimate, spent_hours: estimate } : {}),
-      ...(typeof dateCreated === 'string' ? { date_creation: dateCreated } : {}),
+      ...(azureApiTimestamp(dateCreated) ? { date_creation: dateCreated } : {}),
       ...(complete !== undefined ? { dueComplete: complete, due_complete: complete } : {}),
       ...calendarDate(fields['Microsoft.VSTS.Scheduling.StartDate'], 'date_started', 'startDate'),
       ...calendarDate(fields['Microsoft.VSTS.Scheduling.DueDate'], 'date_due', 'dueDate'),

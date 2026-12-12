@@ -90,10 +90,10 @@ test('Azure DevOps discovers projects and imports a pinned, reordered batch snap
 
 test('Azure DevOps refuses foreign or incomplete work item batches', async () => {
   const { fetch } = await import('../models/lib/apiImport/azuredevopsapi.js');
-  for (const invalid of ['foreign', 'missing', 'duplicate', 'wrong-project', 'invalid-query']) {
+  for (const invalid of ['foreign', 'missing', 'duplicate', 'wrong-project', 'invalid-query', 'invalid-as-of']) {
     await assert.rejects(() => fetch(credentials, project.id, async target => {
       if (target.includes('/_apis/projects/')) return invalid === 'wrong-project' ? { ...project, id: project.id.replace(/1$/, '2') } : project;
-      if (target.includes('/wiql?')) return { asOf, workItems: [{ id: invalid === 'invalid-query' ? 0 : 10 }] };
+      if (target.includes('/wiql?')) return { asOf: invalid === 'invalid-as-of' ? '2026-12-11' : asOf, workItems: [{ id: invalid === 'invalid-query' ? 0 : 10 }] };
       if (target.includes('/workitemsbatch?')) {
         const [item] = items;
         if (invalid === 'foreign') return { value: [{ ...item, fields: { ...item.fields, 'System.TeamProject': 'Other' } }] };
@@ -105,6 +105,23 @@ test('Azure DevOps refuses foreign or incomplete work item batches', async () =>
   await assert.rejects(() => fetch({ ...credentials, url: 'https://unrelated.example/Example' }, project.id, () => {
     assert.fail('Sent a credential to an unexpected host.');
   }), /organization URL/);
+});
+
+test('Azure DevOps skips malformed scheduling timestamps and keeps explicit clears', async () => {
+  const { parseAzureDevOpsApi } = await import('../models/lib/azureDevOpsApiFormat.js');
+  const first = items[0];
+  const parse = (start, due) => parseAzureDevOpsApi({ project, workItems: [{
+    ...first, fields: { ...first.fields,
+      'Microsoft.VSTS.Scheduling.StartDate': start,
+      'Microsoft.VSTS.Scheduling.DueDate': due,
+    },
+  }] }).tasks[0];
+  const unknown = parse('2026-12-10garbage', '2026-12-13T24:00:00Z');
+  assert.equal(unknown.startDate, undefined);
+  assert.equal(unknown.dueDate, undefined);
+  const known = parse('2026-12-10T23:00:00-03:00', null);
+  assert.equal(known.startDate, '2026-12-10');
+  assert.equal(known.dueDate, '');
 });
 
 test('Azure DevOps preserves known states when other workflow metadata is incomplete', async () => {

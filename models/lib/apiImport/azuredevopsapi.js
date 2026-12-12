@@ -1,4 +1,4 @@
-import { azureOrganizationUrl, azureProjectId, azureWorkItemId, azureWorkItemTypes } from '../azureDevOpsApiFormat.js';
+import { azureOrganizationUrl, azureProjectId, azureWorkItemId, azureWorkItemTypes, azureApiTimestamp } from '../azureDevOpsApiFormat.js';
 
 const MAX_PROJECTS = 10000;
 const MAX_WORK_ITEMS = 20000;
@@ -59,7 +59,7 @@ export async function fetch(credentials, id, request) {
   });
   const ids = Array.isArray(query?.workItems) ? query.workItems.map(item => item?.id) : undefined;
   if (!ids || ids.length >= MAX_WORK_ITEMS || ids.some(id => !azureWorkItemId(id)) || new Set(ids).size !== ids.length ||
-      typeof query.asOf !== 'string' || !Number.isFinite(Date.parse(query.asOf))) {
+      !azureApiTimestamp(query.asOf)) {
     throw new Error('Azure DevOps did not return a complete work item query below the import limit.');
   }
   const workItems = [];
