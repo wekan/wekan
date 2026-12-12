@@ -681,6 +681,15 @@ as the WeKan estimate mapping. Use the field history's `started_at` and
 }
 ```
 
+For SQL exports, join `jira_issue_history` to `jira_issue` on
+`workspace_id` and `issue_id`. Include `workspace_id`, `issue_ref`,
+`started_at`, `ended_at`, and `value` in `estimates`. Include the Jira REST
+custom field ID as `field_ref`. It can come from `jira_issue_field.field_ref`
+when joined on `workspace_id`, `issue_id`, and `field_id`. Use
+timezone-qualified timestamps. WeKan accepts nonnegative decimal strings
+such as `"3.5"` or JSON numbers for SQL exports. Preserve an explicit clear
+as JSON `null`.
+
 Select both Scrum and Custom Fields. These rows affect sprint snapshot
 totals and leave the card's current estimate intact. An interval supplies
 an estimate only when it covers the boundary and any overlapping intervals

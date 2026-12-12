@@ -1142,6 +1142,32 @@ test('Jira Data Lake estimate intervals use the mapped field and preserve zero a
   assert.equal(closeSnapshot.missingEstimates, 2);
 });
 
+test('Jira Data Lake field history imports SQL estimates for the selected workspace and REST field', () => {
+  const fieldId = 'customfield_10';
+  const sprint = { id: 21, name: 'SQL estimates', state: 'closed',
+    activatedDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-09T00:00:00Z' };
+  const changedAt = '2028-04-06T00:00:00Z';
+  const start = { issue_ref: '101', field_ref: fieldId, workspace_id: 'site-a',
+    started_at: '2028-04-03T00:00:00Z', ended_at: changedAt, value: '0' };
+  const close = { ...start, started_at: changedAt, ended_at: null, value: '3.5' };
+  const data = { jiraProjectSprints: [sprint], issues: [{
+    id: '101', key: 'SQL-1', fields: { security: null, sprint, [fieldId]: 7 }, changelog: { histories: [] },
+  }], jiraDataLakeSprintHistory: {
+    workspaceId: 'site-a',
+    estimates: [start, close, { ...close, value: '' },
+      { ...close, workspace_id: 'site-b', value: '9' },
+      { ...close, field_ref: 'customfield_11', field_id: fieldId, value: '9' }],
+  } };
+  const estimate = { sourceId: 'jira-estimate', unit: 'points', mapping: { estimateFieldId: fieldId } };
+  const snapshots = () => P.jiraScrumPlanning(data, { estimate }).transfer.sprints[0];
+  assert.equal(snapshots().startSnapshot.cards[0].estimate, 0);
+  assert.equal(snapshots().closeSnapshot.cards[0].estimate, 3.5);
+  close.value = null;
+  assert.equal(snapshots().closeSnapshot.cards[0].estimate, null);
+  delete data.jiraDataLakeSprintHistory.workspaceId;
+  assert.equal(snapshots().closeSnapshot.cards[0].estimate, 7);
+});
+
 test('Jira Data Lake membership does not backdate current fields after an issue update', () => {
   const started = '2028-04-04T00:00:00Z';
   const completed = '2028-04-09T00:00:00Z';

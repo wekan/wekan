@@ -393,11 +393,18 @@ function jiraDataLakeSprintHistory(data, issues, estimateFieldId) {
   const estimates = new Map();
   if (estimateFieldId && Array.isArray(data?.estimates) && data.estimates.length <= 20000) {
     for (const row of data.estimates) {
-      const issue = byKey.get(row?.issueKey);
-      const start = jiraEvidenceTimestamp(row?.start);
-      const end = row?.end === null ? Infinity : jiraEvidenceTimestamp(row?.end);
-      const value = row?.value;
-      if (!issue || row.fieldId !== estimateFieldId || !Number.isFinite(start) || !(end > start) ||
+      const warehouseRow = row && Object.hasOwn(row, 'started_at');
+      const issue = issueForRow(row, warehouseRow);
+      const fieldId = warehouseRow ? row.field_ref : row?.fieldId;
+      if (!issue || fieldId !== estimateFieldId) continue;
+      const start = jiraEvidenceTimestamp(warehouseRow ? row.started_at : row.start);
+      const endValue = warehouseRow ? row.ended_at : row.end;
+      const end = endValue === null ? Infinity : jiraEvidenceTimestamp(endValue);
+      let value = row.value;
+      if (warehouseRow && typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value)) {
+        value = Number(value);
+      }
+      if (!Number.isFinite(start) || !(end > start) ||
           (value !== null && (!Number.isFinite(value) || value < 0 || value > 1e12))) continue;
       if (!estimates.has(issue)) estimates.set(issue, []);
       estimates.get(issue).push({ start, end, value });
