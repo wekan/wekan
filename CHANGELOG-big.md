@@ -147,6 +147,7 @@ when their source entries are no longer visible to the API key.
 [Start and due date Sync](https://github.com/wekan/wekan/commit/1212ff027e9bbada3b0007a2457e06ad911d497b) keeps a saved date when the source omits it and clears it when Zenkit sends an empty value.
 [Label Sync](https://github.com/wekan/wekan/commit/0dcacd1ed69332148c42ea09096d711dff4e8186) mirrors complete category values and preserves labels added in WeKan.
 [Subtask Sync](https://github.com/wekan/wekan/commit/a728842439b7f71c4d1b2701c3d6f9df5aa9cf36) mirrors parent links between visible entries and preserves saved links when the parent is unavailable.
+[Dependency Sync](https://github.com/wekan/wekan/commit/9e611a8d48ce98d1b7dcff09fd6dc56c2a0c08e4) mirrors related-card links when every reference is visible.
 
 </details>
 
