@@ -112,11 +112,12 @@ class Tests(unittest.TestCase):
                 self.assertFalse(snap.exists())
                 calls.append(1)
                 with snap.open('wb') as stream:
-                    if len(calls) == 1:
-                        stream.write(b'<html>error</html>')
-                    else:
-                        stream.write(b'hsqs')
-                        stream.truncate(compat.MIN_SNAP_BYTES)
+                    header = bytearray(96)
+                    header[:4] = b'hsqs'
+                    header[28:32] = bytes([4, 0, 0, 0])
+                    header[40:48] = (compat.MIN_SNAP_BYTES + 1024).to_bytes(8, 'little')
+                    stream.write(header)
+                    stream.truncate(compat.MIN_SNAP_BYTES if len(calls) == 1 else compat.MIN_SNAP_BYTES + 4096)
                 return [snap]
             service, _ = self.service(fetch=fetch)
             files = service.fetch_artifacts(Path(directory))

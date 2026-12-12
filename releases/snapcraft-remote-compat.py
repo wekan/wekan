@@ -24,10 +24,17 @@ LOCAL_ERRORS = (PermissionError, FileNotFoundError, IsADirectoryError, NotADirec
 
 def valid_snap(path):
     path = Path(path)
-    if not path.is_file() or path.stat().st_size < MIN_SNAP_BYTES:
+    if not path.is_file():
+        return False
+    size = path.stat().st_size
+    if size < MIN_SNAP_BYTES:
         return False
     with path.open("rb") as stream:
-        return stream.read(4) == b"hsqs"
+        header = stream.read(96)
+    # SquashFS 4 records the filesystem length before any alignment padding.
+    bytes_used = int.from_bytes(header[40:48], "little")
+    return (len(header) == 96 and header[:4] == b"hsqs" and
+            header[28:32] == b"\x04\x00\x00\x00" and len(header) <= bytes_used <= size)
 
 
 def apply_workarounds(service, bad_request, *, clock=time.monotonic, sleep=time.sleep, transient=(OSError,)):
