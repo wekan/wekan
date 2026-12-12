@@ -174,6 +174,7 @@ cards whose source blocks are no longer visible.
 Sync uses the grouping property and option IDs, so columns with identical
 names can be mapped to separate lists.
 [The list Sync popup](https://github.com/wekan/wekan/commit/14015eaf04d955c0ba9f3489c4bf08ea76983c16) can also discover columns for the selected board.
+[A Playwright regression](https://github.com/wekan/wekan/commit/a852dcc874d4b8ca37ca0002ba44f97bff7e738f) covers column discovery, selection and scoped Sync.
 [Unassigned cards](https://github.com/wekan/wekan/commit/3dc1edc7db2a95ba4afd7a973eb84e6abd1a8496) can be synced into a separate list using the board's empty-column mapping.
 [A read-only live check](https://github.com/wekan/wekan/commit/59c5bcd7c90afb7c7c5f1790f116b02f736f12ed) verifies board discovery, field parsing and the update plan for an existing card. The [column checks](https://github.com/wekan/wekan/commit/6eac9ce4134e68a240e092955a22c10728860171) also compare same-name and unassigned mappings with a complete board snapshot.
 
