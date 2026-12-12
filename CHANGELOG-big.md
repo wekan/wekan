@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Confirm Jira priorities after API export creates the issue](https://github.com/wekan/wekan/commit/96d477c973346beb442c628ec2185e8c9ea52078).
+  Thanks to xet7.
+
 - [Carry Jira resolution through required workflow transitions during export](https://github.com/wekan/wekan/commit/12c64e311e939b0043bbe7231597617fc717c701).
   Thanks to xet7.
 
