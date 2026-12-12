@@ -162,10 +162,9 @@ function openProjectLinks(links, field) {
       ...(hasWorkPackageDisplayId && validOpenProjectDisplayId(link.displayId) ? { displayId: link.displayId } : {}),
     });
   }
-  const isVersionReference = Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field);
-  if ((isVersionReference || field === 'categoryReferences') &&
-      new Set(result.map(link => link.href)).size !== result.length) return undefined;
-  if (isVersionReference) {
+  const isUnorderedReference = field === 'categoryReferences' || Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field);
+  if (isUnorderedReference) {
+    if (new Set(result.map(link => link.href)).size !== result.length) return undefined;
     result.sort((first, second) => first.href.localeCompare(second.href));
   }
   return result;

@@ -1922,6 +1922,8 @@ test('OpenProject plans category labels for both category API shapes', () => {
     syncLastSource: { categoryReferences: JSON.stringify(links) } };
   assert.deepEqual(planOpenProjectCategoryLabelWriteBack(duplicate, board, remote),
     [{ href: links[0].href }, { href: links[1].href }, 'New']);
+  assert.deepEqual(planOpenProjectCategoryLabelWriteBack(duplicate, board, { _links: { categories: [...links].reverse() } }),
+    [{ href: links[1].href }, { href: links[0].href }, 'New']);
   const changed = { _links: { categories: [existing, { href: '/api/v3/categories/3', title: 'Old' }] } };
   assert.equal(planOpenProjectCategoryLabelWriteBack(duplicate, board, changed), undefined);
 

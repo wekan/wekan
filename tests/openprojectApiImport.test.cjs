@@ -1205,6 +1205,7 @@ test('OpenProject JSON keeps distinct category references even when names match'
   const parse = links => parseOpenProject([{ id: 1, subject: 'Task', _links: links }]).tasks[0];
   const task = parse({ categories });
   assert.deepEqual(JSON.parse(task.custom_fields[name]), categories);
+  assert.equal(parse({ categories: [...categories].reverse() }).custom_fields[name], task.custom_fields[name]);
   const output = formatters.openproject({ items: [{ cardId: '1', title: 'Task',
     labels: ['OpenProject category: Delivery'], customFields: task.custom_fields }] });
   const reimported = parseOpenProject(output).tasks[0];
