@@ -17,7 +17,10 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const bash = script => spawnSync('bash', ['-c', `set -euo pipefail\n${script}`], { encoding: 'utf8' });
+const bash = script => spawnSync('/bin/bash', ['-seuo', 'pipefail'], {
+  input: script,
+  encoding: 'utf8',
+});
 
 test('the old shape can report a present asset missing; the new one cannot', () => {
   // A writer still producing output after the match: grep -q closes the pipe.
