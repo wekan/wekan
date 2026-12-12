@@ -161,7 +161,7 @@ function assertEditableTable(table, inlineCards, mediaByCell) {
       if (cell?.type !== (header && index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
           (cell.attrs !== undefined && Object.keys(cell.attrs || {}).length && !jiraAdfCellMarker(cell.attrs)) ||
           !Array.isArray(cell.content) || !cell.content.length) unsupported();
-      const media = mediaByCell && cell.content.filter(jiraAdfMediaBlock);
+      const media = mediaByCell && cell.content.filter(block => jiraAdfMediaBlock(block) || jiraAdfEmbeddedLink(block));
       if (media?.length) mediaByCell.table.push(media);
       for (const block of cell.content) {
         if (media?.includes(block)) continue;
@@ -628,14 +628,14 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
       read() {
         const code = tokens[index + 1];
         const marker = nextMediaGroup && isHtml(tokens[index], '<span data-jira-cell-block="p">') &&
-          code?.type === 'code_inline' && /^\[Jira (table(?: quote| panel| list)?|disclosure) media ([1-9]\d*)\]$/.exec(code.content);
+          code?.type === 'code_inline' && /^\[Jira (table(?: quote| panel| list)?|disclosure) (media|embedded link) ([1-9]\d*)\]$/.exec(code.content);
         if (!marker || !isHtml(tokens[index + 2], '</span>')) return undefined;
         if (marker[1] !== kind) unsupported();
         media ??= nextMediaGroup(kind);
         const entry = media[mediaIndex++];
         if (!entry) unsupported();
         index += 3;
-        return entry(Number(marker[2]));
+        return entry(Number(marker[3]), marker[2] === 'embedded link');
       },
       verify() {
         if (media && mediaIndex !== media.length) unsupported();
@@ -719,8 +719,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     if (!media) unsupported();
     tableMediaGroups.set(kind, index + 1);
     restoredMedia += media.length;
-    return media.map(node => number => {
-      if (number !== (tableMediaNumbers.get(kind) || 0) + 1) unsupported();
+    return media.map(node => (number, embedded) => {
+      if (number !== (tableMediaNumbers.get(kind) || 0) + 1 ||
+          embedded !== (node.type === 'embedCard')) unsupported();
       tableMediaNumbers.set(kind, number);
       return structuredClone(node);
     });

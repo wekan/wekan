@@ -1245,10 +1245,13 @@ export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, base
       : node.type === 'panel' ? (inCell ? 'table panel' : 'panel')
       : node.type === 'nestedExpand' ? 'disclosure' : node.type === 'listItem' ? (inCell ? 'table list' : 'list')
       : isCell ? 'table' : undefined;
-    return { ...node, content: node.content.map(child =>
-      container && (node.type !== 'listItem' || child?.type === 'mediaSingle') && jiraAdfMediaBlock(child)
-        ? { [mediaMarker]: '\x60[Jira ' + container + ' media ' + (++mediaNumbers[container]) + ']\x60' }
-        : containerMediaReferences(child, inCell || isCell)) };
+    return { ...node, content: node.content.map(child => {
+      const embed = isCell && jiraAdfEmbeddedLink(child);
+      const media = container && (node.type !== 'listItem' || child?.type === 'mediaSingle') && jiraAdfMediaBlock(child);
+      if (!embed && !media) return containerMediaReferences(child, inCell || isCell);
+      const kind = embed ? 'embedded link' : 'media';
+      return { [mediaMarker]: '\x60[Jira ' + container + ' ' + kind + ' ' + (++mediaNumbers[container]) + ']\x60' };
+    }) };
   };
   return adfPlainText(adfWithMarkdown(containerMediaReferences(withReferences), adfPlainText)).replace(/^\n+/, '');
 }

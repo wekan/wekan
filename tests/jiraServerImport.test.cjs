@@ -2487,3 +2487,27 @@ require('node:test').test('editing Jira Cloud prose preserves a top-level embedd
   assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
   assert.throws(() => jiraCloudDescription('Review this first.', doc), /does not support/);
 });
+
+require('node:test').test('editing a Jira Cloud table preserves a cell embedded link and nearby media', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const embed = { type: 'embedCard', attrs: { url: 'https://example.test/guide', layout: 'center', localId: 'guide' } };
+  const media = { type: 'mediaSingle', attrs: { layout: 'center' }, content: [
+    { type: 'media', attrs: { id: 'existing-id', type: 'file', collection: 'existing' } },
+  ] };
+  const doc = { version: 1, type: 'doc', content: [{ type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableCell', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Read this first.' }] }, embed, media,
+    ] }] },
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /\[Jira table embedded link 1\]/);
+  assert.match(markdown, /\[Jira table media 2\]/);
+  const updated = jiraCloudDescription(markdown.replace('Read', 'Review'), doc);
+  const blocks = updated.content[0].content[0].content[0].content;
+  assert.equal(blocks[0].content[0].text, 'Review this first.');
+  assert.deepEqual(blocks.slice(1), [embed, media]);
+  assert.throws(() => jiraCloudDescription(markdown.replace('embedded link', 'media'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('`[Jira table embedded link 1]`', ''), doc), /formatting/);
+});
