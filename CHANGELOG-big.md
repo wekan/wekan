@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Verify capped Fizzy assignee discovery in the live checker](https://github.com/wekan/wekan/commit/446cb92102624d7175fe87ac7a0561df0b2da340).
+  Thanks to xet7.
+
 - [Match confirmed Fizzy assignee emails omitted from the board access directory](https://github.com/wekan/wekan/commit/8bf3846c233996489aa70b6e9e8a4439772b16b2).
   Thanks to xet7.
 
