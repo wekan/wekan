@@ -762,6 +762,9 @@ This release fixes Jira release date Sync:
 
 This release improves Jira project import and export:
 
+- [Skip Jira project sprints with conflicting board ownership during import and Sync](https://github.com/wekan/wekan/commit/7e6d7f3f8a46f386b9717201b9b5ff1bf2eafaca).
+  Thanks to xet7.
+
 - [Ignore malformed Jira sprint dates during import and Sync](https://github.com/wekan/wekan/commit/43854b140b9d5aea8fd8cf7e162964f23b17a31a).
   Thanks to xet7.
 
