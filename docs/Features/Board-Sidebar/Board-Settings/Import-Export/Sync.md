@@ -1923,7 +1923,8 @@ are not synced.
 
 For **Azure DevOps Boards**, enter the Azure DevOps Services organization URL
 (`https://dev.azure.com/your-organization`) and a personal access token that
-can read projects and work items. Select a project by its ID from the picker.
+can read projects and work items. In **Board Settings → Sync**, use the
+project lookup to assign a whole Azure DevOps project to a WeKan list.
 Import groups work items by state and carries their title, description text,
 tags, dates, completed work, and parent links within the import.
 

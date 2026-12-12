@@ -401,6 +401,18 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   }
 
   writes.length = 0;
+  const azure = mappings => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type: 'azuredevopsapi', url: 'https://dev.azure.com/example', projectKey: '',
+      token: 'fixture', username: '' }, mappings);
+  const azureProject = 'deadbeef-0000-4000-8000-000000000001';
+  await assert.rejects(azure([{ listId: 'ready', projectKey: 'Engineering' }]), /invalid-sync-source/);
+  await assert.rejects(azure([{ listId: 'ready', projectKey: azureProject },
+    { listId: 'done', projectKey: azureProject.toUpperCase() }]), /invalid-sync-source/);
+  assert.equal(writes.length, 0);
+  await azure([{ listId: 'ready', projectKey: azureProject }]);
+  assert.equal(writes[0].projectKey, azureProject);
+
+  writes.length = 0;
   await assert.rejects(taskList('notionapi', [{ listId: 'ready', projectKey: 'database-name' }]), /invalid-sync-source/);
   await taskList('notionapi', [{ listId: 'ready', projectKey: teamId }]);
   assert.equal(writes[0].projectKey, teamId);

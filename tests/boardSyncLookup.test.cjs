@@ -97,3 +97,17 @@ for (const [provider, target] of [
     assert.deepEqual(methods, ['listBoardSyncColumns']);
   });
 }
+
+test('board Sync offers Azure DevOps projects as list targets', async () => {
+  const { tpl, elements, methods, start, reply } = setup();
+  tpl.boardSyncSource.set('azuredevopsapi');
+  delete elements.lookupProject;
+  delete elements.username;
+  elements.url = { value: 'https://dev.azure.com/example', reportValidity: () => true };
+  const pending = start();
+  const project = { id: '00000000-0000-4000-8000-000000000001', name: 'Engineering' };
+  reply().resolve([project]);
+  await pending;
+  assert.deepEqual(methods, ['apiImportList']);
+  assert.equal(tpl.boardSyncTargetChoices.get()[0], project);
+});
