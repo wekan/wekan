@@ -62,6 +62,7 @@ test('String Template context updates on minicards and open details after titles
 for (const [description, regex, flags, input, replacement, expected] of [
   ['wide fixed-width groups', '^(?<part>a{2}){1200}!$', 'i', 'a'.repeat(2398) + 'AA!', 'Matched [$<part>]', 'Matched [AA]'],
   ['wide nullable groups', '^(?:(?<part>a{600})?){1,10000}!$', '', 'a'.repeat(600) + '!', 'Matched [$<part>]', 'Matched [' + 'a'.repeat(600) + ']'],
+  ['line-anchored bracket alternatives', String.raw`^([^\n!]+!)$|^([0-9\]]+)$`, 'gm', 'one!\n123\n]]]', '[$1/$2]', /\[one!\/\]\s*\[\/123\]\s*\[\/\]\]\]\]/],
   ['caseless Unicode alternatives', 'k(a)|ſ(b)', 'giu', 'Ka ſb ka Sb', '[$&/$1/$2]', '[Ka/a/] [ſb//b] [ka/a/] [Sb//b]'],
 ]) {
   test(`String Template regex preserves captures in ${description}`, async ({ loggedInPage: page, board }) => {
