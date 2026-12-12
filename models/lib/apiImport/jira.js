@@ -755,7 +755,9 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       }
       const embeddedScreenScheme = projectIdentity.issueTypeScreenScheme;
       if (cloud && projectIdentity.id && !teamManaged &&
-          (!fields?.length || fields.includes('custom-fields')) && !embeddedScreenScheme?.screens) {
+          (!fields?.length || fields.includes('custom-fields')) &&
+          (!embeddedScreenScheme?.screens || embeddedScreenScheme.screens.some(screen =>
+            !screen.tabs || screen.tabs.some(tab => !tab.fields)))) {
         const scheme = embeddedScreenScheme?.issueTypeMappings ? embeddedScreenScheme
           : await readJiraCloudProjectScheme(get, projectIdentity.id, {
             screenScheme: true, expectedSchemeId: embeddedScreenScheme?.id,
@@ -1005,21 +1007,28 @@ async function readJiraCloudScreens(get, scheme, projectKey) {
     return [...rows.values()];
   };
   const schemeIds = new Set(scheme.issueTypeMappings.map(row => row.screenSchemeId));
-  const screenSchemes = jiraScreenSchemeDetails(await catalog('/rest/api/3/screenscheme', schemeIds), schemeIds);
-  if (!screenSchemes?.length) return scheme;
+  const embeddedSchemes = scheme.screenSchemes || [];
+  const missingSchemes = new Set([...schemeIds].filter(id => !embeddedSchemes.some(row => row.id === id)));
+  const fetchedSchemes = jiraScreenSchemeDetails(await catalog('/rest/api/3/screenscheme', missingSchemes), missingSchemes);
+  const screenSchemes = [...embeddedSchemes, ...(fetchedSchemes || [])];
+  if (!screenSchemes.length) return scheme;
   const ids = new Set(screenSchemes.flatMap(row => Object.values(row.screens)));
-  const screens = (await catalog('/rest/api/3/screens', ids))?.map(jiraScreenRecord);
-  if (!screens || screens.some(screen => !screen)) return { ...scheme, screenSchemes };
+  const embeddedScreens = scheme.screens || [];
+  const missingScreens = new Set([...ids].filter(id => !embeddedScreens.some(row => row.id === id)));
+  const fetchedScreens = (await catalog('/rest/api/3/screens', missingScreens))?.map(jiraScreenRecord);
+  const screens = [...embeddedScreens, ...(fetchedScreens?.every(Boolean) ? fetchedScreens : [])];
+  if (!screens.length) return { ...scheme, screenSchemes };
   const project = '?projectKey=' + encodeURIComponent(projectKey);
-  for (const screen of screens) {
+  for (const [index, screen] of screens.entries()) {
     const path = '/rest/api/3/screens/' + screen.id + '/tabs';
-    const tabs = jiraScreenTabDetails(await read(path + project));
+    const tabs = screen.tabs ?? jiraScreenTabDetails(await read(path + project));
     if (!tabs) continue;
+    const completeTabs = [];
     for (const tab of tabs) {
-      const fields = await read(path + '/' + tab.id + '/fields' + project);
-      if (Array.isArray(fields)) tab.fields = fields;
+      const fields = tab.fields ?? await read(path + '/' + tab.id + '/fields' + project);
+      completeTabs.push(Array.isArray(fields) ? { ...tab, fields } : tab);
     }
-    screen.tabs = tabs;
+    screens[index] = { ...screen, tabs: completeTabs };
   }
   return jiraIssueTypeScreenScheme({ ...scheme, screenSchemes, screens });
 }

@@ -1006,9 +1006,9 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
   const first = { issueTypeId: 'default', screenSchemeId: '10' };
   const second = { issueTypeId: '7', screenSchemeId: '11' };
   const root = '/rest/api/3/issuetypescreenscheme';
-  for (const mode of ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen', 'denied', 'wrong-project', 'mapping-denied', 'wrong-scheme', 'duplicate', 'team-managed', 'not-selected', 'embedded-header', 'embedded-mappings', 'embedded-mismatch']) {
+  for (const mode of ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen', 'denied', 'wrong-project', 'mapping-denied', 'wrong-scheme', 'duplicate', 'team-managed', 'not-selected', 'embedded-header', 'embedded-mappings', 'embedded-mismatch', 'embedded-screens']) {
     const offsets = [];
-    const detailMode = ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen', 'embedded-header', 'embedded-mappings'].includes(mode);
+    const detailMode = ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen', 'embedded-header', 'embedded-mappings', 'embedded-screens'].includes(mode);
     const screenSchemes = [
       { id: '10', name: 'Default scheme', screens: { default: '101' } },
       { id: '11', name: 'Review scheme', screens: { default: '101', edit: '102' } },
@@ -1022,7 +1022,10 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
         ...(mode.startsWith('embedded') ? { issueTypeScreenScheme: {
-          ...expected, ...(mode === 'embedded-mappings' ? { issueTypeMappings: [first, second] } : {}),
+          ...expected, ...(['embedded-mappings', 'embedded-screens'].includes(mode) ? { issueTypeMappings: [first, second] } : {}),
+          ...(mode === 'embedded-screens' ? { screenSchemes,
+            screens: [{ ...screens[0], tabs: [{ id: '9', name: 'Overview' }] }, screens[1]],
+          } : {}),
         } } : {}),
       };
       if (url.pathname === '/rest/api/3/config/fieldschemes') return undefined;
@@ -1036,19 +1039,21 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
         }] };
       }
       if (url.pathname === '/rest/api/3/screenscheme') {
-        assert.ok(detailMode);
+        assert.ok(detailMode && mode !== 'embedded-screens');
         assert.deepEqual(url.searchParams.getAll('id'), ['10', '11']);
         const offset = Number(url.searchParams.get('startAt'));
         const scheme = screenSchemes[offset];
         return { isLast: offset === 1, startAt: offset, total: 2, values: [{ ...scheme, id: Number(scheme.id) }] };
       }
       if (url.pathname === '/rest/api/3/screens') {
+        assert.notEqual(mode, 'embedded-screens');
         assert.deepEqual(url.searchParams.getAll('id'), ['101', '102']);
         return { isLast: true, startAt: 0, total: 2, values: mode === 'wrong-screen'
           ? [...screens.slice(0, 1), { ...screens[1], id: 100 }] : screens };
       }
       if (/^\/rest\/api\/3\/screens\/10[12]\/tabs$/.test(url.pathname)) {
         assert.equal(url.searchParams.get('projectKey'), 'DEMO');
+        if (mode === 'embedded-screens') assert.ok(url.pathname.includes('/102/'));
         if (mode === 'tabs-denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
         return url.pathname.includes('/101/') ? [{ id: 9, name: 'Overview' }] : [];
       }
@@ -1067,8 +1072,8 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
         issueTypeScreenSchemeId: offset && mode === 'wrong-scheme' ? '99' : '98',
       }] };
     }, mode === 'not-selected' ? ['description'] : ['description', 'custom-fields']);
-    assert.equal(associations, ['team-managed', 'not-selected', 'embedded-mappings'].includes(mode) ? 0 : 1, mode);
-    assert.deepEqual(offsets, (detailMode && mode !== 'embedded-mappings') ||
+    assert.equal(associations, ['team-managed', 'not-selected', 'embedded-mappings', 'embedded-screens'].includes(mode) ? 0 : 1, mode);
+    assert.deepEqual(offsets, (detailMode && !['embedded-mappings', 'embedded-screens'].includes(mode)) ||
       ['mapping-denied', 'wrong-scheme', 'duplicate'].includes(mode) ? [0, 1] : [], mode);
     const scheme = detailMode ? { ...expected, issueTypeMappings: [first, second], screenSchemes,
       ...(mode === 'wrong-screen' ? {} : { screens: mode === 'tabs-denied' ? screens : [
