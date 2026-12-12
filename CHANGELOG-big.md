@@ -511,6 +511,11 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Export mapped OpenProject version references through the API](https://github.com/wekan/wekan/commit/034947d4c93a55907c8a610e1747080cd4850a23).
+  Match imported target and observed version references by title in the
+  destination's allowed values. Preserve explicit clears and report skipped
+  assignments when a reference lacks a unique match. Thanks to xet7.
+
 - [Preserve OpenProject version titles in selective imports](https://github.com/wekan/wekan/commit/52c8a2a5a81c3c36e86009510ee6f8a3f60cb037).
   Custom Fields imports resolve target and observed version titles without
   requiring Labels or Scrum. Same-title versions retain their distinct IDs.
