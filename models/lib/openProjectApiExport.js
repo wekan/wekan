@@ -126,8 +126,8 @@ export function openProjectExportWorkValues(card, mappings, destinationUrl, labe
     const href = values[reference];
     delete values[reference];
     const currentValue = values[field];
-    if (field === 'priority' && labelValues?.priority && !Object.hasOwn(values, field) &&
-        labelValues.priority !== baseline?.priority) continue;
+    if (field === 'priority' && labelValues && !Object.hasOwn(values, field) &&
+        (!labelValues.priority || labelValues.priority !== baseline?.priority)) continue;
     if (field === 'projectPhase' && labelValues && !Object.hasOwn(values, field)) {
       const labels = labelValues.projectPhase ?? [];
       if (labels.length !== (baseline?.projectPhase ? 1 : 0) ||

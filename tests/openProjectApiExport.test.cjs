@@ -1010,6 +1010,27 @@ test('OpenProject API export maps one priority label and gives a mapped field pr
   }
 });
 
+test('OpenProject API export respects changed, removed and ambiguous priority labels', async () => {
+  const { openProjectExportLabelValues, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([{ _id: 'p', type: 'text', name: 'OpenProject source priority path' }]);
+  const href = '/api/v3/priorities/2';
+  const card = { syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', credentials.url, '8']),
+    customFields: [{ _id: 'p', value: href }],
+    syncLastSource: { priority: 'High', priorityReference: href,
+      priorityReferenceMapping: JSON.stringify(['p', 'priorityReference', 'text']) },
+  };
+  const exportWithLabels = labels => {
+    const values = openProjectExportLabelValues(labels);
+    return { ...values, ...openProjectExportWorkValues(card, mappings, credentials.url, values) };
+  };
+  assert.deepEqual(exportWithLabels(['priority:High']), { priority: { href } });
+  assert.deepEqual(exportWithLabels(['priority:Low']), { priority: 'Low' });
+  assert.deepEqual(exportWithLabels([]), {});
+  assert.deepEqual(exportWithLabels(['priority:High', 'priority:Low']), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url), { priority: { href } });
+});
+
 test('OpenProject API export reuses a verified same-server phase without overriding label edits', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');
