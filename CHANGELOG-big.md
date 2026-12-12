@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Preserve previously confirmed OpenProject custom edits when the destination form returns conflicting values](https://github.com/wekan/wekan/commit/8e99eec6f5cae7e1bb363016c8a37012eb95f1ca).
+  Thanks to xet7.
+
 - [Preserve saved custom action details when OpenProject returns an incomplete action](https://github.com/wekan/wekan/commit/dfa0cf34c9b368a80b8641124e8861b87b0bb1ca).
   Thanks to xet7.
 
