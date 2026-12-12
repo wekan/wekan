@@ -179,6 +179,17 @@ async function main() {
   labels.name = 'Renamed labels';
   const afterRename = await zenkit.fetchForSync(credentials, 'collection-A/e-labels/3', request);
   assert.deepEqual(afterRename.stageTarget, byLabel.stageTarget);
+  const stagesField = apiDoc.elements.find(element => element.uuid === 'e-stage');
+  stagesField.elementData.predefinedCategories[1].name = stagesField.elementData.predefinedCategories[0].name;
+  apiDoc.elements.push({ uuid: 'dependencies', name: 'Depends on', elementcategory: 19 });
+  entryRows[100]['e-parent_references_sort'] = [{ uuid: entryRows[0].uuid }];
+  entryRows[100].dependencies_references_sort = [{ uuid: entryRows[0].uuid }];
+  for (const row of entryRows.slice(0, 100)) row['e-labels_categories_sort'] = [{ id: 3, name: 'Audit label' }];
+  const { default: liveCheck } = await import('../releases/live-tests/zenkit-import.mjs');
+  const env = { WEKAN_LIVE_ZENKIT_TOKEN: credentials.token, WEKAN_LIVE_ZENKIT_COLLECTION: 'collection-A' };
+  assert.equal(await liveCheck({ env, readRequest: request, log() {} }), 'passed');
+  labels.elementData.predefinedCategories = [];
+  await assert.rejects(liveCheck({ env, readRequest: request, log() {} }), /secondary category/);
   await assert.rejects(zenkit.fetch(credentials, '../outside', request), /collection ID/);
   const duplicate = async (url, options) => {
     if (options.body?.skip === 100) return [entryRows[0]];

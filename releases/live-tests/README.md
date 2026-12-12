@@ -61,8 +61,9 @@ and confirm that WeKan keeps the cards the token cannot see.
 Use a collection with more than 100 active entries, a child with an active
 parent, a dependency between active entries, and a card with a label and
 due date. Include two stages with the same name and at least one item in
-each, plus an item with an explicitly empty Stage field. Keep the
-collection stable while the check reads each stage.
+each, plus an item with an explicitly empty Stage field. Include a
+secondary category that matches only some active entries. The check
+compares each mapping with the full collection snapshot.
 Run `node releases/live-tests/run.mjs zenkit-import` with the
 collection short ID and read token. Then run List Sync in WeKan and confirm
 that renaming the source entry updates the existing card and that reduced
