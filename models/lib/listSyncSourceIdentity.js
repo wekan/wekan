@@ -44,6 +44,9 @@ function normalizeSyncSource(source) {
   if (source.type === 'clickupapi' && !/^\d{1,32}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
     throw new Error('Use a ClickUp list ID or list/status.');
   }
+  if (source.type === 'mondayapi' && !/^[1-9]\d{0,19}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
+    throw new Error('Use a monday.com board ID or board/group.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

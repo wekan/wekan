@@ -79,11 +79,39 @@ async function readMondayAssignees(credentials, request, board, items) {
     item => assignments.get(item.id)?.map(id => users.get(id)));
 }
 
-export function fetchForSync(credentials, id, request, fields) {
-  return fetch(credentials, id, request, fields, { forSync: true });
+const isGroupId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
+
+function confirmedBoard(boards, id) {
+  if (!Array.isArray(boards) || boards.length !== 1 || boards[0]?.id !== id || typeof boards[0].name !== 'string') {
+    throw new Error('monday.com did not return the selected board');
+  }
+  return boards[0];
 }
 
-export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
+export async function listSyncMondayGroups(credentials, id, request) {
+  if (!isMondayId(id)) throw new Error('Choose a monday.com board');
+  const { boards } = await query(credentials, request, `query WeKanGroups($ids: [ID!]!) {
+    boards(ids: $ids, state: active) { id name groups { id title archived deleted } }
+  }`, { ids: [id] });
+  const { groups } = confirmedBoard(boards, id);
+  if (!Array.isArray(groups) || groups.length > 20000 ||
+      groups.some(group => !isGroupId(group?.id) || typeof group.title !== 'string' || !group.title.trim()) ||
+      new Set(groups.map(group => group.id)).size !== groups.length) {
+    throw new Error('monday.com returned an invalid group catalog');
+  }
+  return groups.filter(group => !group.archived && !group.deleted)
+    .map(group => ({ id: id + '/' + group.id, name: group.title.trim() }));
+}
+
+export async function fetchForSync(credentials, target, request, fields) {
+  const [id, groupId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (groupId !== undefined && !isGroupId(groupId))) {
+    throw new Error('Choose a monday.com board or board/group');
+  }
+  return fetch(credentials, id, request, fields, { forSync: true, groupId });
+}
+
+export async function fetch(credentials, id, request, fields, { forSync = false, groupId } = {}) {
   if (!isMondayId(id)) throw new Error('Choose a monday.com board');
   const people = forSync && fields?.includes('mondayPeople');
   const columns = !fields?.length || fields.some(field =>
@@ -94,26 +122,28 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
   const subitemPeople = people ? `board { columns { id type } } column_values { id ${PEOPLE_VALUE} }` : '';
   const itemFields = `id name group { id } created_at ${values}
     ${subtasks ? `subitems { id name created_at parent_item { id } ${subitemPeople} }` : ''}`;
-  const { boards } = await query(credentials, request, `query WeKanBoard($ids: [ID!]!, $limit: Int!) {
+  const pageFields = `items_page(limit: $limit) { cursor items { ${itemFields} } }`;
+  const { boards } = await query(credentials, request, `query WeKanBoard($ids: [ID!]!, $limit: Int!${groupId ? ', $group: String!' : ''}) {
     boards(ids: $ids, state: active) { id name groups { id title }
       ${columns || people ? 'columns { id title type }' : ''}
-      items_page(limit: $limit) { cursor items { ${itemFields} } }
+      ${groupId ? `selectedGroups: groups(ids: [$group]) { id archived deleted ${pageFields} }` : pageFields}
     }
-  }`, { ids: [id], limit: pageSize });
-  if (!Array.isArray(boards) || boards.length !== 1 || boards[0]?.id !== id || typeof boards[0].name !== 'string') {
-    throw new Error('monday.com did not return the selected board');
+  }`, { ids: [id], limit: pageSize, ...(groupId ? { group: groupId } : {}) });
+  const { items_page: initial, selectedGroups, ...board } = confirmedBoard(boards, id);
+  const selectedGroup = selectedGroups?.[0];
+  if (groupId && (selectedGroups?.length !== 1 || selectedGroup?.id !== groupId || selectedGroup.archived || selectedGroup.deleted)) {
+    throw new Error('monday.com did not confirm the selected active group');
   }
-  const { items_page: initial, ...board } = boards[0];
   const items = [];
   const seen = new Set();
   const cursors = new Set();
-  let page = initial;
+  let page = groupId ? selectedGroup.items_page : initial;
   for (let count = 0; count < maxPages; count++) {
     if (!Array.isArray(page?.items) || page.items.length > pageSize) throw new Error('Invalid monday.com item page');
     for (const item of page.items) {
       if (!isMondayId(item?.id) || seen.has(item.id)) throw new Error('Invalid or repeated monday.com item ID');
       seen.add(item.id);
-      items.push(item);
+      if (!groupId || item.group?.id === groupId) items.push(item);
     }
     const { cursor } = page;
     if (cursor === null) return { board, items,

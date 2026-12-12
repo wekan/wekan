@@ -89,3 +89,34 @@ test('monday.com resolves People columns across item pages and subitems without 
     ['904', { emails: [], complete: true }],
   ]));
 });
+
+test('monday.com Board Sync scopes group pages by ID and retains subitems', async () => {
+  const { fetchForSync, listSyncMondayGroups } = await import('../models/lib/apiImport/mondayapi.js');
+  const moved = { ...item, id: '903', group: { id: 'next' }, subitems: [] };
+  const groups = [...board.groups, { id: 'next', title: 'To do' }, { id: 'old', title: 'Old', archived: true }];
+  const request = async (_url, { body }) => {
+    if (body.query.includes('WeKanGroups')) {
+      assert.deepEqual(body.variables.ids, ['90']);
+      return { data: { boards: [{ ...board, groups }] } };
+    }
+    if (body.query.includes('WeKanNextItems')) {
+      assert.equal(body.variables.cursor, 'group-next');
+      return { data: { next_items_page: { cursor: null, items: [moved] } } };
+    }
+    if (body.variables.group) {
+      assert.match(body.query, /selectedGroups: groups\(ids: \[\$group\]\)/);
+      const group = groups.find(group => group.id === body.variables.group);
+      const selectedGroups = group ? [{ ...group, items_page: { cursor: 'group-next', items: [item] } }] : [];
+      return { data: { boards: [{ ...board, groups, selectedGroups }] } };
+    }
+    return { data: { boards: [{ ...board, groups, items_page: { cursor: null, items: [item, moved] } }] } };
+  };
+  assert.deepEqual(await listSyncMondayGroups(credential, '90', request),
+    [{ id: '90/todo', name: 'To do' }, { id: '90/next', name: 'To do' }]);
+  const result = await fetchForSync(credential, '90/todo', request);
+  assert.deepEqual(result.items.map(row => row.id), ['901']);
+  assert.equal(result.items[0].subitems[0].id, '902');
+  assert.equal((await fetchForSync(credential, '90', request)).items.length, 2);
+  await assert.rejects(() => fetchForSync(credential, '90/missing', request), /did not confirm the selected active group/);
+  await assert.rejects(() => fetchForSync(credential, '90/old', request), /did not confirm the selected active group/);
+});

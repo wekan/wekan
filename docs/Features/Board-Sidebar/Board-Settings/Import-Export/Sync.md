@@ -158,7 +158,9 @@ sources the integration can access, then assign them to selected
 WeKan lists.
 For Wrike, enter the API server URL and access token to look up folders
 or projects. For monday.com, enter an API token to look up boards.
-Assign them to the selected WeKan lists.
+Choose a board and look up its groups. Assign each group to a WeKan
+list using its `board/group` ID. A whole-board mapping blocks group
+mappings for the same monday.com board.
 For OneNote or Teams, use one Microsoft Graph access token to look up
 notebooks or conversations and map them to selected WeKan lists.
 Enable **Comments** in a Teams list's Sync settings to include messages.
