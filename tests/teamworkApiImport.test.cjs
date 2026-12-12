@@ -72,6 +72,32 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   await assert.rejects(() => fetch({ ...credentials, url: 'http://example.teamwork.com' }, '70', request), /site URL/);
 });
 
+test('Teamwork leaves the label snapshot incomplete when a tag name is unavailable on either page', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/teamworkapi.js');
+  const { parseTeamworkApi } = await import('../models/lib/teamworkApiFormat.js');
+  const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
+  const page = (offset, hasMore) => ({ page: { pageOffset: offset, hasMore } });
+  for (const unnamedPage of [1, 2]) {
+    const request = async value => {
+      const url = new URL(value);
+      if (url.pathname.endsWith('/70.json')) return { project: { id: 70, name: 'Project' } };
+      if (url.pathname.endsWith('/tasklists.json')) {
+        return { tasklists: [{ id: 71, projectId: 70, name: 'List' }], meta: page(0, false) };
+      }
+      const number = Number(url.searchParams.get('page'));
+      return {
+        tasks: [{ id: 71 + number, projectId: 70, tasklistId: 71, name: 'Task', tagIds: [6] }],
+        meta: page(number - 1, number === 1),
+        included: { tags: { 6: { id: 6, ...(number !== unnamedPage ? { name: 'Urgent' } : {}) } } },
+      };
+    };
+    const source = await fetchForSync(credentials, '70/71', request, ['labels']);
+    const { tasks, unsupported } = parseTeamworkApi(source, ['labels']);
+    assert.deepEqual(tasks.map(task => task.teamworkLabels), [undefined, undefined]);
+    assert.deepEqual(unsupported.map(item => item.path), ['/tasks/72/tags', '/tasks/73/tags']);
+  }
+});
+
 test('Teamwork dates preserve source days and explicit clears without accepting malformed values', async () => {
   const { parseTeamworkApi } = await import('../models/lib/teamworkApiFormat.js');
   const project = { id: 70, name: 'Project' };

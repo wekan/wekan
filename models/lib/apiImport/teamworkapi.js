@@ -93,8 +93,8 @@ async function fetchProject(credentials, id, request, fields, syncPeople, listId
     ...(includePeople || syncPeople ? { 'fields[users]': syncPeople ? 'id,email' : 'id,firstName,lastName' } : {}),
   }, include ? included => {
     for (const [id, tag] of Object.entries(included?.tags || {})) {
-      if (teamworkId(tag?.id) !== id || typeof tag.name !== 'string' || !tag.name.trim()) continue;
-      const name = tag.name.trim();
+      if (teamworkId(tag?.id) !== id) continue;
+      const name = typeof tag.name === 'string' ? tag.name.trim() : '';
       tags[id] = Object.hasOwn(tags, id) && tags[id] !== name ? null : name;
     }
     for (const [id, person] of Object.entries(included?.users || {})) {
