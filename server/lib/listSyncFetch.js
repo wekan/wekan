@@ -1713,6 +1713,12 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     assignmentNames.categories = 'categories';
   }
   const assignmentFields = Object.keys(assignmentNames).filter(field => Object.hasOwn(payload._links || {}, field));
+  const scalarAssignment = (item, field) => {
+    const link = item?._links?.[field];
+    if (link === null) return null;
+    if (link?.href !== undefined) return link.href;
+    return link?.title ?? item?.[field];
+  };
   if (assignmentFields.length) {
     // OpenProject may change assignments without incrementing the work
     // package's lock version. Recheck them just before sending the update.
@@ -1729,7 +1735,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           ? beforeVersions !== undefined && sameCustomChoice(openProjectVersionReferenceLinks(current), beforeVersions)
         : field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
         : Object.hasOwn(scalarAssignments, field)
-          ? (actual === null ? null : actual?.href) === (expected === null ? null : expected?.href)
+          ? scalarAssignment(current, field) === scalarAssignment(workPackage, field)
         : sameCustomChoice(actual, expected ?? { href: null });
       if (current?.id === id && matches) continue;
       delete payload._links[field];

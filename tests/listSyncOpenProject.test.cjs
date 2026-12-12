@@ -1672,6 +1672,22 @@ test('OpenProject keeps concurrent budget, phase, priority and status changes wh
   }
 });
 
+test('OpenProject preserves a concurrent status when the source reports names without links', async () => {
+  const item = { id: 41, lockVersion: 7, status: 'Open' };
+  const status = { href: '/api/v3/statuses/6' };
+  const { context, calls } = harness([
+    { body: { _embedded: { schema: { status: {
+      writable: true, _links: { allowedValues: [{ ...status, title: 'Done' }] },
+    } } } } },
+    { body: { ...item, _links: { status: { title: 'In progress' } } } },
+    { body: { id: 41, subject: 'Independent' } },
+  ]);
+  const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, item,
+    { status: 'Done', title: 'Independent' });
+  assert.match(warning, /status changed before write-back/);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, subject: 'Independent' });
+});
+
 test('OpenProject completion Sync reads closed status by ID and leaves unknown statuses alone', async () => {
   const { readOpenProjectCompletion } = await import('../models/lib/apiImport/openproject.js');
   const statusPath = '/api/v3/statuses/';
