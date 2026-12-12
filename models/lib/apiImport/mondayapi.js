@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import { isMondayId } from '../mondayApiFormat.js';
 import { assigneeEmailSnapshots, lookupAssigneeContacts } from '../notionSyncMembers.js';
 
@@ -99,8 +100,9 @@ export async function listSyncMondayGroups(credentials, id, request) {
       new Set(groups.map(group => group.id)).size !== groups.length) {
     throw new Error('monday.com returned an invalid group catalog');
   }
-  return groups.filter(group => !group.archived && !group.deleted)
-    .map(group => ({ id: id + '/' + group.id, name: group.title.trim() }));
+  const active = groups.filter(group => !group.archived && !group.deleted);
+  const titles = distinctTaskListTitles(new Map(active.map(group => [group.id, group.title.trim()])));
+  return [...titles].map(([key, name]) => ({ id: id + '/' + key, name }));
 }
 
 export async function fetchForSync(credentials, target, request, fields) {

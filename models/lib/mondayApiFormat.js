@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from './taskListTitles.js';
 import issueDates from './listSyncIssueDueDates.js';
 
 const { isCalendarDate } = issueDates;
@@ -23,6 +24,7 @@ export function parseMondayApi(document) {
     }
     groups.set(group.id, group.title);
   }
+  const groupTitles = distinctTaskListTitles(groups);
   const columns = Array.isArray(document.board.columns) ? document.board.columns : [];
   const descColumn = uniqueColumn(columns, 'description', ['text', 'long_text']);
   const startColumn = uniqueColumn(columns, 'start date', ['date']);
@@ -51,7 +53,7 @@ export function parseMondayApi(document) {
     });
   }
   for (const item of document.items) {
-    const column = groups.get(item?.group?.id);
+    const column = groupTitles.get(item?.group?.id);
     if (column === undefined) throw new Error('monday.com item refers to an unknown group');
     add(item, column, Array.isArray(item.subitems) ? null : undefined);
     for (const subitem of Array.isArray(item.subitems) ? item.subitems : []) {
@@ -59,5 +61,5 @@ export function parseMondayApi(document) {
       add(subitem, column, item.id);
     }
   }
-  return { board: { name: document.board.name }, columns: [...new Set(groups.values())].map(title => ({ title })), tasks };
+  return { board: { name: document.board.name }, columns: [...groupTitles.values()].map(title => ({ title })), tasks };
 }
