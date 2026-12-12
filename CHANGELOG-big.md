@@ -189,6 +189,8 @@ visibility.
 [Workflow mappings](https://github.com/wekan/wekan/commit/388d67e96b186f71fffe34bc5d790857fa78d05f)
 let board and list Sync select a YouTrack state by its stable field and
 value IDs, including explicitly empty states.
+The [live check verifies workflow mappings](https://github.com/wekan/wekan/commit/b303ae91d39808c404a59fd7a505a551c979e387)
+for same-name states and explicitly empty values.
 
 </details>
 
