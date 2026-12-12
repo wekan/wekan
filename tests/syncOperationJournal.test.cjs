@@ -177,6 +177,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     self: '/api/v3/work_packages/41',
     markdown: '/work_packages/41.md',
     relationsReference: '/api/v3/work_packages/41/relations',
+    activitiesReference: '/api/v3/work_packages/41/activities',
     watchersReference: '/api/v3/work_packages/41/watchers',
     timeEntriesReference: '/work_packages/41/time_entries',
     attachmentsReference: '/api/v3/work_packages/41/attachments',

@@ -386,13 +386,14 @@ test('OpenProject coverage reports complete and empty file link collections with
   assert.doesNotMatch(JSON.stringify(result), /secret-id|Private report/);
 });
 
-test('OpenProject reports mapped attachment and available-watcher paths for the same work package', () => {
+test('OpenProject reports mapped activity, attachment and available-watcher paths for the same work package', () => {
   const links = {
+    activities: { href: '/api/v3/work_packages/7/activities' },
     attachments: { href: '/api/v3/work_packages/7/attachments' },
     availableWatchers: { href: '/api/v3/work_packages/7/available_watchers' },
   };
   const raw = { _embedded: { elements: [{ id: 7, _links: links }, { id: 8, _links: links }] } };
-  const mappings = { attachmentsReference: {}, availableWatchersReference: {} };
+  const mappings = { activitiesReference: {}, attachmentsReference: {}, availableWatchersReference: {} };
   const result = report('openproject', raw, Object.keys(mappings), null, mappings);
   for (const key of Object.keys(links)) {
     const path = '/_embedded/elements/*/_links/' + key;

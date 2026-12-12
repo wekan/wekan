@@ -375,10 +375,11 @@ test('OpenProject List Sync resolves a selected workspace name only from the mat
 test('OpenProject List Sync maps source paths from the work package without requesting them', async () => {
   const { OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations.js');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates.js');
-  const fields = ['relationsReference', 'watchersReference', 'timeEntriesReference',
+  const fields = ['relationsReference', 'activitiesReference', 'watchersReference', 'timeEntriesReference',
     'attachmentsReference', 'availableWatchersReference'];
   const links = {
     relations: { href: '/api/v3/work_packages/7/relations' },
+    activities: { href: '/api/v3/work_packages/7/activities' },
     watchers: { href: '/api/v3/work_packages/7/watchers' },
     timeEntries: { href: '/work_packages/7/time_entries' },
     attachments: { href: '/api/v3/work_packages/7/attachments' },

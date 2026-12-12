@@ -109,6 +109,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceMarkdown;
       delete row.wekanSourceFileLinks;
       delete row.wekanSourceRelations;
+      delete row.wekanSourceActivities;
       delete row.wekanSourceWatchers;
       delete row.wekanSourceTimeEntries;
       delete row.wekanSourceAttachments;
@@ -131,6 +132,7 @@ function pruneOpenProject(doc, wanted) {
         delete row._links.fileLinks;
         for (const { key } of Object.values(OPENPROJECT_REPOSITORY_FIELDS)) delete row._links[key];
         delete row._links.relations;
+        delete row._links.activities;
         delete row._links.watchers;
         delete row._links.timeEntries;
         delete row._links.attachments;
