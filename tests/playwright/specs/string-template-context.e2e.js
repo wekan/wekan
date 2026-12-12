@@ -59,20 +59,21 @@ test('String Template context updates on minicards and open details after titles
   } finally { db.deleteMany('customFields', { _id: id }); }
 });
 
-for (const [description, regex, flags, input, captured] of [
-  ['wide fixed-width groups', '^(?<part>a{2}){1200}!$', 'i', 'a'.repeat(2398) + 'AA!', 'AA'],
-  ['wide nullable groups', '^(?:(?<part>a{600})?){1,10000}!$', '', 'a'.repeat(600) + '!', 'a'.repeat(600)],
+for (const [description, regex, flags, input, replacement, expected] of [
+  ['wide fixed-width groups', '^(?<part>a{2}){1200}!$', 'i', 'a'.repeat(2398) + 'AA!', 'Matched [$<part>]', 'Matched [AA]'],
+  ['wide nullable groups', '^(?:(?<part>a{600})?){1,10000}!$', '', 'a'.repeat(600) + '!', 'Matched [$<part>]', 'Matched [' + 'a'.repeat(600) + ']'],
+  ['caseless Unicode alternatives', 'k(a)|ſ(b)', 'giu', 'Ka ſb ka Sb', '[$&/$1/$2]', '[Ka/a/] [ſb//b] [ka/a/] [Sb//b]'],
 ]) {
   test(`String Template regex preserves captures in ${description}`, async ({ loggedInPage: page, board }) => {
-    const format = '$' + JSON.stringify({ regex, flags, replace: 'Matched [$<part>]' });
+    const format = '$' + JSON.stringify({ regex, flags, replace: replacement });
     const { card, id } = seedField(board, format, [input]);
     try {
       await openBoard(page, board.boardId, board.slug);
       const mini = page.locator(`.js-minicard[data-card-id="${card._id}"]`);
-      await expect(mini).toContainText(`Matched [${captured}]`);
+      await expect(mini).toContainText(expected);
       await mini.locator('.minicard-title').click();
       const detail = page.locator('.js-card-details .card-details-item-customfield').filter({ hasText: 'Context template' });
-      await expect(detail).toContainText(`Matched [${captured}]`);
+      await expect(detail).toContainText(expected);
     } finally { db.deleteMany('customFields', { _id: id }); }
   });
 }
