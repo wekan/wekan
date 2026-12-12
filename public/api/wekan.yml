@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.52
+  version: v13.53
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -6530,6 +6530,8 @@ definitions:
         enum:
           - jira
           - openproject
+          - ticktickapi
+          - azuredevopsapi
       url:
         type: string
       projectKey:
@@ -6590,6 +6592,8 @@ definitions:
         $ref: "#/definitions/BoardsJiraprojectidentityInsight"
       url:
         type: string
+      classification:
+        $ref: "#/definitions/BoardsJiraprojectidentityClassification"
       prioritySchemeId:
         type: string
       priorityCatalogName:
@@ -6600,12 +6604,16 @@ definitions:
           $ref: "#/definitions/BoardsJiraprojectidentityPriorities"
       workflowScheme:
         $ref: "#/definitions/BoardsJiraprojectidentityWorkflowscheme"
+      fieldConfigurationScheme:
+        $ref: "#/definitions/BoardsJiraprojectidentityFieldconfigurationscheme"
       fieldScheme:
         $ref: "#/definitions/BoardsJiraprojectidentityFieldscheme"
       issueTypeScreenScheme:
         $ref: "#/definitions/BoardsJiraprojectidentityIssuetypescreenscheme"
       issueTypeScheme:
         $ref: "#/definitions/BoardsJiraprojectidentityIssuetypescheme"
+      avatars:
+        $ref: "#/definitions/BoardsJiraprojectidentityAvatars"
       features:
         type: array
         items:
@@ -6620,6 +6628,118 @@ definitions:
           $ref: "#/definitions/BoardsJiraprojectidentityIssuetypes"
     required:
       - key
+  BoardsJiraprojectidentityAvatars:
+    type: object
+    properties:
+      system:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectidentityAvatarsSystem"
+      custom:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectidentityAvatarsCustom"
+  BoardsJiraprojectidentityAvatarsCustom:
+    type: object
+    properties:
+      id:
+        type: string
+      isSelected:
+        type: boolean
+      isDeletable:
+        type: boolean
+    required:
+      - id
+  BoardsJiraprojectidentityAvatarsSystem:
+    type: object
+    properties:
+      id:
+        type: string
+      isSelected:
+        type: boolean
+      isDeletable:
+        type: boolean
+    required:
+      - id
+  BoardsJiraprojectidentityClassification:
+    type: object
+    properties:
+      containerOverride:
+        type: string
+      classificationLevels:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectidentityClassificationClassificationlevels"
+      defaultClassificationLevel:
+        $ref: "#/definitions/BoardsJiraprojectidentityClassificationDefaultclassificationlevel"
+      organizationClassificationLevel:
+        $ref: "#/definitions/BoardsJiraprojectidentityClassificationOrganizationclassificationlevel"
+  BoardsJiraprojectidentityClassificationClassificationlevels:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      rank:
+        $ref: "#/definitions/BoardsJiraprojectidentityClassificationClassificationlevelsRank"
+      status:
+        type: string
+      color:
+        type: string
+      description:
+        type: string
+      guideline:
+        type: string
+      guidelineADF:
+        type: string
+    required:
+      - id
+      - name
+  BoardsJiraprojectidentityClassificationDefaultclassificationlevel:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      rank:
+        $ref: "#/definitions/BoardsJiraprojectidentityClassificationDefaultclassificationlevelRank"
+      status:
+        type: string
+      color:
+        type: string
+      description:
+        type: string
+      guideline:
+        type: string
+      guidelineADF:
+        type: string
+    required:
+      - id
+      - name
+  BoardsJiraprojectidentityClassificationOrganizationclassificationlevel:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      rank:
+        $ref: "#/definitions/BoardsJiraprojectidentityClassificationOrganizationclassificationlevelRank"
+      status:
+        type: string
+      color:
+        type: string
+      description:
+        type: string
+      guideline:
+        type: string
+      guidelineADF:
+        type: string
+    required:
+      - id
+      - name
   BoardsJiraprojectidentityFeatures:
     type: object
     properties:
@@ -6642,6 +6762,62 @@ definitions:
       - id
       - name
       - state
+  BoardsJiraprojectidentityFieldconfigurationscheme:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      description:
+        type: string
+      isDefault:
+        type: boolean
+      issueTypeMappings:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectidentityFieldconfigurationschemeIssuetypemappings"
+      configurations:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectidentityFieldconfigurationschemeConfigurations"
+  BoardsJiraprojectidentityFieldconfigurationschemeConfigurations:
+    type: object
+    properties:
+      id:
+        type: string
+      fields:
+        type: array
+        items:
+          $ref: "#/definitions/BoardsJiraprojectidentityFieldconfigurationschemeConfigurationsFields"
+    required:
+      - id
+      - fields
+  BoardsJiraprojectidentityFieldconfigurationschemeConfigurationsFields:
+    type: object
+    properties:
+      id:
+        type: string
+      description:
+        type: string
+      isHidden:
+        type: boolean
+      isRequired:
+        type: boolean
+      renderer:
+        type: string
+    required:
+      - id
+  BoardsJiraprojectidentityFieldconfigurationschemeIssuetypemappings:
+    type: object
+    properties:
+      issueTypeId:
+        type: string
+      fieldConfigurationId:
+        type: string
+    required:
+      - issueTypeId
+      - fieldConfigurationId
   BoardsJiraprojectidentityFieldscheme:
     type: object
     properties:
@@ -6667,6 +6843,11 @@ definitions:
     properties:
       id:
         type: string
+      allowedOperations:
+        type: array
+        items:
+          type: string
+          x-nullable: true
       restrictedToWorkTypes:
         type: array
         items:
@@ -6725,6 +6906,8 @@ definitions:
       name:
         type: string
       entityId:
+        type: string
+      avatarId:
         type: string
     required:
       - id
@@ -6901,6 +7084,8 @@ definitions:
       description:
         type: string
       entityId:
+        type: string
+      avatarId:
         type: string
       scope:
         $ref: "#/definitions/BoardsJiraprojectidentityIssuetypesScope"
@@ -8467,6 +8652,10 @@ definitions:
         type: string
       jiraUpdatedTimestampMapping:
         type: string
+      jiraStatusCategoryChangedTimestamp:
+        type: string
+      jiraStatusCategoryChangedTimestampMapping:
+        type: string
       jiraResolutionTimestamp:
         type: string
       jiraResolutionTimestampMapping:
@@ -8480,6 +8669,42 @@ definitions:
       jiraReporterMapping:
         type: string
       jiraWatchCountMapping:
+        type: string
+      jiraAggregateTimeSpent:
+        $ref: "#/definitions/CardsSynclastsourceJiraaggregatetimespent"
+      jiraAggregateTimeSpentMapping:
+        type: string
+      jiraAggregateRemainingEstimate:
+        $ref: "#/definitions/CardsSynclastsourceJiraaggregateremainingestimate"
+      jiraAggregateRemainingEstimateMapping:
+        type: string
+      jiraAggregateOriginalEstimate:
+        $ref: "#/definitions/CardsSynclastsourceJiraaggregateoriginalestimate"
+      jiraAggregateOriginalEstimateMapping:
+        type: string
+      jiraProgressElapsed:
+        $ref: "#/definitions/CardsSynclastsourceJiraprogresselapsed"
+      jiraProgressElapsedMapping:
+        type: string
+      jiraProgressTotal:
+        $ref: "#/definitions/CardsSynclastsourceJiraprogresstotal"
+      jiraProgressTotalMapping:
+        type: string
+      jiraAggregateProgressElapsed:
+        $ref: "#/definitions/CardsSynclastsourceJiraaggregateprogresselapsed"
+      jiraAggregateProgressElapsedMapping:
+        type: string
+      jiraAggregateProgressTotal:
+        $ref: "#/definitions/CardsSynclastsourceJiraaggregateprogresstotal"
+      jiraAggregateProgressTotalMapping:
+        type: string
+      jiraProgressPercent:
+        $ref: "#/definitions/CardsSynclastsourceJiraprogresspercent"
+      jiraProgressPercentMapping:
+        type: string
+      jiraAggregateProgressPercent:
+        $ref: "#/definitions/CardsSynclastsourceJiraaggregateprogresspercent"
+      jiraAggregateProgressPercentMapping:
         type: string
       jiraVotesMapping:
         type: string
@@ -8591,6 +8816,10 @@ definitions:
         type: string
       customActionsMapping:
         type: string
+      customActionRecords:
+        type: string
+      customActionRecordsMapping:
+        type: string
       revisionRecords:
         type: string
       revisionRecordsMapping:
@@ -8622,6 +8851,10 @@ definitions:
       fileLinkRecords:
         type: string
       fileLinkRecordsMapping:
+        type: string
+      activityReactionRecords:
+        type: string
+      activityReactionRecordsMapping:
         type: string
       relationRecords:
         type: string
@@ -9138,6 +9371,18 @@ definitions:
     properties:
       jiraDateOnly:
         type: boolean
+      jiraCascade:
+        type: boolean
+      jiraLabels:
+        type: boolean
+      jiraSourceFieldName:
+        type: string
+      jiraSingleLine:
+        type: boolean
+      jiraRichText:
+        type: boolean
+      jiraUrl:
+        type: boolean
       jiraDateTime:
         type: boolean
       jiraTimeField:
@@ -9500,6 +9745,9 @@ definitions:
       syncCredentialFence:
         type: string
         x-nullable: true
+      importSyncStatus:
+        $ref: "#/definitions/ListsImportsyncstatus"
+        x-nullable: true
       syncSource:
         $ref: "#/definitions/ListsSyncsource"
         x-nullable: true
@@ -9517,6 +9765,16 @@ definitions:
       - createdAt
       - modifiedAt
       - type
+  ListsImportsyncstatus:
+    type: object
+    properties:
+      sourceKey:
+        type: string
+      statusId:
+        type: string
+    required:
+      - sourceKey
+      - statusId
   ListsSyncsource:
     type: object
     properties:
