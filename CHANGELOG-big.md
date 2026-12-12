@@ -511,6 +511,10 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Preserve concurrent OpenProject category changes](https://github.com/wekan/wekan/commit/5e13c4d80b70c1bacda6af725ad1b952a61603b2).
+  List Sync rechecks the current category assignment before writing a
+  category custom field back. Thanks to xet7.
+
 - [Keep OpenProject target and observed version references](https://github.com/wekan/wekan/commit/7031bc79c5bc23923ed2901700d7cbeb19e8abb9).
   Import, JSON export, and List Sync preserve source version IDs and
   distinguish versions with the same title. Thanks to xet7.
