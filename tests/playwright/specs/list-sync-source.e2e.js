@@ -7931,7 +7931,9 @@ test('Focalboard List Sync discovers and syncs a selected column', async ({ boar
 
   await page.locator('.js-list-sync-find-columns').click();
   const options = page.locator('.js-list-sync-found option');
-  await expect(options.filter({ hasText: 'Same name' })).toHaveCount(2);
+  await expect(options.filter({ hasText: 'Same name' })).toHaveText([
+    'Same name (status/review)', 'Same name (status/done)',
+  ]);
   await expect(options.filter({ hasText: 'No Status' })).toHaveCount(1);
   await page.locator('.js-list-sync-found').selectOption('release-board/status/done');
   await expect(page.locator('.js-list-sync-project-key')).toHaveValue('release-board/status/done');

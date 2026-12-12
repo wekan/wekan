@@ -84,6 +84,17 @@ test('the Focalboard API import discovers boards and reads their complete block 
   const unassigned = { id: 'c5', boardId: 'b1', parentId: 'b1', type: 'card', title: 'Unassigned' };
   const unknownOption = { ...unassigned, id: 'c6', fields: { properties: { pStatus: 'unknown' } } };
   responses.set('/plugin/api/v2/boards/b1/blocks?all=true', [...blocks, unassigned, unknownOption]);
+  const namesakes = (await listSyncFocalboardColumns(credentials, 'b1', request))
+    .filter(({ id }) => /^b1\/pStatus\/o[12]$/.test(id));
+  assert.deepEqual(namesakes, [
+    { id: 'b1/pStatus/o1', name: 'Done (pStatus/o1)' }, { id: 'b1/pStatus/o2', name: 'Done (pStatus/o2)' },
+  ]);
+
+  const { default: liveCheck } = await import('../releases/live-tests/focalboardapi-import.mjs');
+  const env = { WEKAN_LIVE_FOCALBOARD_URL: credentials.url, WEKAN_LIVE_FOCALBOARD_TOKEN: credentials.token,
+    WEKAN_LIVE_FOCALBOARD_BOARD: 'b1' };
+  assert.equal(await liveCheck({ env, readRequest: request, log() {} }), 'passed');
+
   const emptyColumn = await fetchForSync(credentials, 'b1/pStatus/~', request);
   assert.deepEqual(parseFocalboardApi(emptyColumn).tasks.map(task => task.externalId), ['c5']);
 

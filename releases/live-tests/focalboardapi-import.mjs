@@ -45,23 +45,36 @@ export default async function run({ log = console.log, readRequest = request, en
   const [, propertyId] = emptyColumn.id.split('/');
   const activeIds = new Set(imported.map(task => task.externalId));
   const activeBlocks = data.blocks.filter(block => activeIds.has(block.id));
-  const usedOptions = new Set(activeBlocks.map(block => block.fields?.properties?.[propertyId]));
-  const populated = choices.filter(({ id }) => usedOptions.has(id.split('/')[2]));
-  const sameName = populated.find((choice, index) =>
-    populated.slice(index + 1).some(other => other.name === choice.name));
+  const properties = data.board.cardProperties || [];
+  const primary = properties.find(property => property.id === propertyId);
+  const primaryNames = new Map(primary.options.map(option => [option.id, option.value]));
+  const matches = (id, block) => {
+    const [, fieldId, optionId] = id.split('/');
+    const value = block.fields?.properties?.[fieldId];
+    if (optionId === '~') return value == null || value === '' || (Array.isArray(value) && !value.length);
+    return Array.isArray(value) ? value.includes(optionId) : value === optionId;
+  };
+  const populated = choices.filter(({ id }) => activeBlocks.some(block => matches(id, block)));
+  const primaryOptions = populated.filter(({ id }) => id.split('/')[1] === propertyId && !id.endsWith('/~'));
+  const nameOf = ({ id }) => primaryNames.get(id.split('/')[2]);
+  const sameName = primaryOptions.find((choice, index) =>
+    primaryOptions.slice(index + 1).some(other => nameOf(other) === nameOf(choice)));
   assert.ok(sameName, 'Use two columns with the same name and at least one card in each');
-  const namesakes = populated.filter(choice => choice.name === sameName.name);
+  const namesakes = primaryOptions.filter(choice => nameOf(choice) === nameOf(sameName));
+  assert.equal(new Set(namesakes.map(({ name }) => name)).size, namesakes.length,
+    'The picker must distinguish columns with the same source name');
 
-  for (const { id } of [...namesakes, emptyColumn]) {
-    const [, , optionId] = id.split('/');
-    const expected = activeBlocks.filter(block => {
-      const value = block.fields?.properties?.[propertyId];
-      return optionId === '~' ? value == null || value === '' : value === optionId;
-    }).map(block => block.id).sort();
+  const secondary = populated.find(({ id }) => {
+    const [, fieldId, optionId] = id.split('/');
+    return fieldId !== propertyId && optionId !== '~' && activeBlocks.some(block => !matches(id, block));
+  });
+  assert.ok(secondary, 'Use a secondary select or multi-select value that matches only some cards');
+  for (const { id } of [...namesakes, emptyColumn, secondary]) {
+    const expected = activeBlocks.filter(block => matches(id, block)).map(block => block.id).sort();
     assert.ok(expected.length, 'Use a board with at least one unassigned card');
     const scoped = parseFocalboardApi(await fetchForSync(credentials, id, readRequest)).tasks;
     assert.deepEqual(scoped.map(task => task.externalId).sort(), expected,
-      'The selected column must return only the matching cards from the stable board snapshot');
+      'The selected property and option must return only the matching cards from the stable board snapshot');
   }
   log('PASS focalboardapi-import: verified board discovery, field parsing, Sync planning and column mappings for ' + externalTasks.length + ' cards');
   return 'passed';

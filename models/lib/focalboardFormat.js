@@ -120,7 +120,7 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
   }
   if (includeColumnChoices) {
     const targets = groupBy ? [groupBy, ...selectProperties.filter(property => property !== groupBy)] : selectProperties;
-    return targets.flatMap(property => {
+    const choices = targets.flatMap(property => {
       const prefix = property === groupBy ? '' : property.name + ' · ';
       const choices = (Array.isArray(property.options) ? property.options : []).filter(item =>
         typeof item?.id === 'string' && typeof item.value === 'string' && item.value.trim()).map(item => ({
@@ -129,6 +129,12 @@ function parseFocalboardRows(rows, syncFields = [], columnTarget, includeColumnC
       choices.push({ id: [board.id, property.id, '~'].join('/'), name: 'No ' + property.name });
       return choices;
     });
+    const counts = new Map();
+    for (const { name } of choices) counts.set(name, (counts.get(name) || 0) + 1);
+    return choices.map(choice => ({
+      ...choice,
+      name: counts.get(choice.name) > 1 ? choice.name + ' (' + choice.id.slice(board.id.length + 1) + ')' : choice.name,
+    }));
   }
   const labelProperties = syncFields.includes('labels')
     ? selectProperties.filter(property => property !== groupBy) : [];
