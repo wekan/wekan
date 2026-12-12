@@ -564,6 +564,10 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Keep unused Jira custom field types in board JSON](https://github.com/wekan/wekan/commit/5e2d3d44e608ac929605d4908615d21be1f69855).
+  Preserve custom label, URL, date-only, and date-time field definitions
+  even when no card has a value. Thanks to xet7.
+
 - [Preserve Jira URL custom fields](https://github.com/wekan/wekan/commit/0a43e6e1f2aca9a16e1466f36dbcb95d60fc9412).
   Keep the field type in Jira JSON transfers and use it to match
   destination URL fields on API export. Thanks to xet7.
