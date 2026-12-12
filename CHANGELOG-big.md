@@ -806,6 +806,8 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Preserve same-name category assignments in API export using verified OpenProject category IDs](https://github.com/wekan/wekan/commit/b1b45c5025690e74341e1ef4d3711df7db110dbe).
+
 - [Reject non-version records from OpenProject version choice catalogs](https://github.com/wekan/wekan/commit/017c1d410b6f580c46ac1b0ce4b6ebd1575ebb26).
   Thanks to xet7.
 
