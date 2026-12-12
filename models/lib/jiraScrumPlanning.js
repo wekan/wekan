@@ -274,8 +274,8 @@ function applyJiraSuppliedSprintBoundaries(sprint, events) {
 }
 
 function jiraEvidenceTimestamp(value) {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
-    ? Date.parse(value) : NaN;
+  const normalized = typeof value === 'string' ? value.replace(/t/i, 'T').replace(/z$/i, 'Z') : value;
+  return validJiraResolutionTimestamp(normalized) ? Date.parse(normalized) : NaN;
 }
 
 function jiraEvidenceId(value) {
@@ -292,7 +292,7 @@ function jiraSprintBoardColumns(values) {
     const columns = row?.columns;
     if (!id || !Number.isFinite(at) || !Array.isArray(columns) || columns.length > 100) continue;
     if (!columns.every(column => Array.isArray(column) && column.length <= 1000)) continue;
-    const mapped = columns.map(column => column.map(jiraEvidenceId)).filter(column => column.length);
+    const mapped = columns.map(column => column.map(jiraEvidenceId));
     const ids = mapped.flat();
     if (!ids.length || ids.some(id => !id) || new Set(ids).size !== ids.length) continue;
     const done = new Set(mapped.at(-1));

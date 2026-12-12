@@ -958,7 +958,7 @@ test('Jira Data Lake history fills sprint membership and status gaps for unrestr
   assert.equal(P.jiraScrumPlanning(doc, { includeProjectPlanning: false }).transfer, null);
 });
 
-test('Jira uses a supplied rightmost populated board column at the matching sprint boundary', () => {
+test('Jira uses the supplied rightmost board column at the matching sprint boundary', () => {
   const started = '2028-04-04T00:00:00Z';
   const completed = '2028-04-09T00:00:00Z';
   const statusStart = '2028-04-03T00:00:00Z';
@@ -982,6 +982,8 @@ test('Jira uses a supplied rightmost populated board column at the matching spri
     return [done(startSnapshot), done(closeSnapshot)];
   };
   const categories = { 'COLUMN-1': false, 'COLUMN-2': true, 'COLUMN-3': true };
+  assert.deepEqual(checks(), [{ 'COLUMN-1': false, 'COLUMN-2': false, 'COLUMN-3': true }, categories]);
+  doc.jiraSprintBoardColumns[0].columns.pop();
   assert.deepEqual(checks(), [{ 'COLUMN-1': true, 'COLUMN-2': false, 'COLUMN-3': true }, categories]);
   doc.jiraSprintBoardColumns.push({ sprintId: 21, at: started, columns: [['19'], ['18']] });
   assert.deepEqual(checks(), [categories, categories]);
@@ -996,6 +998,7 @@ test('Jira Cloud Data Lake dates supply actual boundaries without overriding Jir
   const makeSprint = (id, fields) => ({ id, name: 'Cloud sprint ' + id, state: 'closed', ...fields });
   const doc = { jiraProjectSprints: [
     makeSprint(1), makeSprint(2, { activatedDate: equivalent }), makeSprint(3), makeSprint(4), makeSprint(5),
+    makeSprint(6), makeSprint(7),
   ], issues: [], jiraDataLakeSprintHistory: { sprints: [
     { sprintId: 1, activatedAt: opened, completedAt: closed },
     { sprintId: '1', activatedAt: equivalent },
@@ -1003,6 +1006,8 @@ test('Jira Cloud Data Lake dates supply actual boundaries without overriding Jir
     { sprintId: 3, activatedAt: opened, completedAt: closed },
     { sprintId: 4, activatedAt: '2028-04-04T00:00:00', completedAt: closed },
     { sprintId: 5, activatedAt: closed, completedAt: opened },
+    { sprintId: 6, activatedAt: '2028-02-30T00:00:00Z', completedAt: closed },
+    { sprintId: 7, activatedAt: '2028-04-04T24:00:00Z', completedAt: closed },
     { sprintId: 99, activatedAt: opened, completedAt: closed },
   ] }, jiraSprintAuditEvents: [{ sprintId: 3, operation: 'OPEN', time: Date.parse(opened) + 1 }] };
   const rows = new Map(P.jiraScrumPlanning(doc).transfer.sprints.map(row => [row.provenance.recordId, row]));
@@ -1012,7 +1017,7 @@ test('Jira Cloud Data Lake dates supply actual boundaries without overriding Jir
     assert.equal(rows.get(id).startSnapshot.partial, true);
     assert.equal(rows.get(id).closeSnapshot.partial, true);
   }
-  for (const id of ['3', '4', '5']) assert.equal(rows.get(id).startedAt, undefined, id);
+  for (const id of ['3', '4', '5', '6', '7']) assert.equal(rows.get(id).startedAt, undefined, id);
   assert.equal(rows.get('3').completedAt, undefined);
   assert.equal(rows.get('4').completedAt.toISOString(), closed);
   assert.equal(rows.get('5').completedAt, undefined);
