@@ -7,8 +7,11 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The continuous backup test now stops its engine and reports
-file watcher startup errors promptly.
+Import and sync YouTrack projects, Zenkit collections and
+Focalboard boards directly through their APIs. Jira Cloud description edits
+preserve embedded links, and OpenProject Sync preserves more source fields and
+concurrent edits. Platform release jobs report missing artifacts and retry
+bundle downloads. Continuous backup tests handle watcher startup failures.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

@@ -99,8 +99,11 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The continuous backup test now stops its engine and reports
-file watcher startup errors promptly.
+**In short:** Import and sync YouTrack projects, Zenkit collections and
+Focalboard boards directly through their APIs. Jira Cloud description edits
+preserve embedded links, and OpenProject Sync preserves more source fields and
+concurrent edits. Platform release jobs report missing artifacts and retry
+bundle downloads. Continuous backup tests handle watcher startup failures.
 
 This release improves release tests:
 
@@ -150,6 +153,8 @@ dates and labels to List Sync.
 [Category field mappings](https://github.com/wekan/wekan/commit/a18b9196712be0860e4f5befb047e87d125a638e) can use any Zenkit category field. The stored field and category IDs survive renames.
 [The read-only check compares secondary category filters](https://github.com/wekan/wekan/commit/e0cecee81f9516503055dcf8b08f8b5bba311013)
 with the full collection and checks labels for same-name stages.
+The [Zenkit setup guide](https://github.com/wekan/wekan/commit/bd670693cf86d54949d29e35a47fe12bdce22602)
+explains how to import collections and configure List Sync.
 
 </details>
 
@@ -273,6 +278,8 @@ the entry title and position.
 </details>
 
 This release improves OpenProject integration:
+
+- [Document how to verify OpenProject object fields against a live project](https://github.com/wekan/wekan/commit/f3768e0ee86a0625c347dd453df7d99131c13cbb). Thanks to xet7.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/35df489f2c64b483af9935a2e7eac50d5644f4cc">Preserve OpenProject custom field objects as source records</a>. Thanks to xet7.</summary>
