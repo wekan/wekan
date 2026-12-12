@@ -144,6 +144,7 @@ This release improves Focalboard import and Sync:
 Map a Focalboard board to a WeKan list to mirror card titles and
 descriptions. Sync matches cards by their source block IDs and keeps
 cards whose source blocks are no longer visible.
+[Date Sync](https://github.com/wekan/wekan/commit/451435c4b88b8249e41756ad1f988846a315b967) mirrors the first board date property as a due date or a start and due range.
 
 </details>
 
