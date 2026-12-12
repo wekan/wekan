@@ -399,7 +399,12 @@ async function main() {
     const plan = planTaskTextWriteBack({ tasks: parsed.tasks.filter(task => task.basecampTodo),
       cards: selected, fields: ['dueComplete'] });
     assert.deepEqual(plan.map(({ card, body }) => [card.syncExternalId, body]), [['601', { dueComplete: true }]]);
-    assert.equal(parseBasecampApi(await client.fetch(credentials, '77', request)).tasks[1].dueComplete, undefined);
+    const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+    const imported = parseBasecampApi(await client.fetch(credentials, '77', request)).tasks;
+    for (const task of [imported[1], imported[3]]) {
+      assert.equal(task.date_due, undefined);
+      assert.equal(planImportedTask(task, { source: 'basecamp' }).card.dueComplete, true);
+    }
   }
 
   {
@@ -652,13 +657,14 @@ require('node:test').test('Basecamp project lookup lists only mapping targets fr
       { id: 500, name: 'kanban_board', enabled: false },
     ] };
     if (url.pathname === '/42/card_tables/300.json') {
-      return { id: 300, title: 'Delivery', lists: [{ id: 31, title: 'Ready' }] };
+      return { id: 300, title: 'Delivery', lists: [{ id: 31, title: 'Ready' }, { id: 32, title: 'Ready' }] };
     }
     assert.equal(url.pathname, '/42/todosets/400/todolists.json');
     return url.searchParams.get('page') === '1' ? [{ id: 31, name: 'Later' }] : [];
   };
   assert.deepEqual(await listSyncProjectTargets({ account: '42', token: 'fixture' }, '77', request), [
-    { id: '77/31', name: 'Delivery / Ready' },
+    { id: '77/31', name: 'Delivery / Ready (77/31)' },
+    { id: '77/32', name: 'Delivery / Ready (77/32)' },
     { id: '77/todos/31', name: 'Release tasks / Later' },
   ]);
 });

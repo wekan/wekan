@@ -15,6 +15,7 @@
 // answers ?page=N, so pages are read N = 1, 2, ... until an empty one, at most
 // MAX_PAGES of them.
 
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 import { isCalendarDate } from '../listSyncIssueDueDates.js';
 
@@ -124,7 +125,7 @@ export async function listSyncProjectTargets(credentials, projectId, request) {
   const choices = new Map();
   const add = (id, name) => {
     if (choices.has(id)) throw new Error('Basecamp returned a repeated column or to-do list.');
-    choices.set(id, { id, name });
+    choices.set(id, name);
   };
   for (const tool of tools('kanban_board')) {
     const table = await readCardTable(root, tool, credentials, request, true);
@@ -140,7 +141,7 @@ export async function listSyncProjectTargets(credentials, projectId, request) {
       add(projectId + '/todos/' + id, (tool.title || 'To-dos') + ' / ' + (list.title || list.name || id));
     }
   }
-  return [...choices.values()];
+  return [...distinctTaskListTitles(choices)].map(([id, name]) => ({ id, name }));
 }
 
 async function fetchProject(credentials, id, request, forSync, fields, { columnId, todoListId } = {}) {

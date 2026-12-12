@@ -225,7 +225,7 @@ export function parseBasecampApi(input) {
         const cardAt = `${listAt}/cards/${cardIndex}`;
         if (!isObject(card)) { unsupported.push({ path: cardAt, reason: 'a Basecamp card that is not an object is not imported' }); return; }
         const task = baseTask(card, cardAt, column, lane, basecampText(card.content ?? card.description), card.content == null && card.description != null ? 'description' : 'content');
-        if (card.completed === true && task.date_due) task.due_complete = true;
+        if (card.completed === true) task.due_complete = true;
         const items = (Array.isArray(card.steps) ? card.steps : [])
           .filter(step => isObject(step) && text(step.title).trim())
           // A step's own due date and first assignee are its checklist item's.
@@ -259,7 +259,7 @@ export function parseBasecampApi(input) {
         if (data.basecampSync === true) task.basecampTodo = true;
         if (todo.completed === true) {
           task.archived = true;
-          if (task.date_due) task.due_complete = true;
+          task.due_complete = true;
         }
         tasks.push(task);
       });
