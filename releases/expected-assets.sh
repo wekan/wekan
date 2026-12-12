@@ -134,7 +134,24 @@ PYBUN
 # When the caller supplies the published inventory on stdin, include the
 # single-file outputs whose checksummed Bun ZIP is available.
 if [ "${2:-}" = --published-assets ]; then
-    python3 "$(dirname "$0")/bun/assets.py" single-file-expected "v$v"
+    published=$(cat)
+    python3 "$(dirname "$0")/bun/assets.py" single-file-expected "v$v" <<< "$published"
+    # Node SEA builds may be skipped for an unsupported binary. Count a
+    # published single file or checksum as a commitment to publish its pair.
+    printf '%s\n' "$published" | python3 -c '
+import json
+import sys
+
+version, catalog = sys.argv[1:]
+published = set(sys.stdin.read().splitlines())
+with open(catalog, encoding="utf-8") as source:
+    for row in json.load(source):
+        target = row["target"]
+        extension = ".exe" if target.startswith("win") else ""
+        name = f"wekan-{version}-{target}-single-file{extension}"
+        if name in published or name + ".sha256sum" in published:
+            print(f"single-file {target} {name} sums")
+' "$v" "$(dirname "$0")/single-file/targets.json"
 fi
 
 # Termux and musl bundles use the same target catalogs as their workflows.

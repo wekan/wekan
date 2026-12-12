@@ -491,8 +491,8 @@ jobs:
 
   # A single file per platform, for every platform whose bundle the release
   # has and whose single file it does not (docs/Platforms/Single-File.md).
-  # Not in expected-assets.sh: a platform without a bundle has no single file
-  # to miss. After extra-arches, which may have just published a bundle.
+  # The inventory requires both halves of a published single file or checksum.
+  # Run after extra-arches and Android, which may have just published bundles.
   single-file:
     name: Missing single-file WeKan
     needs: [plan, extra-arches, android]
