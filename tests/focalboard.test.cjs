@@ -91,6 +91,27 @@ test('Focalboard Sync uses the primary date property and distinguishes clears fr
   assert.deepEqual(read({ due: { from: 8640000000000001 } }), [undefined, undefined]);
 });
 
+test('Focalboard Sync mirrors complete label options without changing local ownership', async () => {
+  const { parseFocalboardApi } = await import('../models/lib/focalboardFormat.js');
+  const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails.js');
+  const board = { title: 'Board', cardProperties: [
+    { id: 'status', name: 'Status', type: 'select', options: statusOptions },
+    { id: 'labels', name: 'Labels', type: 'multiSelect', options: [{ id: 'remote', value: 'Remote' }] },
+  ] };
+  const labels = value => {
+    const [task] = parseFocalboardApi({
+      board, blocks: [{ id: 'card', title: 'Card', type: 'card', fields: { properties: { status: 'o1', labels: value } } }],
+    }, { syncFields: ['labels'] }).tasks;
+    return selectedIssueLabelNames(task, 'focalboardapi');
+  };
+  assert.deepEqual(labels(['remote']), ['Remote']);
+  assert.equal(labels(['unknown']), undefined);
+  assert.equal(labels(undefined), undefined);
+  assert.deepEqual(labels([]), []);
+  assert.deepEqual(planIssueLabels({ labelIds: ['source', 'local'], syncLabelIds: ['source'] }, labels([]), new Map(), true),
+    { labelIds: ['local'], syncLabelIds: [] });
+});
+
 test('a board.jsonl maps to lists, labels, dates, description, checklist and comments', () => {
   const parsed = parseFocalboard(archive);
   assert.deepEqual([parsed.board.name, parsed.columns.map(c => c.title)], ['Plant', ['Not started', 'Done']]);

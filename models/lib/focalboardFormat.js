@@ -111,6 +111,9 @@ function parseFocalboardRows(rows, syncFields = []) {
     byId.get(block.fields.groupById)?.type === 'select');
   const groupBy = view ? byId.get(view.fields.groupById) : properties.find(property => property.type === 'select');
   const option = (property, id) => (property.options || []).find(item => item && item.id === id);
+  const labelProperties = syncFields.includes('labels')
+    ? properties.filter(property => property !== groupBy && ['select', 'multiSelect'].includes(property.type)) : [];
+
   const children = new Map();
   for (const block of live) {
     if (!children.has(block.parentId)) children.set(block.parentId, []);
@@ -157,6 +160,15 @@ function parseFocalboardRows(rows, syncFields = []) {
       unsupported.push({ path: `${at}/properties/${property.name}`,
         reason: `Focalboard ${property.type} property ${property.name} has no WeKan field` });
     }
+    const completeLabels = labelProperties.length > 0 && labelProperties.every(property => {
+      const value = values[property.id];
+      if (value === null || value === '') return true;
+      const ids = property.type === 'select' ? [value] : value;
+      return Array.isArray(ids) && ids.every(id => {
+        const name = typeof id === 'string' && option(property, id)?.value;
+        return typeof name === 'string' && Boolean(name.trim());
+      });
+    });
     // Content, in the card's own order, then anything it does not list.
     const own = children.get(card.id) || [];
     const order = flat(card.fields?.contentOrder);
@@ -186,6 +198,7 @@ function parseFocalboardRows(rows, syncFields = []) {
     tasks.push({
       ref: card.id,
       ...syncDates,
+      ...(completeLabels ? { focalboardLabels: [...new Set(tags)] } : {}),
       ...(card.id.trim() ? { externalId: card.id } : {}),
       title: typeof card.title === 'string' && card.title.trim() ? card.title.trim() : 'Imported card',
       description: description.join('\n\n'),
