@@ -1388,6 +1388,19 @@ test('OpenProject custom versions read all pages of the linked workspace catalog
   assert.deepEqual(parsed.tasks[0].openProjectHierarchySelections['Release targets'], []);
   assert.equal(await readOpenProjectVersionChoices(get, '/api/v3/workspaces/14/versions', '13'), undefined);
   assert.equal(requests.length, 3);
+
+  for (const inconsistentPage of ['1', '2']) {
+    const changed = await readOpenProjectHierarchyMetadata(async path => {
+      const page = await get(path);
+      const offset = new URL(path, 'https://example.test').searchParams.get('offset');
+      return offset === inconsistentPage ? { ...page, total: 3 } : page;
+    }, '13', [workPackage]);
+    assert.equal(changed.customFieldCatalogsUnavailable, 1);
+    const partial = parseOpenProject({ ...changed, _embedded: { ...changed._embedded, elements: [workPackage] } });
+    assert.equal(partial.tasks.length, 1);
+    assert.deepEqual(partial.tasks[0].openProjectHierarchySelections['Release targets'], []);
+    assert.deepEqual(partial.tasks[0].openProjectChoiceCatalogs?.['Release targets']?.choices ?? [], []);
+  }
 });
 
 test('OpenProject preserves the reporter name independently of the author and respects People selection', async () => {

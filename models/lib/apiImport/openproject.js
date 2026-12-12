@@ -168,11 +168,9 @@ export async function readOpenProjectVersionChoices(get, path, projectId) {
       (first.offset !== undefined && first.offset !== 1) ||
       (first.count !== undefined && first.count !== elements.length)) return undefined;
   if (first.total === elements.length && first._links?.nextByOffset?.href) return undefined;
-  const rows = first.total === elements.length ? elements : await collection(get, path, [], page => {
-    if (page.total !== first.total || (page._type !== undefined && page._type !== 'Collection')) {
-      throw new Error('OpenProject version catalog changed during pagination');
-    }
-  });
+  const rows = first.total === elements.length ? elements : await collection(get, path, [], page =>
+    page.total === first.total && (page._type === undefined || page._type === 'Collection'));
+  if (!rows) return undefined;
   const refs = new Set();
   for (const row of rows) {
     const href = row?._links?.self?.href;
@@ -350,13 +348,14 @@ async function collection(get, path, filters = [], onPage, sortBy, fallbackPath)
     }
     const rows = page?._embedded?.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(page.total) || page.total < 0 ||
-        page.total > PAGE_SIZE * MAX_PAGES || (total !== undefined && total !== page.total) ||
+        page.total > PAGE_SIZE * MAX_PAGES ||
         (page.offset !== undefined && page.offset !== offset) ||
         (page.count !== undefined && page.count !== rows.length)) {
       throw new Error('Invalid OpenProject collection');
     }
+    if (onPage?.(page) === false) return undefined;
+    if (total !== undefined && total !== page.total) throw new Error('Invalid OpenProject collection');
     total = page.total;
-    if (onPage) onPage(page);
     for (const row of rows) {
       if (!Number.isSafeInteger(row?.id) || row.id < 1 || seen.has(row.id)) {
         throw new Error('Invalid or repeated OpenProject item');
