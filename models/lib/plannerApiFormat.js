@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from './taskListTitles.js';
 import MarkdownIt from 'markdown-it';
 import { validPlannerId, plannerAssigneeIds } from './apiImport/plannerapi.js';
 import issueDates from './listSyncIssueDueDates.js';
@@ -29,12 +30,7 @@ function order(a, b) {
 }
 
 function bucketNames(buckets) {
-  const counts = new Map();
-  for (const bucket of buckets) counts.set(bucket.name.trim(), (counts.get(bucket.name.trim()) || 0) + 1);
-  return new Map([...buckets].sort(order).map(bucket => {
-    const name = bucket.name.trim();
-    return [bucket.id, counts.get(name) > 1 ? name + ' (' + bucket.id + ')' : name];
-  }));
+  return distinctTaskListTitles(new Map([...buckets].sort(order).map(bucket => [bucket.id, bucket.name.trim()])));
 }
 
 function plannerLabels(applied, descriptions) {

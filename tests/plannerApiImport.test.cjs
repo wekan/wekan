@@ -326,3 +326,25 @@ test('Planner bucket Sync reads only the selected bucket and skips tasks that mo
     async () => { currentBucket = 'Bucket_2'; return true; }), false);
   assert.deepEqual(writes, []);
 });
+
+test('Planner import and bucket lookup keep same-name buckets distinct', async () => {
+  const { listPlannerBuckets } = await import('../models/lib/apiImport/plannerapi.js');
+  const { parsePlannerApi } = await import('../models/lib/plannerApiFormat.js');
+  const buckets = [
+    { id: 'Bucket_1', planId: plan.id, name: 'Review' },
+    { id: 'Bucket_2', planId: plan.id, name: 'Review' },
+    { id: 'Bucket_3', planId: plan.id, name: 'Review (Bucket_1)' },
+  ];
+  const request = async address => {
+    const { pathname } = new URL(address);
+    if (pathname === '/v1.0/planner/plans/Plan_1') return plan;
+    assert.equal(pathname, '/v1.0/planner/plans/Plan_1/buckets');
+    return { value: buckets };
+  };
+  const names = ['Review (Bucket_1) (2)', 'Review (Bucket_2)', 'Review (Bucket_1)'];
+  assert.deepEqual(await listPlannerBuckets(credentials, plan.id, request),
+    buckets.map((bucket, index) => ({ id: bucket.id, name: names[index] })));
+  const parsed = parsePlannerApi({ plannerApi: true, plan, buckets, tasks: [task, { ...task, id: 'Task_2', bucketId: 'Bucket_2' }] });
+  assert.deepEqual(parsed.columns, names.map(title => ({ title })));
+  assert.deepEqual(parsed.tasks.map(card => card.column_name), names.slice(0, 2));
+});

@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import syncMembers from '../notionSyncMembers.js';
 import { GRAPH, graphAll, graphHeaders } from './graph.js';
 
@@ -95,7 +96,8 @@ export async function listPlannerBuckets(credentials, planId, request) {
   const headers = graphHeaders(credentials);
   await readPlannerPlan(planId, headers, request);
   const buckets = await readPlannerBuckets(planId, headers, request, { pages: 0 });
-  return buckets.map(bucket => ({ id: bucket.id, name: bucket.name.trim() }));
+  const names = distinctTaskListTitles(new Map(buckets.map(bucket => [bucket.id, bucket.name.trim()])));
+  return [...names].map(([id, name]) => ({ id, name }));
 }
 
 function plannerSyncTarget(id) {
