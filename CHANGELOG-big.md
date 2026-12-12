@@ -158,6 +158,14 @@ separate mappings for two completed statuses.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d7c8d93607315c38d14b31f630dd904b26b15850">Preserve embedded Jira Cloud links during description edits</a>. Thanks to xet7.</summary>
+
+WeKan keeps top-level Jira embedded links and their layout data when
+writing edits to the surrounding text back to Jira Cloud.
+
+</details>
+
 This release improves Focalboard import and Sync:
 
 <details>
