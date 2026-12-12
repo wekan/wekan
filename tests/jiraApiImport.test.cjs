@@ -999,6 +999,7 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
       };
       if (url.pathname === '/rest/api/3/config/fieldschemes') return undefined;
+      if (url.pathname === '/rest/api/3/fieldconfigurationscheme/project') return undefined;
       if (url.pathname === root + '/project') {
         associations++;
         assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
@@ -1529,5 +1530,57 @@ test('Jira project metadata preserves avatar records from Cloud and Data Center'
       assert.deepEqual(jiraProjectIdentity(exported.board.projectIdentity), identity);
       assert.doesNotMatch(JSON.stringify(exported), /private|token=|images.example/);
     }
+  }
+});
+
+test('Jira Cloud falls back to the confirmed legacy field configuration scheme', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const root = '/rest/api/3/fieldconfigurationscheme';
+  const base = { id: '98', name: 'Legacy configuration', description: 'Project configuration' };
+  const mapping = { fieldConfigurationSchemeId: '98', issueTypeId: 'default', fieldConfigurationId: '51' };
+  const field = { id: 'description', isHidden: false, isRequired: true, renderer: 'wiki-renderer', description: 'Enter details' };
+  for (const mode of ['mapped', 'default', 'wrong-project', 'wrong-scheme', 'denied', 'removed', 'partial', 'modern']) {
+    const calls = [];
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const url = new URL(address);
+      const { pathname, searchParams } = url;
+      if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+      if (pathname === '/rest/api/3/project/DEMO') return { key: 'DEMO', id: '84', name: 'Demo' };
+      if (pathname === '/rest/api/3/config/fieldschemes' && mode === 'modern') {
+        return { total: 1, startAt: 0, isLast: true, values: [{
+          id: '99', name: 'Modern', fieldsCount: 0, matchedFilters: { projectIds: ['84'] },
+        }] };
+      }
+      if (!pathname.startsWith(root) && !pathname.startsWith('/rest/api/3/fieldconfiguration/')) return undefined;
+      calls.push(pathname);
+      if (pathname === root + '/project') {
+        assert.equal(searchParams.get('projectId'), '84');
+        if (mode === 'denied' || mode === 'removed') throw Object.assign(new Error('Unavailable'), { status: mode === 'denied' ? 403 : 410 });
+        return { startAt: 0, total: 1, isLast: true, values: [{ projectIds: [mode === 'wrong-project' ? '85' : '84'],
+          ...(mode === 'default' ? {} : { fieldConfigurationScheme: base }) }] };
+      }
+      if (pathname === root + '/mapping') {
+        assert.equal(searchParams.get('fieldConfigurationSchemeId'), '98');
+        const offset = Number(searchParams.get('startAt'));
+        assert.ok([0, 1].includes(offset));
+        const values = offset ? [{ ...mapping, issueTypeId: '7', fieldConfigurationSchemeId: mode === 'wrong-scheme' ? '100' : '98' }] : [mapping];
+        return { startAt: offset, total: 2, isLast: offset === 1, values };
+      }
+      assert.equal(pathname, '/rest/api/3/fieldconfiguration/51/fields');
+      return { values: [{ ...field, self: 'ignored' }], startAt: 0, isLast: true, total: mode === 'partial' ? 2 : 1 };
+    }, ['description', 'custom-fields']);
+    const identity = result.board.projectIdentity;
+    assert.equal(calls.length, mode === 'modern' ? 0 : ['partial', 'mapped'].includes(mode) ? 4 : mode === 'wrong-scheme' ? 3 : 1, mode);
+    const expected = mode === 'default' ? { isDefault: true } : mode === 'wrong-scheme' ? base
+      : ['mapped', 'partial'].includes(mode) ? { ...base,
+        issueTypeMappings: [{ issueTypeId: 'default', fieldConfigurationId: '51' }, { issueTypeId: '7', fieldConfigurationId: '51' }],
+        ...(mode === 'mapped' ? { configurations: [{ id: '51', fields: [field] }] } : {}),
+      } : undefined;
+    assert.deepEqual(identity.fieldConfigurationScheme, expected, mode);
+    const exported = formatters.jira({ board: { title: 'Board' }, items: [], jiraProjectIdentity: identity });
+    assert.deepEqual(jiraProjectIdentity(exported.board.projectIdentity), identity);
   }
 });

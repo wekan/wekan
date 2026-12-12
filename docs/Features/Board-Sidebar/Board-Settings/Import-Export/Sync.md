@@ -452,6 +452,12 @@ keeps the source's system and custom avatar IDs and their selection state.
 The board sidebar displays the selected source ID. Jira board JSON carries
 the metadata without loading avatar images.
 
+For company-managed Jira Cloud projects, **Description** and **Custom Fields**
+also preserve the source field scheme. If Jira does not provide a current
+field scheme, WeKan reads the legacy field configuration scheme when available.
+The sidebar and Jira board JSON retain verified issue type mappings, required
+and hidden flags, and renderers from the source configuration.
+
 With **Custom Fields** selected, Jira API export matches board-visible
 numbers, single-line text, calendar dates, date-times, and single- and
 multi-select dropdowns to writable Jira custom fields of the same name

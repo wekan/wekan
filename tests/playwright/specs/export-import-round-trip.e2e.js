@@ -326,6 +326,10 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
     system: [{ id: '101', isSelected: false, isDeletable: false }],
     custom: [{ id: '102', isSelected: true, isDeletable: true }],
   };
+  const fieldConfigurationScheme = { id: '98', name: 'Legacy scheme',
+    issueTypeMappings: [{ issueTypeId: 'default', fieldConfigurationId: '51' }],
+    configurations: [{ id: '51', fields: [{ id: 'description', isHidden: false, isRequired: true, renderer: 'wiki-renderer' }] }],
+  };
   const schema = { type: 'option-with-child', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:cascadingselect' };
   const selection = { value: 'Web', child: { value: 'Shared' } };
   const multiline = { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' };
@@ -344,7 +348,7 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
   };
   try {
     const boardId = await importBoard({
-      board: { name: title, projectIdentity: { key: 'DEMO', avatars } }, wekanTextFormat: 'markdown', wekanCustomFieldDefinitions,
+      board: { name: title, projectIdentity: { key: 'DEMO', avatars, fieldConfigurationScheme } }, wekanTextFormat: 'markdown', wekanCustomFieldDefinitions,
       wekanDropdownCatalogs, names: { customfield_10: 'Platform', customfield_11: 'Notes', customfield_12: 'Notes' },
       schema: { customfield_10: schema, customfield_11: multiline, customfield_12: singleLine },
       issues: [{ key: 'WEKAN-1', fields: { summary: title, customfield_10: selection, customfield_11: notes,
@@ -355,6 +359,7 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
     expect(response.status()).toBe(200);
     const document = await response.json();
     expect(document.board.projectIdentity.avatars).toEqual(avatars);
+    expect(document.board.projectIdentity.fieldConfigurationScheme).toEqual(fieldConfigurationScheme);
     expect(document.wekanDropdownCatalogs).toEqual(expect.arrayContaining(wekanDropdownCatalogs));
     expect(document.wekanCustomFieldDefinitions).toHaveLength(wekanCustomFieldDefinitions.length + 3);
     const platformKey = Object.keys(document.names).find(key => document.names[key] === 'Platform');
@@ -375,7 +380,9 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
       wekanCustomFieldDefinitions.map(field => expect.objectContaining(field)),
     ));
     const restored = await importBoard(document);
-    expect(db.findOne('boards', { _id: restored }).jiraProjectIdentity.avatars).toEqual(avatars);
+    expect(db.findOne('boards', { _id: restored }).jiraProjectIdentity).toMatchObject({
+      avatars, fieldConfigurationScheme,
+    });
     const targets = db.findOne('customFields', { boardIds: restored, name: 'Targets' });
     expect(targets.settings).toMatchObject({ jiraLabels: true, dropdownItems: [{ name: 'desktop' }] });
     const reference = db.findOne('customFields', { boardIds: restored, name: 'Reference' });

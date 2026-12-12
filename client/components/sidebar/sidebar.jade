@@ -158,6 +158,34 @@ template(name='homeSidebar')
                           +jiraFieldSchemeParameters(settings)
         else
           p.jira-project-field-scheme(title="{{fieldScheme.description}}") {{fieldScheme.name}}
+      if fieldConfigurationScheme
+        details.jira-project-field-configuration-scheme
+          summary(title="{{fieldConfigurationScheme.description}}")
+            if fieldConfigurationScheme.isDefault
+              | Jira · {{_ 'custom-fields'}} · {{_ 'default'}}
+            else
+              | {{fieldConfigurationScheme.name}}
+          if fieldConfigurationScheme.issueTypeMappings.length
+            ul
+              each jiraLegacyFieldConfigurationMappings
+                li
+                  if isDefault
+                    | {{_ 'default'}} · {{fieldConfigurationId}}
+                  else
+                    | {{name}} · {{fieldConfigurationId}}
+          each fieldConfigurationScheme.configurations
+            details
+              summary {{id}}
+              ul
+                each fields
+                  li(title="{{description}}")
+                    if isHidden
+                      i.fa.fa-eye-slash(aria-label="{{_ 'visibility'}}")
+                    | {{id}}
+                    if isRequired
+                      |  *
+                    if renderer
+                      |  · {{renderer}}
       if issueTypeScreenScheme
         if issueTypeScreenScheme.issueTypeMappings.length
           details.jira-project-screen-scheme

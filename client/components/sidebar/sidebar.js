@@ -483,6 +483,12 @@ Template.homeSidebar.helpers({
       })),
     }));
   },
+  jiraLegacyFieldConfigurationMappings() {
+    const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
+    return this.fieldConfigurationScheme?.issueTypeMappings?.map(({ issueTypeId, fieldConfigurationId }) => ({
+      name: names.get(issueTypeId) || issueTypeId, isDefault: issueTypeId === 'default', fieldConfigurationId,
+    }));
+  },
   jiraScreenSchemeMappings() {
     const names = new Map((this.issueTypes || []).map(type => [type.id, type.name]));
     const scheme = this.issueTypeScreenScheme;

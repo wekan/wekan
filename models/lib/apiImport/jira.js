@@ -3,7 +3,7 @@ import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMa
 import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { jiraProjectCategory } from '../jiraProjectCategory.js';
-import { jiraProjectIdentity, jiraProjectAvatars, jiraProjectClassification, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
+import { jiraProjectIdentity, jiraProjectAvatars, jiraProjectClassification, jiraIssueSecurityScheme, jiraProjectFeatures, jiraProjectHierarchy, jiraPermissionScheme, jiraNotificationScheme, jiraLegacyFieldConfiguration, jiraFieldScheme, jiraFieldSchemeField, jiraProjectRoles, jiraIssueTypeScheme, jiraIssueTypeScreenScheme, jiraScreenId, jiraScreenSchemeDetails, jiraScreenRecord, jiraScreenTabDetails, jiraWorkflowScheme, jiraProjectPriorities } from '../jiraProjectIdentity.js';
 import { jiraProjectStatuses } from '../jiraProjectStatuses.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 import { validJiraResolutionTimestamp } from '../jiraSyncTextFields.js';
@@ -726,7 +726,12 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (cloud && projectIdentity.id && !teamManaged &&
           (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.fieldScheme) {
         const scheme = await readJiraCloudFieldScheme(get, projectIdentity.id);
-        if (scheme) projectIdentity.fieldScheme = scheme;
+        if (scheme) {
+          projectIdentity.fieldScheme = scheme;
+        } else if (!projectIdentity.fieldConfigurationScheme) {
+          const legacy = await readJiraLegacyFieldConfiguration(get, projectIdentity.id);
+          if (legacy) projectIdentity.fieldConfigurationScheme = legacy;
+        }
       }
       if (fields?.includes('scrum') && !projectIdentity.workflowScheme) {
         const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
@@ -790,6 +795,61 @@ async function readJiraCloudFieldScheme(get, projectId) {
     if (!records.length) return scheme;
   }
   return scheme;
+}
+
+async function readJiraLegacyFieldConfiguration(get, projectId) {
+  const root = '/rest/api/3/fieldconfigurationscheme';
+  const read = path => readOptionalIssueDetail(get, path).catch(error => {
+    if (![400, 401, 410].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
+    return undefined;
+  });
+  const page = await read(root + '/project?projectId=' + projectId);
+  if (page?.isLast !== true || page.startAt !== 0 || !Array.isArray(page.values) || page.values.length !== 1 ||
+      (page.total !== undefined && page.total !== 1)) return undefined;
+  const [record] = page.values;
+  if (!Array.isArray(record?.projectIds) || !record.projectIds.some(id => jiraScreenId(id) === projectId)) return undefined;
+  if (record.fieldConfigurationScheme == null) return { isDefault: true };
+  const scheme = jiraLegacyFieldConfiguration(record.fieldConfigurationScheme);
+  if (!scheme?.id) return undefined;
+
+  const readPages = async (path, params, limit) => {
+    const values = [];
+    let total;
+    for (let pageNumber = 0; pageNumber < MAX_PAGES; pageNumber++) {
+      const query = new URLSearchParams({ ...params, startAt: String(values.length), maxResults: '100' });
+      const page = await read(path + '?' + query);
+      if (!Array.isArray(page?.values) || page.startAt !== values.length ||
+          typeof page.isLast !== 'boolean' || values.length + page.values.length > limit) return undefined;
+      values.push(...page.values);
+      if (page.total !== undefined) {
+        if (!Number.isSafeInteger(page.total) || page.total < values.length ||
+            page.total > limit || (total !== undefined && total !== page.total)) return undefined;
+        total = page.total;
+      }
+      if (page.isLast) return total === undefined || total === values.length ? values : undefined;
+      if (!page.values.length) return undefined;
+    }
+  };
+
+  const issueTypeMappings = await readPages(root + '/mapping', { fieldConfigurationSchemeId: scheme.id }, 1000);
+  if (!issueTypeMappings || issueTypeMappings.some(row => jiraScreenId(row?.fieldConfigurationSchemeId) !== scheme.id)) {
+    return scheme;
+  }
+  const mapped = jiraLegacyFieldConfiguration({ ...scheme, issueTypeMappings });
+  const ids = [...new Set(mapped.issueTypeMappings?.map(row => row.fieldConfigurationId))];
+  const configurations = [];
+  let remaining = 1000;
+  // Bound requests even when each configuration has no field settings.
+  for (const id of ids.slice(0, MAX_PAGES)) {
+    const fields = await readPages('/rest/api/3/fieldconfiguration/' + id + '/fields', {}, remaining);
+    if (!fields) continue;
+    const validated = jiraLegacyFieldConfiguration({ ...mapped, configurations: [{ id, fields }] });
+    if (validated.configurations?.length) {
+      configurations.push(validated.configurations[0]);
+      remaining -= fields.length;
+    }
+  }
+  return { ...mapped, ...(configurations.length ? { configurations } : {}) };
 }
 
 async function readJiraCloudProjectScheme(get, projectId, screenScheme = false) {
