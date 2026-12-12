@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.53 2026-12-12 WeKan ® release
 
 **In short:** Card values and List Sync conflict previews distinguish
 OpenProject choices with the same display name, including same-name reviewers.

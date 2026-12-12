@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.53 2026-12-12 WeKan ® release
 
 Card values and List Sync conflict previews distinguish
 OpenProject choices with the same display name, including same-name reviewers.
@@ -14,7 +14,7 @@ uses Python to extract Caddy. ARMHF AppImage packing uses a native ARM64
 packer, and the Android ARMv7 build uses QEMU to start Termux.
 Keycloak group sync works on repeat sign-ins.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.53](CHANGELOG-big.md#v1353-2026-12-12-wekan--release)
 
 # v13.52 2026-12-11 WeKan ® release
 
@@ -69,14 +69,3 @@ The vendored **ExcelJS** package uses a patched unzipper release
 in standalone installations.
 
 [All changes in v13.49](CHANGELOG-big.md#v1349-2026-12-08-wekan--release)
-
-# v13.48 2026-12-08 WeKan ® release
-
-**Global search** keeps active sessions long enough to finish
-searches and navigate their results. Code in a selected **Modern Dark** card
-title stays readable. **Jira Data Center** sync preserves single-line code,
-noformat macros and local anchor links when writing back a description edit.
-**Notion** can resume larger bulk imports and import pages with up to 10 MiB
-of Markdown. **Desktop list headers** fit the title and controls on one row.
-
-[All changes in v13.48](CHANGELOG-big.md#v1348-2026-12-08-wekan--release)
