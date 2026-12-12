@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Fix Azure DevOps Boards import provenance and Sync dates](https://github.com/wekan/wekan/commit/98a08682115cdbe39b39543e06baad0513f927bd).
+  Save the source project when importing through the wizard and compare start
+  and due dates by calendar day on repeat Sync runs. Thanks to xet7.
+
 - [Import and sync Azure DevOps Boards projects through the API](https://github.com/wekan/wekan/commit/a9161974f357f860bd0537c31c60e48e47ed2cb2).
   Import work items by state with tags, dates and parent links. List Sync
   matches cards by work item ID and keeps cards when their source items
