@@ -145,6 +145,7 @@ dates and labels to List Sync.
 [Stage mappings](https://github.com/wekan/wekan/commit/1ae576ca2e44a3f80665db7341bd813550cc3f6f) let Board Settings discover Zenkit categories and Sync each stage into a separate list by ID.
 [The list Sync popup](https://github.com/wekan/wekan/commit/967901f6068b23a6dc52b25fa0ec25b2a0a4dfae) can also discover stages for the selected collection.
 [Parent and dependency links](https://github.com/wekan/wekan/commit/255b00e77fbfd9e351e9a4c55c66a5d574fe91c6) resolve across lists mapped to stages of the same Zenkit collection. Existing links survive temporarily unavailable targets.
+[Unassigned Zenkit entries](https://github.com/wekan/wekan/commit/9fe12a81d6b6b1558b9619afd9951cead5d5eaa7) can sync to a separate list when the API confirms their stage is empty.
 
 </details>
 
