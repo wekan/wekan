@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Report unavailable OpenProject revision collections during import and Sync](https://github.com/wekan/wekan/commit/7c6b49699d75cbc1f83e2342e2ba49fd4ecb5d73).
+  Thanks to xet7.
+
 - [Preserve Teamwork labels when a tag name is missing on another page](https://github.com/wekan/wekan/commit/a1f6c9e5209bb95fb3d53cdbcf2fea4e92e74772).
   Thanks to xet7.
 
