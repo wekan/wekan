@@ -693,6 +693,15 @@ async function main() {
     assert.equal(new Set(Object.values(longFields).flatMap(Object.keys)).size, 4);
     assert.deepEqual(fieldsByPackage(workPackages.slice().reverse()), longFields);
 
+    const objectFields = parseOpenProject([{
+      id: 21, subject: 'Object custom fields', customField1: { amount: 12, unit: 'USD' },
+      customField2: { raw: 'Notes' },
+    }]);
+    assert.deepEqual(objectFields.unsupported, [{
+      path: '/_embedded/elements/0/customField1', reason: 'Unsupported OpenProject custom field object.',
+    }]);
+    assert.deepEqual(Object.values(objectFields.tasks[0].custom_fields), ['Notes']);
+
     const scalarDocument = { _embedded: {
       schemas: [{
         customField1: { name: 'Count', type: 'Integer' }, customField2: { name: 'Rate', type: 'Float' },

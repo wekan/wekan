@@ -757,7 +757,11 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         return;
       }
       if (value && typeof value === 'object' && !Array.isArray(value)) {
-        addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
+        if (value.raw === undefined) {
+          unsupported.push({ path: `${at}/${key}`, reason: 'Unsupported OpenProject custom field object.' });
+        } else {
+          addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
+        }
       } else {
         addField(key, value);
       }
