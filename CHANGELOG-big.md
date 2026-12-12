@@ -147,6 +147,7 @@ cards whose source blocks are no longer visible.
 [Date Sync](https://github.com/wekan/wekan/commit/451435c4b88b8249e41756ad1f988846a315b967) mirrors the first board date property as a due date or a start and due range.
 [Label Sync](https://github.com/wekan/wekan/commit/403f104ffd10cd04979b32fb0aac9f0d70272053) mirrors complete select values and preserves labels added in WeKan.
 [Checklist Sync](https://github.com/wekan/wekan/commit/29f708721b07a6e7c0363d4b789495576067de61) matches checkbox blocks by ID and keeps locally edited checklist items.
+[A read-only live check](https://github.com/wekan/wekan/commit/59c5bcd7c90afb7c7c5f1790f116b02f736f12ed) verifies board discovery, field parsing and the update plan for an existing card.
 
 </details>
 
