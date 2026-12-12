@@ -96,11 +96,15 @@ jobs:
           set -euo pipefail
           version="${TAG#v}"
           zip="wekan-${version}-${BASE}.zip"
-          if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$zip" --pattern "$zip.sha256sum" || [ ! -f "$zip" ]; then
+          . releases/list-release-assets.sh
+          if download_release_asset_pair "$GITHUB_REPOSITORY" "$TAG" "$zip"; then
+            :
+          elif [ "$?" -eq 3 ]; then
             echo "::notice::$TARGET: $TAG has no $zip; skipped."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          else
+            exit 1
           fi
-          [ -f "$zip.sha256sum" ] || { echo "::error::$zip has no published .sha256sum; a bundle is never rebuilt from an unverified one."; exit 1; }
           sha256sum -c "$zip.sha256sum"
           unzip -q "$zip"
           if [ -f bundle/launcher-release.json ]; then
