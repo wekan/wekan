@@ -728,6 +728,9 @@ test('OpenProject Sync maps unknown custom field objects as read-only text', () 
     task.customFieldObjects);
   assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(task, null, null, mappings), mappings),
     { customFieldObjects: task.customFieldObjects });
+  assert.equal(read({ customField1: [{ quantity: 3 }, { quantity: 1 }] }).customFieldObjects,
+    '{"customField1":[{"quantity":3},{"quantity":1}]}');
+
 });
 
 test('OpenProject Sync stores complete file link records and distinguishes omission from empty', () => {

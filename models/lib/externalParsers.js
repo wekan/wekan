@@ -738,7 +738,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     };
     const objectSource = Object.fromEntries(Object.entries(wp)
       .filter(([key]) => schema?.[key]?.type !== 'WeKan::StringTemplate'));
-    const preservedObjects = openProjectTextValue(objectSource, 'customFieldObjects');
+    const portableObjects = !forSync && openProjectTextValue({ customFieldObjects: wp.customFieldObjects }, 'customFieldObjects');
+    const preservedObjects = portableObjects || openProjectTextValue(objectSource, 'customFieldObjects');
     customKeys(wp).forEach(key => {
       const value = wp[key];
       const property = schema?.[key];

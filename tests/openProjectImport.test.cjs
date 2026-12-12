@@ -695,17 +695,16 @@ async function main() {
 
     const objectFields = parseOpenProject([{
       id: 21, subject: 'Object custom fields', customField1: { amount: 12, unit: 'USD' },
-      customField2: { raw: 'Notes' },
+      customField2: { raw: 'Notes' }, customField3: [{ quantity: 3 }, { quantity: 1 }],
     }]);
     assert.deepEqual(objectFields.unsupported, []);
-    assert.deepEqual(Object.values(objectFields.tasks[0].custom_fields), [
-      'Notes', '{"customField1":{"amount":12,"unit":"USD"}}',
-    ]);
+    const objectRecord = '{"customField1":{"amount":12,"unit":"USD"},"customField3":[{"quantity":3},{"quantity":1}]}';
+    assert.equal(objectFields.tasks[0].custom_fields['OpenProject source custom field objects'], objectRecord);
     const exportedObjects = formatters.openproject({
       items: [{ cardId: 'objects', title: 'Objects', customFields: objectFields.tasks[0].custom_fields }],
     });
     assert.equal(parseOpenProject(exportedObjects).tasks[0].custom_fields['OpenProject source custom field objects'],
-      '{"customField1":{"amount":12,"unit":"USD"}}');
+      objectRecord);
     const oversized = parseOpenProject([{
       id: 22, subject: 'Oversized object', customField1: { text: 'a'.repeat(10001) },
     }]);
