@@ -294,6 +294,7 @@ API export reads all pages of the form's filtered principal list before
 matching a reviewer or another user or group field. Incomplete catalogs
 leave the affected field unset.
 [Embedded form choices](https://github.com/wekan/wekan/commit/5849ae8853a730969daa8a23b3c2072561120ba0) work for the same fields when the form includes the resources directly.
+[Embedded resource link titles](https://github.com/wekan/wekan/commit/cf9cb355cade8a04eb7c4e0fd11daf8964e69ca6) also identify author and other linked fields when the destination omits the resource name.
 
 </details>
 
