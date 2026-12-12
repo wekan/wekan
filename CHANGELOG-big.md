@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Continue importing OpenProject work packages when a version choice catalog changes mid-read](https://github.com/wekan/wekan/commit/f6a5c73c9b6f1170a5fd79a75e2d90c0315765b4).
+  Thanks to xet7.
+
 - [Reject changing OpenProject version catalogs before resolving export choices](https://github.com/wekan/wekan/commit/2c9ba9265932ba8e879023e7bbc09540054d5502).
   Thanks to xet7.
 
