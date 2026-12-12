@@ -132,9 +132,13 @@ function jiraFieldParameters(value) {
 }
 
 function jiraFieldSchemeField(value) {
-  const { fieldId, restrictedToWorkTypes, workTypeParameters } = value || {};
+  const { fieldId, allowedOperations, restrictedToWorkTypes, workTypeParameters } = value || {};
   if (typeof fieldId !== 'string' || !/^[a-z0-9._:-]{1,128}$/i.test(fieldId)) return undefined;
   const field = { id: fieldId };
+  if (Array.isArray(allowedOperations) && allowedOperations.length <= 64 &&
+      allowedOperations.every(operation => typeof operation === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(operation))) {
+    field.allowedOperations = [...new Set(allowedOperations)];
+  }
   if (restrictedToWorkTypes !== undefined) {
     if (!Array.isArray(restrictedToWorkTypes) || restrictedToWorkTypes.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
     const ids = restrictedToWorkTypes.map(jiraScreenId);

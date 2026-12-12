@@ -1204,13 +1204,14 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
 
 test('Jira Cloud retains only a field scheme confirmed for the imported project', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
   const expected = { id: '98', name: 'Engineering fields', description: 'Project fields', fieldsCount: 2, isDefault: false };
   const fields = [
-    { fieldId: 'customfield_51', parameters: { description: 'Risk', isRequired: false, rendererType: 'jira-text-renderer' },
+    { fieldId: 'customfield_51', allowedOperations: ['REMOVE', 'CHANGE_REQUIRED', 'REMOVE'], parameters: { description: 'Risk', isRequired: false, rendererType: 'jira-text-renderer' },
       restrictedToWorkTypes: [7], workTypeParameters: [{ workTypeId: '7', isRequired: true }] },
-    { fieldId: 'summary' },
+    { fieldId: 'summary', allowedOperations: ['not a Jira operation'] },
   ];
   for (const mode of ['matched', 'denied', 'wrong-project', 'incomplete', 'team-managed', 'not-selected',
     'denied-details', 'duplicate-field', 'count-mismatch']) {
@@ -1243,13 +1244,15 @@ test('Jira Cloud retains only a field scheme confirmed for the imported project'
     const header = ['matched', 'denied-details', 'duplicate-field', 'count-mismatch'].includes(mode);
     assert.deepEqual(offsets, header ? (['matched', 'duplicate-field'].includes(mode) ? [0, 1] : [0]) : [], mode);
     const expectedFields = [
-      { id: 'customfield_51', restrictedToWorkTypes: ['7'], parameters: fields[0].parameters,
+      { id: 'customfield_51', allowedOperations: ['REMOVE', 'CHANGE_REQUIRED'], restrictedToWorkTypes: ['7'], parameters: fields[0].parameters,
         workTypeParameters: fields[0].workTypeParameters },
       { id: 'summary' },
     ];
     assert.deepEqual(identity.fieldScheme, mode === 'matched' ? { ...expected, fields: expectedFields }
       : header ? expected : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
+    const exported = formatters.jira({ board: { title: 'Board' }, items: [], jiraProjectIdentity: identity });
+    assert.deepEqual(JSON.parse(JSON.stringify(exported)).board.projectIdentity, identity, mode);
   }
 });
 

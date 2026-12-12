@@ -846,6 +846,8 @@ Boards.attachSchema(
     'jiraProjectIdentity.fieldScheme.fields': { type: Array, optional: true, maxCount: 1000 },
     'jiraProjectIdentity.fieldScheme.fields.$': { type: Object },
     'jiraProjectIdentity.fieldScheme.fields.$.id': { type: String, max: 128 },
+    'jiraProjectIdentity.fieldScheme.fields.$.allowedOperations': { type: Array, optional: true, maxCount: 64 },
+    'jiraProjectIdentity.fieldScheme.fields.$.allowedOperations.$': { type: String, max: 64 },
     'jiraProjectIdentity.fieldScheme.fields.$.restrictedToWorkTypes': { type: Array, optional: true, maxCount: 1000 },
     'jiraProjectIdentity.fieldScheme.fields.$.restrictedToWorkTypes.$': { type: String, max: 16 },
     'jiraProjectIdentity.fieldScheme.fields.$.parameters': { type: Object, optional: true },
