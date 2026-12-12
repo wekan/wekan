@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 const API = 'https://app.asana.com/api/1.0';
 const MAX_PAGES = 200;
 const MAX_PROJECT_TASKS = 20000;
@@ -115,8 +116,9 @@ function readSections(credentials, request, id) {
 export async function listSyncAsanaSections(credentials, id, request) {
   await readProject(credentials, request, id);
   const sections = await readSections(credentials, request, id);
-  return sections.filter(section => typeof section.name === 'string' && section.name.trim())
-    .map(section => ({ id: id + '/' + section.gid, name: section.name.trim() }));
+  const names = new Map(sections.filter(section => typeof section.name === 'string' && section.name.trim())
+    .map(section => [section.gid, section.name.trim()]));
+  return [...distinctTaskListTitles(names)].map(([sectionId, name]) => ({ id: id + '/' + sectionId, name }));
 }
 
 export async function fetch(credentials, id, request, fields) {
@@ -125,15 +127,15 @@ export async function fetch(credentials, id, request, fields) {
 
 async function fetchProject(credentials, id, request, fields, sectionId) {
   const project = await readProject(credentials, request, id);
-  if (sectionId && !(await readSections(credentials, request, id)).some(section => section.gid === sectionId)) {
+  const sections = sectionId ? await readSections(credentials, request, id) : [];
+  if (sectionId && !sections.some(section => section.gid === sectionId)) {
     throw new Error('Asana did not confirm the selected section');
   }
   const projectMemberships = task => (Array.isArray(task.memberships) ? task.memberships : [])
     .filter(membership => membership?.project?.gid === id);
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
-  const optFields = ['name', 'completed', 'memberships.project.gid', 'memberships.section.name',
-    ...(sectionId ? ['memberships.section.gid'] : []),
+  const optFields = ['name', 'completed', 'memberships.project.gid', 'memberships.section.name', 'memberships.section.gid',
     ...(include('description') ? ['notes', 'permalink_url'] : []),
     ...(include('people') ? ['assignee.name', 'followers.name'] : []),
     ...(selected.has('asanaPeople') ? ['assignee.email'] : []),
@@ -151,9 +153,24 @@ async function fetchProject(credentials, id, request, fields, sectionId) {
     const memberships = projectMemberships(child);
     return !sectionId || !memberships.length || matchesSection(memberships);
   });
+  const sectionNames = new Map();
+  const rememberSection = section => {
+    if (gid(section?.gid) && typeof section.name === 'string' && section.name.trim() && !sectionNames.has(section.gid)) {
+      sectionNames.set(section.gid, section.name.trim());
+    }
+  };
+  sections.forEach(rememberSection);
   for (const task of tasks) {
     if (typeof task.name !== 'string' || !task.name.trim()) throw new Error('Asana returned an unnamed task');
     task.memberships = projectMemberships(task);
+    for (const membership of task.memberships) rememberSection(membership.section);
+  }
+  const titles = distinctTaskListTitles(sectionNames);
+  for (const task of tasks) {
+    task.memberships = task.memberships.map(membership => {
+      const name = titles.get(membership.section?.gid);
+      return name ? { ...membership, section: { ...membership.section, name } } : membership;
+    });
   }
   if (include('comments') || include('attachments')) await readTaskDetails(credentials, request, tasks, include);
   return { project, data: tasks };

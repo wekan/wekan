@@ -149,6 +149,7 @@ test('Asana requests assignee email only when member Sync is selected', async ()
 
 test('Asana section Sync follows selected-project memberships and keeps nested tasks', async () => {
   const { fetchForSync, listSyncAsanaSections } = await import('../models/lib/apiImport/asana.js');
+  const { parseAsana } = await import('../models/lib/externalParsers.js');
   const credentials = { token: 'fixture' };
   const membership = (project, section) => ({ project: { gid: project }, section: { gid: section, name: 'Review' } });
   const task = { gid: '21', name: 'Selected', memberships: [membership('20', '81')], num_subtasks: 2 };
@@ -166,9 +167,10 @@ test('Asana section Sync follows selected-project memberships and keeps nested t
     return page([task, other]);
   };
   assert.deepEqual(await listSyncAsanaSections(credentials, '20', request),
-    [{ id: '20/81', name: 'Review' }, { id: '20/82', name: 'Review' }]);
+    [{ id: '20/81', name: 'Review (81)' }, { id: '20/82', name: 'Review (82)' }]);
   assert.deepEqual((await fetchForSync(credentials, '20/81', request, ['subtasks'])).data.map(row => row.gid), ['21', '23']);
   assert.deepEqual((await fetchForSync(credentials, '20/82', request)).data.map(row => row.gid), ['22']);
-  assert.equal((await fetchForSync(credentials, '20', request)).data.length, 2);
+  const whole = await fetchForSync(credentials, '20', request);
+  assert.deepEqual(parseAsana(whole).tasks.map(task => task.column_name), ['Review (81)', 'Review (82)']);
   await assert.rejects(() => fetchForSync(credentials, '20/89', request), /did not confirm the selected section/);
 });
