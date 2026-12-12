@@ -64,7 +64,7 @@ function validOpenProjectTimestamp(value) {
 
 const validLinkTitle = value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value);
 
-const { isOpenProjectPrincipalPath, openProjectChoicePath, OPENPROJECT_VERSION_PATH, openProjectVersionLinks } = require('./openProjectVersions');
+const { isOpenProjectPrincipalPath, openProjectChoicePath, OPENPROJECT_VERSION_PATH, openProjectVersionReferenceLinks } = require('./openProjectVersions');
 const validPrincipalLink = value => isOpenProjectPrincipalPath(value) && openProjectChoicePath(value) === value;
 const OPENPROJECT_PEOPLE_FIELDS = {
   assignee: { name: 'OpenProject assignee reference', linked: true, valid: validPrincipalLink },
@@ -551,8 +551,8 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
 function openProjectTextValue(workPackage, field, { allowSingleCategoryCollection = false, projectVersions } = {}) {
   if (Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field)) {
     const links = Object.hasOwn(workPackage || {}, field) ? readOpenProjectLinkCollection(workPackage[field], field)
-      : openProjectLinks(field === 'targetVersionReferences' ? openProjectVersionLinks(workPackage)
-        : workPackage?._links?.observedInVersions, field);
+      : openProjectLinks(openProjectVersionReferenceLinks(workPackage,
+        { observed: field === 'observedVersionReferences' }), field);
     if (!links) return undefined;
     const value = JSON.stringify(projectVersions ? links.map(link => {
       const title = projectVersions.get(link.href.split('/').at(-1));

@@ -2092,3 +2092,23 @@ test('OpenProject custom-fields import resolves same-title version references wi
   assert.deepEqual(JSON.parse(fromCatalog.custom_fields['OpenProject source target versions']),
     [{ href: target, title: 'Catalog release' }]);
 });
+
+test('OpenProject JSON import preserves version IDs from unambiguous embedded records', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const sameTitle = { title: 'Release' };
+  const task = { id: 1, subject: 'References', _links: { version: sameTitle, observedInVersions: [sameTitle] },
+    _embedded: { version: { id: 8, name: 'Release' }, observedInVersions: [{ id: 9, name: 'Release' }] } };
+  const target = 'OpenProject source target versions';
+  const observed = 'OpenProject source observed versions';
+  const parse = row => parseOpenProject([row], ['custom-fields']).tasks[0].custom_fields || {};
+  const resolved = parse(task);
+  assert.deepEqual(JSON.parse(resolved[target]), [{ href: '/api/v3/versions/8', title: 'Release' }]);
+  assert.deepEqual(JSON.parse(resolved[observed]), [{ href: '/api/v3/versions/9', title: 'Release' }]);
+  const ambiguous = parse({ ...task, _embedded: { ...task._embedded,
+    observedInVersions: [{ id: 9, name: 'Release' }, { id: 10, name: 'Release' }],
+  } });
+  assert.equal(ambiguous[observed], undefined);
+  const cleared = parse({ ...task, _links: { ...task._links, targetVersions: [], observedInVersions: [] } });
+  assert.equal(cleared[target], '[]');
+  assert.equal(cleared[observed], '[]');
+});
