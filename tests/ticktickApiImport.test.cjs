@@ -68,3 +68,26 @@ test('TickTick column lookup and Sync keep the project identity and scope tasks 
     ...data, columns: [{ ...columns[0], projectId: 'another-project' }],
   })), /Invalid or repeated TickTick column/);
 });
+
+test('TickTick completion Sync compares the current card and preserves unavailable values', async () => {
+  const { readFileSync } = require('node:fs');
+  const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
+  const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
+  const syncRunner = readFileSync(require.resolve('../server/listSync.js'), 'utf8');
+  assert.match(syncRunner, /\[([^\]\n]*'ticktickapi'[^\]\n]*)\]\.includes\(source.type\) && source.fields\?\.includes\('dueComplete'\) \? \{ dueComplete: c.dueComplete \}/);
+  const project = { id: 'list-1', name: 'Planning' };
+  const task = { id: 'task-8', projectId: project.id, title: 'Release' };
+  for (const [status, dueComplete, updates] of [
+    [2, false, [{ cardId: 'local', changes: { dueComplete: true } }]],
+    [2, true, []],
+    [0, true, [{ cardId: 'local', changes: { dueComplete: false } }]],
+    [undefined, true, []],
+  ]) {
+    const { tasks } = parseTickTickApi({ project, tasks: [{ ...task, status }] });
+    const [external] = tasks;
+    const existing = { ...external, _id: 'local', syncExternalId: task.id, dueComplete };
+    assert.deepEqual(planListSyncReconcile({ externalTasks: tasks, existingCards: [existing] }), {
+      toCreate: [], toArchive: [], toUpdate: updates,
+    });
+  }
+});
