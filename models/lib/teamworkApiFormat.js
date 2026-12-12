@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from './taskListTitles.js';
 import issueDates from './listSyncIssueDueDates.js';
 import emailToCard from './emailToCard.js';
 import { ESTIMATE_FIELD, TEAMWORK_PRIORITY } from './teamworkFormat.js';
@@ -32,21 +33,7 @@ export function teamworkTaskListTitles(tasklists) {
     }
     lists.set(id, list.name);
   }
-  const names = new Map();
-  for (const name of lists.values()) names.set(name, (names.get(name) || 0) + 1);
-  const titles = new Map();
-  const used = new Set(lists.values());
-  for (const [id, name] of lists) {
-    let title = name;
-    if (names.get(name) > 1) {
-      const base = name + ' (' + id + ')';
-      title = base;
-      for (let suffix = 2; used.has(title); suffix += 1) title = base + ' (' + suffix + ')';
-      used.add(title);
-    }
-    titles.set(id, title);
-  }
-  return titles;
+  return distinctTaskListTitles(lists);
 }
 
 export function parseTeamworkApi(document, fields) {

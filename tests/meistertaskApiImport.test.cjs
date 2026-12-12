@@ -300,6 +300,7 @@ test('MeisterTask imports confirmed hosted attachment links without recording si
 
 test('MeisterTask section lookup and Sync use section IDs and preserve project Sync', async () => {
   const { fetchForSync, listSyncMeisterTaskSections, updateTask } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
   const secondSection = { ...section, id: 21 };
   const moved = { ...open, id: 35, section_id: 21 };
   const request = async address => {
@@ -311,10 +312,13 @@ test('MeisterTask section lookup and Sync use section IDs and preserve project S
     return url.searchParams.get('status') === 'open' ? [open, moved] : [];
   };
   assert.deepEqual(await listSyncMeisterTaskSections(credentials, '8', request),
-    [{ id: '8/20', name: 'Review' }, { id: '8/21', name: 'Review' }]);
+    [{ id: '8/20', name: 'Review (20)' }, { id: '8/21', name: 'Review (21)' }]);
   assert.deepEqual((await fetchForSync(credentials, '8/20', request)).tasks.map(task => task.id), [30]);
   assert.deepEqual((await fetchForSync(credentials, '8/21', request)).tasks.map(task => task.id), [35]);
-  assert.deepEqual((await fetchForSync(credentials, '8', request)).tasks.map(task => task.id), [30, 35]);
+  const whole = await fetchForSync(credentials, '8', request);
+  const parsed = parseMeisterTaskApi(whole);
+  assert.deepEqual(parsed.tasks.map(task => [task.externalId, task.column_name]),
+    [['30', 'Review (20)'], ['35', 'Review (21)']]);
   await assert.rejects(() => fetchForSync(credentials, '8/22', request), /did not confirm the section/);
   await assert.rejects(() => fetchForSync(credentials, '8/9007199254740992', request), /Choose/);
   const changed = await updateTask(credentials, '8', open, async (address, options) => {

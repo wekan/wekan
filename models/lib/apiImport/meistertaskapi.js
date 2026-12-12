@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import syncSourceIdentity from '../listSyncSourceIdentity.js';
 import syncMembers from '../notionSyncMembers.js';
 import { quireDate as parseDate } from '../quireCsvFormat.js';
@@ -209,7 +210,8 @@ export async function listSyncMeisterTaskSections(credentials, projectId, reques
   if (!validMeisterTaskTarget(projectId) || projectId.includes('/')) throw new Error('Choose a MeisterTask project');
   const send = transport(credentials.token, request);
   const { sections } = await projectSections(projectId, send, client(send));
-  return sections.map(section => ({ id: projectId + '/' + section.id, name: section.name.trim() }));
+  const titles = distinctTaskListTitles(new Map(sections.map(section => [section.id, section.name.trim()])));
+  return [...titles].map(([id, name]) => ({ id: projectId + '/' + id, name }));
 }
 
 async function fetchProject(credentials, projectId, request, fields, syncPeople = false, sectionId) {

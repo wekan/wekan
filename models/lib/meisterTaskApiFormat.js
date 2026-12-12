@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from './taskListTitles.js';
 import { quireDate as parseDate } from './quireCsvFormat.js';
 import { importedColor } from './importedTaskPlan.js';
 
@@ -7,7 +8,7 @@ export function parseMeisterTaskApi({
   project, sections, tasks: source, subtasksIncomplete, detailsIncomplete, people = [], workIntervals, intervalsUnavailable,
 }, fields) {
   const wants = field => !fields?.length || fields.includes(field);
-  const names = new Map(sections.map(section => [section.id, section.name.trim()]));
+  const names = distinctTaskListTitles(new Map(sections.map(section => [section.id, section.name.trim()])));
   const columns = new Set(names.values());
   const peopleNames = new Map();
   const personCounts = new Map();
