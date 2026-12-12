@@ -342,3 +342,23 @@ test('Fizzy API import keeps same-name columns and workflow lists distinct', asy
     'Maybe?', 'Review', 'Review (3)', 'Review (2)', 'Done (2)', 'Maybe? (2)', 'Not now (2)', 'Not now', 'Done',
   ]);
 });
+
+test('Fizzy Board Sync identifies duplicate column names with their stable IDs', async () => {
+  const { listSyncFizzyColumns } = await import('../models/lib/apiImport/fizzyapi.js');
+  const sameName = 'Review '.repeat(50).trim();
+  const request = async address => {
+    const { pathname } = new URL(address);
+    if (pathname === '/42/boards/board1') return board;
+    assert.equal(pathname, '/42/boards/board1/columns');
+    return { data: [
+      { id: 'qa', name: sameName }, { id: 'review', name: sameName }, { id: 'done', name: 'Done' },
+    ] };
+  };
+  const choices = await listSyncFizzyColumns(credentials, board.id, request);
+  assert.deepEqual(choices.map(choice => choice.id), ['board1/qa', 'board1/review', 'board1/done']);
+  assert.ok(choices[0].name.endsWith(' (qa)'));
+  assert.ok(choices[1].name.endsWith(' (review)'));
+  assert.equal(choices[0].name.length, 300);
+  assert.equal(choices[1].name.length, 300);
+  assert.equal(choices[2].name, 'Done');
+});

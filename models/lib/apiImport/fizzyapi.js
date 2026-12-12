@@ -174,7 +174,12 @@ async function boardColumns(client, boardId) {
 
 export async function listSyncFizzyColumns(credentials, boardId, request) {
   const { columns } = await boardColumns(fizzyClient(credentials, request), boardId);
-  return columns.map(({ id, name }) => ({ id: boardId + '/' + id, name }));
+  const counts = new Map();
+  for (const { name } of columns) counts.set(name, (counts.get(name) || 0) + 1);
+  return columns.map(({ id, name }) => {
+    const suffix = counts.get(name) > 1 ? ' (' + id + ')' : '';
+    return { id: boardId + '/' + id, name: name.slice(0, 300 - suffix.length) + suffix };
+  });
 }
 
 async function fetchBoard(credentials, boardId, request, fields, syncPeople = false, columnId) {
