@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Fetch missing Jira issue type scheme mappings](https://github.com/wekan/wekan/commit/5d7bb36634366e457737fef0bae101bddb8ede14).
+  Thanks to xet7.
+
 - [Fetch operation screens and tabs for partial Jira screen schemes](https://github.com/wekan/wekan/commit/70786ae7c2a34e58bbbfd52275919d458725f69e).
   Thanks to xet7.
 
