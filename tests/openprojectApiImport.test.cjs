@@ -1694,6 +1694,16 @@ test('OpenProject reads full target planning details when only an observed versi
   assert.deepEqual(await readOpenProjectPlanning(async () => {
     throw Object.assign(new Error('Forbidden'), { status: 403 });
   }, workPackages, 'version'), [summary]);
+  const mismatches = [
+    { ...full, _type: 'Sprint' },
+    { ...full, _links: { self: { href: '/api/v3/versions/9' } } },
+  ];
+  for (const mismatch of mismatches) {
+    await assert.rejects(() => readOpenProjectPlanning(async () => mismatch, workPackages, 'version'),
+      /Invalid OpenProject planning resource/);
+    const badEmbedded = [{ ...workPackages[0], _embedded: { targetVersions: [mismatch] } }];
+    assert.deepEqual(await readOpenProjectPlanning(async () => full, badEmbedded, 'version'), [full]);
+  }
 });
 
 test('OpenProject typed choice imports reject a different resource or cardinality', async () => {

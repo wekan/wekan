@@ -888,6 +888,10 @@ export async function readOpenProjectAssignableSprints(get, projectId) {
 }
 
 export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false } = {}) {
+  const type = kind === 'version' ? 'Version' : 'Sprint';
+  const matchesResource = (record, id) => String(record?.id) === id &&
+    (record._type === undefined || record._type === type) &&
+    (record._links?.self === undefined || openProjectPlanningLinkId(record._links.self?.href, kind) === id);
   const records = new Map();
   const fallbackVersions = new Map();
   for (const item of workPackages) {
@@ -900,9 +904,9 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
       const id = openProjectPlanningLinkId(href, kind);
       if (!id || records.get(id)) continue;
       const observedVersion = observed.find(record =>
-        String(record?.id) === id && typeof record.name === 'string' && record.name.trim());
+        matchesResource(record, id) && typeof record.name === 'string' && record.name.trim());
       if (observedVersion) fallbackVersions.set(id, observedVersion);
-      const embeddedRecord = embedded.find(record => String(record?.id) === id &&
+      const embeddedRecord = embedded.find(record => matchesResource(record, id) &&
         (!onlyUntitled || (typeof record.name === 'string' && record.name.trim())));
       records.set(id, embeddedRecord || (onlyUntitled && observedVersion) || null);
     }
@@ -912,7 +916,7 @@ export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUnt
     await Promise.all(missing.slice(index, index + 4).map(async id => {
       try {
         const record = await get(`/api/v3/${kind}s/${id}`);
-        if (String(record?.id) !== id) throw new Error('Invalid OpenProject planning resource');
+        if (!matchesResource(record, id)) throw new Error('Invalid OpenProject planning resource');
         records.set(id, record);
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;
