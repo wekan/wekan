@@ -8,7 +8,7 @@ const { JIRA_COMPUTED_TIME_FIELDS, readJiraComputedTime, validJiraCount } = requ
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
 const { jiraIssueHistory } = require('../../models/lib/jiraIssueHistory');
 const { openProjectSyncAttachmentSnapshot } = require('../../models/lib/apiImport/openproject.js');
-const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
+const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const { validOpenProjectBacklogPosition } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 const openProjectEmbeddedText = {
@@ -18,7 +18,7 @@ const openProjectEmbeddedText = {
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',
-  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', 'attachments', ...openProjectLinkedText, ...Object.values(openProjectEmbeddedText), ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
+  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', 'attachments', ...openProjectLinkedText, ...Object.values(openProjectEmbeddedText), ...Object.keys(OPENPROJECT_ORIGIN_FIELDS), ...Object.keys(OPENPROJECT_VERSION_REFERENCE_FIELDS),
   'sprint', 'releases', 'jiraHistory', 'jiraWebLinks', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), ...Object.keys(JIRA_COMPUTED_TIME_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
@@ -384,6 +384,21 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       }
       for (const key of openProjectDetails?.hierarchyLinkKeys?.get(index) || []) {
         rules._links[key] = mapped('openProjectHierarchy', true);
+      }
+    }
+    if (type === 'openproject') {
+      for (const [field, { link }] of Object.entries(OPENPROJECT_VERSION_REFERENCE_FIELDS)) {
+        const value = openProjectTextValue(issue, field);
+        if (Object.hasOwn(issue, field)) {
+          rules[field] = value === undefined ? { reason: 'unmapped' }
+            : mapped(timeMappings[field] ? field : 'custom_fields', true);
+          continue;
+        }
+        const links = issue._links || {};
+        const key = link === 'targetVersions' && !Object.hasOwn(links, link) ? 'version' : link;
+        if (timeMappings[field] && selected.has(field) && Object.hasOwn(links, key)) {
+          add(issuePath + '/_links/' + key, value === undefined ? 'unmapped' : 'converted', field);
+        }
       }
     }
     if (workPackages && selected.has('attachments') && !Object.hasOwn(issue._embedded || {}, 'attachments')) {

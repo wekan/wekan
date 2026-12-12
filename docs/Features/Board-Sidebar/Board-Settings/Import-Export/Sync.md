@@ -561,6 +561,13 @@ entries path** in List Sync to refresh those fields. A missing path keeps
 the saved value. These fields retain the references without requesting the
 linked pages.
 
+**OpenProject source target versions** and **OpenProject source observed
+versions** retain the source version paths and any supplied titles during
+import, JSON export, and List Sync. The paths distinguish versions that
+share a title. Sync saves a complete empty collection and keeps the previous
+value if the collection is missing or invalid. These fields are read-only
+in Sync. Version edits still use the destination's version choices.
+
 Select **OpenProject activity reactions** to mirror the reaction emoji,
 count, activity reference, and first reaction time into the board-visible
 text field of that name. OpenProject API import and OpenProject JSON export

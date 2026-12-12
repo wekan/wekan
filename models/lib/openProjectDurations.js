@@ -64,7 +64,7 @@ function validOpenProjectTimestamp(value) {
 
 const validLinkTitle = value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value);
 
-const { isOpenProjectPrincipalPath, openProjectChoicePath } = require('./openProjectVersions');
+const { isOpenProjectPrincipalPath, openProjectChoicePath, OPENPROJECT_VERSION_PATH, openProjectVersionLinks } = require('./openProjectVersions');
 const validPrincipalLink = value => isOpenProjectPrincipalPath(value) && openProjectChoicePath(value) === value;
 const OPENPROJECT_PEOPLE_FIELDS = {
   assignee: { name: 'OpenProject assignee reference', linked: true, valid: validPrincipalLink },
@@ -97,13 +97,20 @@ const validOpenProjectDisplayId = value => typeof value === 'string' && value.le
   value.length > 0 && value.trim() === value && !/[\x00-\x1f\x7f]/.test(value);
 
 const OPENPROJECT_PACKAGE_PATH = /^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/;
+const OPENPROJECT_VERSION_REFERENCE_FIELDS = {
+  targetVersionReferences: { name: 'OpenProject source target versions', link: 'targetVersions' },
+  observedVersionReferences: { name: 'OpenProject source observed versions', link: 'observedInVersions' },
+};
+
 const OPENPROJECT_LINK_COLLECTION_PATHS = {
+  ...Object.fromEntries(Object.keys(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(field => [field, OPENPROJECT_VERSION_PATH])),
   ancestors: OPENPROJECT_PACKAGE_PATH,
   children: OPENPROJECT_PACKAGE_PATH,
   allocatedPrincipals: /^\/api\/v3\/(?:users|placeholder_users)\/[1-9]\d{0,15}$/,
   customActions: /^\/api\/v3\/(?:custom_actions\/[1-9]\d{0,15}|work_packages\/[1-9]\d{0,15}\/custom_actions\/[1-9]\d{0,15}\/execute)$/,
 };
-const OPENPROJECT_LINK_COLLECTION_FIELDS = Object.keys(OPENPROJECT_LINK_COLLECTION_PATHS);
+const OPENPROJECT_LINK_COLLECTION_FIELDS = Object.keys(OPENPROJECT_LINK_COLLECTION_PATHS)
+  .filter(field => !Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field));
 const OPENPROJECT_UNDISCLOSED_PRINCIPAL = 'urn:openproject-org:api:v3:undisclosed';
 // Match the imported custom text field limit so stored JSON stays whole.
 const OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT = 10000;
@@ -153,6 +160,10 @@ function openProjectLinks(links, field) {
       ...(link.title == null ? {} : { title: link.title }),
       ...(hasWorkPackageDisplayId && validOpenProjectDisplayId(link.displayId) ? { displayId: link.displayId } : {}),
     });
+  }
+  if (Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field)) {
+    if (new Set(result.map(link => link.href)).size !== result.length) return undefined;
+    result.sort((first, second) => first.href.localeCompare(second.href));
   }
   return result;
 }
@@ -448,6 +459,8 @@ function readOpenProjectRelationRecords(value) {
 }
 
 const OPENPROJECT_TEXT_FIELDS = {
+  ...Object.fromEntries(Object.entries(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(([field, { name }]) =>
+    [field, { name, valid: value => Boolean(readOpenProjectLinkCollection(value, field)) }])),
   ancestors: { name: 'OpenProject source ancestors', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'ancestors')) },
   children: { name: 'OpenProject source children', linked: true, valid: value => Boolean(readOpenProjectLinkCollection(value, 'children')) },
   allocatedPrincipals: { name: 'OpenProject allocated people', linked: true,
@@ -536,6 +549,14 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
 }
 
 function openProjectTextValue(workPackage, field, { allowSingleCategoryCollection = false } = {}) {
+  if (Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field)) {
+    const links = Object.hasOwn(workPackage || {}, field) ? readOpenProjectLinkCollection(workPackage[field], field)
+      : openProjectLinks(field === 'targetVersionReferences' ? openProjectVersionLinks(workPackage)
+        : workPackage?._links?.observedInVersions, field);
+    if (!links) return undefined;
+    const value = JSON.stringify(links);
+    return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
+  }
   if (field === 'relationRecords') {
     if (Object.hasOwn(workPackage || {}, field)) return readOpenProjectRelationRecords(workPackage[field]);
     const collection = workPackage?._embedded?.relations;
@@ -702,4 +723,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

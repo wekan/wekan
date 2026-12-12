@@ -431,3 +431,23 @@ test('OpenProject attachment coverage distinguishes an empty collection from an 
   const excluded = report('openproject', raw, ['title']);
   assert.equal(row(excluded, path, 'unmapped'), undefined);
 });
+
+test('OpenProject coverage reports source version references independently of label mapping', () => {
+  const links = {
+    version: { href: '/api/v3/versions/1' },
+    observedInVersions: [{ href: '/api/v3/versions/2' }],
+  };
+  const path = '/_embedded/elements/*/_links/';
+  const timeMappings = { targetVersionReferences: {}, observedVersionReferences: {} };
+  const raw = { _embedded: { elements: [{ id: 1, _links: links }, { id: 2, _links: {
+    observedInVersions: [{ title: 'Version without a path' }],
+  } }] } };
+  const result = report('openproject', raw, Object.keys(timeMappings), null, timeMappings);
+  assert.equal(row(result, path + 'version', 'converted').target, 'targetVersionReferences');
+  assert.equal(row(result, path + 'observedInVersions', 'converted').target, 'observedVersionReferences');
+  assert.deepEqual(result.rows.find(row => row.path === path + 'observedInVersions' &&
+    row.reason === 'unmapped' && row.target === 'observedVersionReferences'), {
+    path: path + 'observedInVersions', reason: 'unmapped', target: 'observedVersionReferences', count: 1,
+  });
+  assert.doesNotMatch(JSON.stringify(result), /without a path|api\/v3/);
+});

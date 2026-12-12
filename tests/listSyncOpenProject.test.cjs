@@ -2304,3 +2304,23 @@ test('OpenProject confirms linked custom changes and uses the form cardinality a
     else assert.match(warning, /did not confirm the requested custom field/);
   }
 });
+
+test('OpenProject List Sync mirrors complete version references without resolving display names', () => {
+  const { OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations.js');
+  const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates.js');
+  const fields = ['targetVersionReferences', 'observedVersionReferences'];
+  const source = { ...config, type: 'openproject', fields };
+  const definitions = fields.map(field => ({ _id: field, name: OPENPROJECT_TEXT_FIELDS[field].name, type: 'text' }));
+  const target = { href: '/api/v3/versions/3' };
+  const observed = { href: '/api/v3/versions/4' };
+  const rows = [
+    { ...wp(1, 'Assigned'), _links: { targetVersions: [target], observedInVersions: [observed] } },
+    { ...wp(2, 'Cleared'), _links: { targetVersions: [], observedInVersions: [] } },
+    { ...wp(3, 'Incomplete'), _links: { observedInVersions: [{ title: 'No source path' }] } },
+  ];
+  const tasks = addSyncTimeEstimates(rows.map(row => ({ externalId: String(row.id) })),
+    { _embedded: { elements: rows } }, syncTimeMappings(source, definitions));
+  assert.deepEqual(tasks.map(task => fields.map(field => task[field])), [
+    [JSON.stringify([target]), JSON.stringify([observed])], ['[]', '[]'], [undefined, undefined],
+  ]);
+});

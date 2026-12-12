@@ -801,6 +801,26 @@ async function main() {
     assert.equal(task({ href: '/api/v3/versions/23' }, { href: '/api/v3/users/23' }).openProjectHierarchySelections, undefined);
     console.log('  ok - OpenProject sync parses single and multi-person fields and explicit clears');
   }
+
+  {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const target = { href: '/api/v3/versions/15' };
+    const sameTitle = [9, 8].map(id => ({ href: '/api/v3/versions/' + id, title: 'Release' }));
+    const source = [{ id: 21, subject: 'Issue', _links: { version: target, observedInVersions: sameTitle } }];
+    const [task] = parseOpenProject(source).tasks;
+    const targetName = 'OpenProject source target versions';
+    const observedName = 'OpenProject source observed versions';
+    assert.deepEqual(JSON.parse(task.custom_fields[targetName]), [target]);
+    assert.deepEqual(JSON.parse(task.custom_fields[observedName]), sameTitle.slice().reverse());
+    const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Issue', customFields: task.custom_fields }] });
+    assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, task.custom_fields);
+    assert.equal(parseOpenProject(source, ['labels']).tasks[0].custom_fields?.[observedName], undefined);
+    for (const observedInVersions of [[sameTitle[0], sameTitle[0]], [{ href: '/api/v3/work_packages/9' }]]) {
+      const malformed = [{ ...source[0], _links: { observedInVersions } }];
+      assert.equal(parseOpenProject(malformed).tasks[0].custom_fields?.[observedName], undefined);
+    }
+    assert.equal(parseOpenProject([{ ...source[0], _links: { version: null } }]).tasks[0].custom_fields[targetName], '[]');
+  }
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
