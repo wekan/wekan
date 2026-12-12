@@ -78,7 +78,11 @@ the project and column reads.
 Use a test board with open, closed and postponed cards, a populated custom
 column, and cards with steps, comments and assignees. Run
 `node releases/live-tests/run.mjs fizzyapi-import` with the account URL
-including its numeric path and a token that can read the board.
+including its numeric path and a token that can read the board. Set
+`WEKAN_LIVE_FIZZY_VERIFY_CAPPED_ASSIGNEES=1` to check a card with more
+than five assignees whose email addresses are visible to the token. The check
+expects to discover more than five addresses while reporting the assignment
+snapshot as incomplete.
 
 1. Import the board and check each card state and its imported steps,
    comments and assignees. Include a card with more than five assignees.

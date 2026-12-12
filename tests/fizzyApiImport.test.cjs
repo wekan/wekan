@@ -307,6 +307,38 @@ test('Fizzy recovers capped assignees through individual board-scoped card filte
   assert.equal(lookups, before);
 });
 
+test('Fizzy live check verifies capped assignees without treating them as a complete snapshot', async () => {
+  const { default: run } = await import('../releases/live-tests/fizzyapi-import.mjs');
+  const { request } = requestFixture();
+  const people = Array.from({ length: 6 }, (_, index) => ({
+    id: 'user' + index, name: 'User ' + index, active: true, email_address: 'user' + index + '@example.test',
+  }));
+  const card = { id: 'cardA', title: 'Review', board, column: columns[0], closed: false,
+    number: 1, assignees: people.slice(0, 5), has_more_assignees: true };
+  const env = {
+    WEKAN_LIVE_FIZZY_URL: credentials.url, WEKAN_LIVE_FIZZY_TOKEN: credentials.token,
+    WEKAN_LIVE_FIZZY_BOARD: board.id, WEKAN_LIVE_FIZZY_VERIFY_CAPPED_ASSIGNEES: '1',
+  };
+  let canReadSixth = true;
+  const readRequest = async (target, options) => {
+    const url = new URL(target);
+    if (url.pathname === '/42/boards/board1/accesses') {
+      return { data: { board_id: board.id, all_access: true, users: canReadSixth ? people : people.slice(0, 5) } };
+    }
+    if (url.pathname === '/42/cards/1') return { ...card, steps: [{ id: 'step1', content: 'Review', completed: false }] };
+    if (url.pathname === '/42/cards/1/comments') {
+      return { data: [{ id: 'comment1', card: { id: card.id }, body: { plain_text: 'Checked' } }] };
+    }
+    if (url.pathname === '/42/cards' && url.searchParams.has('assignee_ids[]')) return { data: [card] };
+    const result = await request(target, options);
+    if (url.pathname === '/42/cards') return { ...result, data: result.data.map(item => item.id === card.id ? card : item) };
+    return result;
+  };
+  assert.equal(await run({ env, readRequest, log() {} }), 'passed');
+  canReadSixth = false;
+  await assert.rejects(() => run({ env, readRequest, log() {} }), /more than five visible assignees/);
+});
+
 test('Fizzy board Sync looks up named columns and scopes cards by stable column ID', async () => {
   const { fetchForSync, listSyncFizzyColumns } = await import('../models/lib/apiImport/fizzyapi.js');
   const { request, calls } = requestFixture();
