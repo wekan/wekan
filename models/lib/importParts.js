@@ -122,6 +122,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceAvailableWatchers;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
+      delete row.wekanSourceBudget;
       delete row.wekanSourceProjectPhase;
       delete row.wekanSourceProjectPhaseDefinition;
       delete row.wekanSourceParent;

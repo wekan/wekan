@@ -1197,6 +1197,20 @@ test('OpenProject priority links round-trip as one priority', async () => {
     saved.wekanLabels);
 });
 
+test('OpenProject JSON preserves the source budget path independently of its display name', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const budget = '/api/v3/budgets/12';
+  const input = [{ id: 1, subject: 'Task', _links: { budget: { href: budget } } }];
+  const fields = parseOpenProject(input).tasks[0].custom_fields;
+  assert.equal(fields['OpenProject source budget path'], budget);
+  const output = formatters.openproject({ items: [{ cardId: '1', title: 'Task', customFields: fields }] });
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject source budget path'], budget);
+  const labelsOnly = pruneImportDocument(structuredClone(output), ['labels'], 'openproject');
+  assert.equal(parseOpenProject(labelsOnly).tasks[0].custom_fields['OpenProject source budget path'], undefined);
+});
+
 test('OpenProject project phase title round-trips separately from priority labels', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

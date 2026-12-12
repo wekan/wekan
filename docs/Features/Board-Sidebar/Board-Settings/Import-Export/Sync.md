@@ -1147,6 +1147,12 @@ a single board-visible text field of that name. A link without a title leaves
 the field intact, and an explicit clear removes it. JSON import and export
 carry the name with the work package.
 
+Select **OpenProject source budget path** to mirror the original budget
+reference into a board text field. JSON import and export preserve this path
+even when OpenProject omits the budget name. In Sync, an explicit null clears
+the field and an omitted link leaves it intact. Use **OpenProject budget
+name** to edit the assignment through an allowed budget choice.
+
 OpenProject exposes read-only origin metadata for some work packages.
 Select **OpenProject origin source**, **OpenProject origin identifier**,
 **OpenProject origin host** or **OpenProject origin URL** to mirror the
