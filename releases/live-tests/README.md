@@ -21,6 +21,7 @@ repository, for example in your shell's profile.
 | `teams-import` | Microsoft Teams: the first chat or channel - read only | `WEKAN_LIVE_TEAMS_TOKEN` (Microsoft Graph, Chat.Read; channels also ChannelMessage.Read.All) |
 | `kanbanflow-import` | the token's board - read only | `WEKAN_LIVE_KANBANFLOW_TOKEN` |
 | `azuredevopsapi-import` | discovers the configured project and parses its work items into workflow-state lists | `WEKAN_LIVE_AZURE_DEVOPS_URL`, `WEKAN_LIVE_AZURE_DEVOPS_TOKEN`, `WEKAN_LIVE_AZURE_DEVOPS_PROJECT` (project UUID) |
+| `ticktickapi-import` | checks Kanban column lookup, unassigned tasks and column-scoped reads | `WEKAN_LIVE_TICKTICK_TOKEN` (tasks:read), `WEKAN_LIVE_TICKTICK_PROJECT` (project ID) |
 | `basecamp-import` | lists your projects, fetches the first - read only | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN` |
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
@@ -48,3 +49,23 @@ with a personal access token that can read the project and its work items.
    the existing WeKan card for the inaccessible item stays in place. If the
    service refuses the snapshot, check that Sync reports the error and the
    previously synced cards remain in place.
+
+## TickTick import and Sync
+
+Use a test Kanban project with tasks in at least two columns and an unassigned
+task. Run `node releases/live-tests/run.mjs ticktickapi-import` with a
+`tasks:read` OAuth token. Leave the project unchanged while the script compares
+the project and column reads.
+
+1. Import the project and check that assigned tasks land in their columns and
+   the unassigned task lands in **Tasks**.
+2. On a separate WeKan test board, map two lists to distinct TickTick columns
+   in **Board Settings → Sync**. Run Sync and check that each list contains
+   its column's tasks. Record one existing card ID.
+3. Complete that task and run Sync again. If TickTick still returns the task,
+   check the completion flag on the same card. If the task disappears from the
+   API response, check that the card stays in place. Reopen the task and
+   verify that the same card reflects the open state when TickTick returns it.
+4. Move a task to the other column and repeat the scoped reads. Verify that
+   its ID is returned only under the destination column. Check both WeKan
+   lists and record how the existing card is handled.

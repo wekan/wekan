@@ -239,7 +239,8 @@ not have:
   [Azure DevOps live checklist](releases/live-tests/README.md#azure-devops-boards-import-and-sync).
 - Verify TickTick API import and List Sync against a live Kanban project
   with several columns. Check task column IDs, unassigned tasks, and the
-  behavior when a task is completed or moved to another column.
+  behavior when a task is completed or moved to another column. See the
+  [TickTick live checklist](releases/live-tests/README.md#ticktick-import-and-sync).
 - Verify Fizzy API import and List Sync against an account with published,
   closed, and postponed cards, including steps, comments, and assignees.
   Verify that column mappings follow the current column IDs when cards
