@@ -5765,9 +5765,11 @@ test('Jira List Sync maps visible assignee emails to verified board members', as
     db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: true }] } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraPeopleUpdated: 1 });
     expect(card()).toMatchObject({ members: [user.id], jiraSyncedMemberIds: [user.id] });
-    writableJiraIssue.fields.assignee = { name: 'dev' };
-    await call(page, 'syncListNow', listId);
-    expect(card().members).toEqual([user.id]);
+    for (const hidden of [{ name: 'dev' }, { name: 'dev', emailAddress: 'redacted' }]) {
+      writableJiraIssue.fields.assignee = hidden;
+      await call(page, 'syncListNow', listId);
+      expect(card()).toMatchObject({ members: [user.id], jiraSyncedMemberIds: [user.id] });
+    }
     writableJiraIssue.fields.assignee = null;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraPeopleUpdated: 1 });
     expect(card()).toMatchObject({ members: [], jiraSyncedMemberIds: [] });

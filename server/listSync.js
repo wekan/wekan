@@ -438,17 +438,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       peopleSnapshots = plankaMemberSnapshots(raw, source.projectKey);
     }
     if (source.type === 'jira' && source.fields?.includes('jiraPeople')) {
-      peopleSnapshots = new Map();
-      for (const issue of raw.issues) {
+      peopleSnapshots = assigneeEmailSnapshots(raw.issues, 'key', issue => {
         const { security, assignee } = issue.fields || {};
-        if (typeof issue.key !== 'string' || security === undefined) continue;
-        if (security !== null || assignee === null) {
-          peopleSnapshots.set(issue.key, { emails: [], complete: true });
-        } else if (assignee?.active !== false && typeof assignee?.emailAddress === 'string') {
-          const address = assignee.emailAddress.trim().toLowerCase();
-          if (address) peopleSnapshots.set(issue.key, { emails: [address], complete: true });
-        }
-      }
+        if (security === undefined || assignee === undefined && security === null) return undefined;
+        if (security !== null || assignee === null) return [];
+        return [assignee?.active === false ? undefined : { email: assignee?.emailAddress }];
+      });
     }
     if (source.type === 'jira' && source.fields?.includes('jiraVoterIdentities')) {
       jiraVoterSnapshots = raw.jiraVoterSnapshots;
