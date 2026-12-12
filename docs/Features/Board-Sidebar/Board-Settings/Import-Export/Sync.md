@@ -1625,6 +1625,12 @@ and **Jira aggregate time spent (seconds)**. These read-only totals stay
 separate from the issue's own estimates and time spent. Jira JSON import and
 export preserve the totals, including zero.
 
+To mirror Jira's calculated progress, add board-visible numeric fields
+named **Jira progress elapsed (seconds)** and **Jira progress total (seconds)**.
+Use **Jira aggregate progress elapsed (seconds)** and **Jira aggregate
+progress total (seconds)** for the issue and its subtasks together.
+The four read-only values are also preserved in Jira JSON import and export.
+
 Jira also offers **Original time estimate (hours)** and **Remaining time estimate
 (hours)**. Each is opt-in and uses the numeric field created by Jira import,
 identified by its original/remaining time marker. Exactly one matching numeric

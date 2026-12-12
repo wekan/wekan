@@ -4,7 +4,7 @@
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/jiraLabelWriteBack');
-const { JIRA_AGGREGATE_TIME_FIELDS, validJiraCount } = require('../../models/lib/jiraVotes');
+const { JIRA_COMPUTED_TIME_FIELDS, readJiraComputedTime, validJiraCount } = require('../../models/lib/jiraVotes');
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('../../models/lib/jiraSyncTextFields');
 const { jiraIssueHistory } = require('../../models/lib/jiraIssueHistory');
 const { openProjectSyncAttachmentSnapshot } = require('../../models/lib/apiImport/openproject.js');
@@ -19,13 +19,26 @@ const openProjectEmbeddedText = {
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position', 'lockVersion',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', 'attachments', ...openProjectLinkedText, ...Object.values(openProjectEmbeddedText), ...Object.keys(OPENPROJECT_ORIGIN_FIELDS),
-  'sprint', 'releases', 'jiraHistory', 'jiraWebLinks', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), ...Object.keys(JIRA_AGGREGATE_TIME_FIELDS), 'openProjectHierarchy']);
+  'sprint', 'releases', 'jiraHistory', 'jiraWebLinks', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraWatchCount', 'repositoryPeople', 'parentDisplayId', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), ...Object.keys(JIRA_COMPUTED_TIME_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
 const present = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
+
+function jiraComputedTimeRules(fields, mappings) {
+  const rules = {};
+  for (const [field, spec] of Object.entries(JIRA_COMPUTED_TIME_FIELDS)) {
+    if (!mappings[field]) continue;
+    const value = readJiraComputedTime(fields, spec);
+    const rule = value === null || validJiraCount(value)
+      ? { ...mapped(field), includeEmpty: true } : { reason: 'unmapped' };
+    if (spec.sourcePart && fields[spec.sourceField] !== null) (rules[spec.sourceField] ??= {})[spec.sourcePart] = rule;
+    else rules[spec.sourceField] = rule;
+  }
+  return rules;
+}
 
 // The planning attributes as Sync reads them once selected; otherwise what the
 // one-time import does with them (a tag), as before.
@@ -205,9 +218,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       reporter: timeMappings.jiraReporter ? { ...mapped('jiraReporter', true), includeEmpty: true } : mapped('requested_by'),
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,
-      ...Object.fromEntries(Object.entries(JIRA_AGGREGATE_TIME_FIELDS).filter(([field]) => timeMappings[field])
-        .map(([field, { sourceField }]) => [sourceField, fields[sourceField] === null || validJiraCount(fields[sourceField])
-          ? { ...mapped(field), includeEmpty: true } : { reason: 'unmapped' }])),
+      ...jiraComputedTimeRules(fields, timeMappings),
       ...(timeMappings.jiraEnvironment ? { environment: { ...mapped('jiraEnvironment', true), includeEmpty: true } } : {}),
       ...Object.fromEntries(Object.entries(JIRA_SYNC_TIMESTAMPS).filter(([field]) => timeMappings[field])
         .map(([field, { sourceField }]) => [sourceField, resolutionRule(field, fields[sourceField])])),

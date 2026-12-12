@@ -3,7 +3,7 @@ const { hasOpenProjectScalarType, openProjectBacklogPosition } = require('./open
 const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, validOpenProjectWorkValue, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
-const { JIRA_COUNT_FIELDS, JIRA_AGGREGATE_TIME_FIELDS, validJiraCount } = require('./jiraVotes');
+const { JIRA_COUNT_FIELDS, JIRA_COMPUTED_TIME_FIELDS, validJiraCount } = require('./jiraVotes');
 const { validJiraEnvironment } = require('./jiraEnvironment');
 const { validJiraIssueType } = require('./jiraIssueType');
 const { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, JIRA_SYNC_TIMESTAMPS } = require('./jiraSyncTextFields');
@@ -164,7 +164,7 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
       if (Object.hasOwn(JIRA_COUNT_FIELDS, field)) {
         const value = JIRA_COUNT_FIELDS[field].read(source);
         if (value === undefined) continue;
-        if (!validJiraCount(value) && !(value === null && Object.hasOwn(JIRA_AGGREGATE_TIME_FIELDS, field))) {
+        if (!validJiraCount(value) && !(value === null && Object.hasOwn(JIRA_COMPUTED_TIME_FIELDS, field))) {
           invalid(`Invalid ${JIRA_COUNT_FIELDS[field].name}.`);
         }
         result[field] = value;

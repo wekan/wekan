@@ -232,6 +232,20 @@ test('Jira aggregate time stays separate from direct time and distinguishes zero
   assert.throws(() => read({ aggregatetimespent: '60' }), /Invalid Jira aggregate/);
 });
 
+test('Jira direct and aggregate progress snapshots preserve zero, null and omitted totals', () => {
+  const mappings = time.syncTimeMappings({ type: 'jira',
+    fields: ['jiraProgressElapsed', 'jiraAggregateProgressTotal'] }, [
+    { _id: 'elapsed', name: 'Jira progress elapsed (seconds)', type: 'number' },
+    { _id: 'total', name: 'Jira aggregate progress total (seconds)', type: 'number' },
+  ]);
+  const read = fields => time.addSyncTimeEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields }] }, mappings)[0];
+  assert.deepEqual(read({ progress: { progress: 0, total: 45 }, aggregateprogress: { progress: 60, total: 300 } }),
+    { externalId: 'A', jiraProgressElapsed: 0, jiraAggregateProgressTotal: 300 });
+  assert.deepEqual(read({ progress: null, aggregateprogress: { progress: 60 } }),
+    { externalId: 'A', jiraProgressElapsed: null });
+});
+
 test('Jira source timestamps keep their offset and skip omissions and impossible dates', () => {
   const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraCreatedTimestamp', 'jiraUpdatedTimestamp', 'jiraStatusCategoryChangedTimestamp'] }, [
     { _id: 'created', name: 'Jira source creation time', type: 'text' },

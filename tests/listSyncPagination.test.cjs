@@ -110,10 +110,12 @@ test('Jira search requests the selected aggregate time fields in Cloud and Data 
     ['https://tracker.example', { issues: [], startAt: 0, total: 0 }],
   ]) {
     const { context, calls } = harness([{ body }]);
-    await context.fetchJiraIssues({ ...config, url, fields: ['jiraAggregateTimeSpent'] }, credential);
+    await context.fetchJiraIssues({ ...config, url, fields: ['jiraAggregateTimeSpent', 'jiraAggregateProgressElapsed', 'jiraAggregateProgressTotal'] }, credential);
     const requested = new URL(calls[0].url).searchParams.get('fields').split(',');
     assert.ok(requested.includes('aggregatetimespent'));
     assert.ok(!requested.includes('aggregatetimeoriginalestimate'));
+    assert.equal(requested.filter(field => field === 'aggregateprogress').length, 1);
+    assert.ok(!requested.includes('progress'));
   }
 });
 

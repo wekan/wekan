@@ -494,7 +494,8 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     { cardId: 'card', title: 'Issue', description: markdownText, createdAt: '2028-01-02T03:00:00Z', customFields: { 'Jira watcher count': 0, 'Jira source status': 'Awaiting review', 'Jira source status category': 'indeterminate', 'Jira source creation time': '2028-01-01T04:05:06+0200', 'Jira source update time': '2028-01-03T00:00:00Z',
       'Jira status category changed time': '2028-01-02T03:04:05.001-0800',
       'Jira aggregate original estimate (seconds)': 3600, 'Jira aggregate remaining estimate (seconds)': 0,
-      'Jira aggregate time spent (seconds)': 3600 } },
+      'Jira aggregate time spent (seconds)': 3600, 'Jira progress elapsed (seconds)': 0,
+      'Jira aggregate progress elapsed (seconds)': 50, 'Jira aggregate progress total (seconds)': 100 } },
   ] });
   assert.equal(exported.wekanTextFormat, 'markdown');
   assert.deepEqual(exported.issues[0].fields.watches, { watchCount: 0 });
@@ -507,6 +508,10 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(exported.issues[0].fields.aggregatetimeoriginalestimate, 3600);
   assert.equal(exported.issues[0].fields.aggregatetimeestimate, 0);
   assert.equal(exported.issues[0].fields.aggregatetimespent, 3600);
+  assert.deepEqual(exported.issues[0].fields.progress, { progress: 0 });
+  assert.deepEqual(exported.issues[0].fields.aggregateprogress, { progress: 50, total: 100 });
+  assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira progress elapsed (seconds)'], 0);
+  assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira aggregate progress total (seconds)'], 100);
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira aggregate remaining estimate (seconds)'], 0);
   assert.equal(exported.issues[0].fields.statuscategorychangedate, '2028-01-02T03:04:05.001-0800');
   assert.equal(jiraIssueExtras(exported.issues[0]).custom_fields['Jira status category changed time'], '2028-01-02T03:04:05.001-0800');

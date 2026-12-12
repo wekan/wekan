@@ -1,6 +1,6 @@
 'use strict';
 
-const { JIRA_AGGREGATE_TIME_FIELDS } = require('./jiraVotes');
+const { JIRA_COMPUTED_TIME_FIELDS } = require('./jiraVotes');
 
 // WHAT TO IMPORT, applied to the document before a creator sees it (#1173).
 //
@@ -203,7 +203,7 @@ function pruneImportDocument(doc, fields, source) {
       delete values.environment;
       delete values.timeoriginalestimate;
       delete values.timeestimate;
-      for (const { sourceField } of Object.values(JIRA_AGGREGATE_TIME_FIELDS)) delete values[sourceField];
+      for (const { sourceField } of Object.values(JIRA_COMPUTED_TIME_FIELDS)) delete values[sourceField];
       if (tracking && typeof tracking === 'object') {
         delete tracking.originalEstimateSeconds;
         delete tracking.remainingEstimateSeconds;
