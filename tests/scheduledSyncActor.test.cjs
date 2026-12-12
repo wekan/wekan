@@ -493,6 +493,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   for (const [type, invalid, ids, url] of [
     ['onenote', '../notebook', ['0-ABC!12', '0-abc!12']],
     ['zenkit', '../collection', ['Collection_A', 'Collection-B']],
+    ['youtrackapi', '0-6/92-1', ['0-6/92-1/4-2', '0-6/92-1/~'], 'https://issues.example.test/youtrack/api/'],
     ['focalboardapi', '../board', ['Board_A', 'Board-B'], 'https://boards.example.test/plugin/api/v2/'],
     ['teams', 'channel:team:..', ['chat:19:abc@thread.v2', 'channel:team-id:19:def@thread.tacv2']],
   ]) {

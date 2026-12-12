@@ -2,6 +2,10 @@
 
 const { azureOrganizationUrl, azureProjectId } = require('./azureDevOpsApiFormat');
 
+function validYouTrackSyncTarget(key) {
+  return typeof key === 'string' && /^\d{1,15}-\d{1,15}(?:\/\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))?$/.test(key);
+}
+
 function validMeisterTaskTarget(key) {
   return typeof key === 'string' && /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(key) &&
     key.split('/').every(id => Number.isSafeInteger(Number(id)));
@@ -173,7 +177,7 @@ function normalizeSyncSource(source) {
     baseUrl = baseUrl.replace(/\/jsonrpc\.php$/, '');
   }
   if (source.type === 'youtrackapi') {
-    if (!/^\d{1,15}-\d{1,15}$/.test(projectKey)) throw new Error('Choose a YouTrack project by its database ID.');
+    if (!validYouTrackSyncTarget(projectKey)) throw new Error('Choose a YouTrack project or workflow state by its database IDs.');
     baseUrl = baseUrl.replace(/\/api$/, '');
   }
   if (source.type === 'focalboardapi') {
@@ -188,7 +192,7 @@ function normalizeSyncSource(source) {
 
 function syncSourceKey(source) {
   const normalized = normalizeSyncSource(source);
-  const projectKey = normalized.type === 'ticktickapi' ? normalized.projectKey.split('/')[0] : normalized.projectKey;
+  const projectKey = ['ticktickapi', 'youtrackapi'].includes(normalized.type) ? normalized.projectKey.split('/')[0] : normalized.projectKey;
   return JSON.stringify([normalized.type, normalized.url, projectKey]);
 }
 

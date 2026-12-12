@@ -929,7 +929,7 @@ Template.setListColorPopup.events({
 // server/methods/listSync.js. Authority and fresh comparison checks stay there.
 const supportsProjectLookup = type => !Meteor.settings.public?.sandstorm &&
   Boolean(listSyncProvider(type)?.projectLookup);
-const supportsColumnLookup = type => ['focalboardapi', 'zenkit'].includes(type);
+const supportsColumnLookup = type => ['youtrackapi', 'focalboardapi', 'zenkit'].includes(type);
 
 function clearProjectLookup(tpl) {
   tpl.projectLookup = null;

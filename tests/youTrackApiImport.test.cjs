@@ -134,3 +134,46 @@ test('YouTrack live checker requires a second issue page and a restricted view',
   pageSize = 2;
   await assert.rejects(run({ log, readRequest, env }), /two nonempty API pages/);
 });
+
+test('YouTrack workflow targets distinguish state IDs, field IDs and explicit empty values', async () => {
+  const { fetchForSync, listSyncYouTrackStates } = await import('../models/lib/apiImport/youtrackapi.js');
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const credentials = { url: 'https://issues.example.test', token: 'fixture' };
+  const state = (fieldId, name, value) => ({ $type: 'StateIssueCustomField', name, value,
+    projectCustomField: { id: fieldId } });
+  const a = { id: '4-1', name: 'Ready' };
+  const b = { id: '4-2', name: 'Ready' };
+  const issue = (id, field) => ({ id, summary: id, commentsCount: 0, customFields: [field] });
+  const issues = [
+    issue('2-1', state('92-1', 'Workflow', a)),
+    issue('2-2', state('92-1', 'Workflow', b)),
+    issue('2-3', state('92-2', 'QA', a)),
+    issue('2-4', state('92-1', 'Workflow', null)),
+    issue('2-5', state('92-1', 'Workflow', undefined)),
+  ];
+  const request = async (target, options) => {
+    const url = new URL(target);
+    assert.equal(options.method, 'GET');
+    if (url.pathname === '/api/admin/projects/0-6') return { id: '0-6', name: 'Test' };
+    assert.equal(url.pathname, '/api/admin/projects/0-6/issues');
+    const skip = Number(url.searchParams.get('$skip'));
+    return issues.slice(skip, skip + 2).map(row => ({ ...row }));
+  };
+  assert.deepEqual(await listSyncYouTrackStates(credentials, '0-6', request), [
+    { id: '0-6/92-1/4-1', name: 'Workflow · Ready (92-1/4-1)' },
+    { id: '0-6/92-1/4-2', name: 'Workflow · Ready (92-1/4-2)' },
+    { id: '0-6/92-2/4-1', name: 'QA · Ready' },
+    { id: '0-6/92-1/~', name: 'Workflow · ∅' },
+  ]);
+  a.name = 'Renamed';
+  for (const [target, selected] of [['92-1/4-1', '2-1'], ['92-1/4-2', '2-2'], ['92-2/4-1', '2-3'], ['92-1/~', '2-4']]) {
+    const { issues: matched } = await fetchForSync(credentials, '0-6/' + target, request, ['title']);
+    assert.deepEqual(matched.map(row => row.id), [selected]);
+  }
+  const project = { type: 'youtrackapi', url: credentials.url + '/api', projectKey: '0-6' };
+  const mapped = { ...project, projectKey: '0-6/92-1/4-1' };
+  assert.equal(normalizeSyncSource(mapped).projectKey, mapped.projectKey);
+  assert.equal(syncSourceKey(mapped), syncSourceKey(project));
+  assert.notEqual(syncSourceKey({ ...mapped, projectKey: '0-7/92-1/4-1' }), syncSourceKey(project));
+  await assert.rejects(fetchForSync(credentials, '0-6/92-1/../4-1', request), /workflow state/);
+});

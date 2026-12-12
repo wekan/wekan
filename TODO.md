@@ -211,7 +211,8 @@ Completed import, export and sync changes are recorded in the
     select or multi-select property.
   - **YouTrack** needs live verification of project discovery, issue
     pagination, label updates, resolved and reopened issues, issue renames,
-    and comment import and updates on an account with limited visibility.
+    comment import and updates, and workflow mappings for same-name states
+    and explicitly empty state fields on an account with limited visibility.
     Use the [read-only YouTrack check](releases/live-tests/README.md#youtrack-import-and-sync).
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See

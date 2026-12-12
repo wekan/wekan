@@ -1,5 +1,6 @@
 const projectFields = 'id,name,shortName';
-const issueFields = 'id,idReadable,summary,description,created,resolved,commentsCount,tags(name),customFields($type,value(name))';
+const stateFields = 'customFields($type,name,projectCustomField(id),value(id,name))';
+const issueFields = 'id,idReadable,summary,description,created,resolved,commentsCount,tags(name),' + stateFields;
 const commentFields = 'id,text,author(name,login),created,deleted,visibility($type)';
 const maxCommentRequests = 2000;
 const pageSize = 100;
@@ -42,13 +43,47 @@ export async function list(credentials, request) {
   return rows.map(({ id, name }) => ({ id, name: name.trim() }));
 }
 
-async function fetchProject(credentials, id, request, includeComments) {
+function issueStates(issue) {
+  return (Array.isArray(issue.customFields) ? issue.customFields : [])
+    .filter(field => field?.$type === 'StateIssueCustomField');
+}
+
+function stateTarget(field) {
+  const fieldId = field.projectCustomField?.id;
+  if (!validId(fieldId)) return undefined;
+  if (field.value === null) return fieldId + '/~';
+  return validId(field.value?.id) ? fieldId + '/' + field.value.id : undefined;
+}
+
+export async function listSyncYouTrackStates(credentials, projectId, request) {
+  if (!validId(projectId)) throw new Error('Choose a YouTrack project by its database ID.');
+  const issues = await readCollection(client(credentials, request), '/admin/projects/' + projectId + '/issues',
+    'id,' + stateFields, () => true);
+  const choices = new Map();
+  for (const issue of issues) {
+    for (const field of issueStates(issue)) {
+      const target = stateTarget(field);
+      const fieldName = typeof field.name === 'string' ? field.name.trim() : '';
+      const stateName = field.value === null ? '∅' : typeof field.value?.name === 'string' ? field.value.name.trim() : '';
+      if (!target || !fieldName || !stateName) continue;
+      choices.set(projectId + '/' + target, fieldName + ' · ' + stateName);
+    }
+  }
+  const counts = new Map();
+  for (const name of choices.values()) counts.set(name, (counts.get(name) || 0) + 1);
+  return [...choices].map(([id, name]) => ({
+    id, name: counts.get(name) > 1 ? name + ' (' + id.slice(projectId.length + 1) + ')' : name,
+  }));
+}
+
+async function fetchProject(credentials, id, request, includeComments, target) {
   if (!validId(id)) throw new Error('Choose a YouTrack project by its database ID.');
   const get = client(credentials, request);
   const path = '/admin/projects/' + id;
   const project = await get(path, { fields: projectFields });
   if (project?.id !== id || !validProject(project)) throw new Error('YouTrack did not confirm the project.');
-  const issues = await readCollection(get, path + '/issues', issueFields, validIssue);
+  const allIssues = await readCollection(get, path + '/issues', issueFields, validIssue);
+  const issues = target ? allIssues.filter(issue => issueStates(issue).some(field => stateTarget(field) === target)) : allIssues;
   let requests = 0;
   const getComments = (...args) => {
     if (++requests > maxCommentRequests) {
@@ -70,8 +105,14 @@ export function fetch(credentials, id, request, fields) {
   return fetchProject(credentials, id, request, !fields?.length || fields.includes('comments'));
 }
 
-export function fetchForSync(credentials, id, request, fields) {
-  return fetchProject(credentials, id, request, fields?.includes('comments'));
+export async function fetchForSync(credentials, id, request, fields) {
+  if (typeof id !== 'string') throw new Error('Choose a YouTrack project or workflow state by its database IDs.');
+  const [projectId, fieldId, valueId, ...extra] = id.split('/');
+  if (extra.length || (fieldId !== undefined && (!validId(fieldId) || !(validId(valueId) || valueId === '~')))) {
+    throw new Error('Choose a YouTrack project or workflow state by its database IDs.');
+  }
+  return fetchProject(credentials, projectId, request, fields?.includes('comments'),
+    fieldId === undefined ? undefined : fieldId + '/' + valueId);
 }
 
 // A WeKan card cannot preserve YouTrack's per-comment access rules.
@@ -82,8 +123,7 @@ export function parseYouTrackApi({ project, issues }) {
   if (!validId(project?.id) || !validProject(project) || !Array.isArray(issues) ||
       issues.some(issue => !validId(issue?.id) || !validIssue(issue))) throw new Error('Invalid YouTrack import document.');
   const tasks = issues.map(issue => {
-    const states = (Array.isArray(issue.customFields) ? issue.customFields : [])
-      .filter(field => field?.$type === 'StateIssueCustomField' && typeof field.value?.name === 'string');
+    const states = issueStates(issue).filter(field => typeof field.value?.name === 'string');
     const column = states.length === 1 ? states[0].value.name.trim() : '';
     const created = new Date(issue.created);
     const completed = issue.resolved === null ? false
