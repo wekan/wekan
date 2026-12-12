@@ -31,6 +31,7 @@ const linkedFields = {
   status: /^\/api\/v3\/statuses\/[1-9]\d*$/,
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
+const linkedFieldReferences = new Map(Object.keys(linkedFields).map(field => [field + 'Reference', field]));
 const sourceTimestamps = ['createdAt', 'updatedAt'];
 const nullableEffortFields = new Set([...Object.values(OPENPROJECT_TIME_FIELDS).map(({ remote }) => remote), 'percentageDone', 'storyPoints']);
 const clearableWorkBaselines = new Map([
@@ -51,7 +52,7 @@ const workFields = [
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
   ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'category', name: OPENPROJECT_TEXT_FIELDS.category.name, type: 'text' },
-  { remote: 'budgetReference', name: OPENPROJECT_TEXT_FIELDS.budgetReference.name, type: 'text' },
+  ...[...linkedFieldReferences.keys()].map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'categories', name: OPENPROJECT_TEXT_FIELDS.categoryReferences.name, type: 'text',
     sourceReference: 'categoryReferences' },
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
@@ -70,13 +71,14 @@ export function openProjectExportWorkFields(definitions, { dates = true, customF
 }
 
 export function openProjectExportWorkSourceFields(mappings) {
-  return [...mappings.keys()].flatMap(remote => {
+  return [...new Set([...mappings.keys()].flatMap(remote => {
     const baseline = clearableWorkBaselines.get(remote);
     if (baseline) return [baseline.field];
     const sourceReference = workFields.find(field => field.remote === remote)?.sourceReference;
     if (sourceReference) return [sourceReference];
-    return remote === 'budgetReference' || OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) ? [remote] : [];
-  });
+    if (linkedFieldReferences.has(remote)) return [remote, linkedFieldReferences.get(remote)];
+    return OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) ? [remote] : [];
+  }))];
 }
 
 function sameOpenProjectSource(card, destinationUrl) {
@@ -117,15 +119,18 @@ export function openProjectExportWorkValues(card, mappings, destinationUrl, cate
       if (baseline && openProjectHasClearedMappedValue(card, baseline.field, id, baseline.source ?? remote, baseline.unit)) values[remote] = null;
     }
   }
-  const budgetReference = values.budgetReference;
-  delete values.budgetReference;
-  const budgetFieldId = mappings.get('budgetReference');
   const baseline = card.syncLastSource;
-  if (OPENPROJECT_TEXT_FIELDS.budgetReference.valid(budgetReference) &&
-      sameOpenProjectSource(card, destinationUrl) && baseline?.budgetReference === budgetReference &&
-      baseline.budgetReferenceMapping === JSON.stringify([budgetFieldId, 'budgetReference', 'text']) &&
-      (!Object.hasOwn(values, 'budget') || (typeof values.budget === 'string' && values.budget === baseline.budget))) {
-    values.budget = { href: budgetReference };
+  const sameServer = sameOpenProjectSource(card, destinationUrl);
+  for (const [reference, field] of linkedFieldReferences) {
+    const href = values[reference];
+    delete values[reference];
+    const currentValue = values[field];
+    if (sameServer && OPENPROJECT_TEXT_FIELDS[reference].valid(href) &&
+        baseline?.[reference] === href &&
+        baseline[reference + 'Mapping'] === JSON.stringify([mappings.get(reference), reference, 'text']) &&
+        (!Object.hasOwn(values, field) || (typeof currentValue === 'string' && currentValue === baseline[field]))) {
+      values[field] = { href };
+    }
   }
   return values;
 }
@@ -388,7 +393,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       else if (OPENPROJECT_TEXT_FIELDS.category.valid(value)) payload.categories = [value];
       else skipped += 1;
     } else if (Object.hasOwn(linkedFields, remote)) {
-      if ((remote === 'budget' && (value === null || OPENPROJECT_TEXT_FIELDS.budgetReference.valid(value?.href))) ||
+      if ((remote === 'budget' && value === null) || OPENPROJECT_TEXT_FIELDS[remote + 'Reference'].valid(value?.href) ||
           OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
       else skipped += 1;
     } else if (sourceTimestamps.includes(remote)) {
@@ -1537,6 +1542,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     if (wantsAuthor && (!authorLink || result._links?.author?.href !== authorLink.href)) skipped += 1;
     if (body._links?.labels && !sameOpenProjectLabels(result._links?.labels, body._links.labels, true)) skippedLabels = true;
+    for (const field of ['type', 'status', 'priority']) {
+      const expected = field === 'type' ? type : otherWork[field];
+      if (expected?.href && body._links?.[field]?.href === expected.href &&
+          result._links?.[field]?.href !== expected.href) skipped += 1;
+    }
     for (const field of confirmedWorkLinks) {
       const expected = body._links?.[field];
       if (!expected) continue;

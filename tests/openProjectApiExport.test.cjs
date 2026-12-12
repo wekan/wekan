@@ -1336,6 +1336,39 @@ test('OpenProject API export reuses a verified same-server budget ID through the
   }
 });
 
+test('OpenProject API export confirms same-server type, status and priority IDs', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkSourceFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const fields = { type: 'types', status: 'statuses', priority: 'priorities' };
+  const expected = Object.fromEntries(Object.entries(fields).map(([field, resource]) =>
+    [field, { href: '/api/v3/' + resource + '/2' }]));
+  const mappings = openProjectExportWorkFields(Object.keys(fields).map(field =>
+    ({ _id: field, name: 'OpenProject source ' + field + ' path', type: 'text' })));
+  const card = { syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', credentials.url, '8']),
+    customFields: Object.entries(expected).map(([field, link]) => ({ _id: field, value: link.href })),
+    syncLastSource: Object.fromEntries(Object.entries(expected).flatMap(([field, link]) => [
+      [field + 'Reference', link.href], [field + 'ReferenceMapping', JSON.stringify([field, field + 'Reference', 'text'])],
+    ])),
+  };
+  assert.deepEqual(openProjectExportWorkSourceFields(mappings),
+    ['typeReference', 'type', 'statusReference', 'status', 'priorityReference', 'priority']);
+  const workFields = openProjectExportWorkValues(card, mappings, credentials.url);
+  assert.deepEqual(workFields, expected);
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/other'), {});
+  const schema = Object.fromEntries(Object.entries(fields).map(([field, resource]) => [field, {
+    writable: true, _links: { allowedValues: [1, 2].map(id => ({ title: 'Same', href: '/api/v3/' + resource + '/' + id })) },
+  }]));
+  for (const confirm of [true, false]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'One', workFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema } };
+        assert.deepEqual(body._links, expected);
+        return { ...packageResponse(1), _links: confirm ? body._links : { ...body._links, status: null } };
+      });
+    assert.equal(result.skippedWorkFields, confirm ? undefined : 1);
+  }
+});
+
 test('resolves budgets only from a complete collection for the selected project', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/projects/5/budgets';
