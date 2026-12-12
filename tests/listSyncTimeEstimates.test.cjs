@@ -718,10 +718,14 @@ test('OpenProject Sync maps unknown custom field objects as read-only text', () 
   const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['customFieldObjects'] }, [
     { _id: 'objects', name: 'OpenProject source custom field objects', type: 'text' },
   ]);
-  const [task] = time.addSyncTimeEstimates([{ externalId: '16' }], {
-    _embedded: { elements: [{ id: 16, customField1: { amount: 12 }, customField2: { raw: 'Notes' } }] },
-  }, mappings);
-  assert.equal(task.customFieldObjects, '{"customField1":{"amount":12}}');
+  const read = fields => time.addSyncTimeEstimates([{ externalId: '16' }], {
+    _embedded: { elements: [{ id: 16, ...fields }] },
+  }, mappings)[0];
+  const task = read({ customField1: { unit: 'USD', amount: 12 }, customField2: { raw: 'Notes' } });
+  assert.equal(task.customFieldObjects, '{"customField1":{"amount":12,"unit":"USD"}}');
+  assert.equal(read({ customField1: { amount: 12, unit: 'USD' } }).customFieldObjects, task.customFieldObjects);
+  assert.equal(read({ customFieldObjects: '{"customField1":{"unit":"USD","amount":12}}' }).customFieldObjects,
+    task.customFieldObjects);
   assert.deepEqual(time.cardSyncTimes(time.syncValueChanges(task, null, null, mappings), mappings),
     { customFieldObjects: task.customFieldObjects });
 });

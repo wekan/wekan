@@ -1,3 +1,5 @@
+const { stableStringify } = require('./cardsLoading');
+
 const OPENPROJECT_TIME_FIELDS = {
   originalEstimate: { remote: 'estimatedTime', name: 'Estimated time (hours)' },
   remainingEstimate: { remote: 'remainingTime', name: 'Remaining time (hours)' },
@@ -599,9 +601,11 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
   if (field === 'customFieldObjects') {
     const records = Object.entries(workPackage || {}).filter(([key, value]) =>
       /^customField[1-9]\d{0,15}$/.test(key) && isOpenProjectCustomFieldObject(value));
-    if (records.length) {
-      const value = JSON.stringify(Object.fromEntries(records));
-      return validOpenProjectCustomFieldObjects(value) ? value : undefined;
+    try {
+      const value = records.length ? JSON.stringify(Object.fromEntries(records)) : workPackage?.customFieldObjects;
+      return validOpenProjectCustomFieldObjects(value) ? stableStringify(JSON.parse(value)) : undefined;
+    } catch {
+      return undefined;
     }
   }
   if (Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field)) {
