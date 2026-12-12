@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Treat malformed Jira changelog rows as incomplete sprint history](https://github.com/wekan/wekan/commit/76cb39bf6bf759be7d5a92b465be18979f84cb69).
+  Thanks to xet7.
+
 - [Keep Jira board-column evidence when an agreeing history row omits its status ID](https://github.com/wekan/wekan/commit/41c61ee6b3c035bcaa8d6f54af841f8fe4766ac1).
   Thanks to xet7.
 
