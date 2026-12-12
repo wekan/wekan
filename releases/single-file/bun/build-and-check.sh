@@ -21,11 +21,24 @@ if env -u MONGO_URL -u ROOT_URL "$exe" >/dev/null 2>&1; then
 fi
 
 # It extracts the bundle - without a second Bun - and the extraction is reused.
-dir="$(WEKAN_SINGLE_FILE_CACHE="$cache" "$exe" --extract-only)"
+cache_for_exe="$cache"
+if [[ "$TARGET" == windows-* ]]; then
+  cache_for_exe="$(cygpath -aw "$cache")"
+fi
+extract_bundle() {
+  local extracted
+  extracted="$(WEKAN_SINGLE_FILE_CACHE="$cache_for_exe" "$exe" --extract-only)" || return
+  if [[ "$TARGET" == windows-* ]]; then
+    cygpath -u "${extracted%$'\r'}"
+  else
+    printf '%s\n' "$extracted"
+  fi
+}
+dir="$(extract_bundle)"
 [ -f "$dir/index.mjs" ] || { echo "::error::$TARGET: no index.mjs in $dir"; exit 1; }
 [ -f "$dir/.extracted" ] || { echo "::error::$TARGET: extraction not marked complete"; exit 1; }
 if [ -e "$dir/bun" ] || [ -e "$dir/bun.exe" ]; then echo "::error::$TARGET: the bundle's bun was extracted"; exit 1; fi
-again="$(WEKAN_SINGLE_FILE_CACHE="$cache" "$exe" --extract-only)"
+again="$(extract_bundle)"
 [ "$again" = "$dir" ] || { echo "::error::$TARGET: a second start extracted again"; exit 1; }
 
 # Its native addons load with the embedded Bun: the bundle's own check, as
