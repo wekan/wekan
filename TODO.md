@@ -269,6 +269,8 @@ not have:
   same account, including remote removals and local edits. Verify imports
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
+- Verify monday.com group mappings on a live board with paginated items,
+  subitems, duplicate group names, and items moved between groups.
 - Verify ClickUp status mappings on a live list, including closed tasks,
   status changes, and tasks shared across lists with different workflows.
 - Verify Asana section mappings on a live project in both list and board

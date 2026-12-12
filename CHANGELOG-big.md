@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map monday.com groups to WeKan lists](https://github.com/wekan/wekan/commit/249d1e61442fa800d340de8783913f8407ef07a5).
+  Look up a board's active groups and map each one by ID. Sync reads
+  the group's paginated items and keeps their subitems. Thanks to xet7.
+
 - [Verify Kanboard column mapping through Board Settings](https://github.com/wekan/wekan/commit/516734319ad381a3c03decfec4df8e01f802cd1a).
   A fresh build passed the Chromium test for named column lookup,
   saving both mappings, and syncing tasks across source swimlanes.
