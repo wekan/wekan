@@ -72,6 +72,7 @@ for (const [description, regex, flags, input, replacement, expected] of [
   ['unanchored variable-width alternatives', String.raw`(\d+)|(cat)`, 'gu', '猫12 cat 003', '[$1/$2]', '猫[12/] [/cat] [003/]'],
   ['unanchored before-match alternatives', String.raw`(\d+)|(cat)`, 'gu', '猫12 cat', "$`|$1|$2", '猫猫|12| 猫12 ||cat'],
   ['unanchored word-boundary alternatives', String.raw`(\d+)|\b(cat)`, 'gu', '猫12cat cat 003', '[$1/$2]', '猫[12/]cat [/cat] [003/]'],
+  ['cross-line multiline alternatives', String.raw`^start\n(\d+)$|^(cat)$`, 'gm', 'start\n12\ncat\nstart\n345', '[$1/$2]', /\[12\/\]\s*\[\/cat\]\s*\[345\/\]/],
   ['lazy line-end alternatives', String.raw`(\d{2,3}?)$|(ca+t)$`, 'gm', 'x123\nbobcat', '[$1/$2]', /x\[123\/\]\s*bob\[\/cat\]/],
   ['line-anchored bracket alternatives', String.raw`^([^\n!]+!)$|^([0-9\]]+)$`, 'gm', 'one!\n123\n]]]', '[$1/$2]', /\[one!\/\]\s*\[\/123\]\s*\[\/\]\]\]\]/],
   ['caseless Unicode alternatives', 'k(a)|ſ(b)', 'giu', 'Ka ſb ka Sb', '[$&/$1/$2]', '[Ka/a/] [ſb//b] [ka/a/] [Sb//b]'],
