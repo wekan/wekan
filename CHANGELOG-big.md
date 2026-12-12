@@ -110,7 +110,9 @@ This release improves board Sync:
 
 - [Map manual Vikunja Kanban buckets to WeKan lists](https://github.com/wekan/wekan/commit/36da6c5cef344945c54d62d0173efce7c0fd6a7d).
   Look up buckets by view and name, sync the mapped tasks, and check
-  bucket membership before writing edits back. Thanks to xet7.
+  bucket membership before writing edits back. Verified against Vikunja
+  v2.8.0 with duplicate bucket names across two manual views and tasks
+  moved before write-back. Thanks to xet7.
 
 - [Map OneNote sections to WeKan lists](https://github.com/wekan/wekan/commit/bd32bf47e76b24c36b22741aa795db8f416d15c6).
   Look up sections inside a notebook, including nested section groups.
