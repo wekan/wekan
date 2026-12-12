@@ -89,3 +89,34 @@ test('Wrike resolves only requested responsible people using their task account 
     ['Task2', { emails: [], complete: true }],
   ]));
 });
+
+test('Wrike maps custom workflow statuses and validates the paginated results', async () => {
+  const { fetchForSync, listSyncWrikeStatuses } = await import('../models/lib/apiImport/wrikeapi.js');
+  const review = 'AAAAAAAAAAAAAAAA';
+  const spaceStatus = 'BBBBBBBBBBBBBBBB';
+  const task = { ...first, customStatusId: review };
+  let wrongStatus = false;
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/folders/Folder1')) return { kind: 'folders', data: [folder] };
+    if (url.pathname.endsWith('/workflows')) return { kind: 'workflows', data: [
+      { name: 'Release workflow', customStatuses: [{ id: review, name: 'Review' }] },
+    ] };
+    assert.ok(url.pathname.endsWith('/folders/Folder1/tasks'));
+    const filter = url.searchParams.get('customStatuses');
+    if (!filter) return { kind: 'tasks', data: [task, second] };
+    const [status] = JSON.parse(filter);
+    assert.ok([review, spaceStatus].includes(status));
+    if (url.searchParams.get('nextPageToken') === 'next') {
+      return { kind: 'tasks', data: [{ ...second, customStatusId: wrongStatus ? 'CCCCCCCCCCCCCCCC' : status }] };
+    }
+    return { kind: 'tasks', data: [{ ...task, customStatusId: status }], nextPageToken: 'next' };
+  };
+  assert.deepEqual(await listSyncWrikeStatuses(credentials, 'Folder1', request),
+    [{ id: 'Folder1/' + review, name: 'Release workflow · Review' }]);
+  assert.deepEqual((await fetchForSync(credentials, 'Folder1/' + review, request)).tasks.map(row => row.id), ['Task1', 'Task2']);
+  assert.equal((await fetchForSync(credentials, 'Folder1/' + spaceStatus, request)).tasks.length, 2);
+  assert.equal((await fetchForSync(credentials, 'Folder1', request)).tasks.length, 2);
+  wrongStatus = true;
+  await assert.rejects(() => fetchForSync(credentials, 'Folder1/' + review, request), /outside the selected status/);
+});

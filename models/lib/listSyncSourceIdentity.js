@@ -61,6 +61,13 @@ function normalizeSyncSource(source) {
       throw new Error('Use a Quire project ID or project/status.');
     }
   }
+  if (source.type === 'wrikeapi') {
+    const [folder, status, extra] = projectKey.split('/');
+    if (!/^[a-z0-9_:=.-]{1,256}$/i.test(folder) || ['.', '..'].includes(folder) ||
+        extra !== undefined || (status !== undefined && !/^[A-Z0-9]{16}$/.test(status))) {
+      throw new Error('Use a Wrike folder ID or folder/status.');
+    }
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

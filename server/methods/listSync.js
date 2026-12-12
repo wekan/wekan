@@ -20,6 +20,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
 import { listSyncFizzyColumns } from '/models/lib/apiImport/fizzyapi';
+import { listSyncWrikeStatuses } from '/models/lib/apiImport/wrikeapi';
 import { listSyncQuireStatuses } from '/models/lib/apiImport/quireapi';
 import { listSyncLinearStates } from '/models/lib/apiImport/linearapi';
 import { listSyncMondayGroups } from '/models/lib/apiImport/mondayapi';
@@ -251,7 +252,7 @@ const boardSyncTargetPatterns = {
   teams: /^(?:chat:[A-Za-z0-9!_.+@=:-]+|channel:[A-Za-z0-9_-]+:[A-Za-z0-9!_.+@=:-]+)$/,
   gitea: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}(?:@[1-9]\d{0,15})?$/,
   forgejo: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}(?:@[1-9]\d{0,15})?$/,
-  wrikeapi: /^[a-z0-9_:=.-]{1,256}$/i,
+  wrikeapi: /^[A-Za-z0-9_:=.-]{1,256}(?:\/[A-Z0-9]{16})?$/,
   mondayapi: /^[1-9]\d{0,19}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   notionapi: /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
   kanboard: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
@@ -290,11 +291,11 @@ function validBoardSyncTarget(type, projectKey) {
   if (type === 'teams' && /(?:^|:)\.{1,2}$/.test(projectKey)) return false;
   if (type === 'meistertaskapi') return validMeisterTaskTarget(projectKey);
   if (type === 'kanboard' && !projectKey.split('/').every(id => Number.isSafeInteger(Number(id)))) return false;
-  return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : ['plannerapi', 'ticktickapi'].includes(type) ? 257 : 256) && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
+  return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : type === 'wrikeapi' ? 273 : ['plannerapi', 'ticktickapi'].includes(type) ? 257 : 256) && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -885,7 +886,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -909,6 +910,7 @@ const listSyncMethods = {
       else if (type === 'mondayapi') targets = await listSyncMondayGroups(clean, projectId, apiImportRequest);
       else if (type === 'linearapi') targets = await listSyncLinearStates(clean, projectId, apiImportRequest);
       else if (type === 'quireapi') targets = await listSyncQuireStatuses(clean, projectId, apiImportRequest);
+      else if (type === 'wrikeapi') targets = await listSyncWrikeStatuses(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

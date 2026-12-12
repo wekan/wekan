@@ -40,8 +40,36 @@ export async function list(credentials, request) {
     .map(row => ({ id: row.id, name: row.title }));
 }
 
-export function fetchForSync(credentials, id, request, fields) {
-  return fetch(credentials, id, request, fields, { forSync: true });
+const validCustomStatus = id => typeof id === 'string' && /^[A-Z0-9]{16}$/.test(id);
+
+export async function listSyncWrikeStatuses(credentials, id, request) {
+  await readFolder(credentials, id, request);
+  const response = await get(credentials, request, 'workflows');
+  if (response?.kind !== 'workflows' || !Array.isArray(response.data) || response.data.length > MAX_RECORDS) {
+    throw new Error('Invalid Wrike workflow catalog');
+  }
+  const choices = new Map();
+  for (const workflow of response.data) {
+    if (typeof workflow?.name !== 'string' || !Array.isArray(workflow.customStatuses)) {
+      throw new Error('Invalid Wrike workflow');
+    }
+    for (const status of workflow.customStatuses) {
+      if (!validCustomStatus(status?.id) || typeof status.name !== 'string' || !status.name.trim() || choices.has(status.id)) {
+        throw new Error('Invalid or repeated Wrike workflow status');
+      }
+      choices.set(status.id, workflow.name + ' · ' + status.name.trim());
+      if (choices.size > MAX_RECORDS) throw new Error('Wrike returned too many workflow statuses');
+    }
+  }
+  return [...choices].map(([status, name]) => ({ id: id + '/' + status, name }));
+}
+
+export async function fetchForSync(credentials, target, request, fields) {
+  const [id, status, extra] = String(target || '').split('/');
+  if (extra !== undefined || (status !== undefined && !validCustomStatus(status))) {
+    throw new Error('Choose a Wrike folder or folder/status');
+  }
+  return fetch(credentials, id, request, fields, { forSync: true, status });
 }
 
 async function readWrikeAssignees(credentials, request, folder, tasks) {
@@ -65,7 +93,7 @@ async function readWrikeAssignees(credentials, request, folder, tasks) {
   });
 }
 
-export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
+async function readFolder(credentials, id, request) {
   if (!isWrikeId(id)) throw new Error('Choose a Wrike folder or project');
   const path = `folders/${encodeURIComponent(id)}`;
   const answer = await get(credentials, request, path);
@@ -74,6 +102,11 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
       typeof folder.title !== 'string' || !folder.title.trim() || folder.scope === 'Rb') {
     throw new Error('Wrike did not return the selected folder or project');
   }
+  return { path, folder };
+}
+
+export async function fetch(credentials, id, request, fields, { forSync = false, status } = {}) {
+  const { path, folder } = await readFolder(credentials, id, request);
   const subtasks = forSync || !fields?.length || fields.includes('subtasks');
   const people = forSync && fields?.includes('wrikePeople');
   const optional = [
@@ -83,7 +116,11 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
   ];
   const tasks = await readPages(credentials, request, `${path}/tasks`, 'tasks', {
     descendants: true, subTasks: subtasks, fields: JSON.stringify(optional),
+    ...(status ? { customStatuses: JSON.stringify([status]) } : {}),
   });
+  if (status && tasks.some(task => task.customStatusId !== status)) {
+    throw new Error('Wrike returned a task outside the selected status');
+  }
   return { folder: { id, name: folder.title }, tasks,
     ...(people ? { memberSnapshots: await readWrikeAssignees(credentials, request, folder, tasks) } : {}) };
 }

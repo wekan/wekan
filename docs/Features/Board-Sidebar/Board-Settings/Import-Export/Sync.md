@@ -163,7 +163,11 @@ blocks mappings for that project's columns. For Notion, enter an integration tok
 sources the integration can access, then assign them to selected
 WeKan lists.
 For Wrike, enter the API server URL and access token to look up folders
-or projects. For monday.com, enter an API token to look up boards.
+or projects. Choose a folder and look up account-wide workflow
+statuses. Map a WeKan list by its `folder/status` ID. For a
+space-specific workflow, enter the custom status ID manually.
+A whole-folder mapping blocks its status mappings.
+For monday.com, enter an API token to look up boards.
 Choose a board and look up its groups. Assign each group to a WeKan
 list using its `board/group` ID. A whole-board mapping blocks group
 mappings for the same monday.com board.
