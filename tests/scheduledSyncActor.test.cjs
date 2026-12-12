@@ -144,7 +144,7 @@ test('board Sync runs every eligible list and keeps other scopes out of the batc
 
 test('manual board setup rejects duplicate mappings before writing and keeps configured lists', async () => {
   const { runInNewContext } = require('node:vm');
-  const { normalizeSyncSource, validMeisterTaskTarget } = require('../models/lib/listSyncSourceIdentity');
+  const { normalizeSyncSource, validMeisterTaskTarget, validNotionSyncTarget } = require('../models/lib/listSyncSourceIdentity');
   const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
   const start = text.indexOf('  async configureBoardSync(');
   const end = text.indexOf('  async syncRecoveryReport(', start);
@@ -162,6 +162,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     businessmapOrigin,
     normalizeSyncSource,
     validMeisterTaskTarget,
+    validNotionSyncTarget,
     Lists: { find: () => ({ fetchAsync: async () => [
       { _id: 'ready' }, { _id: 'done' },
       { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
@@ -437,6 +438,15 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   const statuses = [teamId + '/Status', teamId.toUpperCase() + '/status'];
   await taskList('notionapi', statuses.map((projectKey, index) => ({ listId: index ? 'done' : 'ready', projectKey })));
   assert.deepEqual(writes.map(row => row.projectKey), statuses);
+  writes.length = 0;
+  for (const invalid of ['%41', '%2f', '%FF', '%2E%2E']) {
+    await assert.rejects(taskList('notionapi', [
+      { listId: 'ready', projectKey: teamId },
+      { listId: 'done', projectKey: teamId + '/' + invalid },
+    ]), /invalid-sync-source/);
+  }
+  await taskList('notionapi', [{ listId: 'ready', projectKey: teamId + '/Status%2FReview' }]);
+  assert.equal(writes[0].projectKey, teamId + '/Status%2FReview');
   writes.length = 0;
   await taskList('notionapi', [{ listId: 'ready', projectKey: teamId }]);
   assert.equal(writes[0].projectKey, teamId);

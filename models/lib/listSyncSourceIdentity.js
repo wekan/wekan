@@ -7,6 +7,20 @@ function validMeisterTaskTarget(key) {
     key.split('/').every(id => Number.isSafeInteger(Number(id)));
 }
 
+function validNotionSyncTarget(key) {
+  if (typeof key !== 'string') return false;
+  const [dataSource, status, extra] = key.split('/');
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  if (!uuid.test(dataSource) || extra !== undefined) return false;
+  if (status === undefined) return true;
+  if (!status || status.length > 384 || status === '.' || status === '..') return false;
+  try {
+    return encodeURIComponent(decodeURIComponent(status)) === status;
+  } catch {
+    return false;
+  }
+}
+
 // A provider's item ID is meaningful only within its server and project.
 // Keep this tuple readable and deterministic; it contains no credential.
 function normalizeSyncSource(source) {
@@ -74,14 +88,8 @@ function normalizeSyncSource(source) {
       throw new Error('Use a Wrike folder ID or folder/status.');
     }
   }
-  if (source.type === 'notionapi') {
-    const [dataSource, status, extra] = projectKey.split('/');
-    const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-    const optionKey = /^(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}$/;
-    if (!uuid.test(dataSource) || extra !== undefined ||
-        (status !== undefined && (!optionKey.test(status) || ['.', '..'].includes(status)))) {
-      throw new Error('Use a Notion data source ID or data-source/status.');
-    }
+  if (source.type === 'notionapi' && !validNotionSyncTarget(projectKey)) {
+    throw new Error('Use a Notion data source ID or data-source/status.');
   }
   if (source.type === 'teamworkapi' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {
     throw new Error('Use a Teamwork project ID or project/task-list.');
@@ -202,4 +210,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { validMeisterTaskTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource };
+module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource };

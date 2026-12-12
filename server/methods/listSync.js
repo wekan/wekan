@@ -59,7 +59,7 @@ import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
-const { validMeisterTaskTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { basecampSyncAccount, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
@@ -260,7 +260,7 @@ const boardSyncTargetPatterns = {
   forgejo: /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}(?:@[1-9]\d{0,15})?$/,
   wrikeapi: /^[A-Za-z0-9_:=.-]{1,256}(?:\/[A-Z0-9]{16})?$/,
   mondayapi: /^[1-9]\d{0,19}(?:\/[A-Za-z0-9_-]{1,128})?$/,
-  notionapi: /^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}(?:\/(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384})?$/,
+  notionapi: null, // Validated by validNotionSyncTarget.
   kanboard: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
   planeapi: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/,
   vikunjaapi: /^[1-9]\d{0,14}(?:\/[1-9]\d{0,14}\/(?:[1-9]\d{0,14}|rule-[a-f0-9]{64}))?$/,
@@ -293,12 +293,13 @@ function boardSyncTargetKey(type, projectKey) {
   return boardSyncCaseInsensitiveTargets.includes(type) ? projectKey?.toLowerCase() : projectKey;
 }
 
-const boardSyncTargetLengths = { onenote: 513, notionapi: 421, wrikeapi: 273, plannerapi: 257, ticktickapi: 257 };
+const boardSyncTargetLengths = { onenote: 513, wrikeapi: 273, plannerapi: 257, ticktickapi: 257 };
 
 function validBoardSyncTarget(type, projectKey) {
   if (boardSyncTaskListAliases[type]?.includes(projectKey)) return false;
   if (type === 'teams' && /(?:^|:)\.{1,2}$/.test(projectKey)) return false;
   if (type === 'meistertaskapi') return validMeisterTaskTarget(projectKey);
+  if (type === 'notionapi') return validNotionSyncTarget(projectKey);
   if (type === 'kanboard' && !projectKey.split('/').every(id => Number.isSafeInteger(Number(id)))) return false;
   const maxLength = boardSyncTaskListAliases[type] ? 1024 : boardSyncTargetLengths[type] || 256;
   return projectKey.length <= maxLength && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
