@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-import { list, fetch as fetchCollection } from '../../models/lib/apiImport/zenkit.js';
+import { list, fetch as fetchCollection, fetchForSync, listSyncZenkitStages, zenkitStageElement } from '../../models/lib/apiImport/zenkit.js';
 import { parseZenkit } from '../../models/lib/externalParsers.js';
 import { validateListSyncTasks } from '../../models/lib/listSyncReconcile.js';
 
@@ -37,7 +37,8 @@ export default async function run({ log = console.log, readRequest = request, en
   const data = await fetchCollection(credentials, collection, read);
   assert.ok(pages > 1 && data.entries.length > 100, 'Use a collection with more than 100 entries');
   const imported = parseZenkit(data);
-  const synced = parseZenkit(data, { syncFields: ['dueDate', 'startDate', 'labels', 'subtasks', 'dependencies'] });
+  const syncFields = ['dueDate', 'startDate', 'labels', 'subtasks', 'dependencies'];
+  const synced = parseZenkit(data, { syncFields });
   validateListSyncTasks(synced.tasks);
   assert.ok(synced.tasks.length > 100, 'The fixture must have more than 100 active entries');
   assert.ok(imported.tasks.length === synced.tasks.length &&
@@ -54,7 +55,36 @@ export default async function run({ log = console.log, readRequest = request, en
   'Use a collection with a dependency between two active entries');
   assert.ok(synced.tasks.some(task => task.zenkitLabels?.length && task.dueDate),
     'Use a collection with an active entry that has a label and a due date');
-  log(`PASS zenkit-import: ${pages} pages and ${synced.tasks.length} active entries with stable IDs, dates, labels and task links`);
+  const stage = zenkitStageElement(data.elements);
+  const choices = await listSyncZenkitStages(credentials, collection, readRequest);
+  const active = data.entries.filter(entry => byId.has(entry.uuid));
+  const values = entry => entry[stage.uuid + '_categories_sort'];
+  const matches = (entry, id) => {
+    const categories = values(entry);
+    return Array.isArray(categories) && (id === '~'
+      ? !categories.length : categories.some(category => category?.id === Number(id)));
+  };
+  assert.ok(stage && Array.isArray(stage.elementData?.predefinedCategories),
+    'Use a collection with a Stage field and predefined categories');
+  const populated = stage.elementData.predefinedCategories.filter(category =>
+    active.some(entry => matches(entry, String(category.id))));
+  const sameName = populated.find((category, index) =>
+    populated.slice(index + 1).some(other => other.name.trim() === category.name.trim()));
+  assert.ok(sameName, 'Use two same-name stages with at least one entry in each');
+  const targets = [...populated.filter(category => category.name.trim() === sameName.name.trim())
+    .map(category => String(category.id)), '~'];
+  for (const id of targets) {
+    const key = [collection, stage.uuid, id].join('/');
+    assert.ok(choices.some(choice => choice.id === key), 'The stage must be discoverable by ID');
+    const expected = active.filter(entry => matches(entry, id)).map(entry => entry.uuid).sort();
+    assert.ok(expected.length, 'Use a collection with at least one explicitly empty stage');
+    const scoped = await fetchForSync(credentials, key, readRequest);
+    const parsed = parseZenkit(scoped, { syncFields, stageTarget: scoped.stageTarget });
+    validateListSyncTasks(parsed.tasks);
+    assert.deepEqual(parsed.tasks.map(task => task.externalId).sort(), expected,
+      'The selected stage must match the complete collection snapshot');
+  }
+  log(`PASS zenkit-import: ${pages} pages and ${synced.tasks.length} active entries with stable IDs, dates, labels, task links and stage mappings`);
   return 'passed';
 }
 
