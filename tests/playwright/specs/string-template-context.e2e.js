@@ -62,6 +62,7 @@ test('String Template context updates on minicards and open details after titles
 for (const [description, regex, flags, input, replacement, expected] of [
   ['wide fixed-width groups', '^(?<part>a{2}){1200}!$', 'i', 'a'.repeat(2398) + 'AA!', 'Matched [$<part>]', 'Matched [AA]'],
   ['wide nullable groups', '^(?:(?<part>a{600})?){1,10000}!$', '', 'a'.repeat(600) + '!', 'Matched [$<part>]', 'Matched [' + 'a'.repeat(600) + ']'],
+  ['Unicode property line alternatives', String.raw`^(\p{L}+)$|^(\d+)$`, 'gmu', '猫é\n123', '[$1/$2]', /\[猫é\/\]\s*\[\/123\]/],
   ['line-prefix alternatives', String.raw`^(\d+)|^(cat)`, 'gm', '12 tail\ncatapult', '[$1/$2]', /\[12\/\] tail\s*\[\/cat\]apult/],
   ['lazy line-end alternatives', String.raw`(\d{2,3}?)$|(ca+t)$`, 'gm', 'x123\nbobcat', '[$1/$2]', /x\[123\/\]\s*bob\[\/cat\]/],
   ['line-anchored bracket alternatives', String.raw`^([^\n!]+!)$|^([0-9\]]+)$`, 'gm', 'one!\n123\n]]]', '[$1/$2]', /\[one!\/\]\s*\[\/123\]\s*\[\/\]\]\]\]/],
