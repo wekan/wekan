@@ -1285,12 +1285,17 @@ Template.boardSyncPopup.events({
     const statusLookup = boardSyncStatusTypes.includes(type);
     const board = Utils.getCurrentBoard();
     if (!board || tpl.syncBusy.get() || (!statusLookup && !repositoryLookup && !boardSyncLookupTypes.includes(type))) return;
-    const { username, token, url, lookupProject, projectKey } = event.currentTarget.form.elements;
+    const form = event.currentTarget.form;
+    const { username, token, url, lookupProject, projectKey } = form.elements;
     if ((username && !username.reportValidity()) || (url && !url.reportValidity()) || !token.reportValidity()) return;
+    // Autofill and script changes can replace values without an input event.
+    const fields = ['username', 'token', 'url', 'lookupProject', 'projectKey'];
+    const values = fields.map(name => form.elements[name]?.value);
     const request = {};
     tpl.boardSyncLookupRequest = request;
     const isCurrent = () => !tpl.view.isDestroyed &&
-      tpl.boardSyncLookupRequest === request && Utils.getCurrentBoard()?._id === board._id;
+      tpl.boardSyncLookupRequest === request && Utils.getCurrentBoard()?._id === board._id &&
+      fields.every((name, index) => form.elements[name]?.value === values[index]);
     tpl.syncBusy.set('loading');
     tpl.syncError.set('');
     tpl.boardSyncTargetChoices.set([]);

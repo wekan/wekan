@@ -66,6 +66,22 @@ test('board Sync ignores delayed project choices after credentials change', asyn
   assert.deepEqual(methods, ['apiImportList']);
 });
 
+test('board Sync discards delayed targets after autofill updates the credentials without an input event', async () => {
+  const { tpl, elements, methods, start, reply } = setup();
+  const pending = start();
+  elements.token.value = 'autofilled-token';
+  reply().resolve([{ id: 'first-project/ready', name: 'Ready' }]);
+  await pending;
+  assert.equal(tpl.boardSyncTargetChoices.get().length, 0);
+  assert.equal(tpl.syncBusy.get(), '');
+
+  const next = start();
+  reply().resolve([{ id: 'first-project/review', name: 'Review' }]);
+  await next;
+  assert.equal(tpl.boardSyncTargetChoices.get()[0].id, 'first-project/review');
+  assert.deepEqual(methods, ['listBoardSyncColumns', 'listBoardSyncColumns']);
+});
+
 test('board Sync ignores a stale column error and shows the new project choices', async () => {
   const { tpl, handlers, elements, methods, start, reply } = setup();
   const pending = start();
