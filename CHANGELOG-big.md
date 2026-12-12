@@ -105,6 +105,14 @@ file watcher startup errors promptly.
 This release improves release tests:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/92c4b82eacd2c0c37a5eb334b0c985a6a5424129">Match the literal fixture hostname in Jira avatar export tests</a>. Thanks to xet7.</summary>
+
+The export test now escapes the host separator so the assertion matches
+the fixture hostname exactly at that position.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/37ff3cbb46c54ef649cfd9ccb3b7316ef1179cf6">Verify backup restores when filesystem watchers are unavailable</a>. Thanks to xet7.</summary>
 
 The test reports a skip for live watcher events when an independent watcher
