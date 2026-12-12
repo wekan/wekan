@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Preserve saved custom action details when OpenProject returns an incomplete action](https://github.com/wekan/wekan/commit/dfa0cf34c9b368a80b8641124e8861b87b0bb1ca).
+  Thanks to xet7.
+
 - [Keep verified OpenProject version IDs on same-server API export](https://github.com/wekan/wekan/commit/30670129e800079bceb2551a9eba01a206688c40).
   Use the last synced target and observed version IDs when the destination
   is the same server and its form allows those IDs. This preserves
