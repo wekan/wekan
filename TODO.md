@@ -233,7 +233,7 @@ Completed import, export and sync changes are recorded in the
 - **The rest of their data shown in WeKan**: preserve the remaining
   OpenProject work package fields across import, card or board display,
   JSON export, and Sync. Verify the read-only custom-field object mapping
-  against a live OpenProject workspace. Add typed API export and write-back
+  against a live OpenProject workspace using the [List Sync verification steps](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#openproject-source-custom-field-objects). Add typed API export and write-back
   for remaining fields whose destination forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one

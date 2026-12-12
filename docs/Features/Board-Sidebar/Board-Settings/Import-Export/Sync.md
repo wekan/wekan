@@ -1948,6 +1948,23 @@ Jira's `fixVersions` as unmapped. Sprint goals and release notes are written
 only when a record is created; Jira's epic links, rank and closed-sprint history
 are not synced.
 
+### OpenProject source custom field objects
+
+Select **OpenProject source custom field objects** in List Sync and map it
+to a board text field with that name. OpenProject import stores unsupported
+objects and collections there as JSON keyed by their source custom field
+IDs. OpenProject JSON export preserves the same record. List Sync uses the
+field as a read-only source mapping.
+
+To verify on a live workspace, pick a work package whose API response
+includes an object-valued custom field without a supported WeKan
+representation. Compare that field's ID and value with the JSON on the
+imported card. Export the card as OpenProject JSON and re-import it into a
+test board, then compare the record again. On a synced test list, change
+the value in OpenProject and confirm that the next sync updates the record
+on the existing card. Check the Sync coverage report for the source path
+and the conversion count.
+
 ### Sync from the services WeKan imports from through their API
 
 For **Azure DevOps Boards**, enter the Azure DevOps Services organization URL
