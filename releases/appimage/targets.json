@@ -1,0 +1,38 @@
+[
+  {
+    "appimage_arch": "x86_64",
+    "bundle_arch": "amd64",
+    "runs_on": "ubuntu-24.04"
+  },
+  {
+    "appimage_arch": "aarch64",
+    "bundle_arch": "arm64",
+    "runs_on": "ubuntu-24.04-arm"
+  },
+  {
+    "appimage_arch": "i686",
+    "bundle_arch": "i386",
+    "runs_on": "ubuntu-24.04"
+  },
+  {
+    "appimage_arch": "armhf",
+    "tool_arch": "aarch64",
+    "bundle_arch": "armhf",
+    "runs_on": "ubuntu-24.04-arm",
+    "tolerate_failure": true
+  },
+  {
+    "appimage_arch": "x86_64",
+    "name_arch": "x86_64-musl",
+    "bundle_arch": "linux-x64-musl",
+    "runs_on": "ubuntu-24.04",
+    "musl": true
+  },
+  {
+    "appimage_arch": "aarch64",
+    "name_arch": "aarch64-musl",
+    "bundle_arch": "linux-arm64-musl",
+    "runs_on": "ubuntu-24.04-arm",
+    "musl": true
+  }
+]

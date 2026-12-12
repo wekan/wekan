@@ -58,8 +58,10 @@ test('negative: nothing is rebuilt from an unverified download', () => {
 
 test('the musl AppImages are named apart and started inside Alpine', () => {
   const wf = read('.github/workflows/AppImage.yml');
-  assert.match(wf, /name_arch: x86_64-musl\n\s+bundle_arch: linux-x64-musl/);
-  assert.match(wf, /name_arch: aarch64-musl\n\s+bundle_arch: linux-arm64-musl/);
+  const targets = JSON.parse(read('releases/appimage/targets.json'));
+  for (const [name, bundle] of [['x86_64-musl', 'linux-x64-musl'], ['aarch64-musl', 'linux-arm64-musl']]) {
+    assert.equal(targets.find(row => row.name_arch === name)?.bundle_arch, bundle);
+  }
   assert.match(wf, /name="WeKan-\$\{version\}-\$\{NAME_ARCH\}"/);
   // The matrix value reaches the script through env (template-injection
   // hardening, tests/workflowHardening.test.cjs).
@@ -115,12 +117,8 @@ test('every AppImage job has its own name, and each musl AppImage is built by ON
   // the run's log archive (files that ask to be overwritten when unpacked).
   const wf = read('.github/workflows/AppImage.yml');
   assert.match(wf, /\n    name: AppImage \$\{\{ matrix\.name_arch \|\| matrix\.appimage_arch \}\}\n/);
-  const include = wf.slice(wf.indexOf('include:'), wf.indexOf('env:', wf.indexOf('include:')));
-  const rows = include.split(/\n\s+- appimage_arch: /).slice(1).map(r => {
-    const arch = r.split('\n')[0].trim();
-    const named = /\n\s+name_arch: (\S+)/.exec(r);
-    return named ? named[1] : arch;
-  });
+  const rows = JSON.parse(read('releases/appimage/targets.json'))
+    .map(row => row.name_arch || row.appimage_arch);
   assert.deepEqual(rows, ['x86_64', 'aarch64', 'i686', 'armhf', 'x86_64-musl', 'aarch64-musl']);
   assert.equal(new Set(rows).size, rows.length, 'negative: no two matrix rows share a job name');
   const all = read('.github/workflows/release-all.yml');

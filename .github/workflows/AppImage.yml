@@ -95,6 +95,7 @@ jobs:
     outputs:
       tag: ${{ steps.find.outputs.tag }}
       version: ${{ steps.find.outputs.version }}
+      matrix: ${{ steps.find.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,6 +105,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
+          INPUTS_ONLY: ${{ inputs.only }}
           GITHUB_CTX_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -123,6 +125,20 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Wrapping the bundles from $tag (version $version)"
+          matrix="$(python3 -c '
+          import json, os
+          with open("releases/appimage/targets.json", encoding="utf-8") as file:
+              rows = json.load(file)
+          only = json.loads(os.environ["INPUTS_ONLY"] or "[]")
+          if not isinstance(only, list) or any(not isinstance(arch, str) for arch in only):
+              raise SystemExit("AppImage only must be a JSON array of architecture names")
+          names = {row.get("name_arch", row["appimage_arch"]) for row in rows}
+          if set(only) - names:
+              raise SystemExit("AppImage only contains an unknown architecture")
+          print(json.dumps({"include": [row for row in rows
+              if not only or row.get("name_arch", row["appimage_arch"]) in only]}))
+          ')"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     permissions:
@@ -140,58 +156,11 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - appimage_arch: x86_64
-            bundle_arch: amd64
-            runs_on: ubuntu-24.04
-          - appimage_arch: aarch64
-            bundle_arch: arm64
-            runs_on: ubuntu-24.04-arm
-          # The other two architectures an AppImage runtime EXISTS for. There
-          # are four in total - x86_64, aarch64, i686, armhf - and that is the
-          # whole limit: the runtime is the ELF the kernel executes, so an
-          # architecture with no runtime cannot have an AppImage at all. That is
-          # why ppc64le, s390x, riscv64 and loong64 are not here and never will
-          # be; they are served by the bundle zip and the .deb.
-          #
-          # i686 builds on the x86_64 runner, which runs 32-bit x86 natively -
-          # no emulation, no multiarch, and appimagetool-i686 runs as-is.
-          - appimage_arch: i686
-            bundle_arch: i386
-            runs_on: ubuntu-24.04
-          # Use the native packer even when this ARM64 runner cannot
-          # execute 32-bit ARM code. ARCH still selects the armhf runtime.
-          - appimage_arch: armhf
-            tool_arch: aarch64
-            bundle_arch: armhf
-            runs_on: ubuntu-24.04-arm
-            tolerate_failure: true
-          # Alpine and the other musl systems: the musl bundles musl.yml builds
-          # (releases/musl/build-bundle.sh). The same AppImage runtime - it is
-          # static, so it runs on musl - around a musl Node.js, named apart from
-          # the glibc AppImage and started inside Alpine to be checked.
-          - appimage_arch: x86_64
-            name_arch: x86_64-musl
-            bundle_arch: linux-x64-musl
-            runs_on: ubuntu-24.04
-            musl: true
-          - appimage_arch: aarch64
-            name_arch: aarch64-musl
-            bundle_arch: linux-arm64-musl
-            runs_on: ubuntu-24.04-arm
-            musl: true
-    # WHICH entries this run wants, decided here because it cannot be decided
-    # where it belongs. A job-level `if:` cannot see `matrix` - GitHub exposes
-    # that context to runs-on, env, name, steps and a few others, but not to a
-    # job's own condition - and a workflow that tries answers
-    #   Unrecognized named-value: 'matrix'
-    # and refuses to load at all, taking every workflow that CALLS it with it.
-    # A job-level env CAN see matrix, so the answer is computed once here and
-    # every step below asks for it.
+      # Filter the catalog before scheduling runners. The ARMHF row runs a
+      # native ARM64 packer and still embeds the ARMHF AppImage runtime.
+      matrix: ${{ fromJSON(needs.release.outputs.matrix) }}
     env:
-      BUILD_THIS: ${{ inputs.only == '' || contains(fromJSON(inputs.only), matrix.name_arch || matrix.appimage_arch) }}
-      # The file's name: the CPU, plus -musl for a musl AppImage.
+      BUILD_THIS: 'true'
       NAME_ARCH: ${{ matrix.name_arch || matrix.appimage_arch }}
 
     steps:

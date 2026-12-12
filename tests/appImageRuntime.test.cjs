@@ -115,7 +115,10 @@ test('the full release waits for every bundle that an AppImage wraps', () => {
 });
 
 test('armhf AppImages use the native aarch64 packer and embed the armhf runtime', () => {
-  assert.match(workflow, /appimage_arch: armhf\s+tool_arch: aarch64\s+bundle_arch: armhf\s+runs_on: ubuntu-24\.04-arm/);
+  const armhf = JSON.parse(fs.readFileSync('releases/appimage/targets.json', 'utf8')).find(target => target.appimage_arch === 'armhf');
+  assert.equal(armhf.tool_arch, 'aarch64');
+  assert.equal(armhf.bundle_arch, 'armhf');
+  assert.equal(armhf.runs_on, 'ubuntu-24.04-arm');
   const pack = workflow.slice(workflow.indexOf('- name: Pack the AppImage'));
   assert.match(pack, /appimagetool-\$\{MATRIX_TOOL_ARCH\}\.AppImage/);
   assert.match(pack, /ARCH="\$arch"\s+\\\s+\.\/appimagetool/);
@@ -141,3 +144,16 @@ test('recovery plans all AppImage variants when their release supported them', (
 });
 
 console.log(`\nappImageRuntime: ${passed} tests passed`);
+
+test('AppImage workflow schedules only requested architectures', () => {
+  const { spawnSync } = require('node:child_process');
+  const planner = workflow.match(/      - id: find\n[\s\S]*?        run: \|\n([\s\S]*?)\n  build:/)[1].replace(/^ {10}/gm, '');
+  assert.match(workflow, /matrix: \$\{\{ fromJSON\(needs\.release\.outputs\.matrix\) \}\}/);
+  const result = spawnSync('bash', ['-c', planner], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_OUTPUT: '/dev/stdout', INPUT_TAG: 'v13.53', INPUTS_ONLY: '["aarch64-musl","x86_64-musl"]' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const matrix = JSON.parse(/^matrix=(.*)$/m.exec(result.stdout)[1]);
+  assert.deepEqual(matrix.include.map(row => row.name_arch), ['x86_64-musl', 'aarch64-musl']);
+});
