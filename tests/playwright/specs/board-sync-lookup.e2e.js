@@ -163,3 +163,60 @@ test('Board Settings looks up Kanboard columns and syncs each chosen list', asyn
     await remote.close();
   }
 });
+
+test('Board Settings looks up Vikunja buckets and syncs each chosen list', async ({ boardPage: page, board }) => {
+  const view = { id: 5, project_id: 12, title: 'Workflow', view_kind: 'kanban', bucket_configuration_mode: 'manual' };
+  const project = { id: 12, title: 'Project', views: [view] };
+  const buckets = [
+    { id: 20, title: 'Review', project_view_id: view.id },
+    { id: 21, title: 'Done', project_view_id: view.id },
+  ];
+  const tasks = buckets.map(bucket => ({
+    id: bucket.id + 10, title: bucket.title + ' task', project_id: project.id, buckets: [bucket],
+    description: '', done: false, labels: [], related_tasks: {},
+  }));
+  const server = createServer((request, response) => {
+    const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+    if (request.headers.authorization !== 'Bearer fixture-token') return response.writeHead(401).end();
+    let body;
+    if (pathname === '/api/v1/projects') body = [project];
+    else if (pathname === '/api/v1/projects/12') body = project;
+    else if (pathname === '/api/v1/projects/12/views/5/buckets') body = buckets;
+    else if (pathname === '/api/v1/projects/12/views/5/tasks' && searchParams.get('expand') === 'buckets') {
+      body = tasks.filter(task => searchParams.get('filter') === 'bucket_id = ' + task.buckets[0].id);
+    }
+    else if (['/api/v1/tasks/30/comments', '/api/v1/tasks/31/comments'].includes(pathname)) body = [];
+    if (!body) return response.writeHead(404).end();
+    if (Array.isArray(body)) {
+      response.setHeader('X-Pagination-Total-Pages', body.length ? '1' : '0');
+      response.setHeader('X-Pagination-Result-Count', String(body.length));
+    }
+    return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+  });
+  const base = await listenReachable(server);
+  try {
+    const form = await openSyncSettings(page);
+    await form.locator('select[name="type"]').selectOption('vikunjaapi');
+    await fillLookupFields(form, { url: base, token: 'fixture-token' });
+    const lookup = form.locator('.js-board-sync-find-lists');
+    await lookup.click();
+    await expect(form.locator('#board-sync-lookup-projects option')).toHaveAttribute('value', '12');
+    await form.locator('input[name="lookupProject"]').fill('12');
+    await lookup.click();
+    for (const [index, bucket] of buckets.entries()) {
+      const option = form.locator('#board-sync-source-lists option[label="Workflow · ' + bucket.title + '"]');
+      await expect(option).toHaveAttribute('value', '12/5/' + bucket.id);
+      await form.locator('input[data-list-id="' + board.listIds[index] + '"]').fill(await option.getAttribute('value'));
+    }
+    await form.locator('button[type="submit"]').click();
+    await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.projectKey))
+      .toEqual(['12/5/20', '12/5/21']);
+    await page.locator('.js-run-board-sync').click();
+    for (const [index, task] of tasks.entries()) {
+      await expect.poll(() => db.findOne('cards', { listId: board.listIds[index], syncExternalId: String(task.id) })?.title)
+        .toBe(task.title);
+    }
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
