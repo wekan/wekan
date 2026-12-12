@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep duplicate Planner buckets distinct in import and lookup](https://github.com/wekan/wekan/commit/2408a5f44be8fa03abd2e9314ebf1c1ef58c6c8a).
+  Show bucket IDs beside duplicate names in the Sync and export pickers
+  and keep imported lists distinct. Thanks to xet7.
+
 - [Keep same-name Quire statuses distinct](https://github.com/wekan/wekan/commit/97adedefa6b980e527de121ede45c8cd58662643).
   Use the numeric status to distinguish duplicate names in the Board Sync
   picker and create separate lists on import. Thanks to xet7.
