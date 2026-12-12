@@ -139,9 +139,10 @@ test('ClickUp Sync dates distinguish omitted, cleared and invalid timestamps', a
 
 test('ClickUp maps list statuses by ID and retains whole-list Sync', async () => {
   const { fetchForSync, listSyncClickUpStatuses } = await import('../models/lib/apiImport/clickupapi.js');
+  const { parseClickUpApi } = await import('../models/lib/clickupApiFormat.js');
   const credentials = { token: 'fixture' };
   const review = { id: 'p100_review', status: 'Review' };
-  const shipped = { id: 'p100_done', status: 'Done' };
+  const shipped = { id: 'p100_done', status: 'Review' };
   const request = async address => {
     const url = new URL(address);
     if (url.pathname.endsWith('/list/100')) return { id: '100', name: 'Project', statuses: [review, shipped] };
@@ -149,15 +150,17 @@ test('ClickUp maps list statuses by ID and retains whole-list Sync', async () =>
     assert.equal(url.searchParams.get('include_closed'), 'true');
     assert.equal(url.searchParams.get('include_timl'), 'true');
     return { last_page: true, tasks: [
-      { id: 'taskA', name: 'First', status: review },
+      { id: 'taskA', name: 'First', status: { ...review, status: 'Old name' } },
       { id: 'taskB', name: 'Second', status: shipped },
       { id: 'taskC', name: 'Same label elsewhere', status: { ...review, id: 'p200_review' } },
     ] };
   };
   assert.deepEqual(await listSyncClickUpStatuses(credentials, '100', request),
-    [{ id: '100/p100_review', name: 'Review' }, { id: '100/p100_done', name: 'Done' }]);
+    [{ id: '100/p100_review', name: 'Review (p100_review)' }, { id: '100/p100_done', name: 'Review (p100_done)' }]);
   assert.deepEqual((await fetchForSync(credentials, '100/p100_review', request)).tasks.map(task => task.id), ['taskA']);
   assert.deepEqual((await fetchForSync(credentials, '100/p100_done', request)).tasks.map(task => task.id), ['taskB']);
-  assert.equal((await fetchForSync(credentials, '100', request)).tasks.length, 3);
+  const whole = await fetchForSync(credentials, '100', request);
+  assert.deepEqual(parseClickUpApi(whole).tasks.map(task => task.column_name),
+    ['Review (p100_review)', 'Review (p100_done)', 'Review (p200_review)']);
   await assert.rejects(() => fetchForSync(credentials, '100/p200_review', request), /did not confirm the selected status/);
 });

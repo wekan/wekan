@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 const API = 'https://api.clickup.com/api/v2';
 const MAX_PAGES = 200;
 const listId = value => /^\d{1,32}$/.test(String(value ?? ''));
@@ -103,7 +104,7 @@ function statusChoices(list) {
 
 export async function listSyncClickUpStatuses(credentials, id, request) {
   const list = await readList(credentials, id, request);
-  return [...statusChoices(list)].map(([statusId, name]) => ({ id: id + '/' + statusId, name }));
+  return [...distinctTaskListTitles(statusChoices(list))].map(([statusId, name]) => ({ id: id + '/' + statusId, name }));
 }
 
 export async function fetch(credentials, id, request, fields) {

@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from './taskListTitles.js';
 function timestamp(value) {
   if (!/^\d{1,15}$/.test(String(value ?? ''))) return undefined;
   const date = new Date(Number(value));
@@ -96,10 +97,19 @@ function importedAttachments(task, index, unsupported) {
 export function parseClickUpApi({ list, tasks }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
+  const namesByStatus = new Map();
+  const catalog = Array.isArray(list.statuses) ? list.statuses : [];
+  for (const status of [...catalog, ...tasks.map(task => task.status)]) {
+    if (typeof status?.id === 'string' && status.id && typeof status.status === 'string' &&
+        status.status.trim() && !namesByStatus.has(status.id)) {
+      namesByStatus.set(status.id, status.status.trim());
+    }
+  }
+  const statusTitles = distinctTaskListTitles(namesByStatus);
   const columns = new Set();
   const unsupported = [];
   const cards = tasks.map((task, index) => {
-    const column = task.status?.status || 'Tasks';
+    const column = statusTitles.get(task.status?.id) || task.status?.status || 'Tasks';
     columns.add(column);
     return {
       ref: task.id,
