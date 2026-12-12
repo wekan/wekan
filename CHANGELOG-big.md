@@ -172,6 +172,16 @@ writing edits to the surrounding text back to Jira Cloud.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d21e974024bc30013256313a63d5e670db54f503">Import and sync YouTrack projects through the API</a>. Thanks to xet7.</summary>
+
+Import issues with their titles, descriptions, creation dates, states and
+tags. List Sync uses stable YouTrack database IDs to mirror titles,
+descriptions and labels, and keeps cards when their issues are no longer
+visible to the token.
+
+</details>
+
 This release improves Focalboard import and Sync:
 
 <details>
