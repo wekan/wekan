@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep duplicate Fizzy API column names distinct on import](https://github.com/wekan/wekan/commit/d04fb3aadc2c0b0d5aa0084873b422d8e66d13af).
+  Give same-name columns distinct WeKan list names and keep custom columns
+  separate from Fizzy's special workflow lists. Thanks to xet7.
+
 - [Resolve Fizzy card columns through the current board catalog](https://github.com/wekan/wekan/commit/bc42e7fb10f775090994c68a6f3051e4c16ee83a).
   Import and List Sync use the current column name for a known ID even when
   the card response omits the name or still carries the old one.
