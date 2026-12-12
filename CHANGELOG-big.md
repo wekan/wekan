@@ -189,6 +189,16 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/213937257c1cc8f7cdecaebaa078cdc8c6afa8fc">Verify the hosted ARMHF AppImage</a>. Thanks to xet7.</summary>
+
+The [v13.53 ARMHF job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150535054616)
+packed the image with the native ARM64 packer, passed the QEMU ARM
+startup check, and attached the image to the release. The published
+download matched both the SHA-256 and MD5 checksum files.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b1edaa8a3c5651c2ef9a33b497c1cabf1b86096d">Verify publication for the selected AppImage targets</a>. Thanks to xet7.</summary>
 
 Check each selected target against its source ZIP. If that ZIP is published,
