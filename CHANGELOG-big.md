@@ -1041,6 +1041,9 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 This release improves release tests:
 
+- [Verify modern and legacy Jira field schemes in the read-only live check](https://github.com/wekan/wekan/commit/e3060964bfb3af56c5b3f7f82ef6eb8768fc2717).
+  Thanks to xet7.
+
 - [Add a read-only live check for Jira project classification and avatars](https://github.com/wekan/wekan/commit/d1f1d594ed3cbe91011ebf21bc88f7bbdcf0f421).
   Thanks to xet7.
 
