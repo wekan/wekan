@@ -1002,9 +1002,9 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
   const first = { issueTypeId: 'default', screenSchemeId: '10' };
   const second = { issueTypeId: '7', screenSchemeId: '11' };
   const root = '/rest/api/3/issuetypescreenscheme';
-  for (const mode of ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen', 'denied', 'wrong-project', 'mapping-denied', 'wrong-scheme', 'duplicate', 'team-managed', 'not-selected']) {
+  for (const mode of ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen', 'denied', 'wrong-project', 'mapping-denied', 'wrong-scheme', 'duplicate', 'team-managed', 'not-selected', 'embedded-header', 'embedded-mappings', 'embedded-mismatch']) {
     const offsets = [];
-    const detailMode = ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen'].includes(mode);
+    const detailMode = ['complete', 'tabs-denied', 'fields-denied', 'wrong-screen', 'embedded-header', 'embedded-mappings'].includes(mode);
     const screenSchemes = [
       { id: '10', name: 'Default scheme', screens: { default: '101' } },
       { id: '11', name: 'Review scheme', screens: { default: '101', edit: '102' } },
@@ -1017,6 +1017,9 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
       if (url.pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (url.pathname === '/rest/api/3/project/DEMO') return {
         key: 'DEMO', id: '84', name: 'Engineering', simplified: mode === 'team-managed',
+        ...(mode.startsWith('embedded') ? { issueTypeScreenScheme: {
+          ...expected, ...(mode === 'embedded-mappings' ? { issueTypeMappings: [first, second] } : {}),
+        } } : {}),
       };
       if (url.pathname === '/rest/api/3/config/fieldschemes') return undefined;
       if (url.pathname === '/rest/api/3/fieldconfigurationscheme/project') return undefined;
@@ -1025,7 +1028,7 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
         assert.deepEqual(url.searchParams.getAll('projectId'), ['84']);
         if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
         return { isLast: true, startAt: 0, total: 1, values: [{
-          projectIds: [mode === 'wrong-project' ? '85' : '84'], issueTypeScreenScheme: { ...expected, extra: 'ignored' },
+          projectIds: [mode === 'wrong-project' ? '85' : '84'], issueTypeScreenScheme: { ...expected, ...(mode === 'embedded-mismatch' ? { id: '99' } : {}), extra: 'ignored' },
         }] };
       }
       if (url.pathname === '/rest/api/3/screenscheme') {
@@ -1060,15 +1063,16 @@ test('Jira Cloud imports the project screen scheme and complete issue type mappi
         issueTypeScreenSchemeId: offset && mode === 'wrong-scheme' ? '99' : '98',
       }] };
     }, mode === 'not-selected' ? ['description'] : ['description', 'custom-fields']);
-    assert.equal(associations, ['team-managed', 'not-selected'].includes(mode) ? 0 : 1, mode);
-    assert.deepEqual(offsets, detailMode || ['mapping-denied', 'wrong-scheme', 'duplicate'].includes(mode) ? [0, 1] : [], mode);
+    assert.equal(associations, ['team-managed', 'not-selected', 'embedded-mappings'].includes(mode) ? 0 : 1, mode);
+    assert.deepEqual(offsets, (detailMode && mode !== 'embedded-mappings') ||
+      ['mapping-denied', 'wrong-scheme', 'duplicate'].includes(mode) ? [0, 1] : [], mode);
     const scheme = detailMode ? { ...expected, issueTypeMappings: [first, second], screenSchemes,
       ...(mode === 'wrong-screen' ? {} : { screens: mode === 'tabs-denied' ? screens : [
         { ...screens[0], tabs: [{ id: '9', name: 'Overview', ...(mode === 'fields-denied' ? {} : { fields }) }] },
         { ...screens[1], tabs: [] },
       ] }),
     }
-      : ['mapping-denied', 'wrong-scheme', 'duplicate'].includes(mode) ? expected : undefined;
+      : ['mapping-denied', 'wrong-scheme', 'duplicate', 'embedded-mismatch'].includes(mode) ? expected : undefined;
     assert.deepEqual(result.board.projectIdentity.issueTypeScreenScheme, scheme, mode);
   }
 });

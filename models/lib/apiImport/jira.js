@@ -734,10 +734,16 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id);
         if (scheme) projectIdentity.issueTypeScheme = scheme;
       }
+      const embeddedScreenScheme = projectIdentity.issueTypeScreenScheme;
       if (cloud && projectIdentity.id && !teamManaged &&
-          (!fields?.length || fields.includes('custom-fields')) && !projectIdentity.issueTypeScreenScheme) {
-        const scheme = await readJiraCloudProjectScheme(get, projectIdentity.id, true);
-        if (scheme) projectIdentity.issueTypeScreenScheme = await readJiraCloudScreens(get, scheme, projectIdentity.key);
+          (!fields?.length || fields.includes('custom-fields')) && !embeddedScreenScheme?.screens) {
+        const scheme = embeddedScreenScheme?.issueTypeMappings ? embeddedScreenScheme
+          : await readJiraCloudProjectScheme(get, projectIdentity.id, true, embeddedScreenScheme?.id);
+        if (scheme) {
+          projectIdentity.issueTypeScreenScheme = await readJiraCloudScreens(
+            get, { ...embeddedScreenScheme, ...scheme }, projectIdentity.key,
+          );
+        }
       }
       const embeddedFieldScheme = projectIdentity.fieldScheme;
       if (cloud && projectIdentity.id && !teamManaged &&
@@ -870,7 +876,7 @@ async function readJiraLegacyFieldConfiguration(get, projectId) {
   return { ...mapped, ...(configurations.length ? { configurations } : {}) };
 }
 
-async function readJiraCloudProjectScheme(get, projectId, screenScheme = false) {
+async function readJiraCloudProjectScheme(get, projectId, screenScheme = false, expectedSchemeId) {
   const read = path => readOptionalIssueDetail(get, path).catch(error => {
     if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
     return undefined;
@@ -884,6 +890,7 @@ async function readJiraCloudProjectScheme(get, projectId, screenScheme = false) 
   if (!Array.isArray(match?.projectIds) || !match.projectIds.includes(projectId)) return undefined;
   const normalize = screenScheme ? jiraIssueTypeScreenScheme : jiraIssueTypeScheme;
   const scheme = normalize(match[property]);
+  if (expectedSchemeId && scheme?.id !== expectedSchemeId) return undefined;
   if (!scheme || scheme.issueTypeIds || scheme.issueTypeMappings) return scheme;
   const entries = new Map();
   let total;
