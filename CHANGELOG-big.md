@@ -1010,6 +1010,9 @@ This release improves release tests:
 
 This release fixes build reporting:
 
+- [Keep existing API docs when regeneration or rendering fails](https://github.com/wekan/wekan/commit/f14a2c17b08967fd5878dbdd5f371e91539add4d).
+  Thanks to xet7.
+
 - [Honor the selected Playwright runtime](https://github.com/wekan/wekan/commit/b0d73d53bbede7244a62b7b0128516a564510028).
   Native-only tests log browser startup errors directly. Automatic fallback
   checks that the Docker daemon is running. Thanks to xet7.
