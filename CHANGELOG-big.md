@@ -116,7 +116,9 @@ This release improves board Sync:
   verifies lookup, saved mappings, and Sync from Board Settings.
   [Scheduled Sync coverage](https://github.com/wekan/wekan/commit/a24c6716142c9e0ce6a9f32f9c570217a842a834)
   verifies that the saved bucket is used and that the runner stops
-  reading when its authorizing account loses board access. Thanks to xet7.
+  reading when its authorizing account loses board access.
+  [Document filter-based bucket IDs](https://github.com/wekan/wekan/commit/c808096d97f87cc1480d16ee4ce3402e14f94c6e)
+  and why they change when rules are reordered. Thanks to xet7.
 
 - [Map OneNote sections to WeKan lists](https://github.com/wekan/wekan/commit/bd32bf47e76b24c36b22741aa795db8f416d15c6).
   Look up sections inside a notebook, including nested section groups.
