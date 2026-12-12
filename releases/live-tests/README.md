@@ -28,6 +28,7 @@ repository, for example in your shell's profile.
 | `trello-members` | checks member Sync for assigned and unassigned cards | `WEKAN_LIVE_TRELLO_KEY`, `WEKAN_LIVE_TRELLO_TOKEN` (read and account scopes), `WEKAN_LIVE_TRELLO_LIST` (list ID) |
 | `basecamp-import` | lists your projects, fetches the first - read only | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN` |
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
+| `zenkit-import` | verifies paginated API import and List Sync parsing for more than 100 active entries | `WEKAN_LIVE_ZENKIT_TOKEN`, `WEKAN_LIVE_ZENKIT_COLLECTION` (collection short ID) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
 
 The import tests only read. The GitLab test writes, to the scratch issue it

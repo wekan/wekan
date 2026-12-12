@@ -188,7 +188,8 @@ Completed import, export and sync changes are recorded in the
   typing its API key, token or password in the popup. Extend board-wide
   mapping to additional provider-specific filters.
   - **Zenkit** needs a live API import and List Sync check with a
-    collection containing more than one page of entries. Verify a rename
+    collection containing more than one page of entries. Use the
+    `zenkit-import` [live check](releases/live-tests/README.md). Verify a rename
     updates the existing card and reduced source visibility keeps it.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
