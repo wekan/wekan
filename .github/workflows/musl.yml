@@ -111,9 +111,14 @@ jobs:
           # The musl Node.js of exactly the bundle's version.
           node_version="$(bash releases/read-bundled-node-version.sh bundle/node)"
           rc=0; out="$(bash releases/resolve-node-source.sh "$NODE_PLATFORM" "$node_version")" || rc=$?
-          if [ "$rc" = 3 ] || ! printf '%s\n' "$out" | grep -q '^node_found=true'; then
+          if [ "$rc" = 3 ]; then
             echo "::notice::$TARGET: no musl Node.js $node_version is published yet; skipped."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          if [ "${rc:-0}" -ne 0 ] || ! grep -qxF 'node_found=true' <<< "$out"; then
+            echo "::error::$TARGET: could not resolve the build's Node.js binary."
+            exit 1
           fi
           eval "$(printf '%s\n' "$out" | grep -E '^node_(url|sha256|kind)=')"
           [ -n "$node_sha256" ] || { echo "::error::$node_url has no published SHA256."; exit 1; }

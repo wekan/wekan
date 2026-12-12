@@ -101,10 +101,15 @@ jobs:
           node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v(26\.[0-9]+\.[0-9]+).*/\1/p')"
           [[ "$node_version" =~ ^26\.[0-9]+\.[0-9]+$ ]]
           out="$(bash releases/resolve-node-source.sh "$TARGET" "$node_version")" || rc=$?
-          if [ "${rc:-0}" = 3 ] || ! printf '%s\n' "$out" | grep -q '^node_found=true'; then
+          if [ "${rc:-0}" = 3 ]; then
             echo "::notice::$TARGET is not built this release: wekan/node-patches has no node-$TARGET yet."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+
+          if [ "${rc:-0}" -ne 0 ] || ! grep -qxF 'node_found=true' <<< "$out"; then
+            echo "::error::$TARGET: could not resolve the build's Node.js binary."
+            exit 1
           fi
           printf '%s\n' "$out" | grep -E '^node_(full|from|url|kind|sha256)=' >> "$GITHUB_OUTPUT"
           printf '%s\n' "$out"

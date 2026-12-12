@@ -134,9 +134,14 @@ jobs:
           rm -f "$zip" "$zip.sha256sum"
           node_version="$(bash releases/read-bundled-node-version.sh bundle/node)"
           rc=0; out="$(bash releases/resolve-node-source.sh "$TARGET" "$node_version")" || rc=$?
-          if [ "$rc" = 3 ] || ! printf '%s\n' "$out" | grep -q '^node_found=true'; then
+          if [ "$rc" = 3 ]; then
             echo "::notice::$TARGET: wekan/node-patches has no node-$TARGET for $node_version yet; skipped."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          if [ "${rc:-0}" -ne 0 ] || ! grep -qxF 'node_found=true' <<< "$out"; then
+            echo "::error::$TARGET: could not resolve the build's Node.js binary."
+            exit 1
           fi
           eval "$(printf '%s\n' "$out" | grep -E '^node_(url|sha256|kind|member)=')"
           mkdir -p android-tools

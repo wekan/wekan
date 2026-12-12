@@ -102,6 +102,31 @@ test('Android recovery distinguishes missing bundles from failed downloads', () 
   }
 });
 
+test('repack workflows skip an unpublished runtime and fail on resolver errors', () => {
+  const { spawnSync } = require('node:child_process');
+  for (const name of ['android', 'bsd', 'musl']) {
+    const workflow = read('.github/workflows/' + name + '.yml');
+    // Keep the command and its two checks, without fetching any runtime.
+    const start = workflow.search(/^ {10}(?:rc=0; )?out="\$\(bash releases\/resolve-node-source\.sh/m);
+    const end = workflow.indexOf('          fi', workflow.indexOf('could not resolve', start));
+    assert.ok(start >= 0 && end > start, name);
+    const step = workflow.slice(start, end + '          fi'.length);
+    for (const [status, found, expected] of [[3, false, 0], [1, false, 1], [0, false, 1], [0, true, 0]]) {
+      const result = spawnSync('bash', ['-c', `
+        set -euo pipefail
+        GITHUB_OUTPUT=/dev/stdout
+        TARGET=sample
+        NODE_PLATFORM=sample
+        node_version=26.15.0
+        bash() { echo node_found=${found}; return ${status}; }
+        ${step}
+      `], { encoding: 'utf8' });
+      assert.equal(result.status, expected, name + ': ' + result.stderr);
+      assert.equal(result.stdout.includes('skip=true'), status === 3);
+    }
+  }
+});
+
 test('negative: nothing is built from an unverified download, and a missing Node.js skips', () => {
   const wf = read('.github/workflows/android.yml');
   assert.match(wf, /sha256sum -c "\$zip\.sha256sum"/);
