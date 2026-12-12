@@ -172,3 +172,41 @@ test('nothing pipes gh or curl output into grep -q (negative)', () => {
   }
   assert.deepEqual(offenders, []);
 });
+
+test('release bundle staging requires both files from the same download attempt', () => {
+  for (const complete of [true, false]) {
+    const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || path.join(ROOT, '.tools/tmp'), 'asset-pair-'));
+    try {
+      const result = bash(`
+        . "${ROOT}/releases/list-release-assets.sh"
+        cd "${dir}"
+        echo old > bundle.zip
+        echo old > bundle.zip.sha256sum
+        gh() {
+          if [ "$2" = view ]; then
+            printf '%s\\n' bundle.zip bundle.zip.sha256sum
+            return
+          fi
+          local dest
+          while [ "$1" != --dir ]; do shift; done
+          dest="$2"
+          case "$attempt" in
+            1) echo partial > "$dest/bundle.zip"; return 1 ;;
+            2) echo partial > "$dest/bundle.zip.sha256sum" ;;
+            3)
+              echo new > "$dest/bundle.zip"
+              if [ "${complete}" = true ]; then echo new > "$dest/bundle.zip.sha256sum"; fi ;;
+          esac
+        }
+        sleep() { :; }
+        download_release_asset_pair wekan/wekan v13.53 bundle.zip
+      `);
+      assert.equal(result.status, complete ? 0 : 1, result.stderr);
+      for (const name of ['bundle.zip', 'bundle.zip.sha256sum']) {
+        assert.equal(fs.readFileSync(path.join(dir, name), 'utf8').trim(), complete ? 'new' : 'old');
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});

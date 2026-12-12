@@ -139,7 +139,8 @@ test('AppImage publication checks only selected targets with published source bu
     ['x86_64-musl', ['wekan-13.53-amd64.zip'], false, 0, 'has no wekan-13.53-linux-x64-musl.zip'],
     ['x86_64-musl', ['wekan-13.53-linux-x64-musl.zip', 'WeKan-13.53-x86_64.AppImage'], false, 1, '::error::'],
     ['x86_64-musl', ['wekan-13.53-linux-x64-musl.zip', 'WeKan-13.53-x86_64-musl.AppImage',
-      'WeKan-13.53-x86_64-musl.AppImage.sha256sum'], false, 0, 'and its checksum are published'],
+      'WeKan-13.53-x86_64-musl.AppImage.sha256sum', 'WeKan-13.53-x86_64-musl.AppImage.md5sum'],
+    false, 0, 'and its checksums are published'],
     ['armhf', ['wekan-13.53-armhf.zip'], false, 0, '::warning::'],
     ['x86_64-musl', ['wekan-13.53-linux-x64-musl.zip'], true, 0, '::warning::'],
   ]) {
