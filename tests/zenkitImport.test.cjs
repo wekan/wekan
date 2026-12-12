@@ -99,6 +99,15 @@ async function main() {
   assert.equal(planImportedTask(first).card.createdAt.toISOString(), '2026-08-01T10:00:00.000Z');
   assert.equal(child.column_name, 'Done');
   assert.deepEqual(planImportedLinks(api.tasks).parents, [{ index: 1, parent: 0 }]);
+  const parseParents = references => parseZenkit({ ...apiDoc, entries: [apiDoc.entries[0],
+    { ...apiDoc.entries[1], 'e-parent_references_sort': references }],
+  }, { syncFields: ['subtasks'] }).tasks.map(task => task.parent_ref);
+  assert.deepEqual(parseParents([{ uuid: first.externalId }]), [undefined, first.externalId]);
+  assert.deepEqual(parseParents([]), [undefined, null]);
+  assert.deepEqual(parseParents([{ uuid: 'unavailable' }]), [undefined, undefined]);
+  assert.deepEqual(parseParents(undefined), [undefined, undefined]);
+  assert.deepEqual(parseParents([{ uuid: child.externalId }]), [undefined, undefined]);
+
   assert.deepEqual(api.unsupported.map(u => u.reason).sort(), [
     '2 comment(s) are fetched separately from Zenkit',
     'Files: files are not part of the export',

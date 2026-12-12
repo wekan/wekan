@@ -1613,6 +1613,7 @@ function parseZenkitApi(data, syncFields) {
   const warnings = [];
   const entries = (data.entries || data.listEntries).filter(Boolean);
   const live = entries.filter(e => !e.deprecated_at);
+  const liveEntryIds = syncFields.includes('subtasks') ? new Set(live.map(entry => entry.uuid)) : null;
   if (live.length !== entries.length) warnings.push({ path: '/entries', reason: `${entries.length - live.length} deleted entr(ies) skipped` });
   live.sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
   const reported = new Set();
@@ -1666,13 +1667,16 @@ function parseZenkitApi(data, syncFields) {
     const completeLabels = labelValues?.length > 0 && labelValues.every(rows => Array.isArray(rows) &&
       rows.every(row => typeof row?.name === 'string' && row.name.trim()));
     const persons = people.flatMap(p => zenkitNames(value(p, 'persons_sort'), 'displayname'));
-    const parent = hierarchy && zenkitNames(value(hierarchy, 'references_sort'), 'uuid')[0];
+    const parents = hierarchy && value(hierarchy, 'references_sort');
+    const parent = zenkitNames(parents, 'uuid')[0];
+    const syncParent = !liveEntryIds ? parent : Array.isArray(parents) && parents.length === 0 ? null
+      : Array.isArray(parents) && parents.length === 1 && parent !== entry.uuid && liveEntryIds.has(parent) ? parent : undefined;
     const comments = Number(entry.comment_count) || 0;
     if (comments) unsupported.push({ path: `/entries/${index}/comment_count`, reason: `${comments} comment(s) are fetched separately from Zenkit` });
     return {
       ref: entry.uuid,
       ...(typeof entry.uuid === 'string' && entry.uuid.trim() ? { externalId: entry.uuid } : {}),
-      parent_ref: parent,
+      parent_ref: syncParent,
       dependencies: dependencies.flatMap(d => zenkitNames(value(d, 'references_sort'), 'uuid'))
         .map(ref => ({ ref, type: 'related-to' })),
       title: entry.displayString || 'Imported item',
