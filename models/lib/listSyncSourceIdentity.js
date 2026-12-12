@@ -68,6 +68,15 @@ function normalizeSyncSource(source) {
       throw new Error('Use a Wrike folder ID or folder/status.');
     }
   }
+  if (source.type === 'notionapi') {
+    const [dataSource, status, extra] = projectKey.split('/');
+    const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+    const optionKey = /^(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}$/;
+    if (!uuid.test(dataSource) || extra !== undefined ||
+        (status !== undefined && (!optionKey.test(status) || ['.', '..'].includes(status)))) {
+      throw new Error('Use a Notion data source ID or data-source/status.');
+    }
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

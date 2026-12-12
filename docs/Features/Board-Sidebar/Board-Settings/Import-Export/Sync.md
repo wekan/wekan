@@ -161,7 +161,9 @@ projects. Choose a project and look up its columns, then map separate
 WeKan lists using the `project/column` IDs. A whole-project mapping
 blocks mappings for that project's columns. For Notion, enter an integration token to look up data
 sources the integration can access, then assign them to selected
-WeKan lists.
+WeKan lists. Choose a data source and look up its Status options to
+map lists by `data-source/status` ID. A whole-source mapping blocks
+status mappings for that source.
 For Wrike, enter the API server URL and access token to look up folders
 or projects. Choose a folder and look up account-wide workflow
 statuses. Map a WeKan list by its `folder/status` ID. For a

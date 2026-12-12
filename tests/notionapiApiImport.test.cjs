@@ -866,3 +866,27 @@ test('Notion Sync resumes a rollup with more than 25 unverified external pages',
   assert.deepEqual(resumed.pages[0].crossRelations, remotePages.map(page => ({ sourceId: remoteSource, pageId: page.id })));
   assert.equal(resumed.rollupCheckpoint, undefined);
 });
+
+test('Notion status mapping uses option IDs and retains paginated matching pages', async () => {
+  const { fetchForSync, listSyncNotionStatuses } = await import('../models/lib/apiImport/notionapi.js');
+  const first = { id: 'to/do', name: 'Review' };
+  const second = { id: 'other', name: 'Review' };
+  const remoteSource = { ...source, properties: { ...source.properties,
+    Status: { type: 'status', status: { options: [first, second] } } } };
+  const page = (option, suffix) => ({ ...card, id: card.id.slice(0, -1) + suffix,
+    properties: { ...card.properties, Status: { status: option } } });
+  const request = async (target, { body }) => {
+    const url = new URL(target);
+    if (url.pathname === '/v1/data_sources/' + id) return remoteSource;
+    assert.equal(url.pathname, '/v1/data_sources/' + id + '/query');
+    return body.start_cursor
+      ? { results: [page(first, 'f')], has_more: false }
+      : { results: [page(second, 'e')], has_more: true, next_cursor: 'next' };
+  };
+  assert.deepEqual(await listSyncNotionStatuses(credentials, id, request), [
+    { id: id + '/to%2Fdo', name: 'Review' }, { id: id + '/other', name: 'Review' },
+  ]);
+  assert.deepEqual((await fetchForSync(credentials, id + '/to%2Fdo', request, ['title'])).pages.map(row => row.id), [page(first, 'f').id]);
+  assert.equal((await fetchForSync(credentials, id, request, ['title'])).pages.length, 2);
+  await assert.rejects(() => fetchForSync(credentials, id + '/missing', request, ['title']), /did not confirm the selected status/);
+});
