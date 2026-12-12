@@ -90,13 +90,13 @@ test('Android and musl recovery distinguish missing bundles from failed download
         BASE=armv7
         gh() {
           if [ "$2" = download ]; then echo download-attempt >&2; return 1; fi
-          if [ "${mode}" != absent ]; then echo wekan-13.53-armv7.zip; fi
-          if [ "${mode}" = offline ]; then echo wekan-13.53-armv7.zip.sha256sum; fi
+          if [ "$DOWNLOAD_MODE" != absent ]; then echo wekan-13.53-armv7.zip; fi
+          if [ "$DOWNLOAD_MODE" = offline ]; then echo wekan-13.53-armv7.zip.sha256sum; fi
           return 0
         }
         sleep() { :; }
         ${staging}
-      `], { cwd: ROOT, encoding: 'utf8' });
+      `], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DOWNLOAD_MODE: mode } });
       assert.equal(result.status, status, result.stderr);
       assert.equal((result.stderr.match(/download-attempt/g) || []).length, attempts);
       assert.equal(result.stdout.includes('skip=true'), mode === 'absent');
