@@ -111,7 +111,10 @@ This release improves board Sync:
 - [Map Vikunja filter-based Kanban buckets to WeKan lists](https://github.com/wekan/wekan/commit/d319ca04ac5010bc7eddf9fff37285e8c77ce846).
   Keep mappings when a rule is renamed or reordered, and require
   remapping if it is changed, removed, or duplicated. Check the rule
-  and task membership before writing edits back. Thanks to xet7.
+  and task membership before writing edits back.
+  [Browser and scheduled Sync tests](https://github.com/wekan/wekan/commit/630c3830a152d074003de6dc98befa76a654ceef)
+  verify that reordering preserves each mapping and duplicate rules
+  stop Sync for the affected list. Thanks to xet7.
 
 - [Map manual Vikunja Kanban buckets to WeKan lists](https://github.com/wekan/wekan/commit/36da6c5cef344945c54d62d0173efce7c0fd6a7d).
   Look up buckets by view and name, sync the mapped tasks, and check
