@@ -630,18 +630,26 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
           return undefined;
         });
-        if (!projectIdentity.issueSecurityScheme) {
+        const embeddedSecurityScheme = projectIdentity.issueSecurityScheme;
+        if (!embeddedSecurityScheme?.levels) {
           const source = await read('/issuesecuritylevelscheme');
           const scheme = jiraIssueSecurityScheme({ ...source, defaultLevelId: source?.defaultSecurityLevelId });
-          if (scheme) projectIdentity.issueSecurityScheme = scheme;
+          if (scheme && (!embeddedSecurityScheme || embeddedSecurityScheme.id === scheme.id)) {
+            const security = { ...embeddedSecurityScheme, ...scheme };
+            if (source.defaultSecurityLevelId === null) delete security.defaultLevelId;
+            projectIdentity.issueSecurityScheme = security;
+          }
         }
-        if (!projectIdentity.permissionScheme) {
+        const embeddedPermissionScheme = projectIdentity.permissionScheme;
+        if (!embeddedPermissionScheme?.grants) {
           const source = await read('/permissionscheme?expand=permissions');
           const grants = Array.isArray(source?.permissions) && source.permissions.map(row => ({
             id: row?.id, permission: row?.permission, holderType: row?.holder?.type,
           }));
           const scheme = jiraPermissionScheme({ ...source, grants });
-          if (scheme) projectIdentity.permissionScheme = scheme;
+          if (scheme && (!embeddedPermissionScheme || embeddedPermissionScheme.id === scheme.id)) {
+            projectIdentity.permissionScheme = { ...embeddedPermissionScheme, ...scheme };
+          }
         }
         const embeddedNotificationScheme = projectIdentity.notificationScheme;
         if (!embeddedNotificationScheme?.events) {

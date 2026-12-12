@@ -1315,7 +1315,8 @@ test('Jira project import preserves notification events without recipient identi
 test('Jira project import preserves assigned permission schemes and redacts grant identities', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
-  for (const mode of ['cloud', 'data-center', 'denied', 'duplicate', 'not-selected']) {
+  const header = { id: '45', name: 'Engineering permissions', description: 'Project permissions' };
+  for (const mode of ['cloud', 'data-center', 'denied', 'duplicate', 'not-selected', 'embedded', 'embedded-denied', 'embedded-mismatch', 'embedded-empty']) {
     const cloud = mode !== 'data-center';
     const root = '/rest/api/' + (cloud ? '3' : '2');
     const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
@@ -1325,25 +1326,28 @@ test('Jira project import preserves assigned permission schemes and redacts gran
       const url = new URL(address);
       if (url.pathname === root + '/search/jql') return { issues: [], isLast: true };
       if (url.pathname === root + '/search') return { issues: [], startAt: 0, total: 0 };
-      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84' };
+      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84',
+        ...(mode.startsWith('embedded') ? { permissionScheme: {
+          ...header, ...(mode === 'embedded-empty' ? { grants: [] } : {}),
+        } } : {}) };
       if (url.pathname !== root + '/project/84/permissionscheme') return undefined;
       calls++;
       assert.equal(url.searchParams.get('expand'), 'permissions');
-      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-      return { id: 45, name: 'Engineering permissions', description: 'Project permissions', permissions: [
+      if (['denied', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { id: mode === 'embedded-mismatch' ? 46 : 45, name: 'Engineering permissions', description: 'Project permissions', permissions: [
         { id: 1, permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', parameter: 'private-role' } },
         { id: mode === 'duplicate' ? 1 : 2, permission: 'EDIT_ISSUES', holder: {
           type: 'user', parameter: 'private-account', user: { emailAddress: 'private@example.test' },
         } },
       ] };
     }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
-    const header = { id: '45', name: 'Engineering permissions', description: 'Project permissions' };
     const identity = result.board.projectIdentity;
-    assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
-    assert.deepEqual(identity.permissionScheme, ['cloud', 'data-center'].includes(mode) ? { ...header, grants: [
+    assert.equal(calls, ['not-selected', 'embedded-empty'].includes(mode) ? 0 : 1, mode);
+    assert.deepEqual(identity.permissionScheme, ['cloud', 'data-center', 'embedded'].includes(mode) ? { ...header, grants: [
       { id: '1', permission: 'BROWSE_PROJECTS', holderType: 'projectRole' },
       { id: '2', permission: 'EDIT_ISSUES', holderType: 'user' },
-    ] } : mode === 'duplicate' ? header : undefined, mode);
+    ] } : mode === 'embedded-empty' ? { ...header, grants: [] }
+      : ['duplicate', 'embedded-denied', 'embedded-mismatch'].includes(mode) ? header : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });
@@ -1420,7 +1424,7 @@ test('Jira project import preserves issue security level definitions without mem
   const { jiraProjectIdentity } = require('../models/lib/jiraProjectIdentity.js');
   const level = { id: '21', name: 'Reporter Only', description: 'Limited visibility' };
   const expected = { id: '45', name: 'Project issue security', defaultLevelId: '21' };
-  for (const mode of ['cloud', 'data-center', 'denied', 'duplicate', 'not-selected']) {
+  for (const mode of ['cloud', 'data-center', 'denied', 'duplicate', 'not-selected', 'embedded', 'embedded-denied', 'embedded-mismatch', 'embedded-empty']) {
     const cloud = mode !== 'data-center';
     const root = '/rest/api/' + (cloud ? '3' : '2');
     const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
@@ -1430,18 +1434,22 @@ test('Jira project import preserves issue security level definitions without mem
       const url = new URL(address);
       if (url.pathname === root + '/search/jql') return { issues: [], isLast: true };
       if (url.pathname === root + '/search') return { issues: [], startAt: 0, total: 0 };
-      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84' };
+      if (url.pathname === root + '/project/DEMO') return { key: 'DEMO', id: '84',
+        ...(mode.startsWith('embedded') ? { issueSecurityScheme: {
+          ...expected, ...(mode === 'embedded-empty' ? { levels: [] } : {}),
+        } } : {}) };
       if (url.pathname !== root + '/project/84/issuesecuritylevelscheme') return undefined;
       calls++;
-      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-      return { id: 45, name: expected.name, defaultSecurityLevelId: 21,
+      if (['denied', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { id: mode === 'embedded-mismatch' ? 46 : 45, name: expected.name, defaultSecurityLevelId: 21,
         levels: [{ ...level, members: [{ accountId: 'private-account' }] },
           ...(mode === 'duplicate' ? [level] : [])] };
     }, mode === 'not-selected' ? ['description'] : ['description', 'people']);
-    assert.equal(calls, mode === 'not-selected' ? 0 : 1, mode);
+    assert.equal(calls, ['not-selected', 'embedded-empty'].includes(mode) ? 0 : 1, mode);
     const identity = result.board.projectIdentity;
-    assert.deepEqual(identity.issueSecurityScheme, ['cloud', 'data-center'].includes(mode) ? { ...expected, levels: [level] }
-      : mode === 'duplicate' ? expected : undefined, mode);
+    assert.deepEqual(identity.issueSecurityScheme, ['cloud', 'data-center', 'embedded'].includes(mode) ? { ...expected, levels: [level] }
+      : mode === 'embedded-empty' ? { ...expected, levels: [] }
+      : ['duplicate', 'embedded-denied', 'embedded-mismatch'].includes(mode) ? expected : undefined, mode);
     assert.deepEqual(jiraProjectIdentity(JSON.parse(JSON.stringify(identity))), identity, mode);
   }
 });
