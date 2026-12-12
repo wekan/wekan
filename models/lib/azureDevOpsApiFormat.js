@@ -25,12 +25,34 @@ function calendarDate(value, imported, synced) {
   return date && isCalendarDate(date) ? { [imported]: date, [synced]: date } : {};
 }
 
+export function azureWorkItemTypes(rows) {
+  const types = new Map();
+  if (!Array.isArray(rows) || rows.length > 500) return types;
+  for (const row of rows) {
+    if (typeof row?.name !== 'string' || !row.name.trim()) continue;
+    if (types.has(row.name)) {
+      // An ambiguous type must not change completion on an existing card.
+      types.set(row.name, new Map());
+      continue;
+    }
+    const states = new Map();
+    if (Array.isArray(row.states) && row.states.length <= 200) {
+      for (const state of row.states) {
+        if (typeof state?.name !== 'string' || !state.name.trim()) continue;
+        const category = typeof state.category === 'string' ? state.category : undefined;
+        states.set(state.name, states.has(state.name) && states.get(state.name) !== category ? undefined : category);
+      }
+    }
+    types.set(row.name, states);
+  }
+  return types;
+}
+
 export function parseAzureDevOpsApi(data) {
   const project = data?.project;
   if (!azureProjectId(project?.id) || typeof project.name !== 'string' || !project.name.trim() ||
       !Array.isArray(data.workItems) || data.workItems.length > 20000) throw new Error('Invalid Azure DevOps project snapshot.');
-  const kinds = new Map((Array.isArray(data.workItemTypes) ? data.workItemTypes : []).map(type =>
-    [type.name, new Map(type.states.map(state => [state.name, state.category]))]));
+  const kinds = azureWorkItemTypes(data.workItemTypes);
   const seen = new Set();
   const tasks = data.workItems.map(item => {
     const fields = item?.fields;

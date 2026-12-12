@@ -1,4 +1,4 @@
-import { azureOrganizationUrl, azureProjectId, azureWorkItemId } from '../azureDevOpsApiFormat.js';
+import { azureOrganizationUrl, azureProjectId, azureWorkItemId, azureWorkItemTypes } from '../azureDevOpsApiFormat.js';
 
 const MAX_PROJECTS = 10000;
 const MAX_WORK_ITEMS = 20000;
@@ -83,16 +83,10 @@ export async function fetch(credentials, id, request) {
   let workItemTypes = [];
   if (workItems.length) {
     try {
-      const types = resultRows(await send(prefix + 'workitemtypes'), 500, 'work item type list');
-      const names = new Set();
-      for (const type of types) {
-        if (typeof type?.name !== 'string' || names.has(type.name)) throw new Error('Invalid Azure DevOps work item type.');
-        names.add(type.name);
-        if (!Array.isArray(type.states) || type.states.length > 200) continue;
-        const states = type.states.filter(state => typeof state?.name === 'string' && typeof state.category === 'string');
-        if (states.length !== type.states.length || new Set(states.map(state => state.name)).size !== states.length) continue;
-        workItemTypes.push({ name: type.name, states: states.map(({ name, category }) => ({ name, category })) });
-      }
+      const types = azureWorkItemTypes(resultRows(await send(prefix + 'workitemtypes'), 500, 'work item type list'));
+      workItemTypes = [...types].map(([name, states]) => ({ name,
+        states: [...states].map(([name, category]) => ({ name, ...(category !== undefined ? { category } : {}) })),
+      }));
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
       workItemTypes = [];

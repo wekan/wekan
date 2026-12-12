@@ -50,6 +50,7 @@ test('Azure DevOps discovers projects and imports a pinned, reordered batch snap
     assert.ok(url.pathname.endsWith('/workitemtypes'));
     return response([{ name: 'Task', states: [
       { name: 'Active', category: 'InProgress' }, { name: 'Complete', category: 'Completed' },
+      { name: 'Awaiting review' }, null,
     ] }]);
   };
   assert.deepEqual(await list(credentials, request), [project]);
@@ -58,6 +59,7 @@ test('Azure DevOps discovers projects and imports a pinned, reordered batch snap
   const raw = await fetch(apiSyncCredentials(source.type, source, credentials), project.id, request);
   assert.equal(requests.filter(row => row.path.endsWith('/workitemsbatch')).length, 2);
   assert.equal(apiSyncItemCount(source.type, raw), 201);
+  assert.deepEqual(raw.workItemTypes[0].states.at(-1), { name: 'Awaiting review' });
   assert.equal(listSyncProvider(source.type).archiveMissing, false);
   const { columns, tasks } = parseAzureDevOpsApi(raw);
   assert.deepEqual(columns, [{ title: 'Complete' }, { title: 'Active' }]);
@@ -103,4 +105,24 @@ test('Azure DevOps refuses foreign or incomplete work item batches', async () =>
   await assert.rejects(() => fetch({ ...credentials, url: 'https://unrelated.example/Example' }, project.id, () => {
     assert.fail('Sent a credential to an unexpected host.');
   }), /organization URL/);
+});
+
+test('Azure DevOps preserves known states when other workflow metadata is incomplete', async () => {
+  const { azureWorkItemTypes, parseAzureDevOpsApi } = await import('../models/lib/azureDevOpsApiFormat.js');
+  const workItemTypes = [null, { name: 'No state metadata' }, { name: 'Task', states: [
+    { name: 'Complete', category: 'Completed' },
+    { name: 'Active', category: 'InProgress' },
+    { name: 'Active', category: 'Completed' },
+    { name: 'Awaiting review' },
+    null,
+  ] }, { name: 'Duplicate', states: [{ name: 'Active', category: 'Completed' }] },
+  { name: 'Duplicate', states: [{ name: 'Active', category: 'InProgress' }] }];
+  assert.deepEqual([...azureWorkItemTypes(workItemTypes).get('Task')], [
+    ['Complete', 'Completed'], ['Active', undefined], ['Awaiting review', undefined],
+  ]);
+  assert.equal(azureWorkItemTypes(workItemTypes).get('Duplicate').size, 0);
+  const { tasks } = parseAzureDevOpsApi({ project, workItems: items.slice(0, 2), workItemTypes });
+  assert.equal(tasks[0].dueComplete, true);
+  assert.equal(tasks[1].column_name, 'Active');
+  assert.equal(Object.hasOwn(tasks[1], 'dueComplete'), false);
 });
