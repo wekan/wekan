@@ -2508,7 +2508,7 @@ jobs:
           echo "bundle/ has main.js, node.exe and start-wekan.bat:"
           ls -la bundle
 
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.preflight.outputs.skip != 'true'
         with:
           go-version: '1.26.x'
@@ -3486,7 +3486,7 @@ jobs:
           [ "$rc" = 0 ] || echo "::warning::No MongoDB Database Tools for ${MATRIX_FERRETDB_ARCH} in wekan/mongo-tools-patches; the bundle ships without them."
           touch bundle/.ferretdb-default
 
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.preflight.outputs.skip != 'true'
         with:
           go-version: '1.26.x'
