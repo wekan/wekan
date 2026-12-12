@@ -85,9 +85,13 @@ details; WeKan's are below.
   [Windows x64 job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150049576684)
   verified the WinSW and Caddy checksums, then exited 127 because `unzip`
   was unavailable. The single EXE job was skipped. The corrected staging step
-  passed on the [v13.53 x64 job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150530478922),
-  and the [v13.53 release](https://github.com/wekan/wekan/releases/tag/v13.53)
-  published the x64 ZIP and checksum. For v13.52, an x64 ZIP and
+  passed on the [v13.53 x64 job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150530478922)
+  and [ARM64 job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150530478953).
+  The [v13.53 release](https://github.com/wekan/wekan/releases/tag/v13.53)
+  has both ZIPs and checksums. Its
+  [x64 single EXE job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150533133786)
+  started the EXE twice on Windows and published it with its checksum.
+  For v13.52, an x64 ZIP and
   single-file EXE with the tagged Node.js version are staged in
   `.tools/recovery/v13.52-windows-x64/node-26.15.0/`. Attach the ZIP and
   its checksum. Both staged SHA-256 files passed, the ZIP passed its CRC
