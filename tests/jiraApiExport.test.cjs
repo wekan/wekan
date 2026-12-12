@@ -1458,12 +1458,15 @@ test('Jira API export confirms a created issue status without retrying issue cre
   }
 });
 
-test('Jira export sets resolution on a supported transition when creation omits it', async () => {
+test('Jira export sets resolution on a supported transition even if creation accepted it', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const card = { cardId: 'one', title: 'First', workflowStatus: 'Review', resolution: 'Fixed' };
   const target = { id: '2', name: 'Review' };
   const resolution = { id: '18', name: 'Fixed' };
-  for (const [cloud, confirmed, allowed] of [[false, true, true], [false, false, true], [false, false, false], [true, true, true]]) {
+  for (const [cloud, confirmed, allowed, setAtCreation] of [
+    [false, true, true, false], [false, false, true, false], [false, false, false, false],
+    [true, true, true, false], [false, true, true, true], [true, true, true, true],
+  ]) {
     const credentials = { url: cloud ? 'https://jira-fixture.atlassian.net' : 'https://jira.example.test', token: 'test-token',
       ...(cloud ? { username: 'test@example.test' } : {}) };
     const issuePath = `/rest/api/${cloud ? 3 : 2}/issue`;
@@ -1472,16 +1475,21 @@ test('Jira export sets resolution on a supported transition when creation omits 
     const result = await createJiraIssues(credentials, 'PROJ', '12', [card], async (url, options) => {
       const { pathname, searchParams } = new URL(url);
       if (options.method === 'POST') writes.push(pathname);
-      if (pathname.endsWith('/createmeta/PROJ/issuetypes/12')) return cloud ? { startAt: 0, total: 0, fields: [] }
-        : { start: 0, last: true, values: [] };
+      if (pathname.endsWith('/createmeta/PROJ/issuetypes/12')) {
+        const fields = setAtCreation ? [{ fieldId: 'resolution', operations: ['set'], allowedValues: [resolution] }] : [];
+        return cloud ? { startAt: 0, total: fields.length, fields } : { start: 0, last: true, values: fields };
+      }
       if (pathname === issuePath) {
-        assert.equal(Object.hasOwn(options.body.fields, 'resolution'), false);
+        assert.deepEqual(options.body.fields.resolution, setAtCreation ? { id: '18' } : undefined);
         return { id: '30', key: 'PROJ-9' };
       }
       if (pathname === `${issuePath}/30`) return { id: '30', key: 'PROJ-9', fields: {
         project: { key: 'PROJ' }, status,
         ...(confirmed && status === target && searchParams.get('fields').includes('resolution') ? { resolution } : {}),
       } };
+      if (pathname === `${issuePath}/PROJ-9`) {
+        return { id: '30', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, resolution: status === target ? resolution : null } };
+      }
       assert.equal(pathname, `${issuePath}/30/transitions`);
       if (options.method === 'GET') return { transitions: [{ id: '6', to: target, fields: {
         resolution: { required: true, operations: ['set'], allowedValues: allowed ? [resolution] : [] },

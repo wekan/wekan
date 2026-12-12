@@ -901,7 +901,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (validJiraResolution(workflowStatus)) {
       // The issue already exists, so never retry its creation if the transition fails.
       const confirmed = await exportIssueStatus(client, base, projectKey, result, workflowStatus,
-        wantsResolution && !fields.resolution ? resolution : undefined).catch(() => ({}));
+        wantsResolution ? resolution : undefined).catch(() => ({}));
       if (!confirmed.status) skippedWorkFields += 1;
       transitionedResolution = confirmed.resolution;
     }
@@ -919,8 +919,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     if (resolutionOption) {
       const issue = await client.get(`${base}/issue/${key}?fields=project,resolution`).catch(() => undefined);
+      const savedProjectKey = issue?.fields?.project?.key;
       if (typeof result.id !== 'string' || issue?.id !== result.id || issue.key !== key ||
-          issue.fields?.project?.key?.toUpperCase() !== projectKey.toUpperCase() ||
+          typeof savedProjectKey !== 'string' || savedProjectKey.toUpperCase() !== projectKey.toUpperCase() ||
           issue.fields?.resolution?.id !== resolutionOption.id) skippedWorkFields += 1;
     } else if (wantsResolution && !transitionedResolution) skippedWorkFields += 1;
     if (points !== undefined && !pointField) skippedWorkFields += 1;
