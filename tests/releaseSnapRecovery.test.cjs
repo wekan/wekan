@@ -23,7 +23,7 @@ function remote(scenario, arch = 'armhf') {
       path.join(dir, 'releases/snapcraft-remote-compat.py'));
     const script = `
 fixture="$FIXTURE_ROOT"
-export TMPDIR="$fixture" GITHUB_OUTPUT="$fixture/output" VERSION=11.85
+export TMPDIR="$fixture" GITHUB_OUTPUT="$fixture/output" GITHUB_STEP_SUMMARY="$fixture/summary" VERSION=11.85
 mkdir -p "$fixture/.tools/tmp/snap-launchpad-source"
 mkdir -p "$fixture/releases"
 printf '#!/usr/bin/env bash\nsnapcraft "$@"\n' > "$fixture/releases/snapcraft-remote-compat.sh"
@@ -36,7 +36,8 @@ snapcraft() {
   absent:1) echo 'Could not find snap recipe snapcraft-wekan-hash'; return 1 ;;
   tls:1|budget:1) echo 'Recovering build hash'; echo 'Monitoring build'; echo 'ssl.SSLEOFError: EOF occurred in violation of protocol';
     [ "$SCENARIO" != budget ] || /usr/bin/sleep 1; return 1 ;;
-  pending:*|budget:2) echo 'Pending: '$ARCH; return 124 ;;
+  pending:*) echo 'Monitoring https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-hash/+build/3383783'; return 124 ;;
+  budget:2) echo 'Pending: '$ARCH; return 124 ;;
   denied:*) echo 'Recovering build hash'; echo 'HTTP 401 Unauthorized'; return 1 ;;
   bad:*) echo 'Monitoring build'; printf 'oops' > "wekan_11.85_\${ARCH}.snap"; return 0 ;;
   stopped:1|proxy:1) echo 'Starting new build.'; echo 'Monitoring build'; echo "Stopped: $ARCH";
@@ -67,7 +68,9 @@ export -f snapcraft
     // MATRIX_ARCH: the step's env: block, as the runner sets it.
     const result = spawnSync('bash', ['-c', script], { cwd: dir, env: { ...process.env, SCENARIO: scenario, ARCH: arch, MATRIX_ARCH: arch, FIXTURE_ROOT: dir }, encoding: 'utf8', timeout: 15000 });
     assert.ifError(result.error);
-    return { ...result, output: fs.readFileSync(path.join(dir, 'output'), 'utf8'), calls: fs.readFileSync(path.join(dir, 'calls'), 'utf8').trim().split('\n') };
+    const summary = path.join(dir, 'summary');
+    return { ...result, summary: fs.existsSync(summary) ? fs.readFileSync(summary, 'utf8') : '',
+      output: fs.readFileSync(path.join(dir, 'output'), 'utf8'), calls: fs.readFileSync(path.join(dir, 'calls'), 'utf8').trim().split('\n') };
   });
 }
 test('a size-qualified Snap with a truncated filesystem never marks the build ready', () => {
@@ -127,6 +130,8 @@ test('all Launchpad architectures stop waiting cleanly without claiming a build'
     assert.match(result.calls[0], /--kill-after=30s \d+s bash .*snapcraft-remote-compat.sh remote-build/);
     assert.doesNotMatch(result.calls[0], /--foreground/);
     assert.match(result.output, /pending=true/);
+    assert.ok(result.summary.includes('Launchpad ' + arch + ' Snap pending'));
+    assert.ok(result.summary.includes('https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-hash/+build/3383783'));
     assert.doesNotMatch(result.output, /built=true/);
   }
 });
@@ -135,6 +140,7 @@ test('the total wait budget decreases across retries', () => {
   const seconds = result.calls.map(call => Number(call.match(/ (\d+)s bash/)[1]));
   assert.ok(seconds[1] < seconds[0], result.calls.join('\n'));
   assert.match(result.output, /pending=true/);
+  assert.match(result.summary, /did not report a Launchpad build URL/);
 });
 test('a valid artifact survives cleanup errors, but invalid files never publish', () => {
   assert.match(remote('cleanup').output, /built=true/);
