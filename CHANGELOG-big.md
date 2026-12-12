@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Add a live TickTick Kanban import check](https://github.com/wekan/wekan/commit/429b67a6907096b7b2deefb52dc626a38d0d25b0).
+  Verify column lookup, unassigned tasks and two column-scoped reads.
+  The live checklist covers completing, reopening and moving a task.
+  Thanks to xet7.
+
 - [Compare TickTick completion against the current card](https://github.com/wekan/wekan/commit/b4d4e7cdbb7cb380063d030623f4f7da091e51f4).
   Sync applies completion and reopening changes and skips unchanged
   completion values on repeat runs. Thanks to xet7.
