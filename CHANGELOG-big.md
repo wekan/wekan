@@ -178,6 +178,17 @@ priority. A mapped priority field takes precedence.
 
 </details>
 
+This release fixes platform builds:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2155291f2254dc017c4470afc4d2b48dbf1e1649">Retry Android source bundle downloads</a>. Thanks to xet7.</summary>
+
+Android builds check the release inventory before downloading. A missing
+bundle skips the target, and a failed transfer of a published bundle or
+checksum is retried and reported.
+
+</details>
+
 # v13.53 2026-12-12 WeKan ® release
 
 **In short:** Card values and List Sync conflict previews distinguish
