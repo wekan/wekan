@@ -179,6 +179,7 @@ Import issues with their titles, descriptions, creation dates, states and
 tags. List Sync uses stable YouTrack database IDs to mirror titles,
 descriptions and labels, and keeps cards when their issues are no longer
 visible to the token.
+[Issue resolution](https://github.com/wekan/wekan/commit/aa61663d2f504a9c1a7750e9cd628bcf9bf7a14f) sets the WeKan done tick, and a reopened issue clears it.
 
 </details>
 
