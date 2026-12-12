@@ -72,6 +72,9 @@ const documents = {
     { id: 'task-1', projectId: 'list-1', title: 'Buy milk' },
     { id: 'task-2', projectId: 'list-1', title: 'Post a letter' },
   ] },
+  youtrackapi: { project: { id: '0-6', name: 'Board' }, issues: [
+    { id: '2-7', summary: 'First issue' }, { id: '2-8', summary: 'Second issue' },
+  ] },
   focalboardapi: { board: { id: 'b1', title: 'Board' }, blocks: [
     { id: 'c1', type: 'card', title: 'First card' }, { id: 'c2', type: 'card', title: 'Second card' },
   ] },

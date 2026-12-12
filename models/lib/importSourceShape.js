@@ -6,6 +6,7 @@ export function validateImportSourceShape(source, value, { uploadedFile } = {}) 
   switch (source) {
     case 'wekan': case 'trello': valid = arrayAt(value, 'cards') && arrayAt(value, 'lists'); break;
     case 'teamworkapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'tasks') && arrayAt(value, 'tasklists'); break;
+    case 'youtrackapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'issues'); break;
     case 'focalboardapi': valid = typeof value?.board?.title === 'string' && arrayAt(value, 'blocks'); break;
     case 'kanboard': valid = arrayAt(value, 'tasks'); break;
     case 'linearapi': valid = typeof value?.team?.name === 'string' && arrayAt(value, 'issues'); break;

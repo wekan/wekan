@@ -172,6 +172,10 @@ function normalizeSyncSource(source) {
     }
     baseUrl = baseUrl.replace(/\/jsonrpc\.php$/, '');
   }
+  if (source.type === 'youtrackapi') {
+    if (!/^\d{1,15}-\d{1,15}$/.test(projectKey)) throw new Error('Choose a YouTrack project by its database ID.');
+    baseUrl = baseUrl.replace(/\/api$/, '');
+  }
   if (source.type === 'focalboardapi') {
     if (!/^[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100}\/(?:[A-Za-z0-9_-]{1,100}|~))?$/.test(projectKey)) {
       throw new Error('Choose a Focalboard board or column.');

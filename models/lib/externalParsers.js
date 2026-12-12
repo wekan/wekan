@@ -1,3 +1,4 @@
+import { parseYouTrackApi } from './apiImport/youtrackapi.js';
 import { zenkitStageElement } from './apiImport/zenkit.js';
 import { statusIdsByList } from './importSyncMappings.js';
 import { importedPortableAttachments } from './portableAttachments.js';
@@ -1949,6 +1950,7 @@ export const EXTERNAL_PARSERS = {
   gitea: parseGitea,
   forgejo: parseGitea,
   asana: parseAsana,
+  youtrackapi: parseYouTrackApi,
   zenkit: parseZenkit,
   markdown: parseMarkdownKanban,
   todotxt: parseTodoTxt,

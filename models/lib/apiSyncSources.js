@@ -24,6 +24,7 @@ const SYNC_PROVIDERS = {
   forgejo: { name: 'Forgejo' },
   openproject: { writeBack: ['title', 'description', 'card-start', 'due-date', 'due-complete',
     'sync-original-time', 'sync-remaining-time', 'scrum-estimate', 'type', 'billing-budget', 'scrum-releases', 'scrum-sprint'] },
+  youtrackapi: { url: null, sign: 'urltoken', archiveMissing: false },
   focalboardapi: { url: null, sign: 'urltoken', archiveMissing: false },
   zenkit: { url: 'https://zenkit.com', sign: 'token', archiveMissing: false },
   plannerapi: { url: 'https://graph.microsoft.com', sign: 'token', archiveMissing: false,
@@ -151,7 +152,7 @@ function apiSyncItemCount(type, raw) {
   if (type === 'mondayapi') return Array.isArray(raw.items) ? raw.items.reduce((sum, item) =>
     sum + 1 + (Array.isArray(item?.subitems) ? item.subitems.length : 0), 0) : 0;
   if (type === 'asana') return Array.isArray(raw.data) ? raw.data.length : 0;
-  if (type === 'linearapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
+  if (['linearapi', 'youtrackapi'].includes(type)) return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'redmineapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'notionapi') return Array.isArray(raw.pages) ? raw.pages.length : 0;
   if (type === 'taiga') {
@@ -170,7 +171,7 @@ function apiSyncItemCount(type, raw) {
 
 const DEPENDENCY_SYNC_SOURCES = ['zenkit', 'vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi', 'quireapi', 'businessmapapi'];
 
-const LABEL_SYNC_SOURCES = ['focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
+const LABEL_SYNC_SOURCES = ['youtrackapi', 'focalboardapi', 'zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
 const COMMENT_SYNC_SOURCES = ['focalboardapi', 'basecamp', 'fizzyapi', 'businessmapapi', 'quireapi', 'meistertaskapi', 'teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
 const SUBTASK_SYNC_SOURCES = ['zenkit', 'azuredevopsapi', 'onenote', 'planeapi', 'vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi', 'meistertaskapi', 'businessmapapi'];
 
