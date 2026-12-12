@@ -771,7 +771,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       for (const { label, name } of entries) {
         const matches = matchingOptionIds(available.get(field), name);
         if (matches.length !== 1) continue;
-        ids.add(matches[0]);
+        const [id] = matches;
+        if (field === 'priority' && ids.size && !ids.has(id)) continue;
+        ids.add(id);
         mappedLabels.add(label);
       }
       if (ids.size) {

@@ -1061,6 +1061,17 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
       return { key: 'PROJ-9', id: '10003' };
     });
   }
+  await createJiraIssues(credentials, 'PROJ', '10000', [{
+    ...cards[0], labelNames: ['priority:High', 'priority:Low', 'Support'],
+  }], async (url, request) => {
+    if (request.method === 'GET') return { start: 0, last: true, values: [
+      { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }, { id: '3', name: 'Low' }] },
+      { fieldId: 'labels' },
+    ] };
+    assert.deepEqual(request.body.fields.priority, { id: '2' });
+    assert.deepEqual(request.body.fields.labels, ['priority:Low', 'Support']);
+    return { key: 'PROJ-9', id: '10003' };
+  });
 });
 
 test('exports fix and affected versions to the selected Jira issue type without guessing', async () => {
