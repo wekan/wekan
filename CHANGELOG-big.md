@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Reject overlapping Linear team and state mappings even when their UUIDs use different letter case](https://github.com/wekan/wekan/commit/a3feb891ca8e703118f3bbb68428f564a5aef3e6).
+
 - [Preserve concurrent OpenProject budget and project phase changes during List Sync write-back](https://github.com/wekan/wekan/commit/f58f9e393e9a7cf84cb2ff2ee14832813f22bc52).
 
 - [Keep OpenProject category Sync stable when the API reorders category links](https://github.com/wekan/wekan/commit/e8f31486f7752f2a45137473a92390a27569c515).
