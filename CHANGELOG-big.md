@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Validate timed and all-day TickTick scheduling values during import and Sync](https://github.com/wekan/wekan/commit/332d1cfbc9ff5a36077fdf797db83738271b85d4).
+  Thanks to xet7.
+
 - [Report unknown TickTick column assignments before syncing scoped lists](https://github.com/wekan/wekan/commit/e04cb17132f7603903e0ddf7546423054613f54a).
   Thanks to xet7.
 
