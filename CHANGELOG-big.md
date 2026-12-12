@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve allowed operations on imported Jira field scheme fields](https://github.com/wekan/wekan/commit/eaa02a74690f13e97095f067a88227950d672fe0).
+  Thanks to xet7.
+
 - [Preserve available Jira project avatar groups when the response is partial](https://github.com/wekan/wekan/commit/60447a92dc0373162ab0ee5e2215b20d5167e27c).
   Thanks to xet7.
 
