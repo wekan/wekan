@@ -136,7 +136,16 @@ watcher errors after the first scan finishes.
 
 </details>
 
-This release improves Zenkit import:
+This release improves Zenkit import and Sync:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f6eaaf55e18a490dfdda8b6737222dc334f2e5d2">Sync Zenkit collections into WeKan lists</a>. Thanks to xet7.</summary>
+
+Map a Zenkit collection to a list to mirror entry titles and descriptions.
+Sync matches cards by the source entry UUID and keeps existing cards
+when their source entries are no longer visible to the API key.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/3bd1b1f757ebf1a33e23b49eab8a42765fbe5ac9">Import Zenkit collections directly through the API</a>. Thanks to xet7.</summary>
