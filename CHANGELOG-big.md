@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Linear workflow states to WeKan lists](https://github.com/wekan/wekan/commit/0f596c29d027cc3b54bec3ab58edf268b8ae4825).
+  Look up a team's workflow states by name and sync each one to a
+  separate list by state ID. Thanks to xet7.
+
 - [Map monday.com groups to WeKan lists](https://github.com/wekan/wekan/commit/249d1e61442fa800d340de8783913f8407ef07a5).
   Look up a board's active groups and map each one by ID. Sync reads
   the group's paginated items and keeps their subitems. Thanks to xet7.
