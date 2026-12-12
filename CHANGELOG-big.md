@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Discard stale Board Settings Sync lookups](https://github.com/wekan/wekan/commit/04132a629f834ee6684085bd910aea10d7d5415d).
+  Changing the provider, credentials, project, or mapping mode while a
+  lookup is in progress discards the old choices and errors. Thanks to xet7.
+
 - [Open list Sync from Board Settings](https://github.com/wekan/wekan/commit/449f907c568a13e5b738d9751faa626caa6cca0c).
   Choose a writable, active list on the current board to open its existing
   Sync settings. [Sync now runs enabled sources across writable lists](https://github.com/wekan/wekan/commit/05f257df4beb4495a45ce99b0a655e1823aa3f93)
