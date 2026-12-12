@@ -231,6 +231,8 @@ not have:
   behavior when a task is completed or moved to another column.
 - Verify Fizzy API import and List Sync against an account with published,
   closed, and postponed cards, including steps, comments, and assignees.
+  Verify that column mappings follow the current column IDs when cards
+  are moved or when a column is renamed.
   Verify attachment import and Sync against live Fizzy disk and CDN storage.
   Verify assignee discovery against a live board with more than five
   assignees per card and accounts missing from the board access directory.

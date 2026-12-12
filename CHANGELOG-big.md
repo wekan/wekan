@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Fizzy columns to WeKan lists](https://github.com/wekan/wekan/commit/dacd4582f381dff77605f9aca78fa2785e9bb99b).
+  Choose a board, look up its columns by name, and map each WeKan list
+  to a column ID. Whole-board Sync is still available. Thanks to xet7.
+
 - [Map MeisterTask sections to WeKan lists](https://github.com/wekan/wekan/commit/34ab95ea5b2fabcb383a41ca2b1f84e2b69eea90).
   Choose a project and look up its sections by name. Each mapped list
   syncs tasks from its selected section. Before writing back, WeKan
