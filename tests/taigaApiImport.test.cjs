@@ -144,3 +144,34 @@ test('Taiga resolves assigned users from the selected project and keeps incomple
   members = [{ project: 26, user: 20, user_email: 'other@example.test' }];
   await assert.rejects(fetchForSync(credentials, '25', request, ['taigaPeople']), /project membership list/);
 });
+
+test('Taiga Board Sync maps status IDs separately for each work-item type', async () => {
+  const { fetchForSync, listSyncTaigaStatuses } = await import('../models/lib/apiImport/taiga.js');
+  const status = { id: 3, name: 'In progress' };
+  const fullProject = { ...project, us_statuses: [status], task_statuses: [status],
+    issue_statuses: [status], epic_statuses: [status] };
+  const resources = ['userstories', 'tasks', 'issues', 'epics'];
+  const output = ['user_stories', 'tasks', 'issues', 'epics'];
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/projects/25')) return fullProject;
+    const resource = url.pathname.split('/').at(-1);
+    const index = resources.indexOf(resource);
+    assert.ok(index >= 0, url.pathname);
+    assert.equal(url.searchParams.get('project'), '25');
+    const item = { id: index + 10, ref: index + 100, project: 25, subject: resource,
+      status: 3, description: '' };
+    return [item, { ...item, id: item.id + 100, ref: item.ref + 100, status: 4 }];
+  };
+  assert.deepEqual((await listSyncTaigaStatuses(credentials, '25', request)).map(row => row.id),
+    resources.map(resource => '25/' + resource + '/3'));
+  for (const [index, resource] of resources.entries()) {
+    const doc = await fetchForSync(credentials, '25/' + resource + '/3', request);
+    assert.deepEqual(output.map(key => doc[key].length), output.map((_, pos) => Number(pos === index)));
+    assert.equal(doc[output[index]][0].ref, index + 100);
+  }
+  const whole = await fetchForSync(credentials, '25', request);
+  assert.deepEqual(output.map(key => whole[key].length), [2, 2, 2, 2]);
+  await assert.rejects(() => fetchForSync(credentials, '25/tasks/4', request), /did not confirm the selected status/);
+  await assert.rejects(() => fetchForSync(credentials, '25/files/3', request), /Choose a Taiga project/);
+});

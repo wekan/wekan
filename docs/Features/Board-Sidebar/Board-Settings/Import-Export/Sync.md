@@ -131,7 +131,10 @@ to sync cards from that column across swimlanes. A whole-board mapping
 for the same source blocks column mappings.
 For Taiga and Redmine, enter the server URL and a Taiga access token or
 Redmine API key. Use the lookup to assign individual projects to WeKan
-lists. You can also enter their numeric project IDs directly.
+lists. For Taiga, select a project and look up its statuses for user
+stories, tasks, issues, and epics. Assign a status using its
+`project/resource/status` ID. A whole-project mapping blocks
+status mappings for that project.
 For Plane, enter the workspace URL and API key. Choose a project and
 look up its workflow states. Map each WeKan list by its
 `project/state` ID. A whole-project mapping blocks mappings for
