@@ -1681,8 +1681,13 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
       assert.match(url, /^\/api\/v3\/work_packages\/16\/activities\?/);
       return { total: 0, count: 0, _embedded: { elements: [] } };
     }, [withEmbedded], ['comments', 'revisionRecords'], { requireComplete: true });
-    assert.deepEqual(unavailable._embedded, { activities: [] });
-    assert.equal(parseOpenProject([unavailable]).tasks[0].custom_fields?.[field], undefined);
+    assert.deepEqual(unavailable._embedded, { activities: [], revisionsUnavailable: true });
+    const parsed = parseOpenProject([unavailable]);
+    assert.equal(parsed.tasks[0].custom_fields?.[field], undefined);
+    assert.deepEqual(parsed.warnings.filter(({ path }) => path.endsWith('/revisions')), [{
+      path: '/_embedded/elements/0/_embedded/revisions',
+      reason: 'OpenProject did not provide the revision collection.',
+    }]);
   }
 
   const [unlinked] = await readOpenProjectWorkPackageDetails(

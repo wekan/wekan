@@ -503,6 +503,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     if (fields?.length && !fields.includes(field)) continue;
     const initial = embedded[key];
     if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
+    if (key === 'revisions') delete embedded.revisionsUnavailable;
     if (key === 'revisions' && workPackage._links?.revisions?.href !== `${path}/revisions`) {
       if (requireComplete) delete embedded.revisions;
       continue;
@@ -517,7 +518,10 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
         return container?.href === servicePath + path
           ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
       }) : rows;
-    } else if (key === 'revisions' || (requireComplete && key === 'attachments')) delete embedded[key];
+    } else if (key === 'revisions') {
+      delete embedded.revisions;
+      embedded.revisionsUnavailable = true;
+    } else if (requireComplete && key === 'attachments') delete embedded[key];
   }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
     const endpoint = path + '/file_links';

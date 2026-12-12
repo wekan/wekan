@@ -91,6 +91,7 @@ function pruneOpenProject(doc, wanted) {
       if (details) {
         delete details.schema;
         delete details.revisions;
+        delete details.revisionsUnavailable;
         delete details.activityEmojiReactions;
         delete details.activityEmojiReactionsUnavailable;
         delete details.fileLinks;

@@ -148,6 +148,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         includeEmpty: estimateMapping?.provider === 'openproject' && issue.storyPoints === null },
       relationRecords: timeMappings.relationRecords ? mapped('relationRecords', true) : mapped('custom_fields'),
       _embedded: {
+        revisionsUnavailable: unusedFallback,
         attachments: openProjectSyncAttachmentSnapshot(issue._embedded?.attachments, issue.id) === undefined
           ? { reason: 'unmapped' } : { ...mapped('attachments', true), includeEmpty: true },
         relations: timeMappings.relationRecords && selected.has('relationRecords') &&
