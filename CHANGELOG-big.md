@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Resolve Fizzy card columns through the current board catalog](https://github.com/wekan/wekan/commit/bc42e7fb10f775090994c68a6f3051e4c16ee83a).
+  Import and List Sync use the current column name for a known ID even when
+  the card response omits the name or still carries the old one.
+  Thanks to xet7.
+
 - [Add a live Fizzy board import and Sync check](https://github.com/wekan/wekan/commit/819cd979b2003c3d84fce01dbf66e429178ec32a).
   Read open, closed and postponed cards with steps, comments and assignees,
   and compare a column-scoped read with the whole-board snapshot.
