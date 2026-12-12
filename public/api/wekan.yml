@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.53
+  version: v13.54
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -8848,6 +8848,10 @@ definitions:
         type: string
       repositoryPipelineRecordsMapping:
         type: string
+      customFieldObjects:
+        type: string
+      customFieldObjectsMapping:
+        type: string
       fileLinkRecords:
         type: string
       fileLinkRecordsMapping:
@@ -9001,6 +9005,12 @@ definitions:
     type: object
     description:  An item in a checklist
     properties:
+      focalboardSyncSourceKey:
+        type: string
+        x-nullable: true
+      focalboardSyncBaseline:
+        $ref: "#/definitions/ChecklistItemsFocalboardsyncbaseline"
+        x-nullable: true
       basecampSyncSourceKey:
         type: string
         x-nullable: true
@@ -9139,6 +9149,19 @@ definitions:
       - sort
       - isFinished
   ChecklistItemsFizzysyncbaseline:
+    type: object
+    properties:
+      title:
+        type: string
+      sort:
+        type: number
+      isFinished:
+        type: boolean
+    required:
+      - title
+      - sort
+      - isFinished
+  ChecklistItemsFocalboardsyncbaseline:
     type: object
     properties:
       title:
