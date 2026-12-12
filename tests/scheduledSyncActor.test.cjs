@@ -266,8 +266,8 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   ]);
 
   writes.length = 0;
-  const taskList = (type, mappings) => configureBoardSync.call({ userId: 'writer' }, 'board',
-    { type, projectKey: '', url: '', token: 'fixture-token', username: '' }, mappings);
+  const taskList = (type, mappings, url = '') => configureBoardSync.call({ userId: 'writer' }, 'board',
+    { type, projectKey: '', url, token: 'fixture-token', username: '' }, mappings);
   await assert.rejects(taskList('mstodo', [{ listId: 'ready', projectKey: 'Exact/Id==' }]), /invalid-sync-source/);
   for (const projectKey of ['all', '@default', 'list#fragment']) {
     await assert.rejects(taskList('googletasks', [{ listId: 'ready', projectKey }]), /invalid-sync-source/);
@@ -490,14 +490,15 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     ]);
   }
 
-  for (const [type, invalid, ids] of [
+  for (const [type, invalid, ids, url] of [
     ['onenote', '../notebook', ['0-ABC!12', '0-abc!12']],
     ['zenkit', '../collection', ['Collection_A', 'Collection-B']],
+    ['focalboardapi', '../board', ['Board_A', 'Board-B'], 'https://boards.example.test/plugin/api/v2/'],
     ['teams', 'channel:team:..', ['chat:19:abc@thread.v2', 'channel:team-id:19:def@thread.tacv2']],
   ]) {
     writes.length = 0;
-    await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: invalid }]), /invalid-sync-source/);
-    await taskList(type, [{ listId: 'ready', projectKey: ids[0] }, { listId: 'done', projectKey: ids[1] }]);
+    await assert.rejects(taskList(type, [{ listId: 'ready', projectKey: invalid }], url), /invalid-sync-source/);
+    await taskList(type, [{ listId: 'ready', projectKey: ids[0] }, { listId: 'done', projectKey: ids[1] }], url);
     assert.deepEqual(JSON.parse(JSON.stringify(writes)).map(row => row.projectKey), ids);
   }
 

@@ -55,6 +55,15 @@ test('the Focalboard API import discovers boards and reads their complete block 
   };
   assert.deepEqual(await list(credentials, request), [{ id: 'b1', name: 'Plant' }]);
   assert.deepEqual(parseFocalboardApi(await fetch(credentials, 'b1', request)).tasks, parseFocalboard(archive).tasks);
+  const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
+  const synced = parseFocalboardApi({ board, blocks: [{ ...blocks.find(block => block.id === 'c1'), title: 'Renamed' }] });
+  const result = planListSyncReconcile({
+    externalTasks: synced.tasks,
+    existingCards: [{ _id: 'same-card', syncExternalId: 'c1', title: 'Original' }],
+  });
+  assert.equal(result.toCreate.length, 0);
+  assert.equal(result.toUpdate[0].cardId, 'same-card');
+
   await assert.rejects(fetch(credentials, '../outside', request), /board ID/);
   responses.set('/plugin/api/v2/boards/b1/blocks?all=true', [{ ...blocks[0], boardId: 'other' }]);
   await assert.rejects(fetch(credentials, 'b1', request), /Focalboard block/);

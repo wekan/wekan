@@ -172,6 +172,10 @@ function normalizeSyncSource(source) {
     }
     baseUrl = baseUrl.replace(/\/jsonrpc\.php$/, '');
   }
+  if (source.type === 'focalboardapi') {
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(projectKey)) throw new Error('Choose a Focalboard board ID.');
+    baseUrl = baseUrl.replace(/\/api\/v2$/, '');
+  }
   return { ...rest, url: baseUrl, projectKey,
     ...(statusId ? { statusId } : {}), ...(filterId ? { filterId } : {}) };
 }

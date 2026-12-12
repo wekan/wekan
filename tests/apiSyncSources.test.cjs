@@ -72,6 +72,9 @@ const documents = {
     { id: 'task-1', projectId: 'list-1', title: 'Buy milk' },
     { id: 'task-2', projectId: 'list-1', title: 'Post a letter' },
   ] },
+  focalboardapi: { board: { id: 'b1', title: 'Board' }, blocks: [
+    { id: 'c1', type: 'card', title: 'First card' }, { id: 'c2', type: 'card', title: 'Second card' },
+  ] },
   zenkit: { list: { name: 'Cards' }, elements: [], entries: [
     { uuid: 'first', displayString: 'First card' }, { uuid: 'second', displayString: 'Second card' },
   ] },
@@ -120,6 +123,10 @@ test('each service is a Sync source, and its parser gives every task its id as e
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('onenote'));
   assert.deepEqual(apiSync.listSyncFields('teams'), ['title', 'description', 'comments']);
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('teams'));
+  assert.ok(SYNC_CAPABLE_SOURCES.includes('focalboardapi'));
+  assert.deepEqual(apiSync.listSyncFields('focalboardapi'), ['title', 'description']);
+  assert.equal(apiSync.listSyncProvider('focalboardapi').archiveMissing, false);
+  assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('focalboardapi'));
   assert.ok(SYNC_CAPABLE_SOURCES.includes('zenkit'));
   assert.deepEqual(apiSync.listSyncFields('zenkit'), ['title', 'description', 'dependencies', 'subtasks', 'labels', 'dueDate', 'startDate']);
   assert.equal(apiSync.listSyncProvider('zenkit').archiveMissing, false);

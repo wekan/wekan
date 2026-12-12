@@ -37,6 +37,7 @@ import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as onenoteClient from '/models/lib/apiImport/onenote';
 import * as ticktickapiClient from '/models/lib/apiImport/ticktickapi';
+import * as focalboardapiClient from '/models/lib/apiImport/focalboardapi';
 import * as zenkitClient from '/models/lib/apiImport/zenkit';
 import * as googlekeepClient from '/models/lib/apiImport/googlekeep';
 import * as teamsClient from '/models/lib/apiImport/teams';
@@ -1979,6 +1980,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 }
 
 export const LIST_SYNC_FETCHERS = {
+  focalboardapi: apiSyncFetcher('focalboardapi', () => focalboardapiClient),
   zenkit: apiSyncFetcher('zenkit', () => zenkitClient),
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
   onenote: apiSyncFetcher('onenote', () => onenoteClient),
