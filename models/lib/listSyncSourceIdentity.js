@@ -54,6 +54,13 @@ function normalizeSyncSource(source) {
       throw new Error('Use a Linear team ID or team/state.');
     }
   }
+  if (source.type === 'quireapi') {
+    const [, status] = projectKey.split('/');
+    if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}(?:\/(?:0|[1-9]\d{0,15}))?$/.test(projectKey) ||
+        (status !== undefined && !Number.isSafeInteger(Number(status)))) {
+      throw new Error('Use a Quire project ID or project/status.');
+    }
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

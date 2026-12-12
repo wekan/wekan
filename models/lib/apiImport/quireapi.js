@@ -25,11 +25,50 @@ export async function list(credentials, request) {
     .map(project => ({ id: project.oid, name: project.name.trim() }));
 }
 
-export async function fetch(credentials, projectOid, request, fields) {
+const validStatus = value => Number.isSafeInteger(value) && value >= 0;
+
+async function readProject(get, projectOid) {
   if (!validOid(projectOid)) throw new Error('Choose a Quire project');
-  const get = quireClient(credentials, request);
   const project = await get('/project/' + encodeURIComponent(projectOid));
   if (project?.oid !== projectOid || !validProjectId(project.id)) throw new Error('Quire did not confirm the project');
+  return project;
+}
+
+async function readStatuses(get, projectOid) {
+  const statuses = await get('/status/list/' + encodeURIComponent(projectOid));
+  if (!Array.isArray(statuses) || statuses.length > MAX_TASKS ||
+      statuses.some(status => !validStatus(status?.value) || typeof status.name !== 'string' || !status.name.trim()) ||
+      new Set(statuses.map(status => status.value)).size !== statuses.length) {
+    throw new Error('Invalid Quire status list');
+  }
+  return statuses;
+}
+
+export async function listSyncQuireStatuses(credentials, projectOid, request) {
+  const get = quireClient(credentials, request);
+  await readProject(get, projectOid);
+  return (await readStatuses(get, projectOid))
+    .map(status => ({ id: projectOid + '/' + status.value, name: status.name.trim() }));
+}
+
+export async function fetch(credentials, projectOid, request, fields) {
+  return fetchProject(credentials, projectOid, request, fields);
+}
+
+export async function fetchForSync(credentials, target, request, fields) {
+  const [projectOid, status, extra] = String(target || '').split('/');
+  if (extra !== undefined || (status !== undefined && (!/^(?:0|[1-9]\d{0,15})$/.test(status) || !validStatus(Number(status))))) {
+    throw new Error('Choose a Quire project or project/status');
+  }
+  return fetchProject(credentials, projectOid, request, fields, status === undefined ? undefined : Number(status));
+}
+
+async function fetchProject(credentials, projectOid, request, fields, status) {
+  const get = quireClient(credentials, request);
+  const project = await readProject(get, projectOid);
+  if (status !== undefined && !(await readStatuses(get, projectOid)).some(choice => choice.value === status)) {
+    throw new Error('Quire did not confirm the selected status');
+  }
 
   const taskPath = '/task/list/id/' + encodeURIComponent(project.id);
   const tasks = [];
@@ -72,10 +111,12 @@ export async function fetch(credentials, projectOid, request, fields) {
       taskCountWarnings.push(parent ? '/tasks/' + parent.id + '/subtasks' : '/tasks');
     }
   }
+  // Keep the full traversal so a subtask can match even when its parent is in another status.
+  const selectedTasks = status === undefined ? tasks : tasks.filter(task => task.status?.value === status);
   if (!fields?.length || fields.includes('comments')) {
     const commentPath = '/comment/list/id/' + encodeURIComponent(project.id);
     let commentCount = 0;
-    for (const task of tasks) {
+    for (const task of selectedTasks) {
       const comments = await get(commentPath + '/' + task.id).catch(error => {
         if (![403, 404].includes(error.status)) throw error;
         return undefined;
@@ -95,5 +136,5 @@ export async function fetch(credentials, projectOid, request, fields) {
       task.comments = comments;
     }
   }
-  return { quire: true, project, tasks, ...(taskCountWarnings.length ? { taskCountWarnings } : {}) };
+  return { quire: true, project, tasks: selectedTasks, ...(taskCountWarnings.length ? { taskCountWarnings } : {}) };
 }

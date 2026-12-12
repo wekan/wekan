@@ -125,6 +125,9 @@ Linear team and look up its workflow states to map lists by
 team. For Teamwork,
 enter the site URL and API key to look up projects.
 For Quire and MeisterTask, enter one access token to look up projects.
+Choose a Quire project and look up its task statuses to map lists by
+`project/status` value. A whole-project mapping blocks status
+mappings for that project.
 For MeisterTask, choose a project in **Project key** and run the lookup
 again to find its sections. Assign each section to a separate WeKan list
 using its `project/section` ID. A whole-project mapping for the same

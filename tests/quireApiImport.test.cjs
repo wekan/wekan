@@ -198,3 +198,24 @@ test('Quire keeps direct attachment links alongside the task description', async
   assert.equal(task.description, 'Read this.\n\n' + url);
   assert.equal(task.attachments, undefined);
 });
+
+test('Quire board Sync distinguishes completed status values and finds matching subtasks', async () => {
+  const { fetchForSync, listSyncQuireStatuses } = await import('../models/lib/apiImport/quireapi.js');
+  const statuses = [{ value: 0, name: 'Open' }, { value: 100, name: 'Completed' }, { value: 110, name: 'Accepted' }];
+  const request = async address => {
+    const { pathname } = new URL(address);
+    if (pathname === '/api/project/Project_1') return project;
+    if (pathname === '/api/status/list/Project_1') return statuses;
+    if (pathname === '/api/task/list/id/release-notes/8') return [{ ...child, status: statuses[2] }];
+    assert.equal(pathname, '/api/task/list/id/release-notes');
+    return [{ ...root, status: statuses[0] }, { ...last, status: statuses[1] }];
+  };
+  assert.deepEqual(await listSyncQuireStatuses(credentials, 'Project_1', request),
+    statuses.map(status => ({ id: 'Project_1/' + status.value, name: status.name })));
+  const selected = await fetchForSync(credentials, 'Project_1/110', request, ['title']);
+  assert.deepEqual(selected.tasks.map(task => [task.oid, task.parentOid]), [[child.oid, root.oid]]);
+  assert.deepEqual((await fetchForSync(credentials, 'Project_1/100', request, ['title'])).tasks.map(task => task.oid), [last.oid]);
+  assert.deepEqual((await fetchForSync(credentials, 'Project_1/0', request, ['title'])).tasks.map(task => task.oid), [root.oid]);
+  assert.equal((await fetchForSync(credentials, 'Project_1', request, ['title'])).tasks.length, 3);
+  await assert.rejects(() => fetchForSync(credentials, 'Project_1/101', request), /did not confirm the selected status/);
+});
