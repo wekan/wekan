@@ -614,6 +614,9 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Require matching hierarchy branches when exporting OpenProject custom choices](https://github.com/wekan/wekan/commit/c90dd726ec41c039590af0e1f69275ee8de8c11a).
+  Thanks to xet7.
+
 - [Skip custom fields that turn read-only in the OpenProject export preview](https://github.com/wekan/wekan/commit/6351d5cd4df777550df7552452fe3dbe422c32db).
   Thanks to xet7.
 
