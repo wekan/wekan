@@ -183,6 +183,9 @@ visible to the token.
 [Issue comments](https://github.com/wekan/wekan/commit/f60c182484b80769d540e3e6a2fa12f99cfe7fa4)
 with unrestricted visibility can be imported and synced. Comment edits follow
 the original comment ID, and List Sync preserves local comments.
+A [read-only live check](https://github.com/wekan/wekan/commit/bbbde323e0dd0e5ce9743a740ca43300453f64c7)
+checks pagination, planned card and comment updates, and limited issue
+visibility.
 
 </details>
 
