@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep ClickUp workflow status names distinct by ID](https://github.com/wekan/wekan/commit/364af1b095ee920fd84dc57f3a9e650ce0856c68).
+  Import and Board Sync distinguish duplicate names. Imported tasks use the
+  current list status name when its ID matches, and shared tasks from other
+  workflows retain their own status IDs. Thanks to xet7.
+
 - [Keep duplicate monday.com group names distinct](https://github.com/wekan/wekan/commit/04ea5fda0d39a9e2136c3d2090dabe4bddcffbc5).
   Show group IDs beside duplicate names in the Board Sync picker and keep
   imported items and subitems in the correct WeKan lists. Thanks to xet7.
