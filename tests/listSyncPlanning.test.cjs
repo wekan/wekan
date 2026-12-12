@@ -848,6 +848,9 @@ test('Jira project Sync tracks planned sprint goals and preserves timestamp prec
   const missingGoal = { ...next };
   delete missingGoal.goal;
   assert.equal(plan(missingGoal, [existing]).sprintMetadataUpdates[0].changes.goal, undefined);
+  const malformedDates = { ...next, startDate: '2026-02-30T12:15:00+02:00', endDate: '2026-12-16T12:15:00' };
+  const invalidDateChanges = plan(malformedDates, [existing]).sprintMetadataUpdates[0].changes;
+  assert.deepEqual(invalidDateChanges, { name: 'Renamed', goal: '' });
   assert.deepEqual(plan({ ...next, state: 'closed' }, [existing]).sprintMetadataUpdates, []);
 });
 

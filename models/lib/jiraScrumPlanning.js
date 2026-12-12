@@ -1,6 +1,7 @@
 'use strict';
 const { jiraEstimateValue, jiraNumericHistoryId, jiraNumericHistoryNames } = require('./jiraEstimateMapping');
 const { validJiraResolutionTimestamp } = require('./jiraSyncTextFields');
+const { isCalendarDate } = require('./listSyncIssueDueDates');
 // Jira sprints, fix versions, rank and epic links as WeKan Scrum planning data
 // (docs/Features/Board-Header/Board-Views/Scrum/Scrum-Design.md:
 // "Jira mappings use the supplied field schema and explicit user choices, not
@@ -78,9 +79,7 @@ function parseJiraSprint(value) {
   const state = String(raw.state || '').toLowerCase();
   if (!/^\d+$/.test(id) || !name || !['future', 'active', 'closed'].includes(state)) return null;
   const when = text => {
-    if (typeof text !== 'string' || !text || text === '<null>') return null;
-    const date = new Date(text);
-    return Number.isFinite(date.getTime()) ? date : null;
+    return isCalendarDate(text) || validJiraResolutionTimestamp(text) ? new Date(text) : null;
   };
   const goal = typeof raw.goal === 'string' && raw.goal !== '<null>' ? raw.goal : '';
   return { id, name: name.slice(0, 200), state, goal, startDate: when(raw.startDate), endDate: when(raw.endDate),
