@@ -25,6 +25,9 @@ export function parseTickTickApi(data) {
   const unsupported = [];
   const tasks = data.tasks.map((item, index) => {
     const path = '/tasks/' + index;
+    if (item.columnId != null && item.columnId !== '' && !columns.has(item.columnId)) {
+      unsupported.push({ path: path + '/columnId', reason: 'TickTick task references an unknown column.' });
+    }
     const complete = item.status === 2 ? true : item.status === 0 ? false : undefined;
     if (item.status !== undefined && complete === undefined) unsupported.push({ path: path + '/status', reason: 'Unrecognized TickTick task status.' });
     const dates = {};

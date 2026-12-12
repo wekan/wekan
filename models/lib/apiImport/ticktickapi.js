@@ -47,6 +47,10 @@ export async function fetchForSync(credentials, key, request) {
   if (data.tasks.length && !data.tasks.some(task => Object.hasOwn(task, 'columnId'))) {
     throw new Error('TickTick did not provide task column assignments.');
   }
+  const columnIds = new Set(data.columns.map(row => row.id));
+  if (data.tasks.some(({ columnId: assigned }) => assigned != null && assigned !== '' && !columnIds.has(assigned))) {
+    throw new Error('TickTick returned a task linked to an unknown column.');
+  }
   return { ...data, columns: [column], tasks: data.tasks.filter(task => task.columnId === columnId) };
 }
 
