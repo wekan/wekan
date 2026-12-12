@@ -414,15 +414,23 @@ export async function readJiraProjectSprints(get, projectKey) {
   const boards = await agilePages(get, '/rest/agile/1.0/board', { projectKeyOrId: projectKey, type: 'scrum' });
   if (boards === null) return { jiraProjectSprintsUnavailable: true };
   const sprints = new Map();
+  const ambiguous = new Set();
   let unavailable = false;
   for (const { id } of boards) {
     const page = await agilePages(get, `/rest/agile/1.0/board/${id}/sprint`, {});
     if (page === null) { unavailable = true; continue; }
     for (const sprint of page) {
       // Jira boards can display sprints owned by other boards.
-      if (sprint.originBoardId !== id) continue;
+      if (sprint.originBoardId !== id || ambiguous.has(sprint.id)) continue;
+      if (sprints.has(sprint.id)) {
+        // The catalog changed while reading boards. Neither owner is authoritative.
+        sprints.delete(sprint.id);
+        ambiguous.add(sprint.id);
+        unavailable = true;
+        continue;
+      }
       sprints.set(sprint.id, sprint);
-      if (sprints.size > MAX_ISSUES) throw new Error('Jira project sprint limit exceeded');
+      if (sprints.size + ambiguous.size > MAX_ISSUES) throw new Error('Jira project sprint limit exceeded');
     }
   }
   return { jiraProjectSprints: [...sprints.values()], ...(unavailable ? { jiraProjectSprintsUnavailable: true } : {}) };

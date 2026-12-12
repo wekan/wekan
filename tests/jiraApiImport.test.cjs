@@ -654,6 +654,23 @@ test('Jira Agile project sprint import rejects repeated IDs and still reads lega
   await assert.rejects(() => readJiraProjectSprints(get(true), 'DEMO'), /repeated Jira Agile record ID/);
 });
 
+test('Jira excludes sprints reported as owned by more than one board', async () => {
+  const { readJiraProjectSprints } = await import('../models/lib/apiImport/jira.js');
+  const get = async value => {
+    const { pathname } = new URL(value, 'https://jira.example.test');
+    if (pathname.endsWith('/board')) {
+      return { startAt: 0, isLast: true, values: [{ id: 1 }, { id: 2 }, { id: 3 }] };
+    }
+    const board = Number(pathname.split('/').at(-2));
+    return { startAt: 0, isLast: true, values: [
+      { id: 14, originBoardId: board }, { id: 20 + board, originBoardId: board },
+    ] };
+  };
+  const result = await readJiraProjectSprints(get, 'DEMO');
+  assert.equal(result.jiraProjectSprintsUnavailable, true);
+  assert.deepEqual(result.jiraProjectSprints.map(sprint => sprint.id), [21, 22, 23]);
+});
+
 test('Jira Cloud project picker follows the final page marker and checks every page', async () => {
   const { list } = await import('../models/lib/apiImport/jira.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'test@example.test', token: 'fixture' };
