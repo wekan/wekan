@@ -1613,7 +1613,9 @@ function parseZenkitApi(data, syncFields) {
   const warnings = [];
   const entries = (data.entries || data.listEntries).filter(Boolean);
   const live = entries.filter(e => !e.deprecated_at);
-  const liveEntryIds = syncFields.includes('subtasks') ? new Set(live.map(entry => entry.uuid)) : null;
+  const syncParents = syncFields.includes('subtasks');
+  const syncDependencies = syncFields.includes('dependencies');
+  const liveEntryIds = syncParents || syncDependencies ? new Set(live.map(entry => entry.uuid)) : null;
   if (live.length !== entries.length) warnings.push({ path: '/entries', reason: `${entries.length - live.length} deleted entr(ies) skipped` });
   live.sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
   const reported = new Set();
@@ -1669,16 +1671,20 @@ function parseZenkitApi(data, syncFields) {
     const persons = people.flatMap(p => zenkitNames(value(p, 'persons_sort'), 'displayname'));
     const parents = hierarchy && value(hierarchy, 'references_sort');
     const parent = zenkitNames(parents, 'uuid')[0];
-    const syncParent = !liveEntryIds ? parent : Array.isArray(parents) && parents.length === 0 ? null
+    const syncParent = !syncParents ? parent : Array.isArray(parents) && parents.length === 0 ? null
       : Array.isArray(parents) && parents.length === 1 && parent !== entry.uuid && liveEntryIds.has(parent) ? parent : undefined;
+    const dependencyValues = dependencies.map(element => value(element, 'references_sort'));
+    const dependencyRefs = uniq(dependencyValues.flatMap(rows => zenkitNames(rows, 'uuid')));
+    const completeDependencies = !syncDependencies || (dependencyValues.length > 0 && dependencyValues.every(rows =>
+      Array.isArray(rows) && rows.every(row => typeof row?.uuid === 'string' &&
+        row.uuid !== entry.uuid && liveEntryIds.has(row.uuid))));
     const comments = Number(entry.comment_count) || 0;
     if (comments) unsupported.push({ path: `/entries/${index}/comment_count`, reason: `${comments} comment(s) are fetched separately from Zenkit` });
     return {
       ref: entry.uuid,
       ...(typeof entry.uuid === 'string' && entry.uuid.trim() ? { externalId: entry.uuid } : {}),
       parent_ref: syncParent,
-      dependencies: dependencies.flatMap(d => zenkitNames(value(d, 'references_sort'), 'uuid'))
-        .map(ref => ({ ref, type: 'related-to' })),
+      ...(completeDependencies ? { dependencies: dependencyRefs.map(ref => ({ ref, type: 'related-to' })) } : {}),
       title: entry.displayString || 'Imported item',
       description: (descriptionField && value(descriptionField, 'text')) || '',
       column_name: (stage && zenkitNames(value(stage, 'categories_sort'), 'name')[0]) || 'Inbox',

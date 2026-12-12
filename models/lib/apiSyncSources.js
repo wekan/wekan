@@ -165,7 +165,7 @@ function apiSyncItemCount(type, raw) {
   return 0;
 }
 
-const DEPENDENCY_SYNC_SOURCES = ['vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi', 'quireapi', 'businessmapapi'];
+const DEPENDENCY_SYNC_SOURCES = ['zenkit', 'vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi', 'quireapi', 'businessmapapi'];
 
 const LABEL_SYNC_SOURCES = ['zenkit', 'azuredevopsapi', 'planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
 const COMMENT_SYNC_SOURCES = ['basecamp', 'fizzyapi', 'businessmapapi', 'quireapi', 'meistertaskapi', 'teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];

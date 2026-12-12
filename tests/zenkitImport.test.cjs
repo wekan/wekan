@@ -107,6 +107,17 @@ async function main() {
   assert.deepEqual(parseParents([{ uuid: 'unavailable' }]), [undefined, undefined]);
   assert.deepEqual(parseParents(undefined), [undefined, undefined]);
   assert.deepEqual(parseParents([{ uuid: child.externalId }]), [undefined, undefined]);
+  const parseDependencies = references => parseZenkit({
+    ...apiDoc,
+    elements: [...apiDoc.elements, { uuid: 'dependencies', name: 'Depends on', elementcategory: 19 }],
+    entries: [apiDoc.entries[0], { ...apiDoc.entries[1], dependencies_references_sort: references }],
+  }, { syncFields: ['dependencies'] }).tasks[1].dependencies;
+  assert.deepEqual(parseDependencies([{ uuid: first.externalId }]), [{ ref: first.externalId, type: 'related-to' }]);
+  assert.deepEqual(parseDependencies([]), []);
+  assert.equal(parseDependencies([{ uuid: first.externalId }, { uuid: 'unavailable' }]), undefined);
+  assert.equal(parseDependencies([{ uuid: child.externalId }]), undefined);
+  assert.equal(parseDependencies(undefined), undefined);
+
 
   assert.deepEqual(api.unsupported.map(u => u.reason).sort(), [
     '2 comment(s) are fetched separately from Zenkit',
