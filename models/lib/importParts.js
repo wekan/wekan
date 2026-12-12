@@ -1,7 +1,5 @@
 'use strict';
 
-const { JIRA_COMPUTED_TIME_FIELDS } = require('./jiraVotes');
-
 // WHAT TO IMPORT, applied to the document before a creator sees it (#1173).
 //
 // The selection popup is one list, and on an export it says what goes out. On
@@ -18,6 +16,7 @@ const { JIRA_COMPUTED_TIME_FIELDS } = require('./jiraVotes');
 // creators read `board.cards`, `board.checklists` and so on directly, and an
 // undefined array is a crash where an empty one is "there were none".
 
+import { JIRA_COMPUTED_TIME_FIELDS } from './jiraVotes.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, openProjectTextValue } from './openProjectDurations.js';
 const OPENPROJECT_CUSTOM_PROPERTIES = [
   ...OPENPROJECT_WORK_FIELDS.map(({ remote }) => remote),
