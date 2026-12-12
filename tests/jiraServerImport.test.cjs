@@ -951,6 +951,8 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
         { type: 'paragraph', content: [{ type: 'text', text: 'Review panel' }] },
       ] },
       { type: 'blockquote', attrs: { localId: 'expand-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Review quote' }] }] },
+      { type: 'blockCard', attrs: { url: 'https://example.test/guide?build=4&mode=preview',
+        localId: 'docs card' } },
     ] },
     { type: 'expand', attrs: { localId: '部署-24' }, content: [{ type: 'paragraph' }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
@@ -969,6 +971,8 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
   expected.content[1].content[3].content[0].content[0].text = 'Edited quote';
   assert.deepEqual(updated, expected);
   assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+  assert.match(markdown, /jira-block-card:docs%20card/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('jira-block-card:docs%20card', 'jira-block-card'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('</div>', ''), doc), /formatting/);
   const unsupportedPanel = structuredClone(doc);

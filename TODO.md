@@ -219,8 +219,8 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
-    descriptions containing inline media, embedded links, or Jira-managed
-    links with metadata. Use the [read-only Jira Cloud description check](releases/live-tests/README.md#jira-cloud-description)
+    descriptions containing inline media, embedded links, Jira-managed
+    links with metadata, or a block link card inside an expandable section. Use the [read-only Jira Cloud description check](releases/live-tests/README.md#jira-cloud-description)
     to verify the outgoing document before testing the write.
     For Data Center,
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).

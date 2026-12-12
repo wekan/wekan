@@ -23,7 +23,7 @@ parser.inline.ruler.before('link', 'jira_wiki_attachment', (state, silent) => {
 });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = jiraAdfQuoteBlocks;
-const expandBlocks = [...quoteBlocks, 'blockquote', 'heading', 'panel', 'rule', 'table'];
+const expandBlocks = [...quoteBlocks, 'blockquote', 'heading', 'panel', 'rule', 'table', 'blockCard'];
 const wikiContainerBlocks = [...quoteBlocks, 'blockquote', 'heading', 'rule', 'table', 'wikiPanel', 'wikiColorBlock'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
@@ -110,6 +110,10 @@ function readPanelOverrides(encoded) {
 // information from Jira, even when the readable text matches the baseline.
 function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaByContainer, mediaByCell) {
   const assertBlock = block => {
+    if (block?.type === 'blockCard') {
+      if (!jiraAdfUrlCardAttributes(block.attrs) || block.marks || block.content) unsupported();
+      return;
+    }
     if (block?.type === 'table') return assertEditableTable(block, inlineCards, mediaByCell);
     const kind = block?.type === 'blockquote' ? 'quote' : block?.type === 'panel' ? 'panel' : undefined;
     if (!kind) return assertEditableBlock(block, inlineCards, false, false, mediaByContainer.list);
@@ -122,10 +126,6 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaBy
   for (const block of value.content) {
     if (jiraAdfMediaBlock(block) || jiraAdfEmbeddedLink(block)) {
       rootMedia.push(block);
-      continue;
-    }
-    if (block?.type === 'blockCard') {
-      if (!jiraAdfUrlCardAttributes(block.attrs) || block.marks || block.content) unsupported();
       continue;
     }
     if (block?.type !== 'expand') {
@@ -939,9 +939,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const type = token.type === 'heading_open' ? 'heading' : 'paragraph';
         const inline = tokens[index++];
         if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
-        if (!wiki && !endType && !inExpand && type === 'paragraph' && inline.children?.length === 3) {
+        if (!wiki && !endType && type === 'paragraph' && inline.children?.length === 3) {
           const [open, label, close] = inline.children;
-          const embed = !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
+          const embed = !inExpand && !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
           if (embed) {
             const node = media[nextMedia];
             if (embed.scope !== 'root' || embed.number !== nextMedia + 1 ||
