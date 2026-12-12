@@ -519,13 +519,15 @@ function applyWorkField(body, field, value, schema) {
   return true;
 }
 
-async function readWorkspaceChoices(request, base, path, headers, identify) {
+async function readWorkspaceChoices(request, base, path, headers, identify, initialQuery) {
   const elements = [];
   const pageSize = 100;
   const ids = new Set();
   let total;
   for (let offset = 1; offset <= 100; offset += 1) {
-    const query = new URLSearchParams({ offset, pageSize });
+    const query = new URLSearchParams(initialQuery);
+    query.set('offset', offset);
+    query.set('pageSize', pageSize);
     const page = await request(`${base}${path}?${query}`, { method: 'GET', headers });
     const rows = page?._embedded?.elements;
     if (page?._type !== 'Collection' || !Array.isArray(rows) ||
@@ -1138,10 +1140,18 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const loadPrincipalCollection = href => {
     if (typeof href !== 'string' || !/^\/api\/v3\/principals(?:\?[^#\s]*)?$/.test(href)) return undefined;
     if (!principalChoices.has(href)) {
-      principalChoices.set(href, request(credentials.url + href, { method: 'GET', headers }).then(page => {
-        const elements = page?._embedded?.elements;
-        if (page?._type !== 'Collection' || !Array.isArray(elements) || page.total !== elements.length) return undefined;
-        return elements.flatMap(row => {
+      principalChoices.set(href, request(credentials.url + href, { method: 'GET', headers }).then(async page => {
+        let elements = page?._embedded?.elements;
+        if (page?._type !== 'Collection' || !Array.isArray(elements) ||
+            !Number.isSafeInteger(page.total) || page.total < elements.length) return undefined;
+        if (page.total > elements.length) {
+          const query = new URL(credentials.url + href).search;
+          elements = await readWorkspaceChoices(request, credentials.url, '/api/v3/principals', headers, row => {
+            const self = row?._links?.self?.href;
+            return typeof self === 'string' && principalPath.test(self) ? self : undefined;
+          }, query);
+        }
+        return elements?.flatMap(row => {
           const self = row?._links?.self;
           if (typeof self?.href !== 'string' || !principalPath.test(self.href)) return [];
           const fullName = [row.firstName, row.lastName].filter(Boolean).join(' ');

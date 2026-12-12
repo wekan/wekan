@@ -386,6 +386,8 @@ not have:
 - Verify hierarchy and weighted dropdown write-back against a live
   OpenProject workspace, including destination option restrictions and
   optional clears.
+- Verify reviewer and other principal custom-field export against a live
+  OpenProject form whose allowed choices span multiple pages.
 - Verify hierarchy choice export on a live OpenProject workspace with duplicate
   leaf labels in different branches and destination IDs that differ from the
   source. The local API fixture confirmed that the selected branch is retained.

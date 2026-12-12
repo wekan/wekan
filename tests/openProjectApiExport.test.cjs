@@ -2438,3 +2438,38 @@ test('OpenProject API export uses verified same-server IDs for same-title versio
     assert.equal(result.skippedWorkFields, skipped);
   }
 });
+
+test('exports principal choices from later pages and skips incomplete catalogs', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const principals = '/api/v3/principals?filters=%5B%5D&pageSize=-1';
+  const schema = {
+    customField40: { name: 'Reviewer', type: 'User', writable: true, _links: { allowedValues: { href: principals } } },
+  };
+  const principalFields = [{ name: 'Reviewer', multi: false, complete: true, choices: [{ title: 'Sam', kind: 'users' }] }];
+  const first = { _links: { self: { href: '/api/v3/users/11', title: 'Alex' } } };
+  const second = { _links: { self: { href: '/api/v3/users/12', title: 'Sam' } } };
+  for (const complete of [true, false]) {
+    const offsets = [];
+    let submitted;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], principalFields }],
+      async (address, options) => {
+        const url = new URL(address);
+        if (url.pathname === '/subpath/api/v3/principals') {
+          assert.equal(url.searchParams.get('filters'), '[]');
+          const offset = Number(url.searchParams.get('offset')) || 1;
+          offsets.push(offset);
+          const elements = offset === 1 ? [first] : complete ? [second] : [];
+          return { _type: 'Collection', total: 2, count: elements.length, offset, _embedded: { elements } };
+        }
+        if (url.pathname.endsWith('/form')) {
+          return { _type: 'Form', _embedded: { schema, payload: options.body, validationErrors: {} } };
+        }
+        submitted = options.body._links?.customField40;
+        const created = packageResponse(1);
+        return { ...created, _links: { ...created._links, customField40: submitted } };
+      });
+    assert.deepEqual(offsets, [1, 1, 2]);
+    assert.deepEqual(submitted, complete ? { href: '/api/v3/users/12' } : undefined);
+    assert.equal(result.skippedWorkFields, complete ? undefined : 1);
+  }
+});
