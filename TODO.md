@@ -302,6 +302,7 @@ not have:
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses. Verify
   separate mappings for completed statuses with different numeric values.
+  Use the [Quire live check](releases/live-tests/README.md#quire-import-and-sync).
 - Verify Microsoft Planner API import and List Sync against a live basic
   plan shared with a work or school account. Check paginated buckets and
   tasks, details permissions, due-date clears, completed tasks, label changes

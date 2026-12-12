@@ -29,11 +29,20 @@ repository, for example in your shell's profile.
 | `basecamp-import` | lists your projects, fetches the first - read only | `WEKAN_LIVE_BASECAMP_ACCOUNT`, `WEKAN_LIVE_BASECAMP_TOKEN` |
 | `googletasks-import` | all task lists - read only | `WEKAN_LIVE_GOOGLE_TASKS_TOKEN` (tasks.readonly) |
 | `focalboardapi-import` | checks board discovery, imported fields and List Sync planning | `WEKAN_LIVE_FOCALBOARD_URL`, `WEKAN_LIVE_FOCALBOARD_TOKEN`, `WEKAN_LIVE_FOCALBOARD_BOARD` (board ID) |
+| `quireapi-import` | checks cursor pagination, nested subtasks and separate completed status mappings | `WEKAN_LIVE_QUIRE_TOKEN`, `WEKAN_LIVE_QUIRE_PROJECT` (project OID) |
 | `zenkit-import` | verifies paginated API import and List Sync parsing for more than 100 active entries | `WEKAN_LIVE_ZENKIT_TOKEN`, `WEKAN_LIVE_ZENKIT_COLLECTION` (collection short ID) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
 
 The import tests only read. The GitLab test writes, to the scratch issue it
 creates and removes.
+
+## Quire import and Sync
+
+Use a project that returns multiple task pages, a subtask under another
+subtask, and tasks in two statuses with distinct values of 100 or above.
+Run `node releases/live-tests/run.mjs quireapi-import` with the project OID
+and a read token. The check compares both status-scoped reads with the
+complete project snapshot. Keep the fixture stable during the check.
 
 ## Focalboard import and Sync
 
