@@ -1048,20 +1048,20 @@ export async function fetch(credentials, id, request, fields) {
       if (path) schemas.set(path, schema);
     }
   };
-  const workPackages = await collection(get, `${path}/work_packages`, [],
+  const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
+  const rows = await collection(get, `${path}/work_packages`, [],
     includeCustomFields ? rememberSchemas : undefined, undefined, `/api/v3/workspaces/${id}/work_packages`);
+  const workPackages = rows.map(workPackage => normalizeEmbeddedRelations(workPackage, servicePath));
   const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
     const embedded = workPackage._embedded?.relations;
     const rows = openProjectDurations.openProjectRelationRows(embedded);
     return workPackage._links?.relations?.href && !Array.isArray(embedded) &&
       (rows === undefined || embedded.total !== rows.length);
   }) : [];
-  const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
   const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true, servicePath });
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const details = await readOpenProjectWorkPackageDetails(get,
-    workPackages.map(workPackage => withRelations.get(workPackage.id) ||
-      normalizeEmbeddedRelations(workPackage, servicePath)), fields,
+    workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields,
     { servicePath });
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');

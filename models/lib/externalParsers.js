@@ -912,7 +912,12 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     // Sync mirrors the reported total. Visible time entries can be incomplete.
     const spentHours = !forSync && worklogs.length ? Math.max(sourceHours || 0, logHours) : sourceHours;
     const dependencies = [];
-    const relations = openProjectRelationRows(wp._embedded?.relations) || [];
+    const relationCollection = wp._embedded?.relations;
+    const relations = openProjectRelationRows(relationCollection) || [];
+    if (!forSync && !Array.isArray(relationCollection) &&
+        Number.isSafeInteger(relationCollection?.total) && relationCollection.total > relations.length) {
+      warnings.push({ path: at + '/_embedded/relations', reason: 'OpenProject did not provide all work package relations.' });
+    }
     relations.forEach(rel => {
       const relLinks = (rel && rel._links) || {};
       const from = halId(relLinks.from);

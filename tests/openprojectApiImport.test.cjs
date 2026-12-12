@@ -506,16 +506,34 @@ test('OpenProject imports embedded relation metadata from a subpath installation
     to: { href: '/tracker/api/v3/work_packages/3' },
   } };
   const page = elements => ({ total: elements.length, _embedded: { elements } });
-  for (const relations of [[relation], { total: 1, elements: [relation] }, page([relation])]) {
+  const partial = { total: 2, _embedded: { elements: [relation] } };
+  for (const relations of [[relation], { total: 1, elements: [relation] }, page([relation]), partial]) {
+    let checkedFullCollection = false;
     const raw = await fetch({ url: 'https://example.test/tracker', token: 'fixture' }, '5', async url => {
       const { pathname } = new URL(url);
       if (pathname === '/tracker/api/v3/projects/5') return { id: 5, name: 'Project' };
+      if (pathname === '/tracker/api/v3/relations') {
+        checkedFullCollection = true;
+        throw Object.assign(new Error('Forbidden'), { status: 403 });
+      }
       assert.equal(pathname, '/tracker/api/v3/projects/5/work_packages');
       return page([{ id: 1, subject: 'Source', _embedded: { relations },
         _links: { relations: { href: '/tracker/api/v3/work_packages/1/relations' } } }]);
     }, ['dependencies']);
-    const [task] = parseOpenProject(raw).tasks;
+    const { tasks: [task], warnings } = parseOpenProject(raw);
     assert.deepEqual(task.dependencies, [{ ref: '3', type: 'blocks' }]);
+    assert.equal(checkedFullCollection, relations === partial);
+    if (relations === partial) {
+      assert.equal(raw._embedded.elements[0]._embedded.relations._embedded.elements[0]._links.from.href,
+        '/api/v3/work_packages/1');
+      assert.equal(task.custom_fields['OpenProject source relation records'], undefined);
+      assert.deepEqual(warnings, [{
+        path: '/_embedded/elements/0/_embedded/relations',
+        reason: 'OpenProject did not provide all work package relations.',
+      }]);
+      continue;
+    }
+    assert.deepEqual(warnings, []);
     assert.deepEqual(JSON.parse(task.custom_fields['OpenProject source relation records']), [{
       ...relation, _links: {
         from: { href: '/api/v3/work_packages/1' },
