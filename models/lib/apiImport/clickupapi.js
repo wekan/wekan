@@ -79,10 +79,40 @@ async function readTaskDetails(credentials, request, tasks, { comments, attachme
   }
 }
 
-export async function fetch(credentials, id, request, fields) {
+const statusIdOf = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+
+async function readList(credentials, id, request) {
   if (!listId(id)) throw new Error('Invalid ClickUp list ID');
   const list = await get(credentials, request, `list/${id}`);
   if (String(list?.id) !== String(id) || typeof list.name !== 'string') throw new Error('ClickUp did not return the selected list');
+  return list;
+}
+
+function statusChoices(list) {
+  const statuses = list.statuses;
+  if (!Array.isArray(statuses) || statuses.length > 1000) throw new Error('ClickUp returned an invalid status catalog');
+  const choices = new Map();
+  for (const status of statuses) {
+    if (!statusIdOf(status?.id) || typeof status.status !== 'string' || !status.status.trim() || choices.has(status.id)) {
+      throw new Error('ClickUp returned an invalid or repeated status');
+    }
+    choices.set(status.id, status.status.trim());
+  }
+  return choices;
+}
+
+export async function listSyncClickUpStatuses(credentials, id, request) {
+  const list = await readList(credentials, id, request);
+  return [...statusChoices(list)].map(([statusId, name]) => ({ id: id + '/' + statusId, name }));
+}
+
+export async function fetch(credentials, id, request, fields) {
+  return fetchList(credentials, id, request, fields);
+}
+
+async function fetchList(credentials, id, request, fields, statusId) {
+  const list = await readList(credentials, id, request);
+  if (statusId && !statusChoices(list).has(statusId)) throw new Error('ClickUp did not confirm the selected status');
   const tasks = [];
   const seen = new Set();
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -96,7 +126,7 @@ export async function fetch(credentials, id, request, fields) {
         throw new Error('Invalid or repeated ClickUp task');
       }
       seen.add(task.id);
-      tasks.push(task);
+      if (!statusId || task.status?.id === statusId) tasks.push(task);
     }
     if (result.last_page === true || (result.last_page !== false && result.tasks.length < 100)) {
       const comments = !fields?.length || fields.includes('comments');
@@ -109,6 +139,10 @@ export async function fetch(credentials, id, request, fields) {
   throw new Error('ClickUp pagination limit exceeded');
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetch(credentials, id, request, ['title', 'description']);
+export async function fetchForSync(credentials, target, request) {
+  const [id, statusId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (statusId !== undefined && !statusIdOf(statusId))) {
+    throw new Error('Choose a ClickUp list or list/status');
+  }
+  return fetchList(credentials, id, request, ['title', 'description'], statusId);
 }

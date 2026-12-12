@@ -41,6 +41,9 @@ function normalizeSyncSource(source) {
   if (source.type === 'asana' && !/^\d{1,32}(?:\/\d{1,32})?$/.test(projectKey)) {
     throw new Error('Use an Asana project ID or project/section.');
   }
+  if (source.type === 'clickupapi' && !/^\d{1,32}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
+    throw new Error('Use a ClickUp list ID or list/status.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

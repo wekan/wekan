@@ -95,6 +95,9 @@ For Google Tasks or Microsoft To Do, enter one access token and use the
 same lookup to choose an individual task list for each selected WeKan
 list. Enter the exact list ID when filling it in manually.
 For ClickUp or Asana, the lookup lists ClickUp lists or Asana projects.
+Choose a ClickUp list and look up its statuses to map WeKan lists by
+`list/status` ID. A whole-list mapping blocks status mappings for the
+same ClickUp list.
 Choose an Asana project and look up its sections to map individual
 WeKan lists by `project/section` ID. A whole-project mapping blocks
 section mappings for that project.
