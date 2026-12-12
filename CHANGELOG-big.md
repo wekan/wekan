@@ -746,6 +746,10 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Require timezone-aware Jira sprint category timestamps](https://github.com/wekan/wekan/commit/e93ca56c4c704445eabc78b14571830482e65080).
+  Sprint history uses the reported offset for category changes and avoids
+  inferring completion from partial timestamps. Thanks to xet7.
+
 - [Honor the Dates selection when fetching Jira worklogs](https://github.com/wekan/wekan/commit/19cb266bba3b9399a1b217888f322fc0321a8e87).
   Skip extra worklog requests when Dates is off. Full imports and imports
   with Dates selected still read missing worklog pages. Thanks to xet7.
