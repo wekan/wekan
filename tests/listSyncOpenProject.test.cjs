@@ -2351,3 +2351,32 @@ test('OpenProject List Sync mirrors complete version references without resolvin
     [JSON.stringify([target]), JSON.stringify([observed])], ['[]', '[]'], [undefined, undefined],
   ]);
 });
+
+test('OpenProject version references resolve display names by ID without selecting Labels', async () => {
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const first = '/api/v3/versions/8';
+  const second = '/api/v3/versions/9';
+  const unavailable = '/api/v3/versions/10';
+  const { context, calls } = harness([
+    { body: { total: 3, _embedded: { elements: [
+      { ...wp(1, 'Assigned'), _links: { targetVersions: [{ href: first }, { href: second }],
+        observedInVersions: [{ href: second }, { href: unavailable }] },
+      _embedded: { targetVersions: [{ id: 8, name: 'Release' }] } },
+      { ...wp(2, 'Legacy'), _links: { version: { href: second } } },
+      { ...wp(3, 'Cleared'), _links: { targetVersions: [], version: { href: unavailable }, observedInVersions: [] } },
+    ] } } },
+    { body: { id: 9, _type: 'Version', name: 'Release', _links: { self: { href: second } } } },
+    { status: 403 },
+  ]);
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config,
+    fields: ['targetVersionReferences', 'observedVersionReferences'] }, { token: 'fixture' });
+  const [assigned, legacy, cleared] = raw._embedded.elements;
+  assert.deepEqual(JSON.parse(openProjectTextValue(assigned, 'targetVersionReferences')),
+    [{ href: first, title: 'Release' }, { href: second, title: 'Release' }]);
+  assert.deepEqual(JSON.parse(openProjectTextValue(assigned, 'observedVersionReferences')),
+    [{ href: unavailable }, { href: second, title: 'Release' }]);
+  assert.deepEqual(JSON.parse(openProjectTextValue(legacy, 'targetVersionReferences')), [{ href: second, title: 'Release' }]);
+  assert.equal(openProjectTextValue(cleared, 'targetVersionReferences'), '[]');
+  assert.equal(openProjectTextValue(cleared, 'observedVersionReferences'), '[]');
+  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [second, unavailable]);
+});
