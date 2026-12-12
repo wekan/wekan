@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep Linear workflow states distinct by ID](https://github.com/wekan/wekan/commit/b2d07755367d4bbeb5020e2c0c5be53088814338).
+  Import and Board Sync distinguish same-name states, and a scoped Sync
+  uses the selected state's current title. Thanks to xet7.
+
 - [Discover Wrike status IDs from descendant tasks](https://github.com/wekan/wekan/commit/e9be73659b595ed3b424f41fd7cf17a86df7faed).
   The Board Sync picker lists account-wide workflow statuses and discovers
   space-specific status IDs already in use in the folder tree.
