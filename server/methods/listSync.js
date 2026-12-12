@@ -20,6 +20,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
 import { listSyncFizzyColumns } from '/models/lib/apiImport/fizzyapi';
+import { listSyncKanboardColumns } from '/models/lib/apiImport/kanboard';
 import { listSyncMeisterTaskSections } from '/models/lib/apiImport/meistertaskapi';
 import { listSyncTickTickColumns } from '/models/lib/apiImport/ticktickapi';
 import { listSyncLists } from '/models/lib/apiImport/planka';
@@ -245,7 +246,7 @@ const boardSyncTargetPatterns = {
   wrikeapi: /^[a-z0-9_:=.-]{1,256}$/i,
   mondayapi: /^[1-9]\d{0,19}$/,
   notionapi: /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
-  kanboard: /^[1-9]\d{0,15}$/,
+  kanboard: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
   planeapi: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,
   vikunjaapi: /^[1-9]\d{0,14}$/,
   taiga: /^[1-9]\d{0,15}$/,
@@ -280,12 +281,12 @@ function validBoardSyncTarget(type, projectKey) {
   if (boardSyncTaskListAliases[type]?.includes(projectKey)) return false;
   if (type === 'teams' && /(?:^|:)\.{1,2}$/.test(projectKey)) return false;
   if (type === 'meistertaskapi') return validMeisterTaskTarget(projectKey);
-  if (type === 'kanboard' && !Number.isSafeInteger(Number(projectKey))) return false;
+  if (type === 'kanboard' && !projectKey.split('/').every(id => Number.isSafeInteger(Number(id)))) return false;
   return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : ['plannerapi', 'ticktickapi'].includes(type) ? 257 : 256) && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -876,7 +877,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -891,6 +892,7 @@ const listSyncMethods = {
       else if (type === 'meistertaskapi') targets = await listSyncMeisterTaskSections(clean, projectId, apiImportRequest);
       else if (type === 'fizzyapi') targets = await listSyncFizzyColumns(clean, projectId, apiImportRequest);
       else if (type === 'businessmapapi') targets = await listSyncBusinessmapColumns(clean, projectId, apiImportRequest);
+      else if (type === 'kanboard') targets = await listSyncKanboardColumns(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

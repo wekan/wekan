@@ -44,7 +44,7 @@ function setup() {
   create.call(tpl);
   tpl.boardSyncSource.set('ticktickapi');
   const field = value => ({ value, reportValidity: () => true });
-  const elements = { token: field('first-token'), lookupProject: field('first-project') };
+  const elements = { token: field('first-token'), lookupProject: field('first-project'), username: field('operator') };
   const start = () => handlers[lookup]({
     preventDefault() {},
     currentTarget: { form: { elements } },
@@ -84,7 +84,7 @@ test('board Sync ignores a stale column error and shows the new project choices'
 });
 
 for (const [provider, target] of [
-  ['meistertaskapi', '8/20'], ['fizzyapi', '8/review'], ['businessmapapi', '8/20'],
+  ['meistertaskapi', '8/20'], ['fizzyapi', '8/review'], ['businessmapapi', '8/20'], ['kanboard', '8/20'],
 ]) {
   test('board Sync looks up columns after selecting a ' + provider + ' project', async () => {
     const { tpl, elements, methods, start, reply } = setup();

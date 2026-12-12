@@ -63,17 +63,57 @@ async function readKanboardMemberSnapshots(rpc, tasks) {
   });
 }
 
-export function fetchForSync(credentials, id, request, fields) {
-  return fetch(credentials, id, request, { people: fields?.includes('kanboardPeople') });
+function syncTarget(value) {
+  const [project, column, extra] = String(value || '').split('/');
+  const projectId = idOf(project);
+  const columnId = idOf(column);
+  if (!projectId || extra !== undefined || (column !== undefined && !columnId)) {
+    throw new Error('Choose a Kanboard project or project/column.');
+  }
+  return { projectId, columnId };
+}
+
+async function confirmProject(rpc, project_id) {
+  const board = await rpc('getProjectById', { project_id });
+  if (idOf(board?.id) !== project_id) throw new Error('Kanboard did not confirm the selected project.');
+  return board;
+}
+
+function columnChoices(columns, projectId) {
+  if (!Array.isArray(columns) || columns.length > MAX_TASKS) throw new Error('Invalid Kanboard column list.');
+  const seen = new Set();
+  return columns.map(column => {
+    const id = idOf(column?.id);
+    if (!id || seen.has(id) || (column.project_id !== undefined && idOf(column.project_id) !== projectId) ||
+        typeof column.title !== 'string' || !column.title.trim()) throw new Error('Invalid Kanboard project column.');
+    seen.add(id);
+    return { id: projectId + '/' + id, name: column.title.trim() };
+  });
+}
+
+export async function listSyncKanboardColumns(credentials, project, request) {
+  const projectId = idOf(project);
+  if (!projectId) throw new Error('Choose a Kanboard project.');
+  const rpc = client(credentials, request);
+  await confirmProject(rpc, projectId);
+  return columnChoices(await rpc('getColumns', { project_id: projectId }), projectId);
+}
+
+export async function fetchForSync(credentials, target, request, fields) {
+  const { projectId, columnId } = syncTarget(target);
+  return fetchProject(credentials, projectId, request, fields?.includes('kanboardPeople'), columnId);
 }
 
 export async function fetch(credentials, id, request, { people = false } = {}) {
-  const project_id = idOf(id);
-  if (!project_id) throw new Error('Choose a Kanboard project.');
+  const projectId = idOf(id);
+  if (!projectId) throw new Error('Choose a Kanboard project.');
+  return fetchProject(credentials, projectId, request, people);
+}
+
+async function fetchProject(credentials, project_id, request, people, columnId) {
   const rpc = client(credentials, request);
   const scope = { project_id };
-  const board = await rpc('getProjectById', scope);
-  if (idOf(board?.id) !== project_id) throw new Error('Kanboard did not confirm the selected project.');
+  const board = await confirmProject(rpc, project_id);
   const [columns, swimlanes, active, closed] = await Promise.all([
     rpc('getColumns', scope),
     rpc('getAllSwimlanes', scope),
@@ -83,30 +123,35 @@ export async function fetch(credentials, id, request, { people = false } = {}) {
   if (![columns, swimlanes, active, closed].every(Array.isArray) || !columns.length || active.length + closed.length > MAX_TASKS) {
     throw new Error('Kanboard did not return a complete project.');
   }
-  const tasks = [...active, ...closed];
+  if (columnId && !columnChoices(columns, project_id).some(column => column.id === project_id + '/' + columnId)) {
+    throw new Error('Kanboard did not confirm the selected column.');
+  }
+  const projectTasks = [...active, ...closed];
   const ids = new Set();
-  for (const task of tasks) {
+  for (const task of projectTasks) {
     const taskId = idOf(task?.id);
     if (!taskId || ids.has(taskId) || idOf(task.project_id) !== project_id || typeof task.title !== 'string') {
       throw new Error('Kanboard returned an invalid or repeated task for the selected project.');
     }
     ids.add(taskId);
   }
+  const tasks = columnId ? projectTasks.filter(task => idOf(task.column_id) === columnId) : projectTasks;
   return { board: { id: project_id, name: board.name }, columns, swimlanes, tasks,
     ...(people ? { memberSnapshots: await readKanboardMemberSnapshots(rpc, tasks) } : {}) };
 }
 
 export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
   const id = idOf(previous?.id);
-  const project = idOf(projectId);
-  if (!id || !project || idOf(previous.project_id) !== project) throw new Error('Invalid Kanboard task identity.');
+  const { projectId: project, columnId } = syncTarget(projectId);
+  if (!id || idOf(previous.project_id) !== project || (columnId && idOf(previous.column_id) !== columnId)) throw new Error('Invalid Kanboard task identity.');
   const fields = Object.keys(changes);
   if (!fields.length || fields.some(field => !['title', 'description'].includes(field) ||
       typeof changes[field] !== 'string' || (field === 'title' && !changes[field].trim()))) {
     throw new Error('Invalid Kanboard task update.');
   }
   const rpc = client(credentials, request);
-  const matches = task => idOf(task?.id) === id && idOf(task.project_id) === project;
+  const matches = task => idOf(task?.id) === id && idOf(task.project_id) === project &&
+    (!columnId || idOf(task.column_id) === columnId);
   const current = await rpc('getTask', { task_id: id });
   if (!matches(current) || fields.some(field => current[field] !== previous[field]) ||
       current.is_active !== previous.is_active) return false;

@@ -81,8 +81,9 @@ function normalizeSyncSource(source) {
   }
   let baseUrl = parsed.href.replace(/\/+$/, '');
   if (source.type === 'kanboard') {
-    if (!/^[1-9]\d*$/.test(projectKey) || !Number.isSafeInteger(Number(projectKey))) {
-      throw new Error('Choose a Kanboard project ID.');
+    if (!/^[1-9]\d*(?:\/[1-9]\d*)?$/.test(projectKey) ||
+        !projectKey.split('/').every(id => Number.isSafeInteger(Number(id)))) {
+      throw new Error('Choose a Kanboard project ID or project/column.');
     }
     baseUrl = baseUrl.replace(/\/jsonrpc\.php$/, '');
   }

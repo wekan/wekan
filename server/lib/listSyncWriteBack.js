@@ -30,7 +30,7 @@ import { fetchForSync as fetchMeisterTaskProject, updateTask as updateMeisterTas
 import { parseMeisterTaskApi } from '/models/lib/meisterTaskApiFormat';
 import { fetchForSync as fetchVikunjaProject, updateTask as updateVikunjaTask, vikunjaCanWriteCompletion } from '/models/lib/apiImport/vikunjaapi';
 import { parseVikunjaApi, vikunjaHtmlToText } from '/models/lib/vikunjaFormat';
-import { fetch as fetchKanboardProject, updateTask as updateKanboardTask } from '/models/lib/apiImport/kanboard';
+import { fetchForSync as fetchKanboardProject, updateTask as updateKanboardTask } from '/models/lib/apiImport/kanboard';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writePlankaChecklistEdits } from '/server/lib/plankaSyncChecklists';
 import { PlankaCommentDeletes, plankaCommentTextHash } from '/server/lib/plankaCommentDeletes';

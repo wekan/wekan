@@ -469,3 +469,30 @@ test('board setup only selects unconfigured lists with an unoccupied imported st
   ]);
   assert.deepEqual(result, [retained]);
 });
+
+test('Kanboard maps columns across swimlanes and skips write-back after a task moves', async () => {
+  const { fetchForSync, listSyncKanboardColumns, updateTask } = await import('../models/lib/apiImport/kanboard.js');
+  const credentials = { url: 'https://kanboard.example/tools', username: 'operator', token: 'fixture' };
+  const task = { id: '30', project_id: '8', column_id: '20', swimlane_id: '1', title: 'Review', is_active: '1' };
+  const request = async (url, { body }) => {
+    assert.equal(url, credentials.url + '/jsonrpc.php');
+    const result = {
+      getProjectById: { id: '8', name: 'Project' },
+      getColumns: [{ id: '20', project_id: '8', title: 'Review' }, { id: 21, project_id: 8, title: 'Ready' }],
+      getAllSwimlanes: [],
+      getAllTasks: body.params?.status_id === 1
+        ? [task, { ...task, id: '31', column_id: '21' }]
+        : [{ ...task, id: '32', swimlane_id: '2', is_active: '0' }],
+      getTask: { ...task, column_id: '21' },
+    };
+    assert.ok(Object.hasOwn(result, body.method), body.method);
+    return { jsonrpc: '2.0', id: body.id, result: result[body.method] };
+  };
+  assert.deepEqual(await listSyncKanboardColumns(credentials, '8', request),
+    [{ id: '8/20', name: 'Review' }, { id: '8/21', name: 'Ready' }]);
+  assert.deepEqual((await fetchForSync(credentials, '8/20', request)).tasks.map(row => row.id), ['30', '32']);
+  assert.deepEqual((await fetchForSync(credentials, '8/21', request)).tasks.map(row => row.id), ['31']);
+  assert.equal((await fetchForSync(credentials, '8', request)).tasks.length, 3);
+  await assert.rejects(() => fetchForSync(credentials, '8/22', request), /did not confirm the selected column/);
+  assert.equal(await updateTask(credentials, '8/20', task, request, { title: 'New' }, () => true), false);
+});

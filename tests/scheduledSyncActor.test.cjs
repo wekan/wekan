@@ -144,7 +144,7 @@ test('board Sync runs every eligible list and keeps other scopes out of the batc
 
 test('manual board setup rejects duplicate mappings before writing and keeps configured lists', async () => {
   const { runInNewContext } = require('node:vm');
-  const { normalizeSyncSource } = require('../models/lib/listSyncSourceIdentity');
+  const { normalizeSyncSource, validMeisterTaskTarget } = require('../models/lib/listSyncSourceIdentity');
   const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
   const start = text.indexOf('  async configureBoardSync(');
   const end = text.indexOf('  async syncRecoveryReport(', start);
@@ -161,6 +161,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     URL,
     businessmapOrigin,
     normalizeSyncSource,
+    validMeisterTaskTarget,
     Lists: { find: () => ({ fetchAsync: async () => [
       { _id: 'ready' }, { _id: 'done' },
       { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
@@ -403,6 +404,10 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   await assert.rejects(kanboard('9007199254740993', 'person'), /invalid-sync-source/);
   await kanboard('72', 'person');
   assert.equal(writes[0].projectKey, '72');
+  writes.length = 0;
+  await kanboard('72/4', 'person');
+  assert.equal(writes[0].projectKey, '72/4');
+  await assert.rejects(kanboard('72/9007199254740993', 'person'), /invalid-sync-source/);
 
   writes.length = 0;
   const wrike = (projectKey) => configureBoardSync.call({ userId: 'writer' }, 'board',
