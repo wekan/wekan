@@ -229,11 +229,11 @@ Completed import, export and sync changes are recorded in the
 - **Sync more than a list**: extend card and swimlane write-back to
   remaining operations and support more custom field types.
 - **Two-way sync** for remaining Jira and OpenProject fields.
-- **The rest of their data shown in WeKan**: other OpenProject work package
-  fields in Sync and custom field types without a WeKan equivalent remain open.
-  Preserve each remaining record in import, card or board display, JSON
-  export, and Sync. Add API export and write-back for fields the source
-  permits clients to set.
+- **The rest of their data shown in WeKan**: preserve the remaining
+  OpenProject work package fields across import, card or board display,
+  JSON export, and Sync. Verify the read-only custom-field object mapping
+  against a live OpenProject workspace. Add typed API export and write-back
+  for remaining fields whose destination forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one
 
