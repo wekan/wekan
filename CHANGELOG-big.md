@@ -273,6 +273,7 @@ its selected architectures.
 
 Android and musl jobs share the inventory and download checks. Both report
 failed transfers of published ZIPs and checksums after retrying.
+The [release test fixture](https://github.com/wekan/wekan/commit/a52eb4fcb814a73092c710af47723d53d0570c94) passes its download mode through the environment.
 
 </details>
 
