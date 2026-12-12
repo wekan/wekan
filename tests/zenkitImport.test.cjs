@@ -79,6 +79,19 @@ async function main() {
   ]);
 
   assert.deepEqual(first.tags, [expected.label]);
+  const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails.js');
+  const labelNames = values => {
+    const [task] = parseZenkit({ ...apiDoc, entries: [{ ...apiDoc.entries[0], 'e-labels_categories_sort': values }] },
+      { syncFields: ['labels'] }).tasks;
+    return selectedIssueLabelNames(task, 'zenkit');
+  };
+  assert.deepEqual(labelNames([{ name: 'Source label' }]), ['Source label']);
+  assert.equal(labelNames(undefined), undefined);
+  assert.equal(labelNames([{ name: 'Source label' }, null]), undefined);
+  assert.deepEqual(labelNames([]), []);
+  assert.deepEqual(planIssueLabels({ labelIds: ['source', 'local'], syncLabelIds: ['source'] },
+    labelNames([]), new Map(), true), { labelIds: ['local'], syncLabelIds: [] });
+
   assert.equal(first.owner_username, 'zen-a');
   assert.deepEqual(first.assignees, ['zen-b']);
   assert.deepEqual(first.custom_fields, { 'Audit points': 5 });

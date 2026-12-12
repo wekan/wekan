@@ -75,6 +75,7 @@ function selectedIssueLabelNames(task, type, previous = []) {
   }
   if (type === 'mstodo') return task.microsoftTodoLabels;
   if (type === 'planka') return task.plankaLabels;
+  if (type === 'zenkit') return task.zenkitLabels;
   if (type === 'teamworkapi') return task.teamworkLabels;
   if (type === 'redmineapi') return task.redmineTrackerLabels;
   if (['meistertaskapi', 'businessmapapi'].includes(type)) {

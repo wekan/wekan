@@ -1602,6 +1602,7 @@ function parseZenkitApi(data, syncFields) {
   const named = (category, pattern) => elements.find(e => kind(e) === category && pattern.test(e.name || ''));
   const categories = elements.filter(e => kind(e) === ZENKIT.categories);
   const stage = named(ZENKIT.categories, /stage|status|state|column/i) || categories[0];
+  const labelFields = categories.filter(element => element !== stage && !element.isPrimary);
   const descriptionField = elements.find(e => kind(e) === ZENKIT.text && !e.isPrimary && /description|notes?|details/i.test(e.name || ''));
   const due = named(ZENKIT.date, /due|deadline|end/i);
   const start = named(ZENKIT.date, /start|begin/i);
@@ -1661,6 +1662,9 @@ function parseZenkitApi(data, syncFields) {
           report(element, 'this field type has no documented value format');
       }
     });
+    const labelValues = syncFields.includes('labels') && labelFields.map(element => value(element, 'categories_sort'));
+    const completeLabels = labelValues?.length > 0 && labelValues.every(rows => Array.isArray(rows) &&
+      rows.every(row => typeof row?.name === 'string' && row.name.trim()));
     const persons = people.flatMap(p => zenkitNames(value(p, 'persons_sort'), 'displayname'));
     const parent = hierarchy && zenkitNames(value(hierarchy, 'references_sort'), 'uuid')[0];
     const comments = Number(entry.comment_count) || 0;
@@ -1684,6 +1688,7 @@ function parseZenkitApi(data, syncFields) {
       assignees: persons.slice(1),
       requested_by: entry.created_by_displayname || undefined,
       tags: uniq(tags),
+      ...(completeLabels ? { zenkitLabels: uniq(tags.map(tag => tag.trim())) } : {}),
       custom_fields: custom,
       checklists: zenkitChecklists(entry.checklists),
     };

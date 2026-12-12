@@ -121,7 +121,7 @@ test('each service is a Sync source, and its parser gives every task its id as e
   assert.deepEqual(apiSync.listSyncFields('teams'), ['title', 'description', 'comments']);
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('teams'));
   assert.ok(SYNC_CAPABLE_SOURCES.includes('zenkit'));
-  assert.deepEqual(apiSync.listSyncFields('zenkit'), ['title', 'description', 'dueDate', 'startDate']);
+  assert.deepEqual(apiSync.listSyncFields('zenkit'), ['title', 'description', 'labels', 'dueDate', 'startDate']);
   assert.equal(apiSync.listSyncProvider('zenkit').archiveMissing, false);
   assert.ok(!apiSync.WRITE_BACK_SOURCES.includes('zenkit'));
   assert.ok(SYNC_CAPABLE_SOURCES.includes('googlekeep'));
