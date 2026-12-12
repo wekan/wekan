@@ -139,6 +139,14 @@ watcher errors after the first scan finishes.
 This release improves OpenProject integration:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b27fd3c7dfda1ae88eb60c1190573a650f1ec601">Resolve OpenProject priority and category names when importing custom fields</a>. Thanks to xet7.</summary>
+
+API import resolves these names even when Labels are deselected, so the
+custom fields can show the names alongside the original resource IDs.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ddeaaff33afafec7bb836907a3023132ad2de9a2">Detect concurrent OpenProject edits when assignment links supply only names</a>. Thanks to xet7.</summary>
 
 Compare the reported assignment name when OpenProject omits its resource
