@@ -21,7 +21,7 @@ test('Azure DevOps discovers projects and imports a pinned, reordered batch snap
   const { list, fetch } = await import('../models/lib/apiImport/azuredevopsapi.js');
   const { parseAzureDevOpsApi } = await import('../models/lib/azureDevOpsApiFormat.js');
   const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
-  const { apiSyncCredentials, apiSyncItemCount, listSyncProvider } = require('../models/lib/apiSyncSources.js');
+  const { apiSyncCredentials, apiSyncItemCount, listSyncProvider, CALENDAR_START_DATE_SOURCES, CALENDAR_DUE_DATE_SOURCES } = require('../models/lib/apiSyncSources.js');
   const { plannedApiImportSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
   const requests = [];
   const response = value => ({ value, count: value.length });
@@ -67,6 +67,8 @@ test('Azure DevOps discovers projects and imports a pinned, reordered batch snap
   assert.deepEqual(first.tags, ['Release', 'Review']);
   assert.equal(first.startDate, '2026-12-10');
   assert.equal(first.dueDate, '2026-12-13');
+  assert.ok(CALENDAR_START_DATE_SOURCES.includes(source.type));
+  assert.ok(CALENDAR_DUE_DATE_SOURCES.includes(source.type));
   assert.equal(first.dueComplete, true);
   assert.equal(first.spentTime, 2.5);
   assert.equal(second.dueComplete, false);
