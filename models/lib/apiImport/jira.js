@@ -637,7 +637,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     }
     if (projectIdentity) {
       if (project.lead === null) delete projectIdentity.leadDisplayName;
-      if (fields?.includes('people')) {
+      if (includeWatchers) {
         const path = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectIdentity.id || projectIdentity.key)}`;
         const read = suffix => readOptionalIssueDetail(get, path + suffix).catch(error => {
           if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
@@ -801,7 +801,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         }
       }
       const embeddedWorkflowScheme = projectIdentity.workflowScheme;
-      if (fields?.includes('scrum') && (!embeddedWorkflowScheme?.issueTypeMappings || !embeddedWorkflowScheme.defaultWorkflow)) {
+      if ((!fields?.length || fields.includes('scrum')) && (!embeddedWorkflowScheme?.issueTypeMappings || !embeddedWorkflowScheme.defaultWorkflow)) {
         const scheme = await readJiraWorkflowScheme(get, cloud, projectIdentity, project.simplified);
         if (scheme && (!embeddedWorkflowScheme || (embeddedWorkflowScheme.id === scheme.id &&
           (scheme.id || embeddedWorkflowScheme.name === scheme.name)))) {
@@ -809,7 +809,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         }
       }
       const embeddedPriorities = projectIdentity.priorities;
-      if (fields?.includes('scrum') && (!embeddedPriorities || embeddedPriorities.some(priority => !priority.name))) {
+      if ((!fields?.length || fields.includes('scrum')) && (!embeddedPriorities || embeddedPriorities.some(priority => !priority.name))) {
         const catalog = await readJiraProjectPriorities(get, cloud, projectIdentity, names?.priority);
         if (catalog && (!projectIdentity.prioritySchemeId || !catalog.prioritySchemeId ||
             projectIdentity.prioritySchemeId === catalog.prioritySchemeId)) {

@@ -19,7 +19,11 @@ for (const cloud of [true, false]) {
       if (pathname.endsWith('/project/DEMO')) return {
         ...project, description: 'Project overview', ...(cloud ? { insight } : {}),
       };
-      if (pathname.endsWith('/avatars')) return undefined;
+      if (pathname.endsWith('/project/DEMO/workflowscheme')) return { id: 45, name: 'Team workflow' };
+      if (pathname.endsWith('/project/DEMO/priorityscheme')) return { id: 46, optionIds: ['2'], defaultOptionId: '2' };
+      if (pathname.endsWith('/api/2/priority')) return [{ id: '2', name: 'Normal' }];
+      if (pathname.endsWith('/project/DEMO/notificationscheme')) return { id: 47, name: 'Notifications' };
+      if (/\/project\/DEMO\/(?:avatars|issuesecuritylevelscheme|permissionscheme|classification-config|classification-level\/default|roledetails|role)$/.test(pathname)) return undefined;
       if (pathname.endsWith('/versions')) return [{ id: '32', name: 'Unassigned release' }];
       if (pathname.endsWith('/statuses')) return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
       if (pathname.endsWith('/components')) return [{ id: '41', name: 'Unassigned component' }];
@@ -50,7 +54,14 @@ for (const cloud of [true, false]) {
     assert.deepEqual(result.jiraProjectVersions.map(row => row.name), ['Unassigned release']);
     assert.deepEqual(result.jiraProjectSprints.map(row => row.name), ['Future sprint']);
     assert.deepEqual(result.jiraProjectStatuses, [{ id: '18', name: 'Released', category: 'done' }]);
-    assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'], projectIdentity: { key: 'DEMO', name: 'Demo', ...(cloud ? { insight } : {}) } });
+    assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'],
+      projectIdentity: { key: 'DEMO', name: 'Demo', notificationScheme: { id: '47', name: 'Notifications' },
+        ...(cloud ? { insight } : {
+          workflowScheme: { id: '45', name: 'Team workflow' },
+          prioritySchemeId: '46', priorities: [{ id: '2', name: 'Normal', isDefault: true }],
+        }),
+      },
+    });
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1', 'DEMO-2']);
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
     assert.deepEqual(jiraIssueExtras(result.issues[0]).watchers, ['person1']);
@@ -380,7 +391,7 @@ test('Jira API import includes complete history in all-fields and Comments impor
           assert.ok(!fields?.length || scrumOnly);
           return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
         }
-        if (pathname.endsWith('/avatars')) return undefined;
+        if (/\/project\/DEMO\/(?:avatars|issuesecuritylevelscheme|permissionscheme|notificationscheme|classification-config|classification-level\/default|roledetails|role|workflowscheme|priorityscheme)$/.test(pathname)) return undefined;
         if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO' };
         if (pathname.endsWith('/versions') || pathname.endsWith('/components')) return [];
         if (pathname.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
