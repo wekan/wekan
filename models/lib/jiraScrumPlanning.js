@@ -236,6 +236,23 @@ function jiraVersionDate(version, key) {
   return jiraVersionDateValue(value) ?? undefined;
 }
 
+function jiraSprintAuditEvent(row) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return undefined;
+  if (!Object.hasOwn(row, 'CATEGORY') && !Object.hasOwn(row, 'ENTITY_CLASS')) return row;
+  if (row.CATEGORY !== 'SprintOpenClose' || row.ENTITY_CLASS !== 'SPRINT') return undefined;
+  let data = row.DATA;
+  if (typeof data === 'string') {
+    if (data.length > 4096) return undefined;
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return undefined;
+    }
+  }
+  const time = typeof row.TIME === 'string' && /^\d{1,15}$/.test(row.TIME) ? Number(row.TIME) : row.TIME;
+  return { sprintId: row.ENTITY_ID, operation: data?.operation, time };
+}
+
 function jiraSuppliedSprintBoundaries(auditRows, dataLakeRows) {
   const events = new Map();
   const add = (id, operation, time) => {
@@ -244,7 +261,8 @@ function jiraSuppliedSprintBoundaries(auditRows, dataLakeRows) {
     events.get(id)[operation].add(time);
   };
   if (Array.isArray(auditRows) && auditRows.length <= 20000) {
-    for (const row of auditRows) {
+    for (const value of auditRows) {
+      const row = jiraSprintAuditEvent(value);
       if (!['OPEN', 'CLOSE'].includes(row?.operation) || !Number.isSafeInteger(row.time) ||
           !jiraVersionDateValue(row.time)) continue;
       add(jiraEvidenceId(row.sprintId), row.operation, row.time);

@@ -894,7 +894,7 @@ test('Jira Data Center audit events recover missing sprint boundaries without ov
     jiraProjectSprints: [
       makeSprint(1), makeSprint(2, { activatedDate: new Date(start + 1).toISOString() }),
       makeSprint(3), makeSprint(4), makeSprint(5, { completeDate: new Date(start - 1).toISOString() }),
-      makeSprint(6, { state: 'future' }), makeSprint(7),
+      makeSprint(6, { state: 'future' }), makeSprint(7), makeSprint(8),
     ],
     jiraSprintAuditEvents: [
       { sprintId: 1, operation: 'OPEN', time: start },
@@ -910,6 +910,11 @@ test('Jira Data Center audit events recover missing sprint boundaries without ov
       { sprintId: 5, operation: 'OPEN', time: start },
       { sprintId: 6, operation: 'OPEN', time: start },
       { sprintId: 7, operation: 'OPEN', time: 'invalid' },
+      { CATEGORY: 'SprintOpenClose', ENTITY_CLASS: 'SPRINT', ENTITY_ID: 8, DATA: '{"operation":"OPEN"}', TIME: String(start) },
+      { CATEGORY: 'SprintOpenClose', ENTITY_CLASS: 'SPRINT', ENTITY_ID: '8', DATA: { operation: 'CLOSE' }, TIME: end },
+      { CATEGORY: 'Other', ENTITY_CLASS: 'SPRINT', ENTITY_ID: 8, DATA: { operation: 'OPEN' }, TIME: start + 1 },
+      { CATEGORY: 'SprintOpenClose', ENTITY_CLASS: 'OTHER', ENTITY_ID: 8, DATA: { operation: 'OPEN' }, TIME: start + 1 },
+      { CATEGORY: 'SprintOpenClose', ENTITY_CLASS: 'SPRINT', ENTITY_ID: 8, DATA: '{invalid', TIME: start + 1 },
       { sprintId: 99, operation: 'OPEN', time: start },
     ],
     issues: [{ key: 'AUDIT-1', fields: { security: null, customfield_1: ['1'], status: { name: 'Doing' } },
@@ -925,6 +930,8 @@ test('Jira Data Center audit events recover missing sprint boundaries without ov
   assert.equal(rows.get('1').closeSnapshot.partial, true);
   assert.equal(+rows.get('2').startedAt, start + 1);
   assert.equal(+rows.get('2').completedAt, end);
+  assert.equal(+rows.get('8').startedAt, start);
+  assert.equal(+rows.get('8').completedAt, end);
   for (const id of ['3', '4', '5', '6', '7']) assert.equal(rows.get(id).startedAt, undefined, id);
   assert.equal(+rows.get('5').completedAt, start - 1);
   assert.equal(rows.get('6').state, 'planned');

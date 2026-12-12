@@ -585,10 +585,12 @@ Jira administrators can check the reconstructed snapshots against these sources:
   [Jira sprint date and audit entry documentation](https://support.atlassian.com/jira/kb/how-to-update-the-dates-of-a-closed-sprint-in-jira/).
 
 For a Jira Data Center JSON import with Scrum selected, add a top-level
-`jiraSprintAuditEvents` array to the issue document. From each relevant
-`SprintOpenClose` audit entry, use `ENTITY_ID` as `sprintId`, the operation
-in `DATA` as `operation` (`OPEN` or `CLOSE`), and `TIME` as `time`
-(integer Unix milliseconds). Export only events for sprints in the import.
+`jiraSprintAuditEvents` array to the issue document. You can supply the
+`SprintOpenClose` database rows directly with `CATEGORY`, `ENTITY_CLASS`,
+`ENTITY_ID`, `DATA`, and `TIME`. For normalized rows, use `ENTITY_ID` as
+`sprintId`, the operation in `DATA` as `operation` (`OPEN` or `CLOSE`), and
+`TIME` as `time` (integer Unix milliseconds). Export only events for
+sprints in the import.
 
 ```json
 {
