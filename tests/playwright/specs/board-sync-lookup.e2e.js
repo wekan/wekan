@@ -122,3 +122,39 @@ for (const type of ['jira', 'openproject']) {
     }
   });
 }
+
+test('Board Settings looks up Kanboard columns and syncs each chosen list', async ({ boardPage: page, board }) => {
+  const { kanboardSyncFixture } = require('../helpers/kanboard-sync-fixture.cjs');
+  const remote = await kanboardSyncFixture();
+  try {
+    const form = await openSyncSettings(page);
+    await form.locator('select[name="type"]').selectOption('kanboard');
+    await expect(form.locator('input[name="lookupProject"]')).toBeVisible();
+    await form.evaluate((element, url) => {
+      for (const [field, value] of Object.entries({ url, username: 'operator', token: 'fixture' })) {
+        element.elements[field].value = value;
+        element.elements[field].dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }, remote.url);
+    const lookup = form.locator('.js-board-sync-find-lists');
+    await lookup.click();
+    await expect(form.locator('#board-sync-lookup-projects option')).toHaveAttribute('value', '8');
+    await form.locator('input[name="lookupProject"]').fill('8');
+    await lookup.click();
+    for (const [index, column] of remote.columns.entries()) {
+      const option = form.locator('#board-sync-source-lists option[label="' + column.title + '"]');
+      await expect(option).toHaveAttribute('value', '8/' + column.id);
+      await form.locator('input[data-list-id="' + board.listIds[index] + '"]').fill(await option.getAttribute('value'));
+    }
+    await form.locator('button[type="submit"]').click();
+    await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.projectKey))
+      .toEqual(['8/20', '8/21']);
+    await page.locator('.js-run-board-sync').click();
+    for (const task of remote.tasks) {
+      const listId = board.listIds[remote.columns.findIndex(column => column.id === task.column_id)];
+      await expect.poll(() => db.findOne('cards', { listId, syncExternalId: task.id })?.title).toBe(task.title);
+    }
+  } finally {
+    await remote.close();
+  }
+});
