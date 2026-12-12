@@ -243,7 +243,11 @@ jobs:
           set -euo pipefail
           zip="wekan-${NEEDS_RELEASE_VERSION}-${MATRIX_BUNDLE_ARCH}.zip"
           gh release download "${NEEDS_RELEASE_TAG}" \
-            --repo "${GITHUB_CTX_REPOSITORY}" --pattern "$zip" --clobber
+            --repo "${GITHUB_CTX_REPOSITORY}" --pattern "$zip" --pattern "$zip.sha256sum" --clobber
+          if [ ! -f "$zip.sha256sum" ] || [ "$(sha256sum "$zip")" != "$(cat "$zip.sha256sum")" ]; then
+            echo "::error::$zip does not match its published SHA-256 checksum."
+            exit 1
+          fi
           unzip -q "$zip"
           # A zip that exists is not a bundle that runs; these are the two files
           # the AppImage is built around.
