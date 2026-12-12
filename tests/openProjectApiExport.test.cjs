@@ -1984,19 +1984,22 @@ test('OpenProject API export restores an unambiguous source relation on a select
     customFields, syncExternalId, syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', server, '7']),
   });
   const primary = 'https://tracker.example';
-  const makeCards = (duplicate, sameServer) => [
+  const makeCards = (duplicate, sameServer, sourceRecord) => [
     { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'related-to' }],
       relationSource: openProjectExportRelationSource(sourceCard(primary, '16', [
         { _id: 'source', value: '/api/v3/work_packages/9' },
-        { _id: 'records', value: JSON.stringify(duplicate ? [record, { ...record, id: 34 }] : [record]) },
+        { _id: 'records', value: JSON.stringify(duplicate ? [sourceRecord, { ...sourceRecord, id: 34 }] : [sourceRecord]) },
       ]), definitions) },
     { ...cards[1], relationSource: openProjectExportRelationSource(sourceCard(sameServer ? primary : 'https://other.example', '22', []), definitions) },
   ];
-  for (const [duplicate, sameServer] of [[false, true], [true, true], [false, false]]) {
-    const useSource = !duplicate && sameServer;
+  for (const [duplicate, sameServer, sourceRecord] of [
+    [false, true, record], [true, true, record], [false, false, record],
+    [false, true, { ...record, type: 'future_relation' }],
+  ]) {
+    const useSource = !duplicate && sameServer && sourceRecord === record;
     let count = 0;
     const writes = [];
-    const result = await createOpenProjectWorkPackages(credentials, '5', makeCards(duplicate, sameServer), async (url, { body }) => {
+    const result = await createOpenProjectWorkPackages(credentials, '5', makeCards(duplicate, sameServer, sourceRecord), async (url, { body }) => {
       if (!url.endsWith('/relations')) return packageResponse(++count);
       writes.push(body);
       return !useSource ? { _type: 'Relation', id: 1 } : { _type: 'Relation', id: 1,
@@ -2004,7 +2007,7 @@ test('OpenProject API export restores an unambiguous source relation on a select
         _links: { from: body._links.to, to: { href: '/api/v3/work_packages/1' } } };
     });
     assert.equal(result.createdDependencies, 1);
-    assert.equal(result.skippedWorkFields, duplicate ? 1 : undefined);
+    assert.equal(result.skippedWorkFields, duplicate || sourceRecord !== record ? 1 : undefined);
     assert.deepEqual(writes, [{
       ...(!useSource ? { type: 'relates' } : { type: 'precedes', description: 'Queue after review', lag: -2 }),
       _links: { to: { href: '/api/v3/work_packages/2' } },

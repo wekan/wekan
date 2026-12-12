@@ -792,7 +792,7 @@ function sourceRelationDetails(cards, createdByCard) {
       else if (record.type === 'blocked' || record.type === 'duplicated') {
         key = `${to}:${from}:${record.type === 'blocked' ? 'blocks' : 'duplicates'}`;
       } else key = `${Math.min(from, to)}:${Math.max(from, to)}:relates`;
-      matches.set(key, matches.has(key) ? null : {
+      matches.set(key, matches.has(key) || !openProjectDurations.isKnownOpenProjectRelationType(record.type) ? null : {
         from, to, type: record.type,
         ...(typeof record.description === 'string' ? { description: record.description } : {}),
         ...(Number.isSafeInteger(record.lag) ? { lag: record.lag } : {}),

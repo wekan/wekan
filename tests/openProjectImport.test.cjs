@@ -512,6 +512,13 @@ async function main() {
     const output = formatters.openproject({ board: { title: 'Board' }, lists: [], swimlanes: [],
       items: [{ cardId: 'review', title: 'Review', labels: [], customFields: task.custom_fields }] });
     assert.equal(parseOpenProject(output).tasks[0].custom_fields[name], JSON.stringify([relation]));
+    const future = { ...relation, type: 'constructor', reverseType: 'future_reverse' };
+    const [futureTask] = parseOpenProject([{ ...source, _embedded: { relations: [future] } }]).tasks;
+    assert.deepEqual(futureTask.dependencies, [{ ref: '22', type: 'related-to' }]);
+    assert.deepEqual(JSON.parse(futureTask.custom_fields[name]), [future]);
+    const futureExport = formatters.openproject({ items: [{ cardId: 'review', title: 'Review',
+      customFields: futureTask.custom_fields }] });
+    assert.deepEqual(JSON.parse(parseOpenProject(futureExport).tasks[0].custom_fields[name]), [future]);
     assert.equal(parseOpenProject(pruneImportDocument(structuredClone(output), ['description'], 'openproject'))
       .tasks[0].custom_fields[name], undefined);
   }

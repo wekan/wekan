@@ -423,6 +423,14 @@ const OPENPROJECT_RELATION_TYPES = new Set([
   'includes', 'partof', 'requires', 'required',
 ]);
 
+function isKnownOpenProjectRelationType(type) {
+  return OPENPROJECT_RELATION_TYPES.has(type);
+}
+
+function validOpenProjectRelationType(type) {
+  return typeof type === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(type);
+}
+
 function openProjectRelationRows(collection) {
   if (Array.isArray(collection)) return collection;
   const rows = collection?.elements ?? collection?._embedded?.elements;
@@ -437,14 +445,14 @@ function openProjectRelationRecords(rows, workPackageId) {
     const { id, type, reverseType, description, lag } = row || {};
     const from = row?._links?.from?.href;
     const to = row?._links?.to?.href;
-    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || !OPENPROJECT_RELATION_TYPES.has(type) ||
+    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || !validOpenProjectRelationType(type) ||
         typeof from !== 'string' || typeof to !== 'string' ||
         !OPENPROJECT_PACKAGE_PATH.test(from) || !OPENPROJECT_PACKAGE_PATH.test(to) || from === to) return undefined;
     ids.add(id);
     if (workPackageId !== undefined && from !== '/api/v3/work_packages/' + workPackageId) continue;
     records.push({
       id, type,
-      ...(OPENPROJECT_RELATION_TYPES.has(reverseType) ? { reverseType } : {}),
+      ...(validOpenProjectRelationType(reverseType) ? { reverseType } : {}),
       ...(description === null || (typeof description === 'string' && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(description)) ? { description } : {}),
       ...(lag === null || Number.isSafeInteger(lag) ? { lag } : {}),
       _links: { from: { href: from }, to: { href: to } },
@@ -733,4 +741,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, openProjectRelationRows, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectTimestamp, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectTimestamp, validOpenProjectWorkValue };

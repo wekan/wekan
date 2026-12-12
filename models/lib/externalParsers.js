@@ -925,7 +925,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       const to = halId(relLinks.to);
       // Each relation is listed on both work packages; keep the "from" side.
       if (!id || from !== id || !to) return;
-      dependencies.push({ ref: to, type: OPENPROJECT_RELATIONS[rel.type] || 'related-to' });
+      dependencies.push({ ref: to, type: Object.hasOwn(OPENPROJECT_RELATIONS, rel.type) ? OPENPROJECT_RELATIONS[rel.type] : 'related-to' });
     });
     // Watchers become card watchers when mapped to a board member (the
     // importer decides, models/lib/importedTaskPlan.js); others are reported.
