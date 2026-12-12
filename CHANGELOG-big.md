@@ -113,7 +113,10 @@ This release improves board Sync:
   bucket membership before writing edits back. Verified against Vikunja
   v2.8.0 with duplicate bucket names across two manual views and tasks
   moved before write-back. [Browser coverage](https://github.com/wekan/wekan/commit/7ddd05765ace4e611f544fd1fd723be8bd7d550f)
-  verifies lookup, saved mappings, and Sync from Board Settings. Thanks to xet7.
+  verifies lookup, saved mappings, and Sync from Board Settings.
+  [Scheduled Sync coverage](https://github.com/wekan/wekan/commit/a24c6716142c9e0ce6a9f32f9c570217a842a834)
+  verifies that the saved bucket is used and that the runner stops
+  reading when its authorizing account loses board access. Thanks to xet7.
 
 - [Map OneNote sections to WeKan lists](https://github.com/wekan/wekan/commit/bd32bf47e76b24c36b22741aa795db8f416d15c6).
   Look up sections inside a notebook, including nested section groups.
