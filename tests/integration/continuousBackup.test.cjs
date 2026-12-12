@@ -214,6 +214,26 @@ for (const [label, options, stopAt] of [['stopped before it fires', {}, 'at once
   });
 }
 
+async function probeRecursiveWatch(directory) {
+  let watcher;
+  let failure;
+  try {
+    watcher = fs.watch(directory, { recursive: true, persistent: false }, () => {});
+    watcher.on('error', error => { failure = error; });
+    // macOS may report a failed watcher asynchronously.
+    await sleep(100);
+  } catch (error) {
+    failure = error;
+  } finally {
+    watcher?.close();
+  }
+  if (failure?.code === 'EMFILE' || failure?.code === 'ENOSPC') {
+    return `filesystem watcher unavailable (${failure.code})`;
+  }
+  assert.ifError(failure);
+  return false;
+}
+
 test('file streams: attachments, avatars and logs, with watching, restored to a moment', { timeout: 60000 }, async t => {
   const root = tmpRoot();
   let stopEngine;
@@ -237,7 +257,8 @@ test('file streams: attachments, avatars and logs, with watching, restored to a 
   const generation = await store.createGeneration(target, {});
   let state = {};
   const errors = [];
-  const engine = new FileEngine({ sources, target, generation, scanMs: 3600000, sealMs: 100,
+  const skipWatch = await probeRecursiveWatch(live);
+  const engine = new FileEngine({ sources, target, generation, scanMs: 3600000, sealMs: 100, watch: !skipWatch,
     onError: error => errors.push(error), onState: async s => { state = s; } });
   // Watcher errors can arrive while start is still scanning. Register cleanup
   // before starting and report those errors from the test, after the scan.
@@ -245,12 +266,15 @@ test('file streams: attachments, avatars and logs, with watching, restored to a 
   await engine.start();
   assert.ifError(errors[0]);
   assert.equal(engine.status().files, 4, 'the symbolic link is skipped');
-  // Watching notices a change without a rescan (the scan runs hourly here).
-  // File-system events can lag by seconds on a loaded machine: allow 20 s.
   fs.appendFileSync(path.join(live, 'logs', 'wekan.log'), 'line 2\n');
-  for (let i = 0; i < 200 && !errors.length && engine.status().puts < 5; i += 1) await sleep(100);
-  assert.ifError(errors[0]);
-  assert.equal(engine.status().puts, 5, 'the appended log line was streamed by watching');
+  await t.test('watching streams the appended log without a rescan', { skip: skipWatch }, async () => {
+    // File-system events can lag by seconds on a loaded machine.
+    for (let i = 0; i < 200 && !errors.length && engine.status().puts < 5; i += 1) await sleep(100);
+    assert.ifError(errors[0]);
+    assert.equal(engine.status().puts, 5);
+  });
+  if (skipWatch) await engine.scan();
+  assert.equal(engine.status().puts, 5, 'the appended log line was backed up');
   await sleep(20); const middle = Date.now(); await sleep(20);
   fs.writeFileSync(path.join(live, 'attachments', 'board', 'one.txt'), 'one, edited');
   fs.writeFileSync(path.join(live, 'attachments', 'board', 'two.txt'), 'two');
