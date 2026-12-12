@@ -68,7 +68,19 @@ function dateRange(value) {
 const flat = order => (Array.isArray(order) ? order.flatMap(item => (Array.isArray(item) ? flat(item) : [item])) : []);
 
 export function parseFocalboard(text) {
-  const rows = readLines(text);
+  return parseFocalboardRows(readLines(text));
+}
+
+export function parseFocalboardApi(data) {
+  if (!data?.board || typeof data.board.title !== 'string' || !Array.isArray(data.blocks) ||
+      data.blocks.length >= MAX_FOCALBOARD_BLOCKS) throw new Error('Invalid Focalboard API document.');
+  return parseFocalboardRows([
+    { type: 'board', data: data.board, line: 1 },
+    ...data.blocks.map((block, index) => ({ type: 'block', data: block, line: index + 2 })),
+  ]);
+}
+
+function parseFocalboardRows(rows) {
   const unsupported = [];
   let board = null;
   const blocks = [];

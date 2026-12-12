@@ -31,6 +31,35 @@ const archive = [
   line('boardMember', { boardId: 'b1', userId: 'u9' }),
 ].join('\n');
 
+test('the Focalboard API import discovers boards and reads their complete block collection', async () => {
+  const { list, fetch } = await import('../models/lib/apiImport/focalboardapi.js');
+  const { parseFocalboardApi } = await import('../models/lib/focalboardFormat.js');
+  const rows = archive.split('\n').map(line => JSON.parse(line));
+  const board = { ...rows.find(row => row.type === 'board').data, teamId: 'team1' };
+  const blocks = rows.filter(row => row.type === 'block').map(row => row.data);
+  const responses = new Map([
+    ['/plugin/api/v2/teams', [{ id: 'team1' }]],
+    ['/plugin/api/v2/teams/team1/boards', [board, { ...board, id: 'template', isTemplate: true }]],
+    ['/plugin/api/v2/boards/b1', board],
+    ['/plugin/api/v2/boards/b1/blocks?all=true', blocks],
+  ]);
+  const credentials = { url: 'https://boards.example.test/plugin', token: 'fixture' };
+  const request = async (target, options) => {
+    const url = new URL(target);
+    assert.equal(url.origin, 'https://boards.example.test');
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    assert.equal(options.headers['X-Requested-With'], 'XMLHttpRequest');
+    assert.ok(responses.has(url.pathname + url.search));
+    return responses.get(url.pathname + url.search);
+  };
+  assert.deepEqual(await list(credentials, request), [{ id: 'b1', name: 'Plant' }]);
+  assert.deepEqual(parseFocalboardApi(await fetch(credentials, 'b1', request)).tasks, parseFocalboard(archive).tasks);
+  await assert.rejects(fetch(credentials, '../outside', request), /board ID/);
+  responses.set('/plugin/api/v2/boards/b1/blocks?all=true', [{ ...blocks[0], boardId: 'other' }]);
+  await assert.rejects(fetch(credentials, 'b1', request), /Focalboard block/);
+});
+
 test('a board.jsonl maps to lists, labels, dates, description, checklist and comments', () => {
   const parsed = parseFocalboard(archive);
   assert.deepEqual([parsed.board.name, parsed.columns.map(c => c.title)], ['Plant', ['Not started', 'Done']]);

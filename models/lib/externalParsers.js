@@ -25,7 +25,7 @@ import { mstodoBodyText } from './mstodoApiFormat.js';
 import { kanboardRecurrence, KANBOARD_ESTIMATE_FIELD, KANBOARD_COLORS } from './kanboardFields.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
 import { parseTaskwarrior } from './taskwarriorFormat.js';
-import { parseFocalboard } from './focalboardFormat.js';
+import { parseFocalboard, parseFocalboardApi } from './focalboardFormat.js';
 import { parseTodoistCsv } from './todoistCsvFormat.js';
 import { parsePlannerRows } from './plannerFormat.js';
 import { parseMeisterTaskCsv } from './meistertaskCsvFormat.js';
@@ -1948,6 +1948,7 @@ export const EXTERNAL_PARSERS = {
   todotxt: parseTodoTxt,
   taskwarrior: parseTaskwarrior,
   focalboard: parseFocalboard,
+  focalboardapi: parseFocalboardApi,
   todoist: parseTodoistCsv,
   // Microsoft Planner's Excel export, as rows of cells (server/lib/plannerWorkbook.js).
   planner: parsePlannerRows,

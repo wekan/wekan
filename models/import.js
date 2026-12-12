@@ -579,6 +579,7 @@ Meteor.methods({
         importedBoard = sanitizeImported(importedBoard, 'planner', this);
         creator = new KanboardCreator(data, 'planner');
         break;
+      case 'focalboardapi':
       case 'planka':
       case 'vikunjaapi':
       case 'planeapi':

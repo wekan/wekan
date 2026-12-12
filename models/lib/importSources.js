@@ -60,6 +60,7 @@ export const IMPORT_SOURCES = [
   { key: 'orgmode', name: 'Org mode', ...TEXT, files: ['.org'] },
   { key: 'todotxt', name: 'todo.txt', ...TEXT, files: ['.txt'] },
   { key: 'taskwarrior', name: 'Taskwarrior', ...TEXT, files: ['.json'] },
+  { key: 'focalboardapi', name: 'Focalboard (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'focalboard', name: 'Focalboard', ...TEXT, files: ['.jsonl', '.json'] },
   { key: 'todoist', name: 'Todoist', ...TEXT, files: ['.csv'] },
   { key: 'todoistapi', name: 'Todoist (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },

@@ -39,6 +39,7 @@ import * as onenote from '/models/lib/apiImport/onenote';
 import * as teams from '/models/lib/apiImport/teams';
 import * as kanbanflow from '/models/lib/apiImport/kanbanflow';
 import * as basecamp from '/models/lib/apiImport/basecamp';
+import * as focalboardapi from '/models/lib/apiImport/focalboardapi';
 import * as zenkit from '/models/lib/apiImport/zenkit';
 import * as meistertaskapi from '/models/lib/apiImport/meistertaskapi';
 import * as plannerapi from '/models/lib/apiImport/plannerapi';
@@ -65,7 +66,7 @@ import * as taiga from '/models/lib/apiImport/taiga';
 
 const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { zenkit, azuredevopsapi, planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, plannerapi, businessmapapi, fizzyapi, quireapi, meistertaskapi, googletasks, googlekeep, ticktickapi, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
+const CLIENTS = { focalboardapi, zenkit, azuredevopsapi, planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, plannerapi, businessmapapi, fizzyapi, quireapi, meistertaskapi, googletasks, googlekeep, ticktickapi, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {
