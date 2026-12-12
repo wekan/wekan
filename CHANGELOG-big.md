@@ -618,6 +618,10 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 This release fixes build reporting:
 
+- [Honor the selected Playwright runtime](https://github.com/wekan/wekan/commit/b0d73d53bbede7244a62b7b0128516a564510028).
+  Native-only tests log browser startup errors directly. Automatic fallback
+  checks that the Docker daemon is running. Thanks to xet7.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/20e708aff1a10ff08e01cf71c3506429225ffea1">Show the newest active runs in security build reports</a>. Thanks to xet7.</summary>
 
