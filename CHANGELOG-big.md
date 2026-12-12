@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep known Azure DevOps workflow states when metadata is incomplete](https://github.com/wekan/wekan/commit/62f82d0336c55332b1fb60210c388a1f64cc45b2).
+  Import and Sync apply known completion categories and leave completion
+  untouched when a state's category is missing or ambiguous. Thanks to xet7.
+
 - [Configure Azure DevOps project Sync from Board Settings](https://github.com/wekan/wekan/commit/de6b4b5c1b1b8ba77c4d659500573bdc318cb569).
   Look up projects in the organization and assign each project to a WeKan
   list. Thanks to xet7.
