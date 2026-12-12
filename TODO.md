@@ -270,6 +270,9 @@ not have:
   same account, including remote removals and local edits. Verify imports
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
+- Verify Notion status mappings on a live data source with renamed
+  statuses and pages that move between statuses. Resolve page relations
+  across separate status mappings.
 - Verify Wrike status mappings on a live account with account-wide and
   space-specific workflows, descendant folders, and task status changes.
 - Verify Linear workflow state mappings on a live team with renamed

@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Notion status options to WeKan lists](https://github.com/wekan/wekan/commit/0db1117a9c0be864b919bef53f1feecc10ce061b).
+  Look up the selected data source's status options and map each list
+  by option ID. Sync checks every page of results before selecting
+  matching pages. Thanks to xet7.
+
 - [Map Wrike workflow statuses to WeKan lists](https://github.com/wekan/wekan/commit/00af0a9b36df62fcc2669b096ed5d7aeb11608da).
   Look up account-wide statuses by workflow name, or enter a
   space-specific status ID. Sync reads only tasks with the mapped
