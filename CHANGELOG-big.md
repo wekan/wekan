@@ -136,6 +136,16 @@ watcher errors after the first scan finishes.
 
 </details>
 
+This release improves OpenProject integration:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d2a8f44d5d9924f58b9ec8491d6cd96580b5fd67">Export OpenProject priority assignments from card labels</a>. Thanks to xet7.</summary>
+
+API export can use one priority label to resolve an allowed destination
+priority. A mapped priority field takes precedence.
+
+</details>
+
 # v13.53 2026-12-12 WeKan ® release
 
 **In short:** Card values and List Sync conflict previews distinguish
