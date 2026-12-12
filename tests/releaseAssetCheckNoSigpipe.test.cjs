@@ -30,7 +30,7 @@ test('the old shape can report a present asset missing; the new one cannot', () 
 });
 
 test('every release-asset check reads the list before matching', () => {
-  for (const file of ['mac.yml', 'release-all.yml']) {
+  for (const file of ['release-all.yml']) {
     const src = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8');
     assert.match(src, /assets="\$\(gh release view [^)]*--jq '\.assets\[\]\.name'[^)]*\)"\n(?:\s+zip="[^"]+"\n)?\s+if (?:! )?grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets"(?: && grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets")*; then/, file);
   }
@@ -250,6 +250,31 @@ test('AppImage and Flatpak stage retryable release pairs before verifying and un
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
       }
+    }
+  }
+});
+
+test('Mac and Windows use the shared release transfer with distinct missing-bundle handling', () => {
+  const mac = fs.readFileSync(path.join(ROOT, '.github/workflows/mac.yml'), 'utf8');
+  const windows = fs.readFileSync(path.join(ROOT, '.github/workflows/windows.yml'), 'utf8');
+  const macStage = mac.slice(mac.indexOf('          zip="wekan-${VERSION}-${BUNDLE_ARCH}.zip"'),
+    mac.indexOf('          shasum -a 256 -c'));
+  const winStage = windows.slice(windows.indexOf('          zip="wekan-${NEEDS_RELEASE_VERSION}-win64.zip"'),
+    windows.indexOf('      - name: Verify the published win64 bundle'));
+  assert.match(windows, /Get-FileHash \$zip -Algorithm SHA256/);
+  for (const [platform, step] of [['mac', macStage], ['windows', winStage]]) {
+    assert.match(step, /download_release_asset_pair/);
+    const stub = `
+      download_release_asset_pair() { return "${'$'}TRANSFER_STATUS"; }
+      TAG=v13.53 GITHUB_REPOSITORY=wekan/wekan VERSION=13.53 BUNDLE_ARCH=mac-arm64
+      NEEDS_RELEASE_TAG=v13.53 GITHUB_CTX_REPOSITORY=wekan/wekan NEEDS_RELEASE_VERSION=13.53
+      GITHUB_OUTPUT=/dev/stdout
+    `;
+    for (const transfer of [0, 1, 3]) {
+      const result = bash(`TRANSFER_STATUS=${transfer}\n${stub}\n${step.replace(/^ *\. releases\/list-release-assets\.sh$/m, '')}`);
+      assert.equal(result.status, transfer === 0 || (platform === 'mac' && transfer === 3) ? 0 : 1,
+        `${platform}/${transfer}: ${result.stdout}${result.stderr}`);
+      assert.equal(result.stdout.includes('available=false'), platform === 'mac' && transfer === 3);
     }
   }
 });

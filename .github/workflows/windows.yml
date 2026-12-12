@@ -115,21 +115,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch and verify the published win64 bundle
-        shell: pwsh
+      - name: Fetch the published win64 bundle
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           NEEDS_RELEASE_VERSION: ${{ needs.release.outputs.version }}
           GITHUB_CTX_REPOSITORY: ${{ github.repository }}
           NEEDS_RELEASE_TAG: ${{ needs.release.outputs.tag }}
         run: |
+          set -euo pipefail
+          zip="wekan-${NEEDS_RELEASE_VERSION}-win64.zip"
+          . releases/list-release-assets.sh
+          if ! download_release_asset_pair "$GITHUB_CTX_REPOSITORY" "$NEEDS_RELEASE_TAG" "$zip"; then
+            echo "::error::Unable to stage $zip and its checksum from $NEEDS_RELEASE_TAG."
+            exit 1
+          fi
+
+      - name: Verify the published win64 bundle
+        shell: pwsh
+        env:
+          NEEDS_RELEASE_VERSION: ${{ needs.release.outputs.version }}
+        run: |
           $ErrorActionPreference = 'Stop'
           $zip = "wekan-$($env:NEEDS_RELEASE_VERSION)-win64.zip"
-          gh release download $env:NEEDS_RELEASE_TAG `
-            --repo $env:GITHUB_CTX_REPOSITORY --pattern $zip --pattern "$zip.sha256sum" --clobber
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path $zip -PathType Leaf) -or !(Test-Path "$zip.sha256sum" -PathType Leaf)) {
-            throw "$zip and its SHA256 checksum must both be downloaded before packaging."
-          }
           $published = ((Get-Content "$zip.sha256sum" -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
           $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $published) {

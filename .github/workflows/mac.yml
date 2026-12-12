@@ -100,19 +100,17 @@ jobs:
         run: |
           set -euo pipefail
           zip="wekan-${VERSION}-${BUNDLE_ARCH}.zip"
-          # The list is read whole BEFORE matching. `gh … | grep -q` lets grep exit
-          # at the first match while gh is still writing; gh gets SIGPIPE, pipefail
-          # makes the pipeline fail, and a PUBLISHED asset was reported missing - the
-          # v12.39 Mac apps were skipped that way, with the bundles already attached.
-          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" \
-            --json assets --jq '.assets[].name')"
-          if ! grep -qxF "$zip" <<< "$assets"; then
+          . releases/list-release-assets.sh
+          if download_release_asset_pair "$GITHUB_REPOSITORY" "$TAG" "$zip"; then
+            :
+          elif [ "$?" -eq 3 ]; then
             echo "::notice::$zip has not been published yet; this app cannot be wrapped."
             echo "available=false" >> "$GITHUB_OUTPUT"
             exit 0
+          else
+            echo "::error::Unable to stage $zip and its checksum from $TAG."
+            exit 1
           fi
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
-            --pattern "$zip" --pattern "$zip.sha256sum" --clobber
           shasum -a 256 -c "$zip.sha256sum"
           mkdir payload
           ditto -x -k "$zip" payload
