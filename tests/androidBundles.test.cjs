@@ -51,10 +51,11 @@ test('the bundle is rebuilt by the Android Node.js itself, checked and started',
   // already executable (v12.43-v12.44 stopped at "Operation not permitted").
   assert.match(build, /\[ -x "\$node" \] \|\| chmod \+x "\$node"/);
   assert.doesNotMatch(build, /^chmod \+x/m, 'no unconditional chmod');
-  assert.match(build, /\(cd "\$server\/npm" && "\$root\/bundle\/node" -e 'const s = require\("sharp"\)/, 'sharp resolves where the application resolves it');
+  assert.match(build, /\(cd "\$server\/npm" && "\$root\/bundle\/node" <<'NODE'/, 'sharp resolves where the application resolves it');
+  assert.match(build, /await sharp\(input\)\.resize\(2, 2\)\.png\(\)\.toBuffer/);
   assert.match(build, /rm -rf "\$root\/bundle\/node-runtime"/);
   assert.match(build, /check-addon-arch\.mjs" "\$root\/bundle" "\$arch" --platform linux/);
-  assert.match(build, /require\("sharp"\)/);
+  assert.match(build, /require\('sharp'\)/);
   assert.match(build, /releases\/bsd\/smoke\.sh" "\$root\/bundle"/);
 });
 

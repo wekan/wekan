@@ -130,5 +130,24 @@ touch "$root/bundle/.ferretdb-default"
 
 "$root/bundle/node" "$root/releases/check-addon-arch.mjs" "$root/bundle" "$arch" --platform linux
 # An application package: it resolves from programs/server/npm.
-(cd "$server/npm" && "$root/bundle/node" -e 'const s = require("sharp"); console.log(`sharp loads on Android (${s.versions.sharp}, libvips ${s.versions.vips || "WebAssembly"})`)')
+(cd "$server/npm" && "$root/bundle/node" <<'NODE'
+const assert = require('node:assert/strict');
+const sharp = require('sharp');
+
+async function smoke() {
+  const input = { create: { width: 4, height: 4, channels: 3, background: '#ff0000' } };
+  const { data, info } = await sharp(input).resize(2, 2).png().toBuffer({ resolveWithObject: true });
+  assert.equal(info.format, 'png');
+  assert.equal(info.width, 2);
+  assert.equal(info.height, 2);
+  assert.ok(data.length > 0);
+  console.log(`sharp resized and encoded a PNG on Android (${sharp.versions.sharp}, libvips ${sharp.versions.vips})`);
+}
+
+smoke().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+NODE
+)
 bash "$root/releases/bsd/smoke.sh" "$root/bundle"
