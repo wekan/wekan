@@ -148,6 +148,9 @@ cards whose source blocks are no longer visible.
 [Label Sync](https://github.com/wekan/wekan/commit/403f104ffd10cd04979b32fb0aac9f0d70272053) mirrors complete select values and preserves labels added in WeKan.
 [Checklist Sync](https://github.com/wekan/wekan/commit/29f708721b07a6e7c0363d4b789495576067de61) matches checkbox blocks by ID and keeps locally edited checklist items.
 [Comment Sync](https://github.com/wekan/wekan/commit/17b3fec9e054ba2fb62d7112d31fd816e555469d) updates comments by block ID and preserves comments written in WeKan and comments missing from the source response.
+[Column mappings](https://github.com/wekan/wekan/commit/b6032efc4adc1b9f6d2326d43a8cf3c13284070a) let Board Settings discover and map individual Focalboard columns.
+Sync uses the grouping property and option IDs, so columns with identical
+names can be mapped to separate lists.
 [A read-only live check](https://github.com/wekan/wekan/commit/59c5bcd7c90afb7c7c5f1790f116b02f736f12ed) verifies board discovery, field parsing and the update plan for an existing card.
 
 </details>
