@@ -86,6 +86,15 @@ test('Azure DevOps discovers projects and imports a pinned, reordered batch snap
   assert.deepEqual(updated, { toCreate: [], toArchive: [],
     toUpdate: [{ cardId: 'local-card', changes: { title: 'Renamed in Azure DevOps' } }],
   });
+  const { default: runLive } = await import('../releases/live-tests/azuredevopsapi-import.mjs');
+  const env = {
+    WEKAN_LIVE_AZURE_DEVOPS_URL: credentials.url,
+    WEKAN_LIVE_AZURE_DEVOPS_TOKEN: credentials.token,
+    WEKAN_LIVE_AZURE_DEVOPS_PROJECT: project.id,
+  };
+  assert.equal(await runLive({ env, read: request, log() {} }), 'passed');
+  const withoutMetadata = (target, options) => target.includes('/workitemtypes?') ? response([]) : request(target, options);
+  await assert.rejects(() => runLive({ env, read: withoutMetadata, log() {} }), /No completed work item was recognized/);
 });
 
 test('Azure DevOps refuses foreign or incomplete work item batches', async () => {

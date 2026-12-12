@@ -5,6 +5,10 @@ import { azureProjectId, parseAzureDevOpsApi } from '../../models/lib/azureDevOp
 
 // Azure DevOps uses read-only POSTs for WIQL and batched work item reads.
 async function request(url, { method, headers, body }) {
+  const endpoint = new URL(url).pathname;
+  if (method !== 'GET' && (method !== 'POST' || !/\/_apis\/wit\/(wiql|workitemsbatch)$/.test(endpoint))) {
+    throw new Error('This live test only reads Azure DevOps work items.');
+  }
   const response = await fetch(url, {
     method, headers, redirect: 'error', signal: AbortSignal.timeout(30000),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -17,10 +21,10 @@ async function request(url, { method, headers, body }) {
   return response.json();
 }
 
-export default async function run({ log = console.log } = {}) {
-  const url = process.env.WEKAN_LIVE_AZURE_DEVOPS_URL?.trim();
-  const token = process.env.WEKAN_LIVE_AZURE_DEVOPS_TOKEN?.trim();
-  const project = process.env.WEKAN_LIVE_AZURE_DEVOPS_PROJECT?.trim();
+export default async function run({ log = console.log, read = request, env = process.env } = {}) {
+  const url = env.WEKAN_LIVE_AZURE_DEVOPS_URL?.trim();
+  const token = env.WEKAN_LIVE_AZURE_DEVOPS_TOKEN?.trim();
+  const project = env.WEKAN_LIVE_AZURE_DEVOPS_PROJECT?.trim();
   if (!url || !token || !project) {
     log('SKIP azuredevopsapi-import: set WEKAN_LIVE_AZURE_DEVOPS_URL, WEKAN_LIVE_AZURE_DEVOPS_TOKEN and WEKAN_LIVE_AZURE_DEVOPS_PROJECT');
     return 'skipped';
@@ -28,7 +32,7 @@ export default async function run({ log = console.log } = {}) {
   const id = azureProjectId(project);
   if (!id) throw new Error('Set WEKAN_LIVE_AZURE_DEVOPS_PROJECT to the project UUID.');
   const credentials = { url, token };
-  const projects = await list(credentials, request).catch(() => {
+  const projects = await list(credentials, read).catch(() => {
     throw new Error('Azure DevOps could not list projects. Check the organization URL and project read permission.');
   });
   if (!projects.some(project => project.id === id)) {
@@ -36,7 +40,7 @@ export default async function run({ log = console.log } = {}) {
   }
   let board;
   try {
-    board = parseAzureDevOpsApi(await fetchProject(credentials, id, request));
+    board = parseAzureDevOpsApi(await fetchProject(credentials, id, read));
   } catch {
     throw new Error('Azure DevOps could not read and parse the configured project. Check work item read permission and project size.');
   }
@@ -45,7 +49,14 @@ export default async function run({ log = console.log } = {}) {
   if (board.tasks.some(task => !columns.has(task.column_name))) {
     throw new Error('An imported work item has no workflow-state list.');
   }
-  log('PASS azuredevopsapi-import: project discovered, work items read and parsed into workflow-state lists');
+  const ids = new Set(board.tasks.map(task => task.externalId));
+  if (ids.size !== board.tasks.length || board.tasks.some(task => task.externalId !== task.ref)) {
+    throw new Error('Imported work item identities are inconsistent.');
+  }
+  if (!board.tasks.some(task => task.dueComplete === true)) {
+    throw new Error('No completed work item was recognized. Check that the project contains one and the token can read its workflow metadata.');
+  }
+  log('PASS azuredevopsapi-import: project discovered, work items parsed into workflow-state lists, completed state verified');
   return 'passed';
 }
 
