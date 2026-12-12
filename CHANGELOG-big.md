@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Kanboard columns to WeKan lists](https://github.com/wekan/wekan/commit/4930ec2c1ea8e7b6ed308ec5dade6ab61b76436f).
+  Look up columns in a selected project and sync each one across
+  swimlanes. Column-scoped write-back checks the task's current column
+  before sending changes. Thanks to xet7.
+
 - [Map Businessmap columns across swimlanes](https://github.com/wekan/wekan/commit/952254fcd9064204bd5f303ef14808f5c6f60d15).
   Look up columns by name in a selected board. Each mapping uses the
   column ID and includes active cards in that column across swimlanes.
