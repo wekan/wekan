@@ -697,7 +697,7 @@ test('the workflow builds every platform with a bundle, from that bundle, and st
   assert.match(wf, /runner\.os == 'Linux'[\s\S]*apt-install\.sh" coreutils unzip[\s\S]*Fetch and verify/,
     'Linux runners install missing checksum and ZIP tools before fetching bundles');
   assert.match(wf, /sha256sum -c/, 'the platform bundle is verified before it is repackaged');
-  assert.match(wf, /skip=true/, 'a platform whose bundle is not published is skipped, not failed');
+  assert.match(wf, /targets = .* in existing\]/, 'a platform whose bundle is not published is skipped by the planner');
   assert.match(wf, /WEKAN_SINGLE_FILE_FILES/, 'the browser test runs against the built file');
   const recovery = read('.github/workflows/release-all-missing.yml');
   assert.match(recovery, /^  done:\n(?: +[^\n]*\n)*?    needs: \[[^\n]*, single-file,/m,
@@ -708,7 +708,7 @@ test('the workflow builds every platform with a bundle, from that bundle, and st
 test('single-file recovery plans only incomplete targets with checksummed bundles', () => {
   const workflow = read('.github/workflows/single-file.yml');
   const plan = workflow.match(/      - id: plan\n[\s\S]*?        run: \|\n([\s\S]*?)\n  build:/)[1].replace(/^ {10}/gm, '');
-  for (const [missingOnly, expected] of [['true', ['win64']], ['false', ['amd64', 'arm64', 'win64', 'win-arm64']]]) {
+  for (const [missingOnly, expected] of [['true', ['win64']], ['false', ['amd64', 'arm64', 'win64']]]) {
     const result = spawnSync('bash', ['-c', `
       export ONLY='["amd64", "arm64", "win64", "win-arm64"]' MISSING_ONLY=${missingOnly}
       TAG=v13.52
@@ -728,6 +728,22 @@ test('single-file recovery plans only incomplete targets with checksummed bundle
     const matrix = JSON.parse(/^matrix=(.*)$/m.exec(result.stdout)[1]);
     assert.deepEqual(matrix.include.map(row => row.target), expected);
   }
+});
+
+test('single-file staging retries a published bundle download and reports failure', () => {
+  const workflow = read('.github/workflows/single-file.yml');
+  const fetch = workflow.match(/        id: fetch\n[\s\S]*?        run: \|\n([\s\S]*?)\n      # The SEA/)[1].replace(/^ {10}/gm, '');
+  const result = spawnSync('bash', ['-c', `
+    TAG=v13.52
+    GITHUB_REPOSITORY=wekan/wekan
+    ZIP_PATTERN='wekan-{version}-win64.zip'
+    gh() { echo 'download attempted'; return 1; }
+    sleep() { :; }
+    ${fetch}
+  `], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal((result.stdout.match(/download attempted/g) || []).length, 3);
+  assert.match(result.stdout, /Failed to download the published wekan-13\.52-win64\.zip and its checksum/);
 });
 
 test('the docs say what is extracted, where wekan-files is, and what each menu entry does', () => {

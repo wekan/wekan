@@ -75,11 +75,8 @@ jobs:
           set -euo pipefail
           tag="${TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          existing=""
-          if [ "$MISSING_ONLY" = true ]; then
-            . releases/list-release-assets.sh
-            existing="$(list_release_assets "$GITHUB_REPOSITORY" "$tag")"
-          fi
+          . releases/list-release-assets.sh
+          existing="$(list_release_assets "$GITHUB_REPOSITORY" "$tag")"
           matrix="$(VERSION="${tag#v}" python3 -c '
           import json, os, sys
           targets = json.load(open("releases/single-file/targets.json"))
@@ -88,6 +85,7 @@ jobs:
               targets = [t for t in targets if t["target"] in only]
           existing = set(sys.stdin.read().splitlines())
           version = os.environ["VERSION"]
+          targets = [t for t in targets if t["zip"].format(version=version) in existing]
           def needs_build(target):
               bundle = target["zip"].format(version=version)
               if not {bundle, bundle + ".sha256sum"} <= existing:
@@ -139,13 +137,17 @@ jobs:
           set -euo pipefail
           version="${TAG#v}"
           zip="${ZIP_PATTERN//\{version\}/$version}"
-          if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$zip" --pattern "$zip.sha256sum"; then
-            echo "::notice::$TARGET is not built this release: $TAG has no $zip."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          [ -f "$zip" ] || { echo "::notice::$TARGET: $TAG has no $zip."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
-          [ -f "$zip.sha256sum" ] || { echo "::error::$zip has no published .sha256sum; a single file is never built from an unverified bundle."; exit 1; }
+          for attempt in 1 2 3; do
+            if gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$zip" --pattern "$zip.sha256sum" --clobber &&
+                [ -f "$zip" ] && [ -f "$zip.sha256sum" ]; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Failed to download the published $zip and its checksum after three attempts."
+              exit 1
+            fi
+            sleep "$attempt"
+          done
           if command -v sha256sum >/dev/null; then sha256sum -c "$zip.sha256sum"; else shasum -a 256 -c "$zip.sha256sum"; fi
           unzip -q "$zip"
           rm -f "$zip"
@@ -159,7 +161,6 @@ jobs:
       # The SEA blob format belongs to one Node.js version: the builder runs
       # on the same version the bundle embeds (build.mjs checks it too).
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.fetch.outputs.skip != 'true'
         with:
           node-version: ${{ steps.fetch.outputs.node_version }}
 
@@ -176,7 +177,7 @@ jobs:
       # the same published SHA256 as a bundle's Node.js.
       - name: A 32-bit Node.js to build a 32-bit target
         id: host32
-        if: steps.fetch.outputs.skip != 'true' && contains(fromJSON('["win32","i386","armv7","armhf","armv6"]'), matrix.target)
+        if: contains(fromJSON('["win32","i386","armv7","armhf","armv6"]'), matrix.target)
         env:
           NODE_VERSION: ${{ steps.fetch.outputs.node_version }}
         run: |
@@ -215,7 +216,6 @@ jobs:
 
       - name: Build the single file
         id: build
-        if: steps.fetch.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.fetch.outputs.version }}
           HOST_NODE: ${{ steps.host32.outputs.node }}
@@ -241,14 +241,6 @@ jobs:
           rm -f build.err
           [ "$rc" = 0 ] || exit "$rc"
           ls -la "$out" "$out.sha256sum"
-
-      # A target that was not built still leaves an artifact - one line saying
-      # why - so its Start job finds something to read instead of logging an
-      # "Artifact not found" error for a release that is fine.
-      - name: Say why there is no single file
-        if: steps.fetch.outputs.skip == 'true'
-        run: |
-          [ -f "single-file-skipped-$TARGET.txt" ] || echo "$TARGET: this release has no bundle to build it from." > "single-file-skipped-$TARGET.txt"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
