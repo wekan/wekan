@@ -272,6 +272,9 @@ not have:
   same account, including remote removals and local edits. Verify imports
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
+- Verify Vikunja bucket mappings on a live project with several manual Kanban
+  views, including tasks moved before write-back. Investigate stable mapping IDs
+  for filter-based buckets when their rules are reordered.
 - Verify OneNote section mappings on a live notebook with nested section
   groups, duplicate section names, and pages moved between sections.
 - Verify Notion status mappings on a live data source with renamed
