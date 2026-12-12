@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve unrecognized OpenProject relation types in card metadata and JSON](https://github.com/wekan/wekan/commit/554e328b33d8ff9d6a4dba9889f353ddcb7c0c44).
+  Thanks to xet7.
+
 - [Distinguish unavailable OpenProject relations from confirmed empty collections](https://github.com/wekan/wekan/commit/1880fdc38951e991d49895c053c3cb0dff0c9d91).
   Thanks to xet7.
 
