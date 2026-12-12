@@ -1245,6 +1245,46 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
   }
 });
 
+test('Jira project detail headers preserve embedded records for the same scheme', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'admin@example.test', token: 'fixture' };
+  const association = { issueTypeId: 'default', screenSchemeId: '20' };
+  const embedded = {
+    issueTypeScheme: { id: '98', name: 'Work types', issueTypeIds: ['7'] },
+    issueTypeScreenScheme: { id: '99', name: 'Screens', issueTypeMappings: [association],
+      screenSchemes: [{ id: '20', name: 'Operations', screens: { default: '21' } }],
+      screens: [{ id: '21', name: 'Submit', tabs: [] }] },
+    fieldScheme: { id: '100', name: 'Fields', fieldsCount: 1, fields: [{ id: 'summary' }] },
+  };
+  for (const mode of ['same', 'other', 'changed-count']) {
+    const details = Object.fromEntries(Object.entries(embedded).map(([field, scheme]) => [
+      field, { id: mode === 'other' ? '199' : scheme.id, name: scheme.name + ' updated' },
+    ]));
+    if (mode === 'changed-count') details.fieldScheme.fieldsCount = 2;
+    const metadataReads = [];
+    const result = await fetch(credentials, 'DEMO', async address => {
+      const { pathname } = new URL(address);
+      if (pathname.endsWith('/search/jql')) return { issues: [{ id: '1', key: 'DEMO-1',
+        fields: { summary: 'Issue', project: { id: '84', key: 'DEMO', ...embedded } },
+      }], isLast: true };
+      if (pathname.endsWith('/project/DEMO')) return { id: '84', key: 'DEMO', ...details };
+      if (pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
+      if (pathname.endsWith('/versions') || pathname.endsWith('/statuses')) return [];
+      if (/\/(issuetypescheme|issuetypescreenscheme|config\/fieldschemes)(?:\/|$)/.test(pathname)) {
+        metadataReads.push(pathname);
+      }
+      return undefined;
+    }, ['description', 'custom-fields', 'scrum']);
+    const { issueTypeScheme, issueTypeScreenScheme, fieldScheme } = result.board.projectIdentity;
+    assert.deepEqual(issueTypeScheme, mode === 'other' ? details.issueTypeScheme
+      : { ...embedded.issueTypeScheme, ...details.issueTypeScheme });
+    assert.deepEqual(issueTypeScreenScheme, mode === 'other' ? details.issueTypeScreenScheme
+      : { ...embedded.issueTypeScreenScheme, ...details.issueTypeScreenScheme });
+    assert.deepEqual(fieldScheme, mode === 'same' ? { ...embedded.fieldScheme, ...details.fieldScheme } : details.fieldScheme);
+    if (mode === 'same') assert.deepEqual(metadataReads, []);
+  }
+});
+
 test('Jira Cloud retains only a field scheme confirmed for the imported project', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

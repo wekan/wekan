@@ -622,6 +622,19 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       (!detailsIdentity.id || !embeddedIdentity?.id || detailsIdentity.id === embeddedIdentity.id);
     const project = matchingDetails ? projectDetails : embeddedProject;
     const projectIdentity = matchingDetails ? { ...embeddedIdentity, ...detailsIdentity } : embeddedIdentity;
+    if (matchingDetails && embeddedIdentity) {
+      for (const [field, normalize] of [
+        ['issueTypeScheme', jiraIssueTypeScheme],
+        ['issueTypeScreenScheme', jiraIssueTypeScreenScheme],
+        ['fieldScheme', jiraFieldScheme],
+      ]) {
+        const embedded = embeddedIdentity[field];
+        const details = detailsIdentity[field];
+        if (embedded && details?.id === embedded.id) {
+          projectIdentity[field] = normalize({ ...embedded, ...details });
+        }
+      }
+    }
     if (projectIdentity) {
       if (project.lead === null) delete projectIdentity.leadDisplayName;
       if (fields?.includes('people')) {
