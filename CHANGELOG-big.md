@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Ignore ambiguous Fizzy assignee identities in List Sync](https://github.com/wekan/wekan/commit/16e438e48bb8c56ad74542a55a891908b9a4f848).
+  Thanks to xet7.
+
 - [Run the TickTick live check on case-sensitive filesystems](https://github.com/wekan/wekan/commit/e9617055b1e1ec2de50d77b5a1cb694e82547b87).
   Thanks to xet7.
 
