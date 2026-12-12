@@ -1219,24 +1219,32 @@ test('exports a resolution only if Jira create metadata offers one matching opti
     ['https://example.atlassian.net', '3', 'fields'],
     ['https://jira.example.test/jira', '2', 'values'],
   ]) {
-    for (const [metadata, expected] of [
-      [[supported], { id: '18' }],
+    for (const [metadata, expected, saved] of [
+      [[supported], { id: '18' }, resolution],
+      [[supported], { id: '18' }, { ...resolution, id: '19' }],
+      [[supported], { id: '18' }, null],
       [[], undefined],
       [[{ ...supported, operations: ['remove'] }], undefined],
       [[{ ...supported, allowedValues: [resolution, { id: '19', name: 'FIXED' }] }], undefined],
     ]) {
+      let sent;
       const result = await createJiraIssues({ url, username: 'name@example.com', token: 'test-token' },
         'PROJ', '10000', [{ cardId: 'one', title: 'Resolved issue', resolution: 'Fixed' }], async (endpoint, options) => {
           const issueUrl = `${url}/rest/api/${version}/issue`;
+          if (endpoint.endsWith('/PROJ-9?fields=project,resolution')) {
+            return { key: 'PROJ-9', id: '9', fields: { project: { key: 'PROJ' }, resolution: saved } };
+          }
           if (options.method === 'GET') {
             assert.equal(endpoint, `${issueUrl}/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100`);
             return { startAt: 0, total: metadata.length, [rows]: metadata };
           }
           assert.equal(endpoint, issueUrl);
-          assert.deepEqual(options.body.fields.resolution, expected);
+          sent = options.body.fields.resolution;
           return { key: 'PROJ-9', id: '9' };
         });
-      assert.equal(result.skippedWorkFields, expected ? undefined : 1);
+      assert.equal(result.created.length, 1);
+      assert.deepEqual(sent, expected);
+      assert.equal(result.skippedWorkFields, saved?.id === '18' ? undefined : 1);
     }
   }
 });

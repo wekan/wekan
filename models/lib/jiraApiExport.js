@@ -917,7 +917,12 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     for (const [field, value] of Object.entries({ description, environment })) {
       if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
     }
-    if (wantsResolution && !fields.resolution && !transitionedResolution) skippedWorkFields += 1;
+    if (resolutionOption) {
+      const issue = await client.get(`${base}/issue/${key}?fields=project,resolution`).catch(() => undefined);
+      if (typeof result.id !== 'string' || issue?.id !== result.id || issue.key !== key ||
+          issue.fields?.project?.key?.toUpperCase() !== projectKey.toUpperCase() ||
+          issue.fields?.resolution?.id !== resolutionOption.id) skippedWorkFields += 1;
+    } else if (wantsResolution && !transitionedResolution) skippedWorkFields += 1;
     if (points !== undefined && !pointField) skippedWorkFields += 1;
     skippedWorkFields += skippedVersions;
     skippedPeople += omittedPeople;
