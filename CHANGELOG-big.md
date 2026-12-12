@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Report unknown TickTick column assignments before syncing scoped lists](https://github.com/wekan/wekan/commit/e04cb17132f7603903e0ddf7546423054613f54a).
+  Thanks to xet7.
+
 - [Verify stable work item IDs and completed workflow states in the Azure DevOps live check](https://github.com/wekan/wekan/commit/5a6cfaafc75e079fafd69e5ca66e5e2148c2b08d).
   Thanks to xet7.
 
