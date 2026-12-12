@@ -1396,8 +1396,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { payload, schema: previewSchema, validationErrors } = preview?._embedded || {};
-        const confirmed = (key, clears) => preview?._type === 'Form' && previewSchema?.[key]?.writable !== false &&
-          (!clears || previewSchema?.[key]?.required !== true) && !Object.hasOwn(validationErrors || {}, key);
+        const confirmed = (key, clears) => {
+          const property = previewSchema?.[key];
+          return preview?._type === 'Form' && property?.writable !== false &&
+            (property?.type == null || property.type === schema[key]?.type) &&
+            (!clears || property?.required !== true) && !Object.hasOwn(validationErrors || {}, key);
+        };
         appliedScalars = appliedScalars.filter(([key, type]) => {
           if (confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
           delete body[key];
