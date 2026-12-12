@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep card-reported Fizzy columns distinct from same-name board columns during import](https://github.com/wekan/wekan/commit/6cf769be2a698d2708260205bcdaa7a963bdca15).
+  Thanks to xet7.
+
 - [Verify capped Fizzy assignee discovery in the live checker](https://github.com/wekan/wekan/commit/446cb92102624d7175fe87ac7a0561df0b2da340).
   Thanks to xet7.
 
