@@ -1,5 +1,7 @@
 const projectFields = 'id,name,shortName';
-const issueFields = 'id,idReadable,summary,description,created,resolved,tags(name),customFields($type,value(name))';
+const issueFields = 'id,idReadable,summary,description,created,resolved,commentsCount,tags(name),customFields($type,value(name))';
+const commentFields = 'id,text,author(name,login),created,deleted,visibility($type)';
+const maxCommentRequests = 2000;
 const pageSize = 100;
 const pageLimit = 200;
 const validId = id => typeof id === 'string' && /^\d{1,15}-\d{1,15}$/.test(id);
@@ -40,15 +42,41 @@ export async function list(credentials, request) {
   return rows.map(({ id, name }) => ({ id, name: name.trim() }));
 }
 
-export async function fetch(credentials, id, request) {
+async function fetchProject(credentials, id, request, includeComments) {
   if (!validId(id)) throw new Error('Choose a YouTrack project by its database ID.');
   const get = client(credentials, request);
   const path = '/admin/projects/' + id;
   const project = await get(path, { fields: projectFields });
   if (project?.id !== id || !validProject(project)) throw new Error('YouTrack did not confirm the project.');
   const issues = await readCollection(get, path + '/issues', issueFields, validIssue);
+  let requests = 0;
+  const getComments = (...args) => {
+    if (++requests > maxCommentRequests) {
+      throw new Error('YouTrack comment request limit reached. Import or sync without comments for this project.');
+    }
+    return get(...args);
+  };
+  for (const issue of issues) {
+    delete issue.comments;
+    if (!includeComments || issue.commentsCount === 0) continue;
+    const comments = await readCollection(getComments, '/issues/' + issue.id + '/comments', commentFields,
+      comment => comment.text == null || typeof comment.text === 'string');
+    issue.comments = comments.filter(copyableComment);
+  }
   return { project, issues };
 }
+
+export function fetch(credentials, id, request, fields) {
+  return fetchProject(credentials, id, request, !fields?.length || fields.includes('comments'));
+}
+
+export function fetchForSync(credentials, id, request, fields) {
+  return fetchProject(credentials, id, request, fields?.includes('comments'));
+}
+
+// A WeKan card cannot preserve YouTrack's per-comment access rules.
+const copyableComment = comment => validId(comment?.id) && comment.deleted === false &&
+  comment.visibility?.$type === 'UnlimitedVisibility' && typeof comment.text === 'string' && comment.text.trim();
 
 export function parseYouTrackApi({ project, issues }) {
   if (!validId(project?.id) || !validProject(project) || !Array.isArray(issues) ||
@@ -62,12 +90,22 @@ export function parseYouTrackApi({ project, issues }) {
       : Number.isSafeInteger(issue.resolved) && issue.resolved >= 0 ? true : undefined;
     const tags = Array.isArray(issue.tags) && issue.tags.every(tag => typeof tag?.name === 'string' && tag.name.trim())
       ? [...new Set(issue.tags.map(tag => tag.name.trim()))] : undefined;
+    const comments = (Array.isArray(issue.comments) ? issue.comments : []).filter(copyableComment)
+      .map(comment => {
+        const date = new Date(comment.created);
+        const author = [comment.author?.name, comment.author?.login]
+          .find(value => typeof value === 'string' && value.trim());
+        return { externalId: 'youtrack:' + comment.id, text: comment.text,
+          ...(author ? { author } : {}),
+          ...(Number.isSafeInteger(comment.created) && Number.isFinite(date.getTime()) ? { date: date.toISOString() } : {}) };
+      });
     return {
       ref: issue.id, externalId: issue.id, title: issue.summary.trim(),
       ...(Object.hasOwn(issue, 'description') ? { description: issue.description || '' } : {}),
       column_name: column || 'Issues', swimlane_name: 'Default',
       ...(completed === undefined ? {} : { dueComplete: completed, due_complete: completed }),
       ...(Number.isSafeInteger(issue.created) && Number.isFinite(created.getTime()) ? { date_creation: created.toISOString() } : {}),
+      ...(comments.length ? { comments } : {}),
       ...(tags ? { tags, youtrackLabels: tags } : {}),
     };
   });

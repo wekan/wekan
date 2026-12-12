@@ -220,7 +220,7 @@ function plannedApiImportSource(type, url, projectKey) {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
       ? normalizeSyncSource({ type, projectKey }) : undefined;
   }
-  if (type === 'azuredevopsapi') {
+  if (['youtrackapi', 'azuredevopsapi'].includes(type)) {
     try { return normalizeSyncSource({ type, url, projectKey }); }
     catch (_) { return undefined; }
   }

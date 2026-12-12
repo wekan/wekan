@@ -9,9 +9,9 @@ test('YouTrack discovers projects, reads capped pages and preserves stable issue
   const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
   const credentials = { url: 'https://issues.example.test/youtrack/api', token: 'fixture' };
   const project = { id: '0-6', name: 'Example', shortName: 'EX' };
-  const first = { id: '2-7', idReadable: 'EX-1', summary: 'Initial title', description: 'First issue', resolved: 1773000000000,
+  const first = { id: '2-7', idReadable: 'EX-1', summary: 'Initial title', commentsCount: 0, description: 'First issue', resolved: 1773000000000,
     tags: [{ name: 'Build' }], customFields: [{ $type: 'StateIssueCustomField', value: { name: 'Open' } }] };
-  const second = { id: '2-8', idReadable: 'EX-2', summary: 'Second issue', description: null, tags: [] };
+  const second = { id: '2-8', idReadable: 'EX-2', summary: 'Second issue', commentsCount: 0, description: null, tags: [] };
   let records = [first, second];
   const request = async (target, options) => {
     const url = new URL(target);
@@ -41,4 +41,59 @@ test('YouTrack discovers projects, reads capped pages and preserves stable issue
   records = [first, first];
   await assert.rejects(fetch(credentials, '0-6', request), /repeated YouTrack record/);
   await assert.rejects(fetch(credentials, '../outside', request), /project by its database ID/);
+});
+
+test('YouTrack imports unrestricted discussion and updates it by comment ID', async () => {
+  const { fetch, fetchForSync, parseYouTrackApi } = await import('../models/lib/apiImport/youtrackapi.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails.js');
+  const { listSyncFields } = require('../models/lib/apiSyncSources.js');
+  const credentials = { url: 'https://issues.example.test', token: 'fixture' };
+  const visible = { id: '4-3', text: 'Original', deleted: false, created: 1773000000000,
+    author: { name: 'Jane Doe', login: 'jane' }, visibility: { $type: 'UnlimitedVisibility' } };
+  let comments = [visible, { ...visible, id: '4-4', visibility: { $type: 'LimitedVisibility' } },
+    { ...visible, id: '4-5', deleted: true }, { ...visible, id: '4-6', visibility: null }];
+  const commentOffsets = [];
+  const request = async target => {
+    const url = new URL(target);
+    if (url.pathname === '/api/admin/projects/0-6') return { id: '0-6', name: 'Example' };
+    const skip = Number(url.searchParams.get('$skip'));
+    if (url.pathname === '/api/admin/projects/0-6/issues') {
+      return skip ? [] : [{ id: '2-7', summary: 'Issue', commentsCount: comments.length }];
+    }
+    assert.equal(url.pathname, '/api/issues/2-7/comments');
+    assert.match(url.searchParams.get('fields'), /visibility\(\$type\)/);
+    commentOffsets.push(skip);
+    return comments.slice(skip, skip + 1);
+  };
+
+  assert.ok(listSyncFields('youtrackapi').includes('comments'));
+  assert.equal(parseYouTrackApi(await fetchForSync(credentials, '0-6', request, ['title'])).tasks[0].comments, undefined);
+  assert.deepEqual(commentOffsets, []);
+  const { plannedApiImportSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const { importedSyncCard } = require('../models/lib/importSyncMappings.js');
+  const doc = await fetch(credentials, '0-6', request);
+  assert.deepEqual(doc.issues[0].comments, [visible]);
+  const [task] = parseYouTrackApi(doc).tasks;
+  const source = plannedApiImportSource('youtrackapi', credentials.url + '/api', doc.project.id);
+  const mappedCard = importedSyncCard(source, task.externalId);
+  assert.equal(mappedCard.syncExternalId, '2-7');
+  assert.equal(mappedCard.syncSourceKey, syncSourceKey({ type: 'youtrackapi', url: credentials.url, projectKey: '0-6' }));
+  assert.deepEqual(commentOffsets, [0, 1, 2, 3, 4]);
+  const [imported] = planImportedTask(task, { source: 'youtrackapi' }).comments;
+  assert.equal(imported.text, 'Jane Doe: Original');
+  assert.equal(imported.createdAt.getTime(), visible.created);
+  assert.equal(imported.syncCommentId, 'youtrack:4-3');
+  assert.equal(task.comments.length, 1);
+
+  comments = [{ ...visible, text: 'Edited' }];
+  const [updated] = parseYouTrackApi(await fetchForSync(credentials, '0-6', request, ['comments'])).tasks;
+  const local = [{ ...imported, _id: 'imported' }, { _id: 'local', text: 'Local note' },
+    { _id: 'missing', syncCommentId: 'youtrack:4-9', text: 'Previously available' }];
+  assert.deepEqual(planIssueComments(updated, local, 'youtrackapi'), {
+    insertComments: [], updateComments: [{ _id: 'imported', text: 'Jane Doe: Edited' }], removeComments: [],
+  });
+  assert.equal(planIssueComments(updated).insertComments[0].syncCommentId, 'youtrack:4-3');
+  comments = [visible, visible];
+  await assert.rejects(fetchForSync(credentials, '0-6', request, ['comments']), /repeated YouTrack record/);
 });

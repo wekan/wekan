@@ -323,7 +323,8 @@ export class KanboardCreator {
       const urls = await this.createAttachments(task.attachments, { boardId, cardId, index });
       const comments = urls && Object.keys(urls).length
         ? plan.comments.map(comment => restorePortableAttachmentComment(comment, urls)) : plan.comments;
-      await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
+      await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user(),
+        keepSyncIds: this.source === 'youtrackapi' && !!cardToCreate.syncSourceKey });
       // Reactions WeKan could not keep (models/lib/importedReactions.js).
       const unknown = plan.comments.reduce((sum, c) => sum + (c.reactionsUnknown || 0), 0);
       const unmapped = plan.comments.reduce((sum, c) => sum + (c.reactionsUnmapped || 0), 0);

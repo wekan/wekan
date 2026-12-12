@@ -25,7 +25,7 @@ export async function insertImportedChecklists(checklists, { boardId, cardId, no
   }
 }
 
-export async function insertImportedComments(comments, { boardId, cardId, now, importerId }) {
+export async function insertImportedComments(comments, { boardId, cardId, now, importerId, keepSyncIds = false }) {
   const ids = [];
   for (const comment of comments) {
     const createdAt = comment.createdAt || now;
@@ -35,6 +35,7 @@ export async function insertImportedComments(comments, { boardId, cardId, now, i
     const parentId = comment.parentIndex !== undefined ? ids[comment.parentIndex] : undefined;
     const commentId = await writeImportedEntity(CardComments, {
       boardId, cardId, createdAt, text: comment.text, userId, ...(parentId ? { parentId } : {}),
+      ...(keepSyncIds && comment.syncCommentId ? { syncCommentId: comment.syncCommentId } : {}),
       ...(comment.openProjectJournal ? { openProjectJournal: comment.openProjectJournal } : {}),
       ...(comment.openProjectActivityDetailLengths?.length ? { openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths } : {}),
     });

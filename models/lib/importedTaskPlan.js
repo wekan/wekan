@@ -311,7 +311,14 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
     unwatchedCount: watcherKeys.length - watcherKeys.filter(key => watcherIds.includes(members[key])).length,
     checklists: importedChecklists(task.checklists, members),
     comments: threadImportedComments((Array.isArray(task.comments) ? task.comments : [])
-      .map(comment => importedComment(comment, members))
+      .map(comment => {
+        const imported = importedComment(comment, members);
+        if (imported && source === 'youtrackapi' && typeof comment.externalId === 'string' &&
+            /^youtrack:\d{1,15}-\d{1,15}$/.test(comment.externalId)) {
+          imported.syncCommentId = comment.externalId;
+        }
+        return imported;
+      })
       .filter(Boolean)),
   };
 }
