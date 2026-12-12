@@ -467,16 +467,21 @@ test('Jira numeric version dates survive import and Sync without guessing invali
   const versions = [
     { id: '60', name: 'Released on March 1', released: true, startDate: start, releaseDate: end },
     { id: '61', name: 'Invalid dates', startDate: 1.5, releaseDate: 8640000000000000 },
+    { id: '62', name: 'Contradictory dates', released: true, startDate: null, startDateSet: true,
+      releaseDate: end, releaseDateSet: false },
   ];
   const raw = { jiraProjectVersions: versions, issues: [{ key: 'PLAN-1', fields: { fixVersions: versions } }] };
   const imported = jiraScrumPlanning(raw).transfer.releases;
   const synced = P.sourcePlanning('jira', raw, ['releases']).get('PLAN-1').releases;
-  for (const [valid, invalid] of [imported, synced]) {
+  for (const [valid, invalid, contradictory] of [imported, synced]) {
     assert.equal(valid.plannedStart.getTime(), start);
     assert.equal(valid.plannedEnd.getTime(), end);
     assert.equal(valid.releasedAt.getTime(), end);
     assert.equal(invalid.plannedStart, undefined);
     assert.equal(invalid.plannedEnd, undefined);
+    assert.equal(contradictory.plannedStart, undefined);
+    assert.equal(contradictory.plannedEnd, undefined);
+    assert.equal(contradictory.releasedAt, undefined);
   }
 });
 

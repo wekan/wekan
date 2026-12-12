@@ -227,6 +227,16 @@ function jiraVersionDateValue(value) {
   return Number.isFinite(date.getTime()) && date.getUTCFullYear() <= 9999 ? date.toISOString() : null;
 }
 
+// An explicit unset flag can stand in for an omitted date. When Jira supplies
+// both parts, they must agree before the snapshot can change a saved date.
+function jiraVersionDate(version, key) {
+  const value = version?.[key];
+  const dateSet = version?.[key + 'Set'];
+  if ((dateSet === true && value === null) || (dateSet === false && value != null)) return undefined;
+  if (value === null || dateSet === false) return null;
+  return jiraVersionDateValue(value) ?? undefined;
+}
+
 function jiraSuppliedSprintBoundaries(auditRows, dataLakeRows) {
   const events = new Map();
   const add = (id, operation, time) => {
@@ -395,8 +405,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const addRelease = version => {
     const id = String(version.id);
     if (releases.has(id)) return;
-    const releaseDate = jiraVersionDateValue(version.releaseDate);
-    const startDate = jiraVersionDateValue(version.startDate);
+    const releaseDate = jiraVersionDate(version, 'releaseDate');
+    const startDate = jiraVersionDate(version, 'startDate');
     const date = typeof releaseDate === 'string' && Number.isFinite(new Date(releaseDate).getTime())
       ? new Date(releaseDate) : null;
     const start = typeof startDate === 'string' && Number.isFinite(new Date(startDate).getTime())
@@ -920,4 +930,4 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   return records;
 }
 
-module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
+module.exports = { jiraHistoryFieldMatches, jiraVersionDate, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };

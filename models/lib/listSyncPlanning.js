@@ -22,7 +22,7 @@
 //              a clear, applied only against a baseline (see planCardPlanning).
 //   records    the sprint, or the releases, the issue is in.
 const { createHash } = require('node:crypto');
-const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
+const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraPlanningFields, jiraVersionDate } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES, RELEASE_FIELDS_BY_PROVIDER } = require('./scrum');
 const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId, openProjectVersionMetadata } = require('./openProjectVersions');
 
@@ -85,7 +85,7 @@ function jiraVersionRelease(version) {
   return version && typeof version === 'object' ? releaseRecord(idOf(version.id),
     nameOf(version.name), version.released === true, { notes: text(version.description),
       ...(typeof version.archived === 'boolean' ? { jiraArchived: version.archived } : {}),
-      ...releaseDates(jiraVersionDateValue(version.startDate), jiraVersionDateValue(version.releaseDate), version.released === true) }) : null;
+      ...releaseDates(jiraVersionDate(version, 'startDate'), jiraVersionDate(version, 'releaseDate'), version.released === true) }) : null;
 }
 
 function jiraSprintPlanningRecord(sprint) {
@@ -113,13 +113,9 @@ const CATALOG_DATE_KEYS = {
 
 function catalogReleaseDates(system, remote) {
   return Object.fromEntries(Object.entries(CATALOG_DATE_KEYS[system]).map(([field, key]) => {
-    const value = remote?.[key];
-    const dateSet = system === 'jira' ? remote?.[key + 'Set'] : undefined;
-    if ((dateSet === true && value === null) || (dateSet === false && value != null)) {
-      return [field, undefined];
-    }
-    if (value === null || dateSet === false) return [field, null];
-    const date = sourceDate(system === 'jira' ? jiraVersionDateValue(value) : value);
+    const value = system === 'jira' ? jiraVersionDate(remote, key) : remote?.[key];
+    if (value === null) return [field, null];
+    const date = sourceDate(value);
     return [field, date?.toISOString().slice(0, 10)];
   }));
 }
