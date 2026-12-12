@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Taiga work item statuses to WeKan lists](https://github.com/wekan/wekan/commit/897fc698cc970b65f93e767d3aee9a5278405cab).
+  Look up statuses for user stories, tasks, issues, and epics in the
+  selected project. Each mapped list syncs the selected work-item type
+  and status by ID. Thanks to xet7.
+
 - [Map Plane workflow states to WeKan lists](https://github.com/wekan/wekan/commit/92d4c9d9f93baabd4cefdc1c796e277e3ac07da8).
   Look up the selected project's workflow states and sync each one
   into a separate list. Plane API v2 and the Community Edition API v1
