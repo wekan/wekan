@@ -1396,16 +1396,18 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { payload, schema: previewSchema, validationErrors } = preview?._embedded || {};
-        const confirmed = key => preview?._type === 'Form' && previewSchema?.[key]?.writable !== false &&
-          !Object.hasOwn(validationErrors || {}, key);
+        const confirmed = (key, clears) => preview?._type === 'Form' && previewSchema?.[key]?.writable !== false &&
+          (!clears || previewSchema?.[key]?.required !== true) && !Object.hasOwn(validationErrors || {}, key);
         appliedScalars = appliedScalars.filter(([key, type]) => {
-          if (confirmed(key) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
+          if (confirmed(key, body[key] === null) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
           delete body[key];
           return false;
         });
         skipped += submittedScalars - appliedScalars.length;
         appliedChoices = appliedChoices.filter(key => {
-          if (confirmed(key) && sameCustomChoice(payload?._links?.[key], body._links[key])) return true;
+          const value = body._links[key];
+          const clears = Array.isArray(value) ? value.length === 0 : value.href === null;
+          if (confirmed(key, clears) && sameCustomChoice(payload?._links?.[key], value)) return true;
           delete body._links[key];
           return false;
         });

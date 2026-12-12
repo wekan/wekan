@@ -1589,8 +1589,10 @@ test('exports an explicitly emptied OpenProject multi-choice field without readi
     settings: { dropdownItems: [{ _id: '1', openProjectHref: name === 'flags' ? '/api/v3/custom_options/1' : '/api/v3/users/1' }] } }));
   const choiceFields = openProjectExportChoiceFields({ customFields: definitions.map(({ _id }) => ({ _id, value: [] })) }, definitions);
   assert.deepEqual(choiceFields, [{ name: 'flags', multi: true, choices: [], clearType: 'CustomOption' }]);
-  for (const [type, required, confirmed] of [['[]CustomOption', false, true], ['[]CustomOption', false, false],
-    ['[]CustomOption', true, true], ['[]Version', false, true]]) {
+  for (const [type, required, confirmed, previewRequired] of [
+    ['[]CustomOption', false, true], ['[]CustomOption', false, false],
+    ['[]CustomOption', true, true], ['[]Version', false, true], ['[]CustomOption', false, true, true],
+  ]) {
     const sent = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], choiceFields }],
       async (url, { method, body }) => {
@@ -1600,12 +1602,13 @@ test('exports an explicitly emptied OpenProject multi-choice field without readi
             customField7: { type, required, writable: true, name: 'flags' },
           } } };
           assert.deepEqual(body._links, { customField7: [] });
-          return { _type: 'Form', _embedded: { payload: { _links: confirmed ? body._links : {} } } };
+          return { _type: 'Form', _embedded: { payload: { _links: confirmed ? body._links : {} },
+            schema: { customField7: { type, writable: true, required: previewRequired } } } };
         }
         sent.push(body._links);
         return { ...packageResponse(1), _links: body._links };
       });
-    const applied = type === '[]CustomOption' && !required && confirmed;
+    const applied = type === '[]CustomOption' && !required && confirmed && !previewRequired;
     assert.deepEqual(sent, [applied ? { customField7: [] } : undefined]);
     assert.equal(result.skippedWorkFields, applied ? undefined : 1);
   }
