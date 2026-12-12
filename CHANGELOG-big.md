@@ -871,6 +871,9 @@ or cancelled jobs from the current run when GitHub returns them.
 
 This release fixes platform builds:
 
+- [Handle Windows paths in Bun single-file smoke tests](https://github.com/wekan/wekan/commit/e632c92a7fdfb61d57ac4d30ff6743b54bcf5cb4).
+  Thanks to xet7.
+
 - [Verify that Sharp can resize and encode an image in Android release builds](https://github.com/wekan/wekan/commit/53711ff87648fc3703ca706e09b5ae27fb0ea0f3).
   Thanks to xet7.
 
