@@ -159,8 +159,10 @@ async function expandCardAssignees(client, boardId, cards) {
         hit.add(row.id);
         const returned = Array.isArray(row.assignees) ? row.assignees.filter(user => user?.id === person.id) : [];
         const email = returned.length === 1 ? personEmail(returned[0]) : undefined;
-        if (returned.length > 1 || (email && email !== personEmail(person))) continue;
-        card.assignees = [...card.assignees, person];
+        const directoryEmail = personEmail(person);
+        if (returned.length > 1 || returned[0]?.active === false ||
+            (email && directoryEmail && email !== directoryEmail)) continue;
+        card.assignees = [...card.assignees, email && !directoryEmail ? { ...person, email_address: email } : person];
       }
     }
   }

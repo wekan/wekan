@@ -263,12 +263,13 @@ test('Fizzy recovers capped assignees through individual board-scoped card filte
   let wrongBoard = false;
   let duplicateAccess = false;
   let addressChanged = false;
+  let directoryHidesAddress = false;
   let lookups = 0;
   const get = async (target, options) => {
     const url = new URL(target);
     if (url.pathname === path) {
       return url.searchParams.has('page')
-        ? { data: { board_id: board.id, users: [hidden, unrelated] } }
+        ? { data: { board_id: board.id, users: [directoryHidesAddress ? { ...hidden, email_address: null } : hidden, unrelated] } }
         : { data: { board_id: board.id, users: duplicateAccess ? [first, { ...hidden, has_access: false }] : [first] }, link: `<${path}?page=2>; rel="next"` };
     }
     if (url.pathname === '/42/cards') {
@@ -292,6 +293,10 @@ test('Fizzy recovers capped assignees through individual board-scoped card filte
   addressChanged = true;
   const changedAddress = await fetchForSync(credentials, board.id, get, ['fizzyPeople']);
   assert.deepEqual(changedAddress.memberSnapshots.get(card.id), { emails: [], complete: false });
+  directoryHidesAddress = true;
+  const visibleAddress = await fetchForSync(credentials, board.id, get, ['fizzyPeople']);
+  assert.deepEqual(visibleAddress.memberSnapshots.get(card.id), { emails: ['changed@example.test'], complete: false });
+  directoryHidesAddress = false;
   addressChanged = false;
   wrongBoard = true;
   await assert.rejects(() => fetchForSync(credentials, board.id, get, ['fizzyPeople']), /filtered assignee response/);
