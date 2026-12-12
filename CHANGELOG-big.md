@@ -871,6 +871,9 @@ or cancelled jobs from the current run when GitHub returns them.
 
 This release fixes platform builds:
 
+- [Verify the published Linux ZIP checksum before wrapping it as a Flatpak](https://github.com/wekan/wekan/commit/7e013cfbc4fe58a65c3977b3e6b90ef48f33791f).
+  Thanks to xet7.
+
 - [Handle Windows paths in Bun single-file smoke tests](https://github.com/wekan/wekan/commit/e632c92a7fdfb61d57ac4d30ff6743b54bcf5cb4).
   Thanks to xet7.
 
