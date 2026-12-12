@@ -126,6 +126,8 @@ export function openProjectExportWorkValues(card, mappings, destinationUrl, labe
     const href = values[reference];
     delete values[reference];
     const currentValue = values[field];
+    if (field === 'priority' && labelValues?.priority && !Object.hasOwn(values, field) &&
+        labelValues.priority !== baseline?.priority) continue;
     if (field === 'projectPhase' && labelValues && !Object.hasOwn(values, field)) {
       const labels = labelValues.projectPhase ?? [];
       if (labels.length !== (baseline?.projectPhase ? 1 : 0) ||
@@ -352,11 +354,14 @@ const labelCollections = {
 
 export function openProjectExportLabelValues(labelNames) {
   const values = {};
+  const namesFor = prefix => [...new Set((labelNames || []).filter(name => typeof name === 'string' && name.startsWith(prefix))
+    .map(name => name.slice(prefix.length).trim()).filter(Boolean))];
   for (const [field, { prefix }] of Object.entries(labelCollections)) {
-    const names = [...new Set((labelNames || []).filter(name => typeof name === 'string' && name.startsWith(prefix))
-      .map(name => name.slice(prefix.length).trim()).filter(Boolean))];
+    const names = namesFor(prefix);
     if (names.length) values[field] = names;
   }
+  const priorities = namesFor(openProjectVersions.OPENPROJECT_PRIORITY_PREFIX);
+  if (priorities.length === 1) values.priority = priorities[0];
   return values;
 }
 

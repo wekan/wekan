@@ -986,6 +986,30 @@ test('exports the mapped OpenProject phase instead of its older label', async ()
   }
 });
 
+test('OpenProject API export maps one priority label and gives a mapped field precedence', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportLabelValues, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const labelValues = openProjectExportLabelValues(['priority:High', 'priority:High', 'Unrelated']);
+  assert.deepEqual(labelValues, { priority: 'High' });
+  assert.deepEqual(openProjectExportLabelValues(['priority:High', 'priority:Low']), {});
+  const mappings = openProjectExportWorkFields([{ _id: 'p', type: 'text', name: 'OpenProject work package priority' }]);
+  const mapped = openProjectExportWorkValues({ customFields: [{ _id: 'p', value: 'Low' }] }, mappings);
+  const choices = [
+    { href: '/api/v3/priorities/1', title: 'High' }, { href: '/api/v3/priorities/2', title: 'Low' },
+  ];
+  for (const [workFields, href] of [[labelValues, choices[0].href], [{ ...labelValues, ...mapped }, choices[1].href]]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'One', workFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          priority: { writable: true, _links: { allowedValues: choices } },
+        } } };
+        assert.deepEqual(body._links, { priority: { href } });
+        return { ...packageResponse(1), _links: body._links };
+      });
+    assert.equal(result.skippedWorkFields, undefined);
+  }
+});
+
 test('OpenProject API export reuses a verified same-server phase without overriding label edits', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');
