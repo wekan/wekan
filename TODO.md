@@ -384,7 +384,7 @@ not have:
   Cloud and Data Center create screens, including same-name fields of
   different types and a field missing from the create screen. Verify
   single- and multi-select dropdowns, radio buttons, and checkboxes in each
-  issue type's option context,
+  issue type's option context, custom labels alongside standard issue labels,
   and multiline text with Cloud ADF and the Data Center wiki renderer.
 - Verify API attachment export on live Jira Cloud and Data Center projects.
   Check a Unicode filename, the attachment bytes, and exported comment links
