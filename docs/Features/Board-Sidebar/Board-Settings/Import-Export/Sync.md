@@ -160,6 +160,10 @@ that project's states. For Vikunja, enter
 the instance URL and API token. Choose a project and look up its manual
 Kanban buckets. Assign a bucket by its `project/view/bucket` ID.
 A whole-project mapping blocks bucket mappings for that project.
+Use a manual Kanban view for persistent list mappings. Vikunja assigns
+filter-based buckets their current rule position as the bucket ID, so
+reordering rules can make the same number select different tasks.
+[Vikunja bucket implementation](https://github.com/go-vikunja/vikunja/blob/v2.8.0/pkg/models/kanban.go#L175-L185).
 For Kanboard, enter the URL, username and API token to look up
 projects. Choose a project and look up its columns, then map separate
 WeKan lists using the `project/column` IDs. A whole-project mapping
