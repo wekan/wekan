@@ -1118,6 +1118,8 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 This release improves release tests:
 
+- [Update import registry checks for Azure DevOps Boards and TickTick API sources](https://github.com/wekan/wekan/commit/2c02d4b7bdda21182cd6de85660b196522b7e879).
+
 - [Add an offline comparison for Jira Sprint Report snapshots](https://github.com/wekan/wekan/commit/cf0ac6debb02225cc764ae1e783b3c50d390ed03).
   Thanks to xet7.
 
