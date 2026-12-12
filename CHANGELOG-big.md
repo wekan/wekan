@@ -1126,6 +1126,8 @@ This release improves release tests:
 
 This release fixes build reporting:
 
+- [Retry and report failed downloads of published single-file source bundles](https://github.com/wekan/wekan/commit/948fad42bf3ddb077d955e3363d81f9f20e52763).
+
 - [Schedule single-file recovery only when the source bundle and checksum are published](https://github.com/wekan/wekan/commit/6067e006007b55f7b0450c4a9822b2044b112439).
 
 - [Report missing executables or checksums for partially published Node single-file builds](https://github.com/wekan/wekan/commit/033801fddf0bfa3c60de1a55c376fc9c458ec3a2).
