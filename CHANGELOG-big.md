@@ -286,6 +286,15 @@ channels had the v13.53 amd64, arm64, armhf, ppc64el and s390x Snaps
 on December 12.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8d0c6e4adeb8ac5947a1bcd5480e86504f86a78e">Check Playwright before building for a single spec</a>. Thanks to xet7.</summary>
+
+On macOS and Linux, the single-spec runner starts the WeKan test server
+only after a selected browser passes setup. If all browsers fail setup,
+the runner reports their logs without rebuilding the app.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d8abd7ea9a43d62048fcb8a467742ce2588f4c08">Verify hosted Windows Bun single-file builds</a>. Thanks to xet7.</summary>
 
 The [v13.53 workflow](https://github.com/wekan/wekan/actions/runs/48941507513/job/150540283859)
