@@ -36,6 +36,32 @@ test('every release-asset check reads the list before matching', () => {
   }
 });
 
+test('release scan counts only missing files in a large asset inventory', () => {
+  for (const [missing, expected] of [['', ''], ['wekan-13.52-amd64.zip.sha256sum', '13.52 1']]) {
+    const result = bash(`
+      asset_names() {
+        awk '{ print $3; if ($4 == "sums") print $3 ".sha256sum" }'
+      }
+      base=$(bash releases/expected-assets.sh 13.52 | asset_names)
+      inventory=$(bash releases/expected-assets.sh 13.52 --published-assets <<< "$base" | asset_names)
+      inventory=$(grep -vxF "${missing}" <<< "$inventory")
+      export inventory
+      gh() {
+        if [ "$2" = list ]; then
+          echo v13.52
+        else
+          printf '%s\n' "$inventory"
+          seq 20001 50000
+        fi
+      }
+      export -f gh
+      bash releases/release-missing-scan.sh wekan/wekan
+    `);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), expected);
+  }
+});
+
 test('Windows recovery retries a transient release inventory failure', () => {
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/windows.yml'), 'utf8');
   const lookup = workflow.match(/      - id: find\n[\s\S]*?        run: \|\n([\s\S]*?)\n  build:/)[1];

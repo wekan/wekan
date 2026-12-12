@@ -37,7 +37,7 @@ while read -r tag; do
     need="$asset"
     [ "$sums" = "sums" ] && need="$need ${asset}.sha256sum"
     for n in $need; do
-      if ! printf '%s\n' "$existing" | grep -qxF "$n"; then missing=$((missing + 1)); break; fi
+      if ! grep -qxF "$n" <<< "$existing"; then missing=$((missing + 1)); break; fi
     done
   done <<< "$expected"
   if [ "$missing" -gt 0 ]; then results+=("$version $missing"); fi
