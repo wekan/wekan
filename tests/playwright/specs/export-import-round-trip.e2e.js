@@ -314,6 +314,54 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
   }
 });
 
+test('Jira board JSON restores unused typed custom fields', async ({ request, user }) => {
+  const wekanCustomFieldDefinitions = [
+    { name: 'Targets', type: 'dropdownMultiSelect', jiraFieldType: 'jiraLabels' },
+    { name: 'Reference', type: 'text', jiraFieldType: 'jiraUrl' },
+    { name: 'Review time', type: 'date', jiraFieldType: 'jiraDateTime' },
+  ];
+  const wekanDropdownCatalogs = [{ name: 'Targets', type: 'dropdownMultiSelect', options: ['desktop'] }];
+  const title = 'Typed custom fields';
+  const boardIds = [];
+  const importBoard = async board => {
+    const response = await request.post('/api/boards/import/jira', {
+      headers: headers(user.token), data: { board, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id } = await response.json();
+    expect(_id).toBeTruthy();
+    boardIds.push(_id);
+    return _id;
+  };
+  try {
+    const boardId = await importBoard({
+      board: { name: title }, wekanTextFormat: 'markdown', wekanCustomFieldDefinitions,
+      wekanDropdownCatalogs, issues: [{ key: 'WEKAN-1', fields: { summary: title } }],
+    });
+    const url = '/api/boards/' + boardId + '/export/jira?authToken=' + encodeURIComponent(user.token);
+    const response = await request.get(url);
+    expect(response.status()).toBe(200);
+    const document = await response.json();
+    expect(document.wekanDropdownCatalogs).toEqual(wekanDropdownCatalogs);
+    expect(document.wekanCustomFieldDefinitions).toHaveLength(wekanCustomFieldDefinitions.length);
+    expect(document.wekanCustomFieldDefinitions).toEqual(expect.arrayContaining(
+      wekanCustomFieldDefinitions.map(field => expect.objectContaining(field)),
+    ));
+    const restored = await importBoard(document);
+    const targets = db.findOne('customFields', { boardIds: restored, name: 'Targets' });
+    expect(targets.settings).toMatchObject({ jiraLabels: true, dropdownItems: [{ name: 'desktop' }] });
+    const reference = db.findOne('customFields', { boardIds: restored, name: 'Reference' });
+    const reviewTime = db.findOne('customFields', { boardIds: restored, name: 'Review time' });
+    expect(reference.settings).toMatchObject({ jiraUrl: true });
+    expect(reviewTime.settings).toMatchObject({ jiraDateTime: true });
+    const card = db.findOne('cards', { boardId: restored, title });
+    const unusedIds = [targets._id, reference._id, reviewTime._id];
+    expect(card.customFields.some(field => unusedIds.includes(field._id))).toBe(false);
+  } finally {
+    db.cleanup({ boardIds });
+  }
+});
+
 test('OpenProject WeKan fields survive board JSON export and reimport', async ({ request, user, loggedInPage: page }) => {
   const title = 'Portable work package';
   const date = '2028-03-01T12:00:00.000Z';
