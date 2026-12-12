@@ -110,7 +110,9 @@ This release improves board Sync:
 
 - [Preserve Jira direct and aggregate progress times](https://github.com/wekan/wekan/commit/d0d3674677585af0d91986fbbf04528178a1e4dd).
   Sync and round-trip the elapsed and total values for the issue and
-  for the issue with its subtasks. Thanks to xet7.
+  for the issue with its subtasks.
+  [Preserve Jira progress percentages](https://github.com/wekan/wekan/commit/f255ed4670391920c2d84f423540a85c7c903f74)
+  in both snapshots when Jira supplies them. Thanks to xet7.
 
 - [Preserve Jira aggregate time tracking totals](https://github.com/wekan/wekan/commit/7d4a8eb755a77cc0936a99a525ecfde54a2ef1d2).
   Sync and round-trip the issue and subtask totals for original
