@@ -14,7 +14,7 @@ import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 
-import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames } from './jiraIssueExtras.js';
+import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches } from './jiraIssueExtras.js';
 
 const jiraCustomFieldId = /^customfield_[1-9]\d{0,15}$/;
 const jiraCustomFieldTypes = {
@@ -148,8 +148,9 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
         metadata.operations.includes('set') && typeof metadata.name === 'string' &&
         metadata.name.trim().toLowerCase() !== 'start date' && !isJiraStoryPointsField(metadata.schema, metadata.name)) {
       for (const [type, spec] of Object.entries(jiraCustomFieldTypes)) {
-        if (metadata.schema?.type === spec.type && (!spec.items || metadata.schema.items === spec.items) &&
-            metadata.schema.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:' + spec.plugin) {
+        if (jiraCustomFieldSchemaMatches(metadata.schema, type, {
+          ...spec, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + spec.plugin,
+        })) {
           customFieldTargets.push({ id: field, name: importedCustomFieldName(metadata.name),
             type: type === 'richText' ? 'text' : type, richText: type === 'richText',
             allowedValues: metadata.allowedValues, required: metadata.required });

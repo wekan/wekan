@@ -307,7 +307,7 @@ test('Jira exports multiline custom fields in the destination rich-text format',
   }
 });
 
-test('Jira export uses destination IDs for dropdowns and keeps multi-select assignments whole', async () => {
+test('Jira export uses destination IDs for dropdowns, radio buttons, and checkboxes', async () => {
   const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const definitions = new Map([
     ['one', { name: 'Release channel', type: 'dropdown', settings: { dropdownItems: [{ _id: 'local', name: 'Beta' }] } }],
@@ -336,11 +336,18 @@ test('Jira export uses destination IDs for dropdowns and keeps multi-select assi
     field(14, 'Optional channel', false, [option('25', 'Stable')]),
   ];
   const expected = { customfield_10: { id: '20' }, customfield_11: [{ id: '21' }, { id: '22' }], customfield_14: null };
-  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+  for (const [url, version, aliases] of [
+    ['https://example.atlassian.net', '3', false], ['https://example.atlassian.net', '3', true],
+    ['https://jira.example.test/jira', '2', false], ['https://jira.example.test/jira', '2', true],
+  ]) {
+    const targetMetadata = metadata.map(field => aliases ? { ...field, schema: {
+      ...field.schema, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' +
+        (field.schema.type === 'array' ? 'multicheckboxes' : 'radiobuttons'),
+    } } : field);
     const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
       [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
         if (target.includes('/createmeta/')) {
-          return { startAt: 0, total: metadata.length, [version === '3' ? 'fields' : 'values']: metadata };
+          return { startAt: 0, total: targetMetadata.length, [version === '3' ? 'fields' : 'values']: targetMetadata };
         }
         if (options.method === 'POST') {
           const sent = Object.fromEntries(Object.entries(options.body.fields).filter(([id]) => id.startsWith('customfield_')));

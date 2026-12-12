@@ -69,6 +69,16 @@ export const reservedJiraCustomFieldNames = new Set([
 ]);
 
 const jiraFieldPlugin = 'com.atlassian.jira.plugin.system.customfieldtypes:';
+export const JIRA_CHOICE_FIELD_ALIASES = {
+  [jiraFieldPlugin + 'radiobuttons']: 'dropdown',
+  [jiraFieldPlugin + 'multicheckboxes']: 'dropdownMultiSelect',
+};
+
+export function jiraCustomFieldSchemaMatches(metadata, type, schema) {
+  return metadata?.type === schema.type && (!schema.items || metadata.items === schema.items) &&
+    (metadata.custom === schema.custom || JIRA_CHOICE_FIELD_ALIASES[metadata.custom] === type);
+}
+
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
   jiraDateTime: { type: 'datetime', custom: jiraFieldPlugin + 'datetime' },
@@ -237,8 +247,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     const metadata = schema?.[key];
     const multiline = metadata?.type === 'string' &&
       metadata.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:textarea';
-    const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([, spec]) =>
-      metadata?.type === spec.type && metadata.custom === spec.custom && (!spec.items || metadata.items === spec.items))?.[0];
+    const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([type, spec]) =>
+      jiraCustomFieldSchemaMatches(metadata, type, spec))?.[0];
     let value = multiline && typeof sourceValue === 'string'
       ? text(sourceValue) : jiraName(sourceValue, text);
     if (typed === 'stringtemplate' && markdown && isPortableStringTemplateValue(sourceValue)) value = sourceValue;
@@ -246,7 +256,8 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
       const child = jiraName(sourceValue.child, text);
       if (typeof value === 'string' && typeof child === 'string') value = [value, child];
     }
-    if (typed === 'dropdownMultiSelect' && Array.isArray(sourceValue) && !sourceValue.length) value = [];
+    if (typed === 'dropdownMultiSelect' && ((Array.isArray(sourceValue) && !sourceValue.length) ||
+        (sourceValue === null && JIRA_CHOICE_FIELD_ALIASES[metadata?.custom] === typed))) value = [];
     if (typed === 'dropdown' && sourceValue === '') value = '';
     if (typed && sourceValue != null) {
       const valid = typed === 'stringtemplate' ? markdown && isPortableStringTemplateValue(sourceValue)

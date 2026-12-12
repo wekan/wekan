@@ -2329,3 +2329,30 @@ require('node:test').test('Jira Data Center keeps escaped formatting punctuation
   assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
   assert.throws(() => jiraDataCenterDescription(edited.replace('">&#42;<', '">&#43;<'), previous, jiraWikiToMarkdown), /formatting/);
 });
+
+
+require('node:test').test('Jira checkbox and radio choices import as typed dropdowns', async () => {
+  const { jiraIssueExtras, planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+  const base = 'com.atlassian.jira.plugin.system.customfieldtypes:';
+  const data = {
+    names: { customfield_10: 'Channel', customfield_11: 'Targets', customfield_12: 'Regions' },
+    schema: {
+      customfield_10: { type: 'option', custom: base + 'radiobuttons' },
+      customfield_11: { type: 'array', items: 'option', custom: base + 'multicheckboxes' },
+      customfield_12: { type: 'array', items: 'option', custom: base + 'multicheckboxes' },
+    },
+    issues: [{ key: 'PROJ-9', fields: { summary: 'Test choices', customfield_10: { id: '1', value: 'Beta' },
+      customfield_11: [{ id: '2', value: 'Desktop' }, { id: '3', value: 'Mobile' }], customfield_12: null } }],
+  };
+  const task = jiraIssueExtras(data.issues[0], data);
+  assert.deepEqual(task.custom_fields, { Channel: 'Beta', Targets: ['Desktop', 'Mobile'], Regions: [] });
+  assert.deepEqual(task.custom_field_types, {
+    Channel: 'dropdown', Targets: 'dropdownMultiSelect', Regions: 'dropdownMultiSelect',
+  });
+  const { fields } = planJiraCustomFields([task], data);
+  assert.deepEqual(fields.map(field => [field.name, field.type, field.settings.dropdownItems.map(item => item.name)]), [
+    ['Channel', 'dropdown', ['Beta']],
+    ['Targets', 'dropdownMultiSelect', ['Desktop', 'Mobile']],
+    ['Regions', 'dropdownMultiSelect', []],
+  ]);
+});
