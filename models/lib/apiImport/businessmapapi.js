@@ -132,20 +132,51 @@ async function readCards(get, boardId, query) {
   throw new Error('Businessmap card pagination did not finish');
 }
 
-export function fetchForSync(credentials, boardId, request, fields) {
+export function businessmapPlacementNames(records) {
+  const entries = Object.entries(records || {}).filter(([id, record]) =>
+    /^[1-9]\d{0,14}$/.test(id) && typeof record?.name === 'string' && record.name.trim());
+  const counts = new Map();
+  for (const [, record] of entries) {
+    const name = record.name.trim();
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return new Map(entries.map(([id, record]) => {
+    const name = record.name.trim();
+    return [id, counts.get(name) === 1 ? name : name + ' (' + id + ')'];
+  }));
+}
+
+async function readBoard(get, boardId) {
+  if (!/^[1-9]\d{0,14}$/.test(boardId)) throw new Error('Choose a Businessmap board');
+  const board = await get('/boards/' + boardId + '/currentStructure');
+  if (String(board?.board_id) !== boardId || !title(board.name)) throw new Error('Businessmap did not confirm the board');
+  return board;
+}
+
+export async function listSyncBusinessmapColumns(credentials, boardId, request) {
+  const board = await readBoard(businessmapClient(credentials, request), boardId);
+  return [...businessmapPlacementNames(board.columns)].map(([id, name]) => ({ id: boardId + '/' + id, name }));
+}
+
+export async function fetchForSync(credentials, target, request, fields) {
+  if (!/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(target)) {
+    throw new Error('Choose a Businessmap board or board/column');
+  }
+  const [boardId, columnId] = target.split('/');
   const selected = fields?.length ? fields : ['title', 'description'];
-  return fetchBoard(credentials, boardId, request, selected, true);
+  return fetchBoard(credentials, boardId, request, selected, true, columnId);
 }
 
 export function fetch(credentials, boardId, request, fields) {
   return fetchBoard(credentials, boardId, request, fields);
 }
 
-async function fetchBoard(credentials, boardId, request, fields, forSync = false) {
-  if (!/^[1-9]\d{0,14}$/.test(boardId)) throw new Error('Choose a Businessmap board');
+async function fetchBoard(credentials, boardId, request, fields, forSync = false, columnId) {
   const get = businessmapClient(credentials, request);
-  const board = await get('/boards/' + boardId + '/currentStructure');
-  if (String(board?.board_id) !== boardId || !title(board.name)) throw new Error('Businessmap did not confirm the board');
+  const board = await readBoard(get, boardId);
+  if (columnId && !businessmapPlacementNames(board.columns).has(columnId)) {
+    throw new Error('Businessmap did not confirm the column');
+  }
   const syncPeople = forSync && fields.includes('businessmapPeople');
   const includeComments = !fields?.length || fields.includes('comments');
   const includePeople = !fields?.length || fields.includes('people');
@@ -164,7 +195,8 @@ async function fetchBoard(credentials, boardId, request, fields, forSync = false
   if (includeChecklists || includeAttachmentLinks) expansions.push('subtasks');
   if (!fields?.length || fields.includes('dependencies') || fields.includes('subtasks')) expansions.push('linked_cards');
   if (expansions.length) query.set('expand', expansions.join(','));
-  const tasks = await readCards(get, boardId, query);
+  const active = await readCards(get, boardId, query);
+  const tasks = columnId ? active.filter(card => String(card.column_id) === columnId) : active;
   let archivedUnavailable = false;
   if (!forSync) {
     query.set('state', 'archived');

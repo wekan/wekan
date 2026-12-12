@@ -470,3 +470,23 @@ test('Businessmap imports archived cards into their last known lane and list whi
   assert.equal((await client.fetchForSync(credentials, '12', request, ['title'])).tasks.length, 1);
   assert.deepEqual(states, ['active']);
 });
+
+test('Businessmap Board Sync maps distinct column IDs across swimlanes', async () => {
+  const { fetchForSync, listSyncBusinessmapColumns } = await import('../models/lib/apiImport/businessmapapi.js');
+  const structure = { ...board, columns: { ...board.columns, 4: { name: 'Review' } } };
+  const request = async address => {
+    const endpoint = new URL(address);
+    if (endpoint.pathname === '/api/v2/boards/12/currentStructure') return { data: structure };
+    assert.equal(endpoint.pathname, '/api/v2/cards');
+    assert.equal(endpoint.searchParams.get('board_ids'), '12');
+    return page([card, { ...card, card_id: 202, lane_id: 6 }, { ...card, card_id: 203, column_id: 4 }]);
+  };
+  assert.deepEqual(await listSyncBusinessmapColumns(credentials, '12', request), [
+    { id: '12/3', name: 'Review (3)' }, { id: '12/4', name: 'Review (4)' },
+  ]);
+  assert.deepEqual((await fetchForSync(credentials, '12/3', request)).tasks.map(item => item.card_id), [201, 202]);
+  assert.deepEqual((await fetchForSync(credentials, '12/4', request)).tasks.map(item => item.card_id), [203]);
+  assert.equal((await fetchForSync(credentials, '12', request)).tasks.length, 3);
+  await assert.rejects(() => fetchForSync(credentials, '12/5', request), /did not confirm the column/);
+  await assert.rejects(() => fetchForSync(credentials, '12/3/6', request), /Choose a Businessmap board/);
+});

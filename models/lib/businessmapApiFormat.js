@@ -1,7 +1,7 @@
 import issueDates from './listSyncIssueDueDates.js';
 import emailToCard from './emailToCard.js';
 import { importedColor } from './importedTaskPlan.js';
-import { businessmapOrigin } from './apiImport/businessmapapi.js';
+import { businessmapOrigin, businessmapPlacementNames } from './apiImport/businessmapapi.js';
 
 const { isCalendarDate } = issueDates;
 const { htmlToText } = emailToCard;
@@ -10,20 +10,6 @@ function businessmapDate(value) {
   return typeof value === 'string' &&
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
     isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : undefined;
-}
-
-function placementNames(records) {
-  const entries = Object.entries(records || {}).filter(([id, record]) =>
-    /^[1-9]\d{0,14}$/.test(id) && typeof record?.name === 'string' && record.name.trim());
-  const counts = new Map();
-  for (const [, record] of entries) {
-    const name = record.name.trim();
-    counts.set(name, (counts.get(name) || 0) + 1);
-  }
-  return new Map(entries.map(([id, record]) => {
-    const name = record.name.trim();
-    return [id, counts.get(name) === 1 ? name : name + ' (' + id + ')'];
-  }));
 }
 
 const plainMarkdown = value => htmlToText(value).replace(/[\\`*_[\]~<>]/g, '\\$&');
@@ -135,8 +121,8 @@ export function parseBusinessmapApi(document, fields) {
   const includeChecklists = !fields?.length || fields.includes('checklists');
   const people = !fields?.length || fields.includes('people')
     ? new Map((Array.isArray(document.people) ? document.people : []).map(user => [user?.id, user?.name])) : null;
-  const columns = placementNames(board.columns);
-  const lanes = placementNames(board.lanes);
+  const columns = businessmapPlacementNames(board.columns);
+  const lanes = businessmapPlacementNames(board.lanes);
   const tags = new Map((Array.isArray(document.tags) ? document.tags : []).flatMap(tag =>
     Number.isSafeInteger(tag?.tag_id) && typeof tag.label === 'string' && tag.label.trim()
       ? [[tag.tag_id, { name: tag.label.trim(), ...(/^[a-f0-9]{6}$/i.test(tag.color) ? { color: '#' + tag.color.toLowerCase() } : {}) }]]

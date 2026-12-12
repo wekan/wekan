@@ -22,6 +22,9 @@ function normalizeSyncSource(source) {
   if (source.type === 'fizzyapi' && !/^[a-z0-9]{1,64}(?:\/[a-z0-9]{1,64})?$/i.test(projectKey)) {
     throw new Error('Use a Fizzy board ID or board/column.');
   }
+  if (source.type === 'businessmapapi' && !/^[1-9]\d{0,14}(?:\/[1-9]\d{0,14})?$/.test(projectKey)) {
+    throw new Error('Use a Businessmap board ID or board/column.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

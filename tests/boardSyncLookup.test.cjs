@@ -83,7 +83,9 @@ test('board Sync ignores a stale column error and shows the new project choices'
   assert.deepEqual(methods, ['listBoardSyncColumns', 'listBoardSyncColumns']);
 });
 
-for (const [provider, target] of [['meistertaskapi', '8/20'], ['fizzyapi', '8/review']]) {
+for (const [provider, target] of [
+  ['meistertaskapi', '8/20'], ['fizzyapi', '8/review'], ['businessmapapi', '8/20'],
+]) {
   test('board Sync looks up columns after selecting a ' + provider + ' project', async () => {
     const { tpl, elements, methods, start, reply } = setup();
     tpl.boardSyncSource.set(provider);
