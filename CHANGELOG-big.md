@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Keep equivalent Jira board-column evidence for sprint reconstruction](https://github.com/wekan/wekan/commit/42205317f8fce0abe9e0c2b6f46c697e68af279e).
+  Thanks to xet7.
+
 - [Respect the rightmost Jira sprint column and reject invalid history dates](https://github.com/wekan/wekan/commit/f0357004de7e367c1d0f8843a8e9409b6b361495).
   Thanks to xet7.
 
