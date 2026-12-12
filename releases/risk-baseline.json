@@ -251,6 +251,7 @@
       "https://api\\.ticktick\\.com/open/v1"
     ],
     "models/lib/apiSyncSources.js": [
+      "https://zenkit\\.com",
       "https://api\\.ticktick\\.com",
       "https://quire\\.io",
       "https://www\\.meistertask\\.com",

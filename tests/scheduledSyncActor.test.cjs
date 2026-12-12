@@ -492,6 +492,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
 
   for (const [type, invalid, ids] of [
     ['onenote', '../notebook', ['0-ABC!12', '0-abc!12']],
+    ['zenkit', '../collection', ['Collection_A', 'Collection-B']],
     ['teams', 'channel:team:..', ['chat:19:abc@thread.v2', 'channel:team-id:19:def@thread.tacv2']],
   ]) {
     writes.length = 0;

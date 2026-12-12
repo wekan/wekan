@@ -24,6 +24,7 @@ const SYNC_PROVIDERS = {
   forgejo: { name: 'Forgejo' },
   openproject: { writeBack: ['title', 'description', 'card-start', 'due-date', 'due-complete',
     'sync-original-time', 'sync-remaining-time', 'scrum-estimate', 'type', 'billing-budget', 'scrum-releases', 'scrum-sprint'] },
+  zenkit: { url: 'https://zenkit.com', sign: 'token', archiveMissing: false },
   plannerapi: { url: 'https://graph.microsoft.com', sign: 'token', archiveMissing: false,
     writeBack: ['title', 'description', 'due-complete', 'card-start', 'due-date'] },
   mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
@@ -125,6 +126,7 @@ function apiSyncItemCount(type, raw) {
     return (Array.isArray(raw.lists) ? raw.lists : [])
       .reduce((n, list) => n + (list && Array.isArray(list.tasks) ? list.tasks.length : 0), 0);
   }
+  if (type === 'zenkit') return Array.isArray(raw.entries) ? raw.entries.length : 0;
   if (type === 'googlekeep') return Array.isArray(raw.notes) ? raw.notes.length : 0;
   if (type === 'teams') return Array.isArray(raw.chats) ? raw.chats.length : 0;
   if (type === 'onenote') return (raw.notebooks || []).reduce((total, notebook) =>

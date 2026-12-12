@@ -50,6 +50,17 @@ async function main() {
   const renamedEntry = apiDoc.entries.find(entry => entry.uuid === first.externalId);
   const renamed = parseZenkit({ ...apiDoc, entries: [{ ...renamedEntry, displayString: 'Renamed', sortOrder: 900 }] });
   assert.equal(renamed.tasks[0].externalId, first.externalId);
+  const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
+  const sync = planListSyncReconcile({
+    externalTasks: renamed.tasks,
+    existingCards: [
+      { _id: 'same-card', syncExternalId: first.externalId, title: first.title, description: renamed.tasks[0].description },
+    ],
+  });
+  assert.equal(sync.toCreate.length, 0);
+  assert.equal(sync.toUpdate.length, 1);
+  assert.equal(sync.toUpdate[0].cardId, 'same-card');
+
   assert.equal(parseZenkit({ elements: [], entries: [{ displayString: 'Missing ID' }] }).tasks[0].externalId, undefined);
 
   assert.equal(first.description, expected.description);
