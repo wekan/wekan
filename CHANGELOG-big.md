@@ -511,6 +511,11 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Preserve embedded OpenProject version references in import and Sync](https://github.com/wekan/wekan/commit/522a1ff026618b2d8867da92f350970b6b3881c4).
+  Resolve title-only target and observed version links when an embedded
+  record identifies the version. Keep explicit clears and leave ambiguous
+  links unresolved. Thanks to xet7.
+
 - [Use embedded OpenProject target version IDs during write-back](https://github.com/wekan/wekan/commit/afeb8d95415f68a78e13fae902cb003d2032fa27).
   Sync verifies title-only assignments against embedded version IDs and
   preserves concurrent changes, including switches between same-title
