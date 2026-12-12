@@ -1032,9 +1032,9 @@ export async function fetch(credentials, id, request, fields) {
     includeCustomFields ? rememberSchemas : undefined, undefined, `/api/v3/workspaces/${id}/work_packages`);
   const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
     const embedded = workPackage._embedded?.relations;
+    const rows = openProjectDurations.openProjectRelationRows(embedded);
     return workPackage._links?.relations?.href && !Array.isArray(embedded) &&
-      !(Array.isArray(embedded?.elements ?? embedded?._embedded?.elements) &&
-      embedded.total === (embedded.elements ?? embedded._embedded.elements).length);
+      (rows === undefined || embedded.total !== rows.length);
   }) : [];
   const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
   const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true, servicePath });

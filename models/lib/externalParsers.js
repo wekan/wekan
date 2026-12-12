@@ -17,7 +17,7 @@ import { jiraSyncFieldLabels } from './jiraLabelWriteBack.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, isOpenProjectPrincipalPath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectRelationRows, openProjectTextValue, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -912,7 +912,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     // Sync mirrors the reported total. Visible time entries can be incomplete.
     const spentHours = !forSync && worklogs.length ? Math.max(sourceHours || 0, logHours) : sourceHours;
     const dependencies = [];
-    embeddedElements(wp, 'relations').forEach(rel => {
+    const relations = openProjectRelationRows(wp._embedded?.relations) || [];
+    relations.forEach(rel => {
       const relLinks = (rel && rel._links) || {};
       const from = halId(relLinks.from);
       const to = halId(relLinks.to);

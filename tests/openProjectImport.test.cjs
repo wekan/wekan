@@ -505,6 +505,10 @@ async function main() {
     const [task] = parseOpenProject([source]).tasks;
     assert.equal(task.custom_fields[name], JSON.stringify([relation]));
     assert.equal(task.dependencies[0].ref, '22');
+    const nested = { ...source, _embedded: { relations: { total: 1, _embedded: { elements: [relation] } } } };
+    const [nestedTask] = parseOpenProject([nested]).tasks;
+    assert.deepEqual(nestedTask.dependencies, task.dependencies);
+    assert.equal(nestedTask.custom_fields[name], task.custom_fields[name]);
     const output = formatters.openproject({ board: { title: 'Board' }, lists: [], swimlanes: [],
       items: [{ cardId: 'review', title: 'Review', labels: [], customFields: task.custom_fields }] });
     assert.equal(parseOpenProject(output).tasks[0].custom_fields[name], JSON.stringify([relation]));
