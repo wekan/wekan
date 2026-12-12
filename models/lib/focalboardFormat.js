@@ -159,6 +159,7 @@ export function parseFocalboard(text) {
     // Comments are children of the card too.
     tasks.push({
       ref: card.id,
+      ...(card.id.trim() ? { externalId: card.id } : {}),
       title: typeof card.title === 'string' && card.title.trim() ? card.title.trim() : 'Imported card',
       description: description.join('\n\n'),
       column_name: column,

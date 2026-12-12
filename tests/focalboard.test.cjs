@@ -36,6 +36,10 @@ test('a board.jsonl maps to lists, labels, dates, description, checklist and com
   assert.deepEqual([parsed.board.name, parsed.columns.map(c => c.title)], ['Plant', ['Not started', 'Done']]);
   const [card, done] = parsed.tasks;
   assert.equal(parsed.tasks.length, 2, 'deleted cards and templates are not imported');
+  assert.deepEqual(parsed.tasks.map(task => task.externalId), ['c1', 'c2']);
+  const [renamed] = parseFocalboard(archive.replace('Order valves', 'Order replacement valves')).tasks;
+  assert.equal(renamed.externalId, card.externalId);
+
   assert.deepEqual([card.title, card.column_name, card.description], ['Order valves', 'Not started', 'Two of them']);
   assert.deepEqual(card.tags, ['Priority:High', 'Tags:shop', 'Tags:urgent']);
   assert.deepEqual([card.date_started.slice(0, 10), card.date_due.slice(0, 10)], ['2026-10-01', '2026-10-10']);
