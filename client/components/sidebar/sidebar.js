@@ -1151,6 +1151,7 @@ Template.boardSyncPopup.onCreated(function () {
   this.boardSyncUsesFilter = new ReactiveVar(false);
   this.boardSyncTargetChoices = new ReactiveVar([]);
   this.boardSyncLookupProjects = new ReactiveVar([]);
+  this.boardSyncLookupRequest = null;
   this.syncResults = new ReactiveVar([]);
   this.syncError = new ReactiveVar('');
 });
@@ -1245,20 +1246,24 @@ Template.boardSyncPopup.events({
     return runBoardSyncOperation(tpl, 'configureImportedBoardSync', token, username);
   },
   'change .js-configure-board-sync select[name=type]'(event, tpl) {
+    tpl.boardSyncLookupRequest = null;
     tpl.boardSyncSource.set(event.currentTarget.value);
     tpl.boardSyncUsesFilter.set(false);
     tpl.boardSyncTargetChoices.set([]);
     tpl.boardSyncLookupProjects.set([]);
   },
   'input .js-board-sync-lookup-credential'(event, tpl) {
+    tpl.boardSyncLookupRequest = null;
     tpl.boardSyncTargetChoices.set([]);
     tpl.boardSyncLookupProjects.set([]);
   },
   'change [name=syncMappingType]'(event, tpl) {
+    tpl.boardSyncLookupRequest = null;
     tpl.boardSyncUsesFilter.set(event.currentTarget.value === 'filterId');
     tpl.boardSyncTargetChoices.set([]);
   },
   'input .js-board-sync-project-choice'(event, tpl) {
+    tpl.boardSyncLookupRequest = null;
     tpl.boardSyncTargetChoices.set([]);
   },
   async 'click .js-board-sync-find-lists'(event, tpl) {
@@ -1270,6 +1275,10 @@ Template.boardSyncPopup.events({
     if (!board || tpl.syncBusy.get() || (!statusLookup && !repositoryLookup && !boardSyncLookupTypes.includes(type))) return;
     const { username, token, url, lookupProject, projectKey } = event.currentTarget.form.elements;
     if ((username && !username.reportValidity()) || (url && !url.reportValidity()) || !token.reportValidity()) return;
+    const request = {};
+    tpl.boardSyncLookupRequest = request;
+    const isCurrent = () => !tpl.view.isDestroyed &&
+      tpl.boardSyncLookupRequest === request && Utils.getCurrentBoard()?._id === board._id;
     tpl.syncBusy.set('loading');
     tpl.syncError.set('');
     tpl.boardSyncTargetChoices.set([]);
@@ -1292,13 +1301,10 @@ Template.boardSyncPopup.events({
       if (statusLookup && projectId) {
         choices = await Meteor.callAsync('listBoardSyncStatuses', board._id, type, projectId, credentials,
           usesFilter ? 'filter' : 'status');
-        if (tpl.boardSyncUsesFilter.get() !== usesFilter || projectField.value.trim() !== projectId) return;
       } else if (type === 'kanbanflow' || (projectId && ['deck', 'planka', 'ticktickapi'].includes(type))) {
         choices = await Meteor.callAsync('listBoardSyncColumns', board._id, type, projectId || '', credentials);
       } else if (projectId && repositoryLookup) {
         choices = await Meteor.callAsync('listBoardSyncMilestones', board._id, type, credentials.url || '', credentials.token, projectId);
-        if (tpl.boardSyncSource.get() !== type || projectField.value.trim() !== projectId ||
-            token.value.trim() !== credentials.token || (url && url.value.trim() !== credentials.url)) return;
       } else if (projectId && type === 'basecamp') {
         choices = await Meteor.callAsync('listBoardSyncBasecampTargets', board._id, projectId, url.value.trim(), credentials.token);
       } else if (projectId) {
@@ -1308,14 +1314,15 @@ Template.boardSyncPopup.events({
       } else {
         choices = await Meteor.callAsync('apiImportList', type, credentials);
       }
-      if (!tpl.view.isDestroyed) {
+      if (isCurrent()) {
         if (projectField && !projectId) tpl.boardSyncLookupProjects.set(choices);
         tpl.boardSyncTargetChoices.set(!projectId && (statusLookup || (lookupProject && ['deck', 'planka'].includes(type)))
           ? [] : choices.filter(({ id }) => type === 'googlekeep' || (id !== 'all' && id !== '@default')));
       }
     } catch (error) {
-      if (!tpl.view.isDestroyed) tpl.syncError.set(errorMessage(error));
+      if (isCurrent()) tpl.syncError.set(errorMessage(error));
     } finally {
+      if (tpl.boardSyncLookupRequest === request) tpl.boardSyncLookupRequest = null;
       if (!tpl.view.isDestroyed) tpl.syncBusy.set('');
     }
   },

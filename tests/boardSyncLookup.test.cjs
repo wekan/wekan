@@ -1,0 +1,84 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { test } = require('node:test');
+const vm = require('node:vm');
+
+const source = fs.readFileSync('client/components/sidebar/sidebar.js', 'utf8');
+const lookup = 'click .js-board-sync-find-lists';
+
+function setup() {
+  let create;
+  let handlers;
+  let reply;
+  const board = { _id: 'board' };
+  const methods = [];
+  class ReactiveVar {
+    constructor(value) { this.value = value; }
+    get() { return this.value; }
+    set(value) { this.value = value; }
+  }
+  vm.runInNewContext(source.slice(
+    source.indexOf('const boardSyncRepositoryLookupTypes'),
+    source.indexOf('Template.boardSyncPopup.events({'),
+  ) + source.slice(
+    source.indexOf('Template.boardSyncPopup.events({'),
+    source.indexOf("  'submit .js-configure-board-sync'"),
+  ) + '});', {
+    Template: { boardSyncPopup: {
+      onCreated: fn => { create = fn; },
+      helpers() {},
+      events: value => { handlers = value; },
+    } },
+    boardSyncLists() {},
+    ReactiveVar,
+    Utils: { getCurrentBoard: () => board },
+    Meteor: { callAsync(method) {
+      methods.push(method);
+      return new Promise((resolve, reject) => { reply = { resolve, reject }; });
+    } },
+    errorMessage: error => error.message,
+  });
+  const tpl = { view: { isDestroyed: false } };
+  create.call(tpl);
+  tpl.boardSyncSource.set('ticktickapi');
+  const field = value => ({ value, reportValidity: () => true });
+  const elements = { token: field('first-token'), lookupProject: field('first-project') };
+  const start = () => handlers[lookup]({
+    preventDefault() {},
+    currentTarget: { form: { elements } },
+  }, tpl);
+  return { tpl, handlers, elements, methods, start, reply: () => reply };
+}
+
+test('board Sync ignores delayed project choices after credentials change', async () => {
+  const { tpl, handlers, elements, methods, start, reply } = setup();
+  elements.lookupProject.value = '';
+  const pending = start();
+  elements.token.value = 'new-token';
+  handlers['input .js-board-sync-lookup-credential']({}, tpl);
+  reply().resolve([{ id: 'old-project', name: 'Old project' }]);
+  await pending;
+  assert.equal(tpl.boardSyncLookupProjects.get().length, 0);
+  assert.equal(tpl.boardSyncTargetChoices.get().length, 0);
+  assert.equal(tpl.syncBusy.get(), '');
+  assert.deepEqual(methods, ['apiImportList']);
+});
+
+test('board Sync ignores a stale column error and shows the new project choices', async () => {
+  const { tpl, handlers, elements, methods, start, reply } = setup();
+  const pending = start();
+  elements.lookupProject.value = 'next-project';
+  handlers['input .js-board-sync-project-choice']({}, tpl);
+  reply().reject(new Error('Old project lookup failed'));
+  await pending;
+  assert.equal(tpl.syncError.get(), '');
+
+  const next = start();
+  reply().resolve([{ id: 'next-project/ready', name: 'Ready' }]);
+  await next;
+  assert.equal(tpl.boardSyncTargetChoices.get()[0].id, 'next-project/ready');
+  assert.equal(tpl.syncBusy.get(), '');
+  assert.deepEqual(methods, ['listBoardSyncColumns', 'listBoardSyncColumns']);
+});
