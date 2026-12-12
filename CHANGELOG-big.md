@@ -316,6 +316,14 @@ channels had the v13.53 amd64, arm64, armhf, ppc64el and s390x Snaps
 on December 12.
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/0c43e5bb050e8914737b87f1a9e39397564823e9">Link pending Launchpad builds in release summaries</a>. Thanks to xet7.</summary>
+
+When a Snap job stops waiting, its summary links to the Launchpad build
+if the waiter logged a build URL.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/42ac8197cfcf4d98e3f18f4bd7dc894cdb149847">List missing release filenames and checksums</a>. Thanks to xet7.</summary>
 
 Release All Missing lists each absent download and SHA-256 checksum in
