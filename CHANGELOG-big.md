@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Compare TickTick completion against the current card](https://github.com/wekan/wekan/commit/b4d4e7cdbb7cb380063d030623f4f7da091e51f4).
+  Sync applies completion and reopening changes and skips unchanged
+  completion values on repeat runs. Thanks to xet7.
+
 - [Add a live Azure DevOps Boards import check](https://github.com/wekan/wekan/commit/9ca24ceff7cd48a83750d33f4ca2cb2adcc546ff).
   Read a test project's work items and verify their workflow-state lists.
   The live checklist also covers date and tag changes and inaccessible work
