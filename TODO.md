@@ -210,7 +210,7 @@ Completed import, export and sync changes are recorded in the
   a live Jira Cloud project with data classification enabled, including the
   project default, organization default, and permitted levels.
   Verify project avatar metadata on live Jira Cloud and Data Center projects
-  with a selected custom avatar.
+  with a selected custom avatar. Use the [read-only Jira metadata check](releases/live-tests/README.md#jira-project-metadata).
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
   Jira issue descriptions link back to the original WeKan files. Linking

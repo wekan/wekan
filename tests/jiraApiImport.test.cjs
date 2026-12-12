@@ -1609,3 +1609,49 @@ test('Jira Cloud falls back to the confirmed legacy field configuration scheme',
     assert.deepEqual(jiraProjectIdentity(exported.board.projectIdentity), identity);
   }
 });
+
+test('the live Jira metadata checker verifies Cloud classification and Cloud or Data Center custom avatars', async t => {
+  const { default: run } = await import('../releases/live-tests/jira-project-metadata.mjs');
+  const level = { id: 'ari:cloud:platform::classification-tag/5bfa70f7-4af1-44f5-9e12-1ce185f15a38', name: 'Restricted' };
+  const secrets = ['WEKAN_LIVE_JIRA_URL', 'WEKAN_LIVE_JIRA_TOKEN', 'WEKAN_LIVE_JIRA_PROJECT', 'WEKAN_LIVE_JIRA_USERNAME'];
+  const original = Object.fromEntries(secrets.map(name => [name, process.env[name]]));
+  t.after(() => {
+    for (const [name, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  for (const name of secrets) delete process.env[name];
+  assert.equal(await run({ log() {}, read: () => assert.fail('requested Jira without credentials') }), 'skipped');
+
+  for (const [site, expectedCloud] of [['https://example.atlassian.net', true], ['https://jira.example.test/jira', false]]) {
+    Object.assign(process.env, {
+      WEKAN_LIVE_JIRA_URL: site, WEKAN_LIVE_JIRA_TOKEN: 'fixture', WEKAN_LIVE_JIRA_USERNAME: 'example@example.test',
+      WEKAN_LIVE_JIRA_PROJECT: 'DEMO',
+    });
+    let checkedCloud = false;
+    const runFixture = (selected, hasDefault = true) => run({
+      log(message) { assert.doesNotMatch(message, /DEMO|fixture|example/); },
+      async read(address, { method }) {
+        assert.equal(method, 'GET');
+        const { pathname } = new URL(address);
+        if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+        if (pathname.endsWith('/search')) return { issues: [], startAt: 0, total: 0 };
+        if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84', name: 'Demo' };
+        if (pathname.endsWith('/avatars')) return { system: [], custom: [{ id: '15', isSelected: selected }] };
+        if (pathname.endsWith('/classification-config')) {
+          checkedCloud = true;
+          return { classificationLevels: [level], defaultClassificationLevel: hasDefault ? level : null,
+            organizationClassificationLevel: level };
+        }
+        if (pathname.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
+        if (pathname.endsWith('/versions') || pathname.endsWith('/statuses')) return [];
+        return undefined;
+      },
+    });
+    assert.equal(await runFixture(true), 'passed');
+    assert.equal(checkedCloud, expectedCloud);
+    await assert.rejects(runFixture(false), /selected custom avatar/);
+    if (expectedCloud) await assert.rejects(runFixture(true, false), /project default/);
+  }
+});
