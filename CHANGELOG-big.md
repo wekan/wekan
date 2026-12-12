@@ -105,6 +105,14 @@ file watcher startup errors promptly.
 This release improves release tests:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9f65bce828fcc450b183c38019399be8b8334e55">Update Jira and OpenProject Sync regression fixtures</a>. Thanks to xet7.</summary>
+
+Exercise the Jira URL guard with its field catalog, and validate journal
+and replay records for the new OpenProject work package references.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/92c4b82eacd2c0c37a5eb334b0c985a6a5424129">Match the literal fixture hostname in Jira avatar export tests</a>. Thanks to xet7.</summary>
 
 The export test now escapes the host separator so the assertion matches
