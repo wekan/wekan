@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve Jira status category change timestamps](https://github.com/wekan/wekan/commit/5429db0d6ec2023668630ad44132e93e81fbaa21).
+  Mirror the Jira Cloud timestamp when an issue changes status category,
+  and retain the original value and offset in Jira JSON. Thanks to xet7.
+
 - [Preserve OpenProject custom action details](https://github.com/wekan/wekan/commit/9eeb20b4d564008aca1ae1c101fcb14111e3b39c).
   Import and sync action names and descriptions as read-only card
   metadata, and include them in OpenProject JSON exports. Thanks to xet7.
