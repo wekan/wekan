@@ -738,6 +738,7 @@ test('OpenProject write-back requires a version and sends the selected fields to
 });
 
 test('OpenProject confirms current and legacy target version assignments in the edit form', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const selector = { id: 41, lockVersion: 5 };
   const links = [{ href: '/api/v3/versions/7' }, { href: '/api/v3/versions/9' }];
   const cases = [
@@ -746,14 +747,20 @@ test('OpenProject confirms current and legacy target version assignments in the 
   ];
   for (const { field, existing, wanted, ids } of cases) {
     const next = { _links: { [field]: wanted } };
-    const { context, calls } = harness([
-      { body: { _type: 'Form', _embedded: { payload: next } } }, { body: { id: 41, ...next } },
-    ]);
+    const original = { ...selector, _links: { [field]: existing } };
+    const form = { body: { _type: 'Form', _embedded: { payload: next } } };
+    const { context, calls } = harness([form, { body: original }, { body: { id: 41, ...next } }], { sameCustomChoice });
     const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' },
-      { ...selector, _links: { [field]: existing } }, { targetVersions: ids });
+      original, { targetVersions: ids });
     assert.equal(result, undefined);
-    assert.deepEqual(calls.map(call => call.options.method), ['POST', 'PATCH']);
-    assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 5, _links: { [field]: wanted } });
+    assert.deepEqual(calls.map(call => call.options.method ?? 'GET'), ['POST', 'GET', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls[2].options.body), { lockVersion: 5, _links: { [field]: wanted } });
+    const concurrentVersion = { href: '/api/v3/versions/10' };
+    const concurrent = { ...selector, _links: { [field]: Array.isArray(existing) ? [concurrentVersion] : concurrentVersion } };
+    const changed = harness([form, { body: concurrent }, { body: { id: 41, subject: 'Independent title' } }], { sameCustomChoice });
+    assert.match(await changed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' },
+      original, { targetVersions: ids, title: 'Independent title' }), /target versions changed before write-back/);
+    assert.deepEqual(JSON.parse(changed.calls[2].options.body), { lockVersion: 5, subject: 'Independent title' });
   }
   const { context, calls } = harness([{ body: { _type: 'Form', _embedded: { payload: { _links: { targetVersions: [] } } } } }]);
   assert.match(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' },
@@ -847,19 +854,28 @@ test('OpenProject sprint planning skips completed targets and unconfirmed remote
 });
 
 test('OpenProject sprint writes require form confirmation and a current card', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const credential = { token: 'fixture' };
   const item = { id: 41, lockVersion: 5, _links: { sprint: { href: '/api/v3/sprints/7' } } };
   for (const sprint of ['/api/v3/sprints/9', null]) {
     const next = { _links: { sprint: { href: sprint } } };
     const form = { body: { _type: 'Form', _embedded: { payload: next } } };
-    const { context, calls } = harness([form, { body: { id: 41, ...next } }]);
+    const { context, calls } = harness([form, { body: item }, { body: { id: 41, ...next } }], { sameCustomChoice });
     assert.equal(await context.updateOpenProjectWorkPackage(config, credential, item, { sprint }), undefined);
-    assert.deepEqual(calls.map(call => call.options.method), ['POST', 'PATCH']);
-    assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 5, ...next });
+    assert.deepEqual(calls.map(call => call.options.method ?? 'GET'), ['POST', 'GET', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls[2].options.body), { lockVersion: 5, ...next });
     const moved = harness([form]);
     await moved.context.updateOpenProjectWorkPackage(config, credential, item, { sprint }, async () => moved.calls.length === 0);
     assert.deepEqual(moved.calls.map(call => call.options.method), ['POST']);
   }
+  const changed = harness([
+    { body: { _type: 'Form', _embedded: { payload: { _links: { sprint: { href: null } } } } } },
+    { body: { ...item, _links: { sprint: { href: '/api/v3/sprints/8' } } } },
+  ], { sameCustomChoice });
+  assert.match(await changed.context.updateOpenProjectWorkPackage(config, credential, item, { sprint: null }),
+    /sprint changed before write-back/);
+  assert.deepEqual(changed.calls.map(call => call.options.method ?? 'GET'), ['POST', 'GET']);
+
   const rejected = harness([{ status: 422 }, { body: { id: 41, subject: 'Independent title' } }]);
   assert.match(await rejected.context.updateOpenProjectWorkPackage(config, credential, item,
     { sprint: '/api/v3/sprints/9', title: 'Independent title' }), /did not confirm the requested sprint/);

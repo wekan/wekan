@@ -1702,7 +1702,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
   }
-  const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions' };
+  const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions',
+    version: 'target versions', targetVersions: 'target versions', sprint: 'sprint' };
   if (Object.hasOwn(fields, 'categoryLabels') || Object.hasOwn(fields, 'category')) {
     assignmentNames.category = 'categories';
     assignmentNames.categories = 'categories';
