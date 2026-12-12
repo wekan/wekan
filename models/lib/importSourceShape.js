@@ -39,6 +39,7 @@ export function validateImportSourceShape(source, value, { uploadedFile } = {}) 
     case 'businessmapapi': valid = value?.businessmapApi === true && typeof value.board?.name === 'string' && arrayAt(value, 'tasks'); break;
     case 'fizzyapi': valid = value?.fizzyApi === true && typeof value.board?.name === 'string' && arrayAt(value, 'columns') && arrayAt(value, 'tasks'); break;
     case 'quireapi': valid = value?.quire === true && typeof value.project?.name === 'string' && arrayAt(value, 'tasks'); break;
+    case 'azuredevopsapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'workItems'); break;
     case 'ticktickapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'tasks'); break;
     case 'googlekeep': valid = arrayAt(value, 'notes'); break;
     // Vikunja: the export .zip as { zipBase64 }, or the text of its data.json.

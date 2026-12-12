@@ -3,6 +3,7 @@ import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
 import { isPersonWipLimit } from './boardFlowPolicies.js';
 import { jiraImportListName } from './jiraScrumMetadata.js';
+import { parseAzureDevOpsApi } from './azureDevOpsApiFormat.js';
 import { jiraImportTitle, jiraPortableSwimlane } from './jiraIssueExtras.js';
 import { jiraIssueReferenceResolver } from './jiraIssueDependencies.js';
 import { importedBoardAppearance, importedColor, importedContainerColors, importedListFlow, importedListLimits, isPortableStringTemplateValue, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
@@ -1960,6 +1961,7 @@ export const EXTERNAL_PARSERS = {
   mstodo: parseMicrosoftTodoApi,
   // Azure DevOps Boards' and Microsoft Lists' CSV, Microsoft Project's XML.
   azuredevops: parseAzureDevOpsCsv,
+  azuredevopsapi: parseAzureDevOpsApi,
   mslists: parseMsListsCsv,
   msproject: parseMsProjectXml,
   // OneNote and Teams, fetched from Microsoft Graph or read from a file

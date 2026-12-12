@@ -64,6 +64,10 @@ const documents = {
       { id: '902', name: 'Post a letter', group: { id: 'todo' } }] },
   teamworkapi: { project: { id: 70, name: 'Errands' }, tasklists: [{ id: 71, name: 'Milestones' }],
     tasks: [{ id: 72, tasklistId: 71, name: 'Buy milk' }, { id: 73, tasklistId: 71, name: 'Post a letter' }] },
+  azuredevopsapi: { project: { id: '00000000-0000-4000-8000-000000000001', name: 'Errands' }, workItems: [
+    { id: 1, fields: { 'System.Title': 'Buy milk', 'System.TeamProject': 'Errands' } },
+    { id: 2, fields: { 'System.Title': 'Post a letter', 'System.TeamProject': 'Errands' } },
+  ] },
   ticktickapi: { project: { id: 'list-1', name: 'Errands' }, tasks: [
     { id: 'task-1', projectId: 'list-1', title: 'Buy milk' },
     { id: 'task-2', projectId: 'list-1', title: 'Post a letter' },

@@ -1921,6 +1921,18 @@ are not synced.
 
 ### Sync from the services WeKan imports from through their API
 
+For **Azure DevOps Boards**, enter the Azure DevOps Services organization URL
+(`https://dev.azure.com/your-organization`) and a personal access token that
+can read projects and work items. Select a project by its ID from the picker.
+Import groups work items by state and carries their title, description text,
+tags, dates, completed work, and parent links within the import.
+
+List Sync links cards by work item ID. A work item missing from the response
+leaves its WeKan card in place. Completion follows the source work item type's
+state category when Azure DevOps makes that information available.
+
+[Azure DevOps work item query API](https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/wiql/query-by-wiql)
+
 For **Notion**, select **Dependencies** to mirror relations as card links.
 Both Notion data sources must be accessible to the connection. For a
 relation to another data source, the target page must already have exactly

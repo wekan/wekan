@@ -30,6 +30,12 @@ same from a script through the REST API.
 4. Map the people to WeKan members, or leave them as they are.
 5. Click **Import**.
 
+For API import, choose **Azure DevOps Boards (API)**. Enter the organization
+URL on `dev.azure.com` and a personal access token with project and work item
+read access. Select the project. WeKan groups the returned items by state.
+Use **List Sync** to refresh a list by project and work item ID. See
+[Sync](../Sync.md#sync-from-the-services-wekan-imports-from-through-their-api).
+
 ### How to import many boards at once
 
 1. On the import page, choose **Azure DevOps Boards**, then under **Import many boards**

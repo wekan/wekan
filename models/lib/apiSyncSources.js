@@ -32,6 +32,7 @@ const SYNC_PROVIDERS = {
   googlekeep: { url: 'https://keep.googleapis.com', sign: 'token', archiveMissing: false },
   teams: { url: 'https://graph.microsoft.com', sign: 'token' },
   googletasks: { url: 'https://tasks.googleapis.com', sign: 'token', writeBack: ['title', 'description', 'due-date'] },
+  azuredevopsapi: { url: null, sign: 'urltoken', archiveMissing: false },
   ticktickapi: { url: 'https://api.ticktick.com', sign: 'token', archiveMissing: false },
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
   teamworkapi: { url: null, sign: 'urltoken', writeBack: ['title', 'due-complete', 'estimate'] },
@@ -130,6 +131,7 @@ function apiSyncItemCount(type, raw) {
     total + (notebook.sections || []).reduce((count, section) => count + (section.pages || []).length, 0), 0);
   if (type === 'teamworkapi') return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   if (['kanboard', 'vikunjaapi', 'planeapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
+  if (type === 'azuredevopsapi') return Array.isArray(raw.workItems) ? raw.workItems.length : 0;
   if (type === 'deck') return (raw.stacks || []).reduce((count, stack) =>
     count + (stack.cards || []).length, 0);
   if (type === 'basecamp') {
@@ -163,9 +165,9 @@ function apiSyncItemCount(type, raw) {
 
 const DEPENDENCY_SYNC_SOURCES = ['vikunjaapi', 'linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi', 'quireapi', 'businessmapapi'];
 
-const LABEL_SYNC_SOURCES = ['planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
+const LABEL_SYNC_SOURCES = ['azuredevopsapi', 'planeapi', 'vikunjaapi', 'jira', 'openproject', 'mstodo', 'planka', 'notionapi', 'teamworkapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'];
 const COMMENT_SYNC_SOURCES = ['basecamp', 'fizzyapi', 'businessmapapi', 'quireapi', 'meistertaskapi', 'teams', 'vikunjaapi', 'planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
-const SUBTASK_SYNC_SOURCES = ['onenote', 'planeapi', 'vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi', 'meistertaskapi', 'businessmapapi'];
+const SUBTASK_SYNC_SOURCES = ['azuredevopsapi', 'onenote', 'planeapi', 'vikunjaapi', 'taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'quireapi', 'meistertaskapi', 'businessmapapi'];
 
 const SOURCE_PLANNING = {
   jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],
@@ -184,6 +186,7 @@ function listSyncFields(type) {
   if (type === 'fizzyapi') return ['title', 'description', 'dueComplete', 'labels', 'checklists', 'comments', 'fizzyPeople', 'attachments'];
   if (type === 'quireapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'dependencies', 'labels', 'comments'];
   if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks', 'estimate', 'labels', 'teamworkPeople'];
+  if (type === 'azuredevopsapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'spentTime', 'labels', 'subtasks'];
   if (type === 'ticktickapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'kanboardPeople'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete', 'deckPeople'];

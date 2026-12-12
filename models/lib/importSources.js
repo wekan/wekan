@@ -66,6 +66,7 @@ export const IMPORT_SOURCES = [
   { key: 'planner', name: 'Microsoft Planner', ...EXCEL },
   // Azure DevOps Boards' "Export to CSV" of a query, and Microsoft Lists'
   // "Export to CSV" of a list.
+  { key: 'azuredevopsapi', name: 'Azure DevOps Boards (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'azuredevops', name: 'Azure DevOps Boards', ...TEXT, files: ['.csv'] },
   { key: 'mslists', name: 'Microsoft Lists', ...TEXT, files: ['.csv'] },
   // Microsoft Project's "XML Format (*.xml)" (MSPDI); the .mpp is not read.

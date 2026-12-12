@@ -1,5 +1,7 @@
 'use strict';
 
+const { azureOrganizationUrl, azureProjectId } = require('./azureDevOpsApiFormat');
+
 function validMeisterTaskTarget(key) {
   return typeof key === 'string' && /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(key) &&
     key.split('/').every(id => Number.isSafeInteger(Number(id)));
@@ -10,6 +12,10 @@ function validMeisterTaskTarget(key) {
 function normalizeSyncSource(source) {
   let projectKey = String(source.projectKey || '').trim();
   if (!projectKey) throw new Error('A Sync project is required.');
+  if (source.type === 'azuredevopsapi') {
+    projectKey = azureProjectId(projectKey);
+    if (!projectKey) throw new Error('Choose an Azure DevOps project by ID.');
+  }
   if (source.type === 'ticktickapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
     throw new Error('Use a TickTick project ID or project/column.');
   }
@@ -93,6 +99,7 @@ function normalizeSyncSource(source) {
     throw new Error('Use a Vikunja project ID or project/view/bucket.');
   }
   let url = source.url || '';
+  if (source.type === 'azuredevopsapi') url = azureOrganizationUrl(url);
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';
   // A hosted service of models/lib/apiSyncSources.js: its own address only.
@@ -183,6 +190,10 @@ function plannedApiImportSource(type, url, projectKey) {
   if (type === 'ticktickapi') {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
       ? normalizeSyncSource({ type, projectKey }) : undefined;
+  }
+  if (type === 'azuredevopsapi') {
+    try { return normalizeSyncSource({ type, url, projectKey }); }
+    catch (_) { return undefined; }
   }
   if (!['jira', 'openproject'].includes(type)) return undefined;
   const validProject = type === 'jira' ? /^[A-Z][A-Z0-9_]{0,99}$/i : /^[1-9]\d{0,15}$/;

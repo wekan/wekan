@@ -406,6 +406,36 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
   }
 });
 
+test('Azure DevOps API snapshot imports cards, workflow states, and parents', async ({ request, user }) => {
+  const title = 'API work items';
+  const project = { id: '00000000-0000-4000-8000-000000000001', name: title };
+  const makeItem = (id, name, state, fields) => ({ id, fields: {
+    'System.TeamProject': title, 'System.Title': name, 'System.State': state, 'System.WorkItemType': 'Task', ...fields,
+  } });
+  const response = await request.post('/api/boards/import/azuredevopsapi', {
+    headers: headers(user.token),
+    data: { membersMode: 'me', board: { project, workItems: [
+      makeItem(1, 'Parent item', 'Closed', { 'System.Description': '<p>Review issue</p>', 'System.Tags': 'Release; Build' }),
+      makeItem(2, 'Child item', 'Active', { 'System.Parent': 1 }),
+    ], workItemTypes: [{ name: 'Task', states: [
+      { name: 'Closed', category: 'Completed' }, { name: 'Active', category: 'InProgress' },
+    ] }] } },
+  });
+  expect(response.status()).toBe(200);
+  const { _id: boardId } = await response.json();
+  expect(boardId).toBeTruthy();
+  try {
+    const parent = db.findOne('cards', { boardId, title: 'Parent item' });
+    const child = db.findOne('cards', { boardId, title: 'Child item' });
+    expect(parent).toMatchObject({ description: 'Review issue', dueComplete: true });
+    expect(child).toMatchObject({ parentId: parent._id, dueComplete: false });
+    expect(db.findOne('lists', { _id: parent.listId }).title).toBe('Closed');
+    expect(db.findOne('lists', { _id: child.listId }).title).toBe('Active');
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});
+
 test('OpenProject board JSON restores source version references independently of labels', async ({ request, user }) => {
   const title = 'Versions with the same title';
   const target = { href: '/api/v3/versions/15', title: 'Release' };

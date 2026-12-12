@@ -55,6 +55,7 @@ import * as fizzyapiClient from '/models/lib/apiImport/fizzyapi';
 import * as quireapiClient from '/models/lib/apiImport/quireapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as kanboardClient from '/models/lib/apiImport/kanboard';
+import * as azuredevopsapiClient from '/models/lib/apiImport/azuredevopsapi';
 import * as deckClient from '/models/lib/apiImport/deck';
 import * as planeapiClient from '/models/lib/apiImport/planeapi';
 import * as vikunjaapiClient from '/models/lib/apiImport/vikunjaapi';
@@ -1976,6 +1977,7 @@ export const LIST_SYNC_FETCHERS = {
   quireapi: apiSyncFetcher('quireapi', () => quireapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   kanboard: apiSyncFetcher('kanboard', () => kanboardClient),
+  azuredevopsapi: apiSyncFetcher('azuredevopsapi', () => azuredevopsapiClient),
   deck: apiSyncFetcher('deck', () => deckClient),
   planeapi: apiSyncFetcher('planeapi', () => planeapiClient),
   vikunjaapi: apiSyncFetcher('vikunjaapi', () => vikunjaapiClient),
