@@ -379,6 +379,7 @@ checksum. Skip an unpublished ZIP and report transfer failures after
 retrying a published ZIP.
 [Bundle staging](https://github.com/wekan/wekan/commit/2218f25eda252d764b7a9ff6671b18342beba71c) requires the ZIP and checksum from the same download attempt before handing them to the build.
 [AppImage and Flatpak](https://github.com/wekan/wekan/commit/d3688e3b1ba4fb88b9734302f8bee28d0c075bcb) use the same retryable download before verifying and unpacking their source ZIPs.
+[Mac and Windows packaging](https://github.com/wekan/wekan/commit/e24868fed3363d9fad6fb3d5a7c8aa3c543d98b3) also retry ZIP and checksum transfers before checking the payload.
 [Staging failures](https://github.com/wekan/wekan/commit/d8cc41febeff6af6030fbbb16c25246c04653c3a) identify the target, ZIP, and tag in Android, musl, and Bun single-file jobs.
 
 </details>
