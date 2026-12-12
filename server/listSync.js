@@ -466,6 +466,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     parsed = source.type === 'todoistapi'
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true })
       : source.type === 'openproject' ? parser(raw, undefined, { forSync: true })
+        : source.type === 'zenkit' ? parser(raw, { syncFields: source.fields || [] })
         : source.type === 'googletasks' ? parser(raw, {
         syncSubtasks: source.fields?.includes('subtasks'), syncOrder: source.fields?.includes('taskOrder'),
       }) : ['jira', 'onenote', 'teams', 'googlekeep'].includes(source.type) ? parser(raw, { forSync: true }) : parser(raw);

@@ -1587,7 +1587,16 @@ function zenkitChecklists(checklists) {
   }));
 }
 
-function parseZenkitApi(data) {
+function zenkitSyncDate(value) {
+  if (value === null || value === '' || value === 'null') return '';
+  if (typeof value !== 'string' || !isCalendarDate(value.slice(0, 10))) return undefined;
+  if (value.length === 10) return value + 'T00:00:00.000Z';
+  if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})$/.test(value)) return undefined;
+  const instant = Date.parse(value);
+  return Number.isFinite(instant) ? new Date(instant).toISOString() : undefined;
+}
+
+function parseZenkitApi(data, syncFields) {
   const elements = data.elements.filter(e => e && typeof e.uuid === 'string');
   const kind = e => Number(e.elementcategory);
   const named = (category, pattern) => elements.find(e => kind(e) === category && pattern.test(e.name || ''));
@@ -1668,6 +1677,8 @@ function parseZenkitApi(data) {
       swimlane_name: 'Default',
       date_due: due && value(due, 'date'),
       date_started: start && value(start, 'date'),
+      ...(syncFields.includes('dueDate') && due ? { dueDate: zenkitSyncDate(value(due, 'date')) } : {}),
+      ...(syncFields.includes('startDate') && start ? { startDate: zenkitSyncDate(value(start, 'date')) } : {}),
       date_creation: entry.created_at,
       owner_username: persons[0],
       assignees: persons.slice(1),
@@ -1690,10 +1701,10 @@ function parseZenkitApi(data) {
   };
 }
 
-export function parseZenkit(data) {
+export function parseZenkit(data, { syncFields = [] } = {}) {
   if (data && !Array.isArray(data) && Array.isArray(data.elements)
     && (Array.isArray(data.entries) || Array.isArray(data.listEntries))) {
-    return parseZenkitApi(data);
+    return parseZenkitApi(data, syncFields);
   }
   const items = Array.isArray(data) ? data : (data.items || []);
   const stages = data.stages || [];

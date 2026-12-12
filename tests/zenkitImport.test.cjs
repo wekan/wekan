@@ -66,6 +66,18 @@ async function main() {
   assert.equal(first.description, expected.description);
   assert.equal(first.column_name, 'Audit list');
   assert.equal(first.date_due, '2026-09-30');
+  const dated = parseZenkit({
+    ...apiDoc,
+    elements: [...apiDoc.elements, { uuid: 'start', name: 'Start date', elementcategory: 4 }],
+    entries: [
+      { ...apiDoc.entries[0], 'e-due_date': '2026-09-30', start_date: '2026-09-29T10:30:00+02:00' },
+      { ...apiDoc.entries[1], 'e-due_date': null, start_date: '2026-02-30' },
+    ],
+  }, { syncFields: ['dueDate', 'startDate'] });
+  assert.deepEqual(dated.tasks.map(task => [task.dueDate, task.startDate]), [
+    ['2026-09-30T00:00:00.000Z', '2026-09-29T08:30:00.000Z'], ['', undefined],
+  ]);
+
   assert.deepEqual(first.tags, [expected.label]);
   assert.equal(first.owner_username, 'zen-a');
   assert.deepEqual(first.assignees, ['zen-b']);
