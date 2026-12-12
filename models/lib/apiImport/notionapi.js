@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import { calculateObjectSize } from 'bson';
 import { isNotionId, MAX_NOTION_IMPORT_MARKDOWN_BYTES } from '../notionApiFormat.js';
 
@@ -399,11 +400,16 @@ function statusOptions(property) {
     !['.', '..'].includes(option.id) && statusOptionKey(option.id).length <= 384 && typeof option.name === 'string' && option.name.trim());
 }
 
+function statusTitles(options) {
+  const names = new Map(options.map(option => [option.id, option.name.trim()]));
+  if (names.size !== options.length) throw new Error('Repeated Notion status ID');
+  return distinctTaskListTitles(names);
+}
+
 export async function listSyncNotionStatuses(credentials, id, request) {
   const { properties } = await readDataSource(notionRequest(credentials, request), id);
   const options = statusOptions(properties[statusProperty(properties)]);
-  if (new Set(options.map(option => option.id)).size !== options.length) throw new Error('Repeated Notion status ID');
-  return options.map(option => ({ id: id + '/' + statusOptionKey(option.id), name: option.name.trim() }));
+  return [...statusTitles(options)].map(([key, name]) => ({ id: id + '/' + statusOptionKey(key), name }));
 }
 
 export async function fetchForSync(credentials, target, request, fields = ['title', 'description'], after = '', resume, rollupResume) {
@@ -420,9 +426,9 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const title = propertyName(source.properties, 'title', ['name', 'title']);
   const status = statusProperty(source.properties);
   const statusType = source.properties[status]?.type;
-  const selectedStatus = statusId
-    ? statusOptions(source.properties[status]).filter(option => statusOptionKey(option.id) === statusId)
-    : [];
+  const options = statusOptions(source.properties[status]);
+  const titlesByStatus = statusTitles(options);
+  const selectedStatus = statusId ? options.filter(option => statusOptionKey(option.id) === statusId) : [];
   if (statusId && selectedStatus.length !== 1) throw new Error('Notion did not confirm the selected status');
   const dateNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'date');
   const formulaNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'formula');
@@ -604,7 +610,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       description: typeof descriptionText === 'string' ? descriptionText : '',
       ...(forSync && formulaDescription && descriptionText !== null && typeof descriptionText !== 'string'
         ? { descriptionUnavailable: true } : {}),
-      status: props[status]?.[statusType]?.name,
+      status: titlesByStatus.get(props[status]?.[statusType]?.id) || props[status]?.[statusType]?.name,
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
       ...(typeof complete === 'boolean' ? { complete } : {}),
       ...(estimate === null || (Number.isFinite(estimate) && estimate >= 0 && estimate <= 1e12) ? { estimate } : {}),
@@ -629,7 +635,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     source: {
       name: textOf(source.title).trim() || 'Untitled',
       statuses: (source.properties[status]?.[statusType]?.options || [])
-        .map(option => option?.name).filter(name => typeof name === 'string' && name),
+        .map(option => titlesByStatus.get(option?.id) || option?.name).filter(name => typeof name === 'string' && name),
     },
     pages: normalized,
   };

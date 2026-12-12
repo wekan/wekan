@@ -880,13 +880,15 @@ test('Notion status mapping uses option IDs and retains paginated matching pages
     if (url.pathname === '/v1/data_sources/' + id) return remoteSource;
     assert.equal(url.pathname, '/v1/data_sources/' + id + '/query');
     return body.start_cursor
-      ? { results: [page(first, 'f')], has_more: false }
+      ? { results: [page({ ...first, name: 'Old name' }, 'f')], has_more: false }
       : { results: [page(second, 'e')], has_more: true, next_cursor: 'next' };
   };
   assert.deepEqual(await listSyncNotionStatuses(credentials, id, request), [
-    { id: id + '/to%2Fdo', name: 'Review' }, { id: id + '/other', name: 'Review' },
+    { id: id + '/to%2Fdo', name: 'Review (to/do)' }, { id: id + '/other', name: 'Review (other)' },
   ]);
   assert.deepEqual((await fetchForSync(credentials, id + '/to%2Fdo', request, ['title'])).pages.map(row => row.id), [page(first, 'f').id]);
-  assert.equal((await fetchForSync(credentials, id, request, ['title'])).pages.length, 2);
+  const whole = await fetchForSync(credentials, id, request, ['title']);
+  assert.deepEqual(whole.source.statuses, ['Review (to/do)', 'Review (other)']);
+  assert.deepEqual(whole.pages.map(page => page.status), ['Review (other)', 'Review (to/do)']);
   await assert.rejects(() => fetchForSync(credentials, id + '/missing', request, ['title']), /did not confirm the selected status/);
 });
