@@ -79,6 +79,17 @@ test('TickTick column lookup and Sync keep the project identity and scope tasks 
   })), /Invalid or repeated TickTick column/);
 });
 
+test('TickTick live check imports the parser with its on-disk capitalization', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const script = path.join(__dirname, '../releases/live-tests/ticktickapi-import.mjs');
+  const relativeParser = /import \{ parseTickTickApi \} from '([^']+)'/.exec(fs.readFileSync(script, 'utf8'))[1];
+  const parser = path.resolve(path.dirname(script), relativeParser);
+  assert.ok(fs.readdirSync(path.dirname(parser)).includes(path.basename(parser)));
+  const { default: run } = await import('../releases/live-tests/ticktickapi-import.mjs');
+  assert.equal(typeof run, 'function');
+});
+
 test('TickTick rejects malformed timed and all-day dates without treating them as clears', async () => {
   const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
   const project = { id: 'list-1', name: 'Planning' };

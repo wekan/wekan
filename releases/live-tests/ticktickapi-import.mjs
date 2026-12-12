@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { pathToFileURL } from 'node:url';
 import { fetch as fetchProject, fetchForSync, list, listSyncTickTickColumns, validTickTickId } from '../../models/lib/apiImport/ticktickapi.js';
-import { parseTickTickApi } from '../../models/lib/tickTickApiFormat.js';
+import { parseTickTickApi } from '../../models/lib/ticktickApiFormat.js';
 
 async function request(url, options) {
   const response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(30000) });
