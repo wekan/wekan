@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Resolve Notion relations across status mappings](https://github.com/wekan/wekan/commit/6d63d7c51b4214b00a3fd055c841f8051fc53635).
+  Resolve page relations by data source and page ID across mapped
+  lists on the same board. Keep the existing link when the target is
+  ambiguous or the source relation data is incomplete. Thanks to xet7.
+
 - [Map Notion status options to WeKan lists](https://github.com/wekan/wekan/commit/0db1117a9c0be864b919bef53f1feecc10ce061b).
   Look up the selected data source's status options and map each list
   by option ID. Sync checks every page of results before selecting

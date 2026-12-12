@@ -271,8 +271,8 @@ not have:
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
 - Verify Notion status mappings on a live data source with renamed
-  statuses and pages that move between statuses. Resolve page relations
-  across separate status mappings.
+  statuses, pages that move between statuses, and page relations across
+  mapped lists.
 - Verify Wrike status mappings on a live account with account-wide and
   space-specific workflows, descendant folders, and task status changes.
 - Verify Linear workflow state mappings on a live team with renamed
