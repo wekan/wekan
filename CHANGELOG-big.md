@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Add a live Trello member Sync check](https://github.com/wekan/wekan/commit/1de0b04b15d8c87b16a71caf072b40264462a68c).
+  Verify that the token owner resolves to an email, that assignments to
+  other members remain incomplete, and that unassigned cards return an
+  empty assignment. Thanks to xet7.
+
 - [Add a live KanbanFlow member Sync check](https://github.com/wekan/wekan/commit/9ec83b194db916273f03564897ae644367ee580e).
   Verify that the responsible user and collaborators resolve to the
   expected members and that an unassigned task returns an empty assignment.
