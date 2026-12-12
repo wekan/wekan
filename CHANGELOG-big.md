@@ -189,6 +189,15 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b1edaa8a3c5651c2ef9a33b497c1cabf1b86096d">Verify publication for the selected AppImage targets</a>. Thanks to xet7.</summary>
+
+Check each selected target against its source ZIP. If that ZIP is published,
+require the AppImage and its SHA-256 checksum for required targets. Report
+missing files as warnings for optional targets or cancelled builds.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fbcaea9933842b1135c7203fcb9a8672d6b59f01">Schedule only the requested AppImage architectures</a>. Thanks to xet7.</summary>
 
 Filter AppImage targets before assigning runners. A musl-only build no
