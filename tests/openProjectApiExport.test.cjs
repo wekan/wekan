@@ -871,7 +871,7 @@ test('exports target and observed versions from a complete paginated destination
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const catalog = '/api/v3/workspaces/5/versions';
   const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: { href: '/api/v3/versions/' + id } } });
-  for (const mode of ['complete', 'ambiguous', 'denied', 'unstable', 'wrong-type']) {
+  for (const mode of ['complete', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset']) {
     const offsets = [];
     const sent = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -891,8 +891,10 @@ test('exports target and observed versions from a complete paginated destination
         const rows = offset !== 2 ? [version(4, 'Next')] : [
           { ...version(8, 'Previous'), ...(mode === 'wrong-type' ? { _type: 'Category' } : {}) }, ...(mode === 'ambiguous' ? [version(9, 'Next')] : []),
         ];
-        return { _type: 'Collection', offset: offset || 1, total: mode === 'ambiguous' || (mode === 'unstable' && offset === 2) ? 3 : 2,
-          count: rows.length, _embedded: { elements: rows } };
+        const total = mode === 'ambiguous' || (mode === 'unstable' && offset === 2) ||
+          (mode === 'changed-before-page-one' && offset === 0) ? 3 : 2;
+        return { _type: 'Collection', offset: mode === 'unexpected-first-offset' ? 2 : offset || 1,
+          total, count: rows.length, _embedded: { elements: rows } };
       }
       sent.push(body._links);
       return { _type: 'WorkPackage', id: sent.length, _links: body._links };
@@ -901,7 +903,9 @@ test('exports target and observed versions from a complete paginated destination
       ...(mode === 'complete' ? { targetVersions: [{ href: '/api/v3/versions/4' }] } : {}),
       observedInVersions: [{ href: '/api/v3/versions/8' }],
     } : undefined;
-    assert.deepEqual(offsets, [0, 1, 2]);
+    assert.deepEqual(offsets, {
+      'changed-before-page-one': [0, 1], 'unexpected-first-offset': [0],
+    }[mode] || [0, 1, 2]);
     assert.deepEqual(sent, [expected, expected]);
     assert.equal(result.skippedWorkFields, mode === 'complete' ? undefined : mode === 'ambiguous' ? 2 : 4);
   }

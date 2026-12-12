@@ -165,8 +165,14 @@ export async function readOpenProjectVersionChoices(get, path, projectId) {
   const elements = first?._embedded?.elements;
   if (first?._type !== 'Collection' || !Array.isArray(elements) || !Number.isSafeInteger(first.total) ||
       first.total < elements.length || first.total > MAX_PAGES * PAGE_SIZE ||
+      (first.offset !== undefined && first.offset !== 1) ||
       (first.count !== undefined && first.count !== elements.length)) return undefined;
-  const rows = first.total === elements.length ? elements : await collection(get, path);
+  if (first.total === elements.length && first._links?.nextByOffset?.href) return undefined;
+  const rows = first.total === elements.length ? elements : await collection(get, path, [], page => {
+    if (page.total !== first.total || (page._type !== undefined && page._type !== 'Collection')) {
+      throw new Error('OpenProject version catalog changed during pagination');
+    }
+  });
   const refs = new Set();
   for (const row of rows) {
     const href = row?._links?.self?.href;
