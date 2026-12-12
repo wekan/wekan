@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Resolve Notion status names through option IDs](https://github.com/wekan/wekan/commit/48ccede891f1e3267d614ee6e2520ac84c496669).
+  Keep duplicate status names distinct in import and Board Sync and use the
+  current option title when a page still reports an old name. Thanks to xet7.
+
 - [Import nested OneNote sections and distinguish same-name mappings](https://github.com/wekan/wekan/commit/3e0f8ac86ea09316cd16873dd5d583b9d18654f6).
   API import reads nested section groups and page levels. Use section IDs
   to distinguish duplicate names on import and in the Board Sync picker.
