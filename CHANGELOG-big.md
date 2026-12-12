@@ -136,7 +136,16 @@ watcher errors after the first scan finishes.
 
 </details>
 
-This release improves Focalboard import:
+This release improves Focalboard import and Sync:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9d7954b971b539294c8c9ea926240f6dc2b1362a">Sync Focalboard boards into WeKan lists</a>. Thanks to xet7.</summary>
+
+Map a Focalboard board to a WeKan list to mirror card titles and
+descriptions. Sync matches cards by their source block IDs and keeps
+cards whose source blocks are no longer visible.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/82051aefa9e9c7ecc585ef342d5f60508f5ede23">Import Focalboard boards directly through the API</a>. Thanks to xet7.</summary>
