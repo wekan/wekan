@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Show only distinct valid provider targets in board-wide Sync lookup](https://github.com/wekan/wekan/commit/aa8d27b6868997f0c3a1668ffa017264b872a212).
+
 - [Reject malformed and noncanonical Notion status IDs before saving Sync mappings](https://github.com/wekan/wekan/commit/e2a3960a502ffe1bd904514ce6377637cea4bbcf).
 
 - [Reject overlapping Notion board Sync mappings across different UUID casing while preserving status IDs](https://github.com/wekan/wekan/commit/ce81098a3db9776d65addc0b11a5c1bde814e4f9).
