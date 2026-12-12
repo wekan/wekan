@@ -186,6 +186,9 @@ the original comment ID, and List Sync preserves local comments.
 A [read-only live check](https://github.com/wekan/wekan/commit/bbbde323e0dd0e5ce9743a740ca43300453f64c7)
 checks pagination, planned card and comment updates, and limited issue
 visibility.
+[Workflow mappings](https://github.com/wekan/wekan/commit/388d67e96b186f71fffe34bc5d790857fa78d05f)
+let board and list Sync select a YouTrack state by its stable field and
+value IDs, including explicitly empty states.
 
 </details>
 
