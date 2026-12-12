@@ -51,6 +51,7 @@ CustomFields.attachSchema(
     'settings.jiraDateOnly': { type: Boolean, optional: true },
     'settings.jiraCascade': { type: Boolean, optional: true },
     'settings.jiraLabels': { type: Boolean, optional: true },
+    'settings.jiraRichText': { type: Boolean, optional: true },
     'settings.jiraUrl': { type: Boolean, optional: true },
     'settings.jiraDateTime': { type: Boolean, optional: true },
     'settings.jiraTimeField': {

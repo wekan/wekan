@@ -468,8 +468,10 @@ Jira JSON and API export. API export writes HTTP and HTTPS addresses up to
 255 characters to matching Jira URL fields.
 Full board Jira JSON transfers also preserve custom label, URL, date-only,
 and date-time field definitions when no card has a value for the field.
-For multiline text fields, WeKan sends Atlassian Document Format to Jira
-Cloud and wiki markup to Jira Data Center. A Data Center field configured
+Imported multiline text fields keep their Jira type in board JSON. API
+export matches them to a Jira multiline field even if a single-line text
+field has the same name. WeKan sends Atlassian Document Format to Jira Cloud
+and wiki markup to Jira Data Center. A Data Center field configured
 with the plain text renderer will display the markup literally.
 The exporter reads the created issue to check the saved values and reports
 omitted or unconfirmed fields in the receipt.

@@ -429,9 +429,10 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         continue;
       }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
-      if (format === 'jira' && type === 'text' && settings?.jiraUrl === true) {
-        if (typeof value === 'string' && value) {
-          customFieldTypes[name] = 'jiraUrl';
+      const jiraTextKind = format === 'jira' && type === 'text' ? jiraPortableFieldType(field.definition) : undefined;
+      if (jiraTextKind) {
+        if (typeof value === 'string' && (value || jiraTextKind === 'jiraRichText')) {
+          customFieldTypes[name] = jiraTextKind;
           customFields[name] = value;
         }
         continue;

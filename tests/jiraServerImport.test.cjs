@@ -2437,3 +2437,33 @@ require('node:test').test('Jira cascading selections keep their branch in portab
   const malformed = jiraIssueExtras({ key: 'PROJ-9', fields: { customfield_10: { value: 'Web', child: {} } } }, metadata);
   assert.equal(malformed.custom_fields.Platform, undefined);
 });
+
+require('node:test').test('Jira multiline custom fields keep their type and Markdown through JSON', async () => {
+  const { jiraIssueExtras, planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const schema = { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' };
+  const names = { customfield_10: 'Notes' };
+  const metadata = { names, schema: { customfield_10: schema } };
+  const inputs = [
+    '*Ready*\n\nSecond paragraph',
+    { type: 'doc', version: 1, content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Second paragraph' }] },
+    ] },
+    null,
+  ];
+  const tasks = inputs.map(value => jiraIssueExtras({ key: 'PROJ-9', fields: { customfield_10: value } }, metadata));
+  const { fields } = planJiraCustomFields(tasks, metadata);
+  assert.deepEqual(fields, [{ name: 'Notes', type: 'text', settings: { jiraRichText: true } }]);
+  assert.deepEqual(tasks.map(task => importedCustomFieldValues(task, fields)[0].value), [
+    '**Ready**\n\nSecond paragraph', '**Ready**\n\nSecond paragraph', '',
+  ]);
+  const doc = formatters.jira({ board: { title: 'Board' }, items: tasks.map((task, index) => ({
+    cardId: 'card-' + index, title: 'Card', customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+  })) });
+  assert.deepEqual(doc.schema[Object.keys(doc.names)[0]], schema);
+  assert.deepEqual(doc.issues.map(issue => jiraIssueExtras(issue, doc).custom_fields), tasks.map(task => task.custom_fields));
+  const malformed = jiraIssueExtras({ key: 'PROJ-10', fields: { customfield_10: { value: 'Not ADF' } } }, metadata);
+  assert.equal(malformed.custom_fields.Notes, undefined);
+});

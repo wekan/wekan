@@ -324,6 +324,8 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
   const title = 'Typed custom fields';
   const schema = { type: 'option-with-child', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:cascadingselect' };
   const selection = { value: 'Web', child: { value: 'Shared' } };
+  const multiline = { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' };
+  const notes = '**Ready**\n\nSecond paragraph';
   const boardIds = [];
   const importBoard = async board => {
     const response = await request.post('/api/boards/import/jira', {
@@ -338,18 +340,22 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
   try {
     const boardId = await importBoard({
       board: { name: title }, wekanTextFormat: 'markdown', wekanCustomFieldDefinitions,
-      wekanDropdownCatalogs, names: { customfield_10: 'Platform' }, schema: { customfield_10: schema },
-      issues: [{ key: 'WEKAN-1', fields: { summary: title, customfield_10: selection } }],
+      wekanDropdownCatalogs, names: { customfield_10: 'Platform', customfield_11: 'Notes' },
+      schema: { customfield_10: schema, customfield_11: multiline },
+      issues: [{ key: 'WEKAN-1', fields: { summary: title, customfield_10: selection, customfield_11: notes } }],
     });
     const url = '/api/boards/' + boardId + '/export/jira?authToken=' + encodeURIComponent(user.token);
     const response = await request.get(url);
     expect(response.status()).toBe(200);
     const document = await response.json();
     expect(document.wekanDropdownCatalogs).toEqual(expect.arrayContaining(wekanDropdownCatalogs));
-    expect(document.wekanCustomFieldDefinitions).toHaveLength(wekanCustomFieldDefinitions.length + 1);
+    expect(document.wekanCustomFieldDefinitions).toHaveLength(wekanCustomFieldDefinitions.length + 2);
     const platformKey = Object.keys(document.names).find(key => document.names[key] === 'Platform');
     expect(document.schema[platformKey]).toEqual(schema);
     expect(document.issues[0].fields[platformKey]).toEqual(selection);
+    const notesKey = Object.keys(document.names).find(key => document.names[key] === 'Notes');
+    expect(document.schema[notesKey]).toEqual(multiline);
+    expect(document.issues[0].fields[notesKey]).toBe(notes);
     expect(document.wekanCustomFieldDefinitions).toEqual(expect.arrayContaining(
       wekanCustomFieldDefinitions.map(field => expect.objectContaining(field)),
     ));
@@ -364,6 +370,9 @@ test('Jira board JSON restores typed custom fields and cascading choices', async
     const platform = db.findOne('customFields', { boardIds: restored, name: 'Platform' });
     expect(platform.settings).toMatchObject({ jiraCascade: true, dropdownItems: [{ name: 'Web › Shared' }] });
     expect(card.customFields).toContainEqual({ _id: platform._id, value: platform.settings.dropdownItems[0]._id });
+    const notesField = db.findOne('customFields', { boardIds: restored, name: 'Notes' });
+    expect(notesField.settings).toMatchObject({ jiraRichText: true });
+    expect(card.customFields).toContainEqual({ _id: notesField._id, value: notes });
     const unusedIds = [targets._id, reference._id, reviewTime._id];
     expect(card.customFields.some(field => unusedIds.includes(field._id))).toBe(false);
   } finally {

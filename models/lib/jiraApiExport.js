@@ -23,7 +23,7 @@ const jiraCustomFieldTypes = {
   number: { type: 'number', plugin: 'float' },
   text: { type: 'string', plugin: 'textfield' },
   jiraUrl: { type: 'string', plugin: 'url' },
-  richText: { type: 'string', plugin: 'textarea' },
+  jiraRichText: { type: 'string', plugin: 'textarea' },
   date: { type: 'date', plugin: 'datepicker' },
   jiraDateTime: { type: 'datetime', plugin: 'datetime' },
   dropdown: { type: 'option', plugin: 'select' },
@@ -62,7 +62,7 @@ function jiraOptionMatches(options, name) {
 
 function jiraCustomFieldValue(value, target, cloud) {
   const { type, allowedValues, required } = target;
-  if (target.richText) {
+  if (type === 'jiraRichText') {
     if (typeof value !== 'string' || value.includes('\0')) return undefined;
     if (!value.trim()) return required === false ? null : undefined;
     try {
@@ -115,9 +115,11 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
   for (const { name, type, value } of values) {
     if (typeof name !== 'string' || jiraCustomFieldId.test(name)) continue;
     const matches = targets.filter(target => target.name === name &&
-      (target.type === type || (type === 'dropdownMultiSelect' && target.type === 'jiraLabels')));
+      (target.type === type || (type === 'dropdownMultiSelect' && target.type === 'jiraLabels') ||
+       (type === 'text' && target.type === 'jiraRichText')));
     const exact = matches.filter(target => target.type === type);
-    const candidatesForField = exact.length ? exact : matches;
+    // Untyped text retains the legacy fallback when there is just one writable text field.
+    const candidatesForField = type === 'text' || !exact.length ? matches : exact;
     if (candidatesForField.length !== 1 || Object.hasOwn(fields, candidatesForField[0].id)) continue;
     const [target] = candidatesForField;
     const entries = candidates.get(target.id) || [];
@@ -186,7 +188,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
           ...spec, custom: 'com.atlassian.jira.plugin.system.customfieldtypes:' + spec.plugin,
         })) {
           customFieldTargets.push({ id: field, name: importedCustomFieldName(metadata.name),
-            type: type === 'richText' ? 'text' : type, richText: type === 'richText',
+            type,
             allowedValues: metadata.allowedValues, required: metadata.required });
         }
       }

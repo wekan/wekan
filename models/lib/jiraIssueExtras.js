@@ -94,6 +94,7 @@ export function validJiraCustomUrl(value) {
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
   jiraCascade: { type: 'option-with-child', custom: jiraFieldPlugin + 'cascadingselect' },
   jiraLabels: { type: 'array', items: 'string', custom: jiraFieldPlugin + 'labels' },
+  jiraRichText: { type: 'string', custom: jiraFieldPlugin + 'textarea' },
   jiraUrl: { type: 'string', custom: jiraFieldPlugin + 'url' },
   date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
   jiraDateTime: { type: 'datetime', custom: jiraFieldPlugin + 'datetime' },
@@ -260,12 +261,16 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   Object.keys(fields).filter(key => customFieldKeys.has(key)).forEach(key => {
     const sourceValue = fields[key];
     const metadata = schema?.[key];
-    const multiline = metadata?.type === 'string' &&
-      metadata.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:textarea';
     const typed = Object.entries(JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS).find(([type, spec]) =>
       jiraCustomFieldSchemaMatches(metadata, type, spec))?.[0];
-    let value = multiline && typeof sourceValue === 'string'
-      ? text(sourceValue) : jiraName(sourceValue, text);
+    let value;
+    if (typed === 'jiraRichText') {
+      if (sourceValue === null || typeof sourceValue === 'string' || sourceValue?.type === 'doc') {
+        value = text(sourceValue);
+      }
+    } else {
+      value = jiraName(sourceValue, text);
+    }
     if (typed === 'stringtemplate' && markdown && isPortableStringTemplateValue(sourceValue)) value = sourceValue;
     if (sourceValue?.value != null && sourceValue.child) {
       const child = jiraName(sourceValue.child, text);
@@ -281,7 +286,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         : typed === 'date' ? isCalendarDate(sourceValue)
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)
-        : ['dropdown', 'jiraCascade'].includes(typed) ? typeof value === 'string'
+        : ['dropdown', 'jiraCascade', 'jiraRichText'].includes(typed) ? typeof value === 'string'
         : typed === 'jiraLabels' ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
           value.every(option => typeof option === 'string' && option.trim());
@@ -290,7 +295,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         return;
       }
     }
-    if (value === undefined || (value === '' && !['dropdown', 'jiraCascade'].includes(typed))) return;
+    if (value === undefined || (value === '' && !['dropdown', 'jiraCascade', 'jiraRichText'].includes(typed))) return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
     const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||

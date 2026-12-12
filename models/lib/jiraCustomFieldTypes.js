@@ -2,6 +2,7 @@ export const JIRA_PORTABLE_FIELD_TYPES = new Map([
   ['jiraCascade', 'dropdown'],
   ['jiraLabels', 'dropdownMultiSelect'],
   ['jiraUrl', 'text'],
+  ['jiraRichText', 'text'],
   ['jiraDateOnly', 'date'],
   ['jiraDateTime', 'date'],
 ]);

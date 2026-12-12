@@ -283,8 +283,12 @@ test('Jira export matches board-visible scalar fields by name and verifies the s
 });
 
 test('Jira exports multiline custom fields in the destination rich-text format', async () => {
-  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
-  const customFieldValues = [{ name: 'Acceptance notes', type: 'text', value: '**Ready**\n\nSecond test' }];
+  const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const value = '**Ready**\n\nSecond test';
+  const typed = jiraExportCustomFields({ customFields: [{ _id: 'notes', value }] }, new Map([
+    ['notes', { name: 'Acceptance notes', type: 'text', settings: { jiraRichText: true } }],
+  ]));
+  assert.deepEqual(typed, [{ name: 'Acceptance notes', type: 'jiraRichText', value }]);
   const marks = [{ type: 'strong' }];
   const doc = { type: 'doc', version: 1, content: [
     { type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks }] },
@@ -292,24 +296,30 @@ test('Jira exports multiline custom fields in the destination rich-text format',
   ] };
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const expected = version === '3' ? doc : '*Ready*\n\nSecond test';
-    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
-      [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
-        if (target.includes('/createmeta/')) {
-          const field = { fieldId: 'customfield_10', name: 'Acceptance notes', operations: ['set'],
-            schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' } };
-          return { startAt: 0, total: 1, [version === '3' ? 'fields' : 'values']: [field] };
-        }
-        if (options.method === 'POST') {
-          assert.deepEqual(options.body.fields.customfield_10, expected);
-          return { id: '101', key: 'PROJ-9' };
-        }
-        const saved = structuredClone(expected);
-        if (version === '3') saved.content[0].content = [
-          { type: 'text', text: 'Rea', marks }, { type: 'text', text: 'dy', marks },
-        ];
-        return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };
-      });
-    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
+    for (const [customFieldValues, sameName] of [[typed, true], [[{ ...typed[0], type: 'text' }], false]]) {
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+          if (target.includes('/createmeta/')) {
+            const field = { fieldId: 'customfield_10', name: 'Acceptance notes', operations: ['set'],
+              schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' } };
+            const fields = [field];
+            if (sameName) fields.push({ ...field, fieldId: 'customfield_11', schema: { ...field.schema,
+              custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } });
+            return { startAt: 0, total: fields.length, [version === '3' ? 'fields' : 'values']: fields };
+          }
+          if (options.method === 'POST') {
+            assert.deepEqual(options.body.fields.customfield_10, expected);
+            assert.equal(options.body.fields.customfield_11, undefined);
+            return { id: '101', key: 'PROJ-9' };
+          }
+          const saved = structuredClone(expected);
+          if (version === '3') saved.content[0].content = [
+            { type: 'text', text: 'Rea', marks }, { type: 'text', text: 'dy', marks },
+          ];
+          return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };
+        });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
+    }
   }
 });
 

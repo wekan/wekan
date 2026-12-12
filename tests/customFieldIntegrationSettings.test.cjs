@@ -34,7 +34,7 @@ test('non-numeric and invalid integration markers do not survive a field save',(
 });
 test('saving display settings retains matching Jira field types',()=>{
  for(const [type,kind] of [['dropdown','jiraCascade'],['dropdownMultiSelect','jiraLabels'],
-   ['text','jiraUrl'],['date','jiraDateOnly'],['date','jiraDateTime']]){
+   ['text','jiraUrl'],['text','jiraRichText'],['date','jiraDateOnly'],['date','jiraDateTime']]){
   assert.equal(save(type,undefined,{[kind]:true}).settings[kind],true);
   assert.equal(save('number',undefined,{[kind]:true},type).settings[kind],undefined);
  }
