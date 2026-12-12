@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Clear stale board Sync mappings when the provider, shared project or mapping type changes](https://github.com/wekan/wekan/commit/2a9aa23b31dc72dca0bee93333243dafe6aa278d).
+
 - [Show only distinct valid provider targets in board-wide Sync lookup](https://github.com/wekan/wekan/commit/aa8d27b6868997f0c3a1668ffa017264b872a212).
 
 - [Reject malformed and noncanonical Notion status IDs before saving Sync mappings](https://github.com/wekan/wekan/commit/e2a3960a502ffe1bd904514ce6377637cea4bbcf).
