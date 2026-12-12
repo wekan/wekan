@@ -1099,7 +1099,9 @@ test('Jira Cloud imports project role definitions and falls back when details ar
   const expected = { id: '20', name: 'Reviewers', description: 'Reviews changes',
     type: 'DEFAULT', admin: false, default: true, roleConfigurable: true, translatedName: 'Reviewing group' };
   const base = '/rest/api/3/project/84';
-  for (const mode of ['details', 'forbidden', 'foreign-project', 'wrong-role', 'embedded']) {
+  const observers = { id: '22', name: 'Observers' };
+  for (const mode of ['details', 'forbidden', 'foreign-project', 'wrong-role', 'embedded',
+    'embedded-partial', 'embedded-empty-details', 'empty-details']) {
     const calls = [];
     const result = await fetch(credentials, 'DEMO', async address => {
       const { pathname } = new URL(address);
@@ -1109,19 +1111,24 @@ test('Jira Cloud imports project role definitions and falls back when details ar
       if (pathname === base + '/classification-config' || pathname === base + '/classification-level/default') return undefined;
       if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
       if (pathname === '/rest/api/3/project/DEMO') return {
-        key: 'DEMO', id: '84', ...(mode === 'embedded' ? { roles: { Reviewers: base + '/role/20' } } : {}),
+        key: 'DEMO', id: '84', ...(mode.startsWith('embedded') ? { roles: {
+          Reviewers: base + '/role/20',
+          ...(mode === 'embedded-partial' ? { Observers: base + '/role/22' } : {}),
+        } } : {}),
       };
       calls.push(pathname);
       if (pathname === base + '/role') return { Reviewers: base + '/role/20' };
       assert.equal(pathname, base + '/roledetails');
       if (['forbidden', 'embedded'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      if (mode.endsWith('empty-details')) return [];
       return [{ ...expected, id: 20,
         self: `/rest/api/3/project/${mode === 'foreign-project' ? 'OTHER' : 'DEMO'}/role/${mode === 'wrong-role' ? 21 : 20}`,
         actors: [{ name: 'private user' }],
       }];
     }, ['description', 'people']);
-    assert.deepEqual(result.board.projectIdentity.roles, [mode === 'details' ? expected : { id: '20', name: 'Reviewers' }], mode);
-    assert.deepEqual(calls, [base + '/roledetails', ...(['details', 'embedded'].includes(mode) ? [] : [base + '/role'])]);
+    assert.deepEqual(result.board.projectIdentity.roles,
+      mode === 'embedded-partial' ? [expected, observers] : [mode === 'details' ? expected : { id: '20', name: 'Reviewers' }], mode);
+    assert.deepEqual(calls, [base + '/roledetails', ...(mode === 'details' || mode.startsWith('embedded') ? [] : [base + '/role'])]);
   }
 });
 

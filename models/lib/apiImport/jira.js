@@ -682,7 +682,12 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         if (cloud) {
           const details = await read('/roledetails');
           const detailedRoles = Array.isArray(details) ? jiraProjectRoles(details, projectIdentity) : undefined;
-          if (detailedRoles && detailedRoles.length === details.length) projectIdentity.roles = detailedRoles;
+          if (detailedRoles?.length && detailedRoles.length === details.length) {
+            const roles = new Map((projectIdentity.roles || []).map(role => [role.id, role]));
+            for (const role of detailedRoles) roles.set(role.id, { ...roles.get(role.id), ...role });
+            const combined = jiraProjectRoles([...roles.values()], projectIdentity);
+            if (combined) projectIdentity.roles = combined;
+          }
         }
         if (!projectIdentity.roles) {
           const catalog = jiraProjectRoles(await read('/role'), projectIdentity);
