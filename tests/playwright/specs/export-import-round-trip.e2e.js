@@ -453,8 +453,8 @@ test('OpenProject board JSON restores source version references independently of
   };
   try {
     const boardId = await importBoard({ _embedded: { elements: [{
-      id: 21, subject: title, _links: { version: target, observedInVersions: observed.slice().reverse() },
-    }] } });
+      id: 21, subject: title, _links: { version: { href: target.href }, observedInVersions: observed.slice().reverse() },
+    }], versions: [{ id: 15, name: target.title }] } });
     const url = '/api/boards/' + boardId + '/export/openproject?authToken=' + encodeURIComponent(user.token);
     const response = await request.get(url);
     expect(response.status()).toBe(200);
@@ -476,6 +476,16 @@ test('OpenProject board JSON restores source version references independently of
       const value = card.customFields.find(value => value._id === field._id);
       expect(JSON.parse(value.value)).toEqual(expected);
     }
+    const cleared = await importBoard({ _embedded: { elements: [{
+      id: 22, subject: 'Explicitly cleared versions',
+      _links: { version: target, targetVersions: [], observedInVersions: [] },
+    }] } });
+    const clearedResponse = await request.get('/api/boards/' + cleared + '/export/openproject?authToken=' +
+      encodeURIComponent(user.token));
+    expect(clearedResponse.status()).toBe(200);
+    const [clearedCard] = (await clearedResponse.json())._embedded.elements;
+    expect(JSON.parse(clearedCard.targetVersionReferences)).toEqual([]);
+    expect(JSON.parse(clearedCard.observedVersionReferences)).toEqual([]);
   } finally {
     db.cleanup({ boardIds });
   }
