@@ -139,6 +139,14 @@ watcher errors after the first scan finishes.
 This release improves OpenProject integration:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ddeaaff33afafec7bb836907a3023132ad2de9a2">Detect concurrent OpenProject edits when assignment links supply only names</a>. Thanks to xet7.</summary>
+
+Compare the reported assignment name when OpenProject omits its resource
+link. This preserves remote edits to name-only status assignments.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f580aa40dc88ff3bd8db5bce37c3b0a127f04605">Preserve concurrent OpenProject status transitions during List Sync</a>. Thanks to xet7.</summary>
 
 WeKan rechecks the status assignment before a status or completion update.
