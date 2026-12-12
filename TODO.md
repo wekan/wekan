@@ -267,7 +267,8 @@ not have:
   subtask import to copy file contents after verifying the download
   authentication on a live account. Verify checklist Sync against the
   same account, including remote removals and local edits. Verify imports
-  and Sync of parent cards and dependencies.
+  and Sync of parent cards and dependencies. Verify column mappings on
+  a live board with duplicate column names and cards in several swimlanes.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
   Check comment pages, edits, removals and restricted discussions. Check card
