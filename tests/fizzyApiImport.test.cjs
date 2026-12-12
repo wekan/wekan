@@ -378,6 +378,22 @@ test('Fizzy uses the board column name when cards omit it or report an old name'
   assert.deepEqual(moved.column, destination);
 });
 
+test('Fizzy keeps card-reported columns separate from same-name board columns', async () => {
+  const { parseFizzyApi } = await import('../models/lib/fizzyApiFormat.js');
+  const current = { id: 'listed', name: 'Review' };
+  const unlisted = { id: 'unlisted', name: 'Review' };
+  const snapshot = { board, columns: [current], tasks: [
+    { id: 'first', title: 'Listed', column: current },
+    { id: 'second', title: 'Unlisted', column: unlisted },
+    { id: 'closed', title: 'Closed', column: { id: 'old', name: 'Old' }, closed: true },
+  ] };
+  const imported = parseFizzyApi(snapshot);
+  assert.deepEqual(imported.tasks.map(card => card.column_name), ['Review', 'Review (2)', 'Done']);
+  assert.deepEqual(imported.columns.map(column => column.title), ['Review', 'Review (2)', 'Done']);
+  snapshot.tasks.push({ id: 'third', title: 'Conflicting', column: { ...unlisted, name: 'Different' } });
+  assert.deepEqual(parseFizzyApi(snapshot).tasks.map(card => card.column_name), ['Review', 'Maybe?', 'Done', 'Maybe?']);
+});
+
 test('Fizzy API import keeps same-name columns and workflow lists distinct', async () => {
   const { parseFizzyApi } = await import('../models/lib/fizzyApiFormat.js');
   const columns = [
