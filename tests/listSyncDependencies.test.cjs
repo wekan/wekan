@@ -155,6 +155,7 @@ test('List Sync resolves Notion cross-source relations and Quire references to r
       }
       const pattern = new RegExp(selector.syncSourceKey.$regex);
       assert.match(zenkitTarget.syncSourceKey, pattern);
+      assert.match(zenkitSource('collection/status/~'), pattern);
       assert.doesNotMatch(zenkitSource('collection-other/status/2'), pattern);
       assert.doesNotMatch(zenkitSource('collection'), pattern);
       return { fetchAsync: async () => visible ? [zenkitTarget] : [] };

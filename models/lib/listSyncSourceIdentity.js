@@ -113,7 +113,7 @@ function normalizeSyncSource(source) {
   // A hosted service of models/lib/apiSyncSources.js: its own address only.
   const fixed = require('./apiSyncSources').apiSyncFixedUrl(source.type);
   if (fixed) url = fixed;
-  if (source.type === 'zenkit' && !/^[A-Za-z0-9_-]{1,64}(?:\/[A-Za-z0-9_-]{1,64}\/[1-9]\d{0,15})?$/.test(projectKey)) {
+  if (source.type === 'zenkit' && !/^[A-Za-z0-9_-]{1,64}(?:\/[A-Za-z0-9_-]{1,64}\/(?:[1-9]\d{0,15}|~))?$/.test(projectKey)) {
     throw new Error('Choose a Zenkit collection or stage.');
   }
   if (source.type === 'basecamp') {
@@ -208,7 +208,7 @@ function zenkitCollectionStageKeyPattern(sourceKey) {
   if (!source?.projectKey.includes('/')) return undefined;
   const collection = source.projectKey.split('/')[0];
   const prefix = syncSourceKey({ ...source, projectKey: collection }).slice(0, -2);
-  return '^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/[A-Za-z0-9_-]{1,64}/[1-9]\\d{0,15}"\\]$';
+  return '^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/[A-Za-z0-9_-]{1,64}/(?:[1-9]\\d{0,15}|~)"\\]$';
 }
 
 function plannedApiImportSource(type, url, projectKey) {

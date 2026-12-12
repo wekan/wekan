@@ -1625,10 +1625,12 @@ function parseZenkitApi(data, syncFields, stageTarget) {
     reported.add(element.uuid);
     unsupported.push({ path: `/elements/${elements.indexOf(element)}`, reason: `${element.name || element.uuid}: ${reason}` });
   };
-  const selected = stage && Number.isSafeInteger(stageTarget)
-    ? live.filter(entry => Array.isArray(entry[stage.uuid + '_categories_sort']) &&
-      entry[stage.uuid + '_categories_sort'].some(category => category?.id === stageTarget))
-    : live;
+  const selected = stage && (stageTarget === null || Number.isSafeInteger(stageTarget))
+    ? live.filter(entry => {
+      const categories = entry[stage.uuid + '_categories_sort'];
+      return Array.isArray(categories) && (stageTarget === null
+        ? categories.length === 0 : categories.some(category => category?.id === stageTarget));
+    }) : live;
   const tasks = selected.map((entry, index) => {
     const value = (element, suffix) => entry[`${element.uuid}_${suffix}`];
     const custom = {};

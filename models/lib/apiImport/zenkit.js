@@ -39,7 +39,10 @@ function stageChoices(elements) {
       rows.some(row => !Number.isSafeInteger(row?.id) || row.id < 1 ||
         typeof row.name !== 'string' || !row.name.trim()) ||
       new Set(rows.map(row => row.id)).size !== rows.length) return new Map();
-  return distinctTaskListTitles(new Map(rows.map(row => [stage.uuid + '/' + row.id, row.name.trim()])));
+  const names = new Map(rows.map(row => [stage.uuid + '/' + row.id, row.name.trim()]));
+  const label = typeof stage.name === 'string' && stage.name.trim() || 'Stage';
+  names.set(stage.uuid + '/~', 'No ' + label);
+  return distinctTaskListTitles(names);
 }
 
 async function collection(send, id) {
@@ -69,6 +72,7 @@ export async function fetch(credentials, id, request, stage) {
     throw new Error('Zenkit did not confirm the selected stage');
   }
 
+  const stageId = stage?.split('/')[1];
   const entries = new Map();
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const rows = await send(path + '/entries/filter', {
@@ -82,7 +86,7 @@ export async function fetch(credentials, id, request, stage) {
       }
       entries.set(row.uuid, row.deprecated_at === 'null' ? { ...row, deprecated_at: null } : row);
     }
-    if (rows.length < PAGE_SIZE) return { list, elements, entries: [...entries.values()], ...(stage === undefined ? {} : { stageTarget: Number(stage.split('/')[1]) }) };
+    if (rows.length < PAGE_SIZE) return { list, elements, entries: [...entries.values()], ...(stageId === undefined ? {} : { stageTarget: stageId === '~' ? null : Number(stageId) }) };
   }
   throw new Error('Zenkit entry pagination did not finish');
 }

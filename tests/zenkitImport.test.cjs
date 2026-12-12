@@ -157,12 +157,17 @@ async function main() {
   assert.equal(fetched.tasks[0].externalId, entryRows[0].uuid);
   assert.deepEqual(requests.filter(([, method]) => method === 'POST').map(([, , skip]) => skip), [0, 100]);
   const stages = await zenkit.listSyncZenkitStages(credentials, 'collection-A', request);
-  assert.deepEqual(stages.map(stage => stage.id), ['collection-A/e-stage/1', 'collection-A/e-stage/2']);
+  assert.deepEqual(stages.map(stage => stage.id), ['collection-A/e-stage/1', 'collection-A/e-stage/2', 'collection-A/e-stage/~']);
   entryRows[100]['e-stage_categories_sort'] = [{ id: 2, name: 'Audit list' }];
   const scoped = await zenkit.fetchForSync(credentials, stages[1].id, request);
   assert.deepEqual(parseZenkit(scoped, { stageTarget: scoped.stageTarget }).tasks.map(task => task.externalId),
     [entryRows[100].uuid]);
   assert.equal(parseZenkit(scoped).tasks.length, 101);
+  entryRows[98]['e-stage_categories_sort'] = [];
+  delete entryRows[99]['e-stage_categories_sort'];
+  const unassigned = await zenkit.fetchForSync(credentials, stages[2].id, request);
+  assert.deepEqual(parseZenkit(unassigned, { stageTarget: unassigned.stageTarget }).tasks.map(task => task.externalId),
+    [entryRows[98].uuid]);
   await assert.rejects(zenkit.fetchForSync(credentials, 'collection-A/e-stage/3', request), /selected stage/);
   await assert.rejects(zenkit.fetch(credentials, '../outside', request), /collection ID/);
   const duplicate = async (url, options) => {
