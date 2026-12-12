@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Reject invalid Jira resolution dates in reconstructed sprint snapshots](https://github.com/wekan/wekan/commit/af2f3e43045f80c39d45f9bbb4f4a6966a2db316).
+  Thanks to xet7.
+
 - [Ignore malformed Jira history timestamps when syncing past sprint memberships](https://github.com/wekan/wekan/commit/e32b302e5bd3bacc54c21ef2b02ceb9caffd71bf).
   Thanks to xet7.
 
