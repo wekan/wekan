@@ -1523,7 +1523,7 @@ test('Jira project metadata preserves avatar records from Cloud and Data Center'
   };
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const base = '/rest/api/' + version;
-    for (const mode of ['matched', 'denied', 'duplicate', 'contradictory', 'multiple-selected', 'not-selected']) {
+    for (const mode of ['matched', 'denied', 'duplicate', 'contradictory', 'multiple-selected', 'not-selected', 'system-only', 'embedded-partial', 'embedded-denied']) {
       let avatarReads = 0;
       const result = await fetch({ url, username: 'admin@example.test', token: 'fixture' }, 'DEMO',
         async (address, options) => {
@@ -1531,7 +1531,9 @@ test('Jira project metadata preserves avatar records from Cloud and Data Center'
           const path = new URL(address).pathname;
           if (path === (new URL(url).pathname.replace(/\/$/, '') + base + '/project/84/avatars')) {
             avatarReads++;
-            if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+            if (mode === 'system-only') return { system: [system] };
+            if (mode === 'embedded-partial') return { custom: [custom] };
+            if (['denied', 'embedded-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
             return { system: [{ ...system, isSelected: mode === 'multiple-selected' }], custom: [{
               ...custom, ...(mode === 'duplicate' ? { id: '101' } : {}),
               ...(mode === 'contradictory' ? { isSystemAvatar: true } : {}),
@@ -1539,14 +1541,16 @@ test('Jira project metadata preserves avatar records from Cloud and Data Center'
           }
           if (path.endsWith('/search/jql')) return { issues: [], isLast: true };
           if (path.endsWith('/search')) return { issues: [], startAt: 0, total: 0 };
-          if (path.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84', name: 'Demo' };
+          if (path.endsWith('/project/DEMO')) return { key: 'DEMO', id: '84', name: 'Demo',
+            ...(mode.startsWith('embedded') ? { avatars: { system: [system] } } : {}) };
           if (path.endsWith('/board')) return { values: [], startAt: 0, isLast: true };
           if (path.endsWith('/versions') || path.endsWith('/statuses')) return [];
           return undefined;
         }, mode === 'not-selected' ? ['description'] : ['description', 'scrum']);
       const identity = result.board.projectIdentity;
       assert.equal(avatarReads, mode === 'not-selected' ? 0 : 1);
-      assert.deepEqual(identity.avatars, mode === 'matched' ? expected : undefined);
+      assert.deepEqual(identity.avatars, ['matched', 'embedded-partial'].includes(mode) ? expected
+        : ['system-only', 'embedded-denied'].includes(mode) ? { system: expected.system } : undefined);
       const exported = formatters.jira({ board: { title: 'Board' }, items: [], jiraProjectIdentity: identity });
       assert.deepEqual(jiraProjectIdentity(exported.board.projectIdentity), identity);
       assert.doesNotMatch(JSON.stringify(exported), /private|token=|images.example/);

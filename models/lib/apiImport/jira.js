@@ -690,14 +690,15 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           }
         }
       }
-      if ((!fields?.length || fields.includes('scrum')) && !projectIdentity.avatars) {
+      const embeddedAvatars = projectIdentity.avatars;
+      if ((!fields?.length || fields.includes('scrum')) && (!embeddedAvatars?.system || !embeddedAvatars?.custom)) {
         const path = `/rest/api/${apiVersion}/project/${encodeURIComponent(projectIdentity.id || projectIdentity.key)}/avatars`;
         const source = await readOptionalIssueDetail(get, path).catch(error => {
           if (![400, 401].includes(error.status) && !temporaryJiraReadFailure(error)) throw error;
           return undefined;
         });
         const avatars = jiraProjectAvatars(source);
-        if (avatars) projectIdentity.avatars = avatars;
+        if (avatars) projectIdentity.avatars = jiraProjectAvatars({ ...embeddedAvatars, ...avatars }) || avatars;
       }
       if (cloud && projectIdentity.id && projectIdentity.projectTypeKey === 'software' &&
           (!fields?.length || fields.includes('scrum')) && !projectIdentity.features) {

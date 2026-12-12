@@ -71,11 +71,13 @@ function jiraProjectAvatars(value) {
   }
   const system = normalize(value?.system, true);
   const custom = normalize(value?.custom, false);
-  if (!system || !custom || system.length + custom.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
-  const avatars = [...system, ...custom];
+  if ((!system && !custom) || (value?.system !== undefined && !system) ||
+      (value?.custom !== undefined && !custom)) return undefined;
+  const avatars = [...(system || []), ...(custom || [])];
+  if (avatars.length > MAX_JIRA_PROJECT_ISSUE_TYPES) return undefined;
   if (new Set(avatars.map(avatar => avatar.id)).size !== avatars.length ||
       avatars.filter(avatar => avatar.isSelected).length > 1) return undefined;
-  return { system, custom };
+  return { ...(system ? { system } : {}), ...(custom ? { custom } : {}) };
 }
 
 function jiraIssueSecurityScheme(value) {
