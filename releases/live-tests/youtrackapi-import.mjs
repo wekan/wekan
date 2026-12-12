@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { fetch as fetchProject, fetchForSync, list, parseYouTrackApi } from '../../models/lib/apiImport/youtrackapi.js';
+import { fetch as fetchProject, fetchForSync, list, listSyncYouTrackStates, parseYouTrackApi } from '../../models/lib/apiImport/youtrackapi.js';
 import { planListSyncReconcile } from '../../models/lib/listSyncReconcile.js';
 import issueDetails from '../../models/lib/listSyncIssueDetails.js';
 import apiSyncSources from '../../models/lib/apiSyncSources.js';
@@ -30,7 +30,8 @@ export default async function run({ log = console.log, readRequest = request, en
         Number(address.searchParams.get('$skip')) > 0 && rows.length) subsequentIssuePage = true;
     return rows;
   };
-  const imported = parseYouTrackApi(await fetchProject(credentials, projectId, readImport)).tasks;
+  const snapshot = await fetchProject(credentials, projectId, readImport);
+  const imported = parseYouTrackApi(snapshot).tasks;
   assert.ok(subsequentIssuePage, 'Use a project whose issues span at least two nonempty API pages');
 
   const fields = ['title', 'labels', 'dueComplete', 'comments'];
@@ -74,6 +75,36 @@ export default async function run({ log = console.log, readRequest = request, en
   assert.equal(apiSyncSources.listSyncProvider('youtrackapi').archiveMissing, false,
     'The YouTrack provider must discard archive candidates from a limited response');
 
-  log('PASS youtrackapi-import: checked discovery, pagination, field and comment updates, and limited visibility for ' + synced.length + ' issues');
+  const choices = await listSyncYouTrackStates(credentials, projectId, readRequest);
+  const knownTargets = new Set(choices.map(choice => choice.id));
+  const names = new Map();
+  const issueIdsByTarget = new Map();
+  for (const issue of snapshot.issues) {
+    for (const field of issue.customFields || []) {
+      if (field?.$type !== 'StateIssueCustomField' || !field.projectCustomField?.id) continue;
+      const value = field.value;
+      const stateId = value === null ? '~' : value?.id;
+      if (!stateId) continue;
+      const target = projectId + '/' + field.projectCustomField.id + '/' + stateId;
+      if (!issueIdsByTarget.has(target)) issueIdsByTarget.set(target, new Set());
+      issueIdsByTarget.get(target).add(issue.id);
+      if (value?.name) {
+        if (!names.has(value.name)) names.set(value.name, new Set());
+        names.get(value.name).add(target);
+      }
+    }
+  }
+  const empty = [...issueIdsByTarget.keys()].find(target => target.endsWith('/~'));
+  const namesakes = [...names.values()].find(targets => targets.size > 1);
+  assert.ok(empty && namesakes, 'Use a project with an explicitly empty state and the same state name under distinct targets');
+  for (const target of [empty, ...namesakes]) {
+    assert.ok(knownTargets.has(target), 'The workflow lookup must offer each selected state by ID');
+    const scoped = parseYouTrackApi(await fetchForSync(credentials, target, readRequest, ['title'])).tasks;
+    const expected = [...issueIdsByTarget.get(target)].sort();
+    assert.ok(JSON.stringify(ids(scoped)) === JSON.stringify(expected),
+      'A workflow mapping must select exactly the issues with that field and state ID');
+  }
+
+  log('PASS youtrackapi-import: checked discovery, pagination, field and comment updates, workflow mappings, and limited visibility for ' + synced.length + ' issues');
   return 'passed';
 }

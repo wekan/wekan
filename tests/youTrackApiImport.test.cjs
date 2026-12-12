@@ -108,9 +108,13 @@ test('YouTrack live checker requires a second issue page and a restricted view',
     WEKAN_LIVE_YOUTRACK_LIMITED_TOKEN: 'limited',
   };
   const project = { id: '0-6', name: 'Example' };
+  const state = (fieldId, name, value) => ({ $type: 'StateIssueCustomField', name, value,
+    projectCustomField: { id: fieldId } });
   const issues = [
-    { id: '2-7', summary: 'Resolved issue', resolved: 1773000000000, tags: [{ name: 'Tag' }], commentsCount: 1 },
-    { id: '2-8', summary: 'Unresolved issue', resolved: null, commentsCount: 0 },
+    { id: '2-7', summary: 'Resolved issue', resolved: 1773000000000, tags: [{ name: 'Tag' }], commentsCount: 1,
+      customFields: [state('92-1', 'Workflow', { id: '4-1', name: 'Ready' }), state('92-2', 'QA', null)] },
+    { id: '2-8', summary: 'Unresolved issue', resolved: null, commentsCount: 0,
+      customFields: [state('92-2', 'QA', { id: '4-2', name: 'Ready' })] },
   ];
   let limitedView = true;
   let pageSize = 1;
@@ -129,6 +133,10 @@ test('YouTrack live checker requires a second issue page and a restricted view',
   };
   assert.equal(await run({ log, readRequest, env: {} }), 'skipped');
   assert.equal(await run({ log, readRequest, env }), 'passed');
+  const previous = issues[1].customFields[0].value.name;
+  issues[1].customFields[0].value.name = 'Waiting';
+  await assert.rejects(run({ log, readRequest, env }), /same state name/);
+  issues[1].customFields[0].value.name = previous;
   limitedView = false;
   await assert.rejects(run({ log, readRequest, env }), /limited token/);
   pageSize = 2;

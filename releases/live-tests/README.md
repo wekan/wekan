@@ -42,6 +42,9 @@ creates and removes.
 
 Use a project that spans at least two issue pages and includes a resolved
 issue, an unresolved issue, a tagged issue, and an unrestricted comment.
+Include issues with the same state name in two workflow fields and an issue
+with an explicitly empty state field. The check compares the IDs returned
+by those mappings with the full project snapshot.
 Give the second token access to the project and only some of its issues.
 Keep the project stable during the check. Run
 `node releases/live-tests/run.mjs youtrackapi-import` with the variables
