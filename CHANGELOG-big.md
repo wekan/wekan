@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Include Jira project permissions and Scrum metadata in all-fields API imports](https://github.com/wekan/wekan/commit/3f49371bab5625d7aa38a362ee2214e02160de24).
+  Thanks to xet7.
+
 - [Keep Jira scheme details when the project response contains only matching headers](https://github.com/wekan/wekan/commit/4e069ef592f9831097680415f76cb75506733390).
   Thanks to xet7.
 
