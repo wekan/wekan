@@ -572,6 +572,10 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Keep Jira multiline custom field types](https://github.com/wekan/wekan/commit/98b148142ce8f4bd27d4728f06b0696b2e8ec647).
+  Preserve multiline text in Jira JSON and match it to the destination
+  multiline field when a single-line field shares its name. Thanks to xet7.
+
 - [Preserve Jira cascading selects](https://github.com/wekan/wekan/commit/adae4120470aa0ebf6bec8dad702d03940ece50d).
   Keep each parent and child together as a WeKan dropdown choice and
   resolve both levels against the destination issue type on API export.
