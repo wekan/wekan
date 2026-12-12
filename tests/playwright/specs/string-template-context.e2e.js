@@ -59,6 +59,24 @@ test('String Template context updates on minicards and open details after titles
   } finally { db.deleteMany('customFields', { _id: id }); }
 });
 
+for (const [description, regex, flags, input, captured] of [
+  ['wide fixed-width groups', '^(?<part>a{2}){1200}!$', 'i', 'a'.repeat(2398) + 'AA!', 'AA'],
+  ['wide nullable groups', '^(?:(?<part>a{600})?){1,10000}!$', '', 'a'.repeat(600) + '!', 'a'.repeat(600)],
+]) {
+  test(`String Template regex preserves captures in ${description}`, async ({ loggedInPage: page, board }) => {
+    const format = '$' + JSON.stringify({ regex, flags, replace: 'Matched [$<part>]' });
+    const { card, id } = seedField(board, format, [input]);
+    try {
+      await openBoard(page, board.boardId, board.slug);
+      const mini = page.locator(`.js-minicard[data-card-id="${card._id}"]`);
+      await expect(mini).toContainText(`Matched [${captured}]`);
+      await mini.locator('.minicard-title').click();
+      const detail = page.locator('.js-card-details .card-details-item-customfield').filter({ hasText: 'Context template' });
+      await expect(detail).toContainText(`Matched [${captured}]`);
+    } finally { db.deleteMany('customFields', { _id: id }); }
+  });
+}
+
 test('String Template URLs encode parameters, retain regex formatting and leave unknown fields visible', async ({ loggedInPage: page, board }) => {
   const { card, id } = seedField(board,
     '[Print](https://example.org/?v=%{value|urlencode}&c=%{card.title|urlencode}) REGEX=${"regex":"a{2}","replace":"X"} UNKNOWN=%{card.secret}', ['aa & ö']);
