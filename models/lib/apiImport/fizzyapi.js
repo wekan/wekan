@@ -107,6 +107,14 @@ async function readComments(client, card) {
   return result;
 }
 
+function uniquePeople(rows) {
+  const people = new Map();
+  for (const row of rows) {
+    if (validId(row?.id)) people.set(row.id, people.has(row.id) ? undefined : row);
+  }
+  return [...people.values()].filter(Boolean);
+}
+
 async function expandCardAssignees(client, boardId, cards) {
   // Board access lists omit some users. Filter results can confirm extra
   // assignments but cannot turn a capped card into a complete snapshot.
@@ -121,10 +129,9 @@ async function expandCardAssignees(client, boardId, cards) {
     if (![403, 404].includes(error.status)) throw error;
     return undefined;
   });
-  const users = new Map((directory || []).filter(user => validId(user?.id) && user.active === true &&
-    user.has_access === true).map(user => [user.id, user]));
+  const users = uniquePeople(directory || []).filter(user => user.active === true && user.has_access === true);
   let queries = 0;
-  for (const person of users.values()) {
+  for (const person of users) {
     const pending = capped.filter(card => !card.assignees.some(assignee => assignee?.id === person.id));
     for (let offset = 0; offset < pending.length; offset += ASSIGNEE_CARD_BATCH) {
       if (++queries > MAX_ASSIGNEE_QUERIES) return;
@@ -209,16 +216,12 @@ async function fetchBoard(credentials, boardId, request, fields, syncPeople = fa
     const { id, title, description, tags, closed, postponed, created_at, last_active_at } = card;
     let assignees;
     if ((importPeople || syncPeople) && Array.isArray(card.assignees)) {
-      const known = card.assignees.filter(person => validId(person?.id) && person.active !== false);
+      const known = uniquePeople(card.assignees).filter(person => person.active !== false);
       if (importPeople) assignees = known.filter(person => validName(person.name))
         .map(person => ({ id: person.id, name: person.name.trim() }));
       if (syncPeople) {
-        const byId = new Map();
-        for (const person of known) {
-          const email = typeof person.email_address === 'string' ? person.email_address.trim().toLowerCase() : '';
-          byId.set(person.id, !byId.has(person.id) && /^[^\s@]+@[^\s@]+$/.test(email) ? email : undefined);
-        }
-        const emails = [...byId.values()].filter(Boolean);
+        const emails = known.map(person => typeof person.email_address === 'string'
+          ? person.email_address.trim().toLowerCase() : '').filter(email => /^[^\s@]+@[^\s@]+$/.test(email));
         memberSnapshots.set(id, { emails: [...new Set(emails)],
           complete: card.has_more_assignees === false && emails.length === card.assignees.length });
       }
