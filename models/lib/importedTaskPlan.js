@@ -392,6 +392,19 @@ function isEmptyDropdownValue(type, value) {
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
 export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect', 'currency', 'stringtemplate'];
 export const SCOPED_PORTABLE_CUSTOM_FIELD_TYPES = ['currency', 'stringtemplate'];
+const JIRA_PORTABLE_FIELD_TYPES = new Map([
+  ['jiraLabels', 'dropdownMultiSelect'],
+  ['jiraUrl', 'text'],
+  ['jiraDateOnly', 'date'],
+  ['jiraDateTime', 'date'],
+]);
+
+export function jiraPortableFieldType(field) {
+  for (const [kind, type] of JIRA_PORTABLE_FIELD_TYPES) {
+    if (field.type === type && field.settings?.[kind] === true) return kind;
+  }
+}
+
 const PORTABLE_FIELD_DISPLAY_FLAGS = [
   'showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard', 'showSumAtTopOfList',
 ];
@@ -418,7 +431,7 @@ export function portableCustomFieldDisplay(field) {
   return display;
 }
 
-export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedCatalogs = false, fieldDefinitions } = {}) {
+export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedCatalogs = false, fieldDefinitions, jira = false } = {}) {
   const values = new Map();
   const fieldHints = new Map();
   const unsupported = [];
@@ -560,6 +573,10 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       field.settings = portableStringTemplateSettings(entry);
     }
     if (!field || field.type !== entry.type) continue;
+    const jiraFieldType = entry.jiraFieldType;
+    if (jira && JIRA_PORTABLE_FIELD_TYPES.get(jiraFieldType) === field.type && !jiraPortableFieldType(field)) {
+      field.settings = { ...field.settings, [jiraFieldType]: true };
+    }
     const display = portableCustomFieldDisplay(entry);
     if (Object.keys(display).length) field.display = display;
   }

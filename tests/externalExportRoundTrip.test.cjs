@@ -602,6 +602,36 @@ async function main() {
   }
 
   {
+    const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+    const { jiraPortableFieldType, planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+    const definitions = [
+      { name: 'Targets', type: 'dropdownMultiSelect', settings: { jiraLabels: true } },
+      { name: 'Unconfigured labels', type: 'dropdownMultiSelect', settings: { jiraLabels: true } },
+      { name: 'Reference', type: 'text', settings: { jiraUrl: true } },
+      { name: 'Review day', type: 'date', settings: { jiraDateOnly: true } },
+      { name: 'Review time', type: 'date', settings: { jiraDateTime: true } },
+    ];
+    const portableFieldDefinitions = definitions.map(field => ({
+      name: field.name, type: field.type, jiraFieldType: jiraPortableFieldType(field),
+    }));
+    const doc = formatters.jira({
+      ...collected, items: [], portableFieldDefinitions,
+      portableDropdownCatalogs: [{ name: 'Targets', type: 'dropdownMultiSelect', options: ['desktop'] }],
+    });
+    const { fields } = planJiraCustomFields([], doc);
+    assert.deepEqual(fields, [
+      { ...definitions[0], settings: { jiraLabels: true, dropdownItems: [{ _id: '1', name: 'desktop' }] } },
+      { ...definitions[1], settings: { jiraLabels: true, dropdownItems: [] } },
+      ...definitions.slice(2),
+    ]);
+    assert.ok(planImportedCustomFields([], doc.wekanDropdownCatalogs, { fieldDefinitions: portableFieldDefinitions })
+      .fields.every(field => jiraPortableFieldType(field) === undefined));
+    assert.deepEqual(planJiraCustomFields([], {
+      ...doc, wekanCustomFieldDefinitions: [{ name: 'Wrong type', type: 'checkbox', jiraFieldType: 'jiraUrl' }],
+    }).fields.find(field => field.name === 'Wrong type'), { name: 'Wrong type', type: 'checkbox' });
+  }
+
+  {
     const input = {
       ...collected, items: [{ ...collected.items[0], customFields: { Reviewed: false } }],
       portableFieldDefinitions: [{ name: 'Reviewed', type: 'checkbox', showOnCard: true,

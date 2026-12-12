@@ -1,4 +1,4 @@
-import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
+import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue, jiraPortableFieldType } from './importedTaskPlan.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -344,7 +344,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           !exportNames.has(field._id)) return [];
       const currencyCode = field.type === 'currency' ? portableCurrencyCode(field.settings?.currencyCode) : undefined;
       if (field.type === 'currency' && !currencyCode) return [];
+      const jiraFieldType = format === 'jira' ? jiraPortableFieldType(field) : undefined;
       return [{ name: exportNames.get(field._id) ?? field.name, type: field.type,
+        ...(jiraFieldType ? { jiraFieldType } : {}),
         ...(!cardSelector ? portableCustomFieldDisplay(field) : {}), ...(currencyCode ? { currencyCode } : {}),
         ...(field.type === 'stringtemplate' ? portableStringTemplateSettings(field.settings) : {}) }];
     }) : [];

@@ -102,7 +102,7 @@ export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
 
 export function planJiraCustomFields(tasks, data) {
   if (!jiraTextIsMarkdown(data)) return planImportedCustomFields(tasks);
-  return planImportedCustomFields(tasks, data.wekanDropdownCatalogs, { fieldDefinitions: data.wekanCustomFieldDefinitions });
+  return planImportedCustomFields(tasks, data.wekanDropdownCatalogs, { fieldDefinitions: data.wekanCustomFieldDefinitions, jira: true });
 }
 
 export function jiraPortableLabelColors(data) {
