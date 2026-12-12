@@ -14,6 +14,7 @@ import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import { businessmapOrigin, listSyncBusinessmapColumns } from '/models/lib/apiImport/businessmapapi';
+import { listSyncZenkitStages } from '/models/lib/apiImport/zenkit';
 import { listSyncFocalboardColumns } from '/models/lib/apiImport/focalboardapi';
 import { listSyncProjectTargets } from '/models/lib/apiImport/basecamp';
 import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/plannerapi';
@@ -253,7 +254,7 @@ const boardSyncTargetPatterns = {
   clickupapi: /^\d{1,32}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   asana: /^\d{1,32}(?:\/\d{1,32})?$/,
   googlekeep: /^all$/,
-  zenkit: /^[A-Za-z0-9_-]{1,64}$/,
+  zenkit: /^[A-Za-z0-9_-]{1,64}(?:\/[A-Za-z0-9_-]{1,64}\/[1-9]\d{0,15})?$/,
   focalboardapi: /^[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100}\/(?:[A-Za-z0-9_-]{1,100}|~))?$/,
   azuredevopsapi: /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
   ticktickapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
@@ -309,7 +310,7 @@ function validBoardSyncTarget(type, projectKey) {
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['focalboardapi', 'plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
+const boardSyncWholeOrPart = ['zenkit', 'focalboardapi', 'plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -913,7 +914,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('focalboardapi', 'deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'));
+    check(type, Match.OneOf('zenkit', 'focalboardapi', 'deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -922,7 +923,8 @@ const listSyncMethods = {
     let targets;
     try {
       const clean = cleanApiImportCredentials(type, credentials);
-      if (type === 'focalboardapi') targets = await listSyncFocalboardColumns(clean, projectId, apiImportRequest);
+      if (type === 'zenkit') targets = await listSyncZenkitStages(clean, projectId, apiImportRequest);
+      else if (type === 'focalboardapi') targets = await listSyncFocalboardColumns(clean, projectId, apiImportRequest);
       else if (type === 'deck') targets = await listSyncStacks(clean, projectId, apiImportRequest);
       else if (type === 'planka') targets = await listSyncLists(clean, projectId, apiImportRequest);
       else if (type === 'ticktickapi') targets = await listSyncTickTickColumns(clean, projectId, apiImportRequest);

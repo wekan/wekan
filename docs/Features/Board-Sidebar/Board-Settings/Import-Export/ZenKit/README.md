@@ -46,8 +46,11 @@ same from a script through the REST API.
 
 Open the list's menu, select **Sync**, and choose **Zenkit**. Enter the profile
 API key and choose a collection. The board Sync setup can map collections to
-separate lists in the same board. Sync can mirror titles, descriptions, start
-and due dates, labels, parent links, and dependencies.
+separate lists in the same board. Select a collection in Board Settings and
+run the lookup again to discover stages. Map each stage to a WeKan list by
+its category ID. A stage rename keeps that mapping. A removed stage must be
+selected again. Sync can mirror titles, descriptions, start and due dates,
+labels, parent links, and dependencies.
 
 WeKan matches entries by UUID. Save a rename in Zenkit and run Sync again to
 verify that it updates the same card. If an entry becomes unavailable to the

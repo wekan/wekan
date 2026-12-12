@@ -1,3 +1,5 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
+
 const API_ROOT = 'https://zenkit.com/api/v1';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -24,14 +26,48 @@ export async function list(credentials, request) {
   return [...collections.values()];
 }
 
-export async function fetch(credentials, id, request) {
+export function zenkitStageElement(elements) {
+  const categories = elements.filter(element => element && typeof element.uuid === 'string' &&
+    Number(element.elementcategory) === 6);
+  return categories.find(element => /stage|status|state|column/i.test(element.name || '')) || categories[0];
+}
+
+function stageChoices(elements) {
+  const stage = zenkitStageElement(elements);
+  const rows = stage?.elementData?.predefinedCategories;
+  if (!stage || !shortId.test(stage.uuid) || !Array.isArray(rows) ||
+      rows.some(row => !Number.isSafeInteger(row?.id) || row.id < 1 ||
+        typeof row.name !== 'string' || !row.name.trim()) ||
+      new Set(rows.map(row => row.id)).size !== rows.length) return new Map();
+  return distinctTaskListTitles(new Map(rows.map(row => [stage.uuid + '/' + row.id, row.name.trim()])));
+}
+
+async function collection(send, id) {
   if (typeof id !== 'string' || !shortId.test(id)) throw new Error('Invalid Zenkit collection ID');
-  const send = transport(credentials, request);
   const path = '/lists/' + id;
   const [list, elements] = await Promise.all([send(path), send(path + '/elements')]);
   if (list?.shortId !== id || !Number.isSafeInteger(list.id) || list.id < 1 ||
       typeof list.name !== 'string' || !list.name.trim() || !Array.isArray(elements) ||
       elements.length > PAGE_SIZE * MAX_PAGES) throw new Error('Invalid Zenkit collection details');
+  return { list, elements, path };
+}
+
+export async function listSyncZenkitStages(credentials, id, request) {
+  const { elements } = await collection(transport(credentials, request), id);
+  return [...stageChoices(elements)].map(([key, name]) => ({ id: id + '/' + key, name }));
+}
+
+export async function fetchForSync(credentials, key, request) {
+  const [id, ...stage] = key.split('/');
+  return fetch(credentials, id, request, stage.length ? stage.join('/') : undefined);
+}
+
+export async function fetch(credentials, id, request, stage) {
+  const send = transport(credentials, request);
+  const { list, elements, path } = await collection(send, id);
+  if (stage !== undefined && !stageChoices(elements).has(stage)) {
+    throw new Error('Zenkit did not confirm the selected stage');
+  }
 
   const entries = new Map();
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -46,7 +82,7 @@ export async function fetch(credentials, id, request) {
       }
       entries.set(row.uuid, row.deprecated_at === 'null' ? { ...row, deprecated_at: null } : row);
     }
-    if (rows.length < PAGE_SIZE) return { list, elements, entries: [...entries.values()] };
+    if (rows.length < PAGE_SIZE) return { list, elements, entries: [...entries.values()], ...(stage === undefined ? {} : { stageTarget: Number(stage.split('/')[1]) }) };
   }
   throw new Error('Zenkit entry pagination did not finish');
 }

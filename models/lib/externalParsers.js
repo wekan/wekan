@@ -1,3 +1,4 @@
+import { zenkitStageElement } from './apiImport/zenkit.js';
 import { statusIdsByList } from './importSyncMappings.js';
 import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
@@ -1596,12 +1597,12 @@ function zenkitSyncDate(value) {
   return Number.isFinite(instant) ? new Date(instant).toISOString() : undefined;
 }
 
-function parseZenkitApi(data, syncFields) {
+function parseZenkitApi(data, syncFields, stageTarget) {
   const elements = data.elements.filter(e => e && typeof e.uuid === 'string');
   const kind = e => Number(e.elementcategory);
   const named = (category, pattern) => elements.find(e => kind(e) === category && pattern.test(e.name || ''));
   const categories = elements.filter(e => kind(e) === ZENKIT.categories);
-  const stage = named(ZENKIT.categories, /stage|status|state|column/i) || categories[0];
+  const stage = zenkitStageElement(elements);
   const labelFields = categories.filter(element => element !== stage && !element.isPrimary);
   const descriptionField = elements.find(e => kind(e) === ZENKIT.text && !e.isPrimary && /description|notes?|details/i.test(e.name || ''));
   const due = named(ZENKIT.date, /due|deadline|end/i);
@@ -1624,7 +1625,11 @@ function parseZenkitApi(data, syncFields) {
     reported.add(element.uuid);
     unsupported.push({ path: `/elements/${elements.indexOf(element)}`, reason: `${element.name || element.uuid}: ${reason}` });
   };
-  const tasks = live.map((entry, index) => {
+  const selected = stage && Number.isSafeInteger(stageTarget)
+    ? live.filter(entry => Array.isArray(entry[stage.uuid + '_categories_sort']) &&
+      entry[stage.uuid + '_categories_sort'].some(category => category?.id === stageTarget))
+    : live;
+  const tasks = selected.map((entry, index) => {
     const value = (element, suffix) => entry[`${element.uuid}_${suffix}`];
     const custom = {};
     const tags = [];
@@ -1716,10 +1721,10 @@ function parseZenkitApi(data, syncFields) {
   };
 }
 
-export function parseZenkit(data, { syncFields = [] } = {}) {
+export function parseZenkit(data, { syncFields = [], stageTarget } = {}) {
   if (data && !Array.isArray(data) && Array.isArray(data.elements)
     && (Array.isArray(data.entries) || Array.isArray(data.listEntries))) {
-    return parseZenkitApi(data, syncFields);
+    return parseZenkitApi(data, syncFields, stageTarget);
   }
   const items = Array.isArray(data) ? data : (data.items || []);
   const stages = data.stages || [];
