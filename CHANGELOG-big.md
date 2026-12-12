@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Run the TickTick live check on case-sensitive filesystems](https://github.com/wekan/wekan/commit/e9617055b1e1ec2de50d77b5a1cb694e82547b87).
+  Thanks to xet7.
+
 - [Validate timed and all-day TickTick scheduling values during import and Sync](https://github.com/wekan/wekan/commit/332d1cfbc9ff5a36077fdf797db83738271b85d4).
   Thanks to xet7.
 
