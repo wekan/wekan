@@ -1916,6 +1916,15 @@ test('OpenProject plans category labels for both category API shapes', () => {
   assert.deepEqual(plan([], { category: existing }), []);
   assert.equal(plan(['new', 'other'], { category: existing }), undefined);
   assert.equal(plan(['new'], { categories: [existing, { href: '/api/v3/categories/2', title: 'Concurrent' }] }), undefined);
+  const links = [existing, { href: '/api/v3/categories/2', title: 'Old' }];
+  const remote = { _links: { categories: links } };
+  const duplicate = { ...card, labelIds: ['old', 'new'],
+    syncLastSource: { categoryReferences: JSON.stringify(links) } };
+  assert.deepEqual(planOpenProjectCategoryLabelWriteBack(duplicate, board, remote),
+    [{ href: links[0].href }, { href: links[1].href }, 'New']);
+  const changed = { _links: { categories: [existing, { href: '/api/v3/categories/3', title: 'Old' }] } };
+  assert.equal(planOpenProjectCategoryLabelWriteBack(duplicate, board, changed), undefined);
+
 });
 
 test('OpenProject uses the writable category link shape and rejects ambiguous choices', async () => {
@@ -1946,6 +1955,27 @@ test('OpenProject uses the writable category link shape and rejects ambiguous ch
     if (wroteCategory) assert.equal(result, undefined);
     else assert.match(result, /could not resolve/);
   }
+});
+
+test('OpenProject category write-back keeps verified existing IDs and validates new categories', async () => {
+  const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const current = [1, 2].map(id => ({ href: '/api/v3/categories/' + id, title: 'Shared' }));
+  const newCategory = { href: '/api/v3/categories/3', title: 'New' };
+  const workPackage = { id: 41, lockVersion: 7, _links: { categories: current } };
+  const desired = [...current, newCategory].map(({ href }) => ({ href }));
+  const patch = { lockVersion: 7, _links: { categories: desired } };
+  const { context, calls } = harness([
+    { body: { _type: 'Form', _embedded: { schema: { categories: {
+      writable: true, _links: { allowedValues: [...current, newCategory] },
+    } } } } },
+    { body: { _type: 'Form', _embedded: { payload: patch } } },
+    { body: workPackage },
+    { body: { id: 41, _links: patch._links } },
+  ], { allowedWorkLink, sameCustomChoice });
+  const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { categoryLabels: [...desired.slice(0, 2), 'New'] });
+  assert.equal(result, undefined);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
 });
 
 test('OpenProject plans priority replacement and optional phase changes from labels', () => {

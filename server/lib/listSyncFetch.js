@@ -1582,9 +1582,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const observed = field === 'observedInVersions';
     const single = field === 'category';
     const nickname = observed ? 'observed versions' : 'categories';
+    const currentIds = new Set(!observed && Array.isArray(current) ? current.map(link => link?.href) : []);
+    const validSelection = value => validOpenProjectLabelName(value) || (
+      typeof value?.href === 'string' && pathPattern.test(value.href) && currentIds.has(value.href)
+    );
     if (source.statusId || source.filterId || !(single ? current !== undefined : Array.isArray(current)) ||
         !Array.isArray(names) || (single && names.length > 1) ||
-        new Set(names).size !== names.length || names.some(name => !validOpenProjectLabelName(name))) {
+        names.some(name => !validSelection(name)) ||
+        new Set(names.map(name => typeof name === 'string' ? name : name.href)).size !== names.length) {
       warnings.push(`OpenProject could not represent the requested ${nickname}.`);
       continue;
     }

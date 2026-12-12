@@ -232,8 +232,11 @@ const OPENPROJECT_CATEGORY_PATH = /^\/api\/v3\/categories\/[1-9]\d{0,15}$/;
 function planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links, prefix, path) {
   if (card.archived || card.deletedAt || !card.syncLastSource || remote?.readonly === true || !Array.isArray(links)) return;
   const assigned = new Set(links.map(link => link?.title));
-  if (assigned.size !== links.length || new Set(links.map(link => link?.href)).size !== links.length ||
+  if (new Set(links.map(link => link?.href)).size !== links.length ||
       links.some(link => !validOpenProjectLabelName(link?.title) || !path.test(link?.href || ''))) return;
+  const sameTitleAssignments = assigned.size !== links.length;
+  if (sameTitleAssignments && (prefix !== OPENPROJECT_CATEGORY_PREFIX ||
+      card.syncLastSource.categoryReferences !== JSON.stringify(links.map(({ href, title }) => ({ href, title }))))) return;
   const linkNames = ids => (ids || []).map(id => boardLabels.get(id))
     .filter(name => name?.startsWith(prefix))
     .map(name => name.slice(prefix.length));
@@ -243,6 +246,11 @@ function planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links, pre
   const desired = linkNames(card.labelIds);
   if (desired.some(name => !validOpenProjectLabelName(name)) || new Set(desired).size !== desired.length ||
       (desired.length === assigned.size && desired.every(name => assigned.has(name)))) return;
+  if (sameTitleAssignments) {
+    return desired.flatMap(title => assigned.has(title)
+      ? links.filter(link => link.title === title).map(({ href }) => ({ href }))
+      : [title]);
+  }
   return desired;
 }
 
