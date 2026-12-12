@@ -871,6 +871,9 @@ or cancelled jobs from the current run when GitHub returns them.
 
 This release fixes platform builds:
 
+- [Verify the Windows single EXE contains the published release ZIP before running it](https://github.com/wekan/wekan/commit/00e2159dbff00c5574bdcfef246ecaadd7e29017).
+  Thanks to xet7.
+
 - [Verify and extract Bun single-file inputs with Python](https://github.com/wekan/wekan/commit/d8abd7ea9a43d62048fcb8a467742ce2588f4c08).
   The build checks the published SHA-256 and copies only the bundle's
   Bun executable. The published v13.52 Windows x64 and ARM64 ZIPs passed
