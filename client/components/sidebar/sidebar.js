@@ -1158,6 +1158,10 @@ const boardSyncColumnTypes = ['deck', 'planka', 'ticktickapi', 'meistertaskapi',
 const boardSyncProjectTargetTypes = ['plannerapi', 'basecamp', ...boardSyncColumnTypes, ...boardSyncRepositoryLookupTypes];
 const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi'];
 
+function clearBoardSyncMappings(form) {
+  for (const field of form.querySelectorAll('input[data-list-id]')) field.value = '';
+}
+
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
   this.boardSyncSource = new ReactiveVar('jira');
@@ -1259,6 +1263,11 @@ Template.boardSyncPopup.events({
     return runBoardSyncOperation(tpl, 'configureImportedBoardSync', token, username);
   },
   'change .js-configure-board-sync select[name=type]'(event, tpl) {
+    const form = event.currentTarget.form;
+    clearBoardSyncMappings(form);
+    for (const name of ['lookupProject', 'projectKey']) {
+      if (form.elements[name]) form.elements[name].value = '';
+    }
     tpl.boardSyncLookupRequest = null;
     tpl.boardSyncSource.set(event.currentTarget.value);
     tpl.boardSyncUsesFilter.set(false);
@@ -1271,11 +1280,13 @@ Template.boardSyncPopup.events({
     tpl.boardSyncLookupProjects.set([]);
   },
   'change [name=syncMappingType]'(event, tpl) {
+    clearBoardSyncMappings(event.currentTarget.form);
     tpl.boardSyncLookupRequest = null;
     tpl.boardSyncUsesFilter.set(event.currentTarget.value === 'filterId');
     tpl.boardSyncTargetChoices.set([]);
   },
   'input .js-board-sync-project-choice'(event, tpl) {
+    if (event.currentTarget.name === 'projectKey') clearBoardSyncMappings(event.currentTarget.form);
     tpl.boardSyncLookupRequest = null;
     tpl.boardSyncTargetChoices.set([]);
   },

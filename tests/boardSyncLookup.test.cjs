@@ -86,7 +86,7 @@ test('board Sync ignores a stale column error and shows the new project choices'
   const { tpl, handlers, elements, methods, start, reply } = setup();
   const pending = start();
   elements.lookupProject.value = 'next-project';
-  handlers['input .js-board-sync-project-choice']({}, tpl);
+  handlers['input .js-board-sync-project-choice']({ currentTarget: { name: 'lookupProject' } }, tpl);
   reply().reject(new Error('Old project lookup failed'));
   await pending;
   assert.equal(tpl.syncError.get(), '');
@@ -97,6 +97,26 @@ test('board Sync ignores a stale column error and shows the new project choices'
   assert.equal(tpl.boardSyncTargetChoices.get()[0].id, 'next-project/ready');
   assert.equal(tpl.syncBusy.get(), '');
   assert.deepEqual(methods, ['listBoardSyncColumns', 'listBoardSyncColumns']);
+});
+
+test('board Sync clears mappings when their provider or shared scope changes', () => {
+  const { tpl, handlers } = setup();
+  const mapping = { value: '17' };
+  const form = { elements: { lookupProject: { value: 'old-project' } }, querySelectorAll: selector => {
+    assert.equal(selector, 'input[data-list-id]');
+    return [mapping];
+  } };
+  for (const [handler, values, expected] of [
+    ['change .js-configure-board-sync select[name=type]', { value: 'jira' }, ''],
+    ['change [name=syncMappingType]', { value: 'filterId' }, ''],
+    ['input .js-board-sync-project-choice', { name: 'projectKey' }, ''],
+    ['input .js-board-sync-project-choice', { name: 'lookupProject' }, '17'],
+  ]) {
+    mapping.value = '17';
+    handlers[handler]({ currentTarget: { form, ...values } }, tpl);
+    assert.equal(mapping.value, expected);
+    if (handler.includes('select[name=type]')) assert.equal(form.elements.lookupProject.value, '');
+  }
 });
 
 for (const [provider, target] of [
