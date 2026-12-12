@@ -189,6 +189,15 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b6e6090d67b426a26af76de720543ce9f9536bb3">Retry Bun single-file bundle downloads</a>. Thanks to xet7.</summary>
+
+Check the release inventory before downloading the input ZIP and its
+checksum. Skip an unpublished ZIP and report transfer failures after
+retrying a published ZIP.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4f80596f582da45c00236ff95c0542aaeace3708">Verify the hosted Android ARMv7 bundle</a>. Thanks to xet7.</summary>
 
 The [v13.53 ARMv7 job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534800989)
