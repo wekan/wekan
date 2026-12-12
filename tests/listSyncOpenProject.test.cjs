@@ -1284,6 +1284,7 @@ test('OpenProject single-category write-back supports singleton collections and 
 
 test('OpenProject writes or clears a budget through the current project edit form', async () => {
   const { openProjectBudgetLinks } = await import('../models/lib/apiImport/openproject.js');
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const budgetPath = '/api/v3/projects/10/budgets';
   const href = '/api/v3/budgets/12';
   const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/workspaces/10' } } };
@@ -1295,13 +1296,13 @@ test('OpenProject writes or clears a budget through the current project edit for
   ] } } };
   const confirmed = href => ({ body: { id: 41, _links: { budget: { href } } } });
   const credential = { token: 'fixture' };
-  const valid = harness([form(budgetPath), catalog, confirmed(href)], { openProjectBudgetLinks });
+  const valid = harness([form(budgetPath), catalog, { body: workPackage }, confirmed(href)], { openProjectBudgetLinks, sameCustomChoice });
   assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: 'Operations' }), undefined);
   assert.equal(new URL(valid.calls[1].url).pathname, budgetPath);
-  assert.deepEqual(JSON.parse(valid.calls[2].options.body), { lockVersion: 7, _links: { budget: { href } } });
-  const clear = harness([form(budgetPath), confirmed(null)]);
+  assert.deepEqual(JSON.parse(valid.calls[3].options.body), { lockVersion: 7, _links: { budget: { href } } });
+  const clear = harness([form(budgetPath), { body: workPackage }, confirmed(null)], { sameCustomChoice });
   await clear.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: null });
-  assert.deepEqual(JSON.parse(clear.calls[1].options.body), { lockVersion: 7, _links: { budget: { href: null } } });
+  assert.deepEqual(JSON.parse(clear.calls[2].options.body), { lockVersion: 7, _links: { budget: { href: null } } });
   const foreign = harness([form('/api/v3/projects/11/budgets')]);
   assert.match(await foreign.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: 'Operations' }),
     /not report this budget/);
@@ -1623,6 +1624,7 @@ test('Jira confirms each selected estimate independently in the same project', a
 });
 
 test('OpenProject phase write-back requires a unique allowed phase on the versioned form', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const item = { id: 41, lockVersion: 7 };
   const credential = { token: 'fixture' };
   const href = '/api/v3/project_phases/9';
@@ -1637,15 +1639,33 @@ test('OpenProject phase write-back requires a unique allowed phase on the versio
     ['Delivery', form([{ ...delivery, href: 'https://other.invalid/api/v3/project_phases/9' }]), undefined],
     [null, form([delivery], true), undefined],
   ]) {
-    const { context, calls } = harness([metadata, ...(next ? [{ body: { id: 41, _links: { projectPhase: next } } }] : [])]);
+    const { context, calls } = harness([metadata, ...(next ? [{ body: item }, { body: { id: 41, _links: { projectPhase: next } } }] : [])], { sameCustomChoice });
     const warning = await context.updateOpenProjectWorkPackage(config, credential, item, { projectPhase: value });
     if (next) {
       assert.equal(warning, undefined);
-      assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, _links: { projectPhase: next } });
+      assert.deepEqual(JSON.parse(calls[2].options.body), { lockVersion: 7, _links: { projectPhase: next } });
     } else {
       assert.match(warning, /not report this projectPhase/);
       assert.equal(calls.length, 1);
     }
+  }
+});
+
+test('OpenProject keeps concurrent budget and phase changes while sending independent edits', async () => {
+  for (const [field, resource, label] of [['budget', 'budgets', 'budget'], ['projectPhase', 'project_phases', 'project phase']]) {
+    const item = { id: 41, lockVersion: 7, _links: { [field]: { href: '/api/v3/' + resource + '/1' } } };
+    const current = { ...item, _links: { [field]: { href: '/api/v3/' + resource + '/3' } } };
+    const { context, calls } = harness([
+      { body: { _embedded: { schema: { [field]: { writable: true,
+        _links: { allowedValues: [{ href: '/api/v3/' + resource + '/2', title: 'Desired' }] },
+      } } } } },
+      { body: current },
+      { body: { ...current, subject: 'Independent' } },
+    ]);
+    const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, item,
+      { [field]: 'Desired', title: 'Independent' });
+    assert.match(result, new RegExp(label + ' changed before write-back'));
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, subject: 'Independent' });
   }
 });
 

@@ -1706,7 +1706,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
   }
   const assignmentNames = { labels: 'labels', observedInVersions: 'observed versions',
-    version: 'target versions', targetVersions: 'target versions', sprint: 'sprint' };
+    version: 'target versions', targetVersions: 'target versions', sprint: 'sprint',
+    budget: 'budget', projectPhase: 'project phase' };
   if (Object.hasOwn(fields, 'categoryLabels') || Object.hasOwn(fields, 'category')) {
     assignmentNames.category = 'categories';
     assignmentNames.categories = 'categories';
@@ -1718,7 +1719,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const { body: current } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
     if (stillCurrent && !await stillCurrent()) return;
     for (const field of assignmentFields) {
-      const expected = workPackage._links[field];
+      const expected = workPackage._links?.[field];
       const actual = current?._links?.[field];
       const beforeSprint = field === 'sprint' ? openProjectSprintAssignment(workPackage) : undefined;
       const beforeVersions = field === 'version' || field === 'targetVersions'
@@ -1727,6 +1728,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         : field === 'version' || field === 'targetVersions'
           ? beforeVersions !== undefined && sameCustomChoice(openProjectVersionReferenceLinks(current), beforeVersions)
         : field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
+        : field === 'budget' || field === 'projectPhase'
+          ? (actual === null ? null : actual?.href) === (expected === null ? null : expected?.href)
         : sameCustomChoice(actual, expected ?? { href: null });
       if (current?.id === id && matches) continue;
       delete payload._links[field];
