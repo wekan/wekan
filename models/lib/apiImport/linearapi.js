@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 const API = 'https://api.linear.app/graphql';
 const MAX_PAGES = 200;
 const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
@@ -20,7 +21,7 @@ const issuesQuery = (includeEmail, scoped) => `query TeamIssues($teamId: String!
         estimate priorityLabel project { name }
         cycle { id name number description startsAt endsAt completedAt isActive isPast }
         projectMilestone { id name description status targetDate }
-        state { ${scoped ? 'id ' : ''}name } assignee { name${includeEmail ? ' email' : ''} } creator { name } parent { id }
+        state { id name } assignee { name${includeEmail ? ' email' : ''} } creator { name } parent { id }
         labels(first: 50) { nodes { name } ${PAGE_INFO} }
       }
       ${PAGE_INFO}
@@ -121,7 +122,8 @@ export async function listSyncLinearStates(credentials, id, request) {
   if (states.some(state => !isLinearId(state.id) || typeof state.name !== 'string' || !state.name.trim())) {
     throw new Error('Linear returned an invalid workflow state');
   }
-  return states.map(state => ({ id: id + '/' + state.id, name: state.name.trim() }));
+  const titles = distinctTaskListTitles(new Map(states.map(state => [state.id, state.name.trim()])));
+  return [...titles].map(([key, name]) => ({ id: id + '/' + key, name }));
 }
 
 export async function fetch(credentials, id, request, fields) {
@@ -130,9 +132,9 @@ export async function fetch(credentials, id, request, fields) {
 
 async function fetchTeam(credentials, id, request, fields, stateId) {
   if (!isLinearId(id)) throw new Error('Invalid Linear team ID');
-  if (stateId && !(await listSyncLinearStates(credentials, id, request)).some(state => state.id === id + '/' + stateId)) {
-    throw new Error('Linear did not confirm the selected workflow state');
-  }
+  const selectedState = stateId && (await listSyncLinearStates(credentials, id, request))
+    .find(state => state.id === id + '/' + stateId);
+  if (stateId && !selectedState) throw new Error('Linear did not confirm the selected workflow state');
   const variables = { teamId: id, ...(stateId ? { stateId } : {}) };
   let team;
   const issues = await requestPages(credentials, request, issuesQuery(fields?.includes('linearPeople'), !!stateId), variables, data => {
@@ -146,7 +148,8 @@ async function fetchTeam(credentials, id, request, fields, stateId) {
   if (issues.some(issue => typeof issue.title !== 'string' || !issue.title.trim())) throw new Error('Linear returned an unnamed issue');
   const details = ISSUE_DETAILS.filter(([, , part]) => !fields?.length || fields.includes(part));
   if (details.length) await readIssueDetails(credentials, request, issues, details);
-  return { team, issues };
+  return { team, issues: selectedState
+    ? issues.map(issue => ({ ...issue, state: { ...issue.state, name: selectedState.name } })) : issues };
 }
 
 export async function fetchForSync(credentials, target, request, fields) {

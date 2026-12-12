@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from './taskListTitles.js';
 import { linearApiScrumPlanning } from './externalScrumPlanning.js';
 import attachmentAuth from './importAttachmentAuth.js';
 import issueAttachments from './issueAttachments.js';
@@ -73,11 +74,17 @@ function issueCustomFields(issue) {
 export function parseLinearApi({ team, issues }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
+  const stateNames = new Map();
+  for (const { state } of issues) {
+    if (typeof state?.id === 'string' && state.id && typeof state.name === 'string' && state.name.trim() &&
+        !stateNames.has(state.id)) stateNames.set(state.id, state.name.trim());
+  }
+  const stateTitles = distinctTaskListTitles(stateNames);
   const columns = new Set();
   const unsupported = [];
   const dependencies = include('dependencies') ? issueDependencies(issues, unsupported) : new Map();
   const tasks = issues.map((issue, index) => {
-    const column = issue.state?.name || 'Issues';
+    const column = stateTitles.get(issue.state?.id) || issue.state?.name || 'Issues';
     columns.add(column);
     if (include('labels') && issue.labels?.pageInfo?.hasNextPage) {
       unsupported.push({ path: `/issues/${index}/labels`, reason: 'Only the first 50 Linear labels were imported for this issue' });
