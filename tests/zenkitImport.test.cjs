@@ -77,6 +77,36 @@ async function main() {
   assert.deepEqual(odd.unsupported.map(u => u.reason), ['Weird: this field type has no documented value format']);
   assert.deepEqual(parseZenkit({ items: [{ title: 'x', fields: ['not', 'an object'], comments: 'x' }] }).tasks[0].custom_fields, {});
 
+  const zenkit = await import('../models/lib/apiImport/zenkit.js');
+  const credentials = { token: 'fixture-key' };
+  const entryRows = Array.from({ length: 101 }, (_, index) => ({
+    ...apiDoc.entries[0], listId: 31, deprecated_at: 'null',
+    uuid: 'b17cd9fa-36ac-4dab-90b3-' + String(index).padStart(12, '0'),
+  }));
+  const requests = [];
+  const request = async (url, options) => {
+    assert.equal(new URL(url).origin, 'https://zenkit.com');
+    assert.equal(options.headers['Zenkit-API-Key'], credentials.token);
+    const route = new URL(url).pathname;
+    requests.push([route, options.method, options.body?.skip]);
+    if (route === '/api/v1/users/me/lists') return [{ shortId: 'collection-A', name: 'Cards' }];
+    if (route === '/api/v1/lists/collection-A') return { id: 31, shortId: 'collection-A', name: 'Cards' };
+    if (route.endsWith('/elements')) return apiDoc.elements;
+    if (route.endsWith('/entries/filter')) return entryRows.slice(options.body.skip, options.body.skip + options.body.limit);
+    throw new Error('Unexpected request');
+  };
+  assert.deepEqual(await zenkit.list(credentials, request), [{ id: 'collection-A', name: 'Cards' }]);
+  const fetched = parseZenkit(await zenkit.fetch(credentials, 'collection-A', request));
+  assert.equal(fetched.tasks.length, 101);
+  assert.equal(fetched.tasks[0].externalId, entryRows[0].uuid);
+  assert.deepEqual(requests.filter(([, method]) => method === 'POST').map(([, , skip]) => skip), [0, 100]);
+  await assert.rejects(zenkit.fetch(credentials, '../outside', request), /collection ID/);
+  const duplicate = async (url, options) => {
+    if (options.body?.skip === 100) return [entryRows[0]];
+    return request(url, options);
+  };
+  await assert.rejects(zenkit.fetch(credentials, 'collection-A', duplicate), /repeated Zenkit entry/);
+
   console.log('  ok - Zenkit adapter and API shapes import hierarchy, members, fields, checklists and losses');
 }
 

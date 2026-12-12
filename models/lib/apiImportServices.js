@@ -22,6 +22,9 @@
 // self-hosted one; a hosted service's address is fixed in its client.
 
 const API_IMPORT_SERVICES = [
+  { key: 'zenkit', name: 'Zenkit', fields: [
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'azuredevopsapi', name: 'Azure DevOps Boards', fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
