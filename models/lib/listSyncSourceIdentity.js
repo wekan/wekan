@@ -47,6 +47,13 @@ function normalizeSyncSource(source) {
   if (source.type === 'mondayapi' && !/^[1-9]\d{0,19}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
     throw new Error('Use a monday.com board ID or board/group.');
   }
+  if (source.type === 'linearapi') {
+    const ids = projectKey.split('/');
+    const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+    if (ids.length > 2 || !ids.every(id => uuid.test(id))) {
+      throw new Error('Use a Linear team ID or team/state.');
+    }
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

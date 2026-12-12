@@ -20,6 +20,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
 import { listSyncFizzyColumns } from '/models/lib/apiImport/fizzyapi';
+import { listSyncLinearStates } from '/models/lib/apiImport/linearapi';
 import { listSyncMondayGroups } from '/models/lib/apiImport/mondayapi';
 import { listSyncClickUpStatuses } from '/models/lib/apiImport/clickupapi';
 import { listSyncAsanaSections } from '/models/lib/apiImport/asana';
@@ -262,7 +263,7 @@ const boardSyncTargetPatterns = {
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/,
   meistertaskapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
   todoistapi: /^[A-Za-z0-9]+$/,
-  linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i,
+  linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}(?:\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i,
   teamworkapi: /^[1-9]\d{0,15}$/,
   plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   basecamp: /^[1-9]\d{0,19}(?:\/(?:todos\/)?[1-9]\d{0,19})?$/,
@@ -292,7 +293,7 @@ function validBoardSyncTarget(type, projectKey) {
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -883,7 +884,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -905,6 +906,7 @@ const listSyncMethods = {
       else if (type === 'asana') targets = await listSyncAsanaSections(clean, projectId, apiImportRequest);
       else if (type === 'clickupapi') targets = await listSyncClickUpStatuses(clean, projectId, apiImportRequest);
       else if (type === 'mondayapi') targets = await listSyncMondayGroups(clean, projectId, apiImportRequest);
+      else if (type === 'linearapi') targets = await listSyncLinearStates(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

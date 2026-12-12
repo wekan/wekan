@@ -4,16 +4,23 @@ const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
 const TEAMS = `query Teams($after: String) {
   teams(first: 50, after: $after) { nodes { id name key } ${PAGE_INFO} }
 }`;
-const issuesQuery = includeEmail => `query TeamIssues($teamId: String!, $after: String) {
+const isLinearId = value => typeof value === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);
+const TEAM_STATES = `query TeamStates($teamId: String!, $after: String) {
   team(id: $teamId) {
     id name
-    issues(first: 50, after: $after) {
+    states(first: 50, after: $after) { nodes { id name } ${PAGE_INFO} }
+  }
+}`;
+const issuesQuery = (includeEmail, scoped) => `query TeamIssues($teamId: String!, $after: String${scoped ? ', $stateId: ID!' : ''}) {
+  team(id: $teamId) {
+    id name
+    issues(first: 50, after: $after${scoped ? ', filter: { state: { id: { eq: $stateId } } }' : ''}) {
       nodes {
         id identifier title description createdAt startedAt completedAt canceledAt dueDate
         estimate priorityLabel project { name }
         cycle { id name number description startsAt endsAt completedAt isActive isPast }
         projectMilestone { id name description status targetDate }
-        state { name } assignee { name${includeEmail ? ' email' : ''} } creator { name } parent { id }
+        state { ${scoped ? 'id ' : ''}name } assignee { name${includeEmail ? ' email' : ''} } creator { name } parent { id }
         labels(first: 50) { nodes { name } ${PAGE_INFO} }
       }
       ${PAGE_INFO}
@@ -102,25 +109,53 @@ async function readIssueDetails(credentials, request, issues, fields) {
   }
 }
 
-export async function fetch(credentials, id, request, fields) {
-  if (typeof id !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) {
-    throw new Error('Invalid Linear team ID');
+function confirmTeam(team, id) {
+  if (team?.id !== id || typeof team.name !== 'string') throw new Error('Linear did not return the selected team');
+  return team;
+}
+
+export async function listSyncLinearStates(credentials, id, request) {
+  if (!isLinearId(id)) throw new Error('Invalid Linear team ID');
+  const states = await requestPages(credentials, request, TEAM_STATES, { teamId: id }, data =>
+    confirmTeam(data.team, id).states);
+  if (states.some(state => !isLinearId(state.id) || typeof state.name !== 'string' || !state.name.trim())) {
+    throw new Error('Linear returned an invalid workflow state');
   }
+  return states.map(state => ({ id: id + '/' + state.id, name: state.name.trim() }));
+}
+
+export async function fetch(credentials, id, request, fields) {
+  return fetchTeam(credentials, id, request, fields);
+}
+
+async function fetchTeam(credentials, id, request, fields, stateId) {
+  if (!isLinearId(id)) throw new Error('Invalid Linear team ID');
+  if (stateId && !(await listSyncLinearStates(credentials, id, request)).some(state => state.id === id + '/' + stateId)) {
+    throw new Error('Linear did not confirm the selected workflow state');
+  }
+  const variables = { teamId: id, ...(stateId ? { stateId } : {}) };
   let team;
-  const issues = await requestPages(credentials, request, issuesQuery(fields?.includes('linearPeople')), { teamId: id }, data => {
-    if (data.team?.id !== id || typeof data.team.name !== 'string') throw new Error('Linear did not return the selected team');
-    team = { id, name: data.team.name };
-    return data.team.issues;
+  const issues = await requestPages(credentials, request, issuesQuery(fields?.includes('linearPeople'), !!stateId), variables, data => {
+    const selectedTeam = confirmTeam(data.team, id);
+    team = { id, name: selectedTeam.name };
+    return selectedTeam.issues;
   });
+  if (stateId && issues.some(issue => issue.state?.id !== stateId)) {
+    throw new Error('Linear returned an issue outside the selected workflow state');
+  }
   if (issues.some(issue => typeof issue.title !== 'string' || !issue.title.trim())) throw new Error('Linear returned an unnamed issue');
   const details = ISSUE_DETAILS.filter(([, , part]) => !fields?.length || fields.includes(part));
   if (details.length) await readIssueDetails(credentials, request, issues, details);
   return { team, issues };
 }
 
-export function fetchForSync(credentials, id, request, fields) {
+export async function fetchForSync(credentials, target, request, fields) {
+  const [id, stateId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (stateId !== undefined && !isLinearId(stateId))) {
+    throw new Error('Choose a Linear team or team/state');
+  }
   const selected = ['title', 'description'];
   if (fields?.includes('dependencies')) selected.push('dependencies');
   if (fields?.includes('linearPeople')) selected.push('linearPeople');
-  return fetch(credentials, id, request, selected);
+  return fetchTeam(credentials, id, request, selected, stateId);
 }

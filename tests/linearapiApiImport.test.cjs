@@ -215,3 +215,34 @@ test('Linear requests assignee email only for member Sync and retains dependency
   assert.equal(queries.length, 4);
   assert.equal(result.issues[0].assignee.email, 'member@example.test');
 });
+
+test('Linear Board Sync maps team workflow states by ID', async () => {
+  const { fetchForSync, listSyncLinearStates } = await import('../models/lib/apiImport/linearapi.js');
+  const id = '12ab0000-1234-1234-1234-123456789abc';
+  const review = '12ab0001-1234-1234-1234-123456789abc';
+  const done = '12ab0002-1234-1234-1234-123456789abc';
+  const issue = { id: 'issue-1', title: 'Review', state: { id: review, name: 'Ready' } };
+  const page = (nodes, next = null) => ({ nodes, pageInfo: { hasNextPage: !!next, endCursor: next } });
+  let wrongState = false;
+  const request = async (_url, { body }) => {
+    assert.equal(body.variables.teamId, id);
+    if (body.query.includes('TeamStates')) {
+      const states = body.variables.after
+        ? page([{ id: done, name: 'Ready' }])
+        : page([{ id: review, name: 'Ready' }], 'next-state');
+      return { data: { team: { id, name: 'Team', states } } };
+    }
+    assert.equal(body.variables.stateId, review);
+    assert.match(body.query, /filter: \{ state: \{ id: \{ eq: \$stateId \}/);
+    return { data: { team: { id, name: 'Team', issues: page([wrongState
+      ? { ...issue, state: { id: done, name: 'Ready' } } : issue]) } } };
+  };
+  const credentials = { token: 'fixture' };
+  assert.deepEqual(await listSyncLinearStates(credentials, id, request), [
+    { id: id + '/' + review, name: 'Ready' }, { id: id + '/' + done, name: 'Ready' },
+  ]);
+  assert.deepEqual((await fetchForSync(credentials, id + '/' + review, request)).issues, [issue]);
+  wrongState = true;
+  await assert.rejects(() => fetchForSync(credentials, id + '/' + review, request), /outside the selected workflow state/);
+  await assert.rejects(() => fetchForSync(credentials, id + '/' + id, request), /did not confirm the selected workflow state/);
+});
