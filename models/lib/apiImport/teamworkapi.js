@@ -1,4 +1,5 @@
 import { teamworkId, teamworkTaskComplete, teamworkTaskListTitles } from '../teamworkApiFormat.js';
+import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -111,16 +112,12 @@ async function fetchProject(credentials, id, request, fields, syncPeople, listId
   if (listId && tasks.some(task => teamworkId(task.tasklistId) !== listId)) {
     throw new Error('Teamwork returned a task outside the selected task list.');
   }
-  const memberSnapshots = new Map();
-  if (syncPeople) {
-    for (const task of tasks) {
-      const ids = task.assigneeUserIds ??
-        (Array.isArray(task.assigneeUsers) ? task.assigneeUsers.map(user => user?.id) : undefined);
-      if (!Array.isArray(ids)) continue;
-      const addresses = ids.map(id => emails.get(teamworkId(id)));
-      memberSnapshots.set(teamworkId(task.id), { emails: addresses.filter(Boolean), complete: addresses.every(Boolean) });
-    }
-  }
+  const memberSnapshots = syncPeople ? assigneeEmailSnapshots(tasks.map(task => ({
+    id: teamworkId(task.id),
+    assignees: task.assigneeUserIds ??
+      (Array.isArray(task.assigneeUsers) ? task.assigneeUsers.map(user => user?.id) : undefined),
+  })), 'id', ({ assignees }) => Array.isArray(assignees)
+    ? assignees.map(id => ({ email: emails.get(teamworkId(id)) })) : undefined) : undefined;
   return { project, tasks, tasklists, ...(includeLabels ? { tags } : {}),
     ...(includePeople && !syncPeople ? { people } : {}), ...(syncPeople ? { memberSnapshots } : {}) };
 }

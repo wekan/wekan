@@ -91,7 +91,8 @@ test('Teamwork Sync reads assignee emails only for Members and preserves incompl
       { ...task, id: 73, assigneeUsers: [{ id: 21 }] },
       { ...task, id: 74, assigneeUserIds: [] },
       { ...task, id: 75 },
-    ], included: { users: { 21: { id: 21, email: ' Jo@Example.test ' } } } };
+      { ...task, id: 76, assigneeUserIds: [21, 23] },
+    ], included: { users: { 21: { id: 21, email: ' Jo@Example.test ' }, 23: { id: 23, email: 'Private email' } } } };
   };
   const titleOnly = await fetchForSync(credentials, '70', request, ['title']);
   assert.equal(fields, null);
@@ -102,6 +103,7 @@ test('Teamwork Sync reads assignee emails only for Members and preserves incompl
     ['72', { emails: ['jo@example.test'], complete: false }],
     ['73', { emails: ['jo@example.test'], complete: true }],
     ['74', { emails: [], complete: true }],
+    ['76', { emails: ['jo@example.test'], complete: false }],
   ]));
   const membersByEmail = verifiedMemberIds([
     { _id: 'jo', emails: [{ address: 'jo@example.test', verified: true }] },
