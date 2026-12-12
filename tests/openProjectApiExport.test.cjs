@@ -1302,6 +1302,40 @@ test('exports budget names only when the create schema offers a unique writable 
   }
 });
 
+test('OpenProject API export reuses a verified same-server budget ID through the create form', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkSourceFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'budget', name: 'OpenProject budget name', type: 'text' },
+    { _id: 'ref', name: 'OpenProject source budget path', type: 'text' },
+  ]);
+  assert.deepEqual(openProjectExportWorkSourceFields(mappings), ['budget', 'budgetReference']);
+  const href = '/api/v3/budgets/12';
+  const card = { syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', credentials.url, '8']),
+    customFields: [{ _id: 'budget', value: 'Operations' }, { _id: 'ref', value: href }],
+    syncLastSource: { budget: 'Operations', budgetReference: href, budgetReferenceMapping: '["ref","budgetReference","text"]' },
+  };
+  const workFields = openProjectExportWorkValues(card, mappings, credentials.url);
+  assert.deepEqual(workFields, { budget: { href } });
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/other'), { budget: 'Operations' });
+  assert.deepEqual(openProjectExportWorkValues({ ...card, customFields: [
+    { _id: 'budget', value: 'Edited' }, card.customFields[1],
+  ] }, mappings, credentials.url), { budget: 'Edited' });
+  for (const available of [true, false]) {
+    const allowedValues = [{ title: 'Operations', href: '/api/v3/budgets/13' }];
+    if (available) allowedValues.push({ title: 'Operations', href });
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'One', workFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          budget: { writable: true, _links: { allowedValues } },
+        } } };
+        assert.deepEqual(body._links, available ? { budget: { href } } : undefined);
+        return { ...packageResponse(1), _links: body._links };
+      });
+    assert.equal(result.skippedWorkFields, available ? undefined : 1);
+  }
+});
+
 test('resolves budgets only from a complete collection for the selected project', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/projects/5/budgets';

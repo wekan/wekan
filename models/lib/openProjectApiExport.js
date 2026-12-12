@@ -51,6 +51,7 @@ const workFields = [
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
   ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'category', name: OPENPROJECT_TEXT_FIELDS.category.name, type: 'text' },
+  { remote: 'budgetReference', name: OPENPROJECT_TEXT_FIELDS.budgetReference.name, type: 'text' },
   { remote: 'categories', name: OPENPROJECT_TEXT_FIELDS.categoryReferences.name, type: 'text',
     sourceReference: 'categoryReferences' },
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
@@ -74,7 +75,7 @@ export function openProjectExportWorkSourceFields(mappings) {
     if (baseline) return [baseline.field];
     const sourceReference = workFields.find(field => field.remote === remote)?.sourceReference;
     if (sourceReference) return [sourceReference];
-    return OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) ? [remote] : [];
+    return remote === 'budgetReference' || OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) ? [remote] : [];
   });
 }
 
@@ -115,6 +116,16 @@ export function openProjectExportWorkValues(card, mappings, destinationUrl, cate
       const baseline = clearableWorkBaselines.get(remote);
       if (baseline && openProjectHasClearedMappedValue(card, baseline.field, id, baseline.source ?? remote, baseline.unit)) values[remote] = null;
     }
+  }
+  const budgetReference = values.budgetReference;
+  delete values.budgetReference;
+  const budgetFieldId = mappings.get('budgetReference');
+  const baseline = card.syncLastSource;
+  if (OPENPROJECT_TEXT_FIELDS.budgetReference.valid(budgetReference) &&
+      sameOpenProjectSource(card, destinationUrl) && baseline?.budgetReference === budgetReference &&
+      baseline.budgetReferenceMapping === JSON.stringify([budgetFieldId, 'budgetReference', 'text']) &&
+      (!Object.hasOwn(values, 'budget') || (typeof values.budget === 'string' && values.budget === baseline.budget))) {
+    values.budget = { href: budgetReference };
   }
   return values;
 }
@@ -377,7 +388,8 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       else if (OPENPROJECT_TEXT_FIELDS.category.valid(value)) payload.categories = [value];
       else skipped += 1;
     } else if (Object.hasOwn(linkedFields, remote)) {
-      if ((remote === 'budget' && value === null) || OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
+      if ((remote === 'budget' && (value === null || OPENPROJECT_TEXT_FIELDS.budgetReference.valid(value?.href))) ||
+          OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
       else skipped += 1;
     } else if (sourceTimestamps.includes(remote)) {
       if (OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
@@ -1321,7 +1333,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             labelNameKey(row.name) && Number.isSafeInteger(row.id) && row.id > 0 && row.id).catch(() => undefined);
         labelCatalog = await workspaceLabels;
       }
-      if (typeof otherWork.budget === 'string' && schema?.budget?.writable === true &&
+      if (otherWork.budget != null && schema?.budget?.writable === true &&
           schema.budget._links?.allowedValues?.href === budgetPath) {
         budgetChoices ??= request(credentials.url + budgetPath, { method: 'GET', headers })
           .then(openProjectBudgetLinks).catch(() => undefined);

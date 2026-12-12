@@ -1152,6 +1152,10 @@ reference into a board text field. JSON import and export preserve this path
 even when OpenProject omits the budget name. In Sync, an explicit null clears
 the field and an omitted link leaves it intact. Use **OpenProject budget
 name** to edit the assignment through an allowed budget choice.
+API export can reuse a budget ID from a verified Sync mapping on the same
+server when the destination form allows it. An edited budget name takes
+precedence over the saved reference.
+
 
 Select **OpenProject source type path**, **OpenProject source status path**,
 or **OpenProject source priority path** to mirror the original resource
