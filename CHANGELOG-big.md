@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Accept Jira Data Center sprint audit rows directly](https://github.com/wekan/wekan/commit/dee43af1898bd4ff3221372d5b815feccdc3054c).
+  Thanks to xet7.
+
 - [Reject invalid Jira resolution dates in reconstructed sprint snapshots](https://github.com/wekan/wekan/commit/af2f3e43045f80c39d45f9bbb4f4a6966a2db316).
   Thanks to xet7.
 
