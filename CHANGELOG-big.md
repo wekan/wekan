@@ -108,6 +108,8 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Import Jira Cloud Data Lake field history for historical sprint estimates](https://github.com/wekan/wekan/commit/d42d3d022fe91acee8a929419e05aa20f0e90561).
+
 - [Import Jira Cloud Data Lake status intervals into reconstructed sprint snapshots](https://github.com/wekan/wekan/commit/7da4494867668fbe2cb96bc5ad012e6211ee8cb1).
 
 - [Import workspace-scoped Jira Cloud Data Lake sprint membership using Jira REST IDs](https://github.com/wekan/wekan/commit/b14214b8279b90795aa76308ab8927e1459006d4).
