@@ -108,6 +108,14 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Verify Kanboard column mapping through Board Settings](https://github.com/wekan/wekan/commit/516734319ad381a3c03decfec4df8e01f802cd1a).
+  A fresh build passed the Chromium test for named column lookup,
+  saving both mappings, and syncing tasks across source swimlanes.
+  [The lookup tests wait for provider-specific fields](https://github.com/wekan/wekan/commit/e6575408b9e376e679465ef99f3fdfa8a306fa01)
+  before setting fixture credentials. GitLab milestone lookup, Jira
+  saved filters, and OpenProject saved queries passed on the same build.
+  Thanks to xet7.
+
 - [Map ClickUp statuses to WeKan lists](https://github.com/wekan/wekan/commit/d7b81d803a6da860ae5af846579312207c1599da).
   Look up the selected ClickUp list's statuses and map them by ID.
   Whole-list Sync is still available. Thanks to xet7.

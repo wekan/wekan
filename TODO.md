@@ -283,6 +283,8 @@ not have:
 - Verify Kanboard column mappings on a running instance with active and
   closed tasks across swimlanes. Check title and description write-back
   and what happens when the source task moves to another column.
+  Chromium passed column lookup, mapping, and incoming Sync with a local
+  API fixture containing tasks in two swimlanes.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
   Check comment pages, edits, removals and restricted discussions. Check card
