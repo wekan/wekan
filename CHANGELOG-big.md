@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Preserve explicit clears for optional Jira scalar fields during API export](https://github.com/wekan/wekan/commit/94da806d2f3510024cfaf8a0fbddb435de01a3bb).
+  Thanks to xet7.
+
 - [Keep Jira export priority labels that do not fit the single priority field](https://github.com/wekan/wekan/commit/b0bc9fa9f4ee8eb7b9b78a09889a914e024ef451). [Apply the first matching priority and export the rest as labels](https://github.com/wekan/wekan/commit/59a8008c4aeca2eead7b744e4187230a86e28603).
   Thanks to xet7.
 
