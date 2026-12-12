@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Teamwork task lists to WeKan lists](https://github.com/wekan/wekan/commit/9ab3324156970d80e2e969072bf36081ba8cb13b).
+  Look up task lists in a selected project and map them by ID.
+  Sync includes completed tasks and checks the current task list
+  before writing back. Thanks to xet7.
+
 - [Resolve Notion relations across status mappings](https://github.com/wekan/wekan/commit/6d63d7c51b4214b00a3fd055c841f8051fc53635).
   Resolve page relations by data source and page ID across mapped
   lists on the same board. Keep the existing link when the target is
