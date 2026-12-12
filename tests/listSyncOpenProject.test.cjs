@@ -2339,6 +2339,32 @@ test('OpenProject confirms linked custom changes and uses the form cardinality a
   }
 });
 
+test('OpenProject skips a custom choice that invalidates an already confirmed custom edit', async () => {
+  const { sameCustomChoice, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const upstream = { id: 41, lockVersion: 7, customField9: 5, _links: { customField14: { href: null } } };
+  const choice = { href: '/api/v3/users/9' };
+  const form = (schema, payload) => ({ body: { _type: 'Form', _embedded: { schema, payload } } });
+  for (const previous of [0, 5]) {
+    const patch = { lockVersion: 7, subject: 'Independent edit', customField9: 0,
+      ...(previous === 0 ? { _links: { customField14: choice } } : {}) };
+    const { context, calls } = harness([
+      form({ customField9: { type: 'Integer', writable: true } }, { customField9: 0 }),
+      form({ customField14: { type: 'User', writable: true } }, { customField9: previous, _links: { customField14: choice } }),
+      { body: { id: 41, ...patch } },
+    ], { sameCustomChoice, sameScalarWorkValue });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      title: 'Independent edit',
+      openProjectCustomFields: [
+        { key: 'customField9', type: 'Integer', value: 0 },
+        { key: 'customField14', type: 'User', value: choice, linked: true },
+      ],
+    }, async () => true);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    if (previous === 0) assert.equal(warning, undefined);
+    else assert.match(warning, /did not confirm the requested custom field customField14/);
+  }
+});
+
 test('OpenProject List Sync mirrors complete version references without resolving display names', () => {
   const { OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations.js');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates.js');

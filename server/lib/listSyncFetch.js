@@ -1691,7 +1691,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const property = schema?.[key];
     if (form?._type === 'Form' && property?.type === type && (property.location == null || (linked && property.location === '_links')) &&
         property.writable === true && (!clears || property.required === false) &&
-        !Object.keys(validationErrors || {}).length && matches(preview)) {
+        !Object.keys(validationErrors || {}).length && matches(preview) &&
+        customUpdates.every(confirm => confirm(preview))) {
       if (linked) payload._links = proposed._links;
       else payload[key] = value;
       customUpdates.push(matches);
