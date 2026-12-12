@@ -30,9 +30,33 @@ test('the old shape can report a present asset missing; the new one cannot', () 
 });
 
 test('every release-asset check reads the list before matching', () => {
-  for (const file of ['mac.yml', 'windows.yml', 'release-all.yml']) {
+  for (const file of ['mac.yml', 'release-all.yml']) {
     const src = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8');
     assert.match(src, /assets="\$\(gh release view [^)]*--jq '\.assets\[\]\.name'[^)]*\)"\n(?:\s+zip="[^"]+"\n)?\s+if (?:! )?grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets"(?: && grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets")*; then/, file);
+  }
+});
+
+test('Windows recovery retries a transient release inventory failure', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/windows.yml'), 'utf8');
+  const lookup = workflow.match(/      - id: find\n[\s\S]*?        run: \|\n([\s\S]*?)\n  build:/)[1];
+  for (const [mode, status, available] of [['retry', 0, 'true'], ['no-checksum', 0, 'false'], ['offline', 1, undefined]]) {
+    const result = bash(`
+      GITHUB_OUTPUT=/dev/stdout
+      INPUT_TAG=v13.51
+      GITHUB_CTX_REPOSITORY=wekan/wekan
+      gh() {
+        if [ "${mode}" = offline ] || { [ "${mode}" = retry ] && [ "$attempt" = 1 ]; }; then
+          echo 'HTTP 502' >&2
+          return 1
+        fi
+        echo 'wekan-13.51-win64.zip'
+        if [ "${mode}" != no-checksum ]; then echo 'wekan-13.51-win64.zip.sha256sum'; fi
+      }
+      sleep() { :; }
+      ${lookup}
+    `);
+    assert.equal(result.status, status, mode);
+    assert.equal(/^available=(true|false)$/m.exec(result.stdout)?.[1], available, mode);
   }
 });
 

@@ -85,8 +85,13 @@ jobs:
           # at the first match while gh is still writing; gh gets SIGPIPE, pipefail
           # makes the pipeline fail, and a PUBLISHED asset was reported missing - the
           # v12.39 Mac apps were skipped that way, with the bundles already attached.
-          assets="$(gh release view "$tag" --repo "${GITHUB_CTX_REPOSITORY}" --json assets \
-               --jq '.assets[].name')"
+          . releases/list-release-assets.sh
+          if assets="$(list_release_assets "$GITHUB_CTX_REPOSITORY" "$tag")"; then
+            :
+          else
+            if [ "$?" -eq 3 ]; then echo "::error::Release $tag is unavailable."; fi
+            exit 1
+          fi
           zip="wekan-${version}-win64.zip"
           if grep -qxF "$zip" <<< "$assets" && grep -qxF "$zip.sha256sum" <<< "$assets"; then
             available=true
