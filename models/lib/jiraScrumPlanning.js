@@ -337,23 +337,27 @@ function jiraDataLakeSprintHistory(data, issues, estimateFieldId) {
   const members = new Map();
   const statuses = new Map();
   const byKey = new Map(issues.filter(issue => issue.fields?.security === null).map(issue => [issue.key, issue]));
-  if (Array.isArray(data?.membership) && data.membership.length <= 20000) {
-    const { workspaceId } = data;
-    const byRef = new Map();
-    if (typeof workspaceId === 'string' && workspaceId.trim()) {
-      for (const issue of issues) {
-        const ref = jiraEvidenceId(issue.id);
-        if (ref) byRef.set(ref, byRef.has(ref) ? null : issue);
-      }
+  const workspaceId = data?.workspaceId;
+  const byRef = new Map();
+  if (typeof workspaceId === 'string' && workspaceId.trim()) {
+    for (const issue of issues) {
+      const ref = jiraEvidenceId(issue.id);
+      if (ref) byRef.set(ref, byRef.has(ref) ? null : issue);
     }
+  }
+  const issueForRow = (row, warehouseRow) => {
+    if (!warehouseRow) return byKey.get(row?.issueKey);
+    if (row.workspace_id !== workspaceId) return undefined;
+    const issue = byRef.get(jiraEvidenceId(row.issue_ref));
+    return issue?.fields?.security === null ? issue : undefined;
+  };
+  if (Array.isArray(data?.membership) && data.membership.length <= 20000) {
     for (const row of data.membership) {
       const warehouseRow = row && Object.hasOwn(row, 'action_at');
-      if (warehouseRow && row.workspace_id !== workspaceId) continue;
-      const issue = warehouseRow ? byRef.get(jiraEvidenceId(row.issue_ref)) : byKey.get(row?.issueKey);
+      const issue = issueForRow(row, warehouseRow);
       const id = jiraEvidenceId(warehouseRow ? row.sprint_ref : row?.sprintId);
       const at = jiraEvidenceTimestamp(warehouseRow ? row.action_at : row?.at);
-      if (issue?.fields?.security !== null) continue;
-      if (!id || !Number.isFinite(at) ||
+      if (!issue || !id || !Number.isFinite(at) ||
           !['added', 'removed'].includes(row.action)) continue;
       if (!members.has(issue)) members.set(issue, new Map());
       const sprints = members.get(issue);
@@ -368,18 +372,22 @@ function jiraDataLakeSprintHistory(data, issues, estimateFieldId) {
   }
   if (Array.isArray(data?.statuses) && data.statuses.length <= 20000) {
     for (const row of data.statuses) {
-      const issue = byKey.get(row?.issueKey);
-      const start = jiraEvidenceTimestamp(row?.start);
-      const end = row?.end === null ? Infinity : jiraEvidenceTimestamp(row?.end);
-      const category = typeof row?.category === 'string'
-        ? { 'to do': 'new', 'in progress': 'indeterminate', done: 'done' }[row.category.toLowerCase()]
+      const warehouseRow = row && Object.hasOwn(row, 'started_at');
+      const issue = issueForRow(row, warehouseRow);
+      const start = jiraEvidenceTimestamp(warehouseRow ? row.started_at : row?.start);
+      const endValue = warehouseRow ? row.ended_at : row?.end;
+      const end = endValue === null ? Infinity : jiraEvidenceTimestamp(endValue);
+      const categoryName = warehouseRow ? row.status_category : row?.category;
+      const category = typeof categoryName === 'string'
+        ? { 'to do': 'new', 'in progress': 'indeterminate', done: 'done' }[categoryName.toLowerCase()]
         : undefined;
-      const name = typeof row?.name === 'string' ? row.name.trim() : '';
+      const status = warehouseRow ? row.status : row?.name;
+      const name = typeof status === 'string' ? status.trim() : '';
       if (!issue || !Number.isFinite(start) || !(end > start) ||
           !['new', 'indeterminate', 'done'].includes(category) ||
           !name || name.length > 200 || /[\x00-\x1f\x7f]/.test(name)) continue;
       if (!statuses.has(issue)) statuses.set(issue, []);
-      statuses.get(issue).push({ start, end, category, name, id: jiraEvidenceId(row.statusId) });
+      statuses.get(issue).push({ start, end, category, name, id: jiraEvidenceId(warehouseRow ? row.status_ref : row.statusId) });
     }
   }
   const estimates = new Map();

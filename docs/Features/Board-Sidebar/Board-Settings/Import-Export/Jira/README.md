@@ -657,6 +657,14 @@ unambiguous status interval supplies the status at the boundary. The import
 ignores conflicting events and intervals, keeps the snapshots partial, and
 exports the resulting snapshots without the source history rows.
 
+For status intervals from SQL, join `jira_issue_status_history` to
+`jira_issue` on both `workspace_id` and `issue_id`. Put `workspace_id`,
+`issue_ref`, `started_at`, `ended_at`, `status`, and `status_category` in
+`statuses`. Use timezone-qualified timestamps and preserve SQL NULL as JSON
+`null`. If you have the site's REST status ID, include it as `status_ref` for
+matching boundary column configuration. The warehouse `status_id` is omitted
+from this lookup.
+
 To supply historical numeric estimates, join Data Lake work item field
 history to the issue key and identify the same Jira custom field selected
 as the WeKan estimate mapping. Use the field history's `started_at` and
