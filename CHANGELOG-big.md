@@ -754,6 +754,9 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release fixes Jira release date Sync:
 
+- [Ignore contradictory Jira release dates during import and Sync](https://github.com/wekan/wekan/commit/dbf5dd7818d423881202767638c8294bfb25f5f4).
+  Thanks to xet7.
+
 - [Require consistent Jira responses before confirming a cleared release date](https://github.com/wekan/wekan/commit/5a04a0800e4f24607fde7b4951e232e46315ca7f).
   Thanks to xet7.
 
