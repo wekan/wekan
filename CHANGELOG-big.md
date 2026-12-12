@@ -572,6 +572,10 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Keep Jira project avatar metadata](https://github.com/wekan/wekan/commit/4f8ad33faa1d4fbc1684d1cfaf960b7114fd3f0d).
+  Jira Cloud and Data Center import preserve system and custom avatar IDs
+  in board JSON. The sidebar displays the selected source ID. Thanks to xet7.
+
 - [Keep Jira custom fields with the same title distinct](https://github.com/wekan/wekan/commit/0bfbde899d1e5035184793adc7c8eadd6c79052b).
   Preserve source titles in full and scoped Jira JSON. API export matches
   each field by title and type, including single-line and multiline fields.
