@@ -25,8 +25,11 @@ fi
 VERSION="$1"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_DIR"
+. "$REPO_DIR/releases/tools-env.sh"
 
 mkdir -p public/api
+scratch=$(mktemp -d "$TMPDIR/wekan-api-docs.XXXXXX")
+trap 'rm -rf "$scratch"' EXIT
 
 # ── Python dependency: esprima ────────────────────────────────────────────────
 # Detect OS and ensure Python 3 and pip are available.
@@ -80,12 +83,12 @@ fi
 # The generator writes only YAML to stdout; all debug output goes to stderr.
 echo "  Generating public/api/wekan.yml from models/ and server/models/ ..."
 "$PYTHON" openapi/generate_openapi.py --release "v$VERSION" models server/models \
-  > public/api/wekan.yml
+  > "$scratch/wekan.yml"
 
 # Sanity-check: the first line of a valid spec starts with "swagger:"
-if ! head -1 public/api/wekan.yml | grep -q '^swagger:'; then
+if ! head -1 "$scratch/wekan.yml" | grep -q '^swagger:'; then
   echo "Error: generated wekan.yml does not look like a valid OpenAPI spec." >&2
-  echo "       First line: $(head -1 public/api/wekan.yml)" >&2
+  echo "       First line: $(head -1 "$scratch/wekan.yml")" >&2
   exit 1
 fi
 
@@ -93,10 +96,17 @@ fi
 # @redocly/cli replaces the deprecated redoc-cli and api2html tools.
 # npx --yes downloads it on first run without prompting.
 echo "  Rendering public/api/wekan.html via @redocly/cli ..."
-npx --yes @redocly/cli@latest build-docs public/api/wekan.yml \
-  --output public/api/wekan.html \
+npx --yes @redocly/cli@latest build-docs "$scratch/wekan.yml" \
+  --output "$scratch/wekan.html" \
   --title "WeKan REST API v$VERSION"
 
+if [ ! -s "$scratch/wekan.html" ]; then
+  echo "Error: the renderer did not produce API HTML." >&2
+  exit 1
+fi
+
+mv "$scratch/wekan.yml" public/api/wekan.yml
+mv "$scratch/wekan.html" public/api/wekan.html
 echo "  Done."
 echo "    public/api/wekan.yml"
 echo "    public/api/wekan.html"
