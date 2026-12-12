@@ -115,8 +115,11 @@ For KanbanFlow, the lookup goes directly to the token's board columns.
 For Todoist or Linear, use one API token to look up Todoist projects or
 Linear teams and assign them to the selected WeKan lists. For Teamwork,
 enter the site URL and API key to look up projects.
-For Quire and MeisterTask, enter one access token to look up projects
-and choose a different project for each selected WeKan list.
+For Quire and MeisterTask, enter one access token to look up projects.
+For MeisterTask, choose a project in **Project key** and run the lookup
+again to find its sections. Assign each section to a separate WeKan list
+using its `project/section` ID. A whole-project mapping for the same
+source blocks section mappings on that board.
 For Fizzy, enter the account URL with its numeric account path and an
 access token. For Businessmap, enter the HTTPS address of your account
 on kanbanize.com and an API key. Look up boards and assign one to each

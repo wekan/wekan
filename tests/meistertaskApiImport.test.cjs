@@ -297,3 +297,29 @@ test('MeisterTask imports confirmed hosted attachment links without recording si
   assert.equal(parseMeisterTaskApi(sync).tasks[0].description, 'Review the draft.');
   assert.equal(attachmentRequests, 1);
 });
+
+test('MeisterTask section lookup and Sync use section IDs and preserve project Sync', async () => {
+  const { fetchForSync, listSyncMeisterTaskSections, updateTask } = await import('../models/lib/apiImport/meistertaskapi.js');
+  const secondSection = { ...section, id: 21 };
+  const moved = { ...open, id: 35, section_id: 21 };
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname === '/api/projects/8') return project;
+    if (url.searchParams.get('page') !== '1') return [];
+    if (url.pathname === '/api/projects/8/sections') return [section, secondSection];
+    assert.equal(url.pathname, '/api/projects/8/tasks');
+    return url.searchParams.get('status') === 'open' ? [open, moved] : [];
+  };
+  assert.deepEqual(await listSyncMeisterTaskSections(credentials, '8', request),
+    [{ id: '8/20', name: 'Review' }, { id: '8/21', name: 'Review' }]);
+  assert.deepEqual((await fetchForSync(credentials, '8/20', request)).tasks.map(task => task.id), [30]);
+  assert.deepEqual((await fetchForSync(credentials, '8/21', request)).tasks.map(task => task.id), [35]);
+  assert.deepEqual((await fetchForSync(credentials, '8', request)).tasks.map(task => task.id), [30, 35]);
+  await assert.rejects(() => fetchForSync(credentials, '8/22', request), /did not confirm the section/);
+  await assert.rejects(() => fetchForSync(credentials, '8/9007199254740992', request), /Choose/);
+  const changed = await updateTask(credentials, '8', open, async (address, options) => {
+    assert.equal(options.method, 'GET');
+    return { ...open, section_id: 21 };
+  }, { title: 'Updated title' }, () => true);
+  assert.equal(changed, false);
+});

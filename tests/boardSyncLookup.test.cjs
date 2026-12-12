@@ -82,3 +82,14 @@ test('board Sync ignores a stale column error and shows the new project choices'
   assert.equal(tpl.syncBusy.get(), '');
   assert.deepEqual(methods, ['listBoardSyncColumns', 'listBoardSyncColumns']);
 });
+
+test('board Sync looks up sections after selecting a MeisterTask project', async () => {
+  const { tpl, elements, methods, start, reply } = setup();
+  tpl.boardSyncSource.set('meistertaskapi');
+  elements.lookupProject.value = '8';
+  const pending = start();
+  reply().resolve([{ id: '8/20', name: 'Review' }]);
+  await pending;
+  assert.equal(tpl.boardSyncTargetChoices.get()[0].id, '8/20');
+  assert.deepEqual(methods, ['listBoardSyncColumns']);
+});

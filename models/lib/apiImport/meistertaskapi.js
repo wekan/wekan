@@ -1,3 +1,4 @@
+import syncSourceIdentity from '../listSyncSourceIdentity.js';
 import syncMembers from '../notionSyncMembers.js';
 import { quireDate as parseDate } from '../quireCsvFormat.js';
 
@@ -5,6 +6,7 @@ const API_ROOT = 'https://www.meistertask.com/api';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
+const { validMeisterTaskTarget } = syncSourceIdentity;
 const validId = id => Number.isSafeInteger(id) && id > 0;
 const validName = name => typeof name === 'string' && Boolean(name.trim());
 
@@ -51,7 +53,7 @@ export async function list(credentials, request) {
   return projects.filter(project => validName(project.name)).map(project => ({ id: String(project.id), name: project.name.trim() }));
 }
 
-async function readSubtasks(project, tasks, send) {
+async function readSubtasks(project, tasks, send, sectionId) {
   const maxRequests = 500;
   const byId = new Map(tasks.map(task => [task.id, task]));
   const parents = new Map();
@@ -71,7 +73,7 @@ async function readSubtasks(project, tasks, send) {
     for (const child of children) {
       if (!validId(child?.id) || child.project_id !== project.id || !validName(child.name) ||
           ![1, 2, 8, 18].includes(child.status)) throw new Error('Invalid MeisterTask subtask');
-      if (child.status === 8) continue;
+      if (child.status === 8 || (sectionId && child.section_id != null && child.section_id !== sectionId)) continue;
       if (parents.has(child.id)) throw new Error('Repeated MeisterTask subtask');
       for (let ancestor = parent.id; ancestor !== undefined; ancestor = parents.get(ancestor)) {
         if (ancestor === child.id) throw new Error('Cyclic MeisterTask subtasks');
@@ -190,12 +192,7 @@ async function readPeople(projectId, tasks, intervals, send, fields, syncPeople)
   return [...names.values()];
 }
 
-async function fetchProject(credentials, projectId, request, fields, syncPeople = false) {
-  if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId) || !validId(Number(projectId))) {
-    throw new Error('Choose a MeisterTask project');
-  }
-  const send = transport(credentials.token, request);
-  const get = client(send);
+async function projectSections(projectId, send, get) {
   const projectPath = '/projects/' + projectId;
   const project = await optional(send(projectPath));
   if (!validId(project?.id) || String(project.id) !== projectId || !validName(project.name)) {
@@ -205,17 +202,36 @@ async function fetchProject(credentials, projectId, request, fields, syncPeople 
   if (sections.some(section => section.project_id !== project.id || !validName(section.name))) {
     throw new Error('Invalid MeisterTask project section');
   }
+  return { project, sections };
+}
+
+export async function listSyncMeisterTaskSections(credentials, projectId, request) {
+  if (!validMeisterTaskTarget(projectId) || projectId.includes('/')) throw new Error('Choose a MeisterTask project');
+  const send = transport(credentials.token, request);
+  const { sections } = await projectSections(projectId, send, client(send));
+  return sections.map(section => ({ id: projectId + '/' + section.id, name: section.name.trim() }));
+}
+
+async function fetchProject(credentials, projectId, request, fields, syncPeople = false, sectionId) {
+  if (!validMeisterTaskTarget(projectId) || projectId.includes('/')) throw new Error('Choose a MeisterTask project');
+  const send = transport(credentials.token, request);
+  const get = client(send);
+  const projectPath = '/projects/' + projectId;
+  const { project, sections } = await projectSections(projectId, send, get);
+  if (sectionId && !sections.some(section => section.id === sectionId)) {
+    throw new Error('MeisterTask did not confirm the section');
+  }
   const tasks = [];
   const seen = new Set();
   for (const [status, code] of [['open', 1], ['completed', 2], ['completed_archived', 18]]) {
     for (const row of await get(projectPath + '/tasks', status)) {
       if (row.project_id !== project.id || row.status !== code || !validName(row.name) || seen.has(row.id)) throw new Error('Invalid MeisterTask project task');
-      tasks.push({ ...row });
       seen.add(row.id);
+      if (!sectionId || row.section_id === sectionId) tasks.push({ ...row });
     }
   }
   const hierarchy = !fields?.length || fields.includes('subtasks')
-    ? await readSubtasks(project, tasks, send) : { tasks };
+    ? await readSubtasks(project, tasks, send, sectionId) : { tasks };
   const detailsIncomplete = await readTaskDetails(project, hierarchy.tasks, send, get, fields);
   const includeIntervals = !fields?.length || fields.includes('dates');
   const workIntervals = includeIntervals ? await readWorkIntervals(projectId, hierarchy.tasks, send) : undefined;
@@ -239,9 +255,12 @@ export function fetch(credentials, projectId, request, fields) {
   return fetchProject(credentials, projectId, request, fields);
 }
 
-export function fetchForSync(credentials, projectId, request, fields) {
+export async function fetchForSync(credentials, projectId, request, fields) {
+  if (!validMeisterTaskTarget(projectId)) throw new Error('Choose a MeisterTask project or project/section');
+  const [project, section] = projectId.split('/');
   const selected = (fields || ['title', 'description']).filter(field => field !== 'attachments');
-  return fetchProject(credentials, projectId, request, selected.length ? selected : ['title'], selected.includes('meistertaskPeople'));
+  return fetchProject(credentials, project, request, selected.length ? selected : ['title'],
+    selected.includes('meistertaskPeople'), section ? Number(section) : undefined);
 }
 
 
@@ -260,7 +279,7 @@ export async function updateTask(credentials, projectId, previous, request, chan
   const path = '/tasks/' + previous.id;
   const matches = task => task?.id === previous.id && task.project_id === previous.project_id && [1, 2, 18].includes(task.status);
   const current = await send(path);
-  if (!matches(current) || current.status !== previous.status || current.updated_at !== previous.updated_at ||
+  if (!matches(current) || current.status !== previous.status || current.section_id !== previous.section_id || current.updated_at !== previous.updated_at ||
       (title !== undefined && current.name !== previous.name) ||
       (description !== undefined && current.notes !== previous.notes) ||
       (dueDate !== undefined && (current.due === null ? '' : parseDate(current.due)) !==

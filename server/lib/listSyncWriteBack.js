@@ -26,7 +26,7 @@ import { fetch as fetchTeamworkProject, updateTask as updateTeamworkTask, teamwo
 import { parseTeamworkApi } from '/models/lib/teamworkApiFormat';
 import { fetchForSync as fetchPlannerProject, updatePlannerTask, updatePlannerDescription } from '/models/lib/apiImport/plannerapi';
 import { parsePlannerApi, plannerPlainDescription } from '/models/lib/plannerApiFormat';
-import { fetch as fetchMeisterTaskProject, updateTask as updateMeisterTask } from '/models/lib/apiImport/meistertaskapi';
+import { fetchForSync as fetchMeisterTaskProject, updateTask as updateMeisterTask } from '/models/lib/apiImport/meistertaskapi';
 import { parseMeisterTaskApi } from '/models/lib/meisterTaskApiFormat';
 import { fetchForSync as fetchVikunjaProject, updateTask as updateVikunjaTask, vikunjaCanWriteCompletion } from '/models/lib/apiImport/vikunjaapi';
 import { parseVikunjaApi, vikunjaHtmlToText } from '/models/lib/vikunjaFormat';
@@ -618,7 +618,7 @@ export async function writeBackToMeisterTask({ list, source, sourceKey, credenti
     }
     if (!Object.keys(body).length) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, tracked) };
-    await updateMeisterTask(sign, source.projectKey, remote.get(card.syncExternalId), request, body, async () => {
+    await updateMeisterTask(sign, source.projectKey.split('/')[0], remote.get(card.syncExternalId), request, body, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     });

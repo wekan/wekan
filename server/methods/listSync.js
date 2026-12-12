@@ -19,6 +19,7 @@ import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/planne
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
+import { listSyncMeisterTaskSections } from '/models/lib/apiImport/meistertaskapi';
 import { listSyncTickTickColumns } from '/models/lib/apiImport/ticktickapi';
 import { listSyncLists } from '/models/lib/apiImport/planka';
 import { listSyncColumns } from '/models/lib/apiImport/kanbanflow';
@@ -42,7 +43,7 @@ import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
-const { normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { validMeisterTaskTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { basecampSyncAccount, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
@@ -251,7 +252,7 @@ const boardSyncTargetPatterns = {
   fizzyapi: /^[a-z0-9]{1,64}$/i,
   businessmapapi: /^[1-9]\d{0,14}$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/,
-  meistertaskapi: /^[1-9]\d{0,15}$/,
+  meistertaskapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
   todoistapi: /^[A-Za-z0-9]+$/,
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i,
   teamworkapi: /^[1-9]\d{0,15}$/,
@@ -277,12 +278,13 @@ function boardSyncTargetKey(type, projectKey) {
 function validBoardSyncTarget(type, projectKey) {
   if (boardSyncTaskListAliases[type]?.includes(projectKey)) return false;
   if (type === 'teams' && /(?:^|:)\.{1,2}$/.test(projectKey)) return false;
-  if (['meistertaskapi', 'kanboard'].includes(type) && !Number.isSafeInteger(Number(projectKey))) return false;
+  if (type === 'meistertaskapi') return validMeisterTaskTarget(projectKey);
+  if (type === 'kanboard' && !Number.isSafeInteger(Number(projectKey))) return false;
   return projectKey.length <= (boardSyncTaskListAliases[type] ? 1024 : ['plannerapi', 'ticktickapi'].includes(type) ? 257 : 256) && !projectKey.split('@')[0].split('/').some(part => part === '.' || part === '..') &&
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -873,7 +875,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -885,6 +887,7 @@ const listSyncMethods = {
       if (type === 'deck') targets = await listSyncStacks(clean, projectId, apiImportRequest);
       else if (type === 'planka') targets = await listSyncLists(clean, projectId, apiImportRequest);
       else if (type === 'ticktickapi') targets = await listSyncTickTickColumns(clean, projectId, apiImportRequest);
+      else if (type === 'meistertaskapi') targets = await listSyncMeisterTaskSections(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

@@ -1,5 +1,10 @@
 'use strict';
 
+function validMeisterTaskTarget(key) {
+  return typeof key === 'string' && /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(key) &&
+    key.split('/').every(id => Number.isSafeInteger(Number(id)));
+}
+
 // A provider's item ID is meaningful only within its server and project.
 // Keep this tuple readable and deterministic; it contains no credential.
 function normalizeSyncSource(source) {
@@ -10,6 +15,9 @@ function normalizeSyncSource(source) {
   }
   if (source.type === 'deck' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {
     throw new Error('Use a Nextcloud Deck board ID or board/stack IDs.');
+  }
+  if (source.type === 'meistertaskapi' && !validMeisterTaskTarget(projectKey)) {
+    throw new Error('Use a MeisterTask project ID or project/section.');
   }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
@@ -109,4 +117,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource };
+module.exports = { validMeisterTaskTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource };
