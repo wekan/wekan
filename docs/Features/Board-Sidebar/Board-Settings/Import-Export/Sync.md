@@ -1153,6 +1153,11 @@ even when OpenProject omits the budget name. In Sync, an explicit null clears
 the field and an omitted link leaves it intact. Use **OpenProject budget
 name** to edit the assignment through an allowed budget choice.
 
+Select **OpenProject source type path**, **OpenProject source status path**,
+or **OpenProject source priority path** to mirror the original resource
+reference into a board text field. JSON import and export preserve these paths
+alongside the display names.
+
 OpenProject exposes read-only origin metadata for some work packages.
 Select **OpenProject origin source**, **OpenProject origin identifier**,
 **OpenProject origin host** or **OpenProject origin URL** to mirror the

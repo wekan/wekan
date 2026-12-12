@@ -344,6 +344,26 @@ test('OpenProject List Sync maps budget and phase paths without fetching display
     [[budget, phase, definition], [null, null, null], [undefined, undefined, undefined]]);
 });
 
+test('OpenProject List Sync maps portable type, status and priority paths', async () => {
+  const { OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations.js');
+  const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates.js');
+  const fields = ['typeReference', 'statusReference', 'priorityReference'];
+  const source = { ...config, type: 'openproject', fields };
+  const definitions = fields.map(field => ({ _id: field, name: OPENPROJECT_TEXT_FIELDS[field].name, type: 'text' }));
+  const rows = [
+    { ...wp(1, 'Valid'), _links: { type: { href: '/api/v3/types/2' },
+      status: { href: '/api/v3/statuses/3' }, priority: { href: '/api/v3/priorities/4' } } },
+    { ...wp(2, 'Invalid'), _links: { type: { href: '/api/v3/statuses/2' },
+      status: { href: 'https://other.invalid/api/v3/statuses/3' } } },
+  ];
+  const { context, calls } = harness([{ body: { total: rows.length, _embedded: { elements: rows } } }]);
+  const raw = await context.fetchOpenProjectWorkPackages(source, { token: 'KEY' });
+  assert.equal(calls.length, 1);
+  const tasks = addSyncTimeEstimates(rows.map(row => ({ externalId: String(row.id) })), raw, syncTimeMappings(source, definitions));
+  assert.deepEqual(tasks.map(task => fields.map(field => task[field])),
+    [['/api/v3/types/2', '/api/v3/statuses/3', '/api/v3/priorities/4'], [undefined, undefined, undefined]]);
+});
+
 test('OpenProject List Sync resolves singleton category selections without reading multi-category assignments', async () => {
   const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
   const href = '/api/v3/categories/12';

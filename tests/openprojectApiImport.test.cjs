@@ -1197,6 +1197,30 @@ test('OpenProject priority links round-trip as one priority', async () => {
     saved.wekanLabels);
 });
 
+test('OpenProject retains type, status and priority references independently of display names', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const links = {
+    type: { title: 'Bug', href: '/api/v3/types/2' },
+    status: { title: 'Open', href: '/api/v3/statuses/3' },
+    priority: { title: 'Normal', href: '/api/v3/priorities/4' },
+  };
+  const input = [{ id: 1, subject: 'Task', _links: links }];
+  const task = parseOpenProject(input).tasks[0];
+  const output = formatters.openproject({ items: [{ cardId: '1', title: 'Task', labels: task.tags,
+    customFields: task.custom_fields }] });
+  const pruned = pruneImportDocument(structuredClone(input), ['labels'], 'openproject');
+  for (const [field, link] of Object.entries(links)) {
+    const name = 'OpenProject source ' + field + ' path';
+    assert.equal(task.custom_fields[name], link.href);
+    assert.equal(parseOpenProject(output).tasks[0].custom_fields[name], link.href);
+    assert.equal(parseOpenProject(input, ['labels']).tasks[0].custom_fields[name], undefined);
+    assert.equal(parseOpenProject(pruned).tasks[0].custom_fields[name], undefined);
+  }
+  assert.deepEqual(parseOpenProject(pruned).tasks[0].tags, task.tags);
+});
+
 test('OpenProject JSON preserves the source budget path independently of its display name', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

@@ -589,7 +589,8 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const validContainerName = name => typeof name === 'string' && name.trim().length > 0;
   const includesField = field => !importFields?.length || importFields.includes(field);
   const includeLabels = !importFields?.length || importFields.includes('labels');
-  const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference', ...Object.keys(OPENPROJECT_REPOSITORY_FIELDS), ...Object.keys(OPENPROJECT_VERSION_REFERENCE_FIELDS)]);
+  const labelMetadataFields = new Set(['type', 'status', 'project', 'priority', 'category', 'projectPhase', 'parentReference',
+    'typeReference', 'statusReference', 'priorityReference', ...Object.keys(OPENPROJECT_REPOSITORY_FIELDS), ...Object.keys(OPENPROJECT_VERSION_REFERENCE_FIELDS)]);
   const includeLabelMetadata = !importFields?.length || importFields.includes('custom-fields');
   const elements =
     (data._embedded && data._embedded.elements) ||

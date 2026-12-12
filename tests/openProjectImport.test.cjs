@@ -56,6 +56,9 @@ async function main() {
     'OpenProject work package type': 'Task',
     'OpenProject work package status': 'Audit list',
     'OpenProject work package priority': 'High',
+    'OpenProject source type path': '/api/v3/types/1',
+    'OpenProject source status path': '/api/v3/statuses/1',
+    'OpenProject source priority path': '/api/v3/priorities/8',
   });
   assert.deepEqual(task.comments, [{ text: expected.comment, author: 'op-user', date: '2026-09-30T12:34:56Z' }]);
   // Watchers are no longer a parser loss: they become card watchers when
@@ -103,8 +106,12 @@ async function main() {
     { name: 'OpenProject work package type', type: 'text' },
     { name: 'OpenProject work package status', type: 'text' },
     { name: 'OpenProject work package priority', type: 'text' },
+    { name: 'OpenProject source type path', type: 'text' },
+    { name: 'OpenProject source status path', type: 'text' },
+    { name: 'OpenProject source priority path', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/work_packages/1/attachments', '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', '/api/v3/projects/2', 'op-author', 'Task', 'Audit list', 'High']);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/work_packages/1/attachments', '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', '/api/v3/projects/2', 'op-author', 'Task', 'Audit list', 'High',
+    '/api/v3/types/1', '/api/v3/statuses/1', '/api/v3/priorities/8']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },

@@ -122,12 +122,18 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceAvailableWatchers;
       delete row.wekanSourceRevisions;
       delete row.wekanSourceWorkspace;
+      delete row.wekanSourceType;
+      delete row.wekanSourceStatus;
+      delete row.wekanSourcePriority;
       delete row.wekanSourceBudget;
       delete row.wekanSourceProjectPhase;
       delete row.wekanSourceProjectPhaseDefinition;
       delete row.wekanSourceParent;
       if (row._links && typeof row._links === 'object') {
         if (row._links.project && typeof row._links.project === 'object') delete row._links.project.href;
+        if (row._links.type && typeof row._links.type === 'object') delete row._links.type.href;
+        if (row._links.status && typeof row._links.status === 'object') delete row._links.status.href;
+        if (row._links.priority && typeof row._links.priority === 'object') delete row._links.priority.href;
         delete row._links.schema;
         delete row._links.budget;
         delete row._links.projectPhaseDefinition;
