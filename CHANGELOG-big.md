@@ -511,6 +511,11 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Use embedded OpenProject sprint IDs during write-back](https://github.com/wekan/wekan/commit/a616ab2954107e88bac088928f9e829f90ff0b05).
+  When a sprint link supplies only a title, Sync can verify the assignment
+  from its embedded sprint ID and detect a switch to a different sprint with
+  the same title. Thanks to xet7.
+
 - [Export mapped OpenProject version references through the API](https://github.com/wekan/wekan/commit/034947d4c93a55907c8a610e1747080cd4850a23).
   Match imported target and observed version references by title in the
   destination's allowed values. Preserve explicit clears and report skipped
