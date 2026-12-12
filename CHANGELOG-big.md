@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Fetch missing configurations for partially embedded Jira field schemes](https://github.com/wekan/wekan/commit/f90bc6c6a82a166c53487c16eea75867b7ad31b3).
+  Thanks to xet7.
+
 - [Complete embedded legacy Jira field configuration schemes](https://github.com/wekan/wekan/commit/6c2660735914f194f5560e3b8d9cb29fb4ad8668).
   Thanks to xet7.
 
