@@ -181,6 +181,15 @@ priority. A mapped priority field takes precedence.
 This release fixes platform builds:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/fbcaea9933842b1135c7203fcb9a8672d6b59f01">Schedule only the requested AppImage architectures</a>. Thanks to xet7.</summary>
+
+Filter AppImage targets before assigning runners. A musl-only build no
+longer schedules unused glibc jobs, and a recovery run schedules only
+its selected architectures.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5b4048c3b94f11ff15b379bcc16dc4325d2ed506">Retry musl source bundle downloads</a>. Thanks to xet7.</summary>
 
 Android and musl jobs share the inventory and download checks. Both report
