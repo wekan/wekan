@@ -2471,7 +2471,7 @@ require('node:test').test('Jira multiline custom fields keep their type and Mark
 require('node:test').test('editing Jira Cloud prose preserves a top-level embedded link and its layout', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
-  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const embed = { type: 'embedCard', attrs: {
     url: 'https://example.test/guide', layout: 'wide', width: 75, originalWidth: 850, originalHeight: 450, localId: 'guide',
   } };
@@ -2483,7 +2483,12 @@ require('node:test').test('editing Jira Cloud prose preserves a top-level embedd
   const updated = jiraCloudDescription(markdown.replace('Read', 'Review'), doc);
   assert.deepEqual(updated.content[1], embed);
   assert.equal(updated.content[0].content[0].text, 'Review this first.');
-  assert.deepEqual(jiraCloudDescription('Review this first.\n\n`[Jira embedded link 1]`', doc).content[1], embed);
+  const legacy = 'Review this first.\n\n`[Jira embedded link 1]`';
+  const restored = jiraCloudDescription(legacy, doc);
+  assert.deepEqual(restored.content[1], embed);
+  assert.doesNotThrow(() => assertEquivalentDescription(legacy, jiraTextToMarkdown(restored, adfPlainText)));
+  assert.throws(() => assertEquivalentDescription(legacy.replace('link 1', 'link 2'),
+    jiraTextToMarkdown(restored, adfPlainText)), /formatting/);
   const portable = jiraCloudDescription(markdown, null, { mediaReferencesAsText: true });
   assert.equal(portable.content[1].content[0].marks[0].attrs.href, embed.attrs.url);
   assert.throws(() => jiraCloudDescription(markdown.replace('jira-embedded-link:root:1', 'jira-embedded-link:root:2'), doc), /does not support/);
@@ -2495,7 +2500,7 @@ require('node:test').test('editing Jira Cloud prose preserves a top-level embedd
 require('node:test').test('editing a Jira Cloud table preserves a cell embedded link and nearby media', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
-  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const embed = { type: 'embedCard', attrs: { url: 'https://example.test/guide', layout: 'center', localId: 'guide' } };
   const media = { type: 'mediaSingle', attrs: { layout: 'center' }, content: [
     { type: 'media', attrs: { id: 'existing-id', type: 'file', collection: 'existing' } },
@@ -2512,6 +2517,8 @@ require('node:test').test('editing a Jira Cloud table preserves a cell embedded 
   const blocks = updated.content[0].content[0].content[0].content;
   assert.equal(blocks[0].content[0].text, 'Review this first.');
   assert.deepEqual(blocks.slice(1), [embed, media]);
+  const legacy = markdown.replace(/\[[^\]]+\]\([^\n]+jira-embedded-link:table:1[^\n]*?\)/, '`[Jira table embedded link 1]`');
+  assert.doesNotThrow(() => assertEquivalentDescription(legacy, jiraTextToMarkdown(jiraCloudDescription(legacy, doc), adfPlainText)));
   assert.throws(() => jiraCloudDescription(markdown.replace('jira-embedded-link:table:1', 'jira-embedded-link:table:2'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace(/\[[^\]]+\]\([^\n]+jira-embedded-link:table:1[^\n]*?\)/, ''), doc), /formatting/);
 });

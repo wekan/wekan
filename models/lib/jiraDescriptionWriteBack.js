@@ -1407,6 +1407,7 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
 
 function assertEquivalentDescription(markdown, canonical) {
   const legacyAutolinks = new Map();
+  const legacyEmbeds = new Map();
   const render = (value, readLegacyLinks = false) => {
     const env = {};
     let linkIndex = 0;
@@ -1420,8 +1421,21 @@ function assertEquivalentDescription(markdown, canonical) {
         token.content = token.content.replace(/^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/gm,
           (_line, suffix, encoded) => '<div data-jira-adf-table' + (suffix || '') + '="' + encoded + '"></div>');
       }
-      for (const child of token.children || []) {
+      const children = token.children || [];
+      for (let index = 0; index < children.length; index += 1) {
+        const child = children[index];
+        if (readLegacyLinks && child.type === 'code_inline') {
+          const marker = /^\[Jira (table )?embedded link ([1-9]\d*)\]$/.exec(child.content);
+          if (marker) legacyEmbeds.set((marker[1] ? 'table:' : 'root:') + marker[2], child);
+        }
         if (child.type === 'link_open') {
+          const embedTitle = /^jira-embedded-link:((?:root|table):[1-9]\d*)$/.exec(child.attrGet('title') || '');
+          // Older card text represented the same scoped embed as a code span.
+          const legacyEmbed = !readLegacyLinks && embedTitle && legacyEmbeds.get(embedTitle[1]);
+          if (legacyEmbed && children[index + 1]?.type === 'text' && children[index + 2]?.type === 'link_close') {
+            children.splice(index, 3, legacyEmbed);
+            continue;
+          }
           const href = child.attrGet('href');
           if (readLegacyLinks && child.markup === 'autolink') legacyAutolinks.set(linkIndex, href);
           if (!readLegacyLinks && legacyAutolinks.get(linkIndex) === href &&
