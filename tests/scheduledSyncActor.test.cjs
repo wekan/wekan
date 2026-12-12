@@ -401,6 +401,18 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   }
 
   writes.length = 0;
+  const linearTeam = 'cafebabe-0000-4000-8000-000000000001';
+  const linearState = 'deadbeef-0000-4000-8000-000000000001';
+  await assert.rejects(taskList('linearapi', [
+    { listId: 'ready', projectKey: linearTeam + '/' + linearState },
+    { listId: 'done', projectKey: linearTeam.toUpperCase() + '/' + linearState.toUpperCase() },
+  ]), /invalid-sync-source/);
+  await assert.rejects(taskList('linearapi', [
+    { listId: 'ready', projectKey: linearTeam },
+    { listId: 'done', projectKey: linearTeam.toUpperCase() + '/' + linearState },
+  ]), /invalid-sync-source/);
+  assert.equal(writes.length, 0);
+
   const azure = mappings => configureBoardSync.call({ userId: 'writer' }, 'board',
     { type: 'azuredevopsapi', url: 'https://dev.azure.com/example', projectKey: '',
       token: 'fixture', username: '' }, mappings);

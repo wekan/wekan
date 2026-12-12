@@ -286,7 +286,7 @@ const boardSyncTaskListAliases = {
   mstodo: ['all'],
 };
 
-const boardSyncCaseInsensitiveTargets = ['github', 'gitlab', 'gitea', 'forgejo', 'trellolist', 'azuredevopsapi'];
+const boardSyncCaseInsensitiveTargets = ['github', 'gitlab', 'gitea', 'forgejo', 'trellolist', 'azuredevopsapi', 'linearapi'];
 
 function boardSyncTargetKey(type, projectKey) {
   return boardSyncCaseInsensitiveTargets.includes(type) ? projectKey?.toLowerCase() : projectKey;
@@ -413,6 +413,10 @@ const listSyncMethods = {
           : ['github', 'gitlab', 'gitea', 'forgejo'].includes(source.type)
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options: 'i' },
               ...(source.filterId ? { 'syncSource.filterId': { $in: [source.filterId, '', null] } } : {}) }
+            : source.type === 'linearapi'
+              ? { 'syncSource.projectKey': { $regex: source.projectKey.includes('/')
+                ? '^(?:' + source.projectKey + '|' + source.projectKey.split('/')[0] + ')$'
+                : '^' + source.projectKey + '(?:/|$)', $options: 'i' } }
             : boardSyncWholeOrPart.includes(source.type) && !source.projectKey.includes('/')
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:/|$)' } }
             : ['deck', 'planka', 'kanbanflow', ...boardSyncWholeOrPart].includes(source.type)
@@ -771,7 +775,7 @@ const listSyncMethods = {
           : ['gitlab', 'gitea', 'forgejo'].includes(config.type)
             ? boardSyncTargetOverlaps(boardSyncTargetKey(config.type, [syncSource.projectKey, syncSource.filterId].filter(Boolean).join('@')),
               row.projectKey.toLowerCase(), '@')
-          : boardSyncWholeOrPart.includes(config.type) ? boardSyncTargetOverlaps(syncSource.projectKey, row.projectKey)
+          : boardSyncWholeOrPart.includes(config.type) ? boardSyncTargetOverlaps(boardSyncTargetKey(config.type, syncSource.projectKey), boardSyncTargetKey(config.type, row.projectKey))
           : ['deck', 'planka', 'kanbanflow'].includes(config.type)
             ? [row.projectKey, row.projectKey.split('/')[0]].includes(syncSource.projectKey)
             : boardSyncTargetKey(config.type, syncSource.projectKey) === boardSyncTargetKey(config.type, row.projectKey))
