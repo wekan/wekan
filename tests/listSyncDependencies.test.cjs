@@ -47,7 +47,8 @@ test('List Sync resolves Notion cross-source relations and Quire references to r
         return { fetchAsync: async () => [candidates[0]] };
       }
       assert.equal(selector.syncSourceType, 'notionapi');
-      assert.deepEqual(selector.syncSourceKey, { $in: [otherKey] });
+      assert.deepEqual(selector.$or[0], { syncSourceKey: { $in: [otherKey] } });
+      assert.match(otherKey.slice(0, -2) + '/review"]', new RegExp(selector.$or[1].syncSourceKey.$regex));
       assert.deepEqual(selector.syncExternalId, { $in: [pageId] });
       return { fetchAsync: async () => candidates };
     },
@@ -85,6 +86,38 @@ test('List Sync resolves Notion cross-source relations and Quire references to r
     assert.deepEqual(doc.cardDependencies.map(edge => edge.cardId), ['matching']);
     options.tasks[0].checkedRelationSourceIds = [sourceId];
     assert.equal(await syncDependencies(options), 1);
+    assert.deepEqual(doc.cardDependencies, []);
+
+    const statusKey = syncSourceKey({ type: 'notionapi', projectKey: sourceId + '/review' });
+    const targetKey = syncSourceKey({ type: 'notionapi', projectKey: sourceId + '/done' });
+    const unrelatedKey = syncSourceKey({ type: 'notionapi', projectKey: pageId + '/done' });
+    const target = { _id: 'matching', syncExternalId: pageId, syncSourceKey: targetKey };
+    const scoped = {
+      ...options, sourceKey: statusKey,
+      list: { ...options.list, syncSource: { type: 'notionapi' } },
+      tasks: [{ externalId: 'original', dependencies: [{ ref: pageId, type: 'related-to' }] }],
+      cardScope: { _id: 'local' },
+    };
+    globalThis.testNotionDependencyCards.find = selector => {
+      assert.equal(selector.boardId, 'board');
+      if (selector.listId) return { fetchAsync: async () => [doc] };
+      if (selector._id) return { fetchAsync: async () => [target] };
+      if (!selector.syncExternalId) {
+        assert.deepEqual(selector.$or, [{ _id: 'matching', syncExternalId: pageId, syncSourceKey: targetKey }]);
+        return { countAsync: async () => 1 };
+      }
+      assert.equal(selector.deletedAt, null);
+      const pattern = new RegExp(selector.$or[1].syncSourceKey.$regex);
+      assert.match(targetKey, pattern);
+      assert.doesNotMatch(unrelatedKey, pattern);
+      return { fetchAsync: async () => [target, { ...target, _id: 'unrelated', syncSourceKey: unrelatedKey }] };
+    };
+    assert.equal(await syncDependencies(scoped), 1);
+    assert.deepEqual(doc.cardDependencies.map(({ cardId }) => cardId), ['matching']);
+    scoped.tasks[0].dependencies = undefined;
+    assert.equal(await syncDependencies({ ...scoped, requireComplete: true }), 0);
+    scoped.tasks[0].dependencies = [];
+    assert.equal(await syncDependencies(scoped), 1);
     assert.deepEqual(doc.cardDependencies, []);
 
     const quireTarget = { _id: 'target', syncExternalId: 'target-oid' };

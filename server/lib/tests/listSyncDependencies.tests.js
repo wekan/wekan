@@ -74,10 +74,12 @@ describe('List Sync Notion dependencies', function () {
     if (!Meteor.isAppTest) this.skip();
     const boardId = Random.id(), listId = Random.id(), targetListId = Random.id();
     const selected = Random.id(), unselected = Random.id(), target = Random.id();
-    const sourceKey = syncSourceKey({ type: 'notionapi', projectKey: 'source' });
-    const targetSourceKey = syncSourceKey({ type: 'notionapi', projectKey: 'target' });
+    const sourceId = '00aa1234-1234-1234-1234-123456789ab1';
+    const targetSourceId = '00aa1234-1234-1234-1234-123456789ab2';
+    const sourceKey = syncSourceKey({ type: 'notionapi', projectKey: sourceId + '/review' });
+    const targetSourceKey = syncSourceKey({ type: 'notionapi', projectKey: targetSourceId + '/done' });
     const source = { boardId, listId, syncSourceType: 'notionapi', syncSourceKey: sourceKey, archived: false };
-    const relation = { ref: 'related-page', type: 'related-to', notionSourceId: 'target', notionPageId: 'target-page' };
+    const relation = { ref: 'related-page', type: 'related-to', notionSourceId: targetSourceId, notionPageId: 'target-page' };
     const options = { list: { boardId, _id: listId, syncSource: { type: 'notionapi' } }, sourceKey,
       tasks: [{ externalId: 'picked', dependencies: [relation] }, { externalId: 'other', dependencies: [relation] }],
       cardScope: { _id: selected, deletedAt: null, archived: false },

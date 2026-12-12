@@ -1,6 +1,17 @@
 import Cards from '/models/cards';
 import { planSyncedDependencies } from '/models/lib/listSyncDependencies';
-import { syncSourceKey } from '/models/lib/listSyncSourceIdentity';
+import { linkedSyncSource, syncSourceKey } from '/models/lib/listSyncSourceIdentity';
+
+function notionDataSourceKey(key) {
+  const source = linkedSyncSource(key, 'notionapi');
+  return source && syncSourceKey({ ...source, projectKey: source.projectKey.split('/')[0] });
+}
+
+// A scoped key inserts /status before the closing quote of the project key.
+function scopedNotionKeyPattern(key) {
+  const prefix = key.slice(0, -2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return '^' + prefix + '/';
+}
 
 export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, requireComplete = false, notionCrossSources = false, cardScope, dryRun = false, markChanged }) {
   const taskById = new Map(tasks.map(task => [String(task.externalId), task]));
@@ -30,31 +41,36 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       _id: card._id, syncExternalId: card.syncExternalId, listId: list._id, syncSourceKey: sourceKey,
     });
   }
+  const ownNotionKey = notionCrossSources ? notionDataSourceKey(sourceKey) : undefined;
   if (notionCrossSources) {
     const wanted = new Map();
     for (const task of tasks) {
       for (const dependency of task.dependencies || []) {
-        if (!dependency.notionSourceId || !dependency.notionPageId) continue;
-        const key = syncSourceKey({ type: 'notionapi', projectKey: dependency.notionSourceId });
-        wanted.set(JSON.stringify([key, dependency.notionPageId]), {
-          key, pageId: dependency.notionPageId, ref: dependency.ref,
-        });
+        const key = dependency.notionSourceId
+          ? syncSourceKey({ type: 'notionapi', projectKey: dependency.notionSourceId }) : ownNotionKey;
+        const pageId = dependency.notionSourceId ? dependency.notionPageId : dependency.ref;
+        if (!key || !pageId) continue;
+        wanted.set(JSON.stringify([key, pageId]), { key, pageId, ref: dependency.ref });
       }
     }
     if (wanted.size) {
       const pairs = [...wanted.values()];
+      const keys = [...new Set(pairs.map(pair => pair.key))];
       const targets = await Cards.find({
         boardId: list.boardId, syncSourceType: 'notionapi', archived: { $ne: true }, deletedAt: null,
-        syncSourceKey: { $in: [...new Set(pairs.map(pair => pair.key))] },
+        $or: [{ syncSourceKey: { $in: keys } }, ...keys.map(key => ({
+          syncSourceKey: { $regex: scopedNotionKeyPattern(key) },
+        }))],
         syncExternalId: { $in: [...new Set(pairs.map(pair => pair.pageId))] },
       }, { transform: null, fields: { syncSourceKey: 1, syncExternalId: 1 } }).fetchAsync();
       for (const target of targets) {
-        const pair = wanted.get(JSON.stringify([target.syncSourceKey, target.syncExternalId]));
+        const pair = wanted.get(JSON.stringify([notionDataSourceKey(target.syncSourceKey), target.syncExternalId]));
         if (!pair) continue;
-        if (cardIdByExternalId.has(pair.ref)) ambiguous.add(pair.ref);
+        const existing = cardIdByExternalId.get(pair.ref);
+        if (existing && existing !== target._id) ambiguous.add(pair.ref);
         cardIdByExternalId.set(pair.ref, target._id);
         if (cardScope) verifiedTargets.set(pair.ref, {
-          _id: target._id, syncExternalId: pair.pageId, syncSourceKey: pair.key,
+          _id: target._id, syncExternalId: pair.pageId, syncSourceKey: target.syncSourceKey,
         });
       }
     }
@@ -66,7 +82,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       const targets = await Cards.find({ _id: { $in: [...ids] }, boardId: list.boardId,
         syncSourceType: 'notionapi', syncSourceKey: { $ne: sourceKey },
       }, { transform: null, fields: { syncSourceKey: 1 } }).fetchAsync();
-      for (const target of targets) previousTargets.set(target._id, target.syncSourceKey);
+      for (const target of targets) previousTargets.set(target._id, notionDataSourceKey(target.syncSourceKey));
     }
   }
   let updated = 0;
@@ -78,6 +94,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
     if (previousTargets.size) {
       const checked = new Set((task.checkedRelationSourceIds || [])
         .map(projectKey => syncSourceKey({ type: 'notionapi', projectKey })));
+      if (ownNotionKey && Array.isArray(task.dependencies)) checked.add(ownNotionKey);
       for (const edge of card.cardDependencies || []) {
         const key = previousTargets.get(edge.cardId);
         if (key && !checked.has(key)) preserveTargets.add(edge.cardId);
