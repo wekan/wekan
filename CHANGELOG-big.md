@@ -145,6 +145,7 @@ Map a Zenkit collection to a list to mirror entry titles and descriptions.
 Sync matches cards by the source entry UUID and keeps existing cards
 when their source entries are no longer visible to the API key.
 [Start and due date Sync](https://github.com/wekan/wekan/commit/1212ff027e9bbada3b0007a2457e06ad911d497b) keeps a saved date when the source omits it and clears it when Zenkit sends an empty value.
+[Label Sync](https://github.com/wekan/wekan/commit/0dcacd1ed69332148c42ea09096d711dff4e8186) mirrors complete category values and preserves labels added in WeKan.
 
 </details>
 
