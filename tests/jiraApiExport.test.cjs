@@ -1298,22 +1298,31 @@ test('exports Jira people only when permitted by the create form and confirmed o
 test('Jira export uses Scrum fix versions and preserves other allowed issue fields', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  let sent;
   const result = await createJiraIssues(credentials, 'PROJ', '10000', [{
     cardId: 'one', title: 'First', fixVersions: [{ id: '4' }, 'Another', { id: '7' }, 'Missing'],
-    labelNames: ['version:Stale', 'affects:Old', 'Support'],
+    labelNames: ['version:Stale', 'affects:Old', 'component:UI', 'Support'],
   }], async (url, request) => {
+    if (url.endsWith('/PROJ-9?fields=project,fixVersions,versions,components')) {
+      return { key: 'PROJ-9', id: '10003', fields: { project: { key: 'PROJ' },
+        fixVersions: [{ id: '6' }, { id: '4' }], versions: [{ id: '8' }], components: [] } };
+    }
     if (request.method === 'GET') return { start: 0, last: true, values: [
       { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Duplicate' }, { id: '5', name: 'Duplicate' },
         { id: '6', name: 'Another' }, { id: '7', name: 'Archived', archived: true }] },
       { fieldId: 'versions', allowedValues: [{ id: '3', name: 'Old' }] },
       { fieldId: 'labels' },
+      { fieldId: 'components', allowedValues: [{ id: '9', name: 'UI' }] },
     ] };
-    assert.deepEqual(request.body.fields.fixVersions, [{ id: '4' }, { id: '6' }]);
-    assert.deepEqual(request.body.fields.versions, [{ id: '3' }]);
-    assert.deepEqual(request.body.fields.labels, ['Support']);
+    sent = request.body.fields;
     return { key: 'PROJ-9', id: '10003' };
   });
-  assert.equal(result.skippedWorkFields, 2);
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 'PROJ-9' }]);
+  assert.deepEqual(sent.fixVersions, [{ id: '4' }, { id: '6' }]);
+  assert.deepEqual(sent.versions, [{ id: '3' }]);
+  assert.deepEqual(sent.components, [{ id: '9' }]);
+  assert.deepEqual(sent.labels, ['Support']);
+  assert.equal(result.skippedWorkFields, 4);
 });
 
 test('Jira export can create missing destination versions before reading issue type metadata', async () => {
