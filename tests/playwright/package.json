@@ -4,7 +4,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "axe-core": "^4.14.1",
-    "pdfkit": "^0.20.2"
+    "pdfkit": "^0.21.0"
   },
   "dependencies": {
     "mongodb": "^7.9.1"
