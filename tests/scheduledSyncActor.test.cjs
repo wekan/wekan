@@ -584,6 +584,47 @@ test('board repository lookup authorizes before fetching and lists only unique v
   assert.equal(calls.length, 2);
 });
 
+test('board column lookup returns unique valid Notion status targets and rechecks access', async () => {
+  const { runInNewContext } = require('node:vm');
+  const { validNotionSyncTarget } = require('../models/lib/listSyncSourceIdentity');
+  const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
+  const start = text.indexOf('  async listBoardSyncColumns(');
+  const end = text.indexOf('  async listBoardSyncStatuses(', start);
+  const validation = text.slice(text.indexOf('const boardSyncTargetPatterns'), text.indexOf('async function saveBoardSyncMappings'));
+  const id = 'deadbeef-0000-4000-8000-000000000001';
+  const targets = [
+    { id: id + '/Review', name: 'Review' },
+    { id: id.toUpperCase() + '/Review', name: 'Duplicate' },
+    { id: id + '/review', name: 'Distinct status' },
+    { id: id + '/%41', name: 'Invalid encoding' },
+    { id: id + '/Missing' }, null,
+  ];
+  let revoke = false;
+  let allowed = true;
+  const { listBoardSyncColumns } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
+    check() {},
+    Match: { OneOf() {} },
+    Meteor: { Error },
+    validNotionSyncTarget,
+    cleanApiImportCredentials: (_type, credentials) => credentials,
+    apiImportRequest() {},
+    assertWriteAccess: async () => {
+      if (!allowed) throw new Error('not-authorized');
+      return { _id: 'board' };
+    },
+    assignedOnlyCardScope: () => false,
+    listSyncNotionStatuses: async (_clean, projectId) => {
+      assert.equal(projectId, id);
+      if (revoke) allowed = false;
+      return targets;
+    },
+  });
+  const call = () => listBoardSyncColumns.call({ userId: 'writer' }, 'board', 'notionapi', id, { token: 'fixture' });
+  assert.deepEqual(Array.from(await call(), row => row.id), [targets[0].id, targets[2].id]);
+  revoke = true;
+  await assert.rejects(call(), /not-authorized/);
+});
+
 test('board Planner lookup returns bucket mapping IDs and rechecks authorization', async () => {
   const { runInNewContext } = require('node:vm');
   const { validPlannerId } = await import('../models/lib/apiImport/plannerapi.js');

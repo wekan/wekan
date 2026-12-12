@@ -946,8 +946,18 @@ const listSyncMethods = {
     }
     const currentBoard = await assertWriteAccess(this.userId, boardId);
     if (assignedOnlyCardScope(currentBoard, this.userId)) throw new Meteor.Error('not-authorized');
-    return targets.filter(({ id }) => validBoardSyncTarget(type, id)).slice(0, 1000)
-      .map(({ id, name }) => ({ id, name: name.slice(0, 300) }));
+    const seen = new Set();
+    const choices = [];
+    for (const target of targets) {
+      const { id, name } = target || {};
+      if (typeof id !== 'string' || typeof name !== 'string' || !name.trim() || !validBoardSyncTarget(type, id)) continue;
+      const key = boardSyncTargetKey(type, id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      choices.push({ id, name: name.slice(0, 300) });
+      if (choices.length === 1000) break;
+    }
+    return choices;
   },
 
   async listBoardSyncStatuses(boardId, type, projectId, credentials, mode) {
