@@ -161,6 +161,9 @@ test('Teamwork estimate write-back sends whole minutes after checking the remote
   remote = { ...task };
   assert.equal(await update(31 / 60, false), false);
   await assert.rejects(() => update(0.01), /Invalid Teamwork task update/);
+  await assert.rejects(() => updateTask(credentials, 70, { ...task, id: '9007199254740993' }, () => {
+    assert.fail('A task ID that cannot be represented exactly must not be sent.');
+  }, { estimate: 31 / 60 }, async () => true), /Invalid Teamwork task update/);
   assert.equal(writes, 0);
   assert.equal(await update(31 / 60), true);
   assert.equal(writes, 1);

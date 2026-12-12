@@ -150,10 +150,11 @@ export async function updateTask(credentials, projectId, previous, request, chan
   }
   const { title, dueComplete, estimate } = changes;
   const estimateMinutes = teamworkWriteEstimateMinutes(estimate);
+  const estimateTaskId = Number(id);
   if ((title === undefined && dueComplete === undefined && estimate === undefined) ||
       (title !== undefined && (typeof title !== 'string' || !title.trim())) ||
       (dueComplete !== undefined && typeof dueComplete !== 'boolean') ||
-      (estimate !== undefined && estimateMinutes === undefined) ||
+      (estimate !== undefined && (estimateMinutes === undefined || !Number.isSafeInteger(estimateTaskId))) ||
       Object.keys(changes).some(field => !['title', 'dueComplete', 'estimate'].includes(field))) {
     throw new Error('Invalid Teamwork task update.');
   }
@@ -188,7 +189,7 @@ export async function updateTask(credentials, projectId, previous, request, chan
   if (estimate !== undefined) {
     if (!sameEstimate(current) || !await assertCurrent()) return false;
     const result = await send('/tasks/' + id + '/estimatedtime.json', 'PUT', {
-      taskId: Number(id), taskEstimatedMinutes: estimateMinutes,
+      taskId: estimateTaskId, taskEstimatedMinutes: estimateMinutes,
     });
     if (result?.STATUS !== 'OK') throw new Error('Teamwork refused the task estimate change.');
     current = await readTask();
