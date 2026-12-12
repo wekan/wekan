@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Fix the Jira import field selection loader](https://github.com/wekan/wekan/commit/12c52c4edeb8ca6a2fa37973d7e36c8912993311).
+  Load computed time field definitions through an ES module import.
+  Thanks to xet7.
+
 - [Map Todoist project sections to WeKan lists](https://github.com/wekan/wekan/commit/b1d9ad4ef897684246dbaa19feb447708271293a).
   Look up active sections by name, sync their tasks and comments, and
   verify section membership before sending edits.
@@ -559,6 +563,11 @@ when identical names cannot be distinguished by their hierarchy branch.
   after switching to that account. Thanks to xet7.
 
 This release improves Jira project import and export:
+
+- [Import and export Jira radio buttons and checkboxes](https://github.com/wekan/wekan/commit/cf0753a6aa5dd221eee30249800d659d4c57ff36).
+  Import the options as single- or multi-select dropdowns, and resolve
+  the selected choices to the destination field’s option IDs on export.
+  Thanks to xet7.
 
 - [Preserve Jira work-type avatar references in project transfers](https://github.com/wekan/wekan/commit/687591e529031cb66d333382ff4d0396350a6021).
   Jira and WeKan board JSON keep the source avatar IDs in the project's
