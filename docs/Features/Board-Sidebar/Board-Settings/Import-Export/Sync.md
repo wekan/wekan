@@ -121,7 +121,10 @@ again to find its sections. Assign each section to a separate WeKan list
 using its `project/section` ID. A whole-project mapping for the same
 source blocks section mappings on that board.
 For Fizzy, enter the account URL with its numeric account path and an
-access token. For Businessmap, enter the HTTPS address of your account
+access token. Look up boards, then choose a board in **Project key** and
+look up its columns. Assign a column using its `board/column` ID. A
+whole-board mapping for the same Fizzy board blocks column mappings.
+For Businessmap, enter the HTTPS address of your account
 on kanbanize.com and an API key. Look up boards and assign one to each
 selected WeKan list.
 For Taiga and Redmine, enter the server URL and a Taiga access token or

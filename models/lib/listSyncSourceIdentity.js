@@ -19,6 +19,9 @@ function normalizeSyncSource(source) {
   if (source.type === 'meistertaskapi' && !validMeisterTaskTarget(projectKey)) {
     throw new Error('Use a MeisterTask project ID or project/section.');
   }
+  if (source.type === 'fizzyapi' && !/^[a-z0-9]{1,64}(?:\/[a-z0-9]{1,64})?$/i.test(projectKey)) {
+    throw new Error('Use a Fizzy board ID or board/column.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

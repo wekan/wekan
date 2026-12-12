@@ -19,6 +19,7 @@ import { listPlannerBuckets, validPlannerId } from '/models/lib/apiImport/planne
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { cleanApiImportCredentials } from '/models/lib/apiImportServices';
 import { listSyncStacks } from '/models/lib/apiImport/deck';
+import { listSyncFizzyColumns } from '/models/lib/apiImport/fizzyapi';
 import { listSyncMeisterTaskSections } from '/models/lib/apiImport/meistertaskapi';
 import { listSyncTickTickColumns } from '/models/lib/apiImport/ticktickapi';
 import { listSyncLists } from '/models/lib/apiImport/planka';
@@ -249,7 +250,7 @@ const boardSyncTargetPatterns = {
   vikunjaapi: /^[1-9]\d{0,14}$/,
   taiga: /^[1-9]\d{0,15}$/,
   redmineapi: /^[1-9]\d{0,14}$/,
-  fizzyapi: /^[a-z0-9]{1,64}$/i,
+  fizzyapi: /^[a-z0-9]{1,64}(?:\/[a-z0-9]{1,64})?$/i,
   businessmapapi: /^[1-9]\d{0,14}$/,
   quireapi: /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/,
   meistertaskapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
@@ -284,7 +285,7 @@ function validBoardSyncTarget(type, projectKey) {
     boardSyncTargetPatterns[type].test(projectKey);
 }
 
-const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi'];
+const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistertaskapi', 'fizzyapi'];
 
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
@@ -875,7 +876,7 @@ const listSyncMethods = {
 
   async listBoardSyncColumns(boardId, type, projectId, credentials) {
     check(boardId, String);
-    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi'));
+    check(type, Match.OneOf('deck', 'planka', 'kanbanflow', 'ticktickapi', 'meistertaskapi', 'fizzyapi'));
     check(projectId, String);
     check(credentials, Object);
     const board = await assertWriteAccess(this.userId, boardId);
@@ -888,6 +889,7 @@ const listSyncMethods = {
       else if (type === 'planka') targets = await listSyncLists(clean, projectId, apiImportRequest);
       else if (type === 'ticktickapi') targets = await listSyncTickTickColumns(clean, projectId, apiImportRequest);
       else if (type === 'meistertaskapi') targets = await listSyncMeisterTaskSections(clean, projectId, apiImportRequest);
+      else if (type === 'fizzyapi') targets = await listSyncFizzyColumns(clean, projectId, apiImportRequest);
       else targets = await listSyncColumns(clean, apiImportRequest);
     } catch (error) {
       throw new Meteor.Error('sync-report-failed', error.message);

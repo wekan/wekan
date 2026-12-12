@@ -1143,6 +1143,8 @@ async function runBoardSyncOperation(tpl, method, ...args) {
 
 const boardSyncRepositoryLookupTypes = ['github', 'gitlab', 'gitea', 'forgejo'];
 const boardSyncStatusTypes = ['jira', 'openproject'];
+const boardSyncColumnTypes = ['deck', 'planka', 'ticktickapi', 'meistertaskapi', 'fizzyapi'];
+const boardSyncProjectTargetTypes = ['plannerapi', 'basecamp', ...boardSyncColumnTypes, ...boardSyncRepositoryLookupTypes];
 const boardSyncLookupTypes = ['trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep', 'ticktickapi'];
 
 Template.boardSyncPopup.onCreated(function () {
@@ -1179,10 +1181,10 @@ Template.boardSyncPopup.helpers({
   },
   manualBoardSyncUsesRepositoryLookup() { return boardSyncRepositoryLookupTypes.includes(Template.instance().boardSyncSource.get()); },
   manualBoardSyncUsesProjectChoices() {
-    return ['jira', 'openproject', 'plannerapi', 'basecamp', 'deck', 'planka', 'ticktickapi', 'meistertaskapi', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
+    return [...boardSyncStatusTypes, ...boardSyncProjectTargetTypes].includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncCanFindProjectTargets() {
-    return ['plannerapi', 'basecamp', 'deck', 'planka', 'ticktickapi', 'meistertaskapi', ...boardSyncRepositoryLookupTypes].includes(Template.instance().boardSyncSource.get());
+    return boardSyncProjectTargetTypes.includes(Template.instance().boardSyncSource.get());
   },
   manualBoardSyncIsTickTick() { return Template.instance().boardSyncSource.get() === 'ticktickapi'; },
   manualBoardSyncIsPlanner() { return Template.instance().boardSyncSource.get() === 'plannerapi'; },
@@ -1301,7 +1303,7 @@ Template.boardSyncPopup.events({
       if (statusLookup && projectId) {
         choices = await Meteor.callAsync('listBoardSyncStatuses', board._id, type, projectId, credentials,
           usesFilter ? 'filter' : 'status');
-      } else if (type === 'kanbanflow' || (projectId && ['deck', 'planka', 'ticktickapi', 'meistertaskapi'].includes(type))) {
+      } else if (type === 'kanbanflow' || (projectId && boardSyncColumnTypes.includes(type))) {
         choices = await Meteor.callAsync('listBoardSyncColumns', board._id, type, projectId || '', credentials);
       } else if (projectId && repositoryLookup) {
         choices = await Meteor.callAsync('listBoardSyncMilestones', board._id, type, credentials.url || '', credentials.token, projectId);

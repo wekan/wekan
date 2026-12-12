@@ -158,31 +158,44 @@ export function fetch(credentials, boardId, request, fields) {
   return fetchBoard(credentials, boardId, request, fields);
 }
 
-export function fetchForSync(credentials, boardId, request, fields) {
-  return fetchBoard(credentials, boardId, request, fields || ['title'], fields?.includes('fizzyPeople'));
+export async function fetchForSync(credentials, target, request, fields) {
+  const [boardId, columnId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (columnId !== undefined && !validId(columnId))) throw new Error('Choose a Fizzy board or board/column');
+  return fetchBoard(credentials, boardId, request, fields || ['title'], fields?.includes('fizzyPeople'), columnId);
 }
 
-async function fetchBoard(credentials, boardId, request, fields, syncPeople = false) {
+async function boardColumns(client, boardId) {
   if (!validId(boardId)) throw new Error('Choose a Fizzy board');
-  const client = fizzyClient(credentials, request);
   const path = '/boards/' + boardId;
   const sourceBoard = await client.detail(path);
   if (sourceBoard?.id !== boardId || !validName(sourceBoard.name)) throw new Error('Fizzy did not confirm the board');
-  const columns = namedRecords(await client.collection(path + '/columns'));
+  return { sourceBoard, columns: namedRecords(await client.collection(path + '/columns')) };
+}
+
+export async function listSyncFizzyColumns(credentials, boardId, request) {
+  const { columns } = await boardColumns(fizzyClient(credentials, request), boardId);
+  return columns.map(({ id, name }) => ({ id: boardId + '/' + id, name }));
+}
+
+async function fetchBoard(credentials, boardId, request, fields, syncPeople = false, columnId) {
+  const client = fizzyClient(credentials, request);
+  const { sourceBoard, columns } = await boardColumns(client, boardId);
+  if (columnId && !columns.some(column => column.id === columnId)) throw new Error('Fizzy did not confirm the column');
   // Fizzy's default result excludes both closed and postponed cards.
-  const cards = [];
+  const visibleCards = [];
   for (const indexed_by of ['all', 'closed', 'not_now']) {
     const group = await client.collection('/cards', { 'board_ids[]': boardId, indexed_by, sorted_by: 'oldest' });
-    if (cards.length + group.length > MAX_ROWS) throw new Error('Fizzy card limit exceeded');
-    cards.push(...group.map(card => card && { ...card }));
+    if (visibleCards.length + group.length > MAX_ROWS) throw new Error('Fizzy card limit exceeded');
+    visibleCards.push(...group.map(card => card && { ...card }));
   }
   const ids = new Set();
-  for (const card of cards) {
+  for (const card of visibleCards) {
     if (!validId(card?.id) || card.board?.id !== boardId || !validName(card.title) || ids.has(card.id)) {
       throw new Error('Invalid, repeated or out-of-board Fizzy card');
     }
     ids.add(card.id);
   }
+  const cards = columnId ? visibleCards.filter(card => card.column?.id === columnId) : visibleCards;
   const memberSnapshots = new Map();
   const importPeople = !fields?.length || fields.includes('people');
   if (importPeople || syncPeople) await expandCardAssignees(client, boardId, cards);

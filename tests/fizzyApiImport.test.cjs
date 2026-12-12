@@ -284,3 +284,16 @@ test('Fizzy recovers capped assignees through individual board-scoped card filte
   wrongBoard = true;
   await assert.rejects(() => fetchForSync(credentials, board.id, get, ['fizzyPeople']), /filtered assignee response/);
 });
+
+test('Fizzy board Sync looks up named columns and scopes cards by stable column ID', async () => {
+  const { fetchForSync, listSyncFizzyColumns } = await import('../models/lib/apiImport/fizzyapi.js');
+  const { request, calls } = requestFixture();
+  assert.deepEqual(await listSyncFizzyColumns(credentials, board.id, request),
+    columns.map(({ id, name }) => ({ id: board.id + '/' + id, name })));
+  assert.equal(calls.length, 2);
+  assert.deepEqual((await fetchForSync(credentials, 'board1/qa', request)).tasks.map(card => card.id), ['cardA', 'cardC']);
+  assert.deepEqual((await fetchForSync(credentials, 'board1/shipped', request)).tasks, []);
+  assert.equal((await fetchForSync(credentials, 'board1', request)).tasks.length, 4);
+  await assert.rejects(() => fetchForSync(credentials, 'board1/missing', request), /did not confirm the column/);
+  await assert.rejects(() => fetchForSync(credentials, 'board1/qa/extra', request), /Choose a Fizzy board/);
+});
