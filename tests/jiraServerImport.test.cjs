@@ -2467,3 +2467,23 @@ require('node:test').test('Jira multiline custom fields keep their type and Mark
   const malformed = jiraIssueExtras({ key: 'PROJ-10', fields: { customfield_10: { value: 'Not ADF' } } }, metadata);
   assert.equal(malformed.custom_fields.Notes, undefined);
 });
+
+require('node:test').test('editing Jira Cloud prose preserves a top-level embedded link and its layout', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const embed = { type: 'embedCard', attrs: {
+    url: 'https://example.test/guide', layout: 'wide', width: 75, originalWidth: 850, originalHeight: 450, localId: 'guide',
+  } };
+  const doc = { version: 1, type: 'doc', content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Read this first.' }] }, embed,
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /\[Jira embedded link 1\]/);
+  const updated = jiraCloudDescription(markdown.replace('Read', 'Review'), doc);
+  assert.deepEqual(updated.content[1], embed);
+  assert.equal(updated.content[0].content[0].text, 'Review this first.');
+  assert.throws(() => jiraCloudDescription(markdown.replace('embedded link', 'media'), doc), /does not support/);
+  assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
+  assert.throws(() => jiraCloudDescription('Review this first.', doc), /does not support/);
+});

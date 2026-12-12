@@ -1048,6 +1048,19 @@ export function jiraAdfMediaBlock(node) {
     node.content.every(child => child?.type === 'media' && typeof child.attrs?.id === 'string');
 }
 
+export function jiraAdfEmbeddedLink(node) {
+  const attrs = node?.attrs;
+  return node?.type === 'embedCard' && attrs && !node.marks && !node.content &&
+    Boolean(jiraAdfUrlCardAttributes({ url: attrs.url })) &&
+    ['wide', 'full-width', 'center', 'wrap-right', 'wrap-left', 'align-end', 'align-start'].includes(attrs.layout) &&
+    Object.keys(attrs).every(key => {
+      if (key === 'url' || key === 'layout') return true;
+      if (key === 'localId') return validJiraAdfLocalId(attrs.localId);
+      if (key === 'width') return Number.isFinite(attrs.width) && attrs.width >= 0 && attrs.width <= 100;
+      return ['originalHeight', 'originalWidth'].includes(key) && Number.isFinite(attrs[key]) && attrs[key] > 0;
+    });
+}
+
 export function jiraAdfInlineMedia(node) {
   return node?.type === 'mediaInline' && typeof node.attrs?.id === 'string' && Boolean(node.attrs.id.trim()) &&
     typeof node.attrs.collection === 'string' && (node.marks === undefined || Array.isArray(node.marks)) &&
@@ -1174,8 +1187,9 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   let mediaIndex = 0;
   const children = ['doc', 'expand'].includes(node.type) ? node.content.map(child => {
-    if (!jiraAdfMediaBlock(child)) return child;
-    const marker = '\x60[Jira media ' + (++mediaIndex) + ']\x60';
+    const embed = node.type === 'doc' && jiraAdfEmbeddedLink(child);
+    if (!embed && !jiraAdfMediaBlock(child)) return child;
+    const marker = '\x60[Jira ' + (embed ? 'embedded link ' : 'media ') + (++mediaIndex) + ']\x60';
     return { [mediaMarker]: node.type === 'doc' ? `\n${marker}\n\n` : marker };
   }) : node.content || [];
   const content = adfMarkdownContent(children, readText);

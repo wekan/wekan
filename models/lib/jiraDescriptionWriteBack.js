@@ -2,7 +2,7 @@
 
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfLinkMetadata,
-  jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
+  jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfEmbeddedLink, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfUrlCardAttributes, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   JIRA_WIKI_ATTACHMENT, jiraWikiAttachmentName, jiraWikiImageFilename, jiraWikiImageAlt, jiraWikiImageOptions, JIRA_WIKI_IMAGE_OPTIONS_PREFIX, jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
@@ -110,7 +110,7 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaBy
   if (value === null) return;
   if (value?.type !== 'doc' || value.version !== 1 || !Array.isArray(value.content)) unsupported();
   for (const block of value.content) {
-    if (jiraAdfMediaBlock(block)) {
+    if (jiraAdfMediaBlock(block) || jiraAdfEmbeddedLink(block)) {
       rootMedia.push(block);
       continue;
     }
@@ -934,16 +934,17 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           }
         }
         const marker = !wiki && type === 'paragraph' && inline.children?.length === 1 &&
-          inline.children[0].type === 'code_inline' && /^\[Jira (?:(quote|panel|list) )?media ([1-9]\d*)\]$/.exec(inline.children[0].content);
+          inline.children[0].type === 'code_inline' && /^\[Jira (?:(?:(quote|panel|list) )?media|(embedded link)) ([1-9]\d*)\]$/.exec(inline.children[0].content);
         if (marker && !mediaReferencesAsText) {
           if (marker[1]) {
-            if (marker[1] !== container || Number(marker[2]) !== containerNumbers[container] + 1) unsupported();
+            if (marker[1] !== container || Number(marker[3]) !== containerNumbers[container] + 1) unsupported();
             containerMedia ??= mediaByContainer[container][containerGroups[container]++];
             if (!containerMedia?.[nextContainerMedia]) unsupported();
             content.push(structuredClone(containerMedia[nextContainerMedia++]));
             containerNumbers[container] += 1;
           } else {
-            if (endType || Number(marker[2]) !== nextMedia + 1 || !media[nextMedia]) unsupported();
+            if (endType || Number(marker[3]) !== nextMedia + 1 || !media[nextMedia] ||
+                Boolean(marker[2]) !== (media[nextMedia].type === 'embedCard')) unsupported();
             content.push(structuredClone(media[nextMedia++]));
           }
           restoredMedia += 1;
