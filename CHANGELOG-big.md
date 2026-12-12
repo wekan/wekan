@@ -110,7 +110,10 @@ This release improves board Sync:
 
 - [Map Todoist project sections to WeKan lists](https://github.com/wekan/wekan/commit/b1d9ad4ef897684246dbaa19feb447708271293a).
   Look up active sections by name, sync their tasks and comments, and
-  verify section membership before sending edits. Thanks to xet7.
+  verify section membership before sending edits.
+  [List Sync integration coverage](https://github.com/wekan/wekan/commit/8a81b92ca7323ab5a74226f63e0215781950aa6a)
+  verifies section-scoped edits, comment retries, close and reopen,
+  and rejection when a task has moved. Thanks to xet7.
 
 - [Preserve Jira direct and aggregate progress times](https://github.com/wekan/wekan/commit/d0d3674677585af0d91986fbbf04528178a1e4dd).
   Sync and round-trip the elapsed and total values for the issue and
