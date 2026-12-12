@@ -426,6 +426,18 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
 
   writes.length = 0;
   await assert.rejects(taskList('notionapi', [{ listId: 'ready', projectKey: 'database-name' }]), /invalid-sync-source/);
+  await assert.rejects(taskList('notionapi', [
+    { listId: 'ready', projectKey: teamId },
+    { listId: 'done', projectKey: teamId.toUpperCase() + '/Status' },
+  ]), /invalid-sync-source/);
+  await assert.rejects(taskList('notionapi', [
+    { listId: 'ready', projectKey: teamId + '/Status' },
+    { listId: 'done', projectKey: teamId.toUpperCase() + '/Status' },
+  ]), /invalid-sync-source/);
+  const statuses = [teamId + '/Status', teamId.toUpperCase() + '/status'];
+  await taskList('notionapi', statuses.map((projectKey, index) => ({ listId: index ? 'done' : 'ready', projectKey })));
+  assert.deepEqual(writes.map(row => row.projectKey), statuses);
+  writes.length = 0;
   await taskList('notionapi', [{ listId: 'ready', projectKey: teamId }]);
   assert.equal(writes[0].projectKey, teamId);
   writes.length = 0;

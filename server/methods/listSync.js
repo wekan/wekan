@@ -289,6 +289,7 @@ const boardSyncTaskListAliases = {
 const boardSyncCaseInsensitiveTargets = ['github', 'gitlab', 'gitea', 'forgejo', 'trellolist', 'azuredevopsapi', 'linearapi'];
 
 function boardSyncTargetKey(type, projectKey) {
+  if (type === 'notionapi') return projectKey?.replace(/^[^/]+/, id => id.toLowerCase());
   return boardSyncCaseInsensitiveTargets.includes(type) ? projectKey?.toLowerCase() : projectKey;
 }
 
@@ -309,6 +310,13 @@ const boardSyncWholeOrPart = ['plannerapi', 'basecamp', 'ticktickapi', 'meistert
 function boardSyncTargetOverlaps(first, second, separator = '/') {
   return typeof first === 'string' &&
     (first === second || first.startsWith(second + separator) || second.startsWith(first + separator));
+}
+
+function notionBoardSyncOverlapPattern(projectKey) {
+  const [id, status] = projectKey.split('/');
+  const uuid = id.replace(/[a-f]/gi, letter => '[' + letter.toLowerCase() + letter.toUpperCase() + ']');
+  return status === undefined ? '^' + uuid + '(?:/|$)'
+    : '^' + uuid + '(?:/' + status.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')?$';
 }
 
 function boardSyncSourceUrls(source) {
@@ -413,6 +421,8 @@ const listSyncMethods = {
           : ['github', 'gitlab', 'gitea', 'forgejo'].includes(source.type)
             ? { 'syncSource.projectKey': { $regex: '^' + source.projectKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options: 'i' },
               ...(source.filterId ? { 'syncSource.filterId': { $in: [source.filterId, '', null] } } : {}) }
+            : source.type === 'notionapi'
+              ? { 'syncSource.projectKey': { $regex: notionBoardSyncOverlapPattern(source.projectKey) } }
             : source.type === 'linearapi'
               ? { 'syncSource.projectKey': { $regex: source.projectKey.includes('/')
                 ? '^(?:' + source.projectKey + '|' + source.projectKey.split('/')[0] + ')$'
