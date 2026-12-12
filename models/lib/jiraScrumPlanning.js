@@ -204,7 +204,7 @@ function jiraSprintHistoryIds(issue, fieldId, idsByName) {
   const histories = issue.changelog?.histories;
   if (issue.fields?.security !== null || issue.jiraHistoryUnavailable === true || !Array.isArray(histories)) return ids;
   for (const history of histories) {
-    if (!Number.isFinite(Date.parse(history?.created)) || !Array.isArray(history.items)) continue;
+    if (!Number.isFinite(jiraEvidenceTimestamp(history?.created)) || !Array.isArray(history.items)) continue;
     for (const item of history.items) {
       if (!jiraHistoryFieldMatches(item, 'sprint', fieldId)) continue;
       for (const value of [{ id: item.from, name: item.fromString }, { id: item.to, name: item.toString }]) {
