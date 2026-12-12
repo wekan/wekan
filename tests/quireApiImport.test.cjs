@@ -201,7 +201,8 @@ test('Quire keeps direct attachment links alongside the task description', async
 
 test('Quire board Sync distinguishes completed status values and finds matching subtasks', async () => {
   const { fetchForSync, listSyncQuireStatuses } = await import('../models/lib/apiImport/quireapi.js');
-  const statuses = [{ value: 0, name: 'Open' }, { value: 100, name: 'Completed' }, { value: 110, name: 'Accepted' }];
+  const { parseQuireApi } = await import('../models/lib/quireApiFormat.js');
+  const statuses = [{ value: 0, name: 'Open' }, { value: 100, name: 'Completed' }, { value: 110, name: 'Completed' }];
   const request = async address => {
     const { pathname } = new URL(address);
     if (pathname === '/api/project/Project_1') return project;
@@ -211,11 +212,17 @@ test('Quire board Sync distinguishes completed status values and finds matching 
     return [{ ...root, status: statuses[0] }, { ...last, status: statuses[1] }];
   };
   assert.deepEqual(await listSyncQuireStatuses(credentials, 'Project_1', request),
-    statuses.map(status => ({ id: 'Project_1/' + status.value, name: status.name })));
+    [
+      { id: 'Project_1/0', name: 'Open' }, { id: 'Project_1/100', name: 'Completed (100)' },
+      { id: 'Project_1/110', name: 'Completed (110)' },
+    ]);
   const selected = await fetchForSync(credentials, 'Project_1/110', request, ['title']);
   assert.deepEqual(selected.tasks.map(task => [task.oid, task.parentOid]), [[child.oid, root.oid]]);
   assert.deepEqual((await fetchForSync(credentials, 'Project_1/100', request, ['title'])).tasks.map(task => task.oid), [last.oid]);
   assert.deepEqual((await fetchForSync(credentials, 'Project_1/0', request, ['title'])).tasks.map(task => task.oid), [root.oid]);
-  assert.equal((await fetchForSync(credentials, 'Project_1', request, ['title'])).tasks.length, 3);
+  const whole = await fetchForSync(credentials, 'Project_1', request, ['title']);
+  const parsed = parseQuireApi(whole);
+  assert.deepEqual(parsed.tasks.filter(task => task.dueComplete).map(task => task.column_name).sort(),
+    ['Completed (100)', 'Completed (110)']);
   await assert.rejects(() => fetchForSync(credentials, 'Project_1/101', request), /did not confirm the selected status/);
 });

@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from './taskListTitles.js';
 import { quireDate, QUIRE_PRIORITIES } from './quireCsvFormat.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -36,12 +37,20 @@ function parseTimeLogs(logs, includePeople, includeNotes) {
 
 export function parseQuireApi({ project, tasks: source, taskCountWarnings }, fields) {
   const wants = field => !fields?.length || fields.includes(field);
+  const namesByStatus = new Map();
+  for (const { status } of source) {
+    const name = text(status?.name);
+    if (name && Number.isSafeInteger(status.value) && status.value >= 0 && !namesByStatus.has(status.value)) {
+      namesByStatus.set(status.value, name);
+    }
+  }
+  const statusTitles = distinctTaskListTitles(namesByStatus);
   const columns = new Set();
   const warnings = (Array.isArray(taskCountWarnings) ? taskCountWarnings : [])
     .filter(path => typeof path === 'string' && /^\/tasks(?:\/[1-9]\d*\/subtasks)?$/.test(path))
     .map(path => ({ path, reason: 'Quire reported a different task count from the tasks it returned.' }));
   const tasks = source.map(item => {
-    const status = text(item.status?.name) || 'Imported';
+    const status = statusTitles.get(item.status?.value) || text(item.status?.name) || 'Imported';
     const due = quireDate(item.due);
     const start = quireDate(item.start);
     const worklogs = parseTimeLogs(item.timelogs, wants('people'), wants('comments'));

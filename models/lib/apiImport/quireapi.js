@@ -1,3 +1,5 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
+
 const API_ROOT = 'https://quire.io/api';
 const PAGE_SIZE = 100;
 const MAX_REQUESTS = 1000;
@@ -47,8 +49,9 @@ async function readStatuses(get, projectOid) {
 export async function listSyncQuireStatuses(credentials, projectOid, request) {
   const get = quireClient(credentials, request);
   await readProject(get, projectOid);
-  return (await readStatuses(get, projectOid))
-    .map(status => ({ id: projectOid + '/' + status.value, name: status.name.trim() }));
+  const statuses = await readStatuses(get, projectOid);
+  const titles = distinctTaskListTitles(new Map(statuses.map(({ value, name }) => [value, name.trim()])));
+  return [...titles].map(([value, name]) => ({ id: projectOid + '/' + value, name }));
 }
 
 export async function fetch(credentials, projectOid, request, fields) {
