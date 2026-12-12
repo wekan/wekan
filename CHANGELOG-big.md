@@ -139,6 +139,14 @@ watcher errors after the first scan finishes.
 This release improves OpenProject integration:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2af5bbcdf5c8f2010ec1fce9f596b89afcaa0fc3">Respect removed or ambiguous OpenProject priority labels in API export</a>. Thanks to xet7.</summary>
+
+When Labels are selected, the exporter checks the current priority label
+before reusing a saved reference. An explicit priority field still wins.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d2a8f44d5d9924f58b9ec8491d6cd96580b5fd67">Export OpenProject priority assignments from card labels</a>. Thanks to xet7.</summary>
 
 API export can use one priority label to resolve an allowed destination
