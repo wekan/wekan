@@ -149,6 +149,8 @@ template(name='homeSidebar')
                   | {{id}}
                   if workTypes
                     |  ({{workTypes}})
+                  if operations
+                    p.jira-project-field-operations {{operations}}
                   +jiraFieldSchemeParameters(parameters)
                   if overrides.length
                     ul

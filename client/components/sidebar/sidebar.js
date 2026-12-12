@@ -477,6 +477,7 @@ Template.homeSidebar.helpers({
     return this.fieldScheme?.fields?.map(field => ({
       ...field,
       workTypes: field.restrictedToWorkTypes?.map(id => names.get(id) || id).join(', '),
+      operations: field.allowedOperations?.join(', '),
       overrides: field.workTypeParameters?.map(settings => ({
         name: names.get(settings.workTypeId) || settings.workTypeId,
         settings,

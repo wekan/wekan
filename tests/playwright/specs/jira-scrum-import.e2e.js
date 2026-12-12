@@ -195,7 +195,7 @@ test('Jira project identity and category survive empty project import and whole-
     issueTypeScheme: { id: '99', name: 'Engineering issue types', description: 'Project scheme',
       defaultIssueTypeId: '7', isDefault: false, issueTypeIds: ['7', '9', '16'] },
     fieldScheme: { id: '77', name: 'Engineering fields', description: 'Project fields', fieldsCount: 2, isDefault: false,
-      fields: [{ id: 'customfield_51', restrictedToWorkTypes: ['7'],
+      fields: [{ id: 'customfield_51', restrictedToWorkTypes: ['7'], allowedOperations: ['REMOVE', 'CHANGE_REQUIRED'],
         parameters: { description: 'Project risk', isRequired: false, rendererType: 'jira-text-renderer' },
         workTypeParameters: [{ workTypeId: '7', isRequired: true }] }, { id: 'summary' }] },
     issueTypeScreenScheme: { id: '98', name: 'Engineering screens', description: 'Project screens',
@@ -293,6 +293,7 @@ test('Jira project identity and category survive empty project import and whole-
     await fields.click();
     const fieldDetails = sidebar.locator('.jira-project-field-scheme-details');
     await expect(fieldDetails.getByText('Project risk')).toBeVisible();
+    await expect(fieldDetails.locator('.jira-project-field-operations')).toHaveText('REMOVE, CHANGE_REQUIRED');
     await expect(fieldDetails.getByText('customfield_51 (Initiative)', { exact: false })).toBeVisible();
     await expect(fieldDetails.getByText('Initiative *', { exact: true })).toBeVisible();
     const screens = sidebar.locator('.jira-project-screen-scheme');
