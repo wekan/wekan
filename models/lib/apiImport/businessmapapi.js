@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import syncMembers from '../notionSyncMembers.js';
 
 const PAGE_SIZE = 200;
@@ -135,15 +136,7 @@ async function readCards(get, boardId, query) {
 export function businessmapPlacementNames(records) {
   const entries = Object.entries(records || {}).filter(([id, record]) =>
     /^[1-9]\d{0,14}$/.test(id) && typeof record?.name === 'string' && record.name.trim());
-  const counts = new Map();
-  for (const [, record] of entries) {
-    const name = record.name.trim();
-    counts.set(name, (counts.get(name) || 0) + 1);
-  }
-  return new Map(entries.map(([id, record]) => {
-    const name = record.name.trim();
-    return [id, counts.get(name) === 1 ? name : name + ' (' + id + ')'];
-  }));
+  return distinctTaskListTitles(new Map(entries.map(([id, record]) => [id, record.name.trim()])));
 }
 
 async function readBoard(get, boardId) {
