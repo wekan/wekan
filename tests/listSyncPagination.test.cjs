@@ -103,6 +103,15 @@ test('Jira Cloud and Data Center Sync reject a repeated issue ID under a differe
   }
 });
 
+test('Jira Cloud requests status category change time only when selected', async () => {
+  for (const fields of [[], ['jiraStatusCategoryChangedTimestamp']]) {
+    const { context, calls } = harness([{ body: { issues: [], isLast: true } }]);
+    await context.fetchJiraIssues({ ...config, url: 'https://team.atlassian.net', fields }, credential);
+    const requested = new URL(calls[0].url).searchParams.get('fields').split(',');
+    assert.equal(requested.includes('statuscategorychangedate'), fields.length > 0);
+  }
+});
+
 test('Jira Cloud requests the mapped estimate field and refuses invalid field IDs before fetching',async()=>{
  const {context,calls}=harness([{body:{issues:[],isLast:true}}]);
  await context.fetchJiraIssues({...config,url:'https://team.atlassian.net',estimateFieldId:'customfield_100'},credential);

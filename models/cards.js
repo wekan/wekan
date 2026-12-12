@@ -554,6 +554,8 @@ Cards.attachSchema(
     'syncLastSource.jiraCreatedTimestampMapping': { type: String, optional: true },
     'syncLastSource.jiraUpdatedTimestamp': { type: String, optional: true, max: 64 },
     'syncLastSource.jiraUpdatedTimestampMapping': { type: String, optional: true },
+    'syncLastSource.jiraStatusCategoryChangedTimestamp': { type: String, optional: true, max: 64 },
+    'syncLastSource.jiraStatusCategoryChangedTimestampMapping': { type: String, optional: true },
     'syncLastSource.jiraResolutionTimestamp': { type: String, optional: true, max: 64 },
     'syncLastSource.jiraResolutionTimestampMapping': { type: String, optional: true },
     'syncLastSource.jiraAssignee': { type: String, optional: true, max: 255 },

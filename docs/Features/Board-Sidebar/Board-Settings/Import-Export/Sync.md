@@ -404,6 +404,11 @@ When Jira omits the count, Sync keeps the previous value. The field is
 read-only in the integration and independent of WeKan card watchers.
 Jira import and JSON export also carry the count.
 
+Select **Jira status category changed time** to mirror the timestamp returned
+by Jira Cloud when an issue moves between status categories. Changes between
+two statuses in the same category leave this timestamp unchanged. Jira JSON
+import and export retain the source offset. The field is read-only in Sync.
+
 Select **Jira source creation time** or **Jira source update time** to mirror
 Jira's original issue timestamps into board-visible text fields with those
 names. Sync preserves the time zone offset and keeps the previous value

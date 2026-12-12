@@ -220,16 +220,20 @@ test('Jira watcher count distinguishes zero, missing data and the legacy watcher
     { customFields: [{ _id: 'watch-count', value: 0 }] });
 });
 test('Jira source timestamps keep their offset and skip omissions and impossible dates', () => {
-  const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraCreatedTimestamp', 'jiraUpdatedTimestamp'] }, [
+  const mappings = time.syncTimeMappings({ type: 'jira', fields: ['jiraCreatedTimestamp', 'jiraUpdatedTimestamp', 'jiraStatusCategoryChangedTimestamp'] }, [
     { _id: 'created', name: 'Jira source creation time', type: 'text' },
     { _id: 'updated', name: 'Jira source update time', type: 'text' },
+    { _id: 'category-change', name: 'Jira status category changed time', type: 'text' },
   ]);
   assert.equal(mappings.jiraCreatedTimestamp.jiraReadOnly, true);
   assert.equal(mappings.jiraUpdatedTimestamp.jiraReadOnly, true);
+  assert.equal(mappings.jiraStatusCategoryChangedTimestamp.jiraReadOnly, true);
   const read = fields => time.addSyncTimeEstimates([{ externalId: 'A' }],
     { issues: [{ key: 'A', fields }] }, mappings)[0];
   const created = '2028-02-29T03:04:05.001+0200';
   assert.deepEqual(read({ created, updated: '2027-02-29T03:04:05Z' }), { externalId: 'A', jiraCreatedTimestamp: created });
+  assert.deepEqual(read({ statuscategorychangedate: created }), { externalId: 'A', jiraStatusCategoryChangedTimestamp: created });
+  assert.deepEqual(read({ statuscategorychangedate: '2027-02-29T03:04:05Z' }), { externalId: 'A' });
   assert.deepEqual(read({ updated: null }), { externalId: 'A', jiraUpdatedTimestamp: null });
 });
 test('Jira source status maps the issue status independently of its WeKan list', () => {

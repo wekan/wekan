@@ -374,7 +374,11 @@ export async function fetchJiraIssues(syncSource, credential) {
     subtasks: fields.includes('subtasks'), environment: fields.includes('jiraEnvironment'), votes: fields.includes('jiraVotes'), watchCount: fields.includes('jiraWatchCount'), issueType: fields.includes('jiraIssueType'),
     people: fields.includes('jiraPeople'), assignee: fields.includes('jiraAssignee'), reporter: fields.includes('jiraReporter'), creator: fields.includes('jiraCreator'), resolution: fields.includes('jiraResolution'),
     resolutionTimestamp: fields.includes('jiraResolutionTimestamp'),
-    sourceTimestamps: [fields.includes('jiraCreatedTimestamp') && 'created', (fields.includes('jiraUpdatedTimestamp') || (!cloud && history)) && 'updated'].filter(Boolean),
+    sourceTimestamps: [
+      fields.includes('jiraCreatedTimestamp') && 'created',
+      (fields.includes('jiraUpdatedTimestamp') || (!cloud && history)) && 'updated',
+      cloud && fields.includes('jiraStatusCategoryChangedTimestamp') && 'statuscategorychangedate',
+    ].filter(Boolean),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
     return complete(await fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning));

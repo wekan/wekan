@@ -34,6 +34,7 @@ const JIRA_SYNC_TIMESTAMPS = {
   jiraResolutionTimestamp: { name: JIRA_RESOLUTION_TIMESTAMP_FIELD, sourceField: 'resolutiondate' },
   jiraCreatedTimestamp: { name: 'Jira source creation time', sourceField: 'created' },
   jiraUpdatedTimestamp: { name: 'Jira source update time', sourceField: 'updated' },
+  jiraStatusCategoryChangedTimestamp: { name: 'Jira status category changed time', sourceField: 'statuscategorychangedate' },
 };
 
 const JIRA_CREATOR_FIELD = 'Jira creator';
