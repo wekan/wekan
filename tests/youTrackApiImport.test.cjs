@@ -97,3 +97,40 @@ test('YouTrack imports unrestricted discussion and updates it by comment ID', as
   comments = [visible, visible];
   await assert.rejects(fetchForSync(credentials, '0-6', request, ['comments']), /repeated YouTrack record/);
 });
+
+test('YouTrack live checker requires a second issue page and a restricted view', async () => {
+  const { default: run } = await import('../releases/live-tests/youtrackapi-import.mjs');
+  const log = () => {};
+  const env = {
+    WEKAN_LIVE_YOUTRACK_URL: 'https://issues.example.test',
+    WEKAN_LIVE_YOUTRACK_PROJECT: '0-6',
+    WEKAN_LIVE_YOUTRACK_TOKEN: 'full',
+    WEKAN_LIVE_YOUTRACK_LIMITED_TOKEN: 'limited',
+  };
+  const project = { id: '0-6', name: 'Example' };
+  const issues = [
+    { id: '2-7', summary: 'Resolved issue', resolved: 1773000000000, tags: [{ name: 'Tag' }], commentsCount: 1 },
+    { id: '2-8', summary: 'Unresolved issue', resolved: null, commentsCount: 0 },
+  ];
+  let limitedView = true;
+  let pageSize = 1;
+  const readRequest = async (target, options) => {
+    const url = new URL(target);
+    const skip = Number(url.searchParams.get('$skip'));
+    assert.equal(options.method, 'GET');
+    if (url.pathname === '/api/admin/projects') return skip ? [] : [project];
+    if (url.pathname === '/api/admin/projects/0-6') return project;
+    if (url.pathname === '/api/admin/projects/0-6/issues') {
+      const visible = limitedView && options.headers.Authorization === 'Bearer limited' ? issues.slice(0, 1) : issues;
+      return visible.slice(skip, skip + pageSize).map(issue => ({ ...issue }));
+    }
+    assert.equal(url.pathname, '/api/issues/2-7/comments');
+    return skip ? [] : [{ id: '4-3', text: 'Comment', deleted: false, visibility: { $type: 'UnlimitedVisibility' } }];
+  };
+  assert.equal(await run({ log, readRequest, env: {} }), 'skipped');
+  assert.equal(await run({ log, readRequest, env }), 'passed');
+  limitedView = false;
+  await assert.rejects(run({ log, readRequest, env }), /limited token/);
+  pageSize = 2;
+  await assert.rejects(run({ log, readRequest, env }), /two nonempty API pages/);
+});

@@ -32,10 +32,26 @@ repository, for example in your shell's profile.
 | `focalboardapi-import` | checks board discovery, imported fields and List Sync planning | `WEKAN_LIVE_FOCALBOARD_URL`, `WEKAN_LIVE_FOCALBOARD_TOKEN`, `WEKAN_LIVE_FOCALBOARD_BOARD` (board ID) |
 | `quireapi-import` | checks cursor pagination, nested subtasks and separate completed status mappings | `WEKAN_LIVE_QUIRE_TOKEN`, `WEKAN_LIVE_QUIRE_PROJECT` (project OID) |
 | `zenkit-import` | checks pagination, dates, labels, parent links and dependencies for more than 100 active entries | `WEKAN_LIVE_ZENKIT_TOKEN`, `WEKAN_LIVE_ZENKIT_COLLECTION` (collection short ID) |
+| `youtrackapi-import` | checks issue pagination, labels, completion, comments, and limited visibility | `WEKAN_LIVE_YOUTRACK_URL`, `WEKAN_LIVE_YOUTRACK_TOKEN`, `WEKAN_LIVE_YOUTRACK_LIMITED_TOKEN`, `WEKAN_LIVE_YOUTRACK_PROJECT` (project database ID) |
 | `googlekeep-import` | all notes - read only | `WEKAN_LIVE_GOOGLE_KEEP_TOKEN` (keep.readonly, Google Workspace) |
 
 The import tests only read. The GitLab test writes, to the scratch issue it
 creates and removes.
+
+## YouTrack import and Sync
+
+Use a project that spans at least two issue pages and includes a resolved
+issue, an unresolved issue, a tagged issue, and an unrestricted comment.
+Give the second token access to the project and only some of its issues.
+Keep the project stable during the check. Run
+`node releases/live-tests/run.mjs youtrackapi-import` with the variables
+listed above. The check reads from YouTrack and compares import and Sync
+plans locally.
+
+In WeKan, run List Sync on an imported list before and after renaming an
+issue, reopening it, changing a tag, and editing a comment. Confirm that
+the existing card and comment are updated. Run Sync with the limited token
+and confirm that WeKan keeps the cards the token cannot see.
 
 ## Zenkit import and Sync
 
