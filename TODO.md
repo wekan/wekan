@@ -65,13 +65,12 @@ details; WeKan's are below.
   release while keeping v13.52 in the s390x Snap Store channels.
   The v13.51
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-fff919ba874d8cb00b34d633aa5d8664/+build/3381574)
-  is still queued, with an estimated finish on December 12. Recover
-  that build after Launchpad finishes. The current workflow's Launchpad
+  was still queued on December 12. Recover it after Launchpad finishes. The current workflow's Launchpad
   retry and variant planner fixtures both pass.
 - Finish the remaining v13.52 release assets. Both RISC-V Snap packages
   remain at 13.37 in the Store. The v13.52
   [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f224133ad03562c95ec8c41b3301f879/+build/3383783)
-  is still queued. The
+  was still queued on December 12. The
   [hosted job](https://github.com/wekan/wekan/actions/runs/48802125238/job/150060444844)
   ended without a Snap and skipped Store and GitHub publishing. Rerun
   the job after Launchpad finishes to recover and publish that build.
@@ -101,6 +100,11 @@ details; WeKan's are below.
   ARMv7 recovery ZIP with native Sharp
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   Attach both to the GitHub release.
+- Confirm the status of the SAML browser binding and comment reaction
+  advisories in the GitHub security dashboard. The December 11 snapshot
+  still listed both as open. The v13.52 changelog records both fixes,
+  and the current checkout passed the SAML credential, login and route
+  checks plus the per-list reaction permission checks.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 10 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
