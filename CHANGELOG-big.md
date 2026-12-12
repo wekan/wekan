@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Add a live Teamwork task-list and assignee check](https://github.com/wekan/wekan/commit/fa300e252750a07ff54da0c1d9bfc6a878cf37c1).
+  Read subtasks and assignee data and verify separate reads for two lists
+  sharing a name. The live checklist also covers write-back after a task
+  moves. Thanks to xet7.
+
 - [Use distinct Teamwork list names in import and Board Sync](https://github.com/wekan/wekan/commit/ad752a82c353cac9352d8a79984ddf9608ae0c35).
   Identify duplicate task-list names by ID in the picker and keep imported
   lists separate even when a source name already includes that suffix.
