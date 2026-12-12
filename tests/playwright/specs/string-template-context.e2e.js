@@ -76,6 +76,7 @@ for (const [description, regex, flags, input, replacement, expected] of [
   ['nested variable-width alternatives', String.raw`(?<outer>(?<run>\d+|cat))`, 'g', '12 cat 003', '[$<run>/$1/$2/$<missing>]', '[12/12/12/] [cat/cat/cat/] [003/003/003/]'],
   ['anchored branch-local alternatives', String.raw`^(?:(\d+)|(cat))$`, 'gm', '12\ncat\nx12', '[$1/$2]', /\[12\/\]\s*\[\/cat\]\s*x12/],
   ['literal-wrapped branch alternatives', String.raw`pre((\d+)|(cat))end`, 'g', 'pre12end precatend prexend', '[$&/$1/$2/$3]', '[pre12end/12/12/] [precatend/cat//cat] prexend'],
+  ['distinct enclosing capture spans', String.raw`(pre((\d+)|(cat))end)`, 'g', 'pre12end precatend', '[$1/$2/$3/$4]', '[pre12end/12/12/] [precatend/cat//cat]'],
   ['lazy line-end alternatives', String.raw`(\d{2,3}?)$|(ca+t)$`, 'gm', 'x123\nbobcat', '[$1/$2]', /x\[123\/\]\s*bob\[\/cat\]/],
   ['line-anchored bracket alternatives', String.raw`^([^\n!]+!)$|^([0-9\]]+)$`, 'gm', 'one!\n123\n]]]', '[$1/$2]', /\[one!\/\]\s*\[\/123\]\s*\[\/\]\]\]\]/],
   ['caseless Unicode alternatives', 'k(a)|ſ(b)', 'giu', 'Ka ſb ka Sb', '[$&/$1/$2]', '[Ka/a/] [ſb//b] [ka/a/] [Sb//b]'],
