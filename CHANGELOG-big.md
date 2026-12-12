@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map Wrike workflow statuses to WeKan lists](https://github.com/wekan/wekan/commit/00af0a9b36df62fcc2669b096ed5d7aeb11608da).
+  Look up account-wide statuses by workflow name, or enter a
+  space-specific status ID. Sync reads only tasks with the mapped
+  status in the selected folder and its descendants. Thanks to xet7.
+
 - [Map Quire task statuses to WeKan lists](https://github.com/wekan/wekan/commit/8ae989ec6bc46657b93b4e5a33600ec3e24b6d96).
   Look up a project's statuses and sync each one by its exact value.
   A matching subtask appears even when its parent is in another

@@ -270,6 +270,8 @@ not have:
   same account, including remote removals and local edits. Verify imports
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
+- Verify Wrike status mappings on a live account with account-wide and
+  space-specific workflows, descendant folders, and task status changes.
 - Verify Linear workflow state mappings on a live team with renamed
   states and issues that move between states.
 - Verify monday.com group mappings on a live board with paginated items,
