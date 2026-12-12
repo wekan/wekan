@@ -65,6 +65,7 @@ for (const [description, regex, flags, input, replacement, expected] of [
   ['Unicode property line alternatives', String.raw`^(\p{L}+)$|^(\d+)$`, 'gmu', '猫é\n123', '[$1/$2]', /\[猫é\/\]\s*\[\/123\]/],
   ['line-prefix alternatives', String.raw`^(\d+)|^(cat)`, 'gm', '12 tail\ncatapult', '[$1/$2]', /\[12\/\] tail\s*\[\/cat\]apult/],
   ['absolute line-end alternatives', String.raw`(\d+)\z|(cat)$`, 'gm', '123\ncat\n456', '[$1/$2]', /123\s*\[\/cat\]\s*\[456\/\]/],
+  ['nullable line-end alternatives', String.raw`(?<digits>\d*)$|(cat)$`, 'gm', 'x123\ncat', '[$<digits>/$2]', /x\[123\/\]\[\/\]\s*\[\/cat\]\[\/\]/],
   ['lazy line-end alternatives', String.raw`(\d{2,3}?)$|(ca+t)$`, 'gm', 'x123\nbobcat', '[$1/$2]', /x\[123\/\]\s*bob\[\/cat\]/],
   ['line-anchored bracket alternatives', String.raw`^([^\n!]+!)$|^([0-9\]]+)$`, 'gm', 'one!\n123\n]]]', '[$1/$2]', /\[one!\/\]\s*\[\/123\]\s*\[\/\]\]\]\]/],
   ['caseless Unicode alternatives', 'k(a)|ſ(b)', 'giu', 'Ka ſb ka Sb', '[$&/$1/$2]', '[Ka/a/] [ſb//b] [ka/a/] [Sb//b]'],
