@@ -1582,6 +1582,12 @@ set "PW_BROWSERS=chromium"
 if "%PW_B%"=="2" set "PW_BROWSERS=firefox"
 if "%PW_B%"=="3" set "PW_BROWSERS=webkit"
 if "%PW_B%"=="4" set "PW_BROWSERS=chromium firefox webkit"
+if defined WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE if not "%PW_B%"=="2" if not "%PW_B%"=="3" (
+	if not exist "!WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE!" (
+		echo ERROR: WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE does not name an existing file.
+		goto end
+	)
+)
 set "PW_GREP="
 set /p "PW_GREP=Only the tests whose title contains (empty = the whole spec): "
 call :logdir test-playwright-spec

@@ -112,6 +112,8 @@ test('build.bat: the same option, with the same server steps', () => {
   }
   // Stops the server only when this option started it.
   assert.match(body, /if "%PW_STARTED%"=="1" call :stop_test_databases/);
+  assert.ok(body.indexOf('if defined WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE') < body.indexOf('call :rebuild_for_tests'));
+  assert.ok(body.includes('if not exist "!WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE!"'));
 });
 
 test('Playwright honors explicit runtime choices and checks daemon readiness in auto mode', () => {
@@ -123,13 +125,14 @@ test('Playwright honors explicit runtime choices and checks daemon readiness in 
     native_browser_can_launch() { echo 'native launch diagnostic'; return "$NATIVE_STATUS"; }
     playwright_test_runtime chromium
   `;
-  function run({ global = '', browser = '', platform = 'osx', native = 1, daemon = 0 }) {
+  function run({ global = '', browser = '', executable = '', platform = 'osx', native = 1, daemon = 0 }) {
     return spawnSync('bash', ['-c', script], {
       encoding: 'utf8',
       env: {
         ...process.env,
         WEKAN_PLAYWRIGHT_DOCKER: global,
         WEKAN_CHROMIUM_DOCKER: browser,
+        WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE: executable,
         PLATFORM_OS: platform,
         PLATFORM_ARCH: 'arm64',
         NATIVE_STATUS: String(native),
@@ -146,6 +149,13 @@ test('Playwright honors explicit runtime choices and checks daemon readiness in 
   const dockerOnly = run({ global: '1', browser: '0', daemon: 1 });
   assert.strictEqual(dockerOnly.status, 0);
   assert.strictEqual(dockerOnly.stdout, 'docker\n');
+  const selected = run({ global: '1', executable: '/opt/Google Chrome', native: 0 });
+  assert.strictEqual(selected.status, 0);
+  assert.strictEqual(selected.stdout, 'native\n');
+  const selectedFails = run({ executable: '/opt/Google Chrome' });
+  assert.strictEqual(selectedFails.status, 1);
+  assert.match(selectedFails.stderr, /native launch diagnostic/);
+  assert.doesNotMatch(selectedFails.stderr, /daemon checked/);
   const fallback = run({});
   assert.strictEqual(fallback.status, 0);
   assert.strictEqual(fallback.stdout, 'docker\n');
