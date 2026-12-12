@@ -59,12 +59,12 @@ details; WeKan's are below.
   while setting up the source repository. Its log contains no submitted
   build URL. The locally recovered WeKan and Ondra ARMHF Snaps are staged
   in `.tools/recovery/v13.51-armhf/`. Attach both to the GitHub release
-  while keeping v13.52 in the ARMHF Store channels.
+  while keeping v13.53 in the ARMHF Store channels.
   The
   [s390x Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-4aeeb24d906f0a1a7a80b3aeb0dcef36/+build/3381578)
   succeeded. Its original Snap and a locally repacked Ondra Snap are
   staged in `.tools/recovery/v13.51-s390x/`. Attach both to the GitHub
-  release while keeping v13.52 in the s390x Snap Store channels.
+  release while keeping v13.53 in the s390x Snap Store channels.
   All four staged v13.51 ARMHF and s390x Snaps matched their SHA-256
   checksum files on December 12.
   The v13.51

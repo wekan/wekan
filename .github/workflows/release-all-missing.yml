@@ -715,19 +715,24 @@ jobs:
           still=""
           full_release=""
           recovery=""
+          missing_files=()
           while read -r kind selector asset sums; do
-            need="$asset"
-            [ "$sums" = "sums" ] && need="$need ${asset}.sha256sum"
-            for n in $need; do
+            need=("$asset")
+            [ "$sums" = "sums" ] && need+=("${asset}.sha256sum")
+            missing_target=false
+            for n in "${need[@]}"; do
               if ! grep -qxF "$n" now.txt; then
-                still="$still $kind/$selector"
-                case "$kind" in
-                  meteor|repack|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
-                  *) recovery="$recovery $kind/$selector" ;;
-                esac
-                break
+                missing_files+=("$n")
+                missing_target=true
               fi
             done
+            if [ "$missing_target" = true ]; then
+              still="$still $kind/$selector"
+              case "$kind" in
+                meteor|repack|snap|sandstorm) full_release="$full_release $kind/$selector" ;;
+                *) recovery="$recovery $kind/$selector" ;;
+              esac
+            fi
           done < expected.txt
           echo "" >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$still" ]; then
@@ -736,6 +741,8 @@ jobs:
             exit 0
           fi
           echo "Still missing:\`${still# }\`" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nMissing files:\n\n' >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- `%s`\n' "${missing_files[@]}" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$full_release" ]; then
             echo "::error::v$V still lacks what only release-all.yml builds:${full_release}. Inspect the matching full-release run."
           fi

@@ -238,6 +238,7 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
       [['wekan-ondra_13.51_s390x.snap'], /still missing: variant\/wekan-ondra:s390x/],
       [['wekan-13.51-bun-windows-arm64-single-file.exe.sha256sum'], /still missing: bun-single-file\/windows-arm64/],
       [['WeKan-13.51-win64.exe.sha256sum'], /still missing: windows\/win64/],
+      [['WeKan-13.51-win64.exe', 'WeKan-13.51-win64.exe.sha256sum'], /still missing: windows\/win64/],
       [['wekan-13.51-win64.zip'], /only release-all\.yml builds: repack\/win64\. Inspect/],
       [['wekan-13.51-win64.zip', 'WeKan-13.51-win64.exe.sha256sum', 'wekan_13.51_armhf.snap'],
         /only release-all\.yml builds: repack\/win64 snap\/wekan:armhf\. Inspect/,
@@ -260,7 +261,10 @@ test('the final recovery check fails for missing Snaps, bundles, and checksums',
       });
       assert.equal(result.status, missing.length ? 1 : 0, result.stderr + result.stdout);
       for (const diagnostic of diagnostics) assert.match(result.stdout, diagnostic);
-      assert.match(fs.readFileSync(summary, 'utf8'), missing.length ? /Still missing/ : /is complete/);
+      const report = fs.readFileSync(summary, 'utf8');
+      assert.match(report, missing.length ? /Still missing/ : /is complete/);
+      assert.deepEqual(report.split('\n').filter(line => line.startsWith('- `'))
+        .map(line => line.slice(3, -1)).sort(), missing.slice().sort());
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
