@@ -871,6 +871,9 @@ or cancelled jobs from the current run when GitHub returns them.
 
 This release fixes platform builds:
 
+- [Retry truncated Launchpad Snap downloads before cleanup](https://github.com/wekan/wekan/commit/78eb3e10455eee51300b4014e576403bba0c23af).
+  Thanks to xet7.
+
 - [Verify the published Linux ZIP checksum before wrapping it as an AppImage](https://github.com/wekan/wekan/commit/cf49c2efb5d8bf3075b18b4ed8a44903678591a9).
   Thanks to xet7.
 
