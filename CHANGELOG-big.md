@@ -891,6 +891,9 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 This release improves release tests:
 
+- [Check the selected Chrome executable before starting a Windows single-spec test](https://github.com/wekan/wekan/commit/4022201c1a1b4e4f5243e7c5199723783355078b).
+  Thanks to xet7.
+
 - [Let Playwright reproduce browser-specific issues with a selected Chromium executable](https://github.com/wekan/wekan/commit/345806fa367397eb336746494223ea0e1b92f1eb).
   Thanks to xet7.
 
