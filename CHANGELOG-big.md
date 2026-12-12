@@ -137,6 +137,15 @@ watcher errors after the first scan finishes.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a36386b4ffa807a520a51784bcb8d294a30f95d3">Check Zenkit dates, labels and task links</a>. Thanks to xet7.</summary>
+
+The read-only live check verifies that a paginated collection preserves
+parent and dependency references between active entries and exposes due
+dates and labels to List Sync.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7d0bace0a416e2ce585edd86e534c32d0e7d2f5a">Add a live check for Quire import and Sync</a>. Thanks to xet7.</summary>
 
 The read-only check verifies task pagination, nested subtask links and
