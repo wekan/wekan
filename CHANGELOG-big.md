@@ -139,6 +139,14 @@ watcher errors after the first scan finishes.
 This release improves OpenProject integration:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/23e22f3763f43a5d5bd55e428d37bf26ba8ef9a3">Report unsupported OpenProject custom field objects</a>. Thanks to xet7.</summary>
+
+The import report identifies each object-valued custom field that was
+skipped because it had no supported representation.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b27fd3c7dfda1ae88eb60c1190573a650f1ec601">Resolve OpenProject priority and category names when importing custom fields</a>. Thanks to xet7.</summary>
 
 API import resolves these names even when Labels are deselected, so the
