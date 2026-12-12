@@ -699,6 +699,9 @@ test('the workflow builds every platform with a bundle, from that bundle, and st
   assert.match(wf, /sha256sum -c/, 'the platform bundle is verified before it is repackaged');
   assert.match(wf, /skip=true/, 'a platform whose bundle is not published is skipped, not failed');
   assert.match(wf, /WEKAN_SINGLE_FILE_FILES/, 'the browser test runs against the built file');
+  const recovery = read('.github/workflows/release-all-missing.yml');
+  assert.match(recovery, /^  done:\n(?: +[^\n]*\n)*?    needs: \[[^\n]*, single-file,/m,
+    'the release asset inventory waits for single-file builds to finish');
   assert.match(read('.github/workflows/release-all.yml'), /uses: \.\/\.github\/workflows\/single-file\.yml/);
 });
 

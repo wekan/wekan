@@ -687,7 +687,7 @@ jobs:
   done:
     timeout-minutes: 15
     name: what is still missing
-    needs: [plan, extra-arches, appimage, android, musl, mac, flatpak, windows-exe, charts, bun, bun-single-file, variants, snap-store]
+    needs: [plan, extra-arches, appimage, android, musl, mac, flatpak, windows-exe, charts, single-file, bun, bun-single-file, variants, snap-store]
     if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
