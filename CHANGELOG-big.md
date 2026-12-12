@@ -564,6 +564,10 @@ when identical names cannot be distinguished by their hierarchy branch.
 
 This release improves Jira project import and export:
 
+- [Preserve Jira URL custom fields](https://github.com/wekan/wekan/commit/0a43e6e1f2aca9a16e1466f36dbcb95d60fc9412).
+  Keep the field type in Jira JSON transfers and use it to match
+  destination URL fields on API export. Thanks to xet7.
+
 - [Import and export Jira custom label fields](https://github.com/wekan/wekan/commit/9b46f40e4a7c04f981e9f06db9a2a553d796b723).
   Import custom labels as multi-select dropdowns and export the selected
   names to matching Jira fields. Standard issue labels map to board
