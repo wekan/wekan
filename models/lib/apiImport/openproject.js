@@ -1018,8 +1018,13 @@ export async function fetch(credentials, id, request, fields) {
     { servicePath: new URL(credentials.url).pathname.replace(/\/+$/, '') });
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');
-  if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority', 'observedInVersions');
-  if (includeCustomFields) linkFields.push('budget', 'projectPhaseDefinition', 'project');
+  const planning = !fields?.length || fields.includes('scrum');
+  if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority');
+  if (includeLabels || includeCustomFields) linkFields.push('observedInVersions');
+  if (includeCustomFields) {
+    linkFields.push('budget', 'projectPhaseDefinition', 'project');
+    if (!planning && !includeLabels) linkFields.push('targetVersions', 'version');
+  }
   if (!fields?.length || fields.includes('people')) linkFields.push('assignee', 'responsible', 'author', 'reporter');
   else if (includeCustomFields) linkFields.push('author');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
@@ -1038,7 +1043,6 @@ export async function fetch(credentials, id, request, fields) {
       timeEntriesUnavailable = true;
     }
   }
-  const planning = !fields?.length || fields.includes('scrum');
   const [versions, sprints, catalog] = await Promise.all([
     planning || includeLabels ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !planning }) : [],
     planning ? readOpenProjectPlanning(get, elements, 'sprint') : [],

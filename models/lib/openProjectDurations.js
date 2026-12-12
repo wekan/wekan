@@ -548,13 +548,16 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
     !(card.customFields || []).some(entry => entry._id === fieldId));
 }
 
-function openProjectTextValue(workPackage, field, { allowSingleCategoryCollection = false } = {}) {
+function openProjectTextValue(workPackage, field, { allowSingleCategoryCollection = false, projectVersions } = {}) {
   if (Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field)) {
     const links = Object.hasOwn(workPackage || {}, field) ? readOpenProjectLinkCollection(workPackage[field], field)
       : openProjectLinks(field === 'targetVersionReferences' ? openProjectVersionLinks(workPackage)
         : workPackage?._links?.observedInVersions, field);
     if (!links) return undefined;
-    const value = JSON.stringify(links);
+    const value = JSON.stringify(projectVersions ? links.map(link => {
+      const title = projectVersions.get(link.href.split('/').at(-1));
+      return !link.title && validLinkTitle(title) ? { ...link, title } : link;
+    }) : links);
     return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
   if (field === 'relationRecords') {

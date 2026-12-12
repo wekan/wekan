@@ -845,7 +845,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
     }
     for (const [remote, { name, valid }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {
       if (!includeLabelMetadata && labelMetadataFields.has(remote)) continue;
-      const value = openProjectTextValue(wp, remote);
+      const value = openProjectTextValue(wp, remote, { projectVersions });
       if (valid(value)) {
         custom[name] = value;
         delete customTypes[name];

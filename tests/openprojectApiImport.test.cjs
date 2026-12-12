@@ -2058,3 +2058,37 @@ test('OpenProject preserves available custom action descriptions without importi
   assert.equal(openProjectTextValue(empty, fields[0]), '[]');
   assert.equal(openProjectTextValue(invalid, fields[0]), undefined);
 });
+
+test('OpenProject custom-fields import resolves same-title version references without Labels or Scrum', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const target = '/api/v3/versions/8';
+  const observed = '/api/v3/versions/9';
+  const paths = [];
+  const raw = await fetch({ url: 'https://example.test', token: 'fixture' }, '7', async url => {
+    const { pathname } = new URL(url);
+    paths.push(pathname);
+    if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
+    if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
+      { id: 1, subject: 'Task', _links: { version: { href: target }, observedInVersions: [{ href: observed }] } },
+    ] } };
+    if (pathname === '/api/v3/work_packages/1/activities_emoji_reactions') {
+      throw Object.assign(new Error('Unavailable'), { status: 404 });
+    }
+    assert.ok([target, observed].includes(pathname));
+    return { id: Number(pathname.split('/').at(-1)), _type: 'Version', name: 'Release',
+      _links: { self: { href: pathname } } };
+  }, ['custom-fields']);
+  assert.deepEqual(paths, ['/api/v3/projects/7', '/api/v3/projects/7/work_packages',
+    '/api/v3/work_packages/1/activities_emoji_reactions', observed, target]);
+  const { custom_fields: customFields } = parseOpenProject(raw, ['custom-fields']).tasks[0];
+  assert.deepEqual(JSON.parse(customFields['OpenProject source target versions']), [{ href: target, title: 'Release' }]);
+  assert.deepEqual(JSON.parse(customFields['OpenProject source observed versions']), [{ href: observed, title: 'Release' }]);
+
+  const fromCatalog = parseOpenProject({ _embedded: {
+    elements: [{ id: 1, subject: 'Catalog task', _links: { targetVersions: [{ href: target }] } }],
+    versions: [{ id: 8, name: 'Catalog release' }],
+  } }).tasks[0];
+  assert.deepEqual(JSON.parse(fromCatalog.custom_fields['OpenProject source target versions']),
+    [{ href: target, title: 'Catalog release' }]);
+});
