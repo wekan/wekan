@@ -705,6 +705,31 @@ test('the workflow builds every platform with a bundle, from that bundle, and st
   assert.match(read('.github/workflows/release-all.yml'), /uses: \.\/\.github\/workflows\/single-file\.yml/);
 });
 
+test('single-file recovery plans only incomplete targets with checksummed bundles', () => {
+  const workflow = read('.github/workflows/single-file.yml');
+  const plan = workflow.match(/      - id: plan\n[\s\S]*?        run: \|\n([\s\S]*?)\n  build:/)[1].replace(/^ {10}/gm, '');
+  for (const [missingOnly, expected] of [['true', ['win64']], ['false', ['amd64', 'arm64', 'win64', 'win-arm64']]]) {
+    const result = spawnSync('bash', ['-c', `
+      export ONLY='["amd64", "arm64", "win64", "win-arm64"]' MISSING_ONLY=${missingOnly}
+      TAG=v13.52
+      GITHUB_REPOSITORY=wekan/wekan
+      GITHUB_OUTPUT=/dev/stdout
+      gh() {
+        printf '%s\\n' \
+          wekan-13.52-amd64.zip wekan-13.52-amd64.zip.sha256sum \
+          wekan-13.52-amd64-single-file wekan-13.52-amd64-single-file.sha256sum \
+          wekan-13.52-arm64.zip \
+          wekan-13.52-win64.zip wekan-13.52-win64.zip.sha256sum \
+          wekan-13.52-win64-single-file.exe
+      }
+      ${plan}
+    `], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const matrix = JSON.parse(/^matrix=(.*)$/m.exec(result.stdout)[1]);
+    assert.deepEqual(matrix.include.map(row => row.target), expected);
+  }
+});
+
 test('the docs say what is extracted, where wekan-files is, and what each menu entry does', () => {
   const doc = read('docs/Platforms/Single-File.md');
   for (const want of ['wekan-files/attachments', 'wekan-files/db', 'wekan-files/bin', 'wekan-files/backup', 'WRITABLE_PATH',

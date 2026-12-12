@@ -75,22 +75,29 @@ jobs:
           set -euo pipefail
           tag="${TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          : > existing.txt
+          existing=""
           if [ "$MISSING_ONLY" = true ]; then
-            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' > existing.txt
+            . releases/list-release-assets.sh
+            existing="$(list_release_assets "$GITHUB_REPOSITORY" "$tag")"
           fi
           matrix="$(VERSION="${tag#v}" python3 -c '
-          import json, os
+          import json, os, sys
           targets = json.load(open("releases/single-file/targets.json"))
           only = json.loads(os.environ.get("ONLY") or "[]")
           if only:
               targets = [t for t in targets if t["target"] in only]
-          existing = set(open("existing.txt").read().split())
-          def name(t):
-              ext = ".exe" if t["target"].startswith("win") else ""
-              return "wekan-%s-%s-single-file%s" % (os.environ["VERSION"], t["target"], ext)
-          targets = [t for t in targets if not (name(t) in existing and name(t) + ".sha256sum" in existing)]
-          print(json.dumps({"include": targets}))')"
+          existing = set(sys.stdin.read().splitlines())
+          version = os.environ["VERSION"]
+          def needs_build(target):
+              bundle = target["zip"].format(version=version)
+              if not {bundle, bundle + ".sha256sum"} <= existing:
+                  return False
+              ext = ".exe" if target["target"].startswith("win") else ""
+              name = "wekan-{}-{}-single-file{}".format(version, target["target"], ext)
+              return not {name, name + ".sha256sum"} <= existing
+          if os.environ["MISSING_ONLY"] == "true":
+              targets = [t for t in targets if needs_build(t)]
+          print(json.dumps({"include": targets}))' <<< "$existing")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "any=$([ "$matrix" = '{"include": []}' ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
           echo "Release $tag; targets: $matrix"
