@@ -269,6 +269,8 @@ not have:
   same account, including remote removals and local edits. Verify imports
   and Sync of parent cards and dependencies. Verify column mappings on
   a live board with duplicate column names and cards in several swimlanes.
+- Verify ClickUp status mappings on a live list, including closed tasks,
+  status changes, and tasks shared across lists with different workflows.
 - Verify Asana section mappings on a live project in both list and board
   views, including tasks in several projects and moves between sections.
 - Verify Redmine status mappings on a running instance with custom open

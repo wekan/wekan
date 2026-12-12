@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map ClickUp statuses to WeKan lists](https://github.com/wekan/wekan/commit/d7b81d803a6da860ae5af846579312207c1599da).
+  Look up the selected ClickUp list's statuses and map them by ID.
+  Whole-list Sync is still available. Thanks to xet7.
+
 - [Map Asana sections to WeKan lists](https://github.com/wekan/wekan/commit/81aedc9cb9da25218f4fcd60db9d340be33b7417).
   Look up sections in a selected project and map them by ID. Sync uses
   the selected project's memberships to place tasks and keeps nested
