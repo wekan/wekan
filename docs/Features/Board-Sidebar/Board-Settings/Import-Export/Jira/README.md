@@ -664,8 +664,7 @@ an estimate only when it covers the boundary and any overlapping intervals
 agree. [Jira work item field history schema](https://support.atlassian.com/analytics/docs/schema-for-jira-family-of-products/).
 
 Atlassian Insights counts completion using the Done status category. Jira's
-Sprint Report uses the last board column with statuses mapped to it. When you
-have the board configuration from the actual sprint boundary, supply it as a
+Sprint Report uses the rightmost board column. When you have the board configuration from the actual sprint boundary, supply it as a
 top-level `jiraSprintBoardColumns` array:
 
 ```json
@@ -676,12 +675,12 @@ top-level `jiraSprintBoardColumns` array:
 }
 ```
 
-Copy the Jira status IDs from each column in order, and use the exact start or
-close timestamp for `at`. To match Data Lake status intervals, include the
+Copy the Jira status IDs from each column in order, keeping an empty column
+as `[]`, and use the exact start or close timestamp for `at`. To match Data Lake status intervals, include the
 Jira status ID as `statusId` on those rows. WeKan uses the configuration
 only for the matching sprint boundary and statuses mapped on that board.
-Duplicate records for the same boundary and configurations that place a
-status in multiple columns are ignored. A board's current configuration is
+Equivalent records at the same boundary are accepted. Conflicting records
+and configurations that place a status in multiple columns are ignored. A board's current configuration is
 evidence for a past boundary only if you can establish that it was the same
 then. See [Jira board configuration](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/#api-rest-agile-1-0-board-boardid-configuration-get).
 

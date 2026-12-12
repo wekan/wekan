@@ -156,10 +156,12 @@ test('closed sprints without dates retain metadata and card references', () => {
   const plain = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: [
     { key: 'C-1', fields: { status: { name: 'Done' }, resolutiondate: '2026-09-05T00:00:00Z', customfield_1: [sprint] } },
     { key: 'C-2', fields: { status: { name: 'Done' }, resolutiondate: '2026-09-20T00:00:00Z', customfield_1: [sprint] } },
+    { key: 'C-3', fields: { status: { name: 'Done' }, resolutiondate: '2026-02-30T00:00:00Z', customfield_1: [sprint] } },
+    { key: 'C-4', fields: { status: { name: 'Done' }, resolutiondate: '2026-09-05T00:00:00', customfield_1: [sprint] } },
   ] });
   const rec = plain.transfer.sprints.find(s => s._id === 'jira-sprint-31');
-  assert.deepEqual(rec.closeSnapshot.cards.map(c => [c.cardId, c.done]), [['C-1', true], ['C-2', false]]);
-  assert.deepEqual(rec.startSnapshot.cards.map(c => c.cardId), ['C-1', 'C-2']);
+  assert.deepEqual(rec.closeSnapshot.cards.map(c => [c.cardId, c.done]), [['C-1', true], ['C-2', false], ['C-3', false], ['C-4', false]]);
+  assert.deepEqual(rec.startSnapshot.cards.map(c => c.cardId), ['C-1', 'C-2', 'C-3', 'C-4']);
 });
 
 test('Jira board JSON preserves assigned and unassigned sprint definitions', async () => {

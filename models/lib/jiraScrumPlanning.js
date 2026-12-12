@@ -886,7 +886,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
         else if (typeof resolution?.name === 'string') {
           const name = resolution.name.trim();
           isDone = Boolean(name && name.toLowerCase() !== 'unresolved');
-        } else isDone = Boolean(issue.fields.resolutiondate && new Date(issue.fields.resolutiondate) <= at);
+        } else isDone = jiraEvidenceTimestamp(issue.fields.resolutiondate) <= at;
       }
       return { cardId: issue.key, listId: status, estimate: estimateOf(issue, at), done: isDone, archived: false };
     };
