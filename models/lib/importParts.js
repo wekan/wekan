@@ -112,6 +112,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceWorkPackage;
       delete row.wekanSourceMarkdown;
       delete row.wekanSourceFileLinks;
+      delete row.categoryReferences;
       delete row.targetVersionReferences;
       delete row.observedVersionReferences;
       delete row.wekanSourceRelations;
@@ -134,6 +135,9 @@ function pruneOpenProject(doc, wanted) {
         if (row._links.type && typeof row._links.type === 'object') delete row._links.type.href;
         if (row._links.status && typeof row._links.status === 'object') delete row._links.status.href;
         if (row._links.priority && typeof row._links.priority === 'object') delete row._links.priority.href;
+        for (const category of [row._links.category, ...(Array.isArray(row._links.categories) ? row._links.categories : [])]) {
+          if (typeof category?.href === 'string') delete category.href;
+        }
         delete row._links.schema;
         delete row._links.budget;
         delete row._links.projectPhaseDefinition;

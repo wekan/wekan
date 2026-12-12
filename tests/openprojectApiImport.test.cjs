@@ -1197,6 +1197,23 @@ test('OpenProject priority links round-trip as one priority', async () => {
     saved.wekanLabels);
 });
 
+test('OpenProject JSON keeps distinct category references even when names match', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const name = 'OpenProject source categories';
+  const categories = [4, 5].map(id => ({ href: '/api/v3/categories/' + id, title: 'Operations' }));
+  const parse = links => parseOpenProject([{ id: 1, subject: 'Task', _links: links }]).tasks[0];
+  const task = parse({ categories });
+  assert.deepEqual(JSON.parse(task.custom_fields[name]), categories);
+  const output = formatters.openproject({ items: [{ cardId: '1', title: 'Task',
+    labels: ['OpenProject category: Delivery'], customFields: task.custom_fields }] });
+  const reimported = parseOpenProject(output).tasks[0];
+  assert.deepEqual(JSON.parse(reimported.custom_fields[name]), categories);
+  assert.deepEqual(reimported.tags, ['OpenProject category: Delivery']);
+  assert.equal(parse({ categories: [categories[0], categories[0]] }).custom_fields[name], undefined);
+  assert.equal(parse({ category: { href: null } }).custom_fields[name], '[]');
+});
+
 test('OpenProject retains type, status and priority references independently of display names', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');

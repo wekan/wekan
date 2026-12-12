@@ -1158,6 +1158,11 @@ or **OpenProject source priority path** to mirror the original resource
 reference into a board text field. JSON import and export preserve these paths
 alongside the display names.
 
+Select **OpenProject source categories** to mirror the original category
+links in a board text field. JSON import and export preserve every distinct
+category ID, including categories with the same display name. Category
+labels continue to control category write-back.
+
 OpenProject exposes read-only origin metadata for some work packages.
 Select **OpenProject origin source**, **OpenProject origin identifier**,
 **OpenProject origin host** or **OpenProject origin URL** to mirror the

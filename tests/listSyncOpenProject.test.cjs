@@ -373,9 +373,14 @@ test('OpenProject List Sync resolves singleton category selections without readi
     { body: { total: 2, _embedded: { elements: [single, multiple] } } },
     { body: { _type: 'Category', id: 12, name: 'Operations', _links: { self: { href } } } },
   ]);
-  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['category'] }, { token: 'KEY' });
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['category', 'categoryReferences'] }, { token: 'KEY' });
   assert.equal(openProjectTextValue(raw._embedded.elements[0], 'category', { allowSingleCategoryCollection: true }), 'Operations');
   assert.equal(openProjectTextValue(raw._embedded.elements[1], 'category', { allowSingleCategoryCollection: true }), undefined);
+  const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates.js');
+  const mappings = syncTimeMappings({ type: 'openproject', fields: ['categoryReferences'] },
+    [{ _id: 'categories', type: 'text', name: 'OpenProject source categories' }]);
+  const tasks = addSyncTimeEstimates([{ externalId: '1' }, { externalId: '2' }], raw, mappings);
+  assert.deepEqual(JSON.parse(tasks[1].categoryReferences), multiple._links.categories);
   assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [href]);
 });
 

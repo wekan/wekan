@@ -64,7 +64,7 @@ function validOpenProjectTimestamp(value) {
 
 const validLinkTitle = value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value);
 
-const { isOpenProjectPrincipalPath, openProjectChoicePath, OPENPROJECT_VERSION_PATH, openProjectVersionReferenceLinks } = require('./openProjectVersions');
+const { isOpenProjectPrincipalPath, openProjectChoicePath, OPENPROJECT_CATEGORY_PATH, OPENPROJECT_VERSION_PATH, openProjectVersionReferenceLinks } = require('./openProjectVersions');
 const validPrincipalLink = value => isOpenProjectPrincipalPath(value) && openProjectChoicePath(value) === value;
 const OPENPROJECT_PEOPLE_FIELDS = {
   assignee: { name: 'OpenProject assignee reference', linked: true, valid: validPrincipalLink },
@@ -104,13 +104,14 @@ const OPENPROJECT_VERSION_REFERENCE_FIELDS = {
 
 const OPENPROJECT_LINK_COLLECTION_PATHS = {
   ...Object.fromEntries(Object.keys(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(field => [field, OPENPROJECT_VERSION_PATH])),
+  categoryReferences: OPENPROJECT_CATEGORY_PATH,
   ancestors: OPENPROJECT_PACKAGE_PATH,
   children: OPENPROJECT_PACKAGE_PATH,
   allocatedPrincipals: /^\/api\/v3\/(?:users|placeholder_users)\/[1-9]\d{0,15}$/,
   customActions: /^\/api\/v3\/(?:custom_actions\/[1-9]\d{0,15}|work_packages\/[1-9]\d{0,15}\/custom_actions\/[1-9]\d{0,15}\/execute)$/,
 };
 const OPENPROJECT_LINK_COLLECTION_FIELDS = Object.keys(OPENPROJECT_LINK_COLLECTION_PATHS)
-  .filter(field => !Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field));
+  .filter(field => field !== 'categoryReferences' && !Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field));
 const OPENPROJECT_UNDISCLOSED_PRINCIPAL = 'urn:openproject-org:api:v3:undisclosed';
 // Match the imported custom text field limit so stored JSON stays whole.
 const OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT = 10000;
@@ -161,8 +162,10 @@ function openProjectLinks(links, field) {
       ...(hasWorkPackageDisplayId && validOpenProjectDisplayId(link.displayId) ? { displayId: link.displayId } : {}),
     });
   }
-  if (Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field)) {
-    if (new Set(result.map(link => link.href)).size !== result.length) return undefined;
+  const isVersionReference = Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field);
+  if ((isVersionReference || field === 'categoryReferences') &&
+      new Set(result.map(link => link.href)).size !== result.length) return undefined;
+  if (isVersionReference) {
     result.sort((first, second) => first.href.localeCompare(second.href));
   }
   return result;
@@ -554,6 +557,8 @@ const OPENPROJECT_TEXT_FIELDS = {
     sourceHrefProperty: 'wekanSourcePriority', sourceLink: 'priority',
     valid: value => typeof value === 'string' && /^\/api\/v3\/priorities\/[1-9]\d{0,15}$/.test(value) },
   category: { name: 'OpenProject work package category', linked: true, valid: validLinkTitle },
+  categoryReferences: { name: 'OpenProject source categories',
+    valid: value => Boolean(readOpenProjectLinkCollection(value, 'categoryReferences')) },
   displayId: { name: 'OpenProject work package identifier', valid: validOpenProjectDisplayId },
   parentDisplayId: { name: 'OpenProject source parent identifier', valid: validOpenProjectDisplayId },
   parentReference: { name: 'OpenProject source parent path', linked: true,
@@ -631,6 +636,22 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
   if (field === 'parentReference' && !Object.hasOwn(workPackage || {}, 'wekanSourceParent')) {
     const parent = workPackage?._links?.parent;
     if (parent === null || parent?.href === null) return null;
+  }
+  if (field === 'categoryReferences') {
+    const links = workPackage?._links || {};
+    const saved = workPackage?.categoryReferences;
+    const category = links.category;
+    if (saved !== undefined) {
+      const normalized = readOpenProjectLinkCollection(saved, field);
+      return normalized ? JSON.stringify(normalized) : undefined;
+    }
+    const rows = Object.hasOwn(links, 'categories') ? links.categories
+      : category === null || category?.href === null ? []
+        : category?.href ? [category] : undefined;
+    const normalized = openProjectLinks(rows, field);
+    if (!normalized) return undefined;
+    const value = JSON.stringify(normalized);
+    return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
   if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) {
