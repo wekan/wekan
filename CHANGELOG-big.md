@@ -108,6 +108,10 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Distinguish duplicate Fizzy columns in Board Sync](https://github.com/wekan/wekan/commit/28a19144bb81b69690661757d1d08157f3ba394a).
+  The column picker shows the stable ID beside duplicate names.
+  Thanks to xet7.
+
 - [Keep duplicate Fizzy API column names distinct on import](https://github.com/wekan/wekan/commit/d04fb3aadc2c0b0d5aa0084873b422d8e66d13af).
   Give same-name columns distinct WeKan list names and keep custom columns
   separate from Fizzy's special workflow lists. Thanks to xet7.
