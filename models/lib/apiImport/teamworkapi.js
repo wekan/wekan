@@ -49,12 +49,8 @@ export async function list(credentials, request) {
   return projects.map(project => ({ id: teamworkId(project.id), name: project.name }));
 }
 
-async function fetchProject(credentials, id, request, fields, syncPeople) {
-  const projectId = teamworkId(id);
-  if (!projectId) throw new Error('Choose a Teamwork project.');
-  const get = readV3(credentials, request);
-  const prefix = 'projects/' + projectId;
-  const { project } = await get(prefix + '.json');
+async function readProjectTaskLists(get, projectId) {
+  const { project } = await get('projects/' + projectId + '.json');
   if (teamworkId(project?.id) !== projectId || typeof project.name !== 'string') {
     throw new Error('Teamwork did not return the selected project.');
   }
@@ -64,6 +60,25 @@ async function fetchProject(credentials, id, request, fields, syncPeople) {
   if (tasklists.some(list => teamworkId(list.projectId ?? list.project?.id) !== projectId)) {
     throw new Error('Teamwork returned a task list outside the selected project.');
   }
+  return { project, tasklists };
+}
+
+export async function listSyncTeamworkTaskLists(credentials, id, request) {
+  const projectId = teamworkId(id);
+  if (!projectId) throw new Error('Choose a Teamwork project.');
+  const { tasklists } = await readProjectTaskLists(readV3(credentials, request), projectId);
+  return tasklists.map(list => ({ id: projectId + '/' + teamworkId(list.id), name: list.name }));
+}
+
+async function fetchProject(credentials, id, request, fields, syncPeople, listId) {
+  const projectId = teamworkId(id);
+  if (!projectId) throw new Error('Choose a Teamwork project.');
+  const get = readV3(credentials, request);
+  const { project, tasklists } = await readProjectTaskLists(get, projectId);
+  if (listId && !tasklists.some(list => teamworkId(list.id) === listId)) {
+    throw new Error('Teamwork did not confirm the selected task list.');
+  }
+  const prefix = 'projects/' + projectId;
   const includeLabels = !fields?.length || fields.includes('labels');
   const includePeople = !fields?.length || fields.includes('people');
   const include = [includeLabels && 'tags', (includePeople || syncPeople) && 'users'].filter(Boolean).join(',');
@@ -73,6 +88,7 @@ async function fetchProject(credentials, id, request, fields, syncPeople) {
   const tasks = await pages(get, prefix + '/tasks.json', 'tasks', {
     includeCompletedTasks: 'true', showCompletedLists: 'true', includeTasksWithoutDueDates: 'true',
     getSubTasks: 'true', nestSubTasks: 'false', orderBy: 'id', ...(include ? { include } : {}),
+    ...(listId ? { tasklistIds: listId } : {}),
     ...(includePeople || syncPeople ? { 'fields[users]': syncPeople ? 'id,email' : 'id,firstName,lastName' } : {}),
   }, include ? included => {
     for (const [id, tag] of Object.entries(included?.tags || {})) {
@@ -92,6 +108,9 @@ async function fetchProject(credentials, id, request, fields, syncPeople) {
       if (name) people[id] = Object.hasOwn(people, id) && people[id] !== name ? null : name;
     }
   } : undefined);
+  if (listId && tasks.some(task => teamworkId(task.tasklistId) !== listId)) {
+    throw new Error('Teamwork returned a task outside the selected task list.');
+  }
   const memberSnapshots = new Map();
   if (syncPeople) {
     for (const task of tasks) {
@@ -110,8 +129,12 @@ export function fetch(credentials, id, request, fields) {
   return fetchProject(credentials, id, request, fields, false);
 }
 
-export function fetchForSync(credentials, id, request, fields) {
-  return fetchProject(credentials, id, request, fields, fields?.includes('teamworkPeople'));
+export async function fetchForSync(credentials, target, request, fields) {
+  const [id, listId, extra] = String(target || '').split('/');
+  if (extra !== undefined || (listId !== undefined && !teamworkId(listId))) {
+    throw new Error('Choose a Teamwork project or project/task-list.');
+  }
+  return fetchProject(credentials, id, request, fields, fields?.includes('teamworkPeople'), listId);
 }
 
 export function teamworkWriteEstimateMinutes(hours) {

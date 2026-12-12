@@ -77,6 +77,9 @@ function normalizeSyncSource(source) {
       throw new Error('Use a Notion data source ID or data-source/status.');
     }
   }
+  if (source.type === 'teamworkapi' && !/^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/.test(projectKey)) {
+    throw new Error('Use a Teamwork project ID or project/task-list.');
+  }
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';

@@ -123,7 +123,10 @@ Linear teams and assign them to the selected WeKan lists. Choose a
 Linear team and look up its workflow states to map lists by
 `team/state` ID. A whole-team mapping blocks state mappings for that
 team. For Teamwork,
-enter the site URL and API key to look up projects.
+enter the site URL and API key to look up projects. Choose a project
+and look up its task lists before mapping WeKan lists by
+`project/task-list` ID. A whole-project mapping blocks task-list
+mappings for the same project.
 For Quire and MeisterTask, enter one access token to look up projects.
 Choose a Quire project and look up its task statuses to map lists by
 `project/status` value. A whole-project mapping blocks status

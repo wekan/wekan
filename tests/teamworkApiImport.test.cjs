@@ -163,3 +163,36 @@ test('Teamwork estimate write-back sends whole minutes after checking the remote
   assert.equal(await update(31 / 60), true);
   assert.equal(writes, 1);
 });
+
+test('Teamwork maps named task lists and rejects write-back after a task moves', async () => {
+  const { fetchForSync, listSyncTeamworkTaskLists, updateTask } = await import('../models/lib/apiImport/teamworkapi.js');
+  const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
+  const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Task', status: 'active' };
+  const completed = { ...task, id: 73, tasklistId: 74, status: 'completed' };
+  const page = { meta: { page: { pageOffset: 0, hasMore: false } } };
+  let wrongList = false;
+  const request = async address => {
+    const url = new URL(address);
+    if (url.pathname.endsWith('/projects/70.json')) return { project: { id: 70, name: 'Project' } };
+    if (url.pathname.endsWith('/tasklists.json')) {
+      assert.equal(url.searchParams.get('getEmptyLists'), 'true');
+      return { ...page, tasklists: [{ id: 71, projectId: 70, name: 'Review' }, { id: 74, projectId: 70, name: 'Review' }] };
+    }
+    assert.ok(url.pathname.endsWith('/projects/70/tasks.json'));
+    assert.equal(url.searchParams.get('includeCompletedTasks'), 'true');
+    const filter = url.searchParams.get('tasklistIds');
+    return { ...page, tasks: [task, completed].filter(row => !filter || wrongList || String(row.tasklistId) === filter) };
+  };
+  assert.deepEqual(await listSyncTeamworkTaskLists(credentials, '70', request),
+    [{ id: '70/71', name: 'Review' }, { id: '70/74', name: 'Review' }]);
+  assert.deepEqual((await fetchForSync(credentials, '70/71', request)).tasks.map(row => row.id), [72]);
+  assert.deepEqual((await fetchForSync(credentials, '70/74', request)).tasks.map(row => row.id), [73]);
+  assert.equal((await fetchForSync(credentials, '70', request)).tasks.length, 2);
+  await assert.rejects(() => fetchForSync(credentials, '70/75', request), /did not confirm the selected task list/);
+  wrongList = true;
+  await assert.rejects(() => fetchForSync(credentials, '70/71', request), /outside the selected task list/);
+  assert.equal(await updateTask(credentials, '70', task, async (_address, { method }) => {
+    assert.equal(method, 'GET');
+    return { task: { ...task, tasklistId: 74 } };
+  }, { title: 'Updated' }, () => true), false);
+});
