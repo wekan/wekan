@@ -929,6 +929,7 @@ Template.setListColorPopup.events({
 // server/methods/listSync.js. Authority and fresh comparison checks stay there.
 const supportsProjectLookup = type => !Meteor.settings.public?.sandstorm &&
   Boolean(listSyncProvider(type)?.projectLookup);
+const supportsColumnLookup = type => ['focalboardapi', 'zenkit'].includes(type);
 
 function clearProjectLookup(tpl) {
   tpl.projectLookup = null;
@@ -1270,8 +1271,8 @@ Template.listSyncPopup.helpers({
   isApiSyncType() {
     return supportsProjectLookup(Template.instance().selectedSyncType.get());
   },
-  isFocalboardSyncType() {
-    return Template.instance().selectedSyncType.get() === 'focalboardapi';
+  supportsSyncColumnLookup() {
+    return supportsColumnLookup(Template.instance().selectedSyncType.get());
   },
   syncUrlPlaceholder() {
     return Template.instance().selectedSyncType.get() === 'basecamp'
@@ -1394,7 +1395,7 @@ Template.listSyncPopup.events({
     const projectInput = tpl.find('.js-list-sync-project-key');
     const target = projectInput?.value.trim();
     const boardId = tpl.data?.boardId;
-    if (columns && (type !== 'focalboardapi' || !boardId || !target || !token.trim())) {
+    if (columns && (!supportsColumnLookup(type) || !boardId || !target || !token.trim())) {
       tpl.syncFindMessage.set(TAPi18n.__('api-import-nothing'));
       return;
     }
@@ -1465,7 +1466,7 @@ Template.listSyncPopup.events({
     tpl.clearSyncPreview();
     if (event.currentTarget.matches('.js-list-sync-project-key')) {
       clearMismatchedImportStatus(tpl);
-      if (tpl.selectedSyncType.get() === 'focalboardapi') clearProjectLookup(tpl);
+      if (supportsColumnLookup(tpl.selectedSyncType.get())) clearProjectLookup(tpl);
     }
   },
   'input .js-list-sync-url, input .js-list-sync-token, input .js-list-sync-username'(event, tpl) {

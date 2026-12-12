@@ -45,7 +45,8 @@ same from a script through the REST API.
 ### Sync a collection with a WeKan list
 
 Open the list's menu, select **Sync**, and choose **Zenkit**. Enter the profile
-API key and choose a collection. The board Sync setup can map collections to
+API key and choose a collection. Use **Search · Lists** to choose a stage
+within that collection. The board Sync setup can map collections to
 separate lists in the same board. Select a collection in Board Settings and
 run the lookup again to discover stages. Map each stage to a WeKan list by
 its category ID. A stage rename keeps that mapping. A removed stage must be
