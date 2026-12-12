@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Map MeisterTask sections to WeKan lists](https://github.com/wekan/wekan/commit/34ab95ea5b2fabcb383a41ca2b1f84e2b69eea90).
+  Choose a project and look up its sections by name. Each mapped list
+  syncs tasks from its selected section. Before writing back, WeKan
+  checks that the task is still in that section. Thanks to xet7.
+
 - [Discard stale Board Settings Sync lookups](https://github.com/wekan/wekan/commit/04132a629f834ee6684085bd910aea10d7d5415d).
   Changing the provider, credentials, project, or mapping mode while a
   lookup is in progress discards the old choices and errors. Thanks to xet7.

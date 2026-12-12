@@ -244,7 +244,9 @@ not have:
   multiple projects, sections, completed tasks, nested subtasks, labels,
   discussions, and work intervals. Verify write-back for titles, notes,
   completion, and due dates against the same account. Verify how the API
-  clears a due date before enabling clear write-back.
+  clears a due date before enabling clear write-back. Verify section
+  mapping against a live project with duplicate section names and tasks
+  moved between sections.
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses.
 - Verify Microsoft Planner API import and List Sync against a live basic
