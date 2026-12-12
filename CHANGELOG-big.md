@@ -136,6 +136,14 @@ watcher errors after the first scan finishes.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7d0bace0a416e2ce585edd86e534c32d0e7d2f5a">Add a live check for Quire import and Sync</a>. Thanks to xet7.</summary>
+
+The read-only check verifies task pagination, nested subtask links and
+separate mappings for two completed statuses.
+
+</details>
+
 This release improves Focalboard import and Sync:
 
 <details>
