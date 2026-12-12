@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Discover Wrike status IDs from descendant tasks](https://github.com/wekan/wekan/commit/e9be73659b595ed3b424f41fd7cf17a86df7faed).
+  The Board Sync picker lists account-wide workflow statuses and discovers
+  space-specific status IDs already in use in the folder tree.
+  Thanks to xet7.
+
 - [Resolve Notion status names through option IDs](https://github.com/wekan/wekan/commit/48ccede891f1e3267d614ee6e2520ac84c496669).
   Keep duplicate status names distinct in import and Board Sync and use the
   current option title when a page still reports an old name. Thanks to xet7.
