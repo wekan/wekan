@@ -1,3 +1,4 @@
+import { JIRA_PORTABLE_FIELD_TYPES, jiraPortableFieldType } from './jiraCustomFieldTypes.js';
 import cardKinds from './cardKinds.js';
 import { ALLOWED_BOARD_COLORS } from '../../config/const.js';
 import { MAX_BOARD_ANNOUNCEMENT } from './boardAnnouncement.js';
@@ -384,7 +385,7 @@ function customFieldValue(value) {
 }
 
 function isEmptyDropdownValue(type, value) {
-  return type === 'dropdown' ? value === ''
+  return ['dropdown', 'jiraCascade'].includes(type) ? value === ''
     : ['dropdownMultiSelect', 'jiraLabels'].includes(type) && Array.isArray(value) && value.length === 0;
 }
 
@@ -392,19 +393,6 @@ function isEmptyDropdownValue(type, value) {
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
 export const PORTABLE_CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'checkbox', 'dropdown', 'dropdownMultiSelect', 'currency', 'stringtemplate'];
 export const SCOPED_PORTABLE_CUSTOM_FIELD_TYPES = ['currency', 'stringtemplate'];
-const JIRA_PORTABLE_FIELD_TYPES = new Map([
-  ['jiraLabels', 'dropdownMultiSelect'],
-  ['jiraUrl', 'text'],
-  ['jiraDateOnly', 'date'],
-  ['jiraDateTime', 'date'],
-]);
-
-export function jiraPortableFieldType(field) {
-  for (const [kind, type] of JIRA_PORTABLE_FIELD_TYPES) {
-    if (field.type === type && field.settings?.[kind] === true) return kind;
-  }
-}
-
 const PORTABLE_FIELD_DISPLAY_FLAGS = [
   'showOnCard', 'automaticallyOnCard', 'alwaysOnCard', 'showLabelOnMiniCard', 'showSumAtTopOfList',
 ];
@@ -502,8 +490,9 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       hint === type && (typeof rawValue === scalar.valueType || rawValue === null))) {
       return { name, type: scalar.fieldType, settings: { openProjectScalarType: type } };
     }
-    if (['dropdown', 'dropdownMultiSelect', 'jiraLabels'].includes(type) && hints.every(({ hint, rawValue }) =>
-      hint === type && (rawValue == null || (type === 'dropdown' ? typeof rawValue === 'string' :
+    const dropdownType = JIRA_PORTABLE_FIELD_TYPES.get(type) || type;
+    if (['dropdown', 'dropdownMultiSelect'].includes(dropdownType) && hints.every(({ hint, rawValue }) =>
+      hint === type && (rawValue == null || (dropdownType === 'dropdown' ? typeof rawValue === 'string' :
         Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string'))))) {
       const choices = new Map();
       for (const { rawValue, choiceLinks } of hints) {
@@ -528,8 +517,8 @@ export function planImportedCustomFields(tasks, dropdownCatalogs, { allowLinkedC
       const emptyChoiceResource = hints[0].emptyChoiceResource;
       const preserveResource = !choices.size && ['principals', 'versions', 'custom_field_items', 'custom_options'].includes(emptyChoiceResource) &&
         hints.every(hint => hint.emptyChoiceResource === emptyChoiceResource);
-      return { name, type: type === 'jiraLabels' ? 'dropdownMultiSelect' : type,
-        settings: { ...(type === 'jiraLabels' ? { jiraLabels: true } : {}), ...(preserveResource ? { openProjectEmptyChoiceResource: emptyChoiceResource } : {}),
+      return { name, type: dropdownType,
+        settings: { ...(type !== dropdownType ? { [type]: true } : {}), ...(preserveResource ? { openProjectEmptyChoiceResource: emptyChoiceResource } : {}),
         dropdownItems: [...choices.values()].map(({ title, href, weight, parent, label, short }, index) => ({
         _id: String(index + 1), name: title, ...(href ? { openProjectHref: href } : {}),
         ...(weight === null ? { openProjectUnweighted: true } : weight !== undefined ? { openProjectWeight: weight } : {}),
@@ -647,7 +636,7 @@ export function importedCustomFieldValues(task, fields) {
     if (!field) continue;
     const hint = task.custom_field_types?.[rawName];
     if (explicitOpenProjectScalarType(hint, rawValue) === field.type || (isEmptyDropdownValue(hint, rawValue) &&
-      (hint === field.type || (hint === 'jiraLabels' && field.settings?.jiraLabels === true)))) {
+      (hint === field.type || hint === jiraPortableFieldType(field)))) {
       out.push({ name: field.name, value: rawValue });
       continue;
     }

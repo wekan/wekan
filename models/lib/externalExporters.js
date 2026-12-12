@@ -1,4 +1,6 @@
-import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue, jiraPortableFieldType } from './importedTaskPlan.js';
+import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
+import { PORTABLE_CUSTOM_FIELD_TYPES, SCOPED_PORTABLE_CUSTOM_FIELD_TYPES, portableCurrencyCode, portableCustomFieldDisplay, portableStringTemplateSettings, isPortableStringTemplateValue } from './importedTaskPlan.js';
+import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -441,6 +443,15 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         if (date) {
           customFieldTypes[name] = dateTime ? 'jiraDateTime' : 'date';
           customFields[name] = date;
+        }
+        continue;
+      }
+      if (format === 'jira' && type === 'dropdown' && settings?.jiraCascade === true) {
+        const nameOfChoice = field.value === '' ? '' : settings.dropdownItems?.find(item => item._id === field.value)?.name;
+        const selection = jiraCascadeSelection(nameOfChoice);
+        if (selection !== undefined) {
+          customFieldTypes[name] = 'jiraCascade';
+          customFields[name] = selection;
         }
         continue;
       }

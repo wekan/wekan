@@ -603,7 +603,8 @@ async function main() {
 
   {
     const { planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
-    const { jiraPortableFieldType, planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+    const { jiraPortableFieldType } = await import('../models/lib/jiraCustomFieldTypes.js');
+    const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
     const definitions = [
       { name: 'Targets', type: 'dropdownMultiSelect', settings: { jiraLabels: true } },
       { name: 'Unconfigured labels', type: 'dropdownMultiSelect', settings: { jiraLabels: true } },

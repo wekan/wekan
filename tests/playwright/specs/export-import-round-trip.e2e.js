@@ -314,7 +314,7 @@ test('Jira WeKan fields survive board JSON export and reimport', async ({ reques
   }
 });
 
-test('Jira board JSON restores unused typed custom fields', async ({ request, user }) => {
+test('Jira board JSON restores typed custom fields and cascading choices', async ({ request, user }) => {
   const wekanCustomFieldDefinitions = [
     { name: 'Targets', type: 'dropdownMultiSelect', jiraFieldType: 'jiraLabels' },
     { name: 'Reference', type: 'text', jiraFieldType: 'jiraUrl' },
@@ -322,6 +322,8 @@ test('Jira board JSON restores unused typed custom fields', async ({ request, us
   ];
   const wekanDropdownCatalogs = [{ name: 'Targets', type: 'dropdownMultiSelect', options: ['desktop'] }];
   const title = 'Typed custom fields';
+  const schema = { type: 'option-with-child', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:cascadingselect' };
+  const selection = { value: 'Web', child: { value: 'Shared' } };
   const boardIds = [];
   const importBoard = async board => {
     const response = await request.post('/api/boards/import/jira', {
@@ -336,14 +338,18 @@ test('Jira board JSON restores unused typed custom fields', async ({ request, us
   try {
     const boardId = await importBoard({
       board: { name: title }, wekanTextFormat: 'markdown', wekanCustomFieldDefinitions,
-      wekanDropdownCatalogs, issues: [{ key: 'WEKAN-1', fields: { summary: title } }],
+      wekanDropdownCatalogs, names: { customfield_10: 'Platform' }, schema: { customfield_10: schema },
+      issues: [{ key: 'WEKAN-1', fields: { summary: title, customfield_10: selection } }],
     });
     const url = '/api/boards/' + boardId + '/export/jira?authToken=' + encodeURIComponent(user.token);
     const response = await request.get(url);
     expect(response.status()).toBe(200);
     const document = await response.json();
-    expect(document.wekanDropdownCatalogs).toEqual(wekanDropdownCatalogs);
-    expect(document.wekanCustomFieldDefinitions).toHaveLength(wekanCustomFieldDefinitions.length);
+    expect(document.wekanDropdownCatalogs).toEqual(expect.arrayContaining(wekanDropdownCatalogs));
+    expect(document.wekanCustomFieldDefinitions).toHaveLength(wekanCustomFieldDefinitions.length + 1);
+    const platformKey = Object.keys(document.names).find(key => document.names[key] === 'Platform');
+    expect(document.schema[platformKey]).toEqual(schema);
+    expect(document.issues[0].fields[platformKey]).toEqual(selection);
     expect(document.wekanCustomFieldDefinitions).toEqual(expect.arrayContaining(
       wekanCustomFieldDefinitions.map(field => expect.objectContaining(field)),
     ));
@@ -355,6 +361,9 @@ test('Jira board JSON restores unused typed custom fields', async ({ request, us
     expect(reference.settings).toMatchObject({ jiraUrl: true });
     expect(reviewTime.settings).toMatchObject({ jiraDateTime: true });
     const card = db.findOne('cards', { boardId: restored, title });
+    const platform = db.findOne('customFields', { boardIds: restored, name: 'Platform' });
+    expect(platform.settings).toMatchObject({ jiraCascade: true, dropdownItems: [{ name: 'Web › Shared' }] });
+    expect(card.customFields).toContainEqual({ _id: platform._id, value: platform.settings.dropdownItems[0]._id });
     const unusedIds = [targets._id, reference._id, reviewTime._id];
     expect(card.customFields.some(field => unusedIds.includes(field._id))).toBe(false);
   } finally {

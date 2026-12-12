@@ -1,3 +1,4 @@
+import { jiraPortableFieldType } from '/models/lib/jiraCustomFieldTypes.js';
 import { restorePortableAttachmentComment, restorePortableAttachmentLinks } from '/models/lib/portableAttachments';
 import { fieldsCompatible } from '/models/lib/customFieldLinks';
 import cardKinds from '/models/lib/cardKinds';
@@ -732,28 +733,21 @@ class ScopedImporter {
         source._id === this._doc.scrumTransfer?.settings?.estimateCustomFieldId;
       if (!usedIds.has(source._id) && !openProjectCatalog && !jiraEstimate) continue;
       const jiraDate = jira && source.type === 'date';
-      const jiraDateKind = field => field.settings?.jiraDateOnly ? 'jiraDateOnly'
-        : field.settings?.jiraDateTime ? 'jiraDateTime' : undefined;
-      const dateKind = jiraDate ? jiraDateKind(source) : undefined;
-      const jiraUrl = jira && source.type === 'text' && source.settings?.jiraUrl === true;
-      const jiraLabels = jira && source.type === 'dropdownMultiSelect' && source.settings?.jiraLabels === true;
+      const jiraKind = jira ? jiraPortableFieldType(source) : undefined;
       const identity = openProject ? openProjectScopedFieldIdentity(source, resource)
-        : jiraLabels ? [source.name, 'jiraLabels']
-          : jiraUrl ? [source.name, 'jiraUrl'] : dateKind ? [source.name, dateKind] : null;
+        : jiraKind ? [source.name, jiraKind] : null;
       const signature = openProject && JSON.stringify(identity);
       const matches = existing.filter(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (!signature ||
           JSON.stringify(openProjectScopedFieldIdentity(field, openProjectChoiceResource(field))) === signature) &&
-        (!jiraDate || jiraDateKind(field) === dateKind) &&
-        (!jira || source.type !== 'text' || (field.settings?.jiraUrl === true) === jiraUrl) &&
-        (!jira || source.type !== 'dropdownMultiSelect' || (field.settings?.jiraLabels === true) === jiraLabels));
+        (!jira || jiraPortableFieldType(field) === jiraKind));
       const currency = source.type === 'currency';
       const accessible = matches.filter(field => (isAdmin || !(field.adminOnly || field.readOnly)) &&
         (!currency || fieldsCompatible(source, field)));
       const jiraDropdown = jira && ['dropdown', 'dropdownMultiSelect'].includes(source.type);
       const stringTemplate = source.type === 'stringtemplate';
-      let destination = (openProject || jiraDropdown || jiraDate || jiraUrl || stringTemplate || currency) && accessible.length > 1 ? undefined : accessible[0];
-      const exists = openProject || jiraDate || jiraUrl || jiraLabels ? matches.length : existing.some(field => field.name === source.name);
+      let destination = (openProject || jiraDropdown || jiraDate || jiraKind || stringTemplate || currency) && accessible.length > 1 ? undefined : accessible[0];
+      const exists = openProject || jiraDate || jiraKind ? matches.length : existing.some(field => field.name === source.name);
       if (!destination && this._externalSource && !exists) {
         if (openProjectCatalog) await assertCatalogAccess();
         destination = await this._createExternalField(board._id, source, identity);

@@ -1,3 +1,5 @@
+import { jiraPortableFieldType } from './jiraCustomFieldTypes.js';
+import { jiraCascadeSelection } from './jiraCascadingSelect.js';
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { isDeepStrictEqual } from 'node:util';
 import { applyJiraStatusTransition } from './jiraStatusTransition.js';
@@ -26,6 +28,7 @@ const jiraCustomFieldTypes = {
   jiraDateTime: { type: 'datetime', plugin: 'datetime' },
   dropdown: { type: 'option', plugin: 'select' },
   dropdownMultiSelect: { type: 'array', items: 'option', plugin: 'multiselect' },
+  jiraCascade: { type: 'option-with-child', plugin: 'cascadingselect' },
   jiraLabels: { type: 'array', items: 'string', plugin: 'labels' },
 };
 const reservedCustomFieldNames = new Set([...reservedJiraCustomFieldNames,
@@ -37,10 +40,8 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
     if (!field || field.adminOnly || _id === estimateFieldId || field.settings?.jiraTimeField ||
         !Object.hasOwn(jiraCustomFieldTypes, field.type) || reservedCustomFieldNames.has(field.name)) return [];
     let exported = value;
-    let type = field.type;
-    if (type === 'dropdownMultiSelect' && field.settings?.jiraLabels === true) type = 'jiraLabels';
-    if (type === 'text' && field.settings?.jiraUrl === true) type = 'jiraUrl';
-    if (type === 'date' && field.settings?.jiraDateTime === true) type = 'jiraDateTime';
+    const jiraFieldType = jiraPortableFieldType(field);
+    const type = jiraFieldType === 'jiraDateOnly' ? field.type : jiraFieldType || field.type;
     if (field.type === 'date' && value instanceof Date) {
       exported = type === 'jiraDateTime' && Number.isFinite(value.getTime()) ? value.toISOString() : exportDay(value);
     }
@@ -49,8 +50,14 @@ export function jiraExportCustomFields(card, definitions, estimateFieldId) {
       exported = field.type === 'dropdown' ? value === '' ? null : byId.get(value)
         : Array.isArray(value) ? value.map(id => byId.get(id)) : undefined;
     }
+    if (type === 'jiraCascade') exported = exported === null ? null : jiraCascadeSelection(exported);
     return [{ name: importedCustomFieldName(field.name), type, value: exported }];
   });
+}
+
+function jiraOptionMatches(options, name) {
+  return options.filter(option => option?.value === name && option.disabled !== true &&
+    typeof option.id === 'string' && /^[1-9]\d{0,15}$/.test(option.id));
 }
 
 function jiraCustomFieldValue(value, target, cloud) {
@@ -74,6 +81,17 @@ function jiraCustomFieldValue(value, target, cloud) {
   if (type === 'jiraDateTime') {
     return validJiraResolutionTimestamp(value) ? new Date(value).toISOString().replace(/Z$/, '+0000') : undefined;
   }
+  if (type === 'jiraCascade') {
+    if (value === null) return required === false ? null : undefined;
+    if (!Array.isArray(allowedValues) || typeof value?.value !== 'string') return undefined;
+    const parents = jiraOptionMatches(allowedValues, value.value);
+    if (parents.length !== 1) return undefined;
+    const [parent] = parents;
+    if (!value.child) return { id: parent.id };
+    if (!Array.isArray(parent.children) || typeof value.child.value !== 'string') return undefined;
+    const children = jiraOptionMatches(parent.children, value.child.value);
+    return children.length === 1 ? { id: parent.id, child: { id: children[0].id } } : undefined;
+  }
   const multi = type === 'dropdownMultiSelect' || type === 'jiraLabels';
   const names = multi ? value : value === null ? [] : [value];
   if (!Array.isArray(names)) return undefined;
@@ -85,8 +103,7 @@ function jiraCustomFieldValue(value, target, cloud) {
   const choices = [];
   for (const name of names) {
     if (typeof name !== 'string' || !name.trim()) return undefined;
-    const matches = allowedValues.filter(option => option?.value === name && option.disabled !== true &&
-      typeof option.id === 'string' && /^[1-9]\d{0,15}$/.test(option.id));
+    const matches = jiraOptionMatches(allowedValues, name);
     if (matches.length !== 1 || choices.some(choice => choice.id === matches[0].id)) return undefined;
     choices.push({ id: matches[0].id });
   }
@@ -118,6 +135,10 @@ function sameJiraCustomFieldValue(actual, expected, type) {
     if (typeof expected[0] === 'string') return expected.every(label => actual.includes(label));
     const ids = new Set(actual.map(value => value?.id));
     return expected.every(value => ids.has(value.id));
+  }
+  if (type === 'jiraCascade' && expected) {
+    return actual?.id === expected.id &&
+      (expected.child ? actual.child?.id === expected.child.id : actual.child == null);
   }
   if (expected?.type === 'doc') return sameJiraRichText(actual, expected, true, isDeepStrictEqual);
   if (expected && typeof expected === 'object') return actual?.id === expected.id;

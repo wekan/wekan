@@ -1,3 +1,4 @@
+import { jiraPortableFieldType } from '/models/lib/jiraCustomFieldTypes';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { TAPi18n } from '/imports/i18n';
 import CustomFields from '/models/customFields';
@@ -390,8 +391,8 @@ Template.createCustomFieldPopup.events({
       if (data.type === editing.type && editing.settings?.openProjectScalarType) {
         data.settings.openProjectScalarType = editing.settings.openProjectScalarType;
       }
-      if (data.type === 'date' && editing.settings?.jiraDateOnly) data.settings.jiraDateOnly = true;
-      if (data.type === 'date' && editing.settings?.jiraDateTime) data.settings.jiraDateTime = true;
+      const jiraType = data.type === editing.type ? jiraPortableFieldType(editing) : undefined;
+      if (jiraType) data.settings[jiraType] = true;
       if (data.type === 'date' && editing.settings?.openProjectDateOnly) {
         data.settings.openProjectDateOnly = true;
       }

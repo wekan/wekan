@@ -2407,3 +2407,33 @@ require('node:test').test('Jira URL fields retain their type through Jira JSON',
     { name: 'Reference', type: 'text', settings: { jiraUrl: true } },
   ]);
 });
+
+require('node:test').test('Jira cascading selections keep their branch in portable JSON and WeKan dropdowns', async () => {
+  const { jiraIssueExtras, planJiraCustomFields } = await import('../models/lib/jiraIssueExtras.js');
+  const { jiraCascadeSelection } = await import('../models/lib/jiraCascadingSelect.js');
+  const { importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const metadata = { names: { customfield_10: 'Platform' }, schema: {
+    customfield_10: { type: 'option-with-child', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:cascadingselect' },
+  } };
+  const branch = { value: 'Web', child: { value: 'Shared' } };
+  const selections = [branch, { value: 'Desktop', child: { value: 'Shared' } },
+    { value: 'Web › Shared' }, { value: 'Web' }, null];
+  const tasks = selections.map((selection, index) => jiraIssueExtras({
+    key: 'PROJ-' + (index + 1), fields: { summary: 'Test choices', customfield_10: selection },
+  }, metadata));
+  const { fields } = planJiraCustomFields(tasks, metadata);
+  assert.deepEqual(fields, [{ name: 'Platform', type: 'dropdown', settings: { jiraCascade: true, dropdownItems: [
+    { _id: '1', name: 'Web › Shared' }, { _id: '2', name: 'Desktop › Shared' },
+    { _id: '3', name: 'Web \\› Shared' }, { _id: '4', name: 'Web' },
+  ] } }]);
+  assert.deepEqual(tasks.map(task => importedCustomFieldValues(task, fields)[0].value), ['1', '2', '3', '4', '']);
+  assert.deepEqual(tasks.map(task => jiraCascadeSelection(task.custom_fields.Platform)), selections);
+  const doc = formatters.jira({ board: { title: 'Board' }, items: selections.map((selection, index) => ({
+    cardId: 'card-' + index, title: 'Card', customFields: { Platform: selection }, customFieldTypes: { Platform: 'jiraCascade' },
+  })) });
+  assert.deepEqual(doc.schema[Object.keys(doc.names)[0]], metadata.schema.customfield_10);
+  assert.deepEqual(doc.issues.map(issue => jiraIssueExtras(issue, doc).custom_fields), tasks.map(task => task.custom_fields));
+  const malformed = jiraIssueExtras({ key: 'PROJ-9', fields: { customfield_10: { value: 'Web', child: {} } } }, metadata);
+  assert.equal(malformed.custom_fields.Platform, undefined);
+});

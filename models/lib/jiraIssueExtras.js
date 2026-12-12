@@ -1,3 +1,4 @@
+import { jiraCascadeChoice } from './jiraCascadingSelect.js';
 import { importedPortableAttachments } from './portableAttachments.js';
 import cardKinds from './cardKinds.js';
 import { jiraIssueReferenceKey } from './jiraIssueDependencies.js';
@@ -91,6 +92,7 @@ export function validJiraCustomUrl(value) {
 }
 
 export const JIRA_PORTABLE_CUSTOM_FIELD_SCHEMAS = {
+  jiraCascade: { type: 'option-with-child', custom: jiraFieldPlugin + 'cascadingselect' },
   jiraLabels: { type: 'array', items: 'string', custom: jiraFieldPlugin + 'labels' },
   jiraUrl: { type: 'string', custom: jiraFieldPlugin + 'url' },
   date: { type: 'date', custom: jiraFieldPlugin + 'datepicker' },
@@ -271,6 +273,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
     }
     if (typed === 'dropdownMultiSelect' && ((Array.isArray(sourceValue) && !sourceValue.length) ||
         (sourceValue === null && JIRA_CHOICE_FIELD_ALIASES[metadata?.custom] === typed))) value = [];
+    if (typed === 'jiraCascade') value = jiraCascadeChoice(sourceValue);
     if (typed === 'jiraLabels') value = sourceValue === null ? [] : sourceValue;
     if (typed === 'dropdown' && sourceValue === '') value = '';
     if (typed && sourceValue != null) {
@@ -278,7 +281,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         : typed === 'date' ? isCalendarDate(sourceValue)
         : typed === 'jiraDateTime' ? validJiraResolutionTimestamp(sourceValue)
         : typed === 'jiraUrl' ? validJiraCustomUrl(sourceValue)
-        : typed === 'dropdown' ? typeof value === 'string'
+        : ['dropdown', 'jiraCascade'].includes(typed) ? typeof value === 'string'
         : typed === 'jiraLabels' ? Array.isArray(sourceValue) && sourceValue.every(label => typeof label === 'string' && label.trim())
         : Array.isArray(sourceValue) && Array.isArray(value) && value.length === sourceValue.length &&
           value.every(option => typeof option === 'string' && option.trim());
@@ -287,7 +290,7 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
         return;
       }
     }
-    if (value === undefined || (value === '' && typed !== 'dropdown')) return;
+    if (value === undefined || (value === '' && !['dropdown', 'jiraCascade'].includes(typed))) return;
     const name = displayName(key);
     if (!includePeopleReferences && peopleNames.has(name)) return;
     const useSourceId = nameCounts.get(importedCustomFieldName(name)) > 1 || (name !== key && customFieldKeys.has(name)) ||

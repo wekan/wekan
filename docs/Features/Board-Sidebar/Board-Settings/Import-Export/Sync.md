@@ -459,6 +459,10 @@ radio-button or checkbox fields through API export. Jira custom label fields
 also import as multi-select dropdowns. Jira JSON preserves the custom label
 type, and API export sends the selected names to a matching Jira custom
 label field. Jira's standard issue labels map to WeKan board labels.
+Jira cascading selects import as single dropdown choices such as
+**Web › Shared**. Jira JSON keeps the parent and child values separately.
+API export resolves the parent first, then finds the child among that
+parent's enabled options in the destination issue type.
 Jira URL fields import as text fields that retain the Jira URL type for
 Jira JSON and API export. API export writes HTTP and HTTPS addresses up to
 255 characters to matching Jira URL fields.

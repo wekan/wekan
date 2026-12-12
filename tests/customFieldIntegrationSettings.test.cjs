@@ -3,6 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
+const {jiraPortableFieldType}=require('../models/lib/jiraCustomFieldTypes.js');
 const source=fs.readFileSync('client/components/sidebar/sidebarCustomFields.js','utf8');
 const start=source.indexOf("  'click .primary'(evt, tpl) {");
 // The save ends where it steps back from its own popup, closes its panel in
@@ -10,12 +11,12 @@ const start=source.indexOf("  'click .primary'(evt, tpl) {");
 const end=source.indexOf('\n    // Its own popup steps back.',start);
 assert.ok(start>=0&&end>start);
 const body=source.slice(source.indexOf('{',start)+1,end);
-function save(type,marker){
+function save(type,marker,settings={},originalType=type){
  let update;
- const field={_id:'field',type,settings:{jiraTimeField:marker}};
+ const field={_id:'field',type:originalType,settings:{jiraTimeField:marker,...settings}};
  const handler=vm.runInNewContext(`(function(evt,tpl){${body}})`,{
   Template:{currentData:()=>field},ReactiveCache:{getCustomField:()=>field},
-  getSettings:()=>({}),CustomFields:{update:(id,modifier)=>{update=modifier.$set;}},
+  jiraPortableFieldType,getSettings:()=>({}),CustomFields:{update:(id,modifier)=>{update=modifier.$set;}},
  });
  handler({preventDefault(){}},{type:{get:()=>type},find:selector=>selector==='.js-field-name'?{value:'Renamed'}:null});
  return update;
@@ -29,5 +30,12 @@ test('numeric custom-field saves retain valid Jira estimate markers',()=>{
 test('non-numeric and invalid integration markers do not survive a field save',()=>{
  for(const [type,marker] of [['text','original'],['number','unknown'],['number',undefined]]){
   assert.equal(save(type,marker).settings.jiraTimeField,undefined);
+ }
+});
+test('saving display settings retains matching Jira field types',()=>{
+ for(const [type,kind] of [['dropdown','jiraCascade'],['dropdownMultiSelect','jiraLabels'],
+   ['text','jiraUrl'],['date','jiraDateOnly'],['date','jiraDateTime']]){
+  assert.equal(save(type,undefined,{[kind]:true}).settings[kind],true);
+  assert.equal(save('number',undefined,{[kind]:true},type).settings[kind],undefined);
  }
 });

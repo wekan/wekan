@@ -1550,3 +1550,41 @@ test('Jira export sends custom labels as strings and checks the saved values', a
     }
   }
 });
+
+test('Jira export resolves a cascading child only within the selected destination parent', async () => {
+  const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
+  const field = { fieldId: 'customfield_10', name: 'Platform', operations: ['set'], required: false,
+    schema: { type: 'option-with-child', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:cascadingselect' },
+    allowedValues: [
+      { id: '20', value: 'Web', children: [{ id: '21', value: 'Shared' }, { id: '22', value: 'Disabled', disabled: true }] },
+      { id: '30', value: 'Desktop', children: [{ id: '31', value: 'Shared' }, { id: '32', value: 'Linux' }] },
+    ],
+  };
+  const definitions = new Map([['platform', { type: 'dropdown', name: 'Platform', settings: {
+    jiraCascade: true, dropdownItems: ['Web › Shared', 'Web › Linux', 'Web › Disabled', 'Web'].map((name, index) => ({ name, _id: String(index) })),
+  } }]]);
+  const cases = [
+    ['0', { id: '20', child: { id: '21' } }, { id: '20', child: { id: '21' } }, false],
+    ['0', { id: '20', child: { id: '21' } }, { id: '20', child: { id: '31' } }, true],
+    ['1', undefined, undefined, true], ['2', undefined, undefined, true],
+    ['3', { id: '20' }, { id: '20', child: null }, false], ['', null, null, false],
+  ];
+  for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
+    for (const [value, expected, saved, skipped] of cases) {
+      const customFieldValues = jiraExportCustomFields({ customFields: [{ _id: 'platform', value }] }, definitions);
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+          if (target.includes('/createmeta/')) {
+            return { startAt: 0, total: 1, [version === '3' ? 'fields' : 'values']: [field] };
+          }
+          if (options.method === 'POST') {
+            assert.deepEqual(options.body.fields.customfield_10, expected);
+            return { id: '101', key: 'PROJ-9' };
+          }
+          return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };
+        });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(skipped ? { skippedWorkFields: 1 } : {}) });
+    }
+  }
+});
