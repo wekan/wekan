@@ -1128,6 +1128,8 @@ or cancelled jobs from the current run when GitHub returns them.
 
 This release fixes platform builds:
 
+- [Install missing checksum and ZIP tools for Linux single-file release jobs](https://github.com/wekan/wekan/commit/0a3378b7082413095e0469c79f6102e2a64b84ae).
+
 - [Reject truncated Launchpad Snaps before marking builds ready or publishing artifacts](https://github.com/wekan/wekan/commit/60435445c1edaf9add149bd349e70b2879c99cfc).
   Thanks to xet7.
 
