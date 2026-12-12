@@ -115,13 +115,13 @@ details; WeKan's are below.
   on December 12. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534327365)
   was still waiting for Launchpad. Publish both packages when the build
   is available.
-- Confirm the status of the SAML browser binding and comment reaction
-  advisories in the GitHub security dashboard. The December 11 snapshot
-  still listed both as open. The v13.52 changelog records both fixes,
-  and the current checkout passed the SAML credential, login and route
-  checks plus the per-list reaction permission checks.
+- Verify that hosted CodeQL closes WeKan test alerts
+  [630](https://github.com/wekan/wekan/security/code-scanning/630) and
+  [631](https://github.com/wekan/wekan/security/code-scanning/631). Both were
+  open against v13.54 in the December 12 snapshot. The affected tests pass
+  locally with the revised workflow dependency check and Bash invocation.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
-  selector closes alerts 176, 177 and 178. The December 10 snapshot lists
+  selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
   [the December 10 Tests run](https://github.com/wekan/caddy-wekan-plugin/actions/runs/48481256898)
   on a revision that does not contain the fix. The local Go 1.27.4 tests

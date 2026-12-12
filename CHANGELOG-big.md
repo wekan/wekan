@@ -97,6 +97,23 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Release workflow tests use a fixed Bash path and check job
+dependencies without a multiline regular expression.
+
+This release improves release tests:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/711e3867be7aea8884c0755d6d5364e9b4adee0d">Harden release workflow test helpers</a>. Thanks to xet7.</summary>
+
+The release inventory test passes its fixture script through standard input to
+Bash. The single-file test reads the recovery job's dependency list directly.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.54 2026-12-12 WeKan ® release
 
 **In short:** Import and sync YouTrack projects, Zenkit collections and

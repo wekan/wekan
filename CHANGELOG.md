@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Release workflow tests use a fixed Bash path and check job
+dependencies without a multiline regular expression.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.54 2026-12-12 WeKan ® release
 
 Import and sync YouTrack projects, Zenkit collections and
