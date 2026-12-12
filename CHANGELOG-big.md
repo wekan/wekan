@@ -511,6 +511,11 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Use embedded OpenProject target version IDs during write-back](https://github.com/wekan/wekan/commit/afeb8d95415f68a78e13fae902cb003d2032fa27).
+  Sync verifies title-only assignments against embedded version IDs and
+  preserves concurrent changes, including switches between same-title
+  versions. Thanks to xet7.
+
 - [Use embedded OpenProject sprint IDs during write-back](https://github.com/wekan/wekan/commit/a616ab2954107e88bac088928f9e829f90ff0b05).
   When a sprint link supplies only a title, Sync can verify the assignment
   from its embedded sprint ID and detect a switch to a different sprint with
