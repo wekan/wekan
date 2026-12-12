@@ -842,6 +842,11 @@ duplicate memberships. [#7022](https://github.com/wekan/wekan/issues/7022).
 
 </details>
 
+This release improves release tests:
+
+- [Reject duplicate YAML keys in the generated REST API specification test](https://github.com/wekan/wekan/commit/13d2f41f235c769ebdc2df3e79be7060fc8ca1da).
+  Thanks to xet7.
+
 This release fixes build reporting:
 
 - [Honor the selected Playwright runtime](https://github.com/wekan/wekan/commit/b0d73d53bbede7244a62b7b0128516a564510028).
