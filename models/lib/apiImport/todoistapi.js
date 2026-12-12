@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 // Todoist API v1: https://developer.todoist.com/api/v1/
 import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 
@@ -118,9 +119,10 @@ function activeSection(section) {
 export async function listSyncTodoistSections(credentials, id, request) {
   await confirmProject(credentials, id, request);
   const sections = await readPages(credentials, request, 'sections', id);
-  return sections.filter(activeSection).map(section => ({
-    id: id + '/' + section.id, name: typeof section.name === 'string' && section.name.trim() ? section.name : section.id,
-  }));
+  const names = new Map(sections.filter(activeSection).map(section => [
+    section.id, typeof section.name === 'string' && section.name.trim() ? section.name.trim() : section.id,
+  ]));
+  return [...distinctTaskListTitles(names)].map(([sectionId, name]) => ({ id: id + '/' + sectionId, name }));
 }
 
 async function fetchProject(credentials, id, request, fields, includeHistory, sectionId) {

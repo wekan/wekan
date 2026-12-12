@@ -363,7 +363,9 @@ test('Todoist maps active sections and checks section membership before writes',
       assert.equal(searchParams.get('project_id'), 'P1');
       return { results: [
         { id: 'S1', name: 'Review', project_id: 'P1' },
-        { id: 'S2', name: 'Archived', project_id: 'P1', is_archived: true },
+        { id: 'S2', name: 'Review', project_id: 'P1', is_archived: true },
+        { id: 'S3', name: 'Review', project_id: 'P1' },
+        { id: 'S4', name: 'Review (S1)', project_id: 'P1' },
       ], next_cursor: null };
     }
     if (pathname === '/api/v1/tasks') {
@@ -378,7 +380,9 @@ test('Todoist maps active sections and checks section membership before writes',
     assert.equal(pathname, '/api/v1/tasks/Task1');
     return { ...task, section_id: currentSection };
   };
-  assert.deepEqual(await listSyncTodoistSections(credentials, 'P1', request), [{ id: 'P1/S1', name: 'Review' }]);
+  assert.deepEqual(await listSyncTodoistSections(credentials, 'P1', request), [
+    { id: 'P1/S1', name: 'Review (S1) (2)' }, { id: 'P1/S3', name: 'Review (S3)' }, { id: 'P1/S4', name: 'Review (S1)' },
+  ]);
   const data = await fetchForSync(credentials, 'P1/S1', request, ['comments']);
   assert.deepEqual(data.tasks.map(row => row.id), ['Task1']);
   assert.equal(data.projectComments, undefined);
