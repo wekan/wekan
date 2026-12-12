@@ -175,9 +175,10 @@ WeKan lists. Choose a data source and look up its Status options to
 map lists by `data-source/status` ID. A whole-source mapping blocks
 status mappings for that source.
 For Wrike, enter the API server URL and access token to look up folders
-or projects. Choose a folder and look up account-wide workflow
-statuses. Map a WeKan list by its `folder/status` ID. For a
-space-specific workflow, enter the custom status ID manually.
+or projects. Choose a folder to look up account-wide workflow statuses
+and custom status IDs reported by tasks in that folder and its descendants.
+Map a WeKan list by its `folder/status` ID. Enter a space-specific custom
+status ID manually when no task in the folder tree reports it.
 A whole-folder mapping blocks its status mappings.
 For monday.com, enter an API token to look up boards.
 Choose a board and look up its groups. Assign each group to a WeKan

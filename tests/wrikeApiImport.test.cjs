@@ -95,6 +95,7 @@ test('Wrike maps custom workflow statuses and validates the paginated results', 
   const review = 'AAAAAAAAAAAAAAAA';
   const spaceStatus = 'BBBBBBBBBBBBBBBB';
   const task = { ...first, customStatusId: review };
+  const observed = { ...second, customStatusId: spaceStatus };
   let wrongStatus = false;
   const request = async address => {
     const url = new URL(address);
@@ -104,7 +105,12 @@ test('Wrike maps custom workflow statuses and validates the paginated results', 
     ] };
     assert.ok(url.pathname.endsWith('/folders/Folder1/tasks'));
     const filter = url.searchParams.get('customStatuses');
-    if (!filter) return { kind: 'tasks', data: [task, second] };
+    if (!filter) {
+      assert.equal(url.searchParams.get('descendants'), 'true');
+      return url.searchParams.get('nextPageToken') === 'observed'
+        ? { kind: 'tasks', data: [observed] }
+        : { kind: 'tasks', data: [task], nextPageToken: 'observed' };
+    }
     const [status] = JSON.parse(filter);
     assert.ok([review, spaceStatus].includes(status));
     if (url.searchParams.get('nextPageToken') === 'next') {
@@ -113,7 +119,10 @@ test('Wrike maps custom workflow statuses and validates the paginated results', 
     return { kind: 'tasks', data: [{ ...task, customStatusId: status }], nextPageToken: 'next' };
   };
   assert.deepEqual(await listSyncWrikeStatuses(credentials, 'Folder1', request),
-    [{ id: 'Folder1/' + review, name: 'Release workflow · Review' }]);
+    [
+      { id: 'Folder1/' + review, name: 'Release workflow · Review' },
+      { id: 'Folder1/' + spaceStatus, name: 'Completed (' + spaceStatus + ')' },
+    ]);
   assert.deepEqual((await fetchForSync(credentials, 'Folder1/' + review, request)).tasks.map(row => row.id), ['Task1', 'Task2']);
   assert.equal((await fetchForSync(credentials, 'Folder1/' + spaceStatus, request)).tasks.length, 2);
   assert.equal((await fetchForSync(credentials, 'Folder1', request)).tasks.length, 2);

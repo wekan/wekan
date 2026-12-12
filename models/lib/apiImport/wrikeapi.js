@@ -1,3 +1,4 @@
+import { distinctTaskListTitles } from '../taskListTitles.js';
 import { isWrikeId } from '../wrikeApiFormat.js';
 import { assigneeEmailSnapshots, lookupAssigneeContacts } from '../notionSyncMembers.js';
 
@@ -43,7 +44,7 @@ export async function list(credentials, request) {
 const validCustomStatus = id => typeof id === 'string' && /^[A-Z0-9]{16}$/.test(id);
 
 export async function listSyncWrikeStatuses(credentials, id, request) {
-  await readFolder(credentials, id, request);
+  const { path } = await readFolder(credentials, id, request);
   const response = await get(credentials, request, 'workflows');
   if (response?.kind !== 'workflows' || !Array.isArray(response.data) || response.data.length > MAX_RECORDS) {
     throw new Error('Invalid Wrike workflow catalog');
@@ -61,7 +62,16 @@ export async function listSyncWrikeStatuses(credentials, id, request) {
       if (choices.size > MAX_RECORDS) throw new Error('Wrike returned too many workflow statuses');
     }
   }
-  return [...choices].map(([status, name]) => ({ id: id + '/' + status, name }));
+  // Wrike's account catalog omits space workflows. Include IDs from tasks
+  // in this folder tree without exposing task titles in the picker.
+  const tasks = await readPages(credentials, request, path + '/tasks', 'tasks', { descendants: true, subTasks: true });
+  for (const { customStatusId, status } of tasks) {
+    if (!validCustomStatus(customStatusId) || choices.has(customStatusId)) continue;
+    const label = ['Active', 'Completed', 'Deferred', 'Cancelled'].includes(status) ? status : 'Status';
+    choices.set(customStatusId, label + ' (' + customStatusId + ')');
+    if (choices.size > MAX_RECORDS) throw new Error('Wrike returned too many workflow statuses');
+  }
+  return [...distinctTaskListTitles(choices)].map(([status, name]) => ({ id: id + '/' + status, name }));
 }
 
 export async function fetchForSync(credentials, target, request, fields) {
