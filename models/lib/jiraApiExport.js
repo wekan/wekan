@@ -807,10 +807,13 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const sprintField = available.get('sprint');
     let selectedSprint;
     if (sprint && sprintField) {
-      sprintCatalog ??= readJiraProjectSprints(client.get, projectKey).then(result =>
-        jiraSprintCatalog(result.jiraProjectSprintsUnavailable ? [] : result.jiraProjectSprints)).catch(() => new Map());
-      const matches = [...(await sprintCatalog).values()].filter(option => option.state !== 'closed' &&
-        (sprint.id ? sprint.id === option.id : sprint.name === option.name));
+      sprintCatalog ??= readJiraProjectSprints(client.get, projectKey).then(result => ({
+        sprints: jiraSprintCatalog(result.jiraProjectSprints),
+        complete: !result.jiraProjectSprintsUnavailable,
+      })).catch(() => ({ sprints: new Map(), complete: false }));
+      const { sprints, complete } = await sprintCatalog;
+      const matches = [...sprints.values()].filter(option => option.state !== 'closed' &&
+        (sprint.id ? sprint.id === option.id : complete && sprint.name === option.name));
       if (matches.length === 1) {
         selectedSprint = matches[0].id;
         fields[sprintField] = Number(selectedSprint);
@@ -843,7 +846,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       const confirmed = typeof result.id === 'string' && saved?.id === result.id && saved.key === key &&
         typeof savedProjectKey === 'string' && savedProjectKey.toUpperCase() === projectKey.toUpperCase();
       skippedWorkFields += assignments.filter(([id, value, type]) => !confirmed || !sameJiraCustomFieldValue(saved.fields?.[id], value, type)).length;
-      if (selectedSprint && (!confirmed || jiraOpenSprintId(saved.fields, sprintField, await sprintCatalog) !== selectedSprint)) {
+      if (selectedSprint && (!confirmed || jiraOpenSprintId(saved.fields, sprintField, (await sprintCatalog).sprints) !== selectedSprint)) {
         skippedSprints += 1;
       }
     }

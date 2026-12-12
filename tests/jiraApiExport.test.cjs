@@ -1476,7 +1476,7 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
   const sprintField = 'customfield_10104';
   for (const [url, version] of [['https://example.atlassian.net', '3'], ['https://jira.example.test/jira', '2']]) {
     const base = `/rest/api/${version}`;
-    for (const mode of ['named', 'renamed', 'ambiguous', 'missing-field', 'unconfirmed']) {
+    for (const mode of ['named', 'renamed', 'ambiguous', 'missing-field', 'unconfirmed', 'partial-id', 'partial-name']) {
       const current = { id: 31, name: mode === 'renamed' ? 'Renamed' : 'Sprint A', state: 'active', originBoardId: 7 };
       const catalog = [
         current,
@@ -1487,7 +1487,7 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
       const visible = mode === 'missing-field' ? [] : [{
         fieldId: sprintField, operations: ['set'], schema: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' },
       }];
-      const reference = mode === 'renamed' ? { id: '31' } : { name: 'Sprint A' };
+      const reference = ['renamed', 'partial-id'].includes(mode) ? { id: '31' } : { name: 'Sprint A' };
       let issueFields;
       let boardReads = 0;
       const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
@@ -1499,9 +1499,12 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
           if (endpoint.startsWith('/rest/agile/1.0/board?')) {
             boardReads++;
             assert.equal(new URL(target).searchParams.get('projectKeyOrId'), 'PROJ');
-            return { startAt: 0, isLast: true, values: [{ id: 7 }] };
+            return { startAt: 0, isLast: true, values: [{ id: 7 }, ...(mode.startsWith('partial') ? [{ id: 8 }] : [])] };
           }
           if (endpoint.startsWith('/rest/agile/1.0/board/7/sprint?')) return { startAt: 0, isLast: true, values: catalog };
+          if (endpoint.startsWith('/rest/agile/1.0/board/8/sprint?') && mode.startsWith('partial')) {
+            throw Object.assign(new Error('Forbidden'), { status: 403 });
+          }
           if (method === 'POST' && endpoint === base + '/issue') {
             issueFields = body.fields;
             return { key: 'PROJ-9', id: '10003' };
@@ -1514,9 +1517,9 @@ test('Jira Cloud and Data Center export verified Scrum sprint IDs through writab
           } };
         });
       assert.equal(boardReads, mode === 'missing-field' ? 0 : 1);
-      assert.equal(issueFields[sprintField], ['ambiguous', 'missing-field'].includes(mode) ? undefined : 31);
+      assert.equal(issueFields[sprintField], ['ambiguous', 'missing-field', 'partial-name'].includes(mode) ? undefined : 31);
       assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
-        ...(['named', 'renamed'].includes(mode) ? {} : { skippedSprints: 1 }),
+        ...(['named', 'renamed', 'partial-id'].includes(mode) ? {} : { skippedSprints: 1 }),
       });
     }
   }
