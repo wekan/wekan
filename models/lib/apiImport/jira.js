@@ -627,10 +627,16 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         ['issueTypeScheme', jiraIssueTypeScheme],
         ['issueTypeScreenScheme', jiraIssueTypeScreenScheme],
         ['fieldScheme', jiraFieldScheme],
+        ['fieldConfigurationScheme', jiraLegacyFieldConfiguration],
+        ['workflowScheme', jiraWorkflowScheme],
+        ['issueSecurityScheme', jiraIssueSecurityScheme],
+        ['permissionScheme', jiraPermissionScheme],
+        ['notificationScheme', jiraNotificationScheme],
       ]) {
         const embedded = embeddedIdentity[field];
         const details = detailsIdentity[field];
-        if (embedded && details?.id === embedded.id) {
+        if (embedded && details && embedded.id === details.id &&
+            (details.id || (details.name && embedded.name === details.name))) {
           projectIdentity[field] = normalize({ ...embedded, ...details });
         }
       }

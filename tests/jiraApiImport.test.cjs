@@ -1266,6 +1266,17 @@ test('Jira project detail headers preserve embedded records for the same scheme'
       screenSchemes: [{ id: '20', name: 'Operations', screens: { default: '21' } }],
       screens: [{ id: '21', name: 'Submit', tabs: [] }] },
     fieldScheme: { id: '100', name: 'Fields', fieldsCount: 1, fields: [{ id: 'summary' }] },
+    fieldConfigurationScheme: { id: '101', name: 'Legacy fields',
+      issueTypeMappings: [{ issueTypeId: 'default', fieldConfigurationId: '31' }],
+      configurations: [{ id: '31', fields: [{ id: 'summary', isRequired: true }] }] },
+    workflowScheme: { id: '102', name: 'Workflow', defaultWorkflow: 'Default workflow',
+      issueTypeMappings: [{ issueTypeId: '7', workflow: 'Review' }] },
+    issueSecurityScheme: { id: '103', name: 'Security', defaultLevelId: '41',
+      levels: [{ id: '41', name: 'Internal' }] },
+    permissionScheme: { id: '104', name: 'Permission',
+      grants: [{ id: '51', permission: 'BROWSE_PROJECTS', holderType: 'projectRole' }] },
+    notificationScheme: { id: '105', name: 'Notification',
+      events: [{ id: '61', name: 'Updated', recipientTypes: ['ProjectRole'] }] },
   };
   for (const mode of ['same', 'other', 'changed-count']) {
     const details = Object.fromEntries(Object.entries(embedded).map(([field, scheme]) => [
@@ -1285,13 +1296,17 @@ test('Jira project detail headers preserve embedded records for the same scheme'
         metadataReads.push(pathname);
       }
       return undefined;
-    }, ['description', 'custom-fields', 'scrum']);
+    }, ['description', 'custom-fields', 'people', 'scrum']);
     const { issueTypeScheme, issueTypeScreenScheme, fieldScheme } = result.board.projectIdentity;
     assert.deepEqual(issueTypeScheme, mode === 'other' ? details.issueTypeScheme
       : { ...embedded.issueTypeScheme, ...details.issueTypeScheme });
     assert.deepEqual(issueTypeScreenScheme, mode === 'other' ? details.issueTypeScreenScheme
       : { ...embedded.issueTypeScreenScheme, ...details.issueTypeScreenScheme });
     assert.deepEqual(fieldScheme, mode === 'same' ? { ...embedded.fieldScheme, ...details.fieldScheme } : details.fieldScheme);
+    for (const key of ['fieldConfigurationScheme', 'workflowScheme', 'issueSecurityScheme', 'permissionScheme', 'notificationScheme']) {
+      assert.deepEqual(result.board.projectIdentity[key], mode === 'other' ? details[key]
+        : { ...embedded[key], ...details[key] }, key);
+    }
     if (mode === 'same') assert.deepEqual(metadataReads, []);
   }
 });
