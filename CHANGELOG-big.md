@@ -154,6 +154,7 @@ when their source entries are no longer visible to the API key.
 
 Use a Zenkit profile API key to choose a collection and import its field
 definitions and paginated entries into a WeKan board.
+A [read-only live check](https://github.com/wekan/wekan/commit/014e16a7a9bd1fe39168929532110081b795d596) verifies pagination and entry IDs used by import and Sync.
 
 </details>
 
