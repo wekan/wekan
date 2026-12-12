@@ -511,6 +511,11 @@ This release improves board Sync:
 
 This release improves OpenProject integration:
 
+- [Resolve OpenProject version reference titles during List Sync](https://github.com/wekan/wekan/commit/6c4244cafe972909e5a4c2969fc1093ca8cbddf5).
+  Look up missing target and observed version titles by ID, even when Labels
+  is off. Keep distinct IDs for versions with the same title and retain
+  references whose titles are unavailable. Thanks to xet7.
+
 - [Preserve concurrent OpenProject sprint and version assignments](https://github.com/wekan/wekan/commit/118b6193e7c9a523eddc6000b1e8fa4f60fb66d0).
   List Sync rechecks work package assignments before writing back. It
   reports a remote change and can still save independent edits.
