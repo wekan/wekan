@@ -57,7 +57,7 @@ test('board Sync ignores delayed project choices after credentials change', asyn
   elements.lookupProject.value = '';
   const pending = start();
   elements.token.value = 'new-token';
-  handlers['input .js-board-sync-lookup-credential']({}, tpl);
+  handlers['input .js-board-sync-lookup-credential']({ currentTarget: { name: 'token' } }, tpl);
   reply().resolve([{ id: 'old-project', name: 'Old project' }]);
   await pending;
   assert.equal(tpl.boardSyncLookupProjects.get().length, 0);
@@ -117,6 +117,22 @@ test('board Sync clears mappings when their provider or shared scope changes', (
     assert.equal(mapping.value, expected);
     if (handler.includes('select[name=type]')) assert.equal(form.elements.lookupProject.value, '');
   }
+});
+
+test('board Sync clears provider credentials and resets mappings when the server changes', () => {
+  const { tpl, handlers } = setup();
+  const elements = Object.fromEntries(['lookupProject', 'projectKey', 'url', 'username', 'token']
+    .map(name => [name, { value: 'old-value' }]));
+  const mapping = { value: '17' };
+  const form = { elements, querySelectorAll: () => [mapping] };
+  handlers['input .js-board-sync-lookup-credential']({ currentTarget: { name: 'url', form } }, tpl);
+  assert.equal(mapping.value, '');
+  assert.equal(elements.lookupProject.value, '');
+  assert.equal(elements.projectKey.value, '');
+  assert.equal(elements.url.value, 'old-value');
+  assert.equal(elements.token.value, 'old-value');
+  handlers['change .js-configure-board-sync select[name=type]']({ currentTarget: { value: 'openproject', form } }, tpl);
+  assert.ok(Object.values(elements).every(field => field.value === ''));
 });
 
 for (const [provider, target] of [

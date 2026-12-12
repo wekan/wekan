@@ -1162,6 +1162,13 @@ function clearBoardSyncMappings(form) {
   for (const field of form.querySelectorAll('input[data-list-id]')) field.value = '';
 }
 
+function clearBoardSyncScope(form) {
+  clearBoardSyncMappings(form);
+  for (const name of ['lookupProject', 'projectKey']) {
+    if (form.elements[name]) form.elements[name].value = '';
+  }
+}
+
 Template.boardSyncPopup.onCreated(function () {
   this.syncBusy = new ReactiveVar('');
   this.boardSyncSource = new ReactiveVar('jira');
@@ -1264,8 +1271,8 @@ Template.boardSyncPopup.events({
   },
   'change .js-configure-board-sync select[name=type]'(event, tpl) {
     const form = event.currentTarget.form;
-    clearBoardSyncMappings(form);
-    for (const name of ['lookupProject', 'projectKey']) {
+    clearBoardSyncScope(form);
+    for (const name of ['url', 'username', 'token']) {
       if (form.elements[name]) form.elements[name].value = '';
     }
     tpl.boardSyncLookupRequest = null;
@@ -1275,6 +1282,7 @@ Template.boardSyncPopup.events({
     tpl.boardSyncLookupProjects.set([]);
   },
   'input .js-board-sync-lookup-credential'(event, tpl) {
+    if (event.currentTarget.name === 'url') clearBoardSyncScope(event.currentTarget.form);
     tpl.boardSyncLookupRequest = null;
     tpl.boardSyncTargetChoices.set([]);
     tpl.boardSyncLookupProjects.set([]);
