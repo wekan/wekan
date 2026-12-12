@@ -139,6 +139,16 @@ watcher errors after the first scan finishes.
 This release improves OpenProject integration:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/35df489f2c64b483af9935a2e7eac50d5644f4cc">Preserve OpenProject custom field objects as source records</a>. Thanks to xet7.</summary>
+
+Import stores custom-field objects without a native WeKan field type as
+JSON text on the card. OpenProject JSON export retains the record, and
+List Sync can map it to a read-only source field. Oversized records are
+reported when skipped.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/23e22f3763f43a5d5bd55e428d37bf26ba8ef9a3">Report unsupported OpenProject custom field objects</a>. Thanks to xet7.</summary>
 
 The import report identifies each object-valued custom field that was
