@@ -2143,3 +2143,36 @@ test('OpenProject API imports retain list status IDs from unambiguous work packa
   assert.equal(parseOpenProject(doc, undefined, { forSync: true }).importStatusIds, undefined);
   assert.equal(parseOpenProject({ ...doc, wekanLists: ['Ready', 'Done'] }).importStatusIds, undefined);
 });
+
+test('exports mapped source version references by portable title and respects explicit clears', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'target', type: 'text', name: 'OpenProject source target versions' },
+    { _id: 'observed', type: 'text', name: 'OpenProject source observed versions' },
+  ]);
+  const reference = { href: '/api/v3/versions/91', title: 'Release' };
+  const versions = [{ href: '/api/v3/versions/4', title: 'Release' }, { href: '/api/v3/versions/91', title: 'Unrelated' }];
+  const property = { writable: true, required: false, _links: { allowedValues: versions } };
+  for (const [source, expected, skipped] of [
+    [[reference], [{ href: '/api/v3/versions/4' }], undefined],
+    [[], [], undefined],
+    [[reference, { ...reference, href: '/api/v3/versions/92' }], undefined, 1],
+    [[{ href: reference.href }], undefined, 1],
+  ]) {
+    const workFields = { targetVersions: ['Unrelated'], observedInVersions: ['Unrelated'],
+      ...openProjectExportWorkValues({ customFields: [
+        { _id: 'target', value: JSON.stringify(source) }, { _id: 'observed', value: '[]' },
+      ] }, mappings),
+    };
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'First', workFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          targetVersions: property, observedInVersions: property,
+        } } };
+        assert.deepEqual(body._links, { ...(expected ? { targetVersions: expected } : {}), observedInVersions: [] });
+        return { _type: 'WorkPackage', id: 1, _links: body._links };
+      });
+    assert.equal(result.skippedWorkFields, skipped);
+  }
+});

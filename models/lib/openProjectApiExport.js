@@ -52,6 +52,8 @@ const workFields = [
   ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'category', name: OPENPROJECT_TEXT_FIELDS.category.name, type: 'text' },
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
+  ...Object.entries(openProjectDurations.OPENPROJECT_VERSION_REFERENCE_FIELDS)
+    .map(([source, { name, link }]) => ({ name, remote: link, type: 'text', versionReference: source })),
 ];
 
 export function openProjectExportWorkFields(definitions, { dates = true, customFields = true } = {}) {
@@ -76,7 +78,15 @@ export function openProjectExportWorkValues(card, mappings) {
   const values = {};
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
-    if (entries.length === 1) values[remote] = entries[0].value;
+    if (entries.length === 1) {
+      const field = workFields.find(field => field.remote === remote);
+      if (field?.versionReference) {
+        const links = openProjectDurations.readOpenProjectLinkCollection(entries[0].value, field.versionReference);
+        // Source IDs are not portable. Invalid or untitled references must not
+        // fall back to a possibly stale label from the imported board.
+        values[remote] = links ? links.map(link => link.title) : undefined;
+      } else values[remote] = entries[0].value;
+    }
     else if (OPENPROJECT_CLEARABLE_METADATA_LINKS.includes(remote) && openProjectHasClearedLink(card, remote, id)) values[remote] = null;
     else {
       const baseline = clearableWorkBaselines.get(remote);
@@ -305,7 +315,13 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   const payload = {};
   let skipped = 0;
   for (const field of Object.keys(labelCollections)) {
-    if (!Array.isArray(values[field]) || !values[field].length) continue;
+    const versionField = field === 'targetVersions' || field === 'observedInVersions';
+    if (!Object.hasOwn(values, field)) continue;
+    if (!Array.isArray(values[field])) {
+      if (versionField) skipped += 1;
+      continue;
+    }
+    if (!values[field].length && !versionField) continue;
     if (values[field].every(value => OPENPROJECT_TEXT_FIELDS.priority.valid(value) ||
         (field === 'targetVersions' && typeof value?.href === 'string' && labelCollections.targetVersions.path.test(value.href)))) {
       payload[field] = values[field];
@@ -313,8 +329,8 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
     else skipped += 1;
   }
   let automatic = false;
-  for (const { remote } of workFields) {
-    if (!Object.hasOwn(values, remote)) continue;
+  for (const { remote, versionReference } of workFields) {
+    if (versionReference || !Object.hasOwn(values, remote)) continue;
     const value = values[remote];
     if (value === null && nullableEffortFields.has(remote)) {
       payload[remote] = null;
@@ -397,7 +413,14 @@ function applyVersionAssignments(body, field, references, schema) {
   const { legacy, path } = labelCollections[field];
   const target = legacy && schema?.[field]?.writable !== true ? legacy : field;
   const single = target !== field;
-  const links = references.map(value => allowedWorkLink(value, schema?.[target], path));
+  const property = schema?.[target];
+  if (!references.length) {
+    if (property?.writable !== true || property.required === true) return false;
+    (body._links ||= {})[target] = single ? { href: null } : [];
+    return true;
+  }
+  if (new Set(references.map(value => typeof value === 'string' ? value : value.href)).size !== references.length) return false;
+  const links = references.map(value => allowedWorkLink(value, property, path));
   const distinct = [...new Map(links.filter(Boolean).map(link => [link.href, link])).values()];
   if (!distinct.length || (single && distinct.length !== 1)) return false;
   (body._links ||= {})[target] = single ? distinct[0] : distinct;
