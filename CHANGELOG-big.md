@@ -108,6 +108,9 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Report partial OpenProject relations while importing the visible dependencies](https://github.com/wekan/wekan/commit/8bef6f861a685fbfa04fe8d9420fec6533ae5731).
+  Thanks to xet7.
+
 - [Preserve embedded OpenProject relation records from subpath installations](https://github.com/wekan/wekan/commit/46b172db93c48ebfd63d676bec406d6b5fc5e882).
   Thanks to xet7.
 
