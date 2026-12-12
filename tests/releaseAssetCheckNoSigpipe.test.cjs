@@ -210,3 +210,46 @@ test('release bundle staging requires both files from the same download attempt'
     }
   }
 });
+
+test('AppImage and Flatpak stage retryable release pairs before verifying and unpacking', () => {
+  for (const name of ['AppImage', 'Flatpak']) {
+    const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows', name + '.yml'), 'utf8');
+    const start = workflow.indexOf('      - name: Fetch the release bundle for this architecture');
+    assert.ok(start >= 0);
+    const unzip = workflow.indexOf('          unzip -q "$zip"', start);
+    const step = workflow.slice(start, unzip).split('        run: |\n')[1].replace(/^ {10}/gm, '');
+    for (const [mode, tries, status] of [['retry', 2, 0], ['corrupt', 1, 1], ['offline', 3, 1]]) {
+      const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || path.join(ROOT, '.tools/tmp'), 'image-bundle-'));
+      try {
+        const result = bash(`
+          cd "${dir}"
+          GITHUB_CTX_REPOSITORY=wekan/wekan NEEDS_RELEASE_TAG=v13.53
+          NEEDS_RELEASE_VERSION=13.53 MATRIX_BUNDLE_ARCH=arm64
+          gh() {
+            if [ "$2" = view ]; then
+              printf '%s\\n' wekan-13.53-arm64.zip wekan-13.53-arm64.zip.sha256sum
+              return
+            fi
+            echo attempt >&2
+            if [ "${mode}" = offline ] || { [ "${mode}" = retry ] && [ "$attempt" -eq 1 ]; }; then return 1; fi
+            while [ "$1" != --dir ]; do shift; done
+            echo payload > "$2/$zip"
+            if [ "${mode}" = corrupt ]; then
+              printf 'wrong checksum\\n' > "$2/$zip.sha256sum"
+            else
+              printf 'expected %s\\n' "$zip" > "$2/$zip.sha256sum"
+            fi
+          }
+          sha256sum() { printf 'expected %s\\n' "$1"; }
+          sleep() { :; }
+          ${step.replace('. releases/list-release-assets.sh', `. "${ROOT}/releases/list-release-assets.sh"`)}
+        `);
+        assert.equal(result.status, status, `${name}/${mode}: ${result.stdout}${result.stderr}`);
+        assert.equal((result.stderr.match(/^attempt$/gm) || []).length, tries);
+        if (mode === 'corrupt') assert.match(result.stdout, /does not match its published SHA-256 checksum/);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  }
+});

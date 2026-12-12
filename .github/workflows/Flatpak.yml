@@ -183,8 +183,11 @@ jobs:
         run: |
           set -euo pipefail
           zip="wekan-${NEEDS_RELEASE_VERSION}-${MATRIX_BUNDLE_ARCH}.zip"
-          gh release download "${NEEDS_RELEASE_TAG}" \
-            --repo "${GITHUB_CTX_REPOSITORY}" --pattern "$zip" --pattern "$zip.sha256sum" --clobber
+          . releases/list-release-assets.sh
+          if ! download_release_asset_pair "$GITHUB_CTX_REPOSITORY" "$NEEDS_RELEASE_TAG" "$zip"; then
+            echo "::error::Unable to stage $zip and its checksum from $NEEDS_RELEASE_TAG."
+            exit 1
+          fi
           if [ ! -f "$zip.sha256sum" ] || [ "$(sha256sum "$zip")" != "$(cat "$zip.sha256sum")" ]; then
             echo "::error::$zip does not match its published SHA-256 checksum."
             exit 1
