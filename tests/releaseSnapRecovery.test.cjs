@@ -18,6 +18,9 @@ function fixture(fn) {
 }
 function remote(scenario, arch = 'armhf') {
   return fixture(dir => {
+    fs.mkdirSync(path.join(dir, 'releases'));
+    fs.copyFileSync(path.join(__dirname, '../releases/snapcraft-remote-compat.py'),
+      path.join(dir, 'releases/snapcraft-remote-compat.py'));
     const script = `
 fixture="$FIXTURE_ROOT"
 export TMPDIR="$fixture" GITHUB_OUTPUT="$fixture/output" VERSION=11.85
@@ -42,7 +45,16 @@ snapcraft() {
   proxy:*) echo 'Starting new build.'; echo "Stopped: $ARCH"; echo "snapcraft internal error: MissingSchema(\"Invalid URL 'None'\")"; return 70 ;;
  esac
  truncate -s 52428800 "wekan_11.85_\${ARCH}.snap"
- printf hsqs | dd of="wekan_11.85_\${ARCH}.snap" conv=notrunc status=none
+ python3 - "wekan_11.85_\${ARCH}.snap" "$SCENARIO" <<'PYTHON'
+import sys
+header = bytearray(96)
+header[:4] = b"hsqs"
+header[28] = 4
+length = 52428801 if sys.argv[2] == "truncated" else 52428800
+header[40:48] = length.to_bytes(8, "little")
+with open(sys.argv[1], "r+b") as snap:
+    snap.write(header)
+PYTHON
  [ "$SCENARIO" != cleanup ] || return 1
  return 0
 }
@@ -58,6 +70,13 @@ export -f snapcraft
     return { ...result, output: fs.readFileSync(path.join(dir, 'output'), 'utf8'), calls: fs.readFileSync(path.join(dir, 'calls'), 'utf8').trim().split('\n') };
   });
 }
+test('a size-qualified Snap with a truncated filesystem never marks the build ready', () => {
+  const result = remote('truncated');
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.output, /built=true/);
+  assert.match(result.stderr, /incomplete or invalid SquashFS Snap/);
+});
+
 test('TLS polling failures recover the same recipe without resubmitting', () => {
   const result = remote('tls');
   assert.equal(result.status, 0, result.stderr);

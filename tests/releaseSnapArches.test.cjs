@@ -213,13 +213,13 @@ test('a validated snap survives a snapcraft post-download cleanup failure', () =
     launchpad.indexOf('snap_ok()'),
     launchpad.indexOf('if [ "$rc" -eq 0 ] && [ "${#snaps[@]}" -gt 0 ]'),
   );
-  assert.ok(/if \[ "\$\{#snaps\[@\]\}" -gt 0 \] && snap_ok "\$\{snaps\[0\]\}"/.test(success),
+  assert.ok(/if \[ "\$\{#snaps\[@\]\}" -gt 0 \] && snap_ok "\$\{snaps\[@\]\}"/.test(success),
     'artifact validity, not snapcraft cleanup status, determines build success');
   assert.ok(!/"\$rc" -eq 0/.test(success),
     'the success condition must accept a validated artifact after non-zero cleanup');
   assert.ok(/snapcraft exited \$rc during post-download cleanup/.test(success),
     'the non-zero cleanup is retained as a warning, not silently hidden');
-  assert.ok(/snap_ok\(\)/.test(success) && /52428800/.test(success) && /hsqs/.test(success),
+  assert.ok(/snap_ok\(\)/.test(success) && /--check-snap/.test(success),
     'acceptance still requires a full-sized squashfs snap');
 });
 

@@ -110,6 +110,12 @@ def apply_workarounds(service, bad_request, *, clock=time.monotonic, sleep=time.
 
 
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--check-snap":
+        for artifact in sys.argv[2:]:
+            if not valid_snap(artifact):
+                print(f"{artifact}: incomplete or invalid SquashFS Snap", file=sys.stderr)
+                return 1
+        return 0
     if len(sys.argv) < 2 or sys.argv[1] != "remote-build":
         raise SystemExit("This compatibility launcher supports remote-build only")
     from craft_application.services.remotebuild import RemoteBuildService

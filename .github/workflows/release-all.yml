@@ -5061,25 +5061,8 @@ jobs:
         run: |
           set -uo pipefail
           shopt -s nullglob
-          # A .snap is a squashfs image, and squashfs starts with the four bytes
-          # "hsqs". That is the difference between "a file arrived" and "the file
-          # arrived": v10.89 armhf, ppc64el and s390x all downloaded a snap that
-          # existed and was not one, and the first thing that noticed was the
-          # Snap Store, at the end of the job -
-          #
-          #   Unsquashing snap file 'wekan_10.89_armhf.snap'.
-          #   could not unsquash snap file 'wekan_10.89_armhf.snap'
-          #
-          # - which reads like the build was bad when it was the transfer. The
-          # size floor is the same test in the other direction: the smallest
-          # WeKan snap is a few hundred megabytes, so anything under 50 MB is a
-          # truncated download or an error page, whatever its first four bytes.
-          snap_ok() {   # <file>
-            [ -f "$1" ] || return 1
-            [ "$(wc -c < "$1" | tr -d '[:space:]')" -ge 52428800 ] || {
-              echo "$1 is only $(wc -c < "$1" | tr -d '[:space:]') bytes - truncated."; return 1; }
-            [ "$(head -c4 "$1")" = "hsqs" ] || {
-              echo "$1 does not start with the squashfs magic 'hsqs' - it is not a snap."; return 1; }
+          snap_ok() {
+            python3 releases/snapcraft-remote-compat.py --check-snap "$@"
           }
           echo "built=false" >> "$GITHUB_OUTPUT"
           echo "pending=false" >> "$GITHUB_OUTPUT"
@@ -5211,7 +5194,7 @@ jobs:
             # proxy token). The validated artifact is the build result; do not
             # throw it away and spend hours rebuilding because cleanup returned
             # a non-zero status after the download completed.
-            if [ "${#snaps[@]}" -gt 0 ] && snap_ok "${snaps[0]}"; then
+            if [ "${#snaps[@]}" -gt 0 ] && snap_ok "${snaps[@]}"; then
               if [ "$rc" -ne 0 ]; then
                 echo "::warning::snapcraft exited $rc during post-download cleanup, but ${snaps[0]} is a complete squashfs snap; keeping it."
               fi
@@ -5417,10 +5400,7 @@ jobs:
             echo "::error::No wekan_${VERSION}_${MATRIX_ARCH}.snap to upload - the Launchpad build produced no artifact. This is NOT a SNAP_AUTH problem; see the build step above."
             exit 1
           fi
-          if [ "$(head -c4 "${snaps[0]}")" != "hsqs" ]; then
-            echo "::error::${snaps[0]} is $(stat -c%s "${snaps[0]}") bytes but does not start with the squashfs magic 'hsqs', so it is not a snap - the download from Launchpad was truncated or replaced by an error page. NOT a SNAP_AUTH problem and not a bad build: re-run this job."
-            exit 1
-          fi
+          python3 releases/snapcraft-remote-compat.py --check-snap "${snaps[@]}"
           # base: core24 allows publishing to stable and candidate (core26 does not).
           for f in "${snaps[@]}"; do
             # RETRIED, because the upload can fail for a reason that has nothing
@@ -5482,6 +5462,7 @@ jobs:
           # attaching, which is the half people download from.
           snaps=( $(printf '%s\n' "wekan_${VERSION}_${MATRIX_ARCH}"*.snap *_"${MATRIX_ARCH}".snap | sort -u) )
           if [ "${#snaps[@]}" -gt 0 ] && [ -s "${snaps[0]}" ]; then
+            python3 releases/snapcraft-remote-compat.py --check-snap "${snaps[@]}"
             bash releases/github-release-upload.sh "${GITHUB_REPOSITORY:-wekan/wekan}" "v${VERSION}" "${snaps[@]}"
           else
             echo "No ${MATRIX_ARCH} snap to attach - the build produced none."
