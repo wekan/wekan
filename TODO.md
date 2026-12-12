@@ -210,7 +210,8 @@ Completed import, export and sync changes are recorded in the
     mapping cards with no column value, and filtering by a secondary
     select or multi-select property.
   - **YouTrack** needs live verification of project discovery, issue
-    pagination, label updates and renames on an account with limited issue
+    pagination, label updates, resolved and reopened issues, and renames
+    on an account with limited issue
     visibility.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See

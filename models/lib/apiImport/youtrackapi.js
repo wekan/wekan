@@ -1,5 +1,5 @@
 const projectFields = 'id,name,shortName';
-const issueFields = 'id,idReadable,summary,description,created,tags(name),customFields($type,value(name))';
+const issueFields = 'id,idReadable,summary,description,created,resolved,tags(name),customFields($type,value(name))';
 const pageSize = 100;
 const pageLimit = 200;
 const validId = id => typeof id === 'string' && /^\d{1,15}-\d{1,15}$/.test(id);
@@ -58,12 +58,15 @@ export function parseYouTrackApi({ project, issues }) {
       .filter(field => field?.$type === 'StateIssueCustomField' && typeof field.value?.name === 'string');
     const column = states.length === 1 ? states[0].value.name.trim() : '';
     const created = new Date(issue.created);
+    const completed = issue.resolved === null ? false
+      : Number.isSafeInteger(issue.resolved) && issue.resolved >= 0 ? true : undefined;
     const tags = Array.isArray(issue.tags) && issue.tags.every(tag => typeof tag?.name === 'string' && tag.name.trim())
       ? [...new Set(issue.tags.map(tag => tag.name.trim()))] : undefined;
     return {
       ref: issue.id, externalId: issue.id, title: issue.summary.trim(),
       ...(Object.hasOwn(issue, 'description') ? { description: issue.description || '' } : {}),
       column_name: column || 'Issues', swimlane_name: 'Default',
+      ...(completed === undefined ? {} : { dueComplete: completed, due_complete: completed }),
       ...(Number.isSafeInteger(issue.created) && Number.isFinite(created.getTime()) ? { date_creation: created.toISOString() } : {}),
       ...(tags ? { tags, youtrackLabels: tags } : {}),
     };
