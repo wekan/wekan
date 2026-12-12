@@ -755,9 +755,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       }
       const embeddedScreenScheme = projectIdentity.issueTypeScreenScheme;
       if (cloud && projectIdentity.id && !teamManaged &&
-          (!fields?.length || fields.includes('custom-fields')) &&
-          (!embeddedScreenScheme?.screens || embeddedScreenScheme.screens.some(screen =>
-            !screen.tabs || screen.tabs.some(tab => !tab.fields)))) {
+          (!fields?.length || fields.includes('custom-fields'))) {
         const scheme = embeddedScreenScheme?.issueTypeMappings ? embeddedScreenScheme
           : await readJiraCloudProjectScheme(get, projectIdentity.id, {
             screenScheme: true, expectedSchemeId: embeddedScreenScheme?.id,
