@@ -108,6 +108,11 @@ Keycloak group sync works on repeat sign-ins.
 
 This release improves board Sync:
 
+- [Add a live KanbanFlow member Sync check](https://github.com/wekan/wekan/commit/9ec83b194db916273f03564897ae644367ee580e).
+  Verify that the responsible user and collaborators resolve to the
+  expected members and that an unassigned task returns an empty assignment.
+  Thanks to xet7.
+
 - [Distinguish duplicate Todoist sections in Board Sync](https://github.com/wekan/wekan/commit/61ed85dedc855ec979d40edfe056d108f9ffe746).
   Show section IDs beside duplicate names and avoid clashes with names
   that already contain an ID suffix. Thanks to xet7.
