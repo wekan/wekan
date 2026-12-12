@@ -2197,9 +2197,16 @@ test('Jira catalog write-back sends null dates and requires an explicit confirma
     assert.equal(await changed.context.updateSyncCatalogVersion(source, credential, row, change, undefined,
       async () => true), false);
     assert.equal(changed.calls.length, 1);
-    const unconfirmed = harness([{ body: row }, { body: { id: row.id, projectId: row.projectId } }]);
-    await assert.rejects(unconfirmed.context.updateSyncCatalogVersion(source, credential, row, change, undefined,
-      async () => true), { code: 'catalog-version-unconfirmed', message: /did not confirm/ });
+    for (const dates of [
+      {},
+      { startDate: null, startDateSet: true, releaseDate: null },
+      { startDate: null, releaseDate: null, releaseDateSet: true },
+      { startDate: row.startDate, startDateSet: false, releaseDate: null },
+    ]) {
+      const unconfirmed = harness([{ body: row }, { body: { id: row.id, projectId: row.projectId, ...dates } }]);
+      await assert.rejects(unconfirmed.context.updateSyncCatalogVersion(source, credential, row, change, undefined,
+        async () => true), { code: 'catalog-version-unconfirmed', message: /did not confirm/ });
+    }
   }
 });
 

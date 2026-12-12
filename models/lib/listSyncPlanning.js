@@ -114,9 +114,11 @@ const CATALOG_DATE_KEYS = {
 function catalogReleaseDates(system, remote) {
   return Object.fromEntries(Object.entries(CATALOG_DATE_KEYS[system]).map(([field, key]) => {
     const value = remote?.[key];
-    if (value === null || (system === 'jira' && value === undefined && remote?.[key + 'Set'] === false)) {
-      return [field, null];
+    const dateSet = system === 'jira' ? remote?.[key + 'Set'] : undefined;
+    if ((dateSet === true && value === null) || (dateSet === false && value != null)) {
+      return [field, undefined];
     }
+    if (value === null || dateSet === false) return [field, null];
     const date = sourceDate(system === 'jira' ? jiraVersionDateValue(value) : value);
     return [field, date?.toISOString().slice(0, 10)];
   }));
