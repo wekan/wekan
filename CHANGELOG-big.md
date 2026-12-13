@@ -175,6 +175,10 @@ This release records completed build verification:
   built the LoongArch bundle and scheduled all six AppImage jobs.
   The [v13.55 release assets](https://github.com/wekan/wekan/releases/tag/v13.55)
   include the LoongArch ZIP and single-file bundle and all six AppImages.
+- The [v13.56 LoongArch ZIP and single-file executable](https://github.com/wekan/wekan/releases/tag/v13.56)
+  matched their published SHA-256 files. The ZIP passed its CRC check, and
+  the bundled Node.js and the single-file executable identified as 64-bit
+  LoongArch ELF binaries.
 - [Link a pending Launchpad Snap recipe](https://github.com/wekan/wekan/commit/62cd03fcbbfb9af05194ce33cdcd020ef1db9e42)
   when the waiter times out before logging the individual build URL.
 - [Report the Launchpad recipe when a Snap job is cancelled](https://github.com/wekan/wekan/commit/273b427873074f6e0e1880cb54d1c3eed7e6f57c)
