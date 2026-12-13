@@ -113,6 +113,8 @@ The read-only check compares the link card and its position in the
 expandable section before and after a local description edit.
 [Block links in Jira Cloud tables](https://github.com/wekan/wekan/commit/dbc79778fc97ea1d502c5bd26e60f650fdedcaab)
 retain their card type and local ID after edits to surrounding text.
+[The read-only check](https://github.com/wekan/wekan/commit/f97d586ce69043bde73d194f13537559f1ac6199)
+verifies that each block link card stays in its original table cell.
 
 </details>
 
