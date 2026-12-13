@@ -127,6 +127,8 @@ resolve to the corresponding imported files even when filenames are shared.
 resolve to those files too and retain their original visible text.
 [Attachment URLs with parentheses or entity-like query text](https://github.com/wekan/wekan/commit/c3e9877f37d9985b6358966c8698e4f34042bcdd)
 also resolve while preserving the original Markdown link structure.
+[The Data Center check can verify comment attachments](https://github.com/wekan/wekan/commit/644e82f72d266ed25f46f7ae1fb68cc90c1b112e)
+using duplicate filenames, unique file references, and exact URLs.
 
 </details>
 
