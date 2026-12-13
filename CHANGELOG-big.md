@@ -97,6 +97,24 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The Jira Cloud description check verifies block link cards
+inside expandable sections while checking that existing media and managed
+links survive the same edit.
+
+This release improves Jira Cloud verification:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9f2781c4b9b102b4073a72eff8c6a00dd526d4f3">Verify expandable Jira Cloud block links in the live checker</a>. Thanks to xet7.</summary>
+
+The read-only check compares the link card and its position in the
+expandable section before and after a local description edit.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.56 2026-12-13 WeKan ® release
 
 **In short:** **Bun** release bundles take less space to download and install.

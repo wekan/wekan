@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The Jira Cloud description check verifies block link cards
+inside expandable sections while checking that existing media and managed
+links survive the same edit.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.56 2026-12-13 WeKan ® release
 
 **Bun** release bundles take less space to download and install.
