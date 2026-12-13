@@ -146,6 +146,8 @@ This release records completed build verification:
   for architectures with a published bundle when another repack fails.
 - [Trim Android Bun manifests owned by the runner](https://github.com/wekan/wekan/commit/2f7c657db53ef56cdfede429f0980ac8d5818738)
   without changing permissions when the Termux user can already write them.
+- [Remove npm shims for pruned build tools](https://github.com/wekan/wekan/commit/330d57f525ac610f10bd86cf09f4f6fba844a6b5)
+  so dangling `node-gyp` links no longer break Bun ZIP packaging.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
