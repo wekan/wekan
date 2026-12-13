@@ -139,7 +139,8 @@ details; WeKan's are below.
   The [BSD job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151200546842)
   skipped the ZIP because it could not find a FreeBSD ARM64 Node.js 26.15.0
   binary. The node-patches full and recovery workflows now schedule that
-  runtime and require a native smoke test. The local workflow checks pass.
+  runtime and require a native smoke test. The local workflow checks pass,
+  and the full patch set applied cleanly to the exact Node.js v26.15.0 tag.
   Run the hosted Node.js build before rebuilding the standard ZIP and
   single-file executable. The FreeBSD ARM64 Bun recovery
   has its own runtime and is tracked below.
