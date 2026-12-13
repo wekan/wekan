@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Bun** release bundles take less space to download and install.
+The release checks exercise browser loading and board operations after trimming.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.55 2026-12-13 WeKan ® release
 
 This release upgrades to Meteor 3.6.3 and updates browser push

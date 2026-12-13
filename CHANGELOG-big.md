@@ -97,6 +97,25 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Bun** release bundles take less space to download and install.
+The release checks exercise browser loading and board operations after trimming.
+
+This release improves the Bun bundles:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ea05e306d67f2a4cd41edea28dcf5674047e6c94">Trim Bun release bundles</a>. Thanks to dupontbertrand and xet7.</summary>
+
+Drop uWebSockets.js and ordinary source maps from the shared ESM artifact.
+After native rebuilds, remove the build toolchain and foreign addon prebuilds
+when the target has a matching prebuild. Check Chromium script loading, DDP
+over WebSocket, signup, board creation and anonymous mutation rejection.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.55 2026-12-13 WeKan ® release
 
 **In short:** This release upgrades to Meteor 3.6.3 and updates browser push
