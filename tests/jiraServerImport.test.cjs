@@ -2526,3 +2526,40 @@ require('node:test').test('editing a Jira Cloud table preserves a cell embedded 
   assert.throws(() => jiraCloudDescription(markdown.replace('jira-embedded-link:table:1', 'jira-embedded-link:table:2'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace(/\[[^\]]+\]\([^\n]+jira-embedded-link:table:1[^\n]*?\)/, ''), doc), /formatting/);
 });
+
+require('node:test').test('the Jira Cloud live check verifies expandable link cards with a single issue read', async () => {
+  const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',
+    WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test',
+    WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE: 'test-5',
+  };
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'paragraph', content: [
+      { type: 'text', text: 'Managed link', marks: [{ type: 'link',
+        attrs: { href: 'https://example.test/guide', id: 'existing-id', collection: 'existing-collection' } }] },
+      { type: 'text', text: ' and ' },
+      { type: 'mediaInline', attrs: { id: 'file', collection: '' } },
+    ] },
+    { type: 'embedCard', attrs: { url: 'https://example.test/preview', layout: 'center' } },
+    { type: 'expand', attrs: { title: 'Details', localId: 'original-expand' }, content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'See the guide.' }] },
+      { type: 'blockCard', attrs: { url: 'https://example.test/guide', localId: 'original-link' } },
+    ] },
+  ] };
+  let reads = 0;
+  const read = async (target, headers) => {
+    reads += 1;
+    assert.equal(target, 'https://fixture.atlassian.net/rest/api/3/issue/TEST-5?fields=description');
+    assert.match(headers.Authorization, /^Basic /);
+    return { key: 'TEST-5', fields: { description: doc } };
+  };
+  const log = () => {};
+  assert.equal(await liveCheck({ env: {}, log, read }), 'skipped');
+  assert.equal(reads, 0);
+  assert.equal(await liveCheck({ env, log, read }), 'passed');
+  assert.equal(reads, 1);
+  doc.content[2].content.pop();
+  await assert.rejects(liveCheck({ env, log, read }), /block link card inside an expandable section/);
+});

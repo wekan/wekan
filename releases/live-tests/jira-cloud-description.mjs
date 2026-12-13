@@ -17,6 +17,13 @@ function protectedParts(node) {
   return [...own, ...links, ...(node.content || []).flatMap(protectedParts)];
 }
 
+function expandableLinkCards(doc) {
+  return doc.content.flatMap((block, section) => block.type === 'expand'
+    ? block.content.flatMap((node, position) => node.type === 'blockCard'
+      ? [{ section, position, attrs: block.attrs, node }] : [])
+    : []);
+}
+
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
   const url = env.WEKAN_LIVE_JIRA_URL?.trim();
   const token = env.WEKAN_LIVE_JIRA_TOKEN?.trim();
@@ -41,16 +48,21 @@ export default async function run({ log = console.log, read = readJson, env = pr
     'The issue must have a Jira Cloud description');
   const before = issue.fields.description;
   const protectedBefore = protectedParts(before);
+  const expandableLinks = expandableLinkCards(before);
   assert.ok(protectedBefore.some(node => node.type === 'embedCard') &&
     protectedBefore.some(node => node.type === 'mediaInline') &&
     protectedBefore.some(node => node.type === 'link'),
   'Use a description with an embedded link, inline media and a Jira-managed link mark');
 
+  assert.ok(expandableLinks.length, 'Use a description with a block link card inside an expandable section');
+
   const edit = jiraTextToMarkdown(before, adfPlainText).trimEnd() + '\n\nWeKan verification paragraph.';
   const after = jiraDescription.jiraCloudDescription(edit, before);
   assert.ok(isDeepStrictEqual(protectedParts(after), protectedBefore),
     'The edit must preserve the protected Jira nodes');
+  assert.ok(isDeepStrictEqual(expandableLinkCards(after), expandableLinks),
+    'The edit must keep each block link in its original expandable section');
   jiraDescription.assertEquivalentDescription(edit, jiraTextToMarkdown(after, adfPlainText));
-  log('PASS jira-cloud-description: the local edit preserves embedded links, inline media and link metadata');
+  log('PASS jira-cloud-description: the local edit preserves embedded links, inline media, link metadata and expandable link cards');
   return 'passed';
 }
