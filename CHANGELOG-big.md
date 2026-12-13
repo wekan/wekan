@@ -176,6 +176,12 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Verify OpenProject custom action permissions in import and List Sync](https://github.com/wekan/wekan/commit/2decdb36f129d9b6d4fcf9111c6129afe0d12770).
+  A live OpenProject 18.0.2 workspace returned action details to the
+  administrator and HTTP 403 to a reader who could see the work package.
+  Import and List Sync kept the permitted metadata and treated the denied
+  details as unavailable. Thanks to xet7.
+
 - [Verify OpenProject version references with live List Sync responses](https://github.com/wekan/wekan/commit/9c90c5f433cb939280b7ef36960549bb3d530b7d).
   OpenProject 18.0.2 returned two same-title versions with distinct IDs
   in both target and observed fields. The fetcher and mapper kept the IDs
