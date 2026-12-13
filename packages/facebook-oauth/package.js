@@ -1,6 +1,6 @@
 Package.describe({
   summary: "Facebook OAuth flow",
-  version: '1.12.1_1',
+  version: '1.12.2_1',
 });
 
 Package.onUse(api => {

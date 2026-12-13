@@ -6,8 +6,8 @@
 meteor-base@1.5.2
 
 # Build system
-ecmascript@0.19.2
-standard-minifier-js@3.3.0
+ecmascript@0.19.3
+standard-minifier-js@3.3.1
 rspack@1.4.0
 # Declared explicitly because server/modernBrowsers.js imports it, to say that
 # Yandex Browser is modern and must not be served the legacy bundle (#6557).
@@ -19,10 +19,10 @@ blaze@3.0.2
 aldeed:collection2
 aldeed:schema-index@4.0.0-beta.5
 reywood:publish-composite
-mongo@2.6.2
+mongo@2.6.3
 
 # Account system
-accounts-password@3.3.4
+accounts-password@3.3.5
 accounts-2fa@3.1.1
 accounts-express@1.0.1
 communitypackages:core
@@ -39,7 +39,7 @@ wekan-oidc
 wekan-accounts-oidc
 
 # Utilities
-check@1.5.1
+check@1.5.2
 random@1.2.3
 reactive-dict@1.3.3
 session@1.2.4
@@ -61,7 +61,7 @@ meteortesting:mocha@3.0.0
 matb33:collection-hooks
 service-configuration@1.3.6
 minifier-css@2.0.2
-ejson@1.4.1
+ejson@1.4.2
 logging@1.3.7
 wekan-fullcalendar
 wekan-fontawesome
