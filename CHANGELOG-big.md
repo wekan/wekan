@@ -164,6 +164,11 @@ This release records completed build verification:
   Both passed archive integrity and SHA-256 checks, and each includes a
   Bun executable for its declared Windows architecture and the tagged
   WeKan source revision.
+  The [x64](https://github.com/wekan/wekan/actions/runs/49150430507/job/151213047551)
+  and [ARM64](https://github.com/wekan/wekan/actions/runs/49150430507/job/151213047519)
+  single-file executables then passed native launch and addon checks.
+  Both published executable headers identify the expected CPU, and each
+  SHA-256 file matches the release asset digest.
 - [Validate Bun single-file recovery targets](https://github.com/wekan/wekan/commit/ae4d2aefdc8fdcd12497f8f8013ec95385a758a2)
   before planning the build matrix.
 - [Plan Bun single files only from published bundles](https://github.com/wekan/wekan/commit/5ae2be50e7d6e2c9a58d402b2a6cb4129a4e3287)

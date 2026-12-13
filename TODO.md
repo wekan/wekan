@@ -136,11 +136,6 @@ details; WeKan's are below.
   glibc and musl Linux x64 and ARM64 jobs and both FreeBSD jobs hit a
   dangling `node-gyp` shim. The verified source archive is in
   `.tools/recovery/v13.56-bun-source/`.
-  Both Windows ZIPs and checksums are published and verified. Their
-  [x64](https://github.com/wekan/wekan/actions/runs/49150430507/job/151203606408)
-  and [ARM64](https://github.com/wekan/wekan/actions/runs/49150430507/job/151203606391)
-  build jobs passed, but both Windows Bun single-file executables were
-  still missing on December 13.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
