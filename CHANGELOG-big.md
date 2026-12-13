@@ -155,6 +155,9 @@ checks the configured release in an isolated app directory without relying
 on the repository’s generated dev-bundle link.
 [BSD bundle builds verify the Node.js operating system and CPU architecture](https://github.com/wekan/wekan/commit/29691e2be7bc202eb33ace04411c78e2b73a3244)
 before rebuilding native dependencies.
+[Helm releases verify the public Pages index and archive SHA-256](https://github.com/wekan/wekan/commit/8d5bfb56a68192cc3cc7ae1ebb11dc34539b9959)
+before reporting publication. Recovery also verifies archives that the
+public index already lists.
 
 [Admin Panel Problems records comment reactions refused by per-list permissions](https://github.com/wekan/wekan/commit/373679617e0721c35731ee58e96c2e046f836da6).
 The event records the signed-in caller and does not lock the account.
