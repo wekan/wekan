@@ -158,6 +158,8 @@ before rebuilding native dependencies.
 [Helm releases verify the public Pages index and archive SHA-256](https://github.com/wekan/wekan/commit/8d5bfb56a68192cc3cc7ae1ebb11dc34539b9959)
 before reporting publication. Recovery also verifies archives that the
 public index already lists.
+[Helm recovery preserves packages already on gh-pages](https://github.com/wekan/wekan/commit/17ee56c66b11179dd7cd301831865a198fb054e2)
+when the public Pages deployment is still pending.
 
 [Admin Panel Problems records comment reactions refused by per-list permissions](https://github.com/wekan/wekan/commit/373679617e0721c35731ee58e96c2e046f836da6).
 The event records the signed-in caller and does not lock the account.

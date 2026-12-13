@@ -159,7 +159,8 @@ details; WeKan's are below.
   timed out while syncing files. The charts repository’s gh-pages branch
   contains the v13.56.0 chart and a matching index SHA-256. The public
   Helm index still lists v13.55.0 first, and the v13.56.0 archive URL
-  returns HTTP 404. Redeploy Pages and run
+  returns HTTP 404. Release All Missing now preserves the existing package
+  on gh-pages in this case. Redeploy Pages and run
   `python3 releases/verify-published-chart.py 13.56` to verify both public URLs.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
