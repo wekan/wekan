@@ -8,6 +8,7 @@ mkdir -p "$TMPDIR"
 node releases/bun/rebuild.mjs bundle
 # Native builds are complete. Trim before all smoke gates and archive creation.
 node releases/prune-build-only-modules.mjs bundle
+node releases/bump-bundle-npm-deps.mjs bundle
 node releases/bundle-trim.mjs bundle --keep-maps --trim-prebuilds --native-rebuilt \
   --platform "$TARGET_PLATFORM" --arch "$TARGET_ARCH"
 node releases/bun/run-native-check.mjs "$root/bundle" "$TARGET_PLATFORM" "$TARGET_ARCH"

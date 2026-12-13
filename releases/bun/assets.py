@@ -179,8 +179,14 @@ def package(tag, target):
                 archive.write(directory)
                 for filename in sorted(files):
                     file = Path(directory) / filename
-                    if file != smoke_marker:
-                        archive.write(file)
+                    if file == smoke_marker:
+                        continue
+                    # An updated npm package may drop a CLI while leaving its
+                    # old .bin symlink behind. Preserve links to existing files.
+                    if (file.parent.name == '.bin' and file.parent.parent.name == 'node_modules'
+                            and file.is_symlink() and not file.exists()):
+                        continue
+                    archive.write(file)
         digest = sha256_file(staged_zip)
         # Keep LF on Windows so sha256sum -c can check the same filename.
         with staged_sum.open('w', encoding='utf-8', newline='\n') as sums:

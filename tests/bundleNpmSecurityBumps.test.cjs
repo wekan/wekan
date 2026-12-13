@@ -203,6 +203,12 @@ test('every leg bumps again, because npm install puts underscore back', () => {
   assert.ok(legs >= 7, `expected a bump in each bundle leg, found ${legs}`);
   assert.ok(/bump-bundle-npm-deps\.mjs/.test(read('releases/install-node-for-arch.sh')),
     'the extra-arch containers too');
+  const bunBuild = read('releases/bun/build-target.sh');
+  const bunRebuild = bunBuild.indexOf('node releases/bun/rebuild.mjs bundle');
+  const bunBump = bunBuild.indexOf('node releases/bump-bundle-npm-deps.mjs bundle');
+  assert.ok(bunRebuild >= 0 && bunBump > bunRebuild &&
+    bunBump < bunBuild.indexOf('node releases/bun/run-native-check.mjs'),
+  'Bun reapplies security bumps after reinstalling dependencies and before testing the bundle');
   // The Docker image used to reinstall programs/server from the .zip and redo
   // its post-processing, under QEMU for six of seven platforms. Since the image
   // is built from the .zip as it was published (Dockerfile stage 1, checked

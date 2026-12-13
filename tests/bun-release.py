@@ -108,6 +108,10 @@ class BunReleaseTests(unittest.TestCase):
                 Path('bundle/dependency/index.js').write_text('module.exports = 42;')
                 Path('bundle/linked-dependency').symlink_to('dependency', target_is_directory=True)
                 Path('bundle/linked-launcher').symlink_to('start-wekan.sh')
+                bin_dir = Path('bundle/node_modules/.bin')
+                bin_dir.mkdir(parents=True)
+                (bin_dir / 'uuid').symlink_to('../uuid/dist/bin/uuid')
+                (bin_dir / 'launcher').symlink_to('../../start-wekan.sh')
                 assets.package('v12.34', 'linux-x64')
                 name = assets.asset_name('v12.34', 'linux-x64')
                 archive = Path('dist') / name
@@ -118,6 +122,8 @@ class BunReleaseTests(unittest.TestCase):
                     self.assertEqual(zipped.read('bundle/linked-launcher'), launcher.read_bytes())
                     self.assertEqual(zipped.read('bundle/linked-dependency/index.js'), b'module.exports = 42;')
                     self.assertIn('bundle/empty/', zipped.namelist())
+                    self.assertEqual(zipped.read('bundle/node_modules/.bin/launcher'), launcher.read_bytes())
+                    self.assertNotIn('bundle/node_modules/.bin/uuid', zipped.namelist())
                     self.assertNotIn('bundle/.bun-smoke-ok', zipped.namelist())
                 self.assertEqual(Path(str(archive) + '.sha256sum').read_text(),
                                  hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + name + '\n')
