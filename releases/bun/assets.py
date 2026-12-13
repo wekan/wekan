@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -152,25 +153,33 @@ def fetch_runtime(bun_tag, target):
 def package(tag, target):
     name = asset_name(tag, target)
     bundle = Path('bundle')
-    if not (bundle / '.bun-smoke-ok').is_file():
+    smoke_marker = bundle / '.bun-smoke-ok'
+    if not smoke_marker.is_file():
         raise ValueError('Refusing to package a bundle without successful target smoke tests')
-    (bundle / '.bun-smoke-ok').unlink()
     output = Path('dist')
     output.mkdir(exist_ok=True)
-    with zipfile.ZipFile(output / name, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
-        # Dereference dependency links, including directories, as the tar bundles did.
-        # ZipFile.write records Unix executable permissions for Bun and launchers.
-        for directory, directories, files in os.walk(bundle, followlinks=True):
-            directories.sort()
-            archive.write(directory)
-            for filename in sorted(files):
-                archive.write(Path(directory) / filename)
-    digest = sha256_file(output / name)
-    # LF on every platform: on Windows text mode wrote CRLF, and `sha256sum -c`
-    # then looked for a file named "<zip>\r" (bun-single-file windows-arm64).
-    # Path's write_text takes newline= only from Python 3.10; open() takes it on 3.9 too.
-    with (output / (name + '.sha256sum')).open('w', encoding='utf-8', newline='\n') as sums:
-        sums.write(f'{digest}  {name}\n')
+    scratch = Path('.tools/tmp')
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='bun-package-', dir=scratch) as work:
+        staged_zip = Path(work) / name
+        staged_sum = staged_zip.with_suffix('.zip.sha256sum')
+        with zipfile.ZipFile(staged_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+            # Dereference dependency links, including directories, as the tar bundles did.
+            # ZipFile.write records Unix executable permissions for Bun and launchers.
+            for directory, directories, files in os.walk(bundle, followlinks=True):
+                directories.sort()
+                archive.write(directory)
+                for filename in sorted(files):
+                    file = Path(directory) / filename
+                    if file != smoke_marker:
+                        archive.write(file)
+        digest = sha256_file(staged_zip)
+        # Keep LF on Windows so sha256sum -c can check the same filename.
+        with staged_sum.open('w', encoding='utf-8', newline='\n') as sums:
+            sums.write(f'{digest}  {name}\n')
+        staged_zip.replace(output / staged_zip.name)
+        staged_sum.replace(output / staged_sum.name)
+    smoke_marker.unlink()
 
 
 if __name__ == '__main__':

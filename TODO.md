@@ -130,8 +130,8 @@ details; WeKan's are below.
   the Ondra variant.
 - Verify and backfill the v13.56 Bun bundles. The Android ARM64 and x64 jobs
   failed at chmod of writable client manifests. The glibc and musl Linux
-  x64 and ARM64 jobs and macOS ARM64 failed while zipping a dangling
-  `node-gyp` shim. Verify the corrected packaging on the affected runners,
+  x64 and ARM64 jobs, macOS ARM64, and FreeBSD x64 failed while zipping a
+  dangling `node-gyp` shim. Verify the corrected packaging on the affected runners,
   including Termux, then recover the missing packages.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists

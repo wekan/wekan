@@ -117,6 +117,28 @@ class BunReleaseTests(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
+    def test_failed_zip_keeps_smoke_result_and_can_be_retried(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / '.tools/tmp') as tmp:
+            previous = Path.cwd()
+            try:
+                os.chdir(tmp)
+                Path('bundle').mkdir()
+                marker = Path('bundle/.bun-smoke-ok')
+                marker.touch()
+                Path('bundle/main.js').write_text('app')
+                name = assets.asset_name('v13.56', 'linux-x64')
+                with patch.object(assets, 'sha256_file', side_effect=OSError('Read failed')):
+                    with self.assertRaisesRegex(OSError, 'Read failed'):
+                        assets.package('v13.56', 'linux-x64')
+                self.assertTrue(marker.exists())
+                self.assertEqual(list(Path('dist').iterdir()), [])
+                self.assertEqual(list(Path('.tools/tmp').iterdir()), [])
+                assets.package('v13.56', 'linux-x64')
+                self.assertFalse(marker.exists())
+                self.assertEqual({path.name for path in Path('dist').iterdir()}, {name, name + '.sha256sum'})
+            finally:
+                os.chdir(previous)
+
     def test_wrong_runtime_checksum_is_rejected(self):
         with tempfile.TemporaryDirectory(dir=ROOT / '.tools/tmp') as tmp:
             previous = Path.cwd()
@@ -137,7 +159,7 @@ class BunReleaseTests(unittest.TestCase):
         # open(newline=), not Path.write_text(newline=): the latter is Python
         # 3.10+, and macOS's python3 is 3.9, where it raised TypeError.
         source = (ROOT / 'releases/bun/assets.py').read_text()
-        self.assertIn(".sha256sum')).open('w', encoding='utf-8', newline='\\n')", source)
+        self.assertIn("staged_sum.open('w', encoding='utf-8', newline='\\n')", source)
         self.assertNotIn('write_text(', source.split('def package', 1)[1].split('.sha256sum', 1)[1][:200])
         self.assertNotIn('file_digest', source.replace('# hashlib.file_digest', ''))
 
