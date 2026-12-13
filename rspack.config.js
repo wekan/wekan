@@ -55,8 +55,7 @@ module.exports = defineConfig(Meteor => ({
   // which exports the function itself. tests/emailToCard.test.cjs pins this.
   ...(Meteor.isServer && {
     // Web Push loads Kerberos only for Negotiate proxy authentication.
-    // PDFKit and its font dependencies read data relative to their package files.
-    externals: [/^kerberos$/, /^pdfkit$/],
+    externals: [/^kerberos$/],
     resolve: {
       alias: {
         'nodemailer/lib/addressparser$': path.resolve(__dirname, 'node_modules/nodemailer/dist/cjs/addressparser/index.js'),

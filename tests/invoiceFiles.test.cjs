@@ -19,7 +19,7 @@ function load() {
     .replace(/^export (async )?function /gm, (m, a) => `${a || ''}function `);
   const names = [...fs.readFileSync(path.join(ROOT, 'server/lib/invoiceFiles.js'), 'utf8').matchAll(/^export (?:async )?function (\w+)/gm)].map(m => m[1]);
   const sandbox = {
-    PDFDocument: require('pdfkit'), qrcode: require('qrcode-generator'), Buffer, Promise, exportsObj,
+    PDFDocument: real('models/server/pdfKit.js').default, qrcode: require('qrcode-generator'), Buffer, Promise, exportsObj,
     TAPi18n: { __: key => ({ 'billing-invoice': 'Lasku', 'billing-total': 'Yhteensä' }[key] || key) },
     createWorkbook: () => new (require('@wekanteam/exceljs').Workbook)(),
     require: rel => (rel.startsWith('/') ? real(rel.slice(1)) : require(rel)),

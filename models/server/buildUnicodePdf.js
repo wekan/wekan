@@ -1,9 +1,4 @@
-// scripts/patch-pdfkit-entry.cjs makes this static Node import select PDFKit's
-// CommonJS build. Keeping a static import is important: Meteor then records and
-// ships PDFKit as an application dependency. The CommonJS build derives its
-// resource paths from the deployed __filename, so a bundle built on Linux also
-// starts on Windows.
-import PDFDocument from 'pdfkit';
+import PDFDocument from '/models/server/pdfKit';
 
 import {
   FONT_SIZE,
