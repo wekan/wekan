@@ -123,6 +123,8 @@ stay unresolved in imported comments and descriptions even if only one
 copy downloads successfully.
 [Exact Jira attachment URLs](https://github.com/wekan/wekan/commit/b23ae5bfdab3cf644ae1092315593000b0b334de)
 resolve to the corresponding imported files even when filenames are shared.
+[Bare attachment URLs](https://github.com/wekan/wekan/commit/9ac83aec9a8636de3eebee4e2b4113679a66be25)
+resolve to those files too and retain their original visible text.
 
 </details>
 
