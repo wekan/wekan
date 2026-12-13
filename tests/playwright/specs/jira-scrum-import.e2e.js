@@ -78,10 +78,11 @@ test('Jira Scrum metadata imports hidden, exports and survives native import', a
     await navigateInApp(page, '/import/jira');
     const titleWithoutScrum = `${source.board.name} without Scrum`;
     await page.locator('#import-textarea').fill(JSON.stringify({ ...source, board: { name: titleWithoutScrum } }));
-    const toggle = page.locator('.js-import-part-toggle[data-field="scrum"] .materialCheckBox');
-    await expect(toggle).toHaveClass(/is-checked/);
+    const toggle = page.locator('.js-import-part-toggle[data-field="scrum"]');
+    const indicator = toggle.locator('.materialCheckBox');
+    await expect(indicator).toHaveClass(/is-checked/);
     await toggle.click();
-    await expect(toggle).not.toHaveClass(/is-checked/);
+    await expect(indicator).not.toHaveClass(/is-checked/);
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
     const omitted = page.url().match(/\/b\/([^/]+)/)[1]; ids.push(omitted);
