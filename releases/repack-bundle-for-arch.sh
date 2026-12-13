@@ -6,7 +6,7 @@
 # ONE copy of this, used by both release-all.yml (which unpacks the bundle it
 # just built) and release-all-missing.yml (which downloads the amd64 zip already
 # on the release). Only build-amd64 runs Meteor; every other bundle WeKan ships
-# - arm64, win64, mac-arm64 and the six extra architectures - is this same amd64
+# - arm64, win64, mac-arm64 and the extra architectures - is this same amd64
 # bundle with its native modules rebuilt, its Node.js swapped and its database
 # binaries replaced. So "build the ones a release is missing" is this script,
 # run for those architectures, and it had better be the same script or the
@@ -18,6 +18,7 @@
 #   FERRETDB_ARCH  what the wekan/FerretDB release calls it
 #   IMAGE          base image for the emulated container (debian:trixie)
 #   PLATFORM       docker platform (linux/386, linux/s390x, ...)
+#   SAME_ARCH_CONTAINER  false when the container uses a compatible newer CPU
 #   VERSION        WeKan version, no leading v
 #   NODE_VERSION   exact Node.js version (defaults to the base bundle runtime)
 #
@@ -101,6 +102,7 @@ docker run --rm --platform "$PLATFORM" \
   -e NODE_SHA256="$NODE_SHA256" \
   -e ARCH="$ARCH" \
   -e NODE_ARCH="$NODE_ARCH" \
+  -e SAME_ARCH_CONTAINER="${SAME_ARCH_CONTAINER:-true}" \
   -e TMPDIR=/tmp \
   -v "$CONTAINER_TMP:/tmp" \
   -v "$(pwd)/bundle:/bundle" \

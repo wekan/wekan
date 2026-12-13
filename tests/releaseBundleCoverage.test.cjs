@@ -123,4 +123,18 @@ test('the full release builds both expected Flatpaks from the published Linux bu
   assert.doesNotMatch(body, /only:/);
 });
 
+
+test('Release All Missing can rebuild each extra bundle advertised by its asset inventory', () => {
+  const recover = fs.readFileSync(path.join(repoRoot, '.github/workflows/release-all-missing.yml'), 'utf8');
+  const inventory = require('node:child_process').execFileSync('bash',
+    [path.join(repoRoot, 'releases/expected-assets.sh'), '13.54'], { encoding: 'utf8' });
+  const expected = [...inventory.matchAll(/^extra (\S+) /gm)].map(([, arch]) => arch).sort();
+  const matrix = [...recover.matchAll(/^ +-[ ]*\{ arch: (\S+), +platform:/gm)].map(([, arch]) => arch).sort();
+  assert.deepStrictEqual(matrix, expected);
+  assert.match(recover, /arch: armv6, platform: linux\/arm\/v7, image: debian:trixie, node_arch: armv6, ferretdb_arch: armv6, same_arch_container: false/);
+  assert.match(recover, /SAME_ARCH_CONTAINER: \$\{\{ matrix.same_arch_container \}\}/);
+  const repack = fs.readFileSync(path.join(repoRoot, 'releases/repack-bundle-for-arch.sh'), 'utf8');
+  assert.match(repack, /-e SAME_ARCH_CONTAINER="\$\{SAME_ARCH_CONTAINER:-true\}"/);
+});
+
 console.log(`\nreleaseBundleCoverage: all ${passed} tests passed`);

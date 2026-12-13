@@ -27,7 +27,7 @@ run-name: Release all missing ${{ inputs.version || '(newest release)' }}
 # Meteor; every other bundle WeKan ships is that same bundle repacked. This job
 # downloads the PUBLISHED wekan-<v>-amd64.zip and repacks it, so it can rebuild:
 #
-#   the six extra architectures  s390x ppc64le riscv64 i386 armhf loong64
+#   the extra architectures  s390x ppc64le riscv64 i386 armv6 armhf loong64
 #   the AppImages, Mac apps and Flatpaks by calling their own workflows
 #
 # The recover job first retries failed jobs from the matching named full-release
@@ -297,6 +297,8 @@ jobs:
           - { arch: ppc64le, platform: linux/ppc64le, image: debian:trixie, node_arch: ppc64le, ferretdb_arch: ppc64le }
           - { arch: riscv64, platform: linux/riscv64, image: debian:trixie, node_arch: riscv64, ferretdb_arch: riscv64 }
           - { arch: i386,    platform: linux/386,     image: debian:trixie, node_arch: x86,     ferretdb_arch: i386 }
+          # ARMv6 runs inside the hard-float ARMv7 userland used by Release All.
+          - { arch: armv6, platform: linux/arm/v7, image: debian:trixie, node_arch: armv6, ferretdb_arch: armv6, same_arch_container: false }
           - { arch: armhf,   platform: linux/arm/v7,  image: debian:trixie, node_arch: armv7l,  ferretdb_arch: armhf }
           # Match the pinned LoongArch trixie image used by Release All.
           - { arch: loong64, platform: linux/loong64, image: "ghcr.io/loong64/debian:trixie@sha256:fc17ec4d333b90a55ee1ce453fedbbb0b7c026be600b610efa18201005b1a5cc", node_arch: loong64, ferretdb_arch: loong64 }
@@ -367,6 +369,7 @@ jobs:
           FERRETDB_ARCH: ${{ matrix.ferretdb_arch }}
           IMAGE: ${{ matrix.image }}
           PLATFORM: ${{ matrix.platform }}
+          SAME_ARCH_CONTAINER: ${{ matrix.same_arch_container }}
         run: bash releases/repack-bundle-for-arch.sh
 
       # Attached by THIS job, the moment the repack (which builds and checks
