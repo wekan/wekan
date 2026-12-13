@@ -154,6 +154,12 @@ details; WeKan's are below.
   glibc and musl Linux x64 and ARM64 jobs and both FreeBSD jobs hit a
   dangling `node-gyp` shim. The verified source archive is in
   `.tools/recovery/v13.56-bun-source/`.
+- Restore the v13.56 Helm chart on GitHub Pages. The
+  [Pages deployment](https://github.com/wekan/charts/actions/runs/49154294034/job/151208250741)
+  timed out while syncing files. The charts repository’s gh-pages branch
+  contains the v13.56.0 chart and a matching index SHA-256. The public
+  Helm index still lists v13.55.0 first, and the v13.56.0 archive URL
+  returns HTTP 404. Redeploy Pages and verify both public URLs.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
