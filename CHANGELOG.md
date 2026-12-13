@@ -7,8 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-Release workflow tests use a fixed Bash path and check job
-dependencies without a multiline regular expression.
+This release updates PDF export, browser push notifications,
+Google Cloud backup storage, and build and test dependencies. Web Push 4
+builds with optional Kerberos proxy authentication. Blockly stays at 13.4.0
+while the new color-picker labels await translations.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

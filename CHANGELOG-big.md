@@ -99,8 +99,32 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** Release workflow tests use a fixed Bash path and check job
-dependencies without a multiline regular expression.
+**In short:** This release updates PDF export, browser push notifications,
+Google Cloud backup storage, and build and test dependencies. Web Push 4
+builds with optional Kerberos proxy authentication. Blockly stays at 13.4.0
+while the new color-picker labels await translations.
+
+This release updates the following dependencies:
+
+- [Update PDFKit to 0.21.0 for PDF export](https://github.com/wekan/wekan/commit/a349b51432e26df6f7b57c22734a1553a5b7de58).
+- [Use PDFKit 0.21.0 in Playwright fixtures](https://github.com/wekan/wekan/commit/4903465b34c321b9ee5b88ff56d7acf966fa8ebf).
+- [Update Web Push to 4.0.0](https://github.com/wekan/wekan/commit/94e7d830af966dedeb0b85532452f0be68cadb95).
+- [Update Google Cloud Storage to 9.0.0](https://github.com/wekan/wekan/commit/3c98679cfcebb8ab9ec9e533a5f310d238e22b20).
+- [Use MongoDB 7.10.0 in Playwright](https://github.com/wekan/wekan/commit/fdbaa58e421b407119b04fc2bedcf94b95ed9717).
+- [Update enhanced-resolve to 5.27.2](https://github.com/wekan/wekan/commit/251bf1aefdd0fe4b57c54db720cfa30b5b9ea09d).
+- [Update setup-go to 7.1.0](https://github.com/wekan/wekan/commit/953fcb28d067b721a6a5e5702a2aec9c4dfe931c).
+
+Thanks to dependabot.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6ff6f8279b339616eb1489dfe5a12e10251805bf">Keep Web Push 4 buildable and Blockly labels translated</a>. Thanks to xet7.</summary>
+
+The Web Push server uses the library's named exports. Its proxy dependency
+can still load Kerberos at runtime when configured. Blockly 13.5.1 adds four
+color-picker labels without upstream translations, so WeKan retains 13.4.0
+until its catalogs can cover the new labels.
+
+</details>
 
 This release improves release tests:
 
