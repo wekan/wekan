@@ -4,7 +4,7 @@ const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { loginWithToken, openBoard } = require('../helpers/auth');
 
-test('comment reactions can be saved only in lists that allow commenting', async ({ page, board, user, user2 }) => {
+test('ListReactionBleed: comment reactions can be saved only in lists that allow commenting', async ({ page, board, user, user2 }) => {
   const [lockedList, openList] = board.listIds;
   const [lockedCard, openCard] = [lockedList, openList].map(listId =>
     db.findOne('cards', { boardId: board.boardId, listId }));

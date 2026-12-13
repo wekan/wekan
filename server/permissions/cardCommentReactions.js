@@ -2,7 +2,8 @@ import CardCommentReactions from '/models/cardCommentReactions';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
-import { canCommentInList } from '/server/lib/listPermissionGate';
+import { listException } from '/server/lib/listPermissionGate';
+import { allowIsBoardMemberCommentOnly } from '/server/lib/utils';
 import { tripCanaryDeny } from '/server/lib/canary';
 import { denyBoardRepoint } from '/server/lib/boardRepointGuard';
 
@@ -18,8 +19,18 @@ async function canChangeReaction(userId, doc) {
   const card = await Cards.findOneAsync({ _id: doc.cardId, boardId: doc.boardId });
   if (!card) return false;
   const board = await Boards.findOneAsync(card.boardId);
-  return assignedOnlyAllowsCard(board, userId, card) &&
-    canCommentInList(userId, board, card.listId);
+  if (!assignedOnlyAllowsCard(board, userId, card)) return false;
+  const exception = await listException(userId, board, card.listId, 'comment');
+  if (exception === undefined) return allowIsBoardMemberCommentOnly(userId, board);
+  if (!exception) {
+    try {
+      require('/server/lib/securityLog').record({
+        key: 'authz.list-reaction', action: 'blocked', source: 'ddp:comment-reaction', userId,
+        detail: 'A reaction was refused by the current list’s comment permission.',
+      });
+    } catch (error) { /* logging must never break the denial */ }
+  }
+  return exception;
 }
 
 CardCommentReactions.allow({
