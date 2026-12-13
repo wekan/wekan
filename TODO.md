@@ -260,8 +260,8 @@ Completed import, export and sync changes are recorded in the
     exact attachment URL resolves to the corresponding imported file using
     the Data Center check’s optional attachment issue. Include site-relative
     links and inline images in the live import, including a clickable table
-    thumbnail that points to another attachment. Use a comment table with
-    a site-relative attachment link for the read-only check.
+    thumbnail that points to another attachment. The read-only check can
+    verify both destinations in the thumbnail from a comment table.
 - **More Jira project records**: verify supplied SprintOpenClose events with
   a real Jira Data Center audit export. Verify supplied sprint dates,
   membership events, status intervals, and historical estimates from a

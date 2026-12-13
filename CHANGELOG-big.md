@@ -139,6 +139,8 @@ can verify a site-relative attachment link in a comment table.
 [Clickable Jira table thumbnails](https://github.com/wekan/wekan/commit/63a789027efb98311ad364567942f72984ff796a)
 retain their image options and link to the imported file when the
 site-relative destination matches that file.
+[The read-only checker verifies both destinations](https://github.com/wekan/wekan/commit/1fab41199852e3f841a5664200b50329058921fd)
+in a clickable comment-table thumbnail.
 
 </details>
 
