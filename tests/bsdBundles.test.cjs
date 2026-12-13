@@ -84,7 +84,16 @@ test('the build: native modules compiled on the BSD, the usual bundle steps, the
     'releases/bsd/smoke.sh" "$root/bundle"']) {
     assert.ok(build.includes(step), step);
   }
-  assert.match(build, /process\.platform !== process\.argv\[1\]/, 'the Node.js must say it is this BSD (negative: a Linux binary is refused)');
+  const guard = build.match(/node -e '([^']+)' "\$os" "\$arch"/)?.[1];
+  assert.ok(guard, 'run the bundle’s runtime check before building dependencies');
+  const validate = (os, arch) => spawnSync(process.execPath, ['-e', guard, '--', os, arch], { encoding: 'utf8' });
+  assert.equal(validate(process.platform, process.arch).status, 0);
+  const wrongArch = process.arch === 'arm64' ? 'x64' : 'arm64';
+  const wrongRuntime = validate(process.platform, wrongArch);
+  assert.match(wrongRuntime.stderr, /Node.js reports .*expected/);
+  assert.equal(wrongRuntime.status, 1);
+  const wrongOs = process.platform === 'freebsd' ? 'openbsd' : 'freebsd';
+  assert.equal(validate(wrongOs, process.arch).status, 1);
   const smoke = read('releases/bsd/smoke.sh');
   assert.match(smoke, /exec \.\/start-wekan\.sh/);
   assert.match(smoke, /\[ "\$code" = 200 \]/);

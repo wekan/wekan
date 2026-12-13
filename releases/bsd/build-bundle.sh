@@ -34,7 +34,13 @@ NPM
 chmod +x "$root/bsd-tools/bin/npm" "$root/bsd-tools/bin/node"
 
 echo "Node.js on $(uname -sr) $(uname -m): $(node --version), npm $(npm --version)"
-node -e 'if (process.platform !== process.argv[1]) { console.error(`node says ${process.platform}, expected ${process.argv[1]}`); process.exit(1); }' "$os"
+node -e '
+  const [, os, arch] = process.argv;
+  if (process.platform !== os || process.arch !== arch) {
+    console.error(`Node.js reports ${process.platform}/${process.arch}, expected ${os}/${arch}`);
+    process.exit(1);
+  }
+' "$os" "$arch"
 
 # bcrypt 5.0.1 (Meteor accounts-password) ships node-addon-api@3, which does
 # not compile on Node 26 - the same bump every Linux bundle gets.
