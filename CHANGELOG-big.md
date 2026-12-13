@@ -99,14 +99,13 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** This release updates PDF export, browser push notifications,
-Google Cloud backup storage, and build and test dependencies. Web Push 4
-builds with optional Kerberos proxy authentication. Blockly stays at 13.4.0
-while the new color-picker labels await translations.
+**In short:** This release updates browser push notifications, Google Cloud
+backup storage, and build and test dependencies. Web Push 4 keeps Kerberos
+proxy authentication optional. Blockly stays at 13.4.0 until the new labels
+are translated. The server stays on PDFKit 0.20.2 for Meteor compatibility.
 
 This release updates the following dependencies:
 
-- [Update PDFKit to 0.21.0 for PDF export](https://github.com/wekan/wekan/commit/a349b51432e26df6f7b57c22734a1553a5b7de58).
 - [Use PDFKit 0.21.0 in Playwright fixtures](https://github.com/wekan/wekan/commit/4903465b34c321b9ee5b88ff56d7acf966fa8ebf).
 - [Update Web Push to 4.0.0](https://github.com/wekan/wekan/commit/94e7d830af966dedeb0b85532452f0be68cadb95).
 - [Update Google Cloud Storage to 9.0.0](https://github.com/wekan/wekan/commit/3c98679cfcebb8ab9ec9e533a5f310d238e22b20).
@@ -127,11 +126,11 @@ until its catalogs can cover the new labels.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/94223e8969ce39a8d48915aa3bce40ace8342510">Keep PDFKit data files resolvable in the server bundle</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/17810c1d1bbb02447c7aa6a83735474eb4064613">Retain PDFKit 0.20.2 in the Meteor server</a>. Thanks to xet7.</summary>
 
-The Meteor server uses native Node resolution to load PDFKit from the packaged
-application dependencies. Its font and Unicode data stay available during
-startup, invoice generation and PDF export.
+The [0.21.0 app upgrade](https://github.com/wekan/wekan/commit/a349b51432e26df6f7b57c22734a1553a5b7de58)
+introduced a Unicode trie module the packaged Meteor server failed to load.
+Playwright's standalone PDF fixtures can use 0.21.0.
 
 </details>
 

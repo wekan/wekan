@@ -7,10 +7,10 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-This release updates PDF export, browser push notifications,
-Google Cloud backup storage, and build and test dependencies. Web Push 4
-builds with optional Kerberos proxy authentication. Blockly stays at 13.4.0
-while the new color-picker labels await translations.
+This release updates browser push notifications, Google Cloud
+backup storage, and build and test dependencies. Web Push 4 keeps Kerberos
+proxy authentication optional. Blockly stays at 13.4.0 until the new labels
+are translated. The server stays on PDFKit 0.20.2 for Meteor compatibility.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
