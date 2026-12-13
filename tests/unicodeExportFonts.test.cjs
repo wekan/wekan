@@ -36,7 +36,7 @@ await test('PDF export loads and embeds the bundled fonts', () => {
 });
 
 await test('the cross-built server bundle selects portable PDFKit statically', () => {
-  assert.match(pdfRenderer, /import PDFDocument from '\/models\/server\/pdfKit'/,
+  assert.match(pdfRenderer, /import PDFDocument from 'pdfkit'/,
     'a static import makes Meteor include PDFKit in fresh production bundles');
   assert.doesNotMatch(pdfRenderer, /Npm\.require\('pdfkit'\)/,
     'Npm.require bypasses Meteor dependency discovery and may be absent at boot');

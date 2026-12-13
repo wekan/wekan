@@ -2,7 +2,7 @@
 // and UBL. Every label is in the requesting user's language; the payment
 // codes (QR codes, the Finnish bank barcode) are drawn as vectors, so they
 // print sharp at any size.
-import PDFDocument from '/models/server/pdfKit';
+import PDFDocument from 'pdfkit';
 import qrcode from 'qrcode-generator';
 import { TAPi18n } from '/imports/i18n';
 import { createWorkbook } from '/models/server/createWorkbook';

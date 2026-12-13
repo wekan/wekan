@@ -54,7 +54,7 @@ module.exports = defineConfig(Meteor => ({
   // "addressparser is not a function". Point the server at the CommonJS build,
   // which exports the function itself. tests/emailToCard.test.cjs pins this.
   ...(Meteor.isServer && {
-    // Web Push loads Kerberos only for Negotiate proxy authentication.
+    // Web Push's proxy agent loads this native module only for Negotiate authentication.
     externals: [/^kerberos$/],
     resolve: {
       alias: {

@@ -11,7 +11,6 @@ const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { Writable } = require('node:stream');
-const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -21,7 +20,7 @@ async function loadWriter() {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'pdf-lazy-'));
   fs.writeFileSync(path.join(dir, 'pdfDocument.mjs'), read('models/lib/pdfDocument.js'));
   fs.writeFileSync(path.join(dir, 'buildUnicodePdf.mjs'), read('models/server/buildUnicodePdf.js')
-    .replace("from '/models/server/pdfKit';", `from ${JSON.stringify(pathToFileURL(path.join(ROOT, 'models/server/pdfKit.js')).href)};`)
+    .replace("import PDFDocument from 'pdfkit';", `import { createRequire } from 'node:module'; const PDFDocument = createRequire(${JSON.stringify(path.join(ROOT, 'package.json'))})('pdfkit');`)
     .replace("from '/models/lib/pdfDocument';", "from './pdfDocument.mjs';"));
   const mod = await import(path.join(dir, 'buildUnicodePdf.mjs'));
   return { ...mod, dir };

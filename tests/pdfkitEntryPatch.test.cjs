@@ -11,8 +11,6 @@ const patch = path.join(root, 'scripts/patch-pdfkit-entry.cjs');
 const project = require('../package.json');
 assert.match(project.scripts.postinstall, /patch-pdfkit-entry\.cjs/,
   'every dependency installation applies the portable PDFKit entry');
-const PDFDocument = require('../models/server/pdfKit.js').default;
-assert.equal(PDFDocument, require('pdfkit'), 'source checkout loads the installed PDFKit');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wekan-pdfkit-entry-'));
 const scripts = path.join(temp, 'scripts');
 const pdfkit = path.join(temp, 'node_modules', 'pdfkit');
