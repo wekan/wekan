@@ -2616,10 +2616,12 @@ require('node:test').test('the Data Center live check verifies linked table imag
         { filename: 'Kuva ää.png', content: 'https://jira.example.test/jira/download/1' },
         { filename: 'Kuva ää.png', content: 'https://jira.example.test/jira/download/2' },
         { filename: 'Report.txt', content: 'https://jira.example.test/jira/secure/attachment/3/Report.txt' },
+        { filename: 'Preview.png', content: 'https://jira.example.test/jira/secure/attachment/4/Preview.png' },
       ],
       comment: { comments: [
         { body: '!Kuva ää.png! [^Report.txt] [exact|https://jira.example.test/jira/download/2]' },
         { body: '||File||Status||\n|[Report|/jira/secure/attachment/3/Report.txt]|Ready|' },
+        { body: '||File||Status||\n|[!Preview.png|thumbnail!|/jira/secure/attachment/3/Report.txt]|Ready|' },
       ] },
     },
   };
@@ -2632,6 +2634,8 @@ require('node:test').test('the Data Center live check verifies linked table imag
   };
   const checkBoth = () => liveCheck({ env: { ...env, WEKAN_LIVE_JIRA_DC_ATTACHMENT_ISSUE: 'test-6' }, read: readBoth, log });
   assert.equal(await checkBoth(), 'passed');
+  attachments.fields.comment.comments.pop();
+  await assert.rejects(checkBoth(), /clickable thumbnail/);
   attachments.fields.comment.comments.pop();
   await assert.rejects(checkBoth(), /site-relative attachment link/);
   attachments.fields.comment.comments[0].body = '!Kuva ää.png! [^Report.txt]';

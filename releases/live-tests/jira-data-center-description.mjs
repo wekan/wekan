@@ -55,6 +55,18 @@ function verifyCommentAttachments(issue) {
     const imported = linkImportedJiraAttachments(markdown, tableLinks, { baseUrl });
     return imported.split('\n').some(line => /^\|.*\]\(\/wekan-check\/table-attachment\).*\|$/.test(line));
   }), 'Use a comment with a site-relative attachment link in a wiki table cell');
+
+  const linkedThumbnail = /\[!([^!|\n]+)\|thumbnail!\|(\/(?![\\/])[^\[\]|\s\\]+)\]/g;
+  const thumbnailLinks = Object.fromEntries(attachments.filter(file => !file.ambiguousName)
+    .map(file => [file.name, '/wekan-check/thumbnail']));
+  assert.ok(sourceRows.some(row => {
+    const matchesAttachment = [...row.matchAll(linkedThumbnail)].some(([, name, path]) =>
+      Object.hasOwn(thumbnailLinks, name) && Object.hasOwn(tableLinks, new URL(path, baseUrl).href));
+    if (!matchesAttachment) return false;
+    const markdown = jiraWikiToMarkdown(row.trim(), { baseUrl });
+    const imported = linkImportedJiraAttachments(markdown, { ...tableLinks, ...thumbnailLinks }, { baseUrl });
+    return imported.split('\n').some(line => /^\|.*\[!\[[^\]\n]+\]\(\/wekan-check\/thumbnail "jira-image-options:thumbnail"\)\]\(\/wekan-check\/table-attachment\).*\|$/.test(line));
+  }), 'Use a comment table with a clickable thumbnail linking to a site-relative attachment URL');
 }
 
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
@@ -99,7 +111,7 @@ export default async function run({ log = console.log, read = readJson, env = pr
     const attachmentIssue = await read(issueBase + attachmentKey + '?fields=attachment,comment', headers);
     assert.ok(attachmentIssue?.key === attachmentKey, 'Jira must return the selected attachment issue');
     verifyCommentAttachments(attachmentIssue);
-    log('PASS jira-data-center-description: checked exact comment links, duplicate image names and a site-relative table link');
+    log('PASS jira-data-center-description: checked exact comment links, duplicate image names and site-relative table links and thumbnails');
   }
   log('PASS jira-data-center-description: checked the rendered linked table image and preserved wiki markup in the outgoing edit');
   return 'passed';

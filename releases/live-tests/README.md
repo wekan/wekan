@@ -186,13 +186,15 @@ contains a linked image, and prepares a local edit that preserves the source
 markup. Use a scratch issue to confirm live write-back separately.
 
 To check comments too, set `WEKAN_LIVE_JIRA_DC_ATTACHMENT_ISSUE` to an issue
-with two attachments sharing a filename and a third with a unique filename.
+with two attachments sharing a filename, a uniquely named file, and a
+uniquely named preview image.
 Include a comment with an inline image named by the duplicate filename, a
 wiki file reference to the unique filename, and a link to one duplicate
 attachment’s exact download URL. Include a wiki table in a comment with a
-site-relative link to an attachment’s download URL. The check uses
+site-relative link to an attachment’s download URL and a clickable preview
+using `[!Preview.png|thumbnail!|/path/to/attachment]`. The check uses
 placeholder WeKan links to verify how the importer resolves those
-references, including the link inside the table cell.
+references, including both destinations in the clickable thumbnail.
 
 ## Jira project metadata
 
