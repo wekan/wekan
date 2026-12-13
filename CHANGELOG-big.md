@@ -141,6 +141,8 @@ retain their image options and link to the imported file when the
 site-relative destination matches that file.
 [The read-only checker verifies both destinations](https://github.com/wekan/wekan/commit/1fab41199852e3f841a5664200b50329058921fd)
 in a clickable comment-table thumbnail.
+[Site-relative Jira image links with query strings](https://github.com/wekan/wekan/commit/920c54793511d761ca7f16a5d9156c2834e7a73c)
+retain their image options and match the full download URL in table cells.
 
 </details>
 
