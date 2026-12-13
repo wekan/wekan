@@ -5,6 +5,7 @@ Run inside the installed Snapcraft environment; never modify the installed snap.
 Only remote-build uses these overrides. See Snap-Core.md for upstream sources.
 """
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -109,7 +110,27 @@ def apply_workarounds(service, bad_request, *, clock=time.monotonic, sleep=time.
         service._get_build_states = get_build_states
 
 
+def recovery_link(log):
+    try:
+        lines = Path(log).read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return ""
+    urls = re.findall(
+        r"https://launchpad[.]net/~[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+/[+]snap/[a-zA-Z0-9._-]+/[+]build/[0-9]+",
+        lines,
+    )
+    if urls:
+        return urls[-1]
+    recipes = re.findall(r"Recovering build (snapcraft-wekan-[0-9a-f]{32})[ 	]*$", lines, re.MULTILINE)
+    if recipes:
+        return "https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/" + recipes[-1]
+    return ""
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--recovery-link":
+        print(recovery_link(sys.argv[2]))
+        return 0
     if len(sys.argv) > 2 and sys.argv[1] == "--check-snap":
         for artifact in sys.argv[2:]:
             if not valid_snap(artifact):

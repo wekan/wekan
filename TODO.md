@@ -125,7 +125,9 @@ details; WeKan's are below.
 - Finish the v13.55 RISC-V WeKan and Ondra Snaps. Neither was present in
   the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.55)
   on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/49132832433/job/151149634991)
-  was cancelled. Recover the source Snap before building the Ondra variant.
+  was cancelled. The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f5253184d96895fd363bf5885325081b/+build/3386092)
+  was still queued on December 13. Recover the source Snap before building
+  the Ondra variant.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

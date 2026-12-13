@@ -192,3 +192,24 @@ bash "$UPLOAD_SCRIPT" test/repo v11.85 a.snap
     assert.ok(fs.existsSync(path.join(dir, 'a.snap')));
   });
 });
+
+test('the cancellation summary links to the recipe left by the interrupted waiter', () => fixture(dir => {
+  const start = workflow.indexOf('      - name: Say what a cancelled ');
+  const run = workflow.indexOf('        run: |\n', start) + '        run: |\n'.length;
+  const end = workflow.indexOf('\n      - name:', run);
+  const script = workflow.slice(run, end).split('\n').map(line => line.slice(10)).join('\n');
+  fs.mkdirSync(path.join(dir, 'releases'));
+  fs.copyFileSync(path.join(root, 'releases/snapcraft-remote-compat.py'),
+    path.join(dir, 'releases/snapcraft-remote-compat.py'));
+  const logs = path.join(dir, '.tools/tmp');
+  fs.mkdirSync(logs, { recursive: true });
+  const recipe = 'snapcraft-wekan-f5253184d96895fd363bf5885325081b';
+  fs.writeFileSync(path.join(logs, 'remote-build-attempt.log'), 'Recovering build ' + recipe + '\n');
+  const summary = path.join(dir, 'summary');
+  const result = spawnSync('bash', ['-c', script.replaceAll('$HOME', dir)], {
+    cwd: dir, env: { ...process.env, MATRIX_ARCH: 'riscv64', GITHUB_STEP_SUMMARY: summary }, encoding: 'utf8',
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(fs.readFileSync(summary, 'utf8').includes('/+snap/' + recipe));
+}));

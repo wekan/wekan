@@ -5209,16 +5209,11 @@ jobs:
               echo "pending=true" >> "$GITHUB_OUTPUT"
               if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
                 printf '### Launchpad %s Snap pending\n\n' "$MATRIX_ARCH" >> "$GITHUB_STEP_SUMMARY"
-                build_url="$(grep -oE 'https://launchpad[.]net/~[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+/[+]snap/[a-zA-Z0-9._-]+/[+]build/[0-9]+' "$remote_log" | tail -n 1 || true)"
+                build_url="$(python3 releases/snapcraft-remote-compat.py --recovery-link "$remote_log" || true)"
                 if [ -n "$build_url" ]; then
-                  printf '[Check the Launchpad build](%s) before rerunning this job.\n' "$build_url" >> "$GITHUB_STEP_SUMMARY"
+                  printf '[Check the Launchpad build or recipe](%s) before rerunning this job.\n' "$build_url" >> "$GITHUB_STEP_SUMMARY"
                 else
-                  recipe="$(sed -nE 's/.*Recovering build (snapcraft-wekan-[0-9a-f]{32})[[:space:]]*$/\1/p' "$remote_log" | tail -n 1)"
-                  if [ -n "$recipe" ]; then
-                    printf '[Check the Launchpad recipe builds](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/%s) before rerunning this job.\n' "$recipe" >> "$GITHUB_STEP_SUMMARY"
-                  else
-                    printf 'The waiter did not report a Launchpad build URL. Check the step log before retrying.\n' >> "$GITHUB_STEP_SUMMARY"
-                  fi
+                  printf 'The waiter did not report a Launchpad build URL. Check the step log before retrying.\n' >> "$GITHUB_STEP_SUMMARY"
                 fi
               fi
               echo "::warning::Launchpad ${MATRIX_ARCH} has not produced a snap within the five-hour wait budget. Ending the local wait cleanly; re-run this matrix job later to reconnect to the same build and publish its snap."
@@ -5549,6 +5544,15 @@ jobs:
         run: |
           echo "::warning::snap-launchpad ${MATRIX_ARCH} was cancelled (by hand, or at the job time cap), but the Launchpad build was NOT cancelled - it may still be building there."
           echo "Re-run THIS job when it has finished: snapcraft remote-build reconnects to the same Launchpad build and downloads the snap; nothing is rebuilt."
+          if [ -f releases/snapcraft-remote-compat.py ]; then
+            build_url="$(python3 releases/snapcraft-remote-compat.py --recovery-link .tools/tmp/remote-build-attempt.log || true)"
+            if [ -n "$build_url" ]; then
+              echo "Launchpad build or recipe: $build_url"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                printf '[Check the cancelled job’s Launchpad build or recipe](%s).\n' "$build_url" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          fi
           for log in snapcraft-wekan-*.txt; do
             [ -e "$log" ] || continue
             echo "Launchpad build log left by this attempt: $log"
