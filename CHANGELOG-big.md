@@ -176,6 +176,11 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Verify OpenProject version references with live List Sync responses](https://github.com/wekan/wekan/commit/9c90c5f433cb939280b7ef36960549bb3d530b7d).
+  OpenProject 18.0.2 returned two same-title versions with distinct IDs
+  in both target and observed fields. The fetcher and mapper kept the IDs
+  distinct and preserved explicit clears in both fields. Thanks to xet7.
+
 - [Apply the shared npm security updates to Bun release packages](https://github.com/wekan/wekan/commit/42b825dfb9641c32dd4b1c1c236ddf5cb9f31c61).
   Reapply the updates after npm reinstalls the bundle dependencies and
   omit dangling npm command symlinks left at obsolete paths.
