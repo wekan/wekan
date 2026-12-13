@@ -124,6 +124,8 @@ This release records completed build verification:
   when the waiter times out before logging the individual build URL.
 - [Recover missing ARMv6 bundles](https://github.com/wekan/wekan/commit/e005f5a75ec18c31c9798e4656667d658d322f2b)
   with the same ARMv7 build container used by the full release.
+- [Keep Launchpad Snap builds running](https://github.com/wekan/wekan/commit/95f0875b0f8cd37fd45d8e685fa564c80b83ce53)
+  for architectures with a published bundle when another repack fails.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
