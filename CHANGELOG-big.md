@@ -118,6 +118,9 @@ verifies that each block link card stays in its original table cell.
 [The Jira Data Center check](https://github.com/wekan/wekan/commit/987cb1ad57fee484477c64a210026050ff764afa)
 checks a linked image in Jira’s rendered table and verifies that a local
 description edit preserves the wiki image markup.
+[Duplicate Jira attachment names](https://github.com/wekan/wekan/commit/c9ba03b69b00c6187691c5c784e76de91ea86bbf)
+stay unresolved in imported comments and descriptions even if only one
+copy downloads successfully.
 
 </details>
 
