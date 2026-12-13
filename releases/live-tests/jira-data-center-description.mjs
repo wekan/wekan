@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { parseDocument, DomUtils } from 'htmlparser2';
 import { jiraIssueExtras } from '../../models/lib/jiraIssueExtras.js';
-import { jiraWikiImageFilename, jiraWikiToMarkdown, linkImportedJiraAttachments } from '../../models/lib/jiraWikiMarkup.js';
+import { jiraWikiBaseUrl, jiraWikiImageFilename, jiraWikiToMarkdown, linkImportedJiraAttachments } from '../../models/lib/jiraWikiMarkup.js';
 import jiraDescription from '../../models/lib/jiraDescriptionWriteBack.js';
 
 async function readJson(address, headers) {
@@ -39,6 +39,22 @@ function verifyCommentAttachments(issue) {
     .map(file => [file.url, '/wekan-check/exact-attachment']));
   assert.ok(bodies.some(body => linkImportedJiraAttachments(body, duplicateUrls).includes('](/wekan-check/exact-attachment)')),
     'Use a comment containing the exact URL of one of the same-name attachments');
+
+  const baseUrl = jiraWikiBaseUrl(issue);
+  assert.ok(baseUrl, 'Jira must return the attachment issue’s API URL');
+  const sourceRows = (issue.fields.comment.comments || []).flatMap(comment =>
+    typeof comment.body === 'string' ? comment.body.split(/\r?\n/).filter(line => /^\|[^|]/.test(line.trim())) : []);
+  const tableLink = /\[[^\[\]|\n]+\|(\/(?![\\/])[^\[\]|\s\\]+)\]/g;
+  const tableLinks = Object.fromEntries(attachments.filter(file => file.url)
+    .map(file => [file.url, '/wekan-check/table-attachment']));
+  assert.ok(sourceRows.some(row => {
+    const matchesAttachment = [...row.matchAll(tableLink)].some(([, path]) =>
+      Object.hasOwn(tableLinks, new URL(path, baseUrl).href));
+    if (!matchesAttachment) return false;
+    const markdown = jiraWikiToMarkdown(row.trim(), { baseUrl });
+    const imported = linkImportedJiraAttachments(markdown, tableLinks, { baseUrl });
+    return imported.split('\n').some(line => /^\|.*\]\(\/wekan-check\/table-attachment\).*\|$/.test(line));
+  }), 'Use a comment with a site-relative attachment link in a wiki table cell');
 }
 
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
@@ -83,7 +99,7 @@ export default async function run({ log = console.log, read = readJson, env = pr
     const attachmentIssue = await read(issueBase + attachmentKey + '?fields=attachment,comment', headers);
     assert.ok(attachmentIssue?.key === attachmentKey, 'Jira must return the selected attachment issue');
     verifyCommentAttachments(attachmentIssue);
-    log('PASS jira-data-center-description: checked duplicate image names and unique comment file references');
+    log('PASS jira-data-center-description: checked exact comment links, duplicate image names and a site-relative table link');
   }
   log('PASS jira-data-center-description: checked the rendered linked table image and preserved wiki markup in the outgoing edit');
   return 'passed';
