@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { parseDocument, DomUtils } from 'htmlparser2';
-import { jiraWikiToMarkdown } from '../../models/lib/jiraWikiMarkup.js';
+import { jiraIssueExtras } from '../../models/lib/jiraIssueExtras.js';
+import { jiraWikiImageFilename, jiraWikiToMarkdown, linkImportedJiraAttachments } from '../../models/lib/jiraWikiMarkup.js';
 import jiraDescription from '../../models/lib/jiraDescriptionWriteBack.js';
 
 async function readJson(address, headers) {
@@ -18,10 +19,33 @@ function imageInLinkedCell(image) {
   return false;
 }
 
+function verifyCommentAttachments(issue) {
+  const { attachments, comments } = jiraIssueExtras(issue);
+  const duplicateNames = new Set(attachments.filter(file => file.ambiguousName).map(file => file.name));
+  const links = Object.fromEntries(attachments.filter(file => !file.ambiguousName)
+    .map(file => [file.name, '/wekan-check/attachment']));
+  assert.ok(duplicateNames.size, 'Use an issue with two attachments that have the same filename');
+
+  const bodies = comments.map(comment => comment.text);
+  const ambiguousImage = bodies.flatMap(body => [...body.matchAll(/!\[[^\]\n]*\]\(([^\s)>]+)[^\n)]*\)/g)])
+    .find(match => duplicateNames.has(jiraWikiImageFilename(match[1])));
+  assert.ok(ambiguousImage, 'Use a comment with an inline image referencing a duplicate filename');
+  assert.ok(linkImportedJiraAttachments(ambiguousImage[0], links) === ambiguousImage[0],
+    'The ambiguous image must retain its unresolved reference');
+  assert.ok(bodies.some(body => /\[\^/.test(body) && linkImportedJiraAttachments(body, links).includes('](/wekan-check/attachment)')),
+    'Use a comment containing a wiki file reference to an attachment with a unique filename');
+
+  const duplicateUrls = Object.fromEntries(attachments.filter(file => file.ambiguousName)
+    .map(file => [file.url, '/wekan-check/exact-attachment']));
+  assert.ok(bodies.some(body => linkImportedJiraAttachments(body, duplicateUrls).includes('](/wekan-check/exact-attachment)')),
+    'Use a comment containing the exact URL of one of the same-name attachments');
+}
+
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
   const url = env.WEKAN_LIVE_JIRA_URL?.trim();
   const token = env.WEKAN_LIVE_JIRA_TOKEN?.trim();
   const key = env.WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE?.trim().toUpperCase();
+  const attachmentKey = env.WEKAN_LIVE_JIRA_DC_ATTACHMENT_ISSUE?.trim().toUpperCase();
   if (!url || !token || !key) {
     log('SKIP jira-data-center-description: set WEKAN_LIVE_JIRA_URL, WEKAN_LIVE_JIRA_TOKEN and WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE');
     return 'skipped';
@@ -33,8 +57,9 @@ export default async function run({ log = console.log, read = readJson, env = pr
     throw new Error('Provide the HTTPS base URL for Jira Data Center.');
   }
   if (!/^[A-Z][A-Z0-9_]{0,127}-[1-9]\d{0,15}$/.test(key)) throw new Error('Provide a Jira issue key.');
-  const endpoint = site.href.replace(/\/+$/, '') + '/rest/api/2/issue/' + key + '?fields=description&expand=renderedFields';
-  const issue = await read(endpoint, { Authorization: 'Bearer ' + token, Accept: 'application/json' });
+  const issueBase = site.href.replace(/\/+$/, '') + '/rest/api/2/issue/';
+  const headers = { Authorization: 'Bearer ' + token, Accept: 'application/json' };
+  const issue = await read(issueBase + key + '?fields=description&expand=renderedFields', headers);
   assert.ok(issue?.key === key && typeof issue.fields?.description === 'string' &&
     typeof issue.renderedFields?.description === 'string', 'The issue must have wiki text and a rendered description');
 
@@ -53,6 +78,13 @@ export default async function run({ log = console.log, read = readJson, env = pr
   assert.ok(after === before.trimEnd() + '\n\n' + paragraph,
     'The edit must preserve the original wiki markup, including image names, options and links');
   jiraDescription.assertEquivalentDescription(edit, jiraWikiToMarkdown(after));
+  if (attachmentKey) {
+    if (!/^[A-Z][A-Z0-9_]{0,127}-[1-9]\d{0,15}$/.test(attachmentKey)) throw new Error('Provide a Jira attachment issue key.');
+    const attachmentIssue = await read(issueBase + attachmentKey + '?fields=attachment,comment', headers);
+    assert.ok(attachmentIssue?.key === attachmentKey, 'Jira must return the selected attachment issue');
+    verifyCommentAttachments(attachmentIssue);
+    log('PASS jira-data-center-description: checked duplicate image names and unique comment file references');
+  }
   log('PASS jira-data-center-description: checked the rendered linked table image and preserved wiki markup in the outgoing edit');
   return 'passed';
 }

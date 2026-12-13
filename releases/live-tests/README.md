@@ -185,6 +185,13 @@ The check reads Jira’s rendered description, verifies that a table cell
 contains a linked image, and prepares a local edit that preserves the source
 markup. Use a scratch issue to confirm live write-back separately.
 
+To check comments too, set `WEKAN_LIVE_JIRA_DC_ATTACHMENT_ISSUE` to an issue
+with two attachments sharing a filename and a third with a unique filename.
+Include a comment with an inline image named by the duplicate filename, a
+wiki file reference to the unique filename, and a link to one duplicate
+attachment’s exact download URL. The check uses placeholder WeKan links to
+verify how the importer resolves those references.
+
 ## Jira project metadata
 
 Run `node releases/live-tests/run.mjs jira-project-metadata` once for a Jira
