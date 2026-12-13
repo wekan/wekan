@@ -1296,11 +1296,16 @@ const importedJiraFileReference = new RegExp(
 
 export function linkImportedJiraAttachments(markdown, files) {
   if (!files) return markdown;
-  const directLinks = mapMarkdownDestinations(markdown, destination =>
-    /^https?:\/\//i.test(destination) && Object.hasOwn(files, destination) ? files[destination] : undefined);
-  const images = linkImportedImages(directLinks, files);
+  const lookup = destination => {
+    const url = destination.replace(/\\([()])/g, '$1')
+      .replace(/&amp;(?=(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);)/g, '&');
+    return Object.hasOwn(files, url) ? files[url] : undefined;
+  };
+  const angleWrappedLinks = mapMarkdownDestinations(markdown, lookup, /(\]\(<)(https?:\/\/[^<>\s]+)(?=>)/gi);
+  const inlineLinks = mapMarkdownDestinations(angleWrappedLinks, lookup, /(\]\()(https?:\/\/(?:\\[()]|[^\\\s<>()])+)(?=[)\s])/gi);
+  const images = linkImportedImages(inlineLinks, files);
   return mapMarkdownOutsideCode(images, text => text
-    .replace(/(?<!\\)<(https?:\/\/[^<>\s]+)>/gi, (reference, destination) => {
+    .replace(/(?<![\\(])<(https?:\/\/[^<>\s]+)>/gi, (reference, destination) => {
       const url = Object.hasOwn(files, destination) && files[destination];
       return url ? `[${escapeAdfSpanText(destination)}](${url})` : reference;
     })

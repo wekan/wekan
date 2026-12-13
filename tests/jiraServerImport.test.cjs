@@ -2663,3 +2663,17 @@ require('node:test').test('Jira comment attachment links stay ambiguous after a 
   const escaped = '\\<https://jira.example.test/3> `<https://jira.example.test/3>`';
   assert.equal(linkImportedJiraAttachments(escaped, urls), escaped);
 });
+
+require('node:test').test('Jira exact attachment links retain Markdown structure with punctuation in source URLs', async () => {
+  const { jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const url = 'https://jira.example.test/secure/attachment/report(1).png?value=&copy;';
+  const files = { [url]: '/files/report' };
+  const titled = jiraWikiToMarkdown('[See report|' + url + ']');
+  assert.equal(linkImportedJiraAttachments(titled, files), '[See report](</files/report>)');
+  const linkedImage = jiraWikiToMarkdown('[!diagram.png!|' + url + ']');
+  assert.equal(linkImportedJiraAttachments(linkedImage, files), '[![diagram.png](diagram.png)](/files/report)');
+  const unrelated = '[Other](<https://jira.example.test/secure/attachment/report(1).png?value=other>)';
+  assert.equal(linkImportedJiraAttachments(unrelated, files), unrelated);
+  const partial = '[Unmatched](https://jira.example.test/secure/attachment/report(2).png)';
+  assert.equal(linkImportedJiraAttachments(partial, { 'https://jira.example.test/secure/attachment/report': '/files/report' }), partial);
+});
