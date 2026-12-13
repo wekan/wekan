@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.55 2026-12-13 WeKan ® release
 
 This release upgrades to Meteor 3.6.3 and updates browser push
 notifications, Google Cloud backup storage, and build and test dependencies.
@@ -16,7 +16,7 @@ AppImage release jobs can select architectures again, and LoongArch repacks
 run npm without the V8 JIT under QEMU and build native addons with verified
 Node.js headers.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.55](CHANGELOG-big.md#v1355-2026-12-13-wekan--release)
 
 # v13.54 2026-12-12 WeKan ® release
 
@@ -70,18 +70,3 @@ an updated driver, and security reports show cancelled jobs. **Jira** and
 **OneNote**, **Teams** and **Google Keep** can sync into WeKan lists.
 
 [All changes in v13.51](CHANGELOG-big.md#v1351-2026-12-10-wekan--release)
-
-# v13.50 2026-12-08 WeKan ® release
-
-**Jira Data Center** preserves description quote markers, and
-**Jira Cloud** retains lists and code in table cells. **Jira List Sync** covers
-Environment, issue type, assignee and reporter. **OpenProject** preserves
-mapped text in durable List Sync, confirmed resource allocation in transfers,
-and phase and people assignments in JSON transfers and two-way Sync.
-**Basecamp** projects can supply cards and to-dos to a WeKan list.
-**Nextcloud Deck**, **Kanboard** and **Teamwork** can be imported and synced
-from their APIs. Kanboard Sync writes back task text, and Teamwork Sync mirrors
-subtasks and writes back titles and completion. **PDF previews** in Chrome
-show the selected attachment when navigating or reopening the viewer.
-
-[All changes in v13.50](CHANGELOG-big.md#v1350-2026-12-08-wekan--release)

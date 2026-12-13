@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.55 2026-12-13 WeKan ® release
 
 **In short:** This release upgrades to Meteor 3.6.3 and updates browser push
 notifications, Google Cloud backup storage, and build and test dependencies.
