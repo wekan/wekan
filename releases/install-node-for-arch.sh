@@ -181,6 +181,26 @@ npm_config_prefix=/opt/node bash "$(dirname "$0")/use-release-npm.sh"
 
 node "$(dirname "$0")/prepare-bundle-npm.mjs" /bundle
 
+# In jitless mode node-gyp's HTTP client cannot download headers because it
+# needs WebAssembly. Give node-gyp verified headers for the exact Node version.
+if [ "$ARCH" = loong64 ]; then
+    headers_dir="$(mktemp -d "$TMPDIR/node-headers.XXXXXX")"
+    trap 'rm -rf -- "$headers_dir"' EXIT
+    headers_archive="node-${NODE_FULL}-headers.tar.gz"
+    headers_base="https://nodejs.org/dist/${NODE_FULL}"
+    bash "$(dirname "$0")/fetch.sh" -o "$headers_dir/SHASUMS256.txt" "$headers_base/SHASUMS256.txt"
+    headers_sha="$(awk -v file="$headers_archive" '$2 == file { print $1 }' "$headers_dir/SHASUMS256.txt")"
+    if [[ ! "$headers_sha" =~ ^[0-9a-f]{64}$ ]]; then
+        echo "No valid published SHA256 for ${headers_archive}." >&2
+        exit 1
+    fi
+    NODE_FROM=nodejs.org NODE_SHA256="$headers_sha" \
+        download_and_verify "$headers_base/$headers_archive" "$headers_dir/$headers_archive"
+    tar -xzf "$headers_dir/$headers_archive" -C "$headers_dir" --strip-components=1
+    test -f "$headers_dir/include/node/node.h"
+    export npm_config_nodedir="$headers_dir"
+fi
+
 # Retried when the registry or github.com 5xxes: this install is an hour into an
 # emulated build, and a network blip here throws that hour away. Real errors are
 # not retried - see releases/npm-retry.sh.
