@@ -101,7 +101,8 @@ Which databases WeKan supports
 
 **In short:** The Jira Cloud description check verifies block link cards
 inside expandable sections while checking that existing media and managed
-links survive the same edit.
+links survive the same edit. The v13.55 hosted builds also confirmed the
+AppImage and LoongArch build fixes.
 
 This release improves Jira Cloud verification:
 
@@ -112,6 +113,13 @@ The read-only check compares the link card and its position in the
 expandable section before and after a local description edit.
 
 </details>
+
+This release records completed build verification:
+
+- The [v13.55 hosted release jobs](https://github.com/wekan/wekan/actions/runs/49132832433)
+  built the LoongArch bundle and scheduled all six AppImage jobs.
+  The [v13.55 release assets](https://github.com/wekan/wekan/releases/tag/v13.55)
+  include the LoongArch ZIP and single-file bundle and all six AppImages.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 

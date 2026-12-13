@@ -109,20 +109,13 @@ details; WeKan's are below.
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   The ZIP passed CRC and SHA-256 verification again on December 12.
   Attach both to the GitHub release.
-- Finish the v13.53 RISC-V WeKan and Ondra Snaps. Both stable Store
-  channels reported 13.37 and neither v13.53 RISC-V Snap was listed in
+- Finish the v13.53 RISC-V WeKan and Ondra Snaps. Neither was present in
   the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.53)
-  on December 12. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534327365)
-  was still waiting for Launchpad. Publish both packages when the build
-  is available.
-- Verify v13.54 AppImage and LoongArch recovery on hosted runners. The
-  [v13.54 run](https://github.com/wekan/wekan/actions/runs/48997247304) stopped
-  both AppImage planners before scheduling jobs and hit a LoongArch SIGSEGV
-  during npm setup. AppImage selection passes locally. The LoongArch npm
-  bootstrap passes with jitless mode under the ARM64 and amd64 QEMU binaries
-  in Docker Desktop. In the LoongArch container, the v13.54 bundle rebuilt
-  bcrypt using verified local Node headers, and bcrypt hashed and verified a
-  password successfully.
+  on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534327365)
+  stopped waiting for Launchpad and skipped all three publishing steps.
+  Recover the Launchpad build and publish both packages when available.
+- Backfill the v13.54 AppImages and LoongArch packages. The [v13.54 release](https://github.com/wekan/wekan/releases/tag/v13.54)
+  still lacked all six AppImages and both LoongArch packages on December 13.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

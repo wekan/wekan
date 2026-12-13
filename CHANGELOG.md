@@ -9,7 +9,8 @@ make changes there.
 
 The Jira Cloud description check verifies block link cards
 inside expandable sections while checking that existing media and managed
-links survive the same edit.
+links survive the same edit. The v13.55 hosted builds also confirmed the
+AppImage and LoongArch build fixes.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
