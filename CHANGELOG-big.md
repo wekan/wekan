@@ -126,6 +126,14 @@ until its catalogs can cover the new labels.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a0a46e40b49ad11e17479a038900bbc3f897f916">Keep PDFKit data files resolvable in the server bundle</a>. Thanks to xet7.</summary>
+
+The Meteor server loads PDFKit from its installed package so font dependencies
+can find their Unicode data files during startup and PDF export.
+
+</details>
+
 This release improves release tests:
 
 <details>
