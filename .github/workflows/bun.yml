@@ -145,6 +145,7 @@ jobs:
       RELEASE_TAG: ${{ needs.plan.outputs.tag }}
       BUN_TAG: ${{ needs.plan.outputs.bun_tag }}
       DO_NOT_TRACK: '1'
+      BUN_SMOKE_MONGO_IMAGE: mongo:9.0.4
     defaults:
       run:
         shell: bash
@@ -189,7 +190,7 @@ jobs:
           # start ("Linux kernel versions 6.19 and newer has a known
           # incompatibility", v12.66). 9.0.4 recognises Ubuntu kernels that
           # have the fix; see docs/Databases/Supported.md.
-          docker run -d --name bun-smoke-mongo -p 127.0.0.1:27019:27017 mongo:9.0.4
+          docker run -d --name bun-smoke-mongo -p 127.0.0.1:27019:27017 "$BUN_SMOKE_MONGO_IMAGE"
           for i in $(seq 1 60); do
             if docker exec bun-smoke-mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' 2>/dev/null | grep -qx 1; then
               echo "MongoDB answers on 127.0.0.1:27019 after ${i}s."; exit 0

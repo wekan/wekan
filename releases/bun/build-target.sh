@@ -22,8 +22,12 @@ if [ -n "${BUN_SMOKE_MONGO_URL:-}" ]; then
     docker ps -a --filter name=bun-smoke-mongo || true
     docker logs bun-smoke-mongo 2>&1 | tail -n 80 || true
     echo "::warning::the smoke-test MongoDB was gone; starting a new one once."
+    mongo_image="${BUN_SMOKE_MONGO_IMAGE:-}"
+    if [ -z "$mongo_image" ]; then
+      mongo_image="$(docker inspect --format '{{.Config.Image}}' bun-smoke-mongo)" || exit 1
+    fi
     docker rm -f bun-smoke-mongo >/dev/null 2>&1 || true
-    docker run -d --name bun-smoke-mongo -p 127.0.0.1:27019:27017 mongo:8
+    docker run -d --name bun-smoke-mongo -p 127.0.0.1:27019:27017 "$mongo_image"
     node releases/bun/wait-mongo.mjs "$BUN_SMOKE_MONGO_URL" 60 || exit 1
   fi
   node releases/bun/live-smoke.mjs bundle

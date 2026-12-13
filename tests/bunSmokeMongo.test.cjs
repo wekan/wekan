@@ -45,7 +45,8 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
     const step = wf.slice(wf.indexOf('- name: Start an isolated MongoDB'), wf.indexOf('- name: Native Linux, macOS or Windows build'));
     // 9.0.4: a floating mongo:8 refused to start on the runner's 6.19+ kernel
     // (v12.66); 9.0.4 recognises Ubuntu kernels that have the fix.
-    assert.match(step, /docker run -d --name bun-smoke-mongo -p 127\.0\.0\.1:27019:27017 mongo:9\.0\.4$/m);
+    assert.match(wf, /^ {6}BUN_SMOKE_MONGO_IMAGE: mongo:9\.0\.4$/m);
+    assert.match(step, /docker run -d --name bun-smoke-mongo -p 127\.0\.0\.1:27019:27017 "\$BUN_SMOKE_MONGO_IMAGE"$/m);
     const run = step.split('\n').find(l => /docker run /.test(l));
     assert.doesNotMatch(run, /mongo:8\b/, 'negative: not the floating tag that stopped starting');
     assert.doesNotMatch(run, /--rm/, 'negative: a container that dies must leave its log behind');
@@ -63,6 +64,10 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
     // Replaced once, after its log is shown; still unreachable fails the job.
     const recovery = sh.slice(sh.indexOf('docker logs bun-smoke-mongo'));
     assert.match(recovery, /docker rm -f bun-smoke-mongo[\s\S]*docker run -d --name bun-smoke-mongo/);
+    assert.match(recovery, /mongo_image="\$\{BUN_SMOKE_MONGO_IMAGE:-\}"/);
+    assert.match(recovery, /docker inspect --format '\{\{\.Config\.Image\}\}' bun-smoke-mongo/);
+    assert.match(recovery, /docker run -d --name bun-smoke-mongo .* "\$mongo_image"/);
+    assert.doesNotMatch(recovery, /mongo:8\b/);
     assert.match(recovery, /wait-mongo\.mjs "\$BUN_SMOKE_MONGO_URL" 60 \|\| exit 1/, 'negative: a second failure is not hidden');
     assert.doesNotMatch(recovery.split('node releases/bun/live-smoke.mjs')[0], /for |while /, 'negative: no retry loop beyond the one replacement');
   });
