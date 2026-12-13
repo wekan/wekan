@@ -166,6 +166,8 @@ This release records completed build verification:
   WeKan source revision.
 - [Validate Bun single-file recovery targets](https://github.com/wekan/wekan/commit/ae4d2aefdc8fdcd12497f8f8013ec95385a758a2)
   before planning the build matrix.
+- [Plan Bun single files only from published bundles](https://github.com/wekan/wekan/commit/5ae2be50e7d6e2c9a58d402b2a6cb4129a4e3287)
+  so release jobs run only for missing executables with verified inputs.
 - [Reuse the pinned MongoDB image in Bun smoke recovery](https://github.com/wekan/wekan/commit/94682ebd93158ce0ab817c3e678c17c2055e8580)
   so a restart uses the same runner-compatible image as the initial test.
 
