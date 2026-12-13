@@ -99,13 +99,26 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** This release updates browser push notifications, Google Cloud
-backup storage, and build and test dependencies. Web Push 4 keeps Kerberos
-proxy authentication optional. Blockly stays at 13.4.0 until the new labels
-are translated. The server stays on PDFKit 0.20.2 for Meteor compatibility.
+**In short:** This release upgrades to Meteor 3.6.3 and updates browser push
+notifications, Google Cloud backup storage, and build and test dependencies.
+Web Push 4 keeps Kerberos proxy authentication optional. Blockly stays at
+13.4.0 until the new labels are translated. The server stays on PDFKit 0.20.2
+for Meteor compatibility.
 AppImage release jobs can select architectures again, and LoongArch repacks
 run npm without the V8 JIT under QEMU and build native addons with verified
 Node.js headers.
+
+This release upgrades the application framework:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cc6be2f85ec8129e801e6e87d6dea19647f171e2">Upgrade WeKan to Meteor 3.6.3</a>. Thanks to the Meteor team and xet7.</summary>
+
+The [Meteor release](https://docs.meteor.com/history#v3-6-3-2026-12-11) includes
+Node.js 26.15.0 and fixes for DDP, account recovery, and collection permissions.
+WeKan's local DDP, allow/deny, and Facebook OAuth packages include the
+upstream changes.
+
+</details>
 
 This release updates the following dependencies:
 
