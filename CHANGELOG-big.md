@@ -152,6 +152,8 @@ paths through the shell environment, and verify Launchpad links by URL.
 
 [Admin Panel Problems records comment reactions refused by per-list permissions](https://github.com/wekan/wekan/commit/373679617e0721c35731ee58e96c2e046f836da6).
 The event records the signed-in caller and does not lock the account.
+[Problems also records a mismatched SAML browser verifier](https://github.com/wekan/wekan/commit/fb10fc5b00d000a464cbcf7a79b1d4931735f1a3)
+for a completed login without recording the credential or verifier.
 
 This release records completed build verification:
 
