@@ -176,6 +176,15 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Apply the shared npm security updates to Bun release packages](https://github.com/wekan/wekan/commit/42b825dfb9641c32dd4b1c1c236ddf5cb9f31c61).
+  Reapply the updates after npm reinstalls the bundle dependencies and
+  omit dangling npm command symlinks left at obsolete paths.
+  Recovered the v13.56 Linux ARM64 glibc and musl bundles and single-file
+  executables and the Android ARM64 ZIP. Refreshed the staged macOS ARM64
+  and x64 bundles and single-file executables. The Linux glibc bundle also
+  passed Chromium signup, anonymous rejection, and board creation.
+  Thanks to xet7.
+
 - [Preserve LoongArch ELF load addresses when adding the single-file archive](https://github.com/wekan/wekan/commit/9655db957268503baa9e628fa4e9f1ce4b913e2e).
   The previous injector moved the original ELF load segments and the
   resulting executable crashed at startup. The rebuilt v13.54 ZIP and
