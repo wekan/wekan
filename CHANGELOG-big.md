@@ -114,6 +114,15 @@ over WebSocket, signup, board creation and anonymous mutation rejection.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cc63b54775eb12b88ee45d45fc5ac92f62c485e7">Use the Bun transport in the bundled DDP fork</a>. Thanks to xet7.</summary>
+
+Apply the Meteor transport patch to WeKan's local DDP package in the Bun
+release build. This preserves WeKan's DDP diagnostics and lets Chromium
+connect directly to the WebSocket endpoint.
+
+</details>
+
 Thanks to above GitHub users for their contributions and translators for their translations.
 
 # v13.55 2026-12-13 WeKan ® release
