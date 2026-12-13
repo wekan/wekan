@@ -77,10 +77,32 @@ test('the installed Meteor starts with one springboard, not an endless loop', (t
     t.skip(`Meteor ${release} is not installed in .tools/.meteor`);
     return;
   }
-  const r = spawnSync('bash', ['-c', '. releases/tools-env.sh; exec "$WEKAN_TOOLS_DIR/.meteor/meteor" --version'],
-    { cwd: root, encoding: 'utf8', timeout: 60000, env: { ...process.env, METEOR_DEBUG_SPRINGBOARD: '1', SANDBOX: '' } });
-  const springboards = (r.stdout.match(/WILL SPRINGBOARD TO/g) || []).length;
-  // The warehouse link may name another release: then one springboard reaches it.
-  assert.ok(springboards <= 1, `${springboards} springboards before the timeout`);
-  assert.match(r.stdout, /^Meteor \d/m);
+  fs.mkdirSync(tmp, { recursive: true });
+  const app = fs.mkdtempSync(path.join(tmp, 'meteor-springboard-app-'));
+  try {
+    // Keep the repository's release selection without inheriting its
+    // generated dev_bundle link, which may point into a different warehouse.
+    fs.mkdirSync(path.join(app, '.meteor'));
+    fs.writeFileSync(path.join(app, '.meteor/packages'), '');
+    fs.copyFileSync(path.join(root, '.meteor/release'), path.join(app, '.meteor/release'));
+    const r = spawnSync('bash', ['-c', 'source "$WEKAN_TEST_TOOLS_ENV"; exec "$WEKAN_TOOLS_DIR/.meteor/meteor" --version'], {
+      cwd: app, encoding: 'utf8', timeout: 60000,
+      env: {
+        ...process.env,
+        WEKAN_TEST_TOOLS_ENV: path.join(root, 'releases/tools-env.sh'),
+        WEKAN_TOOLS_DIR: path.join(root, '.tools'),
+        METEOR_DEBUG_SPRINGBOARD: '1',
+        SANDBOX: '',
+      },
+    });
+    assert.ifError(r.error);
+    assert.equal(r.status, 0, r.stderr);
+    const springboards = (r.stdout.match(/WILL SPRINGBOARD TO/g) || []).length;
+    // The warehouse link may name another release: then one springboard reaches it.
+    assert.ok(springboards <= 1, `${springboards} springboards before the timeout`);
+    assert.match(r.stdout, /^Meteor \d/m);
+    assert.ok(r.stdout.split(/\r?\n/).includes(`Meteor ${read('.meteor/release').trim().split('@')[1]}`), r.stdout);
+  } finally {
+    fs.rmSync(app, { recursive: true, force: true });
+  }
 });
