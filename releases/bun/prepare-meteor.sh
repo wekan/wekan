@@ -24,4 +24,10 @@ if [ ! -f "$meteor_dir/tools/static-assets/server/esm-loader.mjs" ]; then
   git -C "$meteor_dir" apply --check "$root/releases/bun/meteor-3.6.patch"
   git -C "$meteor_dir" apply "$root/releases/bun/meteor-3.6.patch"
 fi
+# WeKan's local DDP fork shadows the checkout package. Apply the same
+# transport changes to it in this isolated release build.
+if [ -f packages/ddp-server/package.js ]; then
+  git apply --check --include='packages/ddp-server/*' releases/bun/meteor-3.6.patch
+  git apply --include='packages/ddp-server/*' releases/bun/meteor-3.6.patch
+fi
 printf '%s\n' "$meteor_dir" >> "$GITHUB_PATH"

@@ -64,6 +64,8 @@ unchanged to 3.6-rc.1 (`311f5cd2d26f74ce187dc2e639bd57aab81929e4`), to 3.6
 (`c1e0b2237244a248f85f45b939b543bd98bccdda`), and to 3.6.3
 (`d130dc4f43c1ce922ab0c452226f93d750b6d461`).
 
+The release build also applies the transport portion of the patch to WeKan's
+local DDP fork, which takes precedence over the Meteor checkout's package.
 The port preserves the 3.6 transport documentation and Rspack's await of the
 server bundle's exported promise. It does not downgrade package pins, change
 `.meteor/release`, or affect ordinary Node builds. Upstream test fixtures are

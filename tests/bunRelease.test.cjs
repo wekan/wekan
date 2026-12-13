@@ -43,6 +43,14 @@ for (const step of targetSteps) {
 }
 assert(buildTarget.includes('--platform "$TARGET_PLATFORM" --arch "$TARGET_ARCH"'));
 assert(read('releases/bun/live-smoke.mjs').includes('../../tests/bun-browser-smoke.cjs'));
+// The app-local fork takes priority over Meteor's patched core package.
+const forkSelection = '--include=packages/ddp-server/*';
+const patch = 'releases/bun/meteor-3.6.patch';
+assert(read('releases/bun/prepare-meteor.sh').includes(`git apply --include='packages/ddp-server/*' ${patch}`));
+if (fs.existsSync(path.join(root, 'packages/ddp-server/package.js'))) {
+  const applies = spawnSync('git', ['apply', '--check', forkSelection, patch], { cwd: root, encoding: 'utf8' });
+  assert.equal(applies.status, 0, applies.stderr);
+}
 assert(workflow.includes('ref: refs/tags/${{ needs.plan.outputs.tag }}'));
 assert(workflow.includes('termux/termux-docker:$TERMUX_ARCH'));
 // Pinned to a commit since the workflow hardening (tests/workflowHardening.test.cjs).
