@@ -154,7 +154,8 @@ This release records completed build verification:
   its [original ESM build](https://github.com/wekan/wekan/actions/runs/49150430507/artifacts/16692293048)
   with the corrected packaging tools. Both passed native addon and checksum
   checks. The ZIP reached database selection, and the executable passed
-  its launch and extraction checks.
+  its launch and extraction checks. The macOS x64 ZIP and single-file
+  executable passed the same checks under Rosetta.
 - [Reuse the pinned MongoDB image in Bun smoke recovery](https://github.com/wekan/wekan/commit/94682ebd93158ce0ab817c3e678c17c2055e8580)
   so a restart uses the same runner-compatible image as the initial test.
 
