@@ -144,6 +144,8 @@ in a clickable comment-table thumbnail.
 
 </details>
 
+[The import menu offers the YouTrack API under issue trackers and groups Focalboard API with Kanban tools](https://github.com/wekan/wekan/commit/5eb161cbd55dfb2aae8a833b829bde240987e32d).
+
 This release records completed build verification:
 
 - The [v13.55 hosted release jobs](https://github.com/wekan/wekan/actions/runs/49132832433)
