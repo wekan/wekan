@@ -176,6 +176,11 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Pack and verify the six v13.54 AppImages locally](https://github.com/wekan/wekan/commit/d7049a29fe4cf2ebaf7239cab5bceb8a8ea65b3c).
+  The x86-64, ARM64, i686, ARMHF, and two musl packages matched their
+  checksums and ELF targets and served the health and sign-in endpoints.
+  The packages are staged for upload with their checksums. Thanks to xet7.
+
 - The [v13.55 hosted release jobs](https://github.com/wekan/wekan/actions/runs/49132832433)
   built the LoongArch bundle and scheduled all six AppImage jobs.
   The [v13.55 release assets](https://github.com/wekan/wekan/releases/tag/v13.55)
