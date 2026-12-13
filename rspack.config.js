@@ -54,8 +54,9 @@ module.exports = defineConfig(Meteor => ({
   // "addressparser is not a function". Point the server at the CommonJS build,
   // which exports the function itself. tests/emailToCard.test.cjs pins this.
   ...(Meteor.isServer && {
-    // Web Push's proxy agent loads this native module only for Negotiate authentication.
-    externals: [/^kerberos$/],
+    // Web Push loads Kerberos only for Negotiate proxy authentication.
+    // PDFKit and its font dependencies read data relative to their package files.
+    externals: [/^kerberos$/, /^pdfkit$/],
     resolve: {
       alias: {
         'nodemailer/lib/addressparser$': path.resolve(__dirname, 'node_modules/nodemailer/dist/cjs/addressparser/index.js'),
