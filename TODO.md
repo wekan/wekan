@@ -133,8 +133,8 @@ details; WeKan's are below.
   and `.tools/recovery/v13.56-bun-macos-x64/`.
   Recover the remaining v13.56 Bun builds on the affected runners. Android
   ARM64 and x64 failed while changing writable manifest permissions. The
-  glibc and musl Linux x64 and ARM64 jobs and FreeBSD x64 hit a dangling
-  `node-gyp` shim. The verified source archive is in
+  glibc and musl Linux x64 and ARM64 jobs and both FreeBSD jobs hit a
+  dangling `node-gyp` shim. The verified source archive is in
   `.tools/recovery/v13.56-bun-source/`.
   Both Windows ZIPs and checksums are published and verified. Their
   [x64](https://github.com/wekan/wekan/actions/runs/49150430507/job/151203606408)

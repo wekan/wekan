@@ -194,7 +194,10 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   assert.match(wf, /python - "\$zip" "\$bun" <<'PYTHON'/);
   assert.match(read('releases/single-file/bun/build-and-check.sh'), /WEKAN_SINGLE_FILE_OUTPUT="\$OUT" "\$BUN" -e/);
   assert.match(read('releases/single-file/bun/build-and-check.sh'), /env -u MONGO_URL -u ROOT_URL "\$exe"/);
-  assert.match(read('.github/workflows/release-all.yml'), /uses: \.\/\.github\/workflows\/bun-single-file\.yml/);
+  const full = read('.github/workflows/release-all.yml').split('  bun-single-file:\n')[1].split('\n  mac-app:')[0];
+  assert.match(full, /needs: \[prepare, release, bun\]/);
+  assert.match(full, /uses: \.\/\.github\/workflows\/bun-single-file\.yml/);
+  assert.match(full, /missing_only: true/);
 });
 
 test('the workflow verifies a Windows ZIP before copying only its Bun runtime', () => {

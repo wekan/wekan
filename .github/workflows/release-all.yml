@@ -1428,6 +1428,8 @@ jobs:
     with:
       tag: v${{ needs.prepare.outputs.version }}
       publish: true
+      # Plan only targets with a published ZIP and its checksum.
+      missing_only: true
 
   mac-app:
     name: Mac apps
