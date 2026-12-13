@@ -164,6 +164,8 @@ This release records completed build verification:
   Both passed archive integrity and SHA-256 checks, and each includes a
   Bun executable for its declared Windows architecture and the tagged
   WeKan source revision.
+- [Validate Bun single-file recovery targets](https://github.com/wekan/wekan/commit/ae4d2aefdc8fdcd12497f8f8013ec95385a758a2)
+  before planning the build matrix.
 - [Reuse the pinned MongoDB image in Bun smoke recovery](https://github.com/wekan/wekan/commit/94682ebd93158ce0ab817c3e678c17c2055e8580)
   so a restart uses the same runner-compatible image as the initial test.
 
