@@ -105,6 +105,11 @@ for (const entry of fs.readdirSync(modulesDir).sort()) {
 const remove = present.filter(name => !keep.has(name));
 
 const removedPackages = new Set(remove);
+// Older trim runs could leave the build tools' links behind after their
+// packages were already gone. Clean those links on a retry as well.
+for (const name of BUILD_ONLY) {
+  if (!keep.has(name)) removedPackages.add(name);
+}
 const binDir = path.join(modulesDir, '.bin');
 if (fs.lstatSync(binDir, { throwIfNoEntry: false })?.isDirectory()) {
   for (const entry of fs.readdirSync(binDir, { withFileTypes: true })) {

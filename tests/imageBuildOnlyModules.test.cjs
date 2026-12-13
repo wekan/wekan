@@ -132,6 +132,9 @@ if (process.platform !== 'win32') test('package pruning removes build-only npm s
     const prune = path.join(repoRoot, 'releases/prune-build-only-modules.mjs');
     execFileSync(process.execPath, [prune, 'bundle', '--dry-run'], { cwd: dir });
     assert.ok(fs.existsSync(path.join(bin, 'gyp')));
+    // An earlier toolchain trim may already have removed the package.
+    fs.rmSync(path.join(modules, 'node-gyp'), { recursive: true });
+    assert.ok(fs.lstatSync(path.join(bin, 'gyp')).isSymbolicLink());
     execFileSync(process.execPath, [prune, 'bundle'], { cwd: dir });
     assert.deepStrictEqual(fs.readdirSync(bin).sort(), ['local-shim', 'runtime']);
     assert.equal(fs.readFileSync(path.join(bin, 'runtime'), 'utf8'), 'runtime');
