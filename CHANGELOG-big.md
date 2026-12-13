@@ -179,8 +179,8 @@ This release records completed build verification:
 - [Preserve LoongArch ELF load addresses when adding the single-file archive](https://github.com/wekan/wekan/commit/9655db957268503baa9e628fa4e9f1ce4b913e2e).
   The previous injector moved the original ELF load segments and the
   resulting executable crashed at startup. The rebuilt v13.54 ZIP and
-  single-file executable and the v13.56 single-file replacement passed
-  checksum and HTTP startup checks under QEMU with Node.js JIT disabled.
+  single-file executable and the v13.55 and v13.56 single-file replacements
+  passed checksum and HTTP startup checks under QEMU with Node.js JIT disabled.
   Thanks to xet7.
 
 - [Pack and verify the six v13.54 AppImages locally](https://github.com/wekan/wekan/commit/d7049a29fe4cf2ebaf7239cab5bceb8a8ea65b3c).
