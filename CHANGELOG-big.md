@@ -148,6 +148,8 @@ This release records completed build verification:
   without changing permissions when the Termux user can already write them.
 - [Remove npm shims for pruned build tools](https://github.com/wekan/wekan/commit/330d57f525ac610f10bd86cf09f4f6fba844a6b5)
   so dangling `node-gyp` links no longer break Bun ZIP packaging.
+  [Retries clean up stale links](https://github.com/wekan/wekan/commit/e114d64d3b15268d8b234a88f1d2654e5c93104f)
+  left by older trims that already removed the toolchain.
 - [Keep smoke verification after a failed packaging attempt](https://github.com/wekan/wekan/commit/657bfd8d69c5f7d349f64b42d5eae10c19a7f0e4)
   so the Bun ZIP and checksum can be regenerated from the tested bundle.
 - Rebuilt the v13.56 macOS ARM64 Bun ZIP and single-file executable from
