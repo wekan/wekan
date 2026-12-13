@@ -128,11 +128,13 @@ details; WeKan's are below.
   was cancelled. The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f5253184d96895fd363bf5885325081b/+build/3386092)
   was still queued on December 13. Recover the source Snap before building
   the Ondra variant.
-- Verify and backfill the v13.56 Bun bundles. The Android ARM64 and x64 jobs
-  failed at chmod of writable client manifests. The glibc and musl Linux
-  x64 and ARM64 jobs, macOS ARM64, and FreeBSD x64 failed while zipping a
-  dangling `node-gyp` shim. Verify the corrected packaging on the affected runners,
-  including Termux, then recover the missing packages.
+- Publish the staged v13.56 macOS ARM64 Bun ZIP and single-file executable
+  with both SHA-256 files from `.tools/recovery/v13.56-bun-macos-arm64/`.
+  Recover the remaining v13.56 Bun builds on the affected runners. Android
+  ARM64 and x64 failed while changing writable manifest permissions. The
+  glibc and musl Linux x64 and ARM64 jobs, macOS x64, and FreeBSD x64 hit
+  a dangling `node-gyp` shim. The verified source archive is in
+  `.tools/recovery/v13.56-bun-source/`.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

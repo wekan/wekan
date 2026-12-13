@@ -150,6 +150,11 @@ This release records completed build verification:
   so dangling `node-gyp` links no longer break Bun ZIP packaging.
 - [Keep smoke verification after a failed packaging attempt](https://github.com/wekan/wekan/commit/657bfd8d69c5f7d349f64b42d5eae10c19a7f0e4)
   so the Bun ZIP and checksum can be regenerated from the tested bundle.
+- Rebuilt the v13.56 macOS ARM64 Bun ZIP and single-file executable from
+  its [original ESM build](https://github.com/wekan/wekan/actions/runs/49150430507/artifacts/16692293048)
+  with the corrected packaging tools. Both passed native addon and checksum
+  checks. The ZIP reached database selection, and the executable passed
+  its launch and extraction checks.
 - [Reuse the pinned MongoDB image in Bun smoke recovery](https://github.com/wekan/wekan/commit/94682ebd93158ce0ab817c3e678c17c2055e8580)
   so a restart uses the same runner-compatible image as the initial test.
 
