@@ -115,6 +115,9 @@ expandable section before and after a local description edit.
 retain their card type and local ID after edits to surrounding text.
 [The read-only check](https://github.com/wekan/wekan/commit/f97d586ce69043bde73d194f13537559f1ac6199)
 verifies that each block link card stays in its original table cell.
+[The Jira Data Center check](https://github.com/wekan/wekan/commit/987cb1ad57fee484477c64a210026050ff764afa)
+checks a linked image in Jira’s rendered table and verifies that a local
+description edit preserves the wiki image markup.
 
 </details>
 
