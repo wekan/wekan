@@ -168,7 +168,7 @@ test('LoongArch repacks supply verified local headers before native npm builds',
   assert.ok(headers, 'local header staging is scoped to LoongArch');
   assert.ok(headers.index < installNode.indexOf('/npm-retry.sh" npm install'));
   assert.match(headers[0], /headers_archive="node-\$\{NODE_FULL\}-headers\.tar\.gz"/);
-  assert.match(headers[0], /download_and_verify[\s\S]*tar -xzf[\s\S]*export npm_config_nodedir="\$headers_dir"/);
+  assert.match(headers[0], /download_and_verify[\s\S]*tar -xzf[\s\S]*export npm_package_config_node_gyp_nodedir="\$headers_dir"/);
 });
 
 test('the base-image preflight compares the ARM variant, not just the architecture', () => {

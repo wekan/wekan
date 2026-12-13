@@ -198,7 +198,7 @@ if [ "$ARCH" = loong64 ]; then
         download_and_verify "$headers_base/$headers_archive" "$headers_dir/$headers_archive"
     tar -xzf "$headers_dir/$headers_archive" -C "$headers_dir" --strip-components=1
     test -f "$headers_dir/include/node/node.h"
-    export npm_config_nodedir="$headers_dir"
+    export npm_package_config_node_gyp_nodedir="$headers_dir"
 fi
 
 # Retried when the registry or github.com 5xxes: this install is an hour into an
