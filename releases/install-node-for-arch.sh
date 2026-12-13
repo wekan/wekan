@@ -161,10 +161,16 @@ rm -rf "$TMPDIR/nodedist" "$TMPDIR/npm" "$TMPDIR/npm.tar.xz"
 
 export PATH=/opt/node/bin:$PATH
 
-# The binary has to BE for this CPU and it has to RUN. A bundle shipping a node
-# that cannot start is the one failure that would otherwise reach the person who
-# downloads it, and it is one command to rule out.
-if ! node --version; then
+# Under QEMU, LoongArch Node can print its version and then segfault when
+# V8 runs JavaScript. Disable JIT compilation for the repack and npm's child
+# processes. The release launcher and copied Node binary keep their defaults.
+if [ "$ARCH" = loong64 ]; then
+    export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--jitless"
+fi
+
+# Execute JavaScript before npm so a binary that only prints its version
+# cannot silently pass the build's runtime check.
+if ! node -p process.version; then
     echo "install-node-for-arch.sh: the Node.js binary for ${ARCH} does not run" \
          "in a ${ARCH} container. It came from ${NODE_FROM}; it is either built" \
          "for the wrong CPU or truncated." >&2

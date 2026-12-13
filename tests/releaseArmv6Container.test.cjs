@@ -144,6 +144,25 @@ test('install-node-for-arch.sh skips bundling qemu-user when the container is no
     'the gate must come BEFORE the qemu-user install/copy, or it copies it anyway');
 });
 
+test('LoongArch repacks disable V8 JIT before running Node or npm', () => {
+  const { spawnSync } = require('node:child_process');
+  const base = installNode.match(/^if \[ "\$ARCH" = loong64 \]; then\n[\s\S]*?^fi$/m);
+  assert.ok(base, 'the shared repack script has a LoongArch-only option');
+  assert.ok(base.index < installNode.indexOf('node -p process.version'));
+  assert.ok(installNode.indexOf('node -p process.version') < installNode.indexOf('/use-release-npm.sh'));
+  const probe = (arch, initial) => {
+    const env = { PATH: process.env.PATH, ARCH: arch };
+    if (initial !== undefined) env.NODE_OPTIONS = initial;
+    const result = spawnSync('bash', ['-eu', '-c', `${base[0]}\nprintenv NODE_OPTIONS || true`],
+      { encoding: 'utf8', env });
+    assert.strictEqual(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  assert.strictEqual(probe('loong64'), '--jitless');
+  assert.strictEqual(probe('loong64', '--no-warnings'), '--no-warnings --jitless');
+  assert.strictEqual(probe('riscv64'), '');
+});
+
 test('the base-image preflight compares the ARM variant, not just the architecture', () => {
   assert.ok(/want_variant=/.test(preflight),
     'check-arch-binaries.sh must extract the variant from the platform string');
