@@ -119,12 +119,12 @@ details; WeKan's are below.
   The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-7847d20cbda88e1eb06d39e705521daf/+build/3384432)
   was still queued on December 13. Recover it and publish both packages
   when available.
-- Publish the six staged v13.54 AppImages and their MD5 and SHA-256 files
-  from `.tools/recovery/v13.54-appimage-output/`. The
+- Publish the staged v13.54 AppImages, LoongArch ZIP and single-file
+  executable, and their checksums from `.tools/recovery/v13.54-appimage-output/`
+  and `.tools/recovery/v13.54-loong64/`. The
   [v13.54 release](https://github.com/wekan/wekan/releases/tag/v13.54)
-  still lacked all six AppImages and both LoongArch packages on December 13.
-  Recover and publish the LoongArch ZIP and single-file executable.
-  The release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
+  still lacked those assets on December 13. Verify default startup on native
+  LoongArch before uploading its two packages. The release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
   and riscv64 after the [Launchpad matrix was skipped](https://github.com/wekan/wekan/actions/runs/48997247304/job/150713502898).
   Recover those GitHub assets while keeping newer builds in the Store.
 - Finish the v13.55 RISC-V WeKan and Ondra Snaps. Neither was present in
@@ -139,6 +139,11 @@ details; WeKan's are below.
   was waiting for [Launchpad build 3386176](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-3424c36549a550e3f3237fa29581d172/+build/3386176).
   Launchpad listed it as queued on December 13. Its source recipe names
   v13.56 and specifies RISC-V for the build and the package.
+- Verify and replace the published v13.56 LoongArch single-file executable.
+  It crashed at startup under QEMU. The replacement and its SHA-256 file in
+  `.tools/recovery/v13.56-loong64/` served the health and sign-in endpoints
+  under QEMU with Node.js JIT disabled. Verify startup on native LoongArch
+  before replacing the [published executable and checksum](https://github.com/wekan/wekan/releases/tag/v13.56).
 - Recover the v13.56 standard FreeBSD ARM64 bundle and single-file build.
   The [BSD job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151200546842)
   skipped the ZIP because it could not find a FreeBSD ARM64 Node.js 26.15.0
