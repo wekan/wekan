@@ -118,6 +118,14 @@ details; WeKan's are below.
   when available.
 - Backfill the v13.54 AppImages and LoongArch packages. The [v13.54 release](https://github.com/wekan/wekan/releases/tag/v13.54)
   still lacked all six AppImages and both LoongArch packages on December 13.
+  All six AppImage source ZIPs and their checksums are published. The
+  release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
+  and riscv64 after the [Launchpad matrix was skipped](https://github.com/wekan/wekan/actions/runs/48997247304/job/150713502898).
+  Recover those GitHub assets while keeping newer builds in the Store.
+- Finish the v13.55 RISC-V WeKan and Ondra Snaps. Neither was present in
+  the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.55)
+  on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/49132832433/job/151149634991)
+  was cancelled. Recover the source Snap before building the Ondra variant.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

@@ -4892,6 +4892,9 @@ jobs:
     # start while that asset was still being built, so snapcraft retried a
     # deterministic GitHub 404 three times.
     needs: [prepare, release, build-extra-arches, snap-auth-check]
+    # A failed unrelated matrix leg (such as LoongArch) cannot block the
+    # Snap legs whose bundles are already attached. Each leg checks its own.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.release.result == 'success' && needs.snap-auth-check.result == 'success' }}
     # ppc64el, s390x and riscv64: none of them has a native GitHub runner, and
     # snapcraft cannot cross-build a snap, so Launchpad remote-build is the only way
     # to build them - QEMU is not. ppc64el and s390x were on a QEMU job

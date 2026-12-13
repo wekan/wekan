@@ -62,6 +62,13 @@ test('the QEMU snap job is gone, and so is the action that could not build core2
     'this guard exists because the snap is core24 - if that changed, re-read Snap-Core.md');
 });
 
+test('an unrelated extra-architecture failure does not suppress the Launchpad Snap matrix', () => {
+  const launchpad = code(job('snap-launchpad'));
+  assert.match(launchpad, /needs: \[prepare, release, build-extra-arches, snap-auth-check\]/);
+  assert.match(launchpad, /^ {4}if: \$\{\{ !cancelled\(\) && needs.prepare.result == 'success' && needs.release.result == 'success' && needs.snap-auth-check.result == 'success' \}\}$/m);
+  assert.match(launchpad, /Check the \$\{\{ matrix.arch \}\} release bundle exists/);
+});
+
 test('every platform in snapcraft.yaml is built by some snap job', () => {
   // The platforms: block lists what the snap claims to support. An arch listed
   // there and built by no job is a snap that never appears in the store.
