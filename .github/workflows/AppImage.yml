@@ -105,7 +105,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
-          NEEDS_RELEASE_MATRIX: ${{ needs.release.outputs.matrix }}
+          INPUTS_ONLY: ${{ inputs.only }}
           GITHUB_CTX_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail

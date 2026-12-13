@@ -149,11 +149,21 @@ test('AppImage workflow schedules only requested architectures', () => {
   const { spawnSync } = require('node:child_process');
   const planner = workflow.match(/      - id: find\n[\s\S]*?        run: \|\n([\s\S]*?)\n  build:/)[1].replace(/^ {10}/gm, '');
   assert.match(workflow, /matrix: \$\{\{ fromJSON\(needs\.release\.outputs\.matrix\) \}\}/);
-  const result = spawnSync('bash', ['-c', planner], {
+  const plannerStep = workflow.slice(workflow.indexOf('      - id: find'), workflow.indexOf('  build:'));
+  assert.match(plannerStep, /^          INPUTS_ONLY: \$\{\{ inputs\.only \}\}$/m,
+    'the workflow must pass the input to the planner on GitHub Actions');
+  const plan = only => spawnSync('bash', ['-c', planner], {
     encoding: 'utf8',
-    env: { ...process.env, GITHUB_OUTPUT: '/dev/stdout', INPUT_TAG: 'v13.53', INPUTS_ONLY: '["aarch64-musl","x86_64-musl"]' },
+    env: { ...process.env, GITHUB_OUTPUT: '/dev/stdout', INPUT_TAG: 'v13.54', INPUTS_ONLY: only },
   });
+  const result = plan('["aarch64-musl","x86_64-musl"]');
   assert.equal(result.status, 0, result.stderr);
-  const matrix = JSON.parse(/^matrix=(.*)$/m.exec(result.stdout)[1]);
-  assert.deepEqual(matrix.include.map(row => row.name_arch), ['x86_64-musl', 'aarch64-musl']);
+  const matrix = output => JSON.parse(/^matrix=(.*)$/m.exec(output)[1]);
+  assert.deepEqual(matrix(result.stdout).include.map(row => row.name_arch), ['x86_64-musl', 'aarch64-musl']);
+  const all = plan('');
+  assert.equal(all.status, 0, all.stderr);
+  assert.deepEqual(matrix(all.stdout).include, JSON.parse(fs.readFileSync('releases/appimage/targets.json')));
+  const unknown = plan('["nonexistent-arch"]');
+  assert.notEqual(unknown.status, 0);
+  assert.match(unknown.stderr, /unknown architecture/);
 });
