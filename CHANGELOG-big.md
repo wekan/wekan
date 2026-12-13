@@ -149,6 +149,9 @@ in a clickable comment-table thumbnail.
 [Focalboard and release regression checks](https://github.com/wekan/wekan/commit/a0630579251ce24d4cb37230700337ad3a517b3a)
 now distinguish the provider client from platform fetch calls, pass fixture
 paths through the shell environment, and verify Launchpad links by URL.
+[The Meteor startup test](https://github.com/wekan/wekan/commit/5bbd4ddac93e0133054ebe169307bba15b446a4f)
+checks the configured release in an isolated app directory without relying
+on the repository’s generated dev-bundle link.
 
 [Admin Panel Problems records comment reactions refused by per-list permissions](https://github.com/wekan/wekan/commit/373679617e0721c35731ee58e96c2e046f836da6).
 The event records the signed-in caller and does not lock the account.
