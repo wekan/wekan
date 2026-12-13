@@ -125,6 +125,8 @@ copy downloads successfully.
 resolve to the corresponding imported files even when filenames are shared.
 [Bare attachment URLs](https://github.com/wekan/wekan/commit/9ac83aec9a8636de3eebee4e2b4113679a66be25)
 resolve to those files too and retain their original visible text.
+[Attachment URLs with parentheses or entity-like query text](https://github.com/wekan/wekan/commit/c3e9877f37d9985b6358966c8698e4f34042bcdd)
+also resolve while preserving the original Markdown link structure.
 
 </details>
 
