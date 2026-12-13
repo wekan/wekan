@@ -111,6 +111,8 @@ This release improves Jira Cloud verification:
 
 The read-only check compares the link card and its position in the
 expandable section before and after a local description edit.
+[Block links in Jira Cloud tables](https://github.com/wekan/wekan/commit/dbc79778fc97ea1d502c5bd26e60f650fdedcaab)
+retain their card type and local ID after edits to surrounding text.
 
 </details>
 
