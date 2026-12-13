@@ -124,6 +124,7 @@ page or a format in the export menu has no page here.
 | [Super Productivity](./Super-Productivity/README.md) | yes | yes |
 | [Vikunja](./Vikunja/README.md) | yes | yes |
 | [Focalboard](./Focalboard/README.md) | yes | yes |
+| [YouTrack](./YouTrack/README.md) | yes | no |
 | [Kanri](./Kanri/README.md) | yes | yes |
 | [Nullboard](./Nullboard/README.md) | yes | yes |
 | [Obsidian Kanban](./Obsidian-Kanban/README.md) | yes | yes |

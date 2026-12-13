@@ -32,7 +32,9 @@ Each task has its own steps below: importing one board, importing many
 boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.
 
-### Import directly from Zenkit
+### How to import
+
+#### Import directly from Zenkit
 
 1. In Zenkit, open your profile settings and create an API key under
    **Integrations**.
@@ -59,7 +61,7 @@ API key, its card stays in WeKan. For pagination verification, run
 [`zenkit-import`](../../../../../../releases/live-tests/README.md) with a
 collection containing more than 100 active entries.
 
-### Import a file
+#### Import a file
 
 1. Get the list as JSON. Two ways work:
    - From Zenkit's [API](https://public.zenkit.com/documentation): the list,

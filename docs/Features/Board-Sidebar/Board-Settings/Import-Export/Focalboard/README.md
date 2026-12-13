@@ -45,6 +45,13 @@ same from a script through the REST API.
 6. Read the loss report on the import page. It is also kept in **Admin Panel →
    Problems → Recovery**.
 
+#### Import from the API
+
+Choose **Focalboard (API)** under **Add Board → Import**. Enter the
+standalone Focalboard server URL or the Mattermost Boards plugin URL and a
+session token, list the boards, and select the board to import. WeKan can
+also use this connection for [List Sync](../Sync.md).
+
 ### How to import many boards at once
 
 1. On the import page, choose **Focalboard**, then under **Import many

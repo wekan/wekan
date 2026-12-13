@@ -97,6 +97,8 @@ sources of the format.
 | [Kanboard](./Kanboard/README.md) | Project JSON | Kanboard JSON |
 | [Nextcloud Deck](./Nextcloud-Deck/README.md) | Board with `stacks` | Deck board JSON |
 | [Focalboard](./Focalboard/README.md) | `board.jsonl` | Focalboard `.jsonl` |
+| [Focalboard (API)](./Focalboard/README.md#import-from-the-api) | Server or Mattermost Boards URL and session token | — |
+| [YouTrack](./YouTrack/README.md) | Installation URL and permanent token | — |
 | [Kanri](./Kanri/README.md) | Board or all-data JSON export | Kanri board JSON |
 | [Nullboard](./Nullboard/README.md) | `.nbx` board file | Nullboard `.nbx` |
 | [Obsidian Kanban](./Obsidian-Kanban/README.md) | The plugin's board Markdown file | Obsidian Kanban `.md` |
@@ -280,10 +282,7 @@ These tools have no export file to read: only an API, which needs live
 credentials to build and verify against. Planka, Microsoft To Do, KanbanFlow,
 Basecamp, Google Tasks and Google Keep are imported now by reading their API
 (**Fetched from a service** on the import page); Taskcafe is not. Restyaboard's CSV export is a closed paid
-app with undocumented columns. YouTrack is available under **Fetched from a
-service** and in List Sync. Enter the installation URL and a permanent
-token, then select a project. WeKan links issues by database ID and preserves
-cards if an issue becomes unavailable to that token. Airtable and Leantime
+app with undocumented columns. Airtable and Leantime
 write CSV headers that are undocumented or in the user's language. Things 3 exports only
 its SQLite database. Wrike's automation rules have no export, import or API.
 [TODO.md](../../../../../TODO.md) keeps the reason for each (it was the TODO
