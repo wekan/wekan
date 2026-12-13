@@ -295,4 +295,7 @@ PYEOF
 # ── 4. Commit and push the gh-pages branch ───────────────────────────────────
 ( cd "$CHARTS_DIR" && ./release2.sh "$VERSION" )
 
+# The branch update triggers an independent Pages deployment.
+python3 "$REPO_DIR/releases/verify-published-chart.py" "$VERSION" --wait 720
+
 echo "=== Helm chart v$VERSION published ==="

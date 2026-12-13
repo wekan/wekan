@@ -170,4 +170,57 @@ if (!hasPyYaml) {
   });
 }
 
+test('branch publication waits for the public archive and recovery verifies indexed archives', () => {
+  const branchPublish = script.indexOf('./release2.sh "$VERSION"');
+  const publicVerify = script.indexOf('verify-published-chart.py" "$VERSION" --wait');
+  assert.ok(branchPublish >= 0 && publicVerify > branchPublish);
+  assert.match(missing, /if grep -qxF "    version: \$\{V\}\.0" index\.yaml; then\n\s*python3 wekan\/releases\/verify-published-chart\.py "\$V"/);
+});
+
+if (hasPyYaml) {
+  test('public chart verification rejects stale indexes and mismatched archive bytes', () => {
+    const verifyFixture = `
+import hashlib
+import importlib.util
+import sys
+import yaml
+
+spec = importlib.util.spec_from_file_location('chart', sys.argv[1])
+chart = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(chart)
+package = b'chart package'
+entry = {
+    'version': '13.56.0',
+    'appVersion': '13.56',
+    'digest': hashlib.sha256(package).hexdigest(),
+    'urls': [chart.CHARTS_URL + '/wekan-13.56.0.tgz'],
+}
+def check(entries, payload, expected=None):
+    reads = []
+    def fetch(url):
+        reads.append(url)
+        if url.endswith('/index.yaml'):
+            return yaml.safe_dump({'entries': {'wekan': entries}})
+        assert url == entry['urls'][0]
+        if payload is None:
+            raise OSError('archive unavailable')
+        return payload
+    try:
+        chart.verify('13.56', fetch)
+    except (OSError, ValueError) as error:
+        assert expected and expected in str(error), error
+    else:
+        assert expected is None
+        assert reads == [chart.CHARTS_URL + '/index.yaml', entry['urls'][0]]
+check([entry], package)
+check([], package, 'found 0')
+check([entry, entry], package, 'found 2')
+check([entry], b'other bytes', 'SHA-256')
+check([entry], None, 'archive unavailable')
+`;
+    execFileSync('python3', ['-B', '-c', verifyFixture,
+      path.join(repoRoot, 'releases/verify-published-chart.py')]);
+  });
+}
+
 console.log(`\n${passed} passed`);

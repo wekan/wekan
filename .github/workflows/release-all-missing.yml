@@ -565,6 +565,10 @@ jobs:
           # entry's own version rather than the mongodb subchart's, which sits
           # deeper.
           if grep -qxF "    version: ${V}.0" index.yaml; then
+            python3 wekan/releases/verify-published-chart.py "$V" || {
+              echo "::error::Chart ${V}.0 is indexed but its public archive could not be verified. Check the Pages deployment before republishing."
+              exit 1
+            }
             echo "::notice::v$V already has a published Helm chart (${V}.0); nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
