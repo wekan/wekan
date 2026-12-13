@@ -128,6 +128,10 @@ details; WeKan's are below.
   was cancelled. The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-f5253184d96895fd363bf5885325081b/+build/3386092)
   was still queued on December 13. Recover the source Snap before building
   the Ondra variant.
+- Finish the v13.56 RISC-V WeKan and Ondra Snaps. Neither was present in
+  the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.56)
+  on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151204089183)
+  was still building on Launchpad.
 - Publish the staged v13.56 macOS ARM64 and x64 Bun ZIPs and single-file
   executables with their SHA-256 files from `.tools/recovery/v13.56-bun-macos-arm64/`
   and `.tools/recovery/v13.56-bun-macos-x64/`.
