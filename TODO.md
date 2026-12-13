@@ -121,8 +121,10 @@ details; WeKan's are below.
   when available.
 - Backfill the v13.54 AppImages and LoongArch packages. The [v13.54 release](https://github.com/wekan/wekan/releases/tag/v13.54)
   still lacked all six AppImages and both LoongArch packages on December 13.
-  All six AppImage source ZIPs and their checksums are published. The
-  release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
+  All six AppImage source ZIPs and their published checksums are staged in
+  `.tools/recovery/v13.54-appimage-inputs/`. Each ZIP passed SHA-256 and CRC
+  checks, and its bundled Node.js ELF header matched the target CPU.
+  The release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
   and riscv64 after the [Launchpad matrix was skipped](https://github.com/wekan/wekan/actions/runs/48997247304/job/150713502898).
   Recover those GitHub assets while keeping newer builds in the Store.
 - Finish the v13.55 RISC-V WeKan and Ondra Snaps. Neither was present in
