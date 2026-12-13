@@ -160,6 +160,10 @@ This release records completed build verification:
   checks. The ZIP reached database selection, and the executable passed
   its launch and extraction checks. The macOS x64 ZIP and single-file
   executable passed the same checks under Rosetta.
+- Verified the two published [v13.56 Windows Bun ZIPs and checksums](https://github.com/wekan/wekan/releases/tag/v13.56).
+  Both passed archive integrity and SHA-256 checks, and each includes a
+  Bun executable for its declared Windows architecture and the tagged
+  WeKan source revision.
 - [Reuse the pinned MongoDB image in Bun smoke recovery](https://github.com/wekan/wekan/commit/94682ebd93158ce0ab817c3e678c17c2055e8580)
   so a restart uses the same runner-compatible image as the initial test.
 
