@@ -132,7 +132,9 @@ test('all Launchpad architectures stop waiting cleanly without claiming a build'
     assert.doesNotMatch(result.calls[0], /--foreground/);
     assert.match(result.output, /pending=true/);
     assert.ok(result.summary.includes('Launchpad ' + arch + ' Snap pending'));
-    assert.ok(result.summary.includes('https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-hash/+build/3383783'));
+    const build = new URL(result.summary.match(/https?:\/\/[^\s)]+/)[0]);
+    assert.equal(build.origin, 'https://launchpad.net');
+    assert.equal(build.pathname, '/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-hash/+build/3383783');
     assert.doesNotMatch(result.output, /built=true/);
   }
 });

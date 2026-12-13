@@ -17,8 +17,9 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const bash = script => spawnSync('/bin/bash', ['-seuo', 'pipefail'], {
+const bash = (script, env = {}) => spawnSync('/bin/bash', ['-seuo', 'pipefail'], {
   input: script,
+  env: { ...process.env, ...env },
   encoding: 'utf8',
 });
 
@@ -181,8 +182,8 @@ test('release bundle staging requires both files from the same download attempt'
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || path.join(ROOT, '.tools/tmp'), 'asset-pair-'));
     try {
       const result = bash(`
-        . "${ROOT}/releases/list-release-assets.sh"
-        cd "${dir}"
+        . "$RELEASE_ASSETS_HELPER"
+        cd "$ASSET_FIXTURE_DIR"
         echo old > bundle.zip
         echo old > bundle.zip.sha256sum
         gh() {
@@ -203,7 +204,7 @@ test('release bundle staging requires both files from the same download attempt'
         }
         sleep() { :; }
         download_release_asset_pair wekan/wekan v13.53 bundle.zip
-      `);
+      `, { ASSET_FIXTURE_DIR: dir, RELEASE_ASSETS_HELPER: path.join(ROOT, 'releases/list-release-assets.sh') });
       assert.equal(result.status, complete ? 0 : 1, result.stderr);
       for (const name of ['bundle.zip', 'bundle.zip.sha256sum']) {
         assert.equal(fs.readFileSync(path.join(dir, name), 'utf8').trim(), complete ? 'new' : 'old');
@@ -225,7 +226,7 @@ test('AppImage and Flatpak stage retryable release pairs before verifying and un
       const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || path.join(ROOT, '.tools/tmp'), 'image-bundle-'));
       try {
         const result = bash(`
-          cd "${dir}"
+          cd "$ASSET_FIXTURE_DIR"
           GITHUB_CTX_REPOSITORY=wekan/wekan NEEDS_RELEASE_TAG=v13.53
           NEEDS_RELEASE_VERSION=13.53 MATRIX_BUNDLE_ARCH=arm64
           gh() {
@@ -245,8 +246,8 @@ test('AppImage and Flatpak stage retryable release pairs before verifying and un
           }
           sha256sum() { printf 'expected %s\\n' "$1"; }
           sleep() { :; }
-          ${step.replace('. releases/list-release-assets.sh', `. "${ROOT}/releases/list-release-assets.sh"`)}
-        `);
+          ${step.replace('. releases/list-release-assets.sh', '. "$RELEASE_ASSETS_HELPER"')}
+        `, { ASSET_FIXTURE_DIR: dir, RELEASE_ASSETS_HELPER: path.join(ROOT, 'releases/list-release-assets.sh') });
         assert.equal(result.status, status, `${name}/${mode}: ${result.stdout}${result.stderr}`);
         assert.equal((result.stderr.match(/^attempt$/gm) || []).length, tries);
         if (mode === 'corrupt') assert.match(result.stdout, /does not match its published SHA-256 checksum/);

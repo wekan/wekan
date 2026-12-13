@@ -29,7 +29,7 @@ export async function list(credentials, request) {
   return [...boards.values()];
 }
 
-export async function fetch(credentials, id, request) {
+async function fetchBoard(credentials, id, request) {
   if (typeof id !== 'string' || !sourceId.test(id)) throw new Error('Invalid Focalboard board ID.');
   const get = transport(credentials, request);
   const path = '/boards/' + id;
@@ -45,6 +45,8 @@ export async function fetch(credentials, id, request) {
   return { board, blocks };
 }
 
+export { fetchBoard as fetch };
+
 export async function fetchForSync(credentials, key, request) {
   const [boardId, ...columnTarget] = key.split('/');
   const [propertyId, columnId] = columnTarget;
@@ -52,11 +54,11 @@ export async function fetchForSync(credentials, key, request) {
       (columnId !== '~' && !sourceId.test(columnId)))) {
     throw new Error('Invalid Focalboard column target.');
   }
-  const data = await fetch(credentials, boardId, request);
+  const data = await fetchBoard(credentials, boardId, request);
   return columnTarget.length ? { ...data, columnTarget } : data;
 }
 
 export async function listSyncFocalboardColumns(credentials, boardId, request) {
-  const data = await fetch(credentials, boardId, request);
+  const data = await fetchBoard(credentials, boardId, request);
   return parseFocalboardApi(data, { includeColumnChoices: true });
 }
