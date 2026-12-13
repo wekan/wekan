@@ -134,7 +134,9 @@ details; WeKan's are below.
 - Finish the v13.56 RISC-V WeKan and Ondra Snaps. Neither was present in
   the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.56)
   on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151204089183)
-  was still building on Launchpad.
+  was waiting for [Launchpad build 3386176](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-3424c36549a550e3f3237fa29581d172/+build/3386176).
+  Launchpad listed it as queued on December 13. Its source recipe names
+  v13.56 and specifies RISC-V for the build and the package.
 - Recover the v13.56 standard FreeBSD ARM64 bundle and single-file build.
   The [BSD job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151200546842)
   skipped the ZIP because it could not find a FreeBSD ARM64 Node.js 26.15.0
