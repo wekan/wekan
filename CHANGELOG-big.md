@@ -166,6 +166,9 @@ The event records the signed-in caller and does not lock the account.
 [Problems also records a mismatched SAML browser verifier](https://github.com/wekan/wekan/commit/fb10fc5b00d000a464cbcf7a79b1d4931735f1a3)
 for a completed login without recording the credential or verifier.
 
+[The Caddy plugin’s History view shows legacy attachment filenames and standalone dates](https://github.com/wekan/caddy-wekan-plugin/commit/c1e428bf7ba983287d8e1d9193fa9e1ef5933b43).
+The History and time-correction tests passed locally.
+
 This release records completed build verification:
 
 - The [v13.55 hosted release jobs](https://github.com/wekan/wekan/actions/runs/49132832433)
