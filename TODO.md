@@ -157,13 +157,15 @@ details; WeKan's are below.
   single-file executable. The FreeBSD ARM64 Bun recovery
   has its own runtime and is tracked below.
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
-  ARM64 and x64 and Linux ARM64 glibc and musl, plus the Android ARM64 ZIP.
+  ARM64 and x64 and Linux ARM64 glibc and musl, plus the Android and FreeBSD
+  ARM64 ZIPs.
   The packages and checksums are in `.tools/recovery/v13.56-bun-macos-arm64/`,
   `.tools/recovery/v13.56-bun-macos-x64/`, `.tools/recovery/v13.56-bun-linux-arm64/`,
-  `.tools/recovery/v13.56-bun-linux-arm64-musl/`, and
-  `.tools/recovery/v13.56-bun-android-arm64/`.
+  `.tools/recovery/v13.56-bun-linux-arm64-musl/`,
+  `.tools/recovery/v13.56-bun-android-arm64/`, and
+  `.tools/recovery/v13.56-bun-freebsd-arm64/`.
 - Recover the v13.56 Bun ZIPs on native x64 Linux glibc, Linux musl, and Android
-  runners and the two FreeBSD runners. Bun stopped before loading the first
+  runners and the FreeBSD x64 runner. Bun stopped before loading the first
   addon in the local x64 QEMU tests. The verified source archive is in
   `.tools/recovery/v13.56-bun-source/`.
 - Rebuild and replace the published v13.56 Windows ARM64 and x64 Bun packages
