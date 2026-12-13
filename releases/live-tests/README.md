@@ -23,7 +23,7 @@ repository, for example in your shell's profile.
 | `azuredevopsapi-import` | discovers the configured project and parses its work items into workflow-state lists | `WEKAN_LIVE_AZURE_DEVOPS_URL`, `WEKAN_LIVE_AZURE_DEVOPS_TOKEN`, `WEKAN_LIVE_AZURE_DEVOPS_PROJECT` (project UUID) |
 | `ticktickapi-import` | checks Kanban column lookup, unassigned tasks and column-scoped reads | `WEKAN_LIVE_TICKTICK_TOKEN` (tasks:read), `WEKAN_LIVE_TICKTICK_PROJECT` (project ID) |
 | `fizzyapi-import` | checks card states, steps, comments, assignees and a column-scoped read | `WEKAN_LIVE_FIZZY_URL`, `WEKAN_LIVE_FIZZY_TOKEN`, `WEKAN_LIVE_FIZZY_BOARD` (board ID) |
-| `jira-cloud-description` | reads a real issue and checks an in-memory ADF edit around embedded links, inline media, managed link metadata and expandable link cards | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME`, `WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE` |
+| `jira-cloud-description` | reads a real issue and checks an in-memory ADF edit around embedded links, inline media, managed link metadata and block links in expandable sections and tables | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME`, `WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE` |
 | `jira-project-metadata` | verifies the selected custom avatar, Cloud classification and JSON export | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_PROJECT`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME` (Cloud account email, optional for Data Center bearer authentication) |
 | `teamworkapi-import` | checks subtasks, assignee data and two same-name task-list mappings | `WEKAN_LIVE_TEAMWORK_URL`, `WEKAN_LIVE_TEAMWORK_TOKEN` (API key), `WEKAN_LIVE_TEAMWORK_PROJECT` (numeric project ID) |
 | `trello-members` | checks member Sync for assigned and unassigned cards | `WEKAN_LIVE_TRELLO_KEY`, `WEKAN_LIVE_TRELLO_TOKEN` (read and account scopes), `WEKAN_LIVE_TRELLO_LIST` (list ID) |
@@ -169,8 +169,8 @@ snapshot as incomplete.
 
 Run `node releases/live-tests/run.mjs jira-cloud-description` with an issue
 key whose description contains an embedded link, inline media, a Jira
-link with managed metadata, and a block link card inside an expandable
-section. The check reads the issue, prepares an edit
+link with managed metadata, and block link cards inside an expandable
+section and a table cell. The check reads the issue, prepares an edit
 locally, and confirms that WeKan preserves those nodes in its outgoing ADF.
 To verify Jira accepts the write, separately use a scratch issue and run
 the write-back from WeKan.

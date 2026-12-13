@@ -2527,7 +2527,7 @@ require('node:test').test('editing a Jira Cloud table preserves a cell embedded 
   assert.throws(() => jiraCloudDescription(markdown.replace(/\[[^\]]+\]\([^\n]+jira-embedded-link:table:1[^\n]*?\)/, ''), doc), /formatting/);
 });
 
-require('node:test').test('the Jira Cloud live check verifies expandable link cards with a single issue read', async () => {
+require('node:test').test('the Jira Cloud live check verifies expandable and table link cards with a single issue read', async () => {
   const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
   const env = {
     WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',
@@ -2547,6 +2547,9 @@ require('node:test').test('the Jira Cloud live check verifies expandable link ca
       { type: 'paragraph', content: [{ type: 'text', text: 'See the guide.' }] },
       { type: 'blockCard', attrs: { url: 'https://example.test/guide', localId: 'original-link' } },
     ] },
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableHeader', content: [
+      { type: 'blockCard', attrs: { url: 'https://example.test/table', localId: 'table-link' } },
+    ] }] }] },
   ] };
   let reads = 0;
   const read = async (target, headers) => {
@@ -2560,6 +2563,9 @@ require('node:test').test('the Jira Cloud live check verifies expandable link ca
   assert.equal(reads, 0);
   assert.equal(await liveCheck({ env, log, read }), 'passed');
   assert.equal(reads, 1);
+  const table = doc.content.pop();
+  await assert.rejects(liveCheck({ env, log, read }), /block link card inside a table cell/);
+  doc.content.push(table);
   doc.content[2].content.pop();
   await assert.rejects(liveCheck({ env, log, read }), /block link card inside an expandable section/);
 });
