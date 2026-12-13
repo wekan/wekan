@@ -176,6 +176,11 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Recover the v13.56 FreeBSD ARM64 Bun ZIP](https://github.com/wekan/wekan/commit/e35a8ef0eec5831e3a9637a9dfaabcd5e904ab4a).
+  The ZIP matched its checksum and passed archive integrity checks.
+  The extracted bundle loaded argon2, bcrypt, and sharp and started up
+  to the database connection check on FreeBSD 14.5 ARM64. Thanks to xet7.
+
 - [Verify OpenProject custom action permissions in import and List Sync](https://github.com/wekan/wekan/commit/2decdb36f129d9b6d4fcf9111c6129afe0d12770).
   A live OpenProject 18.0.2 workspace returned action details to the
   administrator and HTTP 403 to a reader who could see the work package.
