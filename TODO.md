@@ -138,8 +138,10 @@ details; WeKan's are below.
 - Recover the v13.56 standard FreeBSD ARM64 bundle and single-file build.
   The [BSD job](https://github.com/wekan/wekan/actions/runs/49150430507/job/151200546842)
   skipped the ZIP because it could not find a FreeBSD ARM64 Node.js 26.15.0
-  binary. Build and verify that runtime in node-patches, then build the
-  standard ZIP and single-file executable. The FreeBSD ARM64 Bun recovery
+  binary. The node-patches full and recovery workflows now schedule that
+  runtime and require a native smoke test. The local workflow checks pass.
+  Run the hosted Node.js build before rebuilding the standard ZIP and
+  single-file executable. The FreeBSD ARM64 Bun recovery
   has its own runtime and is tracked below.
 - Publish the staged v13.56 macOS ARM64 and x64 Bun ZIPs and single-file
   executables with their SHA-256 files from `.tools/recovery/v13.56-bun-macos-arm64/`
