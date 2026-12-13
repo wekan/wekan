@@ -2657,4 +2657,9 @@ require('node:test').test('Jira comment attachment links stay ambiguous after a 
   '![Image](/files/1) [File](/files/3) [Unavailable](https://jira.example.test/2) [Other](https://jira.example.test/10)');
   assert.equal(linkImportedJiraAttachments('`[File](https://jira.example.test/3)`', urls),
     '`[File](https://jira.example.test/3)`');
+  const bare = jiraWikiToMarkdown('[https://jira.example.test/3] [https://jira.example.test/30]');
+  assert.equal(linkImportedJiraAttachments(bare, urls),
+    '[https://jira.example.test/3](/files/3) <https://jira.example.test/30>');
+  const escaped = '\\<https://jira.example.test/3> `<https://jira.example.test/3>`';
+  assert.equal(linkImportedJiraAttachments(escaped, urls), escaped);
 });

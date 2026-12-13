@@ -1299,8 +1299,13 @@ export function linkImportedJiraAttachments(markdown, files) {
   const directLinks = mapMarkdownDestinations(markdown, destination =>
     /^https?:\/\//i.test(destination) && Object.hasOwn(files, destination) ? files[destination] : undefined);
   const images = linkImportedImages(directLinks, files);
-  return mapMarkdownOutsideCode(images, text => text.replace(importedJiraFileReference, (reference, name) => {
-    const url = jiraWikiAttachmentName(name) && Object.hasOwn(files, name) && files[name];
-    return url ? `[${escapeAdfSpanText(name)}](${url})` : reference;
-  }));
+  return mapMarkdownOutsideCode(images, text => text
+    .replace(/(?<!\\)<(https?:\/\/[^<>\s]+)>/gi, (reference, destination) => {
+      const url = Object.hasOwn(files, destination) && files[destination];
+      return url ? `[${escapeAdfSpanText(destination)}](${url})` : reference;
+    })
+    .replace(importedJiraFileReference, (reference, name) => {
+      const url = jiraWikiAttachmentName(name) && Object.hasOwn(files, name) && files[name];
+      return url ? `[${escapeAdfSpanText(name)}](${url})` : reference;
+    }));
 }
