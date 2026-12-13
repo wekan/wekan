@@ -11,6 +11,7 @@ This release updates browser push notifications, Google Cloud
 backup storage, and build and test dependencies. Web Push 4 keeps Kerberos
 proxy authentication optional. Blockly stays at 13.4.0 until the new labels
 are translated. The server stays on PDFKit 0.20.2 for Meteor compatibility.
+AppImage release jobs can select architectures again.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

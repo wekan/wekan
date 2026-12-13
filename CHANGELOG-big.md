@@ -103,6 +103,7 @@ Which databases WeKan supports
 backup storage, and build and test dependencies. Web Push 4 keeps Kerberos
 proxy authentication optional. Blockly stays at 13.4.0 until the new labels
 are translated. The server stays on PDFKit 0.20.2 for Meteor compatibility.
+AppImage release jobs can select architectures again.
 
 This release updates the following dependencies:
 
@@ -131,6 +132,16 @@ until its catalogs can cover the new labels.
 The [0.21.0 app upgrade](https://github.com/wekan/wekan/commit/a349b51432e26df6f7b57c22734a1553a5b7de58)
 introduced a Unicode trie module the packaged Meteor server failed to load.
 Playwright's standalone PDF fixtures can use 0.21.0.
+
+</details>
+
+This release fixes platform builds:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/01b72117e6f96cd4e29a5c49593a15cf9c67cca5">Pass architecture selections to AppImage release jobs</a>. Thanks to xet7.</summary>
+
+The shared planner receives the architecture selection for both regular and
+musl AppImages. An empty selection schedules every supported architecture.
 
 </details>
 
