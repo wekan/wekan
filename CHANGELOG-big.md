@@ -176,6 +176,11 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Recover the v13.56 FreeBSD x64 Bun ZIP](https://github.com/wekan/wekan/commit/9855ac2d67e8990a1835b11831a452793e6b83df).
+  The ZIP matched its checksum and passed archive integrity checks.
+  The extracted bundle loaded argon2, bcrypt, and sharp and started up
+  to the database connection check in a FreeBSD 14.5 x64 guest. Thanks to xet7.
+
 - [Recover the v13.56 FreeBSD ARM64 Bun ZIP](https://github.com/wekan/wekan/commit/e35a8ef0eec5831e3a9637a9dfaabcd5e904ab4a).
   The ZIP matched its checksum and passed archive integrity checks.
   The extracted bundle loaded argon2, bcrypt, and sharp and started up
