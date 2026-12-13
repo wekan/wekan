@@ -553,28 +553,33 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # The published index is the authority on what exists, not this
-          # checkout. An entry's own version is at EXACTLY four spaces; the
-          # mongodb subchart's version sits deeper and would match a loose grep.
-          bash wekan/releases/fetch.sh -o index.yaml https://wekan.github.io/charts/index.yaml || {
-            echo "::warning::Could not read the published chart index; not touching the charts repo."
-            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
-          # -F, a FIXED string: the dots in a version are regex wildcards
-          # otherwise, so "10.80" would also match a line reading 10x80. -x so it
-          # is the whole line, and the four-space indent is what makes it an
-          # entry's own version rather than the mongodb subchart's, which sits
-          # deeper.
-          if grep -qxF "    version: ${V}.0" index.yaml; then
-            python3 wekan/releases/verify-published-chart.py "$V" || {
-              echo "::error::Chart ${V}.0 is indexed but its public archive could not be verified. Check the Pages deployment before republishing."
-              exit 1
-            }
-            echo "::notice::v$V already has a published Helm chart (${V}.0); nothing to do."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "v$V has no published chart; publishing ${V}.0."
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
+          # Preserve any existing package. A public index can be stale while
+          # the source branch already contains the chart and its digest.
+          public_status=0
+          python3 wekan/releases/verify-published-chart.py "$V" || public_status=$?
+          case "$public_status" in
+            0)
+              echo "::notice::v$V already has a verified public Helm chart."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0 ;;
+            3) ;;
+            *)
+              echo "::error::Could not verify the public chart. Check the Pages deployment before republishing."
+              exit 1 ;;
+          esac
+          branch_status=0
+          python3 wekan/releases/verify-published-chart.py "$V" --branch || branch_status=$?
+          case "$branch_status" in
+            0)
+              echo "::error::Chart ${V}.0 already exists on gh-pages. Redeploy Pages to publish the existing archive."
+              exit 1 ;;
+            3)
+              echo "v$V has no chart on Pages or gh-pages; publishing ${V}.0."
+              echo "skip=false" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::error::Could not rule out an existing package on gh-pages. Check the branch before republishing."
+              exit 1 ;;
+          esac
 
 
       - name: Checkout wekan/charts (main + gh-pages)

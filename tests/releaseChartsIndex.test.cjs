@@ -94,10 +94,9 @@ test('release-all-missing no longer claims it never touches the charts', () => {
 });
 
 test('a chart that is already published is not republished', () => {
-  assert.ok(/grep -qxF "    version: \$\{V\}\.0"/.test(missing),
-    'the guard must match the published index exactly: -F because the dots in a ' +
-    'version are regex wildcards otherwise, -x because a four-space-indented ' +
-    'version line is an entry\'s own and a deeper one is the mongodb subchart\'s');
+  assert.match(missing, /python3 wekan\/releases\/verify-published-chart\.py "\$V"/);
+  assert.match(missing, /python3 wekan\/releases\/verify-published-chart\.py "\$V" --branch/);
+  assert.match(missing, /already exists on gh-pages\. Redeploy Pages/);
   assert.ok(/Re-publishing an existing version would re-tar the package/.test(missing),
     'and say why it matters - a re-tar changes the digest of a chart people have ' +
     'already pulled');
@@ -174,7 +173,7 @@ test('branch publication waits for the public archive and recovery verifies inde
   const branchPublish = script.indexOf('./release2.sh "$VERSION"');
   const publicVerify = script.indexOf('verify-published-chart.py" "$VERSION" --wait');
   assert.ok(branchPublish >= 0 && publicVerify > branchPublish);
-  assert.match(missing, /if grep -qxF "    version: \$\{V\}\.0" index\.yaml; then\n\s*python3 wekan\/releases\/verify-published-chart\.py "\$V"/);
+  assert.match(missing, /public_status=0\n\s*python3 wekan\/releases\/verify-published-chart\.py "\$V"/);
 });
 
 if (hasPyYaml) {
@@ -183,6 +182,7 @@ if (hasPyYaml) {
 import hashlib
 import importlib.util
 import sys
+from urllib.error import HTTPError
 import yaml
 
 spec = importlib.util.spec_from_file_location('chart', sys.argv[1])
@@ -195,25 +195,29 @@ entry = {
     'digest': hashlib.sha256(package).hexdigest(),
     'urls': [chart.CHARTS_URL + '/wekan-13.56.0.tgz'],
 }
-def check(entries, payload, expected=None):
+def check(entries, payload, expected=None, *, branch=False):
     reads = []
     def fetch(url):
         reads.append(url)
         if url.endswith('/index.yaml'):
             return yaml.safe_dump({'entries': {'wekan': entries}})
-        assert url == entry['urls'][0]
+        assert url == (chart.BRANCH_URL if branch else chart.CHARTS_URL) + '/wekan-13.56.0.tgz'
         if payload is None:
-            raise OSError('archive unavailable')
+            raise HTTPError(url, 404, 'archive unavailable', None, None)
         return payload
     try:
-        chart.verify('13.56', fetch)
+        chart.verify('13.56', fetch, branch=branch)
     except (OSError, ValueError) as error:
         assert expected and expected in str(error), error
     else:
         assert expected is None
-        assert reads == [chart.CHARTS_URL + '/index.yaml', entry['urls'][0]]
+        source = chart.BRANCH_URL if branch else chart.CHARTS_URL
+        assert reads == [source + '/index.yaml', source + '/wekan-13.56.0.tgz']
 check([entry], package)
-check([], package, 'found 0')
+check([], package, 'no entry')
+check([entry], package, branch=True)
+check([], package, 'already has', branch=True)
+check([], None, 'no entry', branch=True)
 check([entry, entry], package, 'found 2')
 check([entry], b'other bytes', 'SHA-256')
 check([entry], None, 'archive unavailable')
