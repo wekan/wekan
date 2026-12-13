@@ -2754,3 +2754,15 @@ require('node:test').test('Jira imports a clickable table thumbnail with a relat
   assert.ok(!linkImportedJiraAttachments(jiraWikiToMarkdown(otherHost, { baseUrl }), { [url]: '/files/13' }, { baseUrl })
     .includes('](/files/13)'));
 });
+
+require('node:test').test('Jira imports table images with site-relative attachment query strings', async () => {
+  const { jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const baseUrl = 'https://jira.example.test/jira';
+  const image = '/jira/secure/attachment/12/diagram.png?view=inline&copy=1';
+  const url = new URL(image, baseUrl).href;
+  const source = `||Attachment||Status||\n|!${image}|border=2!|Ready|`;
+  const markdown = jiraWikiToMarkdown(source, { baseUrl });
+  assert.ok(linkImportedJiraAttachments(markdown, { [url]: '/files/12' }, { baseUrl })
+    .includes('| ![diagram.png](/files/12 "jira-image-options:border%3D2") | Ready |'));
+  assert.equal(linkImportedJiraAttachments(markdown, { [new URL(image, 'https://other.example.test').href]: '/files/13' }, { baseUrl }), markdown);
+});

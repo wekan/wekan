@@ -339,17 +339,19 @@ function wikiImageMarkdown(src, options) {
   if (!jiraWikiImageSource(name)) return undefined;
   const attributes = jiraWikiImageOptions(options, name);
   const alt = attributes?.alt;
-  const label = escapeAdfSpanText(alt ?? name.split('/').pop());
+  const filename = (jiraWikiRelativeAttachment.test(name) ? name.split(/[?#]/, 1)[0] : name).split('/').pop();
+  const label = escapeAdfSpanText(alt ?? filename);
   const escapedName = jiraWikiImageName.test(name)
     ? wikiImageDestination(name) : escapeMarkdownUrlEntities(name);
   const destination = /[()]/.test(escapedName) ? `<${escapedName}>` : escapedName;
-  const title = attributes && (options !== `alt=${alt}` || alt === name.split('/').pop())
+  const title = attributes && (options !== `alt=${alt}` || alt === filename)
     ? ` "${JIRA_WIKI_IMAGE_OPTIONS_PREFIX}${encodeURIComponent(options)}"` : '';
   return `![${label}](${destination}${title})`;
 }
 
 function jiraWikiImageSource(source) {
-  return /\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(source) || /^https?:\/\//i.test(source);
+  const path = jiraWikiRelativeAttachment.test(source) ? source.split(/[?#]/, 1)[0] : source;
+  return /\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(path) || /^https?:\/\//i.test(source);
 }
 
 function tableRow(line, renderInline, preserveTableLiterals) {
