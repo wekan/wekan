@@ -259,7 +259,8 @@ Completed import, export and sync changes are recorded in the
     failed download leaves a same-name reference unresolved. Confirm an
     exact attachment URL resolves to the corresponding imported file using
     the Data Center check’s optional attachment issue. Include site-relative
-    links and inline images in the live import. Use a comment table with
+    links and inline images in the live import, including a clickable table
+    thumbnail that points to another attachment. Use a comment table with
     a site-relative attachment link for the read-only check.
 - **More Jira project records**: verify supplied SprintOpenClose events with
   a real Jira Data Center audit export. Verify supplied sprint dates,

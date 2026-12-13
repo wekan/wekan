@@ -136,6 +136,9 @@ origin matches an imported file.
 stay in their original cells and link to the imported file when available.
 [The read-only Data Center check](https://github.com/wekan/wekan/commit/5094be675f6f360d679882ec5eaf228f69497407)
 can verify a site-relative attachment link in a comment table.
+[Clickable Jira table thumbnails](https://github.com/wekan/wekan/commit/63a789027efb98311ad364567942f72984ff796a)
+retain their image options and link to the imported file when the
+site-relative destination matches that file.
 
 </details>
 
