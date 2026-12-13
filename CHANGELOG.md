@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.56 2026-12-13 WeKan ® release
 
 **Bun** release bundles take less space to download and install.
 The release checks exercise browser loading and board operations after trimming.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.56](CHANGELOG-big.md#v1356-2026-12-13-wekan--release)
 
 # v13.55 2026-12-13 WeKan ® release
 
@@ -60,20 +60,3 @@ personal API tokens. Windows launcher and release recovery checks were also
 updated.
 
 [All changes in v13.52](CHANGELOG-big.md#v1352-2026-12-11-wekan--release)
-
-# v13.51 2026-12-10 WeKan ® release
-
-WeKan release bundles use **Node.js 26.15.0** with
-**npm 12.2.3** for dependency installs and **Meteor 3.6.2** for compilation.
-The **standalone launcher** configures databases, HTTPS and startup
-services, and updates WeKan, FerretDB and Caddy. Both Mac architectures
-ship as drag-install **DMGs**.
-The MongoDB snap uses **MongoDB 7.0.50**. **FerretDB v1** adds
-Turso Database, DuckDB, remote libSQL and a SQL-table
-backend for SAP HANA Express, with SQLite still the default in the unified
-Compose file. The **MongoDB migration tools** validate DNS SRV targets with
-an updated driver, and security reports show cancelled jobs. **Jira** and
-**OpenProject** sync release dates and status in both directions, and
-**OneNote**, **Teams** and **Google Keep** can sync into WeKan lists.
-
-[All changes in v13.51](CHANGELOG-big.md#v1351-2026-12-10-wekan--release)

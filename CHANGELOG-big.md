@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.56 2026-12-13 WeKan ® release
 
 **In short:** **Bun** release bundles take less space to download and install.
 The release checks exercise browser loading and board operations after trimming.
