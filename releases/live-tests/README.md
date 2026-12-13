@@ -24,6 +24,7 @@ repository, for example in your shell's profile.
 | `ticktickapi-import` | checks Kanban column lookup, unassigned tasks and column-scoped reads | `WEKAN_LIVE_TICKTICK_TOKEN` (tasks:read), `WEKAN_LIVE_TICKTICK_PROJECT` (project ID) |
 | `fizzyapi-import` | checks card states, steps, comments, assignees and a column-scoped read | `WEKAN_LIVE_FIZZY_URL`, `WEKAN_LIVE_FIZZY_TOKEN`, `WEKAN_LIVE_FIZZY_BOARD` (board ID) |
 | `jira-cloud-description` | reads a real issue and checks an in-memory ADF edit around embedded links, inline media, managed link metadata and block links in expandable sections and tables | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME`, `WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE` |
+| `jira-data-center-description` | checks a linked image in Jira’s rendered table and preserves its wiki markup in a local edit | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN` (Data Center personal access token), `WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE` |
 | `jira-project-metadata` | verifies the selected custom avatar, Cloud classification and JSON export | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_PROJECT`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME` (Cloud account email, optional for Data Center bearer authentication) |
 | `teamworkapi-import` | checks subtasks, assignee data and two same-name task-list mappings | `WEKAN_LIVE_TEAMWORK_URL`, `WEKAN_LIVE_TEAMWORK_TOKEN` (API key), `WEKAN_LIVE_TEAMWORK_PROJECT` (numeric project ID) |
 | `trello-members` | checks member Sync for assigned and unassigned cards | `WEKAN_LIVE_TRELLO_KEY`, `WEKAN_LIVE_TRELLO_TOKEN` (read and account scopes), `WEKAN_LIVE_TRELLO_LIST` (list ID) |
@@ -174,6 +175,15 @@ section and a table cell. The check reads the issue, prepares an edit
 locally, and confirms that WeKan preserves those nodes in its outgoing ADF.
 To verify Jira accepts the write, separately use a scratch issue and run
 the write-back from WeKan.
+
+## Jira Data Center description
+
+Run `node releases/live-tests/run.mjs jira-data-center-description` with an
+issue containing a linked thumbnail in a wiki table. Use an attached image
+with spaces and Unicode in its filename, a colored border, and a hover title.
+The check reads Jira’s rendered description, verifies that a table cell
+contains a linked image, and prepares a local edit that preserves the source
+markup. Use a scratch issue to confirm live write-back separately.
 
 ## Jira project metadata
 

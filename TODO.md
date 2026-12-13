@@ -237,7 +237,8 @@ Completed import, export and sync changes are recorded in the
     before WeKan writes that combination.
     Verify that a live Data Center project accepts description edits around
     an inline image with a Unicode filename, spaces, a thumbnail, a colored
-    border, and a hover title. Check a clickable image in a table cell.
+    border, and a hover title. Check a clickable image in a table cell with
+    the [read-only Data Center description check](releases/live-tests/README.md#jira-data-center-description).
     Verify inline comment images and file references from a live Data Center
     export with attachments, including duplicate filenames.
 - **More Jira project records**: verify supplied SprintOpenClose events with

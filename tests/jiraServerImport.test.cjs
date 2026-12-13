@@ -2591,3 +2591,23 @@ require('node:test').test('editing Jira Cloud table prose preserves an adjacent 
   assert.throws(() => jiraCloudDescription(edit.replace('jira-block-card:original%20link', 'jira-block-card'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(edit.replace('](', '](https://other.example/'), doc), /formatting/);
 });
+
+require('node:test').test('the Data Center live check verifies linked table images and preserves wiki markup', async () => {
+  const { default: liveCheck } = await import('../releases/live-tests/jira-data-center-description.mjs');
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://jira.example.test/jira/',
+    WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE: 'test-5',
+  };
+  const wiki = '||Image||Notes||\n|[!Kuva ää.png|thumbnail, border=2, bordercolor=navy, title=Build preview!|https://example.test/guide]|Before|';
+  let html = '<table><tr><td><a href="https://example.test/guide"><img src="/attachment/1" /></a></td><td>Before</td></tr></table>';
+  const read = async (target, headers) => {
+    assert.equal(target, 'https://jira.example.test/jira/rest/api/2/issue/TEST-5?fields=description&expand=renderedFields');
+    assert.equal(headers.Authorization, 'Bearer fixture');
+    return { key: 'TEST-5', fields: { description: wiki }, renderedFields: { description: html } };
+  };
+  const log = () => {};
+  assert.equal(await liveCheck({ env, read, log }), 'passed');
+  html = '<table><tr><td><img src="/attachment/1" /></td></tr></table>';
+  await assert.rejects(liveCheck({ env, read, log }), /image linked from inside a table cell/);
+});
