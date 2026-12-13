@@ -69,11 +69,34 @@ function verifyCommentAttachments(issue) {
   }), 'Use a comment table with a clickable thumbnail linking to a site-relative attachment URL');
 }
 
+function verifyNestedQuote(issue, key) {
+  const fixture = [
+    '{quote}', 'Outer before', '{quote}', 'Inner first', '', 'Inner second',
+    '{quote}', 'Outer after', '{quote}',
+  ].join('\n');
+  const description = issue?.fields?.description;
+  const html = issue?.renderedFields?.description;
+  assert.ok(issue?.key === key && typeof description === 'string' &&
+    description.replace(/\r\n?/g, '\n').trim() === fixture && typeof html === 'string',
+    'Use the documented nested quote fixture with Jira wiki rendering enabled');
+
+  const rendered = parseDocument(html);
+  const quotes = DomUtils.getElementsByTagName('blockquote', rendered.children);
+  const paragraphs = quote => DomUtils.findAll(node => node.name === 'p', quote.children)
+    .map(paragraph => DomUtils.textContent(paragraph).trim());
+  assert.ok(quotes.length === 2 && DomUtils.getElementsByTagName('blockquote', quotes[0].children)[0] === quotes[1] &&
+    JSON.stringify(paragraphs(quotes[1])) === JSON.stringify(['Inner first', 'Inner second']) &&
+    JSON.stringify(paragraphs(quotes[0])) === JSON.stringify(['Outer before', 'Inner first', 'Inner second', 'Outer after']) &&
+    !DomUtils.innerText(rendered).includes('{quote}'),
+    'Jira must render both inner paragraphs inside a nested quotation and keep the surrounding outer text');
+}
+
 export default async function run({ log = console.log, read = readJson, env = process.env } = {}) {
   const url = env.WEKAN_LIVE_JIRA_URL?.trim();
   const token = env.WEKAN_LIVE_JIRA_TOKEN?.trim();
   const key = env.WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE?.trim().toUpperCase();
   const attachmentKey = env.WEKAN_LIVE_JIRA_DC_ATTACHMENT_ISSUE?.trim().toUpperCase();
+  const quoteKey = env.WEKAN_LIVE_JIRA_DC_NESTED_QUOTE_ISSUE?.trim().toUpperCase();
   if (!url || !token || !key) {
     log('SKIP jira-data-center-description: set WEKAN_LIVE_JIRA_URL, WEKAN_LIVE_JIRA_TOKEN and WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE');
     return 'skipped';
@@ -112,6 +135,12 @@ export default async function run({ log = console.log, read = readJson, env = pr
     assert.ok(attachmentIssue?.key === attachmentKey, 'Jira must return the selected attachment issue');
     verifyCommentAttachments(attachmentIssue);
     log('PASS jira-data-center-description: checked exact comment links, duplicate image names and site-relative table links and thumbnails');
+  }
+  if (quoteKey) {
+    if (!/^[A-Z][A-Z0-9_]{0,127}-[1-9]\d{0,15}$/.test(quoteKey)) throw new Error('Provide a Jira nested quote issue key.');
+    const quoteIssue = await read(issueBase + quoteKey + '?fields=description&expand=renderedFields', headers);
+    verifyNestedQuote(quoteIssue, quoteKey);
+    log('PASS jira-data-center-description: checked rendered nested wiki quotations');
   }
   log('PASS jira-data-center-description: checked the rendered linked table image and preserved wiki markup in the outgoing edit');
   return 'passed';

@@ -270,7 +270,8 @@ Completed import, export and sync changes are recorded in the
     For Data Center,
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
     Nested multiline quote macros still need a Data Center renderer test
-    before WeKan writes that combination.
+    before WeKan writes that combination. Use the optional nested quote issue in
+    the [read-only Data Center description check](releases/live-tests/README.md#jira-data-center-description).
     Verify that a live Data Center project accepts description edits around
     an inline image with a Unicode filename, spaces, a thumbnail, a colored
     border, and a hover title. Check a clickable image in a table cell with

@@ -196,6 +196,26 @@ using `[!Preview.png|thumbnail!|/path/to/attachment]`. The check uses
 placeholder WeKan links to verify how the importer resolves those
 references, including both destinations in the clickable thumbnail.
 
+To test whether Jira renders nested multiline quotes, set
+`WEKAN_LIVE_JIRA_DC_NESTED_QUOTE_ISSUE` to a separate issue whose wiki
+description is exactly this fixture:
+
+```text
+{quote}
+Outer before
+{quote}
+Inner first
+
+Inner second
+{quote}
+Outer after
+{quote}
+```
+
+The check reads the raw description and rendered HTML and verifies that the
+inner paragraphs and surrounding outer text are inside their respective
+blockquotes. This checks the renderer on the selected instance.
+
 ## Jira project metadata
 
 Run `node releases/live-tests/run.mjs jira-project-metadata` once for a Jira

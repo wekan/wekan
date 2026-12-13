@@ -2608,6 +2608,18 @@ require('node:test').test('the Data Center live check verifies linked table imag
   };
   const log = () => {};
   assert.equal(await liveCheck({ env, read, log }), 'passed');
+  const quoteEnv = { ...env, WEKAN_LIVE_JIRA_DC_NESTED_QUOTE_ISSUE: 'test-7' };
+  const wikiQuote = '{quote}\nOuter before\n{quote}\nInner first\n\nInner second\n{quote}\nOuter after\n{quote}';
+  let renderedQuote = '<blockquote><p>Outer before</p><blockquote><p>Inner first</p><p>Inner second</p></blockquote><p>Outer after</p></blockquote>';
+  const readQuotes = async (target, headers) => {
+    if (target.includes('/TEST-5?')) return read(target, headers);
+    assert.equal(target, 'https://jira.example.test/jira/rest/api/2/issue/TEST-7?fields=description&expand=renderedFields');
+    assert.equal(headers.Authorization, 'Bearer fixture');
+    return { key: 'TEST-7', fields: { description: wikiQuote }, renderedFields: { description: renderedQuote } };
+  };
+  assert.equal(await liveCheck({ env: quoteEnv, read: readQuotes, log }), 'passed');
+  renderedQuote = '<blockquote><p>Outer before</p><p>Inner first</p><p>Inner second</p><p>Outer after</p></blockquote>';
+  await assert.rejects(liveCheck({ env: quoteEnv, read: readQuotes, log }), /inside a nested quotation/);
   const attachments = {
     key: 'TEST-6',
     self: 'https://jira.example.test/jira/rest/api/2/issue/TEST-6',
