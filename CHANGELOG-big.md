@@ -144,6 +144,8 @@ This release records completed build verification:
   with the same ARMv7 build container used by the full release.
 - [Keep Launchpad Snap builds running](https://github.com/wekan/wekan/commit/95f0875b0f8cd37fd45d8e685fa564c80b83ce53)
   for architectures with a published bundle when another repack fails.
+- [Trim Android Bun manifests owned by the runner](https://github.com/wekan/wekan/commit/2f7c657db53ef56cdfede429f0980ac8d5818738)
+  without changing permissions when the Termux user can already write them.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
