@@ -101,9 +101,12 @@ details; WeKan's are below.
   Attach the staged v13.52 ARMHF AppImage and its two checksum files
   from `.tools/recovery/v13.52-armhf-appimage/` to the GitHub release.
   Use Release All Missing to recover the v13.52 Windows Bun single-file
-  executables for x64 and ARM64. Both v13.52 input ZIPs passed local
-  verification. The original jobs exited 127 during staging and the
-  executables still need to be attached to v13.52.
+  executables for x64 and ARM64. Both published input ZIPs and checksums
+  are staged in `.tools/recovery/v13.52-bun-windows/`. Both ZIPs passed
+  SHA-256 and CRC checks, and each embedded Bun executable matched its
+  target PE architecture. The original jobs exited 127 during staging.
+  Build and smoke-test both executables on their Windows runners before
+  attaching them to v13.52.
   The staged v13.52 Android
   ARMv7 recovery ZIP with native Sharp
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
