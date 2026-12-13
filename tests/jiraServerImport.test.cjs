@@ -2736,3 +2736,17 @@ require('node:test').test('Jira imports site-relative attachment links without s
   assert.ok(linkImportedJiraAttachments(markdown, { [url]: '/files/13' }, { baseUrl })
     .includes('| [Report](/files/13) | Ready |'));
 });
+
+require('node:test').test('Jira imports a clickable table thumbnail with a relative attachment target', async () => {
+  const { jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const baseUrl = 'https://jira.example.test/jira';
+  const file = '/jira/secure/attachment/13/report.txt';
+  const url = new URL(file, baseUrl).href;
+  const source = `||Attachment||Status||\n|[!preview.png|thumbnail!|${file}]|Ready|`;
+  const markdown = jiraWikiToMarkdown(source, { baseUrl });
+  const result = linkImportedJiraAttachments(markdown, { [url]: '/files/13', 'preview.png': '/files/12' }, { baseUrl });
+  assert.ok(result.includes('| [![preview.png](/files/12 "jira-image-options:thumbnail")](/files/13) | Ready |'));
+  const otherHost = source.replace(file, '//jira.example.test' + file);
+  assert.ok(!linkImportedJiraAttachments(jiraWikiToMarkdown(otherHost, { baseUrl }), { [url]: '/files/13' }, { baseUrl })
+    .includes('](/files/13)'));
+});

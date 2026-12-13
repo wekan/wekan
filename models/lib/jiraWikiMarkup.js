@@ -244,8 +244,10 @@ function inline(line, keep, baseUrl) {
   let out = line;
   out = out.replace(jiraWikiLinkedImage, (all, src, options, url) => {
     const image = wikiImageMarkdown(src, options);
-    if (!image) return all;
-    const destination = escapeMarkdownUrlEntities(url).replace(/[()]/g, character => '\\' + character);
+    const href = url.startsWith('/') && jiraWikiRelativeAttachment.test(url)
+      ? resolveJiraRelativeUrl(url, baseUrl) : url;
+    if (!image || !/^https?:\/\//i.test(href || '')) return all;
+    const destination = escapeMarkdownUrlEntities(href).replace(/[()]/g, character => '\\' + character);
     return keep(`[${image}](${destination})`);
   });
   // [text|url], [url], [~username], [mailto:x], and an anchor [#name].
@@ -330,7 +332,7 @@ function resolveJiraRelativeUrl(url, baseUrl) {
   return undefined;
 }
 
-const jiraWikiLinkedImage = /\[!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!\|(https?:\/\/[^\s\[\]|<>\\]+)\]/gi;
+const jiraWikiLinkedImage = /\[!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!\|((?:https?:\/\/|\/(?!\/))[^\s\[\]|<>\\]+)\]/gi;
 
 function wikiImageMarkdown(src, options) {
   const name = src.trim();
