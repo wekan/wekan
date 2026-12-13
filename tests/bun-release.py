@@ -70,6 +70,13 @@ class BunReleaseTests(unittest.TestCase):
         self.release['assets'] = [{'name': name} for name in names]
         self.assertEqual(assets.plan_single_files(self.release, missing=True)['matrix'], {'include': []})
 
+    def test_single_file_selector_rejects_malformed_and_unsupported_targets(self):
+        for value in ('"windows-x64"', '[]', '{}', '4', 'null', '[4]', '["bogus"]', '["android-arm64"]'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                assets.plan_single_files(self.release, value)
+        planned = assets.plan_single_files(self.release, '["windows-x64","windows-arm64"]')
+        self.assertEqual({row['target'] for row in planned['matrix']['include']}, {'windows-x64', 'windows-arm64'})
+
     def test_old_tar_assets_do_not_skip_zip_builds(self):
         name = 'wekan-12.34-bun-linux-x64.tar.gz'
         self.release['assets'] = [{'name': name}, {'name': name + '.sha256sum'}]

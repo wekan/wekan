@@ -46,6 +46,18 @@ def asset_name(tag, target):
     return f'wekan-{tag[1:]}-bun-{target}.zip'
 
 
+def selected_targets(only, supported):
+    if not only:
+        return supported
+    selectors = json.loads(only)
+    if not isinstance(selectors, list) or not selectors or any(not isinstance(x, str) for x in selectors):
+        raise ValueError('only must be a nonempty JSON array of target names')
+    selected = set(selectors)
+    if selected - supported:
+        raise ValueError('Unknown or unsupported target in only')
+    return selected
+
+
 def plan(release, bun_release, only='', missing=False):
     tag = validate_tag(release['tag_name'])
     if not re.fullmatch(r'bun-v[0-9]+\.[0-9]+\.[0-9]+', bun_release['tag_name']):
@@ -58,11 +70,7 @@ def plan(release, bun_release, only='', missing=False):
                 and '-profile' not in name and '-baseline' not in name}
     if runtimes != supported:
         raise ValueError(f'Bun target catalog changed: missing={supported - runtimes}, new={runtimes - supported}')
-    selectors = json.loads(only) if only else [item['target'] for item in TARGETS]
-    if not isinstance(selectors, list) or not selectors or any(not isinstance(x, str) for x in selectors):
-        raise ValueError('only must be a nonempty JSON array of target names')
-    if set(selectors) - {item['target'] for item in TARGETS}:
-        raise ValueError('Unknown target in only')
+    selectors = selected_targets(only, {item['target'] for item in TARGETS})
     existing = {item['name'] for item in release['assets']}
     rows = []
     for item in TARGETS:
@@ -89,10 +97,10 @@ def single_file_assets(tag, published=None):
 def plan_single_files(release, only='', missing=False):
     tag = validate_tag(release['tag_name'])
     published = {entry['name'] for entry in release['assets']} if missing else None
-    selectors = json.loads(only) if only else []
+    selectors = selected_targets(only, {item['target'] for item, _ in single_file_assets(tag)})
     rows = []
     for item, executable in single_file_assets(tag, published):
-        if selectors and item['target'] not in selectors:
+        if item['target'] not in selectors:
             continue
         if missing and {executable, executable + '.sha256sum'} <= published:
             continue
