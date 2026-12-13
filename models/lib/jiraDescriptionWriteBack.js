@@ -93,6 +93,16 @@ function readLocalIdAttribute(encodedId, key = 'localId') {
   return { [key]: localId };
 }
 
+function readBlockCard(children) {
+  if (children?.length !== 3) return undefined;
+  const [open, label, close] = children;
+  const title = open.type === 'link_open' && /^jira-block-card(?::(.+))?$/.exec(open.attrGet('title') || '');
+  if (!title || label.type !== 'text' || close.type !== 'link_close') return undefined;
+  const attrs = jiraAdfUrlCardAttributes({ url: label.content, ...readLocalIdAttribute(title[1]) });
+  if (!attrs || parser.normalizeLink(attrs.url) !== open.attrGet('href')) unsupported();
+  return { type: 'blockCard', attrs };
+}
+
 function readPanelOverrides(encoded) {
   if (encoded === undefined) return {};
   let attrs;
@@ -175,7 +185,9 @@ function assertEditableTable(table, inlineCards, mediaByCell) {
       if (media?.length) mediaByCell.table.push(media);
       for (const block of cell.content) {
         if (media?.includes(block)) continue;
-        if (block?.type === 'nestedExpand') {
+        if (block?.type === 'blockCard') {
+          if (!jiraAdfUrlCardAttributes(block.attrs) || block.marks || block.content) unsupported();
+        } else if (block?.type === 'nestedExpand') {
           if (!block.attrs || block.marks?.length || !validExpandAttributes(block.attrs) ||
               !Array.isArray(block.content) || !block.content.length) unsupported();
           const nestedMedia = mediaByCell && block.content.filter(jiraAdfMediaBlock);
@@ -536,7 +548,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
   return content;
 }
 
-const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?>$/;
+const jiraCellBlockStart = /^<span data-jira-cell-block="(p|card|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)(?:~([^"<>]+))?"(?: data-jira-code-unique-id="([^"<>\s]+)")?>$/;
 const wikiRuleMarker = /^<!-- jira-wiki-rule:([01]):([01]) -->$/;
 const wikiHeadingMarker = /^<!-- jira-wiki-heading:((?:%20|%09)*):([01]):([01]) -->$/;
 const wikiTableMarker = /^<!-- jira-wiki-table:([01]):([01])(:body)?(?::headers=([01]+))?(?::widths=([1-9]\d*(?:,[1-9]\d*)*))? -->$/;
@@ -560,7 +572,7 @@ function jiraPanelFromMarkup(marker, content, allowMedia = false) {
 function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGroup, mediaReferencesAsText) {
   let index = 0;
   const isHtml = (token, source) => token?.type === 'html_inline' && token.content === source;
-  function readCellBlock(allowContainers = true) {
+  function readCellBlock(allowContainers = true, allowBlockCard = false) {
     const opener = tokens[index++];
     const panel = allowContainers && opener?.type === 'html_inline' && jiraPanelStart.exec(opener.content);
     if (panel) {
@@ -617,6 +629,11 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
       if (/^<span(?:\s|>)/i.test(token.content)) depth++;
       if (token.content === '</span>' && --depth === 0) {
         const children = tokens.slice(start, index - 1);
+        if (kind === 'card') {
+          const card = allowBlockCard && !encodedId && readBlockCard(children);
+          if (!card) unsupported();
+          return card;
+        }
         if (kind.startsWith('code')) {
           const language = kind.slice('code-'.length);
           const code = children.map(child => {
@@ -671,7 +688,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
     const token = tokens[index];
     const nestedExpand = token?.type === 'html_inline' && nestedExpandStart.exec(token.content);
     if (!nestedExpand) {
-      blocks.push(readCellBlock());
+      blocks.push(readCellBlock(true, true));
       continue;
     }
     index++;
@@ -940,7 +957,6 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const inline = tokens[index++];
         if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
         if (!wiki && !endType && type === 'paragraph' && inline.children?.length === 3) {
-          const [open, label, close] = inline.children;
           const embed = !inExpand && !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
           if (embed) {
             const node = media[nextMedia];
@@ -951,14 +967,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             restoredMedia += 1;
             continue;
           }
-          const title = open.type === 'link_open' && /^jira-block-card(?::(.+))?$/.exec(open.attrGet('title') || '');
-          if (title && label.type === 'text' && close.type === 'link_close') {
-            const attrs = jiraAdfUrlCardAttributes({
-              url: label.content,
-              ...readLocalIdAttribute(title[1]),
-            });
-            if (!attrs || parser.normalizeLink(attrs.url) !== open.attrGet('href')) unsupported();
-            content.push({ type: 'blockCard', attrs });
+          const card = readBlockCard(inline.children);
+          if (card) {
+            content.push(card);
             continue;
           }
         }

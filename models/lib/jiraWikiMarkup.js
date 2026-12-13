@@ -707,9 +707,18 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
   }).join('\n');
 }
 
+function adfUrlCardMarkdown(type, attrs) {
+  const prefix = type === 'blockCard' ? 'jira-block-card' : 'jira-inline-card';
+  const title = prefix + (attrs.localId ? ':' + encodeURIComponent(attrs.localId) : '');
+  return markdownLink(escapeAdfSpanText(attrs.url), { href: attrs.url, title });
+}
+
 function adfTableCellMarkdown(cell, readText) {
   function blockMarkup(block) {
     if (block?.[mediaMarker]) return `<span data-jira-cell-block="p">${block[mediaMarker]}</span>`;
+    if (block.type === 'blockCard') {
+      return `<span data-jira-cell-block="card">${adfUrlCardMarkdown(block.type, block.attrs)}</span>`;
+    }
     if (isList(block)) {
       const tag = block.type === 'orderedList' ? 'ol' : 'ul';
       const order = block.attrs?.order;
@@ -760,7 +769,8 @@ function adfTableCellMarkdown(cell, readText) {
   const isQuote = block => block?.type === 'blockquote' && Array.isArray(block.content) &&
     block.content.length > 0 && block.content.every(child => child?.[mediaMarker] || (jiraAdfQuoteBlocks.includes(child?.type) && isCellBlock(child)));
   const isSupportedBlock = block => Boolean(block?.[mediaMarker]) || isCellBlock(block) || isPanel(block) || isQuote(block) ||
-    block?.type === 'rule' || (block?.type === 'nestedExpand' &&
+    block?.type === 'rule' || (block?.type === 'blockCard' && jiraAdfUrlCardAttributes(block.attrs)) ||
+    (block?.type === 'nestedExpand' &&
       Array.isArray(block.content) && block.content.every(child => child?.[mediaMarker] || isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
       (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph' || validJiraAdfLocalId(cell.content[0].attrs?.localId)) &&
@@ -1146,9 +1156,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (node.type === 'blockCard' || node.type === 'inlineCard') {
     const attrs = jiraAdfUrlCardAttributes(node.attrs);
     if (attrs) {
-      const prefix = node.type === 'blockCard' ? 'jira-block-card' : 'jira-inline-card';
-      const title = prefix + (attrs.localId ? ':' + encodeURIComponent(attrs.localId) : '');
-      const link = markdownLink(escapeAdfSpanText(attrs.url), { href: attrs.url, title });
+      const link = adfUrlCardMarkdown(node.type, attrs);
       return { type: 'text', text: node.type === 'blockCard' ? '\n\n' + link + '\n\n' : link };
     }
   }

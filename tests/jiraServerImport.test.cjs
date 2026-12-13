@@ -2563,3 +2563,25 @@ require('node:test').test('the Jira Cloud live check verifies expandable link ca
   doc.content[2].content.pop();
   await assert.rejects(liveCheck({ env, log, read }), /block link card inside an expandable section/);
 });
+
+require('node:test').test('editing Jira Cloud table prose preserves an adjacent block link card', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const card = { type: 'blockCard', attrs: { url: 'https://example.test/guide?build=4&mode=preview', localId: 'original link' } };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableHeader', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }, card,
+    ] }] },
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /data-jira-cell-block="card">\[/);
+  const edit = markdown.replace('Before', 'After');
+  const result = jiraCloudDescription(edit, doc);
+  const expected = structuredClone(doc);
+  expected.content[0].content[0].content[0].content[0].content[0].text = 'After';
+  assert.deepEqual(result, expected);
+  assertEquivalentDescription(edit, jiraTextToMarkdown(result, adfPlainText));
+  assert.throws(() => jiraCloudDescription(edit.replace('jira-block-card:original%20link', 'jira-block-card'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edit.replace('](', '](https://other.example/'), doc), /formatting/);
+});
