@@ -103,7 +103,8 @@ Which databases WeKan supports
 backup storage, and build and test dependencies. Web Push 4 keeps Kerberos
 proxy authentication optional. Blockly stays at 13.4.0 until the new labels
 are translated. The server stays on PDFKit 0.20.2 for Meteor compatibility.
-AppImage release jobs can select architectures again.
+AppImage release jobs can select architectures again, and LoongArch repacks
+run npm without the V8 JIT under QEMU.
 
 This release updates the following dependencies:
 
@@ -136,6 +137,15 @@ Playwright's standalone PDF fixtures can use 0.21.0.
 </details>
 
 This release fixes platform builds:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0c971977520aa9475da15a148d0a8c84e425cdb7">Avoid V8 crashes during LoongArch repacks</a>. Thanks to xet7.</summary>
+
+The shared release installer runs Node and npm in jitless mode during the
+LoongArch repack. It checks JavaScript execution before starting npm. The
+shipped Node binary and launcher keep their default runtime settings.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/01b72117e6f96cd4e29a5c49593a15cf9c67cca5">Pass architecture selections to AppImage release jobs</a>. Thanks to xet7.</summary>

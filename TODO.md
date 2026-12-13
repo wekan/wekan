@@ -115,12 +115,12 @@ details; WeKan's are below.
   on December 12. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534327365)
   was still waiting for Launchpad. Publish both packages when the build
   is available.
-- Verify the v13.54 AppImage recovery on hosted runners, and investigate the
-  LoongArch emulation crash. In the [v13.54 run](https://github.com/wekan/wekan/actions/runs/48997247304),
-  both AppImage planners exited before scheduling jobs. Their input handling
-  now passes locally. The LoongArch job ran `node --version` successfully and
-  then QEMU reported SIGSEGV during the npm bootstrap. Local verification
-  needs Docker with LoongArch emulation or a native LoongArch host.
+- Verify v13.54 AppImage and LoongArch recovery on hosted runners. The
+  [v13.54 run](https://github.com/wekan/wekan/actions/runs/48997247304) stopped
+  both AppImage planners before scheduling jobs and hit a LoongArch SIGSEGV
+  during npm setup. AppImage selection passes locally. The LoongArch npm
+  bootstrap passes with jitless mode under the ARM64 and amd64 QEMU binaries
+  in Docker Desktop.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still
