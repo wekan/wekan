@@ -1294,17 +1294,26 @@ const importedJiraFileReference = new RegExp(
   `(?<![!\\\\])${JIRA_WIKI_ATTACHMENT.source}(?![\\[(])`, 'gu',
 );
 
-export function linkImportedJiraAttachments(markdown, files) {
+export function linkImportedJiraAttachments(markdown, files, { baseUrl } = {}) {
   if (!files) return markdown;
   const lookup = destination => {
-    const url = destination.replace(/\\([()])/g, '$1')
+    let url = destination.replace(/\\([()])/g, '$1')
       .replace(/&amp;(?=(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);)/g, '&');
+    if (url.startsWith('/')) {
+      if (!baseUrl || !/^\/(?![\\/])/.test(url) || /[\\\s]/.test(url)) return undefined;
+      try { url = new URL(url, baseUrl).href; }
+      catch { return undefined; }
+    }
     return Object.hasOwn(files, url) ? files[url] : undefined;
   };
-  const angleWrappedLinks = mapMarkdownDestinations(markdown, lookup, /(\]\(<)(https?:\/\/[^<>\s]+)(?=>)/gi);
-  const inlineLinks = mapMarkdownDestinations(angleWrappedLinks, lookup, /(\]\()(https?:\/\/(?:\\[()]|[^\\\s<>()])+)(?=[)\s])/gi);
+  const angleWrappedLinks = mapMarkdownDestinations(markdown, lookup, /(\]\(<)((?:https?:\/\/|\/(?!\/))[^<>\s]+)(?=>)/gi);
+  const inlineLinks = mapMarkdownDestinations(angleWrappedLinks, lookup, /(\]\()((?:https?:\/\/|\/(?!\/))(?:\\[()]|[^\\\s<>()])+)(?=[)\s])/gi);
   const images = linkImportedImages(inlineLinks, files);
   return mapMarkdownOutsideCode(images, text => text
+    .replace(/(?<![!\\])\[([^\[\]\n|]+)\|(\/(?![\\/])[^\[\]\n|]+)\]/g, (reference, caption, destination) => {
+      const url = lookup(destination.trim());
+      return url ? `[${caption}](${url})` : reference;
+    })
     .replace(/(?<![\\(])<(https?:\/\/[^<>\s]+)>/gi, (reference, destination) => {
       const url = Object.hasOwn(files, destination) && files[destination];
       return url ? `[${escapeAdfSpanText(destination)}](${url})` : reference;

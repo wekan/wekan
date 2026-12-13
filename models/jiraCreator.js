@@ -433,17 +433,18 @@ export class JiraCreator {
       // !name.png! of the markup: the imported file of that name.
       const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
       const urls = Object.fromEntries(Object.entries(files).flatMap(([name, id]) => id ? [[name, generateUniversalAttachmentUrl(id)]] : []));
+      const linkOptions = { baseUrl: jiraWikiBaseUrl(issue) };
       if (this.includeComments) {
         const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean)
           .map(comment => {
             const restored = restorePortableAttachmentComment(comment, urls);
-            return { ...restored, text: linkImportedJiraAttachments(restored.text, urls) };
+            return { ...restored, text: linkImportedJiraAttachments(restored.text, urls, linkOptions) };
           });
         await insertImportedComments(threadImportedComments(comments), { boardId, cardId, now: this._now(), importerId: this._user() });
       }
       if (this.includeDates) await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
       if (Object.keys(urls).length) {
-        const description = linkImportedJiraAttachments(restorePortableAttachmentLinks(cardToCreate.description, urls), urls);
+        const description = linkImportedJiraAttachments(restorePortableAttachmentLinks(cardToCreate.description, urls), urls, linkOptions);
         if (description !== cardToCreate.description) {
           await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
         }

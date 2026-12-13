@@ -2699,3 +2699,20 @@ require('node:test').test('Jira exact attachment links retain Markdown structure
   const partial = '[Unmatched](https://jira.example.test/secure/attachment/report(2).png)';
   assert.equal(linkImportedJiraAttachments(partial, { 'https://jira.example.test/secure/attachment/report': '/files/report' }), partial);
 });
+
+require('node:test').test('Jira imports resolve site-relative attachment references on the issue origin', async () => {
+  const { jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const baseUrl = 'https://jira.example.test/jira';
+  const image = '/jira/secure/attachment/12/diagram.png';
+  const file = '/jira/secure/attachment/13/report.txt';
+  const origin = new URL(baseUrl).origin;
+  const files = { [origin + image]: '/files/12', [origin + file]: '/files/13' };
+  const source = `!${image}! [Report|${file}] [Other|/jira/secure/attachment/99/report.txt]`;
+  const markdown = jiraWikiToMarkdown(source, { baseUrl });
+  assert.equal(linkImportedJiraAttachments(markdown, files, { baseUrl }),
+    '![diagram.png](/files/12) [Report](/files/13) [Other|/jira/secure/attachment/99/report.txt]');
+  assert.equal(linkImportedJiraAttachments(markdown, files), markdown);
+  assert.equal(linkImportedJiraAttachments(markdown, files, { baseUrl: 'https://other.example.test/jira' }), markdown);
+  const external = `[External](//jira.example.test${image}) \`[${file}](${file})\``;
+  assert.equal(linkImportedJiraAttachments(external, files, { baseUrl }), external);
+});
