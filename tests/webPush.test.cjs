@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const w = require('../models/lib/webPush.js');
+const { generateVAPIDKeys, generateRequestDetails } = require('web-push');
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -41,7 +42,15 @@ assert.match(server, /const clean = cleanSubscription\(sub\);\s*if \(!clean\) co
 assert.match(server, /WebPushKeys\.deny\(\{ insert: \(\) => true, update: \(\) => true, remove: \(\) => true \}\);/);
 assert.match(server, /async webPushPublicKey\(\) \{[\s\S]{0,120}return \(await vapidKeys\(\)\)\.publicKey;/, 'only the public key leaves the server');
 assert.match(read('server/models/activities.js'), /require\('\/server\/webPush'\)\.sendActivityToWebPush\(prepared\);/);
-assert.equal(JSON.parse(read('package.json')).dependencies['web-push'], '3.6.7', 'pinned');
+const pinnedVersion = JSON.parse(read('package.json')).dependencies['web-push'];
+assert.match(pinnedVersion, /^\d+\.\d+\.\d+$/, 'web-push uses an exact version');
+assert.equal(JSON.parse(read('package-lock.json')).packages['node_modules/web-push'].version, pinnedVersion);
+const vapidDetails = { subject: 'mailto:webmaster@example.com', ...generateVAPIDKeys() };
+const subscription = w.cleanSubscription({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys });
+const request = generateRequestDetails(subscription, w.pushPayload({ title: 'Board update' }), { vapidDetails });
+assert.equal(request.endpoint, subscription.endpoint);
+assert.ok(Buffer.isBuffer(request.body), 'the dependency encrypts the payload locally');
+assert.match(request.headers.Authorization, /^vapid /i);
 const sw = read('public/pwa-service-worker.js');
 assert.match(sw, /self\.addEventListener\('push'/);
 assert.match(sw, /var url = typeof data\.url === 'string' && data\.url\.charAt\(0\) === '\/' \? data\.url : '\/';/);

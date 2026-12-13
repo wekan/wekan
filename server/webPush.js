@@ -5,6 +5,7 @@ import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
 import { check } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
+import { generateVAPIDKeys, sendNotification } from 'web-push';
 import { TAPi18n } from '/imports/i18n';
 import { formatActivityNotificationTitle } from '/server/lib/activityNotificationTitle';
 
@@ -21,7 +22,7 @@ function vapidKeys() {
     keysPromise = (async () => {
       const found = await WebPushKeys.findOneAsync('vapid');
       if (found) return found;
-      const generated = { _id: 'vapid', ...require('web-push').generateVAPIDKeys() };
+      const generated = { _id: 'vapid', ...generateVAPIDKeys() };
       try { await WebPushKeys.insertAsync(generated); } catch (e) { return WebPushKeys.findOneAsync('vapid'); }
       return generated;
     })().catch(error => { keysPromise = null; throw error; });
@@ -34,14 +35,13 @@ function rootPath(url) {
 }
 
 async function pushTo(user, subscriptions, payload) {
-  const webpush = require('web-push');
   const keys = await vapidKeys();
   const subject = (process.env.ROOT_URL && /^https:/.test(process.env.ROOT_URL)) ? process.env.ROOT_URL : 'mailto:webmaster@localhost';
   for (const sub of subscriptions) {
     const clean = cleanSubscription(sub);
     if (!clean) continue;
     try {
-      await webpush.sendNotification(clean, payload, { TTL: 3600, timeout: 10000,
+      await sendNotification(clean, payload, { TTL: 3600, timeout: 10000,
         vapidDetails: { subject, publicKey: keys.publicKey, privateKey: keys.privateKey } });
     } catch (error) {
       // Gone (unsubscribed, expired): forget it.
