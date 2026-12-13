@@ -120,7 +120,9 @@ details; WeKan's are below.
   both AppImage planners before scheduling jobs and hit a LoongArch SIGSEGV
   during npm setup. AppImage selection passes locally. The LoongArch npm
   bootstrap passes with jitless mode under the ARM64 and amd64 QEMU binaries
-  in Docker Desktop.
+  in Docker Desktop. In the LoongArch container, the v13.54 bundle rebuilt
+  bcrypt using verified local Node headers, and bcrypt hashed and verified a
+  password successfully.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
   selector closes alerts 176, 177 and 178. The December 12 snapshot lists
   all three as open. On December 11, the latest hosted main build was still

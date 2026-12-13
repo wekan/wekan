@@ -12,7 +12,8 @@ backup storage, and build and test dependencies. Web Push 4 keeps Kerberos
 proxy authentication optional. Blockly stays at 13.4.0 until the new labels
 are translated. The server stays on PDFKit 0.20.2 for Meteor compatibility.
 AppImage release jobs can select architectures again, and LoongArch repacks
-run npm without the V8 JIT under QEMU.
+run npm without the V8 JIT under QEMU and build native addons with verified
+Node.js headers.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
