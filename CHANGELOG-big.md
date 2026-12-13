@@ -153,6 +153,8 @@ paths through the shell environment, and verify Launchpad links by URL.
 [The Meteor startup test](https://github.com/wekan/wekan/commit/5bbd4ddac93e0133054ebe169307bba15b446a4f)
 checks the configured release in an isolated app directory without relying
 on the repository’s generated dev-bundle link.
+[BSD bundle builds verify the Node.js operating system and CPU architecture](https://github.com/wekan/wekan/commit/29691e2be7bc202eb33ace04411c78e2b73a3244)
+before rebuilding native dependencies.
 
 [Admin Panel Problems records comment reactions refused by per-list permissions](https://github.com/wekan/wekan/commit/373679617e0721c35731ee58e96c2e046f836da6).
 The event records the signed-in caller and does not lock the account.
