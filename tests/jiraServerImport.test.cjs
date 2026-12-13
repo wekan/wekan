@@ -2611,3 +2611,45 @@ require('node:test').test('the Data Center live check verifies linked table imag
   html = '<table><tr><td><img src="/attachment/1" /></td></tr></table>';
   await assert.rejects(liveCheck({ env, read, log }), /image linked from inside a table cell/);
 });
+
+require('node:test').test('Jira comment attachment links stay ambiguous after a partial download', async () => {
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const { jiraWikiAttachmentName, jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const { readFileSync } = require('node:fs');
+  const { runInNewContext } = require('node:vm');
+  const source = readFileSync(require.resolve('../models/jiraCreator.js'), 'utf8');
+  const start = source.indexOf('  async createAttachments(');
+  const end = source.indexOf('\n  // Jira\'s worklog', start);
+  const duplicates = [
+    { filename: 'Kuva ää.png', content: 'https://jira.example.test/1' },
+    { filename: 'Kuva ää.png', content: 'https://jira.example.test/2' },
+    { filename: 'Report.txt', content: 'https://jira.example.test/3' },
+  ];
+  const extras = rows => jiraIssueExtras({ key: 'TEST-1', fields: { attachment: rows } }).attachments;
+  assert.equal(extras([duplicates[0], { filename: duplicates[0].filename }])[0].ambiguousName, true);
+
+  const saved = [];
+  const createAttachments = runInNewContext('({' + source.slice(start, end) + '}).createAttachments', {
+    Meteor: { isServer: true }, jiraWikiAttachmentName, attachmentAuth: new WeakMap(),
+    require(name) {
+      if (name === '/models/attachments') return { default: {
+        async writeAsync(buffer, options) {
+          saved.push(options.fileName);
+          return { _id: buffer };
+        },
+      } };
+      return { async downloadImportAttachment(_source, file) {
+        return file.url.endsWith('/2') ? { lost: 'Unavailable' } : { buffer: file.url.slice(-1) };
+      } };
+    },
+  });
+  const receiver = { attachmentLosses: [], _user: () => 'user' };
+  const names = await createAttachments.call(receiver, extras(duplicates), { boardId: 'board', cardId: 'card', key: 'TEST-1' });
+  assert.deepEqual(saved, ['Kuva ää.png', 'Report.txt']);
+  assert.equal(receiver.attachmentLosses.length, 1);
+  assert.deepEqual(Object.keys(names), ['Report.txt']);
+  const comment = jiraWikiToMarkdown('!Kuva ää.png! and [^Report.txt]');
+  const urls = Object.fromEntries(Object.entries(names).map(([name, id]) => [name, '/files/' + id]));
+  assert.equal(linkImportedJiraAttachments(comment, urls),
+    jiraWikiToMarkdown('!Kuva ää.png!') + ' and [Report.txt](/files/3)');
+});

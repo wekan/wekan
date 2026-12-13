@@ -240,7 +240,8 @@ Completed import, export and sync changes are recorded in the
     border, and a hover title. Check a clickable image in a table cell with
     the [read-only Data Center description check](releases/live-tests/README.md#jira-data-center-description).
     Verify inline comment images and file references from a live Data Center
-    export with attachments, including duplicate filenames.
+    export with attachments, including duplicate filenames. Confirm that a
+    failed download leaves a same-name reference unresolved.
 - **More Jira project records**: verify supplied SprintOpenClose events with
   a real Jira Data Center audit export. Verify supplied sprint dates,
   membership events, status intervals, and historical estimates from a

@@ -535,6 +535,12 @@ export class JiraCreator {
     if (!Meteor.isServer || !Array.isArray(attachments) || !attachments.length) return files;
     const Attachments = require('/models/attachments').default;
     const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
+    // Count source filenames before downloads so a partial import cannot make
+    // an ambiguous wiki reference appear to identify the surviving copy.
+    const names = new Map();
+    for (const { name, ambiguousName } of attachments) {
+      names.set(name, ambiguousName ? 2 : (names.get(name) || 0) + 1);
+    }
     for (const att of attachments) {
       const lost = reason => this.attachmentLosses.push({ path: `/issues/${key}/attachment`, reason: `${att.name}: ${reason}` });
       try {
@@ -551,7 +557,7 @@ export class JiraCreator {
         }, true);
         if (!fileRef?._id) continue;
         if (att.reference) files[att.reference] = fileRef._id;
-        if (jiraWikiAttachmentName(att.name)) files[att.name] = Object.hasOwn(files, att.name) ? null : fileRef._id;
+        if (names.get(att.name) === 1 && jiraWikiAttachmentName(att.name)) files[att.name] = fileRef._id;
       } catch (error) {
         lost(`download failed (${(error && error.message) || error})`);
       }

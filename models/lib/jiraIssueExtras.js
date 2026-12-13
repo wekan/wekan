@@ -348,9 +348,17 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   // (/rest/api/3/attachment/content/<id>); JiraCreator downloads it with the
   // sign-in the import page asks for (models/lib/importAttachmentAuth.js).
   const attachments = [];
-  (Array.isArray(fields.attachment) ? fields.attachment : []).forEach((file, i) => {
+  const attachmentRows = Array.isArray(fields.attachment) ? fields.attachment : [];
+  const attachmentNames = new Map();
+  for (const file of attachmentRows) {
+    if (!file) continue;
+    const name = String(file.filename || 'attachment');
+    attachmentNames.set(name, (attachmentNames.get(name) || 0) + 1);
+  }
+  attachmentRows.forEach((file, i) => {
     if (file && typeof file.content === 'string' && /^https?:\/\//i.test(file.content)) {
-      attachments.push({ name: String(file.filename || 'attachment'), url: file.content });
+      const name = String(file.filename || 'attachment');
+      attachments.push({ name, url: file.content, ...(attachmentNames.get(name) > 1 ? { ambiguousName: true } : {}) });
     } else {
       unsupported.push({ path: `${at}/attachment/${i}`, reason: 'an attachment with no download address' });
     }
