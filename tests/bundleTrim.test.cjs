@@ -613,6 +613,26 @@ test("a test build's client assets go, with their manifest entries", dir => {
   assert.equal(fs.statSync(path.join(bundle, 'programs/web.browser/program.json')).mode & 0o777, 0o444, 'the manifest keeps its mode');
 });
 
+test('a writable manifest can be trimmed by a non-owner that cannot chmod it', dir => {
+  const bundle = testAssetsBundle(dir);
+  const manifest = path.join(bundle, 'programs/web.browser/program.json');
+  const mode = fs.statSync(manifest).mode;
+  const guard = path.join(dir, 'deny-chmod.cjs');
+  fs.writeFileSync(guard, `
+    const fs = require('node:fs');
+    const original = fs.chmodSync;
+    fs.chmodSync = (file, mode) => {
+      if (file === ${JSON.stringify(manifest)}) throw Object.assign(new Error('chmod denied'), { code: 'EPERM' });
+      return original(file, mode);
+    };
+    require('node:module').syncBuiltinESMExports();
+  `);
+  execFileSync(process.execPath, ['--require', guard, TRIM, bundle]);
+  const trimmed = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  assert.ok(trimmed.manifest.every(entry => !entry.path.includes('local-test-app-test')));
+  assert.equal(fs.statSync(manifest).mode, mode);
+});
+
 test("negative: the production app's assets stay, and a second trim finds nothing more", dir => {
   const bundle = testAssetsBundle(dir);
   trim(bundle);

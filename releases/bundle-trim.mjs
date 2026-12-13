@@ -326,16 +326,24 @@ console.log(`bundle-trim: externalized ${externalMaps.count} inline server map(s
 //    and boot.js builds a dynamic-import root for every name it finds there. So
 //    the name goes with the files, or the server registers a path that is not on
 //    disk.
-// A Meteor bundle's manifests are written READ-ONLY (mode 444), so a plain
-// writeFileSync on one fails with EACCES and takes the whole trim down after it
-// has already deleted files. Make it writable, rewrite it, put the mode back.
+// Meteor writes some manifests read-only. Termux receives writable files in
+// the bind mount, but cannot chmod them because the host runner owns them.
 function rewriteJson(file, edit) {
-  const mode = statSync(file).mode;
   const data = JSON.parse(readFileSync(file, 'utf8'));
   edit(data);
-  chmodSync(file, mode | 0o200);
-  writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-  chmodSync(file, mode);
+  const updated = `${JSON.stringify(data, null, 2)}\n`;
+  try {
+    writeFileSync(file, updated);
+  } catch (error) {
+    if (error.code !== 'EACCES' && error.code !== 'EPERM') throw error;
+    const mode = statSync(file).mode;
+    chmodSync(file, mode | 0o200);
+    try {
+      writeFileSync(file, updated);
+    } finally {
+      chmodSync(file, mode);
+    }
+  }
 }
 
 let legacyNote = '';
