@@ -127,10 +127,11 @@ until its catalogs can cover the new labels.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/a0a46e40b49ad11e17479a038900bbc3f897f916">Keep PDFKit data files resolvable in the server bundle</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/94223e8969ce39a8d48915aa3bce40ace8342510">Keep PDFKit data files resolvable in the server bundle</a>. Thanks to xet7.</summary>
 
-The Meteor server loads PDFKit from its installed package so font dependencies
-can find their Unicode data files during startup and PDF export.
+The Meteor server uses native Node resolution to load PDFKit from the packaged
+application dependencies. Its font and Unicode data stay available during
+startup, invoice generation and PDF export.
 
 </details>
 
