@@ -171,8 +171,9 @@ export function archBits(arch) {
 // sea-inject-elf.py injects it in a 64-bit process with the LIEF version Node
 // vendors, step for step as --build-sea does (byte-identical output,
 // tests/singleFileSeaInject.test.cjs). win32 is PE and keeps --build-sea.
+// LoongArch also splits the build so its injector can preserve ELF load addresses.
 export function seaSplit(target, nodeBinary) {
-  if (targetBits(target) !== 32) return false;
+  if (target !== 'loong64' && targetBits(target) !== 32) return false;
   const fd = fs.openSync(nodeBinary, 'r');
   try {
     const head = Buffer.alloc(4);
@@ -193,11 +194,12 @@ export function seaSupported(hostNode) {
   return !/Single executable application is disabled/.test(`${r.stderr || ''}${r.stdout || ''}`);
 }
 
-export function seaCommands({ hostNode, python, node, config, blob, out, split }) {
+export function seaCommands({ hostNode, python, node, config, blob, out, split, target }) {
   if (!split) return [[hostNode, ['--build-sea', config]]];
+  const injector = target === 'loong64' ? 'sea-inject-loong64.py' : 'sea-inject-elf.py';
   return [
     [hostNode, ['--experimental-sea-config', config]],
-    [python, ['-I', path.join(here, 'sea-inject-elf.py'), node, blob, out]],
+    [python, ['-I', path.join(here, injector), node, blob, out]],
   ];
 }
 
@@ -277,7 +279,7 @@ export function build(opts) {
       disableExperimentalSEAWarning: true,
     }, null, 2));
     const python = opts.python || process.env.SEA_PYTHON || 'python3';
-    for (const [cmd, args] of seaCommands({ hostNode, python, node, config, blob, out, split })) {
+    for (const [cmd, args] of seaCommands({ hostNode, python, node, config, blob, out, split, target: opts.target })) {
       execFileSync(cmd, args, { stdio: 'inherit' });
     }
     fs.chmodSync(out, 0o755);
