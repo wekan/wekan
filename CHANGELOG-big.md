@@ -145,6 +145,7 @@ in a clickable comment-table thumbnail.
 </details>
 
 [The import menu offers the YouTrack API under issue trackers and groups Focalboard API with Kanban tools](https://github.com/wekan/wekan/commit/5eb161cbd55dfb2aae8a833b829bde240987e32d).
+[The format index links the API import instructions for both tools](https://github.com/wekan/wekan/commit/f7a88789f380e042aaeb37b024b80d417130f0d2).
 
 [Focalboard and release regression checks](https://github.com/wekan/wekan/commit/a0630579251ce24d4cb37230700337ad3a517b3a)
 now distinguish the provider client from platform fetch calls, pass fixture
