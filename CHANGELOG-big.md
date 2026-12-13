@@ -134,6 +134,8 @@ resolve in imported descriptions and comments when the URL on the issue’s
 origin matches an imported file.
 [Site-relative attachment links in Jira Data Center tables](https://github.com/wekan/wekan/commit/d4af0695c8b1b422ce2fe6e3ad5a4a872bbf47c2)
 stay in their original cells and link to the imported file when available.
+[The read-only Data Center check](https://github.com/wekan/wekan/commit/5094be675f6f360d679882ec5eaf228f69497407)
+can verify a site-relative attachment link in a comment table.
 
 </details>
 
