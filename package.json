@@ -64,7 +64,7 @@
     "@babel/parser": "^8.0.4",
     "@babel/runtime": "^8.0.0",
     "@fastify/busboy": "^3.2.7",
-    "@google-cloud/storage": "^8.0.1",
+    "@google-cloud/storage": "^9.0.0",
     "@meteorjs/reify": "^0.25.4",
     "@node-saml/node-saml": "^5.2.0",
     "@rwap/jquery-ui-touch-punch": "^1.0.11",
