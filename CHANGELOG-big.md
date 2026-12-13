@@ -120,6 +120,8 @@ This release records completed build verification:
   built the LoongArch bundle and scheduled all six AppImage jobs.
   The [v13.55 release assets](https://github.com/wekan/wekan/releases/tag/v13.55)
   include the LoongArch ZIP and single-file bundle and all six AppImages.
+- [Link a pending Launchpad Snap recipe](https://github.com/wekan/wekan/commit/62cd03fcbbfb9af05194ce33cdcd020ef1db9e42)
+  when the waiter times out before logging the individual build URL.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
