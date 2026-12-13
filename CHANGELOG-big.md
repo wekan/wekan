@@ -129,6 +129,9 @@ resolve to those files too and retain their original visible text.
 also resolve while preserving the original Markdown link structure.
 [The Data Center check can verify comment attachments](https://github.com/wekan/wekan/commit/644e82f72d266ed25f46f7ae1fb68cc90c1b112e)
 using duplicate filenames, unique file references, and exact URLs.
+[Site-relative Jira attachment links](https://github.com/wekan/wekan/commit/c11cf05ed584fd9ba9637cd2529c4dd9cdc8d8f1)
+resolve in imported descriptions and comments when the URL on the issue’s
+origin matches an imported file.
 
 </details>
 
