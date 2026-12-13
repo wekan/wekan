@@ -108,4 +108,41 @@ test('the container legs prune INSIDE the container, where node is', () => {
     'the arm64 leg prunes through the mounted path');
 });
 
+if (process.platform !== 'win32') test('package pruning removes build-only npm symlinks before the Bun ZIP step', () => {
+  const { execFileSync } = require('node:child_process');
+  const tmp = path.join(repoRoot, '.tools/tmp');
+  fs.mkdirSync(tmp, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tmp, 'bun-prune-shims-'));
+  try {
+    const server = path.join(dir, 'bundle', 'programs', 'server');
+    const modules = path.join(server, 'node_modules');
+    const bin = path.join(modules, '.bin');
+    fs.mkdirSync(bin, { recursive: true });
+    fs.writeFileSync(path.join(server, 'package.json'), JSON.stringify({ dependencies: {
+      'node-gyp': '*', '@mapbox/node-pre-gyp': '*', runtime: '*',
+    } }));
+    for (const name of ['node-gyp', '@mapbox/node-pre-gyp', 'runtime']) {
+      const pkg = path.join(modules, name);
+      fs.mkdirSync(pkg, { recursive: true });
+      fs.writeFileSync(path.join(pkg, 'cli.js'), name);
+    }
+    const shims = { gyp: '../node-gyp/cli.js', 'node-pre-gyp': '../@mapbox/node-pre-gyp/cli.js', runtime: '../runtime/cli.js' };
+    for (const [name, target] of Object.entries(shims)) fs.symlinkSync(target, path.join(bin, name));
+    fs.writeFileSync(path.join(bin, 'local-shim'), 'keep');
+    const prune = path.join(repoRoot, 'releases/prune-build-only-modules.mjs');
+    execFileSync(process.execPath, [prune, 'bundle', '--dry-run'], { cwd: dir });
+    assert.ok(fs.existsSync(path.join(bin, 'gyp')));
+    execFileSync(process.execPath, [prune, 'bundle'], { cwd: dir });
+    assert.deepStrictEqual(fs.readdirSync(bin).sort(), ['local-shim', 'runtime']);
+    assert.equal(fs.readFileSync(path.join(bin, 'runtime'), 'utf8'), 'runtime');
+
+    fs.writeFileSync(path.join(dir, 'bundle', '.bun-smoke-ok'), '');
+    execFileSync('python3', ['-B', path.join(repoRoot, 'releases/bun/assets.py'), 'package',
+      'v13.56', 'linux-arm64'], { cwd: dir });
+    assert.ok(fs.existsSync(path.join(dir, 'dist', 'wekan-13.56-bun-linux-arm64.zip.sha256sum')));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 console.log(`\nimageBuildOnlyModules: ${passed} tests passed`);
