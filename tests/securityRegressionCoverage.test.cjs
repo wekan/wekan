@@ -62,6 +62,7 @@ const GUARDED = {
   exportscopebleed: ['tests/exportAccess.test.cjs'],
   historyscopebleed: ['tests/historyReadScope.test.cjs'],
   ldapbindbleed: ['tests/ldapAuthenticationBoundary.test.cjs'],
+  samlbrowserbleed: ['tests/samlCredentials.test.cjs'],
   samlreplaybleed: ['tests/samlReplayBoundary.test.cjs'],
 
   inactivebleed: ['tests/inactiveAccountSecurity.test.cjs'],
@@ -391,7 +392,8 @@ test('the whole published list is accounted for', () => {
   // 153 -> 154: OidcRaceBleed (GHSA-6944-p22h-3qpx, published 2026-11-20, its
   // row added 2026-11-23; fixed in v9.97 by #4897), guarded.
   // 154 -> 155: ListReactionBleed (GHSA-vcr5-cx5m-rwr9), guarded.
-  assert.strictEqual(total, 155, 'the Hall of Fame and this list disagree on how many there are');
+  // 155 -> 156: SamlBrowserBleed (GHSA-p9wj-h32w-7qv9), guarded.
+  assert.strictEqual(total, 156, 'the Hall of Fame and this list disagree on how many there are');
 });
 
 test('the companion Hall of Fame names match the inventory when available', () => {

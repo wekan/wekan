@@ -20,7 +20,11 @@ import bodyParser from 'body-parser';
 
 const urlEncodedParser = bodyParser.urlencoded({ extended: false });
 
-const credentials = createSamlCredentials();
+const credentials = createSamlCredentials(Date.now, () => {
+  if (typeof global.__wekanTripCanary === 'function') {
+    global.__wekanTripCanary('saml.browser-verifier-mismatch');
+  }
+});
 const authorizationRequest = new AsyncLocalStorage();
 let _samlInstanceCacheKey = null;
 let _samlInstance = null;

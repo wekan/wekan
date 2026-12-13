@@ -7,7 +7,7 @@ const verifierPattern = /^[A-Za-z0-9_-]{32,128}$/;
 const requestLifetime = 8 * 60 * 60 * 1000;
 const credentialLifetime = 5 * 60 * 1000;
 
-function createSamlCredentials(now = Date.now) {
+function createSamlCredentials(now = Date.now, onVerifierMismatch) {
   const attempts = new Map();
 
   function get(challenge) {
@@ -41,8 +41,13 @@ function createSamlCredentials(now = Date.now) {
     },
     redeem(challenge, verifier) {
       const attempt = get(challenge);
-      if (!attempt?.profile || typeof verifier !== 'string' || !verifierPattern.test(verifier) ||
-          createHash('sha256').update(verifier).digest('hex') !== challenge) return;
+      if (!attempt?.profile || typeof verifier !== 'string' || !verifierPattern.test(verifier)) return;
+      if (createHash('sha256').update(verifier).digest('hex') !== challenge) {
+        try {
+          onVerifierMismatch?.();
+        } catch (error) { /* reporting must never break the denial */ }
+        return;
+      }
       attempts.delete(challenge);
       return attempt.profile;
     },

@@ -13,8 +13,12 @@ function browserAttempt(credentials) {
   return { verifier, challenge, profile: { inResponseTo: requestId } };
 }
 
-test('SAML exchanges a response once, in the browser that began the matching request', () => {
-  const credentials = createSamlCredentials();
+test('SamlBrowserBleed: SAML exchanges a response once in the initiating browser', () => {
+  const mismatches = [];
+  const credentials = createSamlCredentials(Date.now, (...details) => {
+    mismatches.push(details);
+    throw new Error('reporting unavailable');
+  });
   const first = browserAttempt(credentials);
   const second = browserAttempt(credentials);
   assert.equal(credentials.begin(first.challenge), undefined);
@@ -22,7 +26,9 @@ test('SAML exchanges a response once, in the browser that began the matching req
   assert.equal(credentials.complete(first.challenge, second.profile), false);
   assert.equal(credentials.complete(first.challenge, first.profile), true);
   assert.equal(credentials.redeem(first.challenge), undefined);
+  assert.deepEqual(mismatches, []);
   assert.equal(credentials.redeem(first.challenge, second.verifier), undefined);
+  assert.deepEqual(mismatches, [[]]);
   assert.equal(credentials.redeem(first.challenge, first.verifier), first.profile);
   assert.equal(credentials.redeem(first.challenge, first.verifier), undefined);
 });

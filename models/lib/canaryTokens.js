@@ -155,6 +155,10 @@ const CANARIES = {
     key: 'authn.saml-replay',
     what: 'tried to reuse a SAML login response',
   },
+  'saml.browser-verifier-mismatch': {
+    key: 'authn.saml-browser',
+    what: 'submitted a mismatched browser verifier for a completed SAML login',
+  },
   'saml.subject-conflict': {
     key: 'authn.saml-subject',
     what: 'tried to sign in with a conflicting SAML identity',
