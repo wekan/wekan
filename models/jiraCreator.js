@@ -538,8 +538,10 @@ export class JiraCreator {
     // Count source filenames before downloads so a partial import cannot make
     // an ambiguous wiki reference appear to identify the surviving copy.
     const names = new Map();
-    for (const { name, ambiguousName } of attachments) {
+    const urls = new Map();
+    for (const { name, ambiguousName, url } of attachments) {
       names.set(name, ambiguousName ? 2 : (names.get(name) || 0) + 1);
+      if (url) urls.set(url, (urls.get(url) || 0) + 1);
     }
     for (const att of attachments) {
       const lost = reason => this.attachmentLosses.push({ path: `/issues/${key}/attachment`, reason: `${att.name}: ${reason}` });
@@ -557,6 +559,7 @@ export class JiraCreator {
         }, true);
         if (!fileRef?._id) continue;
         if (att.reference) files[att.reference] = fileRef._id;
+        if (urls.get(att.url) === 1) files[att.url] = fileRef._id;
         if (names.get(att.name) === 1 && jiraWikiAttachmentName(att.name)) files[att.name] = fileRef._id;
       } catch (error) {
         lost(`download failed (${(error && error.message) || error})`);

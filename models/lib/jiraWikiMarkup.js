@@ -1296,7 +1296,9 @@ const importedJiraFileReference = new RegExp(
 
 export function linkImportedJiraAttachments(markdown, files) {
   if (!files) return markdown;
-  const images = linkImportedImages(markdown, files);
+  const directLinks = mapMarkdownDestinations(markdown, destination =>
+    /^https?:\/\//i.test(destination) && Object.hasOwn(files, destination) ? files[destination] : undefined);
+  const images = linkImportedImages(directLinks, files);
   return mapMarkdownOutsideCode(images, text => text.replace(importedJiraFileReference, (reference, name) => {
     const url = jiraWikiAttachmentName(name) && Object.hasOwn(files, name) && files[name];
     return url ? `[${escapeAdfSpanText(name)}](${url})` : reference;

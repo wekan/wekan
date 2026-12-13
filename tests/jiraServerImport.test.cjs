@@ -2647,9 +2647,14 @@ require('node:test').test('Jira comment attachment links stay ambiguous after a 
   const names = await createAttachments.call(receiver, extras(duplicates), { boardId: 'board', cardId: 'card', key: 'TEST-1' });
   assert.deepEqual(saved, ['Kuva ää.png', 'Report.txt']);
   assert.equal(receiver.attachmentLosses.length, 1);
-  assert.deepEqual(Object.keys(names), ['Report.txt']);
+  assert.deepEqual(Object.keys(names), ['https://jira.example.test/1', 'https://jira.example.test/3', 'Report.txt']);
   const comment = jiraWikiToMarkdown('!Kuva ää.png! and [^Report.txt]');
   const urls = Object.fromEntries(Object.entries(names).map(([name, id]) => [name, '/files/' + id]));
   assert.equal(linkImportedJiraAttachments(comment, urls),
     jiraWikiToMarkdown('!Kuva ää.png!') + ' and [Report.txt](/files/3)');
+  assert.equal(linkImportedJiraAttachments('![Image](https://jira.example.test/1) [File](https://jira.example.test/3) ' +
+    '[Unavailable](https://jira.example.test/2) [Other](https://jira.example.test/10)', urls),
+  '![Image](/files/1) [File](/files/3) [Unavailable](https://jira.example.test/2) [Other](https://jira.example.test/10)');
+  assert.equal(linkImportedJiraAttachments('`[File](https://jira.example.test/3)`', urls),
+    '`[File](https://jira.example.test/3)`');
 });
