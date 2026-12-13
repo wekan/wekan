@@ -23,6 +23,25 @@ assert(workflow.includes('bun-version: ${{ needs.plan.outputs.bun_version }}'));
 assert(!workflow.includes('bun-version: ${{ needs.plan.outputs.bun_tag }}'));
 assert(workflow.includes('BUN_TAG: ${{ needs.plan.outputs.bun_tag }}'));
 assert(workflow.includes('BUN_SMOKE_BROWSER:'));
+const sharedTrim = workflow.indexOf('node ../build-tools/releases/bundle-trim.mjs ../esm-output/bundle --transport bun');
+assert(sharedTrim > workflow.indexOf('meteor build ../esm-output'));
+assert(sharedTrim < workflow.indexOf('tar -cf - -C ../esm-output bundle'));
+const buildTarget = read('releases/bun/build-target.sh');
+const targetSteps = [
+  'rebuild.mjs bundle',
+  'prune-build-only-modules.mjs bundle',
+  'bundle-trim.mjs bundle --keep-maps --trim-prebuilds --native-rebuilt',
+  'run-native-check.mjs',
+  'live-smoke.mjs bundle',
+  'assets.py package',
+];
+let lastTargetStep = -1;
+for (const step of targetSteps) {
+  const offset = buildTarget.indexOf(step);
+  assert(offset > lastTargetStep, `Missing or out-of-order Bun release step: ${step}`);
+  lastTargetStep = offset;
+}
+assert(buildTarget.includes('--platform "$TARGET_PLATFORM" --arch "$TARGET_ARCH"'));
 assert(read('releases/bun/live-smoke.mjs').includes('../../tests/bun-browser-smoke.cjs'));
 assert(workflow.includes('ref: refs/tags/${{ needs.plan.outputs.tag }}'));
 assert(workflow.includes('termux/termux-docker:$TERMUX_ARCH'));

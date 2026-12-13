@@ -11,7 +11,17 @@ module.exports = async function bunBrowserSmoke(url) {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${url}/sign-up`);
+    const scriptResponse = page.waitForResponse(response =>
+      new URL(response.url()).searchParams.has('meteor_js_resource') &&
+      response.request().resourceType() === 'script', { timeout: 60000 });
+    const websocket = page.waitForEvent('websocket', {
+      predicate: socket => new URL(socket.url()).pathname === new URL(`${url}/websocket`).pathname,
+      timeout: 60000,
+    });
+    const [script] = await Promise.all([scriptResponse, websocket, page.goto(`${url}/sign-up`)]);
+    assert.ok(script.ok(), `Browser script failed to load: ${script.status()} ${script.url()}`);
+    assert.match(script.headers()['content-type'], /javascript/);
+    assert.equal(await page.evaluate(() => window.__meteor_runtime_config__.DDP_TRANSPORT), 'bun');
     await page.locator('.auth-layout').first().waitFor({ state: 'visible', timeout: 60000 });
     await page.waitForFunction(() => window.Meteor?.status().connected, null, { timeout: 60000 });
     const denied = await page.evaluate(async () => {

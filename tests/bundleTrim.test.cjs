@@ -105,6 +105,41 @@ test('an arch with NO prebuild is left completely alone (negative)', dir => {
     'and it says so, rather than silently doing nothing');
 });
 
+test('Bun removes all uWS ABIs and preserves the WebSocket transport and browser assets', dir => {
+  const ws = 'programs/server/npm/node_modules/meteor/ddp-server/node_modules/ws/index.js';
+  const client = 'programs/web.browser/app.js';
+  const legacy = 'programs/web.browser.legacy/app.js';
+  const entry = 'index.mjs';
+  const bundle = uwsBundle(dir, { [ws]: 'ws', [client]: 'client', [legacy]: 'legacy', [entry]: 'esm' });
+  trim(bundle, ['--transport', 'bun', '--platform', 'darwin', '--arch', 'arm64', '--trim-prebuilds']);
+  assert.ok(!exists(bundle, UWS));
+  for (const [file, contents] of [[ws, 'ws'], [client, 'client'], [legacy, 'legacy'], [entry, 'esm']]) {
+    assert.equal(fs.readFileSync(path.join(bundle, file), 'utf8'), contents);
+  }
+  trim(bundle, ['--transport', 'bun']);
+  assert.ok(!exists(bundle, UWS));
+});
+
+test('Bun removes browser map URLs while preserving their JavaScript entries', dir => {
+  const script = { path: 'app.js', url: '/app.js', type: 'js', hash: 'fixture' };
+  const manifest = [
+    { ...script, sourceMap: 'app.js.map', sourceMapUrl: '/app.js.map' },
+    { path: 'chunk.js.map', url: '/chunk.js.map', type: 'asset' },
+  ];
+  const program = 'programs/web.browser/program.json';
+  const bundle = makeBundle(dir, {
+    [program]: JSON.stringify({ manifest }),
+    'programs/web.browser/app.js': 'code',
+    'programs/web.browser/app.js.map': 'map',
+    'programs/web.browser/chunk.js.map': 'map',
+  });
+  trim(bundle, ['--transport', 'bun']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(bundle, program), 'utf8')).manifest, [script]);
+  assert.ok(exists(bundle, 'programs/web.browser/app.js'));
+  assert.ok(!exists(bundle, 'programs/web.browser/app.js.map'));
+  assert.ok(!exists(bundle, 'programs/web.browser/chunk.js.map'));
+});
+
 test('source maps go, and only source maps', dir => {
   const bundle = makeBundle(dir, {
     'programs/server/app/app.js': 'code',
@@ -507,6 +542,26 @@ for (const [platform, arch, remove] of [['linux', 'arm64', true], ['win32', 'x64
     }
   });
 }
+
+test('target-built Android and FreeBSD ELF addons survive prebuild pruning', dir => {
+  const bundle = prebuildBundle(dir);
+  const elf = Buffer.alloc(64);
+  elf.write('\x7fELF', 0, 'binary');
+  elf[4] = 2;
+  elf[5] = 1;
+  elf.writeUInt16LE(62, 18);
+  const built = `${BCRYPT}/build/Release/bcrypt.node`;
+  fs.mkdirSync(path.dirname(path.join(bundle, built)), { recursive: true });
+  fs.writeFileSync(path.join(bundle, built), elf);
+  for (const platform of ['android', 'freebsd']) {
+    const prebuild = path.join(bundle, BCRYPT, 'prebuilds', `${platform}-x64`);
+    fs.mkdirSync(prebuild, { recursive: true });
+    fs.writeFileSync(path.join(prebuild, 'bcrypt.node'), elf);
+    trim(bundle, ['--trim-prebuilds', '--native-rebuilt', '--platform', platform, '--arch', 'x64']);
+    assert.ok(exists(bundle, built));
+    assert.ok(fs.existsSync(path.join(prebuild, 'bcrypt.node')));
+  }
+});
 
 test('declaration pruning reduces server file count without deleting TypeScript implementations or assets', dir => {
   const base = 'programs/server/npm/node_modules/library';

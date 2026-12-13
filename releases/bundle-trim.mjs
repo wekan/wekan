@@ -4,8 +4,8 @@
 // Trim a built Meteor bundle down to what the target platform actually runs.
 //
 // Usage: node releases/bundle-trim.mjs <bundle-dir> [--platform linux] [--arch x64]
-//                                      [--transport sockjs] [--drop-legacy-client]
-//                                      [--keep-maps] [--trim-prebuilds]
+//                                      [--transport sockjs|bun|uws] [--drop-legacy-client]
+//                                      [--keep-maps] [--trim-prebuilds] [--native-rebuilt]
 //
 // WHY THIS EXISTS
 //
@@ -28,7 +28,7 @@
 //     `--transport sockjs` drops all 121 MB instead, module and all. The uws
 //     transport is OPTIONAL in Meteor 3: ddp-server resolves its transport from
 //     Meteor.settings, then DDP_TRANSPORT, then DISABLE_SOCKJS, and DEFAULTS to
-//     sockjs - and `Npm.require('uWebSockets.js')` sits INSIDE that transport's
+//     sockjs on Node - and `Npm.require('uWebSockets.js')` sits INSIDE that transport's
 //     setup(), which runs only for the transport that was chosen. A server on
 //     sockjs therefore never loads the module at all. WeKan asks for uws nearly
 //     everywhere (docker-compose, start-wekan.sh, build.sh), which is why this
@@ -131,22 +131,22 @@ function drop(file) {
   removed += 1;
 }
 
-// 1. uWebSockets.js: the whole module when this bundle runs sockjs, otherwise
+// 1. uWebSockets.js: the whole module when this bundle runs SockJS or Bun, otherwise
 //    the prebuilds for platforms it will never run on.
 const transport = value('transport', '');
-if (transport && transport !== 'sockjs' && transport !== 'uws') {
-  console.error(`bundle-trim: unknown --transport '${transport}' (sockjs or uws)`);
+if (transport && !['sockjs', 'bun', 'uws'].includes(transport)) {
+  console.error(`bundle-trim: unknown --transport '${transport}' (sockjs, bun or uws)`);
   process.exit(2);
 }
+const dropUws = transport === 'sockjs' || transport === 'bun';
 let uwsKept = 0;
 for (const dir of uwsDirs) {
-  if (transport === 'sockjs') {
-    // Nothing in a sockjs server reaches this module - see the header. Remove
-    // it whole rather than keeping a loader for a transport that is not on.
+  if (dropUws) {
+    // Neither transport loads this module, so remove the entire package.
     for (const f of readdirSync(dir, { withFileTypes: true })) {
       if (f.isFile()) drop(join(dir, f.name));
     }
-    try { rmSync(dir, { recursive: true, force: true }); } catch { /* leftovers are harmless */ }
+    rmSync(dir, { recursive: true, force: true });
     continue;
   }
   const prebuilds = readdirSync(dir).filter(f => /^uws_.+\.node$/.test(f));
@@ -190,6 +190,7 @@ if (flag('trim-prebuilds')) {
       'Windows or macOS bundle.');
     process.exit(2);
   }
+  const inheritedBuildModes = flag('native-rebuilt') ? [] : ['Release', 'Debug'];
   for (const dir of prebuildDirs) {
     let children;
     try {
@@ -227,10 +228,11 @@ if (flag('trim-prebuilds')) {
     // Derived bundles inherit Linux/amd64 build output. node-gyp-build tries
     // build/Release and build/Debug BEFORE the correct prebuild, without checking
     // the binary's architecture. Drop only positively identified foreign ELF
-    // addons, and only after finding a target prebuild. Native rebuilds survive.
+    // addons, and only after finding a target prebuild. Skip this heuristic
+    // after native rebuilds, since FreeBSD and Android also produce ELF.
     const elfMachine = { ia32: 3, x64: 62, arm: 40, arm64: 183,
       ppc64: 21, s390x: 22, riscv64: 243 }[arch];
-    for (const mode of ['Release', 'Debug']) {
+    for (const mode of inheritedBuildModes) {
       const buildDir = join(dirname(dir), 'build', mode);
       if (!existsSync(buildDir)) continue;
       for (const entry of readdirSync(buildDir, { withFileTypes: true })) {
@@ -272,13 +274,9 @@ console.log(`bundle-trim: removed ${declarations.length} server dependency decla
 //     if (fileInfo.sourceMap) {
 //       var rawSourceMap = fs.readFileSync(path.resolve(serverDir, fileInfo.sourceMap), ...)
 //
-// and a missing one is ENOENT before the server ever opens its port - a
-// crash-loop, not a degraded stack trace. 63 of the 102 load entries name a map,
-// 60 MiB of them. So the NAMES go with the files: the field is removed from the
-// manifest in the same pass. The client is not affected - its program.json names
-// no maps at all (678 manifest entries, zero sourceMap fields) and webapp reads
-// only program.json itself at startup, so a client map is found through the
-// //# sourceMappingURL comment and simply 404s when it is not there.
+// A missing map aborts startup if the server manifest still names it. Browser
+// manifests can also register map URLs explicitly, including Rspack's map
+// assets. Remove those references so WebApp does not serve missing files.
 if (!flag('keep-maps')) {
   for (const m of maps) drop(m);
   const programJson = join(bundle, 'programs', 'server', 'program.json');
@@ -287,6 +285,21 @@ if (!flag('keep-maps')) {
       for (const entry of program.load || []) {
         delete entry.sourceMap;
         delete entry.sourceMapRoot;
+      }
+    });
+  }
+  const programs = join(bundle, 'programs');
+  for (const program of readdirSync(programs, { withFileTypes: true })) {
+    if (!program.isDirectory() || !program.name.startsWith('web.')) continue;
+    const manifest = join(programs, program.name, 'program.json');
+    if (!existsSync(manifest)) continue;
+    rewriteJson(manifest, client => {
+      if (!Array.isArray(client.manifest)) return;
+      client.manifest = client.manifest.filter(item => !item.path?.endsWith('.map'));
+      for (const item of client.manifest) {
+        if (!item.sourceMap?.endsWith('.map')) continue;
+        delete item.sourceMap;
+        delete item.sourceMapUrl;
       }
     });
   }
@@ -408,8 +421,8 @@ let testAssetsNote = '';
 }
 
 const mib = n => (n / 1048576).toFixed(0);
-const uwsNote = transport === 'sockjs'
-  ? `removed uWebSockets.js entirely (transport is sockjs)`
+const uwsNote = dropUws
+  ? `removed uWebSockets.js entirely (transport is ${transport})`
   : `kept ${uwsKept} uws prebuild(s) for ${platform}/${arch}`;
 const prebuildNote = flag('trim-prebuilds')
   ? `, kept ${prebuildsKept} native prebuild(s) for ${platform}-${arch}` +

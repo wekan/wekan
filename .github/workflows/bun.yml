@@ -117,6 +117,7 @@ jobs:
           test -s ../esm-output/bundle/index.mjs
           git rev-parse HEAD > ../esm-output/bundle/wekan-commit.txt
           node --test .tools/meteor-bun/scripts/ci/__tests__/*.node-test.js
+          node ../build-tools/releases/bundle-trim.mjs ../esm-output/bundle --transport bun
           tar -cf - -C ../esm-output bundle | gzip -1 > ../esm-bundle.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
