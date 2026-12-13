@@ -132,6 +132,8 @@ using duplicate filenames, unique file references, and exact URLs.
 [Site-relative Jira attachment links](https://github.com/wekan/wekan/commit/c11cf05ed584fd9ba9637cd2529c4dd9cdc8d8f1)
 resolve in imported descriptions and comments when the URL on the issue’s
 origin matches an imported file.
+[Site-relative attachment links in Jira Data Center tables](https://github.com/wekan/wekan/commit/d4af0695c8b1b422ce2fe6e3ad5a4a872bbf47c2)
+stay in their original cells and link to the imported file when available.
 
 </details>
 
