@@ -122,6 +122,8 @@ This release records completed build verification:
   include the LoongArch ZIP and single-file bundle and all six AppImages.
 - [Link a pending Launchpad Snap recipe](https://github.com/wekan/wekan/commit/62cd03fcbbfb9af05194ce33cdcd020ef1db9e42)
   when the waiter times out before logging the individual build URL.
+- [Recover missing ARMv6 bundles](https://github.com/wekan/wekan/commit/e005f5a75ec18c31c9798e4656667d658d322f2b)
+  with the same ARMv7 build container used by the full release.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
 
