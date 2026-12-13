@@ -252,7 +252,8 @@ function inline(line, keep, baseUrl) {
   out = out.replace(/\[([^\[\]|\n]*)\|([^\[\]\n]+)\]/g, (all, label, target) => {
     const crossIssue = issueAnchorLink(target.trim(), label.trim(), baseUrl);
     if (crossIssue) return keep(crossIssue);
-    const url = target.split('|')[0].trim();
+    let url = target.split('|')[0].trim();
+    if (jiraWikiRelativeAttachment.test(url)) url = resolveJiraRelativeUrl(url, baseUrl) || url;
     if (!/^(https?:|mailto:|ftp:|#)/i.test(url)) return all;
     const fragment = url.startsWith('#') && anchorName.test(url.slice(1));
     const escapedUrl = escapeMarkdownUrlEntities(url);
@@ -315,6 +316,20 @@ function escapeTableCell(text) {
 
 const jiraWikiImagePattern = /!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!/g;
 
+const jiraWikiRelativeAttachment = /^\/(?!\/)(?:[^/\s\\<>]+\/)*secure\/attachment\/[^\s\\<>]+$/i;
+function resolveJiraRelativeUrl(url, baseUrl) {
+  if (!baseUrl || !/^\/(?![\\/])/.test(url) || /[\\\s]/.test(url)) return undefined;
+  try {
+    const destination = new URL(url, baseUrl);
+    if (/^https?:$/.test(destination.protocol) && !destination.username && !destination.password) {
+      return destination.href;
+    }
+  } catch {
+    // An invalid issue URL cannot establish an origin.
+  }
+  return undefined;
+}
+
 const jiraWikiLinkedImage = /\[!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!\|(https?:\/\/[^\s\[\]|<>\\]+)\]/gi;
 
 function wikiImageMarkdown(src, options) {
@@ -340,6 +355,8 @@ function tableRow(line, renderInline, preserveTableLiterals) {
   const protectedCells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '')
     .replace(jiraWikiLinkedImage, renderInline)
     .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#|[A-Z][A-Z0-9_]*-\d+#)[^\[\]|\n]+\]/gi, renderInline)
+    .replace(/\[[^\[\]|\n]*\|([^\[\]|\n]+)\]/g,
+      (link, url) => jiraWikiRelativeAttachment.test(url.trim()) ? renderInline(link) : link)
     .replace(jiraWikiImagePattern, (image, name) => jiraWikiImageSource(name.trim()) ? renderInline(image) : image);
   const cells = protectedCells.split(/\|\|?/)
     .map(cell => preserveTableLiterals(escapeTableCell(renderInline(cell.trim()))));
@@ -1299,12 +1316,8 @@ export function linkImportedJiraAttachments(markdown, files, { baseUrl } = {}) {
   const lookup = destination => {
     let url = destination.replace(/\\([()])/g, '$1')
       .replace(/&amp;(?=(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);)/g, '&');
-    if (url.startsWith('/')) {
-      if (!baseUrl || !/^\/(?![\\/])/.test(url) || /[\\\s]/.test(url)) return undefined;
-      try { url = new URL(url, baseUrl).href; }
-      catch { return undefined; }
-    }
-    return Object.hasOwn(files, url) ? files[url] : undefined;
+    if (url.startsWith('/')) url = resolveJiraRelativeUrl(url, baseUrl);
+    return url && Object.hasOwn(files, url) ? files[url] : undefined;
   };
   const angleWrappedLinks = mapMarkdownDestinations(markdown, lookup, /(\]\(<)((?:https?:\/\/|\/(?!\/))[^<>\s]+)(?=>)/gi);
   const inlineLinks = mapMarkdownDestinations(angleWrappedLinks, lookup, /(\]\()((?:https?:\/\/|\/(?!\/))(?:\\[()]|[^\\\s<>()])+)(?=[)\s])/gi);

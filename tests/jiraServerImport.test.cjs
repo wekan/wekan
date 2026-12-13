@@ -2710,9 +2710,23 @@ require('node:test').test('Jira imports resolve site-relative attachment referen
   const source = `!${image}! [Report|${file}] [Other|/jira/secure/attachment/99/report.txt]`;
   const markdown = jiraWikiToMarkdown(source, { baseUrl });
   assert.equal(linkImportedJiraAttachments(markdown, files, { baseUrl }),
-    '![diagram.png](/files/12) [Report](/files/13) [Other|/jira/secure/attachment/99/report.txt]');
-  assert.equal(linkImportedJiraAttachments(markdown, files), markdown);
-  assert.equal(linkImportedJiraAttachments(markdown, files, { baseUrl: 'https://other.example.test/jira' }), markdown);
+    '![diagram.png](/files/12) [Report](/files/13) [Other](https://jira.example.test/jira/secure/attachment/99/report.txt)');
+  const withoutOrigin = jiraWikiToMarkdown(source);
+  assert.equal(linkImportedJiraAttachments(withoutOrigin, files), withoutOrigin);
+  assert.equal(linkImportedJiraAttachments(withoutOrigin, files, { baseUrl: 'https://other.example.test/jira' }), withoutOrigin);
   const external = `[External](//jira.example.test${image}) \`[${file}](${file})\``;
   assert.equal(linkImportedJiraAttachments(external, files, { baseUrl }), external);
+});
+
+require('node:test').test('Jira imports site-relative attachment links without splitting wiki table cells', async () => {
+  const { jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const baseUrl = 'https://jira.example.test/jira';
+  const file = '/jira/secure/attachment/13/report.txt';
+  const url = new URL(file, baseUrl).href;
+  const source = `||Attachment||Status||\n|[Report|${file}]|Ready|`;
+  const markdown = jiraWikiToMarkdown(source, { baseUrl });
+  assert.match(markdown, /\| \[Report\]\([^)]*\) \| Ready \|/);
+  assert.ok(markdown.includes(`[Report](${url})`));
+  assert.ok(linkImportedJiraAttachments(markdown, { [url]: '/files/13' }, { baseUrl })
+    .includes('| [Report](/files/13) | Ready |'));
 });
