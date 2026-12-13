@@ -121,6 +121,8 @@ description edit preserves the wiki image markup.
 [Duplicate Jira attachment names](https://github.com/wekan/wekan/commit/c9ba03b69b00c6187691c5c784e76de91ea86bbf)
 stay unresolved in imported comments and descriptions even if only one
 copy downloads successfully.
+[Exact Jira attachment URLs](https://github.com/wekan/wekan/commit/b23ae5bfdab3cf644ae1092315593000b0b334de)
+resolve to the corresponding imported files even when filenames are shared.
 
 </details>
 
