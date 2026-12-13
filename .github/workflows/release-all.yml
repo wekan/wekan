@@ -5210,7 +5210,12 @@ jobs:
                 if [ -n "$build_url" ]; then
                   printf '[Check the Launchpad build](%s) before rerunning this job.\n' "$build_url" >> "$GITHUB_STEP_SUMMARY"
                 else
-                  printf 'The waiter did not report a Launchpad build URL. Check the step log before retrying.\n' >> "$GITHUB_STEP_SUMMARY"
+                  recipe="$(sed -nE 's/.*Recovering build (snapcraft-wekan-[0-9a-f]{32})[[:space:]]*$/\1/p' "$remote_log" | tail -n 1)"
+                  if [ -n "$recipe" ]; then
+                    printf '[Check the Launchpad recipe builds](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/%s) before rerunning this job.\n' "$recipe" >> "$GITHUB_STEP_SUMMARY"
+                  else
+                    printf 'The waiter did not report a Launchpad build URL. Check the step log before retrying.\n' >> "$GITHUB_STEP_SUMMARY"
+                  fi
                 fi
               fi
               echo "::warning::Launchpad ${MATRIX_ARCH} has not produced a snap within the five-hour wait budget. Ending the local wait cleanly; re-run this matrix job later to reconnect to the same build and publish its snap."

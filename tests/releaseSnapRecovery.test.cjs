@@ -37,6 +37,7 @@ snapcraft() {
   tls:1|budget:1) echo 'Recovering build hash'; echo 'Monitoring build'; echo 'ssl.SSLEOFError: EOF occurred in violation of protocol';
     [ "$SCENARIO" != budget ] || /usr/bin/sleep 1; return 1 ;;
   pending:*) echo 'Monitoring https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-hash/+build/3383783'; return 124 ;;
+  recipe:*) echo 'Recovering build snapcraft-wekan-7847d20cbda88e1eb06d39e705521daf'; return 124 ;;
   budget:2) echo 'Pending: '$ARCH; return 124 ;;
   denied:*) echo 'Recovering build hash'; echo 'HTTP 401 Unauthorized'; return 1 ;;
   bad:*) echo 'Monitoring build'; printf 'oops' > "wekan_11.85_\${ARCH}.snap"; return 0 ;;
@@ -134,6 +135,13 @@ test('all Launchpad architectures stop waiting cleanly without claiming a build'
     assert.ok(result.summary.includes('https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-hash/+build/3383783'));
     assert.doesNotMatch(result.output, /built=true/);
   }
+});
+test('a pending waiter links its recipe when the build URL was never logged', () => {
+  const result = remote('recipe', 'riscv64');
+  assert.equal(result.status, 0);
+  assert.match(result.output, /pending=true/);
+  assert.ok(result.summary.includes('/+snap/snapcraft-wekan-7847d20cbda88e1eb06d39e705521daf'));
+  assert.doesNotMatch(result.summary, /did not report a Launchpad build URL/);
 });
 test('the total wait budget decreases across retries', () => {
   const result = remote('budget');

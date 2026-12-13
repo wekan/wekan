@@ -113,7 +113,9 @@ details; WeKan's are below.
   the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.53)
   on December 13. The [RISC-V release job](https://github.com/wekan/wekan/actions/runs/48941507513/job/150534327365)
   stopped waiting for Launchpad and skipped all three publishing steps.
-  Recover the Launchpad build and publish both packages when available.
+  The [Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-7847d20cbda88e1eb06d39e705521daf/+build/3384432)
+  was still queued on December 13. Recover it and publish both packages
+  when available.
 - Backfill the v13.54 AppImages and LoongArch packages. The [v13.54 release](https://github.com/wekan/wekan/releases/tag/v13.54)
   still lacked all six AppImages and both LoongArch packages on December 13.
 - Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
