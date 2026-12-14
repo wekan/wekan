@@ -262,6 +262,11 @@ What the current code does (`parseOpenProject` in
   list.
 - Type, category, priority (`priority:<name>`) and version (`version:<name>`)
   become labels.
+- Repository revisions advertised by the work package appear in
+  **OpenProject source revisions**. Import, List Sync, and OpenProject JSON
+  export preserve the revision author, project, and source references on
+  servers installed under a URL prefix. The repository-view path keeps
+  that prefix.
 - External file links advertised by the work package are kept as metadata
   in **OpenProject source file link records** and included in OpenProject
   JSON export. API import and List Sync support OpenProject servers installed

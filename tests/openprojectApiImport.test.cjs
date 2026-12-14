@@ -1890,14 +1890,35 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
   assert.deepEqual(requests, [href]);
 
   const prefixed = { ...source, _links: { revisions: { href: '/tracker' + href } } };
+  const prefixedRecord = { ...wireRecord, _links: Object.fromEntries(Object.entries(wireRecord._links)
+    .map(([key, link]) => [key, { ...link, href: '/tracker' + link.href }])) };
+  const expected = { ...record, _links: { ...record._links,
+    showRevision: { href: '/tracker' + record._links.showRevision.href },
+  } };
+  const getPrefixed = async url => {
+    if (url.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
+    requests.push(url.split('?')[0]);
+    return { total: 1, count: 1, _embedded: { elements: [prefixedRecord] } };
+  };
   for (const [fields, requireComplete] of [[['custom-fields'], false], [['revisionRecords'], true]]) {
-    const [detail] = await readOpenProjectWorkPackageDetails(get, [prefixed], fields, {
+    const [detail] = await readOpenProjectWorkPackageDetails(getPrefixed, [prefixed], fields, {
       requireComplete, servicePath: '/tracker',
     });
     const parsed = parseOpenProject([detail]).tasks[0].custom_fields;
     assert.equal(parsed['OpenProject source revisions path'], href);
-    assert.deepEqual(JSON.parse(parsed[field]), [record]);
+    assert.deepEqual(JSON.parse(parsed[field]), [expected]);
+    const exported = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields: parsed }] });
+    assert.deepEqual(exported._embedded.elements[0]._embedded.revisions, [expected]);
   }
+  const [embedded] = await readOpenProjectWorkPackageDetails(getPrefixed, [{
+    ...prefixed, _embedded: { revisions: { total: 1, _embedded: { elements: [prefixedRecord] } } },
+  }], ['custom-fields'], { servicePath: '/tracker' });
+  assert.deepEqual(JSON.parse(parseOpenProject([embedded]).tasks[0].custom_fields[field]), [expected]);
+  const [pathOnly] = await readOpenProjectWorkPackageDetails(assert.fail, [prefixed], ['revisions'], {
+    requireComplete: true, servicePath: '/tracker',
+  });
+  assert.equal(pathOnly._links.revisions.href, href);
+  assert.equal(prefixedRecord._links.self.href, '/tracker' + record._links.self.href);
   assert.deepEqual(requests, [href, href, href]);
   assert.equal(prefixed._links.revisions.href, '/tracker' + href);
 

@@ -529,6 +529,23 @@ function legacyGitHubMergeRequests(rows) {
   });
 }
 
+function openProjectApiPath(href, servicePath) {
+  return servicePath && typeof href === 'string' && href.startsWith(servicePath + '/api/v3/')
+    ? href.slice(servicePath.length) : href;
+}
+
+function normalizeOpenProjectApiRecordLinks(rows, servicePath) {
+  if (!servicePath) return rows;
+  return rows.map(row => {
+    if (!row?._links) return row;
+    const links = Object.fromEntries(Object.entries(row._links).map(([key, link]) => {
+      const href = openProjectApiPath(link?.href, servicePath);
+      return [key, href === link?.href ? link : { ...link, href }];
+    }));
+    return { ...row, _links: links };
+  });
+}
+
 async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, actionCache }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
@@ -556,12 +573,21 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       if (requireComplete) delete embedded.revisions;
       continue;
     }
-    if (!requireComplete && (Array.isArray(initial) ||
-        (Array.isArray(initial?.elements) && initial.total === initial.elements.length))) continue;
+    const initialRows = Array.isArray(initial) ? initial
+      : key === 'revisions' ? initial?._embedded?.elements ?? initial?.elements : initial?.elements;
+    if (!requireComplete && Array.isArray(initialRows) &&
+        (Array.isArray(initial) || initial.total === initialRows.length)) {
+      if (key === 'revisions' && servicePath) {
+        embedded.revisions = normalizeOpenProjectApiRecordLinks(initialRows, servicePath);
+      }
+      continue;
+    }
     const read = requireComplete && !['revisions', 'attachments'].includes(key) ? collection : optionalCollection;
     const rows = await read(get, `${path}/${key}`);
     if (rows) {
-      embedded[key] = key === 'attachments' && servicePath ? rows.map(row => {
+      if (key === 'revisions') {
+        embedded.revisions = normalizeOpenProjectApiRecordLinks(rows, servicePath);
+      } else embedded[key] = key === 'attachments' && servicePath ? rows.map(row => {
         const container = row._links?.container;
         return container?.href === servicePath + path
           ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
@@ -636,23 +662,14 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
     if (workPackage._links?.fileLinks?.href === fileLinksPath) {
       const rows = await optionalCollection(get, fileLinksPath);
-      const canonicalHref = href => servicePath && typeof href === 'string' && href.startsWith(servicePath + '/api/v3/')
-        ? href.slice(servicePath.length) : href;
       // OpenProject may identify the container with either spelling.
       const wrongContainer = rows?.some(row => {
-        const container = canonicalHref(row._links?.container?.href);
+        const container = openProjectApiPath(row._links?.container?.href, servicePath);
         return container !== undefined &&
           container !== path && container !== `/api/v3/work_package/${workPackage.id}`;
       });
       if (rows && !wrongContainer) {
-        embedded.fileLinks = servicePath ? rows.map(row => {
-          if (!row._links) return row;
-          const links = Object.fromEntries(Object.entries(row._links).map(([key, link]) => {
-            const href = canonicalHref(link?.href);
-            return [key, href === link?.href ? link : { ...link, href }];
-          }));
-          return { ...row, _links: links };
-        }) : rows;
+        embedded.fileLinks = normalizeOpenProjectApiRecordLinks(rows, servicePath);
         delete embedded.fileLinksUnavailable;
       } else {
         delete embedded.fileLinks;

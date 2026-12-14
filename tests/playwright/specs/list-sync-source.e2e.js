@@ -4466,17 +4466,19 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
   try {
     const self = { href: '/api/v3/work_packages/1' };
     const schema = { href: '/api/v3/work_packages/schemas/11-2' };
-    const revisions = { href: '/api/v3/work_packages/1/revisions' };
+    const revisionsPath = '/api/v3/work_packages/1/revisions';
+    const revisions = { href: '/tracker' + revisionsPath };
     const revision = { _type: 'Revision', id: 8, identifier: 'abc123',
       createdAt: '2026-12-09T12:01:00Z', message: { format: 'plain', raw: 'Preserve the revision' },
       _links: {
         author: { href: '/api/v3/users/1', title: 'Source author' },
         project: { href: '/api/v3/projects/5', title: 'Source project' },
-        showRevision: { href: '/projects/source/repository/revision/abc123' },
+        showRevision: { href: '/tracker/projects/source/repository/revision/abc123' },
         self: { href: '/api/v3/revisions/8' },
       },
     };
-    openProjectRevisionRows = [revision];
+    openProjectRevisionRows = [{ ...revision, _links: Object.fromEntries(Object.entries(revision._links)
+      .map(([key, link]) => [key, key === 'showRevision' ? link : { ...link, href: '/tracker' + link.href }])) }];
     const fileLinksPath = '/api/v3/work_packages/1/file_links';
     const fileLinks = { href: '/tracker' + fileLinksPath };
     const fileLink = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 } };
@@ -4496,7 +4498,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + '/tracker', projectKey: 'dates', token: 'fixture',
       fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', ...repositoryCollections.map(({ field }) => field), 'markdown', 'customActions', 'parentDisplayId'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
-    expect(card().syncLastSource.revisions).toBe(revisions.href);
+    expect(card().syncLastSource.revisions).toBe(revisionsPath);
     expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: JSON.stringify([fileLinkWithPaths]) });
     for (const { id, field, row } of repositoryCollections) {
       expect(card().customFields).toContainEqual({ _id: id, value: JSON.stringify([row]) });
@@ -4518,7 +4520,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       { _id: allocationField, value: '[]' },
       { _id: schemaField, value: schema.href },
       { _id: selfField, value: self.href },
-      { _id: revisionsField, value: revisions.href },
+      { _id: revisionsField, value: revisionsPath },
       { _id: revisionRecordsField, value: JSON.stringify([revision]) },
       ...repositoryCollections.map(({ id, row }) => ({ _id: id, value: JSON.stringify([row]) })),
       { _id: fileLinkRecordsField, value: JSON.stringify([fileLinkWithPaths]) },
@@ -4537,7 +4539,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const exported = await request.get(exportUrl);
     expect(exported.ok()).toBe(true);
     const item = (await exported.json())._embedded.elements.find(row => row.subject === 'Dates');
-    expect(item.wekanSourceRevisions).toBe(revisions.href);
+    expect(item.wekanSourceRevisions).toBe(revisionsPath);
     expect(item._embedded.revisions).toEqual([revision]);
     for (const { key, row } of repositoryCollections) expect(item._embedded[key]).toEqual([row]);
     expect(item._embedded.fileLinks).toEqual([fileLinkWithPaths]);
