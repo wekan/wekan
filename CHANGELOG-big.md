@@ -1075,6 +1075,14 @@ import and List Sync reject an item that belongs to another list or project.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1ebf22602710b2acf76ca739bb14c252c49c9462">Reject duplicate Basecamp task IDs during board import</a>. Thanks to xet7.</summary>
+
+Basecamp board import reports repeated card or to-do IDs before creating
+the board, preventing duplicate cards when source pages overlap.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
