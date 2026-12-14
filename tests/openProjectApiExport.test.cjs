@@ -180,15 +180,16 @@ test('updates exported description links only for confirmed uploads and preserve
     attachments: [{ id: 'saved', name: 'saved.png' }, { id: 'missing', name: 'missing.png' }],
   };
   const path = '/api/v3/work_packages/1';
-  for (const scenario of ['confirmed', 'changed', 'conflict', 'unconfirmed']) {
+  for (const scenario of ['confirmed', 'changed', 'conflict', 'unconfirmed', 'wrong-prefix']) {
     const calls = [];
+    const confirmedUpload = !['unconfirmed', 'wrong-prefix'].includes(scenario);
     const result = await createOpenProjectWorkPackages(credentials, '5', [card],
       async (url, { method, body, multipartBoundary }) => {
         const endpoint = url.slice(credentials.url.length);
         calls.push({ endpoint, method, body: multipartBoundary ? undefined : body });
         if (multipartBoundary) {
           if (scenario === 'unconfirmed') return {};
-          return { _type: 'Attachment', id: 8, fileSize: 1, _links: { container: { href: path } } };
+          return { _type: 'Attachment', id: 8, fileSize: 1, _links: { container: { href: (scenario === 'wrong-prefix' ? '/other' : '/subpath') + path } } };
         }
         if (method === 'POST') return packageResponse(1);
         if (method === 'GET') return {
@@ -200,14 +201,14 @@ test('updates exported description links only for confirmed uploads and preserve
     assert.equal(calls[0].body.description.raw, original);
     assert.deepEqual(calls.slice(1), [
       { endpoint: path + '/attachments', method: 'POST', body: undefined },
-      ...(scenario === 'unconfirmed' ? [] : [{ endpoint: path, method: 'GET', body: undefined }]),
+      ...(!confirmedUpload ? [] : [{ endpoint: path, method: 'GET', body: undefined }]),
       ...(['confirmed', 'conflict'].includes(scenario) ? [{
         endpoint: path + '?notify=false', method: 'PATCH', body: { lockVersion: 4, description: { raw: rewritten } },
       }] : []),
     ]);
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0, skippedAttachments: 1,
       ...(['changed', 'conflict'].includes(scenario) ? { skippedWorkFields: 1 } : {}),
-      ...(scenario === 'unconfirmed' ? { unknownAttachments: 1 } : {}),
+      ...(!confirmedUpload ? { unknownAttachments: 1 } : {}),
     });
   }
 });

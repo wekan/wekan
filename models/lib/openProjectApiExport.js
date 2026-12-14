@@ -676,13 +676,13 @@ function requestFailure(error) {
   return { outcome: status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown', status };
 }
 
-function exportWorkPackageAttachments(base, headers, id, card, readAttachment, request) {
+function exportWorkPackageAttachments(base, headers, id, card, readAttachment, request, servicePath) {
   const path = `/api/v3/work_packages/${id}`;
   return exportCardAttachments(card, {
     readAttachment, jsonMetadata: true,
     send: (body, multipartBoundary) => request(`${base}${path}/attachments`, { method: 'POST', headers, body, multipartBoundary }),
     confirmed: (result, { size }) => result?._type === 'Attachment' && Number.isSafeInteger(result.id) && result.id > 0 &&
-      result._links?.container?.href === path && result.fileSize === size &&
+      openProjectApiPath(result._links?.container?.href, servicePath) === path && result.fileSize === size &&
       (result.status === undefined || result.status === 'uploaded')
       ? `${base}/api/v3/attachments/${result.id}/content` : undefined,
   });
@@ -1706,7 +1706,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     createdIds.set(index, result.id);
     let attachmentLinks;
     if (readAttachment && cards[index].attachments?.length) {
-      const files = await exportWorkPackageAttachments(credentials.url, headers, result.id, cards[index], readAttachment, request);
+      const files = await exportWorkPackageAttachments(credentials.url, headers, result.id, cards[index], readAttachment, request, servicePath);
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
       attachmentLinks = files.links;
