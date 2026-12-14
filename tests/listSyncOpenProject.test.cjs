@@ -2727,6 +2727,8 @@ test('OpenProject reads selected cost summaries without treating denied or incom
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const { addSyncTimeEstimates, syncTimeMappings } = require('../models/lib/listSyncTimeEstimates.js');
+  const { planListSyncReconcile } = require('../models/lib/listSyncReconcile.js');
   const href = '/api/v3/work_packages/7/summarized_costs_by_type';
   const issue = { id: 7, subject: 'Costs', _links: { costsByType: { href } } };
   const entry = { _type: 'AggregatedCostEntry', spentUnits: 1.25, budgetId: 8,
@@ -2736,8 +2738,9 @@ test('OpenProject reads selected cost summaries without treating denied or incom
   const get = async path => {
     reads.push(path);
     if (state === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
-    return { _type: 'Collection', total: state === 'incomplete' ? 2 : 1, count: 1,
-      _links: { self: { href } }, _embedded: { elements: [entry] } };
+    const elements = state === 'empty' ? [] : [entry];
+    return { _type: 'Collection', total: state === 'incomplete' ? 2 : elements.length, count: elements.length,
+      _links: { self: { href } }, _embedded: { elements } };
   };
   const read = async source => (await readOpenProjectWorkPackageDetails(get, [source], ['costSummaryRecords'],
     { requireComplete: true }))[0];
@@ -2750,11 +2753,24 @@ test('OpenProject reads selected cost summaries without treating denied or incom
   const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Costs', customFields: { [field]: summary } }] });
   assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], summary);
 
+  const mappings = syncTimeMappings({ type: 'openproject', fields: ['costSummaryRecords'] },
+    [{ _id: 'cost-field', name: field, type: 'text' }]);
+  assert.ok(mappings.costSummaryRecords);
+  const existingCards = [{ _id: 'card', syncExternalId: '7', title: 'Costs', costSummaryRecords: summary }];
+  const reconcile = current => planListSyncReconcile({ existingCards,
+    externalTasks: addSyncTimeEstimates([{ externalId: '7', title: 'Costs' }],
+      { _embedded: { elements: [current] } }, mappings),
+  });
   for (state of ['denied', 'incomplete']) {
     const stale = await read({ ...issue, costSummaryRecords: summary, _embedded: { costsByType: [entry] } });
     assert.equal(openProjectTextValue(stale, 'costSummaryRecords'), undefined);
+    assert.ok(reconcile(stale).toUpdate.every(update => !Object.hasOwn(update.changes, 'costSummaryRecords')));
   }
+  state = 'empty';
+  const empty = await read(issue);
+  assert.equal(openProjectTextValue(empty, 'costSummaryRecords'), '[]');
+  assert.equal(reconcile(empty).toUpdate[0].changes.costSummaryRecords, '[]');
   const foreign = { ...issue, _links: { costsByType: { href: href.replace('/7/', '/8/') } } };
   assert.equal(openProjectTextValue(await read(foreign), 'costSummaryRecords'), undefined);
-  assert.deepEqual(reads, [href, href, href]);
+  assert.deepEqual(reads, [href, href, href, href]);
 });
