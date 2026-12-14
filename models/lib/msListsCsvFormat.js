@@ -37,7 +37,7 @@ import { microsoftCsvDate, slashOrder, csvCell, csvDay } from './microsoftCsvDat
 export const MAX_MS_LISTS_ROWS = 100000;
 const NO_STATUS = 'Items';
 
-const ALIASES = {
+export const MS_LISTS_COLUMN_ALIASES = {
   status: ['Status', 'Progress', 'Stage', 'State', 'Bucket', 'Board column'],
   title: ['Title', 'Name', 'Item', 'Task'],
   description: ['Description', 'Notes', 'Details', 'Comments'],
@@ -63,7 +63,7 @@ export function parseMsListsCsv(text) {
   const header = rows[0].map(name => str(name).trim());
   const lower = header.map(name => name.toLowerCase());
   const col = {};
-  for (const [field, names] of Object.entries(ALIASES)) {
+  for (const [field, names] of Object.entries(MS_LISTS_COLUMN_ALIASES)) {
     const at = names.map(name => lower.indexOf(name.toLowerCase())).find(i => i >= 0);
     if (at !== undefined) col[field] = at;
   }
@@ -130,7 +130,7 @@ export function parseMsListsCsv(text) {
 // ------------------------------------------------------------------ export ---
 
 export const MS_LISTS_EXPORT_COLUMNS = ['Title', 'Status', 'Assigned to', 'Start date', 'Due date', 'Tags', 'Description'];
-const RESERVED = new Set(Object.values(ALIASES).flat().concat(MS_LISTS_EXPORT_COLUMNS).map(name => name.toLowerCase()));
+const RESERVED = new Set(Object.values(MS_LISTS_COLUMN_ALIASES).flat().concat(MS_LISTS_EXPORT_COLUMNS).map(name => name.toLowerCase()));
 // A Lists column name cannot hold these characters.
 const columnName = name => str(name).replace(/[~"#%&*:<>?/\\{|}]+/g, ' ').replace(/\s+/g, ' ').trim();
 

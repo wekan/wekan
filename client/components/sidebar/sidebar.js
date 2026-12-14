@@ -1156,7 +1156,7 @@ const boardSyncRepositoryLookupTypes = ['github', 'gitlab', 'gitea', 'forgejo'];
 const boardSyncStatusTypes = ['jira', 'openproject'];
 const boardSyncColumnTypes = ['azuredevopsapi', 'youtrackapi', 'zenkit', 'focalboardapi', 'deck', 'planka', 'ticktickapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'kanboard', 'planeapi', 'taiga', 'redmineapi', 'asana', 'clickupapi', 'mondayapi', 'linearapi', 'quireapi', 'wrikeapi', 'notionapi', 'teamworkapi', 'onenote', 'vikunjaapi', 'todoistapi'];
 const boardSyncProjectTargetTypes = ['plannerapi', 'basecamp', ...boardSyncColumnTypes, ...boardSyncRepositoryLookupTypes];
-const boardSyncLookupTypes = ['youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi'];
+const boardSyncLookupTypes = ['youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'planka', 'kanbanflow', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'];
 
 function clearBoardSyncMappings(form) {
   for (const field of form.querySelectorAll('input[data-list-id]')) field.value = '';

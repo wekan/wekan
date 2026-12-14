@@ -52,6 +52,7 @@ import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as basecampClient from '/models/lib/apiImport/basecamp';
 import * as meistertaskapiClient from '/models/lib/apiImport/meistertaskapi';
+import * as mslistsapiClient from '/models/lib/apiImport/mslistsapi';
 import * as plannerapiClient from '/models/lib/apiImport/plannerapi';
 import * as businessmapapiClient from '/models/lib/apiImport/businessmapapi';
 import * as fizzyapiClient from '/models/lib/apiImport/fizzyapi';
@@ -2007,6 +2008,7 @@ export const LIST_SYNC_FETCHERS = {
   teamworkapi: apiSyncFetcher('teamworkapi', () => teamworkapiClient),
   basecamp: apiSyncFetcher('basecamp', () => basecampClient),
   meistertaskapi: apiSyncFetcher('meistertaskapi', () => meistertaskapiClient),
+  mslistsapi: apiSyncFetcher('mslistsapi', () => mslistsapiClient),
   plannerapi: apiSyncFetcher('plannerapi', () => plannerapiClient),
   businessmapapi: apiSyncFetcher('businessmapapi', () => businessmapapiClient),
   fizzyapi: apiSyncFetcher('fizzyapi', () => fizzyapiClient),

@@ -70,6 +70,7 @@ export const IMPORT_SOURCES = [
   // "Export to CSV" of a list.
   { key: 'azuredevopsapi', name: 'Azure DevOps Boards (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'azuredevops', name: 'Azure DevOps Boards', ...TEXT, files: ['.csv'] },
+  { key: 'mslistsapi', name: 'Microsoft Lists (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'mslists', name: 'Microsoft Lists', ...TEXT, files: ['.csv'] },
   // Microsoft Project's "XML Format (*.xml)" (MSPDI); the .mpp is not read.
   { key: 'msproject', name: 'Microsoft Project (XML)', ...TEXT, files: ['.xml'] },

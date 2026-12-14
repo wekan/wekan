@@ -34,6 +34,12 @@ function normalizeSyncSource(source) {
     projectKey = azureSyncTarget(projectKey);
     if (!projectKey) throw new Error('Choose an Azure DevOps project or work item state.');
   }
+  if (source.type === 'mslistsapi') {
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(projectKey)) {
+      throw new Error('Choose a Microsoft List by its ID.');
+    }
+    projectKey = projectKey.toLowerCase();
+  }
   if (source.type === 'plannerapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
     throw new Error('Use a Microsoft Planner plan ID or plan/bucket.');
   }
@@ -133,6 +139,10 @@ function normalizeSyncSource(source) {
   try { parsed = new URL(url); } catch (error) { throw new Error('A valid Sync server URL is required.'); }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error('Use a Sync server URL without credentials, query parameters or fragments.');
+  }
+  if (source.type === 'mslistsapi' && (parsed.protocol !== 'https:' ||
+      !parsed.hostname.endsWith('.sharepoint.com') || parsed.port)) {
+    throw new Error('Use the HTTPS address of a SharePoint site.');
   }
   const { statusId: requestedStatus, filterId: requestedFilter, ...rest } = source;
   const statusId = ['jira', 'openproject'].includes(source.type) ? String(requestedStatus || '').trim() : '';
@@ -260,7 +270,7 @@ function plannedApiImportSource(type, url, projectKey) {
     return typeof projectKey === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(projectKey)
       ? normalizeSyncSource({ type, projectKey }) : undefined;
   }
-  if (['youtrackapi', 'azuredevopsapi'].includes(type)) {
+  if (['youtrackapi', 'azuredevopsapi', 'mslistsapi'].includes(type)) {
     try { return normalizeSyncSource({ type, url, projectKey }); }
     catch (_) { return undefined; }
   }

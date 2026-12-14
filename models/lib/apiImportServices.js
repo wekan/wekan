@@ -60,6 +60,10 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'password', label: 'api-import-password', secret: true, required: true },
   ] },
+  { key: 'mslistsapi', name: 'Microsoft Lists', fields: [
+    { name: 'url', label: 'api-import-url', required: true },
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'plannerapi', name: 'Microsoft Planner',
     directExport: { listMethod: 'apiExportListPlanner', writeMethod: 'apiExportPlanner', buckets: true,
       fields: ['description', 'dates', 'checklists'] },

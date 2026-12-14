@@ -27,6 +27,7 @@ const SYNC_PROVIDERS = {
   youtrackapi: { url: null, sign: 'urltoken', archiveMissing: false },
   focalboardapi: { url: null, sign: 'urltoken', archiveMissing: false },
   zenkit: { url: 'https://zenkit.com', sign: 'token', archiveMissing: false },
+  mslistsapi: { url: null, sign: 'urltoken', archiveMissing: false },
   plannerapi: { url: 'https://graph.microsoft.com', sign: 'token', archiveMissing: false,
     writeBack: ['title', 'description', 'due-complete', 'card-start', 'due-date'] },
   mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
@@ -79,8 +80,8 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi', 'azuredevopsapi'];
 const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp', 'teamworkapi', 'azuredevopsapi'];
-const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'focalboardapi', 'zenkit', 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi', 'quireapi', 'plannerapi', 'ticktickapi'];
-const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'focalboardapi', 'zenkit', 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'ticktickapi'];
+const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'focalboardapi', 'zenkit', 'planeapi', 'vikunjaapi', 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi', 'quireapi', 'plannerapi', 'ticktickapi', 'mslistsapi'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'focalboardapi', 'zenkit', 'planeapi', 'vikunjaapi', 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'ticktickapi', 'mslistsapi'];
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 
@@ -135,6 +136,7 @@ function apiSyncItemCount(type, raw) {
   if (type === 'teams') return Array.isArray(raw.chats) ? raw.chats.length : 0;
   if (type === 'onenote') return (raw.notebooks || []).reduce((total, notebook) =>
     total + (notebook.sections || []).reduce((count, section) => count + (section.pages || []).length, 0), 0);
+  if (type === 'mslistsapi') return Array.isArray(raw.items) ? raw.items.length : 0;
   if (type === 'teamworkapi') return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   if (['kanboard', 'vikunjaapi', 'planeapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   if (type === 'azuredevopsapi') return Array.isArray(raw.workItems) ? raw.workItems.length : 0;
@@ -187,6 +189,7 @@ function listSyncFields(type) {
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'onenote') return ['title', 'description', 'subtasks'];
   if (type === 'meistertaskapi') return ['title', 'description', 'dueDate', 'dueComplete', 'spentTime', 'subtasks', 'comments', 'labels', 'meistertaskPeople'];
+  if (type === 'mslistsapi') return ['title', 'description', 'startDate', 'dueDate'];
   if (type === 'plannerapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'labels', 'plannerPeople', 'checklists'];
   if (type === 'businessmapapi') return ['title', 'description', 'dueDate', 'dueComplete', 'labels', 'comments', 'checklists', 'businessmapPeople', 'subtasks', 'dependencies'];
   if (type === 'fizzyapi') return ['title', 'description', 'dueComplete', 'labels', 'checklists', 'comments', 'fizzyPeople', 'attachments'];

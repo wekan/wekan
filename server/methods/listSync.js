@@ -280,6 +280,7 @@ const boardSyncTargetPatterns = {
   todoistapi: /^[A-Za-z0-9]+(?:\/[A-Za-z0-9]+)?$/,
   linearapi: /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}(?:\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i,
   teamworkapi: /^[1-9]\d{0,15}(?:\/[1-9]\d{0,15})?$/,
+  mslistsapi: /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i,
   plannerapi: /^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/,
   basecamp: /^[1-9]\d{0,19}(?:\/(?:todos\/)?[1-9]\d{0,19})?$/,
   deck: /^[1-9]\d{0,15}\/[1-9]\d{0,15}$/,
@@ -293,7 +294,7 @@ const boardSyncTaskListAliases = {
   mstodo: ['all'],
 };
 
-const boardSyncCaseInsensitiveTargets = ['github', 'gitlab', 'gitea', 'forgejo', 'trellolist', 'azuredevopsapi', 'linearapi'];
+const boardSyncCaseInsensitiveTargets = ['github', 'gitlab', 'gitea', 'forgejo', 'trellolist', 'azuredevopsapi', 'linearapi', 'mslistsapi'];
 
 function boardSyncTargetKey(type, projectKey) {
   if (type === 'notionapi') return projectKey?.replace(/^[^/]+/, id => id.toLowerCase());
@@ -709,7 +710,7 @@ const listSyncMethods = {
 
   async configureBoardSync(boardId, config, mappings) {
     check(boardId, String);
-    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'gitea', 'forgejo', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi'), url: String, projectKey: String,
+    check(config, { type: Match.OneOf('jira', 'openproject', 'github', 'gitlab', 'youtrackapi', 'focalboardapi', 'zenkit', 'trellolist', 'googletasks', 'mstodo', 'clickupapi', 'asana', 'deck', 'planka', 'kanbanflow', 'todoistapi', 'linearapi', 'teamworkapi', 'plannerapi', 'basecamp', 'quireapi', 'meistertaskapi', 'fizzyapi', 'businessmapapi', 'taiga', 'redmineapi', 'planeapi', 'vikunjaapi', 'kanboard', 'notionapi', 'wrikeapi', 'mondayapi', 'gitea', 'forgejo', 'onenote', 'teams', 'googlekeep', 'ticktickapi', 'azuredevopsapi', 'mslistsapi'), url: String, projectKey: String,
       token: String, username: String });
     check(mappings, [{ listId: String, statusId: Match.Optional(String), filterId: Match.Optional(String),
       projectKey: Match.Optional(String) }]);

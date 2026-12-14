@@ -476,7 +476,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         : source.type === 'focalboardapi' ? parser(raw, { syncFields: source.fields || [] })
         : source.type === 'googletasks' ? parser(raw, {
         syncSubtasks: source.fields?.includes('subtasks'), syncOrder: source.fields?.includes('taskOrder'),
-      }) : ['jira', 'onenote', 'teams', 'googlekeep'].includes(source.type) ? parser(raw, { forSync: true }) : parser(raw);
+      }) : ['jira', 'onenote', 'teams', 'googlekeep', 'mslistsapi'].includes(source.type) ? parser(raw, { forSync: true }) : parser(raw);
     if (source.type === 'taiga' && source.fields?.includes('subtasks')) {
       // The Taiga API reads the full project. An absent parent is a removal.
       parsed.tasks = parsed.tasks.map(task => ({ ...task, parent_ref: task.parent_ref ?? null }));

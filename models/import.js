@@ -588,6 +588,7 @@ Meteor.methods({
       case 'teamworkapi':
       case 'basecamp':
       case 'plannerapi':
+      case 'mslistsapi':
       case 'businessmapapi':
       case 'fizzyapi':
       case 'quireapi':
@@ -811,6 +812,10 @@ Meteor.methods({
         const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
         creator.importSyncSource = plannedApiImportSource(importSource, data.attachmentAuth.url, data.apiImportProject);
       }
+      if (importSource === 'mslistsapi') {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        creator.importSyncSource = plannedApiImportSource(importSource, board.siteUrl, board.id);
+      }
       const replaceId = await replaceableBoardId(this.userId, currentBoard);
       const tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource, creator,
         execute: () => createWithProfile(creator, importedBoard, replaceId) });
@@ -819,7 +824,7 @@ Meteor.methods({
         importDeadlineFor(importDeadlineMs(), importedBoard),
         () => { tracked.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
       );
-      if (boardId && data.rememberSyncCredential && creator.importSyncSource) {
+      if (boardId && data.rememberSyncCredential && data.attachmentAuth && creator.importSyncSource) {
         const { rememberImportSyncCredential } = require('/server/lib/importSyncCredentials');
         await rememberImportSyncCredential(boardId, this.userId, creator.importSyncSource, data.attachmentAuth);
       }

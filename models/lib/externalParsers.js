@@ -47,6 +47,7 @@ import { parseRedmineCsv } from './redmineCsvFormat.js';
 import { parseTasksOrgBackup } from './tasksorgFormat.js';
 import { parseMondayApi } from './mondayApiFormat.js';
 import { parseMondaySheets } from './mondayFormat.js';
+import { parseMsListsApi } from './msListsApiFormat.js';
 import { parsePlannerApi } from './plannerApiFormat.js';
 import { parseBusinessmapApi } from './businessmapApiFormat.js';
 import { parseBusinessmapSheets } from './businessmapFormat.js';
@@ -1990,6 +1991,7 @@ export const EXTERNAL_PARSERS = {
   businessmap: parseBusinessmapSheets,
   businessmapapi: parseBusinessmapApi,
   plannerapi: parsePlannerApi,
+  mslistsapi: parseMsListsApi,
   // A Super Productivity backup, as JSON text (superProductivityFormat.js).
   superproductivity: parseSuperProductivity,
   // A Taiga project dump (JSON), see taigaFormat.js.

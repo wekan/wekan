@@ -19,7 +19,27 @@ Each task has its own steps below: importing one board, importing many
 boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.
 
-### How to import
+### API import and List Sync
+
+Choose **Microsoft Lists (API)** in Import. Enter the SharePoint site
+address, such as `https://contoso.sharepoint.com/sites/Projects`, and a
+delegated Microsoft Graph token with `Sites.Read.All` from a work or school
+account. Select a list from that site. Each item becomes a card in the
+**Items** list. Import copies titles, plain-text descriptions, start and
+due dates, and a single-choice status as a text custom field.
+
+To update those cards, open **List Sync** for the imported list, choose
+**Microsoft Lists**, enter the same site and a Graph token, then select the
+same source list. Item IDs stay the same when titles change. Sync reads
+titles, plain-text descriptions and dates. It keeps cards for items the
+token can no longer read. Status is imported once. Use CSV for
+file-based workflows and use the CSV export to create a list in Microsoft
+Lists.
+
+See the [Microsoft Graph list items documentation](https://learn.microsoft.com/graph/api/listitem-list)
+for account and permission requirements.
+
+### How to import from CSV
 
 1. In Microsoft Lists, open the list, choose the view whose columns you want,
    and choose **Export → Export to CSV** (or **Export to CSV with schema**).
