@@ -287,8 +287,18 @@ async function main() {
 
   {
     const commentPage = ROOT + '/buckets/77/recordings/501/comments.json?page=';
-    for (const mode of ['denied', 'partial', 'server error']) {
-      const fixture = fakeRequest();
+    for (const mode of ['denied', 'partial', 'server error', 'wrong recording', 'wrong project']) {
+      const table = routes();
+      const cardPage = ROOT + '/card_tables/lists/31/cards.json?page=1';
+      const card = table[cardPage][0];
+      if (mode === 'wrong recording' || mode === 'wrong project') {
+        const comments_url = mode === 'wrong recording'
+          ? card.comments_url.replace('/501/', '/502/') : card.comments_url.replace('/77/', '/79/');
+        table[cardPage] = [{ ...card, comments_url }];
+        table[comments_url + '?page=1'] = [{ id: 8, content: 'Unrelated comment' }];
+        table[comments_url + '?page=2'] = [];
+      }
+      const fixture = fakeRequest(table);
       const request = async (url, options) => {
         if (url === commentPage + '1' && mode !== 'partial') {
           throw Object.assign(new Error('Unavailable'), { status: mode === 'denied' ? 403 : 503 });
@@ -303,6 +313,7 @@ async function main() {
       const result = parseBasecampApi(await client.fetch(credentials, '77', request));
       assert.deepEqual(result.tasks.map(task => task.externalId), ['501', '502', '601', '602']);
       assert.equal(result.tasks[0].comments?.length, mode === 'partial' ? 1 : undefined);
+      assert.ok(!fixture.calls.some(({ url }) => url.includes('/recordings/502/') || url.includes('/buckets/79/')));
       assert.ok(result.unsupported.some(row => row.path === '/cardTables/0/lists/0/cards/0/comments'));
     }
   }

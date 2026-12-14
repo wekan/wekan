@@ -151,11 +151,20 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   const { project, tools } = await readProjectTools(root, projectId, credentials, request, forSync);
   const budget = { items: 0, comments: 0 };
 
+  const commentsUrl = recording => {
+    const id = idOf(recording.id);
+    const url = ownUrl(recording.comments_url, root);
+    return id && [
+      `${root}/recordings/${id}/comments.json`,
+      `${root}/buckets/${projectId}/recordings/${id}/comments.json`,
+    ].includes(url) ? url : undefined;
+  };
+
   // Comments of a recording, only when it says it has some.
   const commentsOf = async (recording) => {
     const count = Number(recording.comments_count ?? recording.comment_count) || 0;
     if (count <= 0) return { comments: [] };
-    const url = ownUrl(recording.comments_url, root);
+    const url = commentsUrl(recording);
     if (!url) return { comments: [], commentsUnavailable: true };
     try {
       const comments = await paged(url, credentials, request, MAX_COMMENTS - budget.comments, 'comments');
@@ -171,12 +180,8 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   const syncCommentsOf = async recording => {
     const count = recording.comments_count ?? recording.comment_count;
     if (count === 0 && recording.comments_url == null) return [];
-    const id = idOf(recording.id);
-    const url = ownUrl(recording.comments_url, root);
-    if (!Number.isSafeInteger(count) || count < 0 || ![
-      `${root}/recordings/${id}/comments.json`,
-      `${root}/buckets/${projectId}/recordings/${id}/comments.json`,
-    ].includes(url)) return undefined;
+    const url = commentsUrl(recording);
+    if (!Number.isSafeInteger(count) || count < 0 || !url) return undefined;
     if (count === 0) return [];
     try {
       const comments = await paged(url, credentials, request, MAX_COMMENTS - budget.comments, 'comments');
