@@ -928,6 +928,15 @@ inventory read establishes that it is absent.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05d42ff70737292aed3ecbcf70bfc2dcdddbe341">Verify AppImage checksum pairs before release attachment</a>. Thanks to xet7.</summary>
+
+AppImage release jobs verify the packed image against its SHA-256 and MD5
+checksums after the startup test and attach only that architecture's three
+verified files.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
