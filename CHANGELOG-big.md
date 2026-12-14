@@ -1319,6 +1319,16 @@ new summary updates the existing card without creating or archiving a card.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d7d3a5987e5ae7c35b77b810a0d46bba77aaaec1">Check bundled ARMHF Node.js before AppImage startup</a>. Thanks to xet7.</summary>
+
+The ARMHF smoke job checks the bundled Node.js inside the emulated Ubuntu
+container before starting the AppImage and probing its HTTP endpoints.
+The startup log identifies whether the shell, bundled runtime, or packed
+application failed.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:

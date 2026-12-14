@@ -184,7 +184,9 @@ details; WeKan's are below.
   both startup checks on the hosted runner. For a local rebuild, the
   published ARMHF bundle and its checksum are staged in
   `.tools/recovery/v13.57-armhf-appimage-input/`. The ZIP passed SHA-256
-  and CRC verification, and its bundled Node.js is v26.15.0.
+  and CRC verification, and its bundled Node.js is v26.15.0. Node.js and
+  FerretDB are both 32-bit ARM ELF executables. The updated smoke job
+  checks the bundled Node.js before launching the packed AppImage.
 - Verify hosted Dependabot closure for ferretdb-test alerts 99–101 and
   review alert 96 against the legacy driver alias. On December 15 the
   published Node, Bun and Deno lockfiles no longer contained `css-what`.
