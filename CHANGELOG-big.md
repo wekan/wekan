@@ -213,6 +213,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Support Plane API v2 offset pagination](https://github.com/wekan/wekan/commit/6744216e4ceab0b4de484c397ca48dc4468eb5ce).
+  Import and Sync follow offset responses and retain the workflow state filter
+  across pages. Thanks to xet7.
+
 - [Reject incomplete Plane workflow state responses during Sync](https://github.com/wekan/wekan/commit/f339ad4994d4d6cae76c1e653aef9289fb2a9a3b).
   State-scoped Sync stops when the selected state has no name or a returned
   work item lacks a valid state ID, preserving linked cards. Thanks to xet7.
