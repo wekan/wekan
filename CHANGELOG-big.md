@@ -165,6 +165,11 @@ This release updates import and export documentation:
 
 This release improves Jira Cloud verification:
 
+- [Preserve Jira Cloud paragraph and heading alignment](https://github.com/wekan/wekan/commit/8a1db746161fcae0dbdbe72cf971702d2ca3a839).
+  Centered and end-aligned text keeps its alignment through import and
+  description write-back, including in table cells. Thanks to xet7.
+
+
 - [Check Jira Cloud attachment visibility without copying files](https://github.com/wekan/wekan/commit/ef4e53248053c1fbc36a4ec24a00227990d3b43e).
   The check compares authenticated and anonymous reads of public and
   restricted attachment controls. Thanks to xet7.
