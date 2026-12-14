@@ -1207,6 +1207,23 @@ test('OpenProject API export maps one priority label and gives a mapped field pr
   }
 });
 
+test('OpenProject export skips inactive priorities even when the form also offers a titled link', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const href = '/api/v3/priorities/4';
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'one', title: 'Card', workFields: { priority: 'High' } },
+  ], async (url, { body }) => {
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+      priority: { writable: true, _links: { allowedValues: [{ href, title: 'High' }] },
+        _embedded: { allowedValues: [{ id: 4, name: 'High', isActive: false,
+          _links: { self: { href: credentials.url + href } } }] } },
+    } } };
+    assert.equal(body._links, undefined);
+    return packageResponse(1);
+  });
+  assert.equal(result.skippedWorkFields, 1);
+});
+
 test('OpenProject API export respects changed, removed and ambiguous priority labels', async () => {
   const { openProjectExportLabelValues, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');

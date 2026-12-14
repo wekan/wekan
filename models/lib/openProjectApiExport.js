@@ -449,18 +449,24 @@ export function allowedWorkLink(value, property, path, titleField = 'name', serv
   if (property?.writable !== true) return undefined;
   const links = property._links?.allowedValues;
   const embedded = property._embedded?.allowedValues;
+  const resourcePath = href => base ? openProjectDurations.openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+  const inactive = new Set((Array.isArray(embedded) ? embedded : []).flatMap(item => {
+    const href = resourcePath(item?._links?.self?.href);
+    return /^\/api\/v3\/priorities\/[1-9]\d*$/.test(href) &&
+      (item.isActive === false || item.active === false) ? [href] : [];
+  }));
   const candidates = [
     ...(Array.isArray(links) ? links : []),
     ...(Array.isArray(embedded) ? embedded.flatMap(item => {
       const self = item?._links?.self;
-      const href = base ? openProjectDurations.openProjectResourcePath(self?.href, base) : self?.href;
+      const href = resourcePath(self?.href);
       if (base && principalPath.test(href) && !principalResourceHref(item, base)) return [];
       return [{ title: item?.[titleField], href: self?.href }, { title: self?.title, href: self?.href }];
     }) : []),
   ];
   const matched = new Set(candidates.flatMap(link => {
-    const href = base ? openProjectDurations.openProjectResourcePath(link?.href, base) : openProjectApiPath(link?.href, servicePath);
-    if (typeof href !== 'string' || !path.test(href)) return [];
+    const href = resourcePath(link?.href);
+    if (typeof href !== 'string' || !path.test(href) || inactive.has(href)) return [];
     return (typeof value === 'string' ? link.title === value : href === value?.href) ? [href] : [];
   }));
   return matched.size === 1 ? { href: matched.values().next().value } : undefined;
