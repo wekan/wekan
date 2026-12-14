@@ -2073,7 +2073,9 @@ test('OpenProject can create a scoped, private version and assign it to exported
 test('OpenProject API export finalizes newly created versions only after confirming every assignment', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const links = { definingProject: { href: '/api/v3/projects/5' } };
-  for (const [status, keepOpen] of [['locked', false], ['closed', false], ['locked', true]]) {
+  for (const [status, mode] of [['locked', 'confirmed'], ['closed', 'confirmed'],
+    ['locked', 'missing'], ['locked', 'defaulted'], ['locked', 'malformed']]) {
+    const keepOpen = mode !== 'confirmed';
     let version;
     const writes = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -2091,14 +2093,16 @@ test('OpenProject API export finalizes newly created versions only after confirm
         return version;
       }
       if (url.endsWith('/work_packages/form')) return { _type: 'Form', _embedded: { schema: {
-        targetVersions: { writable: true, _links: { allowedValues: [{ ...version._links.self, title: version.name }] } },
+        targetVersions: { writable: mode !== 'defaulted' || body.subject === 'First',
+          _links: { allowedValues: [{ ...version._links.self, title: version.name }] } },
       } } };
       if (url.endsWith('/work_packages')) {
         writes.push(body.subject);
-        assert.deepEqual(body._links, { targetVersions: [version._links.self] });
-        return { _type: 'WorkPackage', id: writes.length + 10, _links: {
-          targetVersions: keepOpen && body.subject === 'Second' ? [] : [version._links.self],
-        } };
+        const second = body.subject === 'Second';
+        assert.deepEqual(body._links, mode === 'defaulted' && second ? undefined : { targetVersions: [version._links.self] });
+        const targetVersions = second && mode === 'missing' ? [] : [version._links.self];
+        if (second && mode === 'malformed') targetVersions.push(version._links.self);
+        return { _type: 'WorkPackage', id: writes.length + 10, _links: { targetVersions } };
       }
       if (url.endsWith('/versions/8/form')) return { _type: 'Form', _embedded: { payload: { ...version, ...body } } };
       if (method === 'GET') return version;

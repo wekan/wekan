@@ -1605,11 +1605,15 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
       !sameCustomChoice(result._links?.[key], body._links[key])).length;
     if (pendingVersionStatuses.size) {
-      const confirmed = result._links?.targetVersions;
-      const hrefs = new Set(Array.isArray(confirmed) ? confirmed.map(link => link?.href) : [result._links?.version?.href]);
+      const submitted = body._links?.targetVersions || [body._links?.version];
+      const confirmed = openProjectVersions.openProjectVersionReferenceLinks(result) || [];
       for (const reference of cards[index].workFields?.targetVersions || []) {
         const pending = pendingVersionStatuses.get(reference);
-        if (pending && !hrefs.has(pending.version._links.self.href)) versionsWithUnconfirmedCards.add(reference);
+        if (!pending) continue;
+        const href = pending.version._links.self.href;
+        if (!submitted.some(link => link?.href === href) || !confirmed.some(link => link.href === href)) {
+          versionsWithUnconfirmedCards.add(reference);
+        }
       }
     }
     created.push({ cardId, id: result.id });
