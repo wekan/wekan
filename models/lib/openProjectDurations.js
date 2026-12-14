@@ -730,9 +730,8 @@ function clearedOpenProjectCustomFieldObjects(item) {
   return Object.entries(item || {}).flatMap(([key, value]) => {
     if (/^customField[1-9]\d{0,15}Errors$/.test(key) && Array.isArray(value) && value.length === 0) return [key];
     if (!/^customField[1-9]\d{0,15}$/.test(key)) return [];
-    if (value === null || (Array.isArray(value) && value.length === 0)) return [key];
-    if (typeof value === 'string' || typeof value === 'boolean') return [key];
-    if (!Number.isFinite(value)) return [];
+    if (value === undefined || isOpenProjectCustomFieldObject(value)) return [];
+    if (!Number.isFinite(value)) return [key];
     // A numeric replacement also clears stale errors when a calculation succeeds.
     const errors = key + 'Errors';
     return Object.hasOwn(item, errors) ? [key] : [key, errors];
