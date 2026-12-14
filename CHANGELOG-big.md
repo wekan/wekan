@@ -169,7 +169,10 @@ This release improves Jira Cloud verification:
   Centered and end-aligned text keeps its alignment through import and
   description write-back, including in table cells.
   [The read-only check](https://github.com/wekan/wekan/commit/dce441afc3b4efd33a5a827686bccc278d530b0b)
-  tests whether the marks stay in place after a local edit. Thanks to xet7.
+  tests whether the marks stay in place after a local edit.
+  [Preserve Jira Cloud paragraph and heading indentation](https://github.com/wekan/wekan/commit/8691e15918cbf51d05fc1c5e8bae58919449875b)
+  retains indentation levels one through six, including in table cells.
+  Thanks to xet7.
 
 
 - [Check Jira Cloud attachment visibility without copying files](https://github.com/wekan/wekan/commit/ef4e53248053c1fbc36a4ec24a00227990d3b43e).

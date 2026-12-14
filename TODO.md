@@ -268,7 +268,8 @@ Completed import, export and sync changes are recorded in the
     or table cell. Verify centered and end-aligned headings and paragraphs,
     including text in table cells. Use the [read-only Jira Cloud description check](releases/live-tests/README.md#jira-cloud-description)
     with the alignment issue to verify the outgoing document before testing
-    the write.
+    the write. Verify indentation in headings, paragraphs and table cells
+    when sending a description update to Jira Cloud.
     For Data Center,
     [Atlassian documents multiline quotes and complex markup](https://confluence.atlassian.com/spaces/JIRA042/pages/231932484/Editing%2BRich-Text%2BFields).
     Nested multiline quote macros still need a Data Center renderer test
