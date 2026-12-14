@@ -733,7 +733,8 @@ for categories, phases, versions, and other linked fields.
 [Version creation and status updates verify absolute version and project links](https://github.com/wekan/wekan/commit/a44e7f8d423af97e4da0779d19880a8aab34a80b)
 when the API returns them on the destination server.
 [Export verifies new version IDs, requested dates, and notes in creation receipts](https://github.com/wekan/wekan/commit/2b3fe394fc3f437f6a1619cca35cc3e2515febfa)
-before reporting the version as created.
+before reporting the version as created. It also
+[checks that the new version is open before assigning work packages](https://github.com/wekan/wekan/commit/10c1f97e168c2729382c92ed9ecc869e357a98c9).
 [Status, priority and type catalogs accept absolute links](https://github.com/wekan/wekan/commit/2c45d4457249adb8bab34fefcd159de8ce07bc7b)
 when they identify the expected resources on the configured server.
 [Export follows the absolute type catalog link offered by the create form](https://github.com/wekan/wekan/commit/1623ac0cfe0693dd851d44d6e944a456e0b8a32c)
