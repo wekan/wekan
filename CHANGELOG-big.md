@@ -216,7 +216,8 @@ This release adds integration improvements:
 - [Report unconfirmed OpenProject export scheduling values](https://github.com/wekan/wekan/commit/2dbedfa33a488bce2c91d655bcd530c6aa9fd3d9).
   API export reports submitted dates, scheduled durations and scheduling flags
   that OpenProject changes or omits. Confirmed work packages still appear in
-  the list of created items. Thanks to xet7.
+  the list of created items. Live OpenProject 18.0.2 confirmed both calendar
+  dates, both scheduling flags, and a four-day duration. Thanks to xet7.
 
 - [Confirm named OpenProject workflow fields in export receipts](https://github.com/wekan/wekan/commit/c97f92d7249615c6840641acb15e483cf80133ea).
   API export checks that the created work package retained its requested type,
