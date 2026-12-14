@@ -368,6 +368,16 @@ import keeps the source field keys and values.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/da6a85e4d8fc4b9eab4b87a5d0afa89977fe44fc">Validate OpenProject write-back schemas against the source</a>. Thanks to xet7.</summary>
+
+List Sync checks that the schema used for write-back comes from the
+configured OpenProject server and identifies the expected work package
+type. Progress edits require a matching schema that reports the field
+as writable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
