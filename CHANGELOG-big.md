@@ -199,6 +199,15 @@ expected entry.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/68e92e1f622dde3b1184a5ef221956196f322d37">Export OpenProject watchers under URL prefixes</a>. Thanks to xet7.</summary>
+
+Export reads pagination and confirms watcher additions when the server
+returns prefixed links. It preserves existing watchers and adds each
+matching destination user at most once.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
