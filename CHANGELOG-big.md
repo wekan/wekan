@@ -190,6 +190,10 @@ This release improves Jira Cloud verification:
   Editing nearby text keeps the divider and its original identifier.
   Thanks to xet7.
 
+- [Preserve block link cards inside Jira Cloud panels](https://github.com/wekan/wekan/commit/eeb2971f7b904ba8dc9edd89497015a8c3a571c7).
+  Editing nearby text keeps the link card and its identifier, including
+  in panels inside table cells. Thanks to xet7.
+
 - [Check Jira Cloud attachment visibility without copying files](https://github.com/wekan/wekan/commit/ef4e53248053c1fbc36a4ec24a00227990d3b43e).
   The check compares authenticated and anonymous reads of public and
   restricted attachment controls. Thanks to xet7.
@@ -7038,34 +7042,6 @@ extensions and mismatches with specifically identified formats, such as a PDF
 named with a `.png` suffix.
 
 [Issue #6990](https://github.com/wekan/wekan/issues/6990).
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.42 2026-12-03 WeKan ® release
-
-**In short:** The bulk card API now skips cards with invalid parent IDs and
-continues processing valid cards in the same request. **DOMPurify** has been
-updated to 3.4.18.
-
-This release updates the following dependencies:
-
-- [DOMPurify 3.4.17 → 3.4.18](https://github.com/wekan/wekan/commit/f560b3de0525c3b240b783634b601485f17ceaec) — HTML sanitizer.
-
-Thanks to dependabot.
-
-and fixes the following bugs:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/f0309a80366d811d1a841b6bf5db01f7b1dc6ff4">Validate parent IDs in bulk card creation</a>. Thanks to AhmedLukman and xet7.</summary>
-
-The bulk card endpoint returns an error for each card whose parent ID is a
-number, boolean, object or array and continues processing the batch. The API
-regression test checks that invalid cards are skipped and that a valid child
-is saved with the requested parent.
-
-[PR #6989](https://github.com/wekan/wekan/pull/6989).
 
 </details>
 
