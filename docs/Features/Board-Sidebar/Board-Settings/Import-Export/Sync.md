@@ -101,8 +101,10 @@ the existing card when the destination confirms the new status. Missing
 tasks stay in their current WeKan lists. Whole-list mappings include
 shared tasks and block status mappings for the same ClickUp list.
 Choose an Asana project and look up its sections to map individual
-WeKan lists by `project/section` ID. A whole-project mapping blocks
-section mappings for that project.
+WeKan lists by `project/section` ID. When the destination confirms the
+task's section, Sync moves the existing card within that project. Cards
+for the task's other project memberships stay in their own lists. A
+whole-project mapping blocks section mappings for that project.
 Enter one access token and assign a different list or project to each
 selected WeKan list. You can also paste its numeric ID directly.
 For Nextcloud Deck, enter the instance URL, username and app password.

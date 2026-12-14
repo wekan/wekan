@@ -22,6 +22,7 @@ const projectLeasePrefixes = {
   linearapi: 'linear-team:',
   mondayapi: 'monday-board:',
   clickupapi: 'clickup-list:',
+  asana: 'asana-project:',
 };
 
 function mappedTarget(source) {

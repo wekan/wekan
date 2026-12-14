@@ -147,11 +147,31 @@ async function fetchProject(credentials, id, request, fields, sectionId) {
     ...(include('scrum') ? ['resource_subtype'] : []),
   ].join(',');
   const projectTasks = await pages(credentials, request, `projects/${id}/tasks`, { opt_fields: optFields });
-  const matchesSection = memberships => memberships.some(membership => membership.section?.gid === sectionId);
-  const tasks = sectionId ? projectTasks.filter(task => matchesSection(projectMemberships(task))) : projectTasks;
+  const projectSections = new Map();
+  const confirmMembership = task => {
+    const memberships = projectMemberships(task);
+    if (memberships.length > 1) throw new Error('Asana returned multiple memberships for the selected project');
+    return memberships[0];
+  };
+  if (sectionId) {
+    for (const task of projectTasks) {
+      const membership = confirmMembership(task);
+      if (membership) projectSections.set(task.gid, membership.section?.gid);
+    }
+  }
+  const tasks = sectionId ? projectTasks.filter(task => projectSections.get(task.gid) === sectionId) : projectTasks;
   if (include('subtasks')) await readSubtasks(credentials, request, tasks, optFields, child => {
-    const memberships = projectMemberships(child);
-    return !sectionId || !memberships.length || matchesSection(memberships);
+    if (!sectionId) return true;
+    const membership = confirmMembership(child);
+    if (projectSections.has(child.gid)) {
+      const listedSection = projectSections.get(child.gid);
+      if (membership && membership.section?.gid !== listedSection) {
+        throw new Error('Asana returned inconsistent section memberships for a subtask');
+      }
+      return listedSection === sectionId;
+    }
+    // A subtask without its own membership follows its parent's section.
+    return !membership || membership.section?.gid === sectionId;
   });
   const sectionNames = new Map();
   const rememberSection = section => {

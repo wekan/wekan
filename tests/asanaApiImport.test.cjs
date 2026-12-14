@@ -156,15 +156,16 @@ test('Asana section Sync follows selected-project memberships and keeps nested t
   const other = { gid: '22', name: 'Other', memberships: [membership('20', '82'), membership('19', '81')], num_subtasks: 0 };
   const inherited = { gid: '23', name: 'Nested', memberships: [], num_subtasks: 0 };
   const page = data => ({ data, next_page: null });
+  let childMemberships = [];
   const request = async address => {
     const url = new URL(address);
     if (url.pathname.endsWith('/projects/20')) return { data: { gid: '20', name: 'Project' } };
     if (url.pathname.endsWith('/projects/20/sections')) return page([
       { gid: '81', name: 'Review' }, { gid: '82', name: 'Review' },
     ]);
-    if (url.pathname.endsWith('/tasks/21/subtasks')) return page([inherited, other]);
+    if (url.pathname.endsWith('/tasks/21/subtasks')) return page([{ ...inherited }, { ...other, memberships: childMemberships }]);
     assert.ok(url.pathname.endsWith('/projects/20/tasks'));
-    return page([task, other]);
+    return page([{ ...task }, { ...other }]);
   };
   assert.deepEqual(await listSyncAsanaSections(credentials, '20', request),
     [{ id: '20/81', name: 'Review (81)' }, { id: '20/82', name: 'Review (82)' }]);
@@ -173,4 +174,8 @@ test('Asana section Sync follows selected-project memberships and keeps nested t
   const whole = await fetchForSync(credentials, '20', request);
   assert.deepEqual(parseAsana(whole).tasks.map(task => task.column_name), ['Review (81)', 'Review (82)']);
   await assert.rejects(() => fetchForSync(credentials, '20/89', request), /did not confirm the selected section/);
+  childMemberships = [membership('20', '81')];
+  await assert.rejects(() => fetchForSync(credentials, '20/81', request, ['subtasks']), /inconsistent section memberships/);
+  task.memberships = [membership('20', '81'), membership('20', '82')];
+  await assert.rejects(() => fetchForSync(credentials, '20/81', request), /multiple memberships/);
 });
