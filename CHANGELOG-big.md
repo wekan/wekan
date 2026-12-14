@@ -107,6 +107,13 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Preserve spaces around standalone Jira Data Center thumbnails during
+  description edits. Read-only checks kept the original wiki text while
+  appending a paragraph to
+  [JRASERVER-71514](https://jira.atlassian.com/browse/JRASERVER-71514) and
+  [JRASERVER-74412](https://jira.atlassian.com/browse/JRASERVER-74412).
+  Thanks to xet7.
+
 - Preserve Jira Data Center wiki list spacing during description edits.
   A read-only check on [JRASERVER-76205](https://jira.atlassian.com/browse/JRASERVER-76205)
   kept the original lists, file references, and thumbnails with spaces in

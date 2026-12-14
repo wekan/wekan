@@ -320,6 +320,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
   }
 }
 
+const wikiImageSpacingTag = /^<span data-jira-wiki-image-spacing="((?:%20|%09)*):((?:%20|%09)*)">$/;
+
 function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaReferencesAsText) {
   const active = [];
   const content = [];
@@ -330,6 +332,14 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
     if (inlineMedia) {
       if (active.length) unsupported();
       content.push(restoreInlineMedia(Number(inlineMedia[1])));
+      continue;
+    }
+    const imageSpacing = wiki && token.type === 'html_inline' &&
+      wikiImageSpacingTag.exec(token.content);
+    if (imageSpacing) {
+      if (active.length || tokens[index + 1]?.type !== 'html_inline' ||
+          tokens[index + 1].content !== '</span>' || tokens[index + 2]?.type !== 'image') unsupported();
+      index += 1;
       continue;
     }
     const anchor = wiki && token.type === 'html_inline' && wikiAnchorTag.exec(token.content);
@@ -534,7 +544,10 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
         const parsed = jiraWikiImageOptions(options, src);
         if (!parsed || encodeURIComponent(options) !== encoded || alt !== (parsed.alt ?? src.split('/').pop())) unsupported();
       }
-      content.push({ type: 'wikiImage', src, alt, options, href: link?.attrs.href });
+      const spacing = wikiImageSpacingTag
+        .exec(tokens[index - 2]?.content || '');
+      content.push({ type: 'wikiImage', src, alt, options, href: link?.attrs.href,
+        ...(spacing ? { leading: decodeURIComponent(spacing[1]), trailing: decodeURIComponent(spacing[2]) } : {}) });
     } else if (token.type === 'text' || token.type === 'code_inline') {
       if (!token.content) continue;
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
@@ -1256,7 +1269,8 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiImage') {
       const attributes = node.options ? `|${node.options}` : node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
       const image = `!${node.src}${attributes}!`;
-      return node.href ? `[${image}|${node.href}]` : image;
+      const linked = node.href ? `[${image}|${node.href}]` : image;
+      return (node.leading ?? '') + linked + (node.trailing ?? '');
     }
     if (node.type === 'hardBreak') return '\n';
     if (node.type === 'wikiHardBreak') return '\\\\';

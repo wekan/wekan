@@ -615,6 +615,11 @@ function wikiBlocks(text, renderInline, preserveTableLiterals) {
         out.push(`<!-- jira-wiki-rule:${Number(before)}:${Number(after)} -->`);
       }
       out.push('---');
+    } else if ((match = /^([ \t]*)!([^!\n|]+)(?:\|([^!\n]*))?!([ \t]*)$/.exec(line)) &&
+        (match[1] || match[4]) && wikiImageMarkdown(match[2], match[3])) {
+      const [, leading, , , trailing] = match;
+      const spacing = [leading, trailing].map(encodeURIComponent).join(':');
+      out.push('<span data-jira-wiki-image-spacing="' + spacing + '"></span>' + renderInline(line.trim()));
     } else {
       out.push(renderInline(line));
     }
