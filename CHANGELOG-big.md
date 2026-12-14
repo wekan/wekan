@@ -701,6 +701,15 @@ so its description and comment links continue to point to the source file.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2e0d24f5ccb3060553ccb5180a8a52a2dc0dbe20">Verify OpenProject watcher links and user identities in export</a>. Thanks to xet7.</summary>
+
+Watcher export accepts absolute links on the configured server. It
+rejects links to an unrelated watcher collection and user records
+whose ID conflicts with their self link.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
