@@ -1031,6 +1031,15 @@ List Sync inventory and leaves file downloads to the running app check.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/804be0204e69ec2e4838c12d5de410a68dcd4951">Recognize explicit empty Basecamp discussions without a URL</a>. Thanks to xet7.</summary>
+
+Basecamp List Sync recognizes an explicit zero comment count when the
+recording omits its discussion URL. This lets Sync reconcile removed
+comments and verify the recording's own attachment inventory.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
