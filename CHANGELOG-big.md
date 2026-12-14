@@ -1169,6 +1169,15 @@ packer can find the metadata.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/31a776d71e69546bc2a95dd41c67dde3cae1e5be">Keep AppImage startup logs with failed release artifacts</a>. Thanks to xet7.</summary>
+
+Failed AppImage startup checks retain the available server logs with
+the packed image. The ARMHF job also retains Docker output even if the
+emulated shell fails to start.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
