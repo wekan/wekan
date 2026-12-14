@@ -4,6 +4,7 @@ import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import { addPlankaSyncChecklists } from '/models/lib/plankaApiFormat';
 import { PlankaChecklistDeletes, plankaChecklistHash } from '/server/lib/plankaChecklistDeletes';
+const { syncDetailSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
 // The identity survives renames and reordering. Include the source and card
@@ -78,13 +79,13 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent, d
       ...scope, _id: card._id, syncExternalId: card.syncExternalId, archived: { $ne: true },
     }, { fields: { _id: 1 } })) throw new Error('Card moved while synchronizing Planka checklists.');
   };
+  const sourceKey = syncDetailSourceKey(scope.syncSourceKey, card.syncChecklistSourceKey);
   const shared = { boardId: scope.boardId, cardId: card._id };
-  const pending = await PlankaChecklistDeletes.find({ ...shared, listId: scope.listId,
-    sourceKey: scope.syncSourceKey, externalCardId: card.syncExternalId }).fetchAsync();
+  const pending = await PlankaChecklistDeletes.find({ ...shared, sourceKey, externalCardId: card.syncExternalId }).fetchAsync();
   const visibleLists = [];
   for (const [sort, list] of task.plankaChecklists.entries()) {
-    const identity = await remoteIdentity(Checklists, shared, scope.syncSourceKey, list.externalId,
-      ['planka-checklist', scope.syncSourceKey, card._id, list.externalId]);
+    const identity = await remoteIdentity(Checklists, shared, sourceKey, list.externalId,
+      ['planka-checklist', sourceKey, card._id, list.externalId]);
     if (!identity || (pending.some(row => !row.remoteTaskId && row.remoteListId === list.externalId) &&
         !await Checklists.findOneAsync(identity, { fields: { _id: 1 } }))) continue;
     const id = identity._id;
@@ -92,13 +93,13 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent, d
     changed = await mirrorRow(Checklists, identity,
       { title: list.title, plankaSyncTitle: list.title, sort,
         ...(list.externalId === 'legacy:tasks' ? {} : {
-          plankaSyncSourceKey: scope.syncSourceKey, plankaSyncSort: sort, plankaRemoteId: list.externalId,
+          plankaSyncSourceKey: sourceKey, plankaSyncSort: sort, plankaRemoteId: list.externalId,
         }) },
       [['title', 'plankaSyncTitle']], assertCard, dryRun) || changed;
     if (dryRun && changed) return true;
     const visibleItems = [];
     for (const [itemSort, item] of list.items.entries()) {
-      const identity = await remoteIdentity(ChecklistItems, { ...shared, checklistId: id }, scope.syncSourceKey,
+      const identity = await remoteIdentity(ChecklistItems, { ...shared, checklistId: id }, sourceKey,
         item.externalId, ['planka-item', id, item.externalId]);
       if (!identity || (pending.some(row => row.remoteListId === list.externalId && row.remoteTaskId === item.externalId) &&
           !await ChecklistItems.findOneAsync(identity, { fields: { _id: 1 } }))) continue;
@@ -106,16 +107,16 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent, d
       changed = await mirrorRow(ChecklistItems, identity,
         { title: item.title, plankaSyncTitle: item.title, isFinished: item.isFinished,
           plankaSyncFinished: item.isFinished, sort: itemSort, plankaSyncSort: itemSort,
-          plankaSyncSourceKey: scope.syncSourceKey,
+          plankaSyncSourceKey: sourceKey,
           ...(list.externalId === 'legacy:tasks' ? {} : { plankaRemoteId: item.externalId }) },
         [['title', 'plankaSyncTitle'], ['isFinished', 'plankaSyncFinished']], assertCard, dryRun) || changed;
       if (dryRun && changed) return true;
     }
     if (task.plankaChecklistsComplete && list.externalId !== 'legacy:tasks') {
-      const owned = { ...shared, checklistId: id, plankaSyncSourceKey: scope.syncSourceKey };
+      const owned = { ...shared, checklistId: id, plankaSyncSourceKey: sourceKey };
       const missing = await ChecklistItems.find({ ...owned, _id: { $nin: visibleItems }, plankaCreateStartedAt: { $exists: false } }).fetchAsync();
       for (const item of missing) {
-        if (!unchangedItem(item, scope.syncSourceKey)) continue;
+        if (!unchangedItem(item, sourceKey)) continue;
         if (dryRun) return true;
         await assertCard();
         changed = Boolean(await ChecklistItems.direct.removeAsync({
@@ -127,7 +128,7 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent, d
   }
 
   if (!task.plankaChecklistsComplete) return changed;
-  const owned = { ...shared, plankaSyncSourceKey: scope.syncSourceKey };
+  const owned = { ...shared, plankaSyncSourceKey: sourceKey };
   const missing = await Checklists.find({ ...owned, _id: { $nin: visibleLists }, plankaCreateStartedAt: { $exists: false } }).fetchAsync();
   for (const checklist of missing) {
     if (checklist.title !== checklist.plankaSyncTitle || checklist.sort !== checklist.plankaSyncSort ||
@@ -137,7 +138,7 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent, d
     const children = { checklistId: checklist._id };
     const items = await ChecklistItems.find(children).fetchAsync();
     if (items.some(item => item.boardId !== shared.boardId || item.cardId !== shared.cardId ||
-        !unchangedItem(item, scope.syncSourceKey))) continue;
+        !unchangedItem(item, sourceKey))) continue;
     if (dryRun) return true;
     const parent = { ...owned, _id: checklist._id, ...exactFieldSelector(checklist, checklistFields) };
     for (const item of items) {
@@ -194,7 +195,7 @@ export async function writePlankaChecklistEdits({ board, scope, cards, assertCur
   }
   const newRows = { createdAt: { $gte: new Date(since) }, plankaSyncTitle: { $exists: false },
     plankaRemoteId: { $exists: false } };
-  async function createRows(collection, shared, target, nameLimit) {
+  async function createRows(collection, shared, target, nameLimit, sourceKey) {
     const created = [];
     const rows = await collection.find({ ...shared, ...newRows }, { sort: { sort: 1, _id: 1 } }).fetchAsync();
     for (const row of rows) {
@@ -209,7 +210,7 @@ export async function writePlankaChecklistEdits({ board, scope, cards, assertCur
       const values = { name: row.title, ...(isItem ? { isCompleted: row.isFinished } : {}) };
       const marker = new Date();
       const identity = { ...shared, _id: row._id };
-      const reserved = { plankaCreateStartedAt: marker, plankaSyncSourceKey: scope.syncSourceKey };
+      const reserved = { plankaCreateStartedAt: marker, plankaSyncSourceKey: sourceKey };
       const remoteId = await create({ ...target, values }, async () => {
         await assertCurrent();
         if (!await Cards.findOneAsync({ ...scope, _id: shared.cardId,
@@ -237,10 +238,11 @@ export async function writePlankaChecklistEdits({ board, scope, cards, assertCur
   }
 
   const active = new Map([...localCards.values()].map(card => [card._id, card]));
-  const pending = await PlankaChecklistDeletes.find({
-    boardId: scope.boardId, listId: scope.listId, sourceKey: scope.syncSourceKey,
-    cardId: { $in: [...active.keys()] },
-  }, { sort: { remoteTaskId: -1, _id: 1 }, limit }).fetchAsync();
+  const pending = active.size ? await PlankaChecklistDeletes.find({
+    boardId: scope.boardId, $or: [...active.values()].map(card => ({
+      cardId: card._id, sourceKey: syncDetailSourceKey(scope.syncSourceKey, card.syncChecklistSourceKey),
+    })),
+  }, { sort: { remoteTaskId: -1, _id: 1 }, limit }).fetchAsync() : [];
   let deleteConflict = false;
   for (const row of pending) {
     if (active.get(row.cardId).syncExternalId !== row.externalCardId) continue;
@@ -259,32 +261,33 @@ export async function writePlankaChecklistEdits({ board, scope, cards, assertCur
 
   for (const task of tasks) {
     const card = localCards.get(task.externalId);
+    const sourceKey = syncDetailSourceKey(scope.syncSourceKey, card.syncChecklistSourceKey);
     const shared = { boardId: scope.boardId, cardId: card._id };
     for (const list of task.plankaChecklists || []) {
       if (list.externalId === 'legacy:tasks') continue;
       if (writes >= limit) break;
-      const identity = await remoteIdentity(Checklists, shared, scope.syncSourceKey, list.externalId,
-        ['planka-checklist', scope.syncSourceKey, card._id, list.externalId]);
+      const identity = await remoteIdentity(Checklists, shared, sourceKey, list.externalId,
+        ['planka-checklist', sourceKey, card._id, list.externalId]);
       if (!identity) continue;
       const id = identity._id;
       const target = { cardId: task.externalId, listId: list.externalId };
       await writeRow(Checklists, identity, target, [['title', 'plankaSyncTitle', 'name']], 128);
       for (const item of list.items) {
         if (writes >= limit) break;
-        const identity = await remoteIdentity(ChecklistItems, { ...shared, checklistId: id }, scope.syncSourceKey,
+        const identity = await remoteIdentity(ChecklistItems, { ...shared, checklistId: id }, sourceKey,
           item.externalId, ['planka-item', id, item.externalId]);
         if (identity) await writeRow(ChecklistItems, identity, { ...target, taskId: item.externalId },
           [['title', 'plankaSyncTitle', 'name'], ['isFinished', 'plankaSyncFinished', 'isCompleted']], 1024);
       }
       if (task.plankaChecklistsComplete && await Checklists.findOneAsync(identity, { fields: { _id: 1 } })) {
-        await createRows(ChecklistItems, { ...shared, checklistId: id }, target, 1024);
+        await createRows(ChecklistItems, { ...shared, checklistId: id }, target, 1024, sourceKey);
       }
     }
     if (task.plankaChecklistsComplete) {
-      const created = await createRows(Checklists, shared, { cardId: task.externalId }, 128);
+      const created = await createRows(Checklists, shared, { cardId: task.externalId }, 128, sourceKey);
       for (const list of created) {
         await createRows(ChecklistItems, { ...shared, checklistId: list.id },
-          { cardId: task.externalId, listId: list.remoteId }, 1024);
+          { cardId: task.externalId, listId: list.remoteId }, 1024, sourceKey);
       }
     }
   }

@@ -42,6 +42,7 @@ const projectLeasePrefixes = {
   taiga: 'taiga-project:',
   kanboard: 'kanboard-project:',
   deck: 'deck-board:',
+  planka: 'planka-board:',
 };
 
 function mappedTarget(source) {
@@ -102,6 +103,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   };
   const tracked = await Cards.find(position, { fields: {
     title: 1, syncExternalId: 1, syncSourceKey: 1, syncChecklistSourceKey: 1, listId: 1, swimlaneId: 1, archived: 1, sort: 1,
+    ...(list.syncSource.type === 'planka' ? { plankaLabelBaseline: 1 } : {}),
   } }).fetchAsync();
   const byExternalId = new Map();
   for (const card of tracked) {
@@ -168,7 +170,8 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
           throw new Meteor.Error('sync-settings-changed', 'The destination swimlane changed. Retry Sync.');
         }
         const selector = { ...position, _id: card._id, listId: from._id, archived: { $ne: true },
-          syncExternalId: card.syncExternalId, syncSourceKey: card.syncSourceKey, ...exactFieldSelector(card, ['swimlaneId', 'sort', 'syncChecklistSourceKey']) };
+          syncExternalId: card.syncExternalId, syncSourceKey: card.syncSourceKey, ...exactFieldSelector(card, ['swimlaneId', 'sort', 'syncChecklistSourceKey',
+            ...(list.syncSource.type === 'planka' ? ['plankaLabelBaseline'] : [])]) };
         const fields = computeCardMoveModifier(card, { listId: list._id, swimlaneId: swimlane._id, sort: -1 });
         await assertOrigin();
         await assertCurrent();
@@ -176,6 +179,13 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
         if (card.syncSourceKey !== sourceKey && (sourceChecklistSync[list.syncSource.type] || list.syncSource.type === 'taiga') &&
             !card.syncChecklistSourceKey) {
           fields.syncChecklistSourceKey = card.syncSourceKey;
+        }
+        const fromLabels = fromNow.syncSource.plankaLabelWriteBackSince;
+        const toLabels = toNow.syncSource.plankaLabelWriteBackSince;
+        if (list.syncSource.type === 'planka' && fromNow.syncSource.writeBack && toNow.syncSource.writeBack &&
+            fromLabels instanceof Date && toLabels instanceof Date &&
+            card.plankaLabelBaseline?.since?.getTime() === fromLabels.getTime()) {
+          fields.plankaLabelBaseline = { ...card.plankaLabelBaseline, since: toLabels };
         }
         if (!await Cards.updateAsync(selector, { $set: { ...fields, syncSourceKey: sourceKey, lastMoveReason: '', dateLastActivity: new Date() } })) {
           throw new Meteor.Error('sync-settings-changed', 'A synced card changed while moving. Retry Sync.');

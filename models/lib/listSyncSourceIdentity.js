@@ -251,6 +251,7 @@ const mappedListKeySuffixes = new Map([
   ['taiga', '[1-9][0-9]{0,15}'],
   ['kanboard', '[1-9][0-9]{0,15}'],
   ['deck', '[1-9][0-9]{0,15}'],
+  ['planka', '[A-Za-z0-9_-]{1,64}'],
   ['wrikeapi', '[A-Z0-9]{16}'],
   ['onenote', '[A-Za-z0-9!_.+@=:-]{1,256}'],
   ['notionapi', "(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}"],

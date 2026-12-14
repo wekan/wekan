@@ -116,8 +116,11 @@ card, including across mapped swimlanes. Columns with identical titles
 remain distinct by stack ID.
 For Planka, enter the server URL, username and password. Use
 `boardID/listID` beside each selected WeKan list. Sync reads only the
-selected Planka list. If you enable write-back in List Sync settings,
-changes apply only to cards that are still in that source list.
+selected Planka list. When a Planka card changes lists on the same board,
+syncing the destination moves the existing WeKan card and keeps its
+checklist items. With the corresponding write-back fields enabled on the
+destination, pending edits and deletions follow the card. Sync checks
+the card’s current Planka list before sending each write.
 For KanbanFlow, enter one board's API token and use `boardID/columnID`
 beside each WeKan list. Each mapping reads one column across its
 swimlanes. A whole-board mapping for the same source blocks new column

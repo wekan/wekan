@@ -20,7 +20,8 @@ import { softDeleteAttachment } from '/server/attachmentSoftDelete';
 import { operatorAllowedHost } from '/server/lib/listSyncFetch';
 
 const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
-const { syncDetailSourceKey } = require('/models/lib/listSyncSourceIdentity');
+import { PlankaCommentDeletes } from '/server/lib/plankaCommentDeletes';
+const { mappedListSourceKeyPattern, syncDetailSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
   planMirroredAttachments, ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, openProjectLabelAliases, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
@@ -121,6 +122,20 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     [pendingField]: { $exists: true },
   }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();
+  const pendingPlankaDeletes = new Map();
+  if (commentsOnly && source.type === 'planka') {
+    const sourcePattern = mappedListSourceKeyPattern(sourceKey);
+    const pending = await PlankaCommentDeletes.find({
+      boardId: list.boardId, cardId: { $in: cardIds }, sourceKey: sourcePattern ? { $regex: sourcePattern } : sourceKey,
+    }, { fields: { cardId: 1, externalCardId: 1, remoteId: 1 } }).fetchAsync();
+    const externalIds = new Map(cards.map(card => [card._id, card.syncExternalId]));
+    for (const row of pending) {
+      if (externalIds.get(row.cardId) !== row.externalCardId) continue;
+      const ids = pendingPlankaDeletes.get(row.cardId) || new Set();
+      ids.add(row.remoteId);
+      pendingPlankaDeletes.set(row.cardId, ids);
+    }
+  }
   const files = !fullDetails && !selectedAttachments ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true },
     ...(selectedAttachments ? { 'meta.boardId': list.boardId, deletedAt: null } : {}),
   }, mirroredAttachmentProvider ? {} : { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
@@ -131,11 +146,14 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     const task = byExternalId.get(String(card.syncExternalId));
     if (!task) continue;
     const cardComments = comments.filter(comment => comment.cardId === card._id);
+    const pendingDeletes = pendingPlankaDeletes.get(card._id);
+    const commentTask = pendingDeletes && Array.isArray(task.comments)
+      ? { ...task, comments: task.comments.filter(comment => !pendingDeletes.has(comment?.externalId)) } : task;
     const plan = fullDetails ? planIssueDetails({
       card, task, labelIdByName,
       comments: cardComments,
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
-    }) : planIssueComments(task, cardComments, mirrorsComments ? source.type : undefined);
+    }) : planIssueComments(commentTask, cardComments, mirrorsComments ? source.type : undefined);
     if (dryRun) {
       if (Object.keys(plan.set || {}).length || plan.insertComments.length ||
           plan.updateComments.length || plan.files?.length) markChanged?.(card._id);

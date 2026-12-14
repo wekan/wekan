@@ -34,6 +34,7 @@ import { fetchForSync as fetchVikunjaProject, updateTask as updateVikunjaTask, v
 import { parseVikunjaApi, vikunjaHtmlToText } from '/models/lib/vikunjaFormat';
 import { fetchForSync as fetchKanboardProject, updateTask as updateKanboardTask } from '/models/lib/apiImport/kanboard';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
+import { mappedListSourceKeyPattern } from '/models/lib/listSyncSourceIdentity';
 import { writePlankaChecklistEdits } from '/server/lib/plankaSyncChecklists';
 import { PlankaCommentDeletes, plankaCommentTextHash } from '/server/lib/plankaCommentDeletes';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
@@ -1633,10 +1634,12 @@ async function writeNewSyncComments({ source, assertCurrent, scope, cards, targe
 async function writePlankaCommentEdits({ scope, cards, assertCurrent, edit }) {
   const active = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
   if (!active.size) return;
+  const sourcePattern = mappedListSourceKeyPattern(scope.syncSourceKey);
+  const sourceKey = sourcePattern ? { $regex: sourcePattern } : scope.syncSourceKey;
   const collection = CardComments.rawCollection();
   const candidates = collection.find({
     boardId: scope.boardId, cardId: { $in: [...active.keys()] },
-    'plankaCommentSentBaseline.sourceKey': scope.syncSourceKey, plankaSentCommentId: { $exists: true },
+    'plankaCommentSentBaseline.sourceKey': sourceKey, plankaSentCommentId: { $exists: true },
     deletedAt: null, parentId: null,
   }, { projection: { cardId: 1, text: 1, plankaSentCommentId: 1, plankaCommentSentBaseline: 1 } });
   let writes = 0;
@@ -1665,8 +1668,10 @@ async function writePlankaCommentEdits({ scope, cards, assertCurrent, edit }) {
 async function writePlankaCommentDeletes({ scope, cards, assertCurrent, remove }) {
   const active = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
   if (!active.size) return;
+  const sourcePattern = mappedListSourceKeyPattern(scope.syncSourceKey);
+  const sourceKey = sourcePattern ? { $regex: sourcePattern } : scope.syncSourceKey;
   const pending = await PlankaCommentDeletes.find({
-    boardId: scope.boardId, listId: scope.listId, sourceKey: scope.syncSourceKey, cardId: { $in: [...active.keys()] },
+    boardId: scope.boardId, sourceKey, cardId: { $in: [...active.keys()] },
   }, { limit: MAX_WRITES_PER_RUN }).fetchAsync();
   for (const deletion of pending) {
     const card = active.get(deletion.cardId);
@@ -1705,7 +1710,7 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
     const board = labelState ? await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }) : undefined;
     const upstream = new Map(planka.included.cards.map(card => [String(card.id).trim(), card]));
     const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
-      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, dueComplete: 1, spentTime: 1, syncLastSource: 1, ...(labelState ? { labelIds: 1, plankaLabelBaseline: 1 } : {}) },
+      transform: null, fields: { syncExternalId: 1, syncChecklistSourceKey: 1, title: 1, description: 1, archived: 1, dueAt: 1, dueComplete: 1, spentTime: 1, syncLastSource: 1, ...(labelState ? { labelIds: 1, plankaLabelBaseline: 1 } : {}) },
     }).fetchAsync();
     eligibleCards = cards;
     const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt?.toISOString() || '' }));
