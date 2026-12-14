@@ -141,9 +141,8 @@ details; WeKan's are below.
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
   The [v13.56 release workflow](https://github.com/wekan/wekan/actions/runs/49150430507)
   finished on December 14 with failures in all ten of these Bun target jobs.
-  The public v13.56 release still lists only the Windows Bun assets.
-  All sixteen staged ZIPs and single-file executables matched their SHA-256
-  files on December 14.
+  All sixteen replacement ZIPs and single-file executables matched their
+  SHA-256 files again on December 14. Attach them to the GitHub release.
 
   - macOS in `.tools/recovery/v13.56-bun-macos-arm64/` and
     `.tools/recovery/v13.56-bun-macos-x64/`.

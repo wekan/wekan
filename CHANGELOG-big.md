@@ -334,8 +334,12 @@ This release records completed build verification:
   inventory also lists the ARMHF and s390x Snap pairs.
 - [Trim Android Bun manifests owned by the runner](https://github.com/wekan/wekan/commit/2f7c657db53ef56cdfede429f0980ac8d5818738)
   without changing permissions when the Termux user can already write them.
+  Both v13.56 Android Bun jobs stopped while trying to change permissions
+  on the runner-owned `programs/web.browser/program.json`.
 - [Remove npm shims for pruned build tools](https://github.com/wekan/wekan/commit/330d57f525ac610f10bd86cf09f4f6fba844a6b5)
   so dangling `node-gyp` links no longer break Bun ZIP packaging.
+  The completed v13.56 job logs show that this link stopped all eight
+  Linux, macOS and FreeBSD Bun jobs.
   [Retries clean up stale links](https://github.com/wekan/wekan/commit/e114d64d3b15268d8b234a88f1d2654e5c93104f)
   left by older trims that already removed the toolchain.
 - [Keep smoke verification after a failed packaging attempt](https://github.com/wekan/wekan/commit/657bfd8d69c5f7d349f64b42d5eae10c19a7f0e4)
