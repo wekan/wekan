@@ -1253,6 +1253,7 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
     { cardId: 'four', title: 'Fourth', assigneeName: '' },
     { cardId: 'five', title: 'Fifth', assigneeName: 'Taylor', assigneeLogin: 'taylor-2' },
     { cardId: 'six', title: 'Sixth', assigneeName: 'Alex', assigneeLogin: 'taylor-2', responsibleName: 'Jordan' },
+    { cardId: 'seven', title: 'Seventh', assigneeName: 'Alex', responsibleName: 'Jordan' },
   ], async (url, { method, body }) => {
     if (url.endsWith('/form')) {
       assert.equal(body.assigneeName, undefined);
@@ -1271,7 +1272,8 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
       ] } };
     }
     sent.push(body);
-    return packageResponse(sent.length);
+    const confirmed = body.subject === 'Seventh' ? { assignee: { href: '/api/v3/users/12' } } : body._links;
+    return { ...packageResponse(sent.length), _links: confirmed };
   });
   assert.equal(reads, 1);
   assert.deepEqual(sent, [
@@ -1279,8 +1281,10 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
     { subject: 'Second' }, { subject: 'Third' }, { subject: 'Fourth' },
     { subject: 'Fifth', _links: { assignee: { href: '/api/v3/users/13' } } },
     { subject: 'Sixth', _links: { responsible: { href: '/api/v3/users/15' } } },
+    { subject: 'Seventh', _links: { assignee: { href: '/api/v3/users/11' }, responsible: { href: '/api/v3/users/15' } } },
   ]);
-  assert.equal(result.skippedWorkFields, 5);
+  assert.equal(result.created.length, 7);
+  assert.equal(result.skippedWorkFields, 7);
 });
 
 test('exports assignees from complete workspace collections without pagination metadata', async () => {
@@ -1299,7 +1303,7 @@ test('exports assignees from complete workspace collections without pagination m
         _embedded: { elements: [{ _type: 'User', id: 11, name: 'Alex', _links: { self: assignee } }] },
       };
       assert.deepEqual(body._links, complete ? { assignee } : undefined);
-      return packageResponse(1);
+      return { ...packageResponse(1), _links: body._links };
     });
     assert.equal(result.skippedWorkFields, complete ? undefined : 1);
   }
