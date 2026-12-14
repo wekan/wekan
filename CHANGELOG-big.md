@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Send public Jira Service Management replies from independent Sync scopes](https://github.com/wekan/wekan/commit/ef0a827fb7ed8c699aa9f983f50fb796faa1f200).
+  Board admins can enable public replies for an independent card or swimlane
+  source. Sync uses the scope's credential and sends eligible comments written
+  after that scope's opt-in. Thanks to xet7.
+
 - [Complete and reopen ordinary Todoist tasks from independent Sync scopes](https://github.com/wekan/wekan/commit/63d8fcde37e3471d043d660d5202aa33010bb6de).
   With the archive and restore option enabled, Card or Swimlane Sync can
   complete a Todoist task after a local archive and reopen it after the card
