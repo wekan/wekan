@@ -133,6 +133,11 @@ This release improves List Sync previews and tests:
   and [duplicate filename](https://jira.atlassian.com/browse/JRACLOUD-3156).
   Thanks to xet7.
 
+- Preserve Jira worklog durations to the second when importing time
+  entries. Short entries no longer accumulate rounding differences or
+  create an extra undated entry when the worklogs already account for
+  the reported total. Thanks to xet7.
+
 - Preserve indentation on Jira Data Center code macros and keep lists
   adjacent to their preceding prose. A read-only edit check preserved the
   full description of [JRASERVER-71341](https://jira.atlassian.com/browse/JRASERVER-71341),

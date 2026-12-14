@@ -450,6 +450,17 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     { hours: 0.5, date: null, source: 'legacy' },
   ]);
   assert.deepEqual(jiraTimeEntries(more.worklogs, {}, 2).map(e => e.hours), [1.5, 0.5], 'no rest when they add up');
+  for (const seconds of [1, 3]) {
+    const shortLogs = Array.from({ length: 60 }, () => ({ seconds, day: '2026-12-01' }));
+    const total = 60 * seconds / 3600;
+    const entries = jiraTimeEntries(shortLogs, {}, total);
+    const { sumHours } = require('../models/lib/timeEntries');
+    assert.equal(entries.length, shortLogs.length);
+    assert.ok(entries.every(entry => entry.source === 'manual' && entry.date === '2026-12-01'));
+    assert.equal(sumHours(entries), Math.round(total * 10000) / 10000);
+    const partial = jiraTimeEntries(shortLogs, {}, total + 1);
+    assert.deepEqual(partial.at(-1), { hours: 1, date: null, source: 'legacy' });
+  }
   assert.deepEqual(jiraTimeEntries([], {}, 5), [], 'negative: no worklog, no entries');
   assert.deepEqual(jiraTimeEntries([{ seconds: 3600 * 2000 }], {}, 0), [], 'negative: over the entry maximum');
   // The members to map include the watchers and the worklog authors.

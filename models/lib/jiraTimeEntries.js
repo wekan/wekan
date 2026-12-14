@@ -18,7 +18,8 @@ function jiraTimeEntries(worklogs, members = {}, spentTime) {
   const entries = [];
   for (const w of Array.isArray(worklogs) ? worklogs : []) {
     if (!w || !Number.isSafeInteger(w.seconds) || w.seconds <= 0) continue;
-    const hours = round(w.seconds / 3600);
+    // Round the reported total, not each worklog's contribution.
+    const hours = w.seconds / 3600;
     if (!(hours > 0) || hours > MAX_HOURS) continue;
     const userId = (w.author && members[w.author]) || null;
     const who = !userId && (w.authorName || w.author);
