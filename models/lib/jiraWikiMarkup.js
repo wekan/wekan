@@ -1139,7 +1139,7 @@ export function jiraAdfPanelOverrides(attrs) {
 }
 
 export const jiraAdfQuoteBlocks = Object.freeze(['paragraph', 'bulletList', 'orderedList', 'codeBlock']);
-export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList']);
+export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList', 'codeBlock']);
 
 function jiraAdfQuoteOpenTag(attrs) {
   return validJiraAdfLocalId(attrs?.localId)

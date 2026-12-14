@@ -2882,3 +2882,27 @@ require('node:test').test('editing Jira Cloud list prose preserves a leading emp
     blank, { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
   ]);
 });
+
+require('node:test').test('editing Jira Cloud panel prose preserves code blocks in descriptions and table cells', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const code = { type: 'codeBlock', attrs: { language: 'js', localId: 'example' },
+    content: [{ type: 'text', text: 'const label = "<value>|";\n  log(label);' }] };
+  const panel = { type: 'panel', attrs: { panelType: 'note' }, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }, code,
+  ] };
+  const table = { type: 'table', content: [{ type: 'tableRow', content: [
+    { type: 'tableHeader', content: [panel] },
+  ] }] };
+  for (const block of [panel, table]) {
+    const doc = { type: 'doc', version: 1, content: [block] };
+    const markdown = jiraTextToMarkdown(doc, adfPlainText).replace('Before', 'After');
+    const written = jiraCloudDescription(markdown, doc);
+    const writtenPanel = block === table ? written.content[0].content[0].content[0].content[0] : written.content[0];
+    assert.deepEqual(writtenPanel.content, [
+      { type: 'paragraph', content: [{ type: 'text', text: 'After' }] }, code,
+    ]);
+    assertEquivalentDescription(markdown, jiraTextToMarkdown(written, adfPlainText));
+  }
+});
