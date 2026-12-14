@@ -1225,6 +1225,11 @@ records, and reads nested BSON fields through the existing conversion helper
 during bulk edits.
 [Plugin BSON change](https://github.com/wekan/caddy-wekan-plugin/commit/bc122e8c45060b0a705509368254870247ea086f).
 
+The plugin verifies that a bulk edit refuses a locked card and updates an open
+card in the same request. Its source checks recognize the existing guards for
+constructed database paths and the Scrum view audience check.
+[Plugin permission checks](https://github.com/wekan/caddy-wekan-plugin/commit/6fecd160c51730287bbd33cb4ce63bcb8f595f22).
+
 </details>
 
 Thanks to above GitHub users for their contributions.

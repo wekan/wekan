@@ -205,9 +205,8 @@ details; WeKan's are below.
 - Resolve the remaining local Caddy plugin suite failures before relying
   on the hosted matrix. The Go 1.27.5 run reported failures in admin
   field writes, Excel images and external export parity, ZIP import
-  labels, list creation across swimlanes, bulk card list permissions,
-  card label and minicard cover rendering, Scrum collection ownership,
-  database path checks, and the Scrum membership guard check.
+  labels, list creation across swimlanes, card label and minicard cover
+  rendering, and Scrum collection ownership.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
