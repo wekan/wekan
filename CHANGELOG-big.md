@@ -692,6 +692,8 @@ before attaching dependency records to cards.
 [Invalid relation pagination leaves the board import running with a warning](https://github.com/wekan/wekan/commit/be32894447508fbde65e014848c28714718b62d4).
 [Invalid watcher pagination also produces an import warning](https://github.com/wekan/wekan/commit/e218e50261c3ec98798b4d7e20107481dc8394d0)
 while the other board data is imported.
+[Board import also warns when attachment pagination is invalid](https://github.com/wekan/wekan/commit/7cb28d5bf070baab36db73d6f8a6a2bdfd46b539)
+and continues without the affected work package's attachments.
 List Sync still rejects the incomplete snapshot to preserve saved links.
 
 </details>
