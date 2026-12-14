@@ -948,6 +948,21 @@ require('node:test').test('Jira Cloud emoji preserve Unicode and custom IDs on w
   assert.throws(() => jiraCloudDescription(markdown.replace('shortName', 'unknown'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Data Center write-back keeps blank lines surrounding the description', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = '\nBefore *review*\n\n';
+  const imported = jiraWikiToMarkdown(previous);
+  const edit = imported.replace('Before', 'After');
+  const updated = jiraDataCenterDescription(edit, previous, jiraWikiToMarkdown);
+  assert.equal(updated, '\nAfter *review*\n\n');
+  assertEquivalentDescription(edit, jiraWikiToMarkdown(updated));
+  assert.equal(jiraDataCenterDescription(edit, previous.replaceAll('\n', '\r\n'), jiraWikiToMarkdown), updated);
+  assert.equal(jiraDataCenterDescription('', previous, jiraWikiToMarkdown), null);
+  assert.equal(jiraDataCenterDescription('New', '\n\n', jiraWikiToMarkdown), 'New');
+  assert.throws(() => jiraDataCenterDescription(edit, '\n{include:original}\n', jiraWikiToMarkdown), /formatting/);
+});
+
 require('node:test').test('Jira Cloud expandable sections keep their title and editable blocks', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

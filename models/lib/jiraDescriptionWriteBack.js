@@ -1486,12 +1486,26 @@ function wikiBlock(block) {
 }
 
 function jiraDataCenterDescription(markdown, previous, readWiki) {
+  let leading = '';
+  let trailing = '';
   // A wiki field may contain macros and effects that have no Markdown
   // equivalent. Require the existing representation to survive the round trip.
   if (previous !== null) {
     if (typeof previous !== 'string') unsupported();
     const previousMarkdown = readWiki(previous);
-    if ((markdownToWiki(previousMarkdown) || '') !== previous.replace(/\r\n?/g, '\n')) unsupported();
+    const source = previous.replace(/\r\n?/g, '\n');
+    const restored = markdownToWiki(previousMarkdown) || '';
+    if (restored !== source) {
+      const first = source.search(/[^\n]/);
+      const last = source.search(/[^\n](?=\n*$)/);
+      if (first === -1) {
+        if (restored) unsupported();
+      } else {
+        if (restored !== source.slice(first, last + 1)) unsupported();
+        leading = source.slice(0, first);
+        trailing = source.slice(last + 1);
+      }
+    }
     const macroInfos = value => parser.parse(value, {}).flatMap(token => {
       if (token.type === 'bullet_list_open' && token.markup === '+') return ['jira-dash-list'];
       if (token.type === 'fence' && (wikiFenceAdjacency.test(token.info.trim()) ||
@@ -1512,7 +1526,8 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
     });
     if (JSON.stringify(macroInfos(previousMarkdown)) !== JSON.stringify(macroInfos(markdown))) unsupported();
   }
-  return markdownToWiki(markdown);
+  const result = markdownToWiki(markdown);
+  return result === null ? null : leading + result + trailing;
 }
 
 function assertEquivalentDescription(markdown, canonical) {
