@@ -2,27 +2,34 @@ import { MS_LISTS_COLUMN_ALIASES } from './msListsCsvFormat.js';
 
 const DEFAULT_COLUMN = 'Items';
 
+export function msListsColumnMapping(columns, { writable = false } = {}) {
+  const fieldFor = (aliases, accepts) => {
+    for (const alias of aliases) {
+      const matches = columns.filter(column => !column?.hidden && (!writable || column.readOnly === false) &&
+        typeof column?.name === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,255}$/.test(column.name) &&
+        typeof column?.displayName === 'string' &&
+        column.displayName.toLowerCase() === alias.toLowerCase() && accepts(column));
+      if (matches.length === 1) return matches[0].name;
+    }
+  };
+  return {
+    title: fieldFor(MS_LISTS_COLUMN_ALIASES.title, column => column.text) || (writable ? undefined : 'Title'),
+    description: fieldFor(MS_LISTS_COLUMN_ALIASES.description,
+      column => column.text && column.text.textType !== 'richText'),
+    status: fieldFor(MS_LISTS_COLUMN_ALIASES.status, column => column.choice),
+    start: fieldFor(MS_LISTS_COLUMN_ALIASES.start, column => column.dateTime),
+    due: fieldFor(MS_LISTS_COLUMN_ALIASES.due, column => column.dateTime),
+  };
+}
+
 export function parseMsListsApi(raw, { forSync = false } = {}) {
   if (raw?.msListsApi !== true || typeof raw.name !== 'string' ||
       !Array.isArray(raw.columns) || !Array.isArray(raw.items)) {
     throw new Error('Expected data fetched from Microsoft Lists.');
   }
 
-  const fieldFor = (aliases, accepts) => {
-    for (const alias of aliases) {
-      const matches = raw.columns.filter(column => !column?.hidden &&
-        typeof column?.name === 'string' && typeof column?.displayName === 'string' &&
-        column.displayName.toLowerCase() === alias.toLowerCase() && accepts(column));
-      if (matches.length === 1) return matches[0].name;
-    }
-  };
-
-  const titleField = fieldFor(MS_LISTS_COLUMN_ALIASES.title, column => column.text) || 'Title';
-  const descriptionField = fieldFor(MS_LISTS_COLUMN_ALIASES.description,
-    column => column.text && column.text.textType !== 'richText');
-  const statusField = fieldFor(MS_LISTS_COLUMN_ALIASES.status, column => column.choice);
-  const startField = fieldFor(MS_LISTS_COLUMN_ALIASES.start, column => column.dateTime);
-  const dueField = fieldFor(MS_LISTS_COLUMN_ALIASES.due, column => column.dateTime);
+  const { title: titleField, description: descriptionField, status: statusField,
+    start: startField, due: dueField } = msListsColumnMapping(raw.columns);
   const ids = new Set();
 
   const tasks = raw.items.map(item => {

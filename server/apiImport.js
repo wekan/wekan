@@ -145,7 +145,7 @@ async function prepareExportTimeEntries(boardId, records) {
 async function prepareScopedApiExport(userId, service, boardId, scope, credentials) {
   if (!userId) throw new Meteor.Error('error-notAuthorized');
   if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
-  const format = service === 'plannerapi' ? 'planner' : service;
+  const format = service === 'plannerapi' ? 'planner' : service === 'mslistsapi' ? 'mslists' : service;
   await assertExportEnabled(`export:${format}-api`);
   const cardScope = externalExportScope(format, scope);
   if (!cardScope || Object.keys(cardScope).length !== Object.keys(scope).length) {
@@ -233,6 +233,58 @@ Meteor.methods({
       }
     }
     return result;
+  },
+
+  async apiExportListMicrosoftLists(boardId, scope, credentials) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    const { clean } = await prepareScopedApiExport(this.userId, 'mslistsapi', boardId, scope, credentials);
+    try {
+      return apiProjectChoices(await mslistsapi.list(clean, apiImportRequest));
+    } catch (error) {
+      throw failure(error);
+    }
+  },
+
+  async apiExportMicrosoftLists(boardId, scope, credentials, projectId, fields) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    check(projectId, String);
+    check(fields, [String]);
+    const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'mslistsapi', boardId, scope, credentials);
+    const includeDescription = fields.includes('description');
+    const includeDates = fields.includes('dates');
+    const selector = await exporter._scopedCardSelector(boardId);
+    const cards = await ReactiveCache.getCards(selector, {
+      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
+        ...(includeDates ? { startAt: 1, dueAt: 1 } : {}) },
+      sort: { sort: 1, _id: 1 }, limit: mslistsapi.MAX_MS_LISTS_EXPORT_CARDS + 1,
+    });
+    const records = cards.map(({ _id, title, description, startAt, dueAt }) => ({
+      cardId: _id, title, ...(includeDescription ? { description } : {}),
+      ...(includeDates ? { startAt, dueAt } : {}),
+    }));
+    await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:mslists-api' });
+    const canSend = async cardId => {
+      try {
+        await assertExportEnabled('export:mslists-api');
+        const currentExporter = new Exporter(boardId, undefined, { scope, excludeArchived: true });
+        if (!await currentExporter.canExport(user)) return false;
+        const currentScope = await currentExporter._scopedCardSelector(boardId);
+        return Boolean(await ReactiveCache.getCard({ $and: [currentScope, { _id: cardId }] }, { fields: { _id: 1 } }));
+      } catch (error) {
+        if (error instanceof Meteor.Error) return false;
+        throw error;
+      }
+    };
+    try {
+      return await mslistsapi.createItems(clean, projectId, safeRecords, apiImportRequest, canSend);
+    } catch (error) {
+      throw new Meteor.Error('api-export-failed', error.message);
+    }
   },
 
   async apiExportListPlanner(boardId, scope, credentials, planId) {

@@ -1,4 +1,6 @@
 import { GRAPH, graphAll, graphHeaders } from './graph.js';
+import { msListsColumnMapping } from '../msListsApiFormat.js';
+import { plannerPlainDescription } from '../plannerApiFormat.js';
 
 const MAX_PAGES = 1000;
 const MAX_ITEMS = 50000;
@@ -32,7 +34,7 @@ export async function list(credentials, request) {
     .map(row => ({ id: row.id, name: row.displayName }));
 }
 
-export async function fetch(credentials, id, request) {
+async function readTarget(credentials, id, request) {
   if (typeof id !== 'string' || !LIST_ID.test(id)) throw new Error('Choose a Microsoft List by its ID.');
   const headers = graphHeaders(credentials);
   const endpoint = (await listEndpoint(credentials, headers, request)) + '/' + id.toLowerCase();
@@ -44,7 +46,70 @@ export async function fetch(credentials, id, request) {
   const state = { pages: 0 };
   const columns = await graphAll(endpoint + '/columns', headers, request, state,
     { what: 'Microsoft List columns', max: MAX_PAGES, maxItems: 2000 });
+  return { endpoint, metadata, headers, columns, state };
+}
+
+export async function fetch(credentials, id, request) {
+  const { endpoint, metadata, headers, columns, state } = await readTarget(credentials, id, request);
   const items = await graphAll(endpoint + '/items?$expand=fields', headers, request, state,
     { what: 'Microsoft List items', max: MAX_PAGES, maxItems: MAX_ITEMS });
   return { msListsApi: true, name: metadata.displayName, id: id.toLowerCase(), siteUrl: credentials.url, columns, items };
+}
+
+
+export const MAX_MS_LISTS_EXPORT_CARDS = 100;
+
+export async function createItems(credentials, id, cards, request, canSend) {
+  if (!cards.length || cards.length > MAX_MS_LISTS_EXPORT_CARDS) {
+    throw new Error('Select between 1 and 100 cards to export to Microsoft Lists.');
+  }
+  const ids = new Set();
+  for (const card of cards) {
+    if (typeof card?.cardId !== 'string' || ids.has(card.cardId) ||
+        typeof card.title !== 'string' || !card.title.trim()) {
+      throw new Error('Invalid or repeated card in Microsoft Lists export.');
+    }
+    ids.add(card.cardId);
+  }
+  const { endpoint, headers, columns } = await readTarget(credentials, id, request);
+  const mapping = msListsColumnMapping(columns, { writable: true });
+  if (!mapping.title) throw new Error('The Microsoft List needs a writable title column.');
+  const mappedColumns = [mapping.title, mapping.description, mapping.start, mapping.due].filter(Boolean);
+  if (new Set(mappedColumns).size !== mappedColumns.length) {
+    throw new Error('The Microsoft List returned ambiguous column definitions.');
+  }
+  const created = [];
+  let skippedDescriptions = 0;
+  let skippedDates = 0;
+  for (const [index, card] of cards.entries()) {
+    const stoppedAt = card.cardId;
+    const failure = (status, outcome) => ({
+      created, skippedDescriptions, skippedDates, stoppedAt, status, outcome,
+      remaining: cards.length - index - 1,
+    });
+    if (!await canSend(card.cardId)) return failure(403, 'rejected');
+    const fields = Object.create(null);
+    fields[mapping.title] = card.title.trim();
+    const text = card.description ? plannerPlainDescription(card.description) : undefined;
+    if (mapping.description && text !== undefined) fields[mapping.description] = text;
+    let omittedDates = 0;
+    for (const [name, value] of [[mapping.start, card.startAt], [mapping.due, card.dueAt]]) {
+      if (!(value instanceof Date) || !Number.isFinite(value.getTime())) continue;
+      if (name) fields[name] = value.toISOString();
+      else omittedDates += 1;
+    }
+    let item;
+    try {
+      item = await request(endpoint + '/items', { method: 'POST', headers, body: { fields } });
+    } catch (error) {
+      const status = Number(error?.status) || 0;
+      return failure(status, status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown');
+    }
+    if (typeof item?.id !== 'string' || !/^[1-9][0-9]{0,15}$/.test(item.id) ||
+        created.some(row => row.id === item.id)) return failure(0, 'unknown');
+    created.push({ cardId: card.cardId, id: item.id });
+    skippedDescriptions += Number(Boolean(card.description && (!mapping.description || text === undefined)));
+    skippedDates += omittedDates;
+  }
+  return { created, skippedDescriptions, skippedDates };
 }

@@ -60,7 +60,10 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'password', label: 'api-import-password', secret: true, required: true },
   ] },
-  { key: 'mslistsapi', name: 'Microsoft Lists', fields: [
+  { key: 'mslistsapi', name: 'Microsoft Lists',
+    directExport: { listMethod: 'apiExportListMicrosoftLists', writeMethod: 'apiExportMicrosoftLists',
+      fields: ['description', 'dates'] },
+    fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },

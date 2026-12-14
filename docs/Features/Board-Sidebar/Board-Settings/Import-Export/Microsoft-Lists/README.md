@@ -34,9 +34,16 @@ same source list. To map multiple source lists from one site, use
 **Board Settings → Sync** and choose a different source list for each
 WeKan list. Item IDs stay the same when titles change. Sync reads
 titles, plain-text descriptions and dates. It keeps cards for items the
-token can no longer read. Status is imported once. Use CSV for
-file-based workflows and use the CSV export to create a list in Microsoft
-Lists.
+token can no longer read. Status is imported once.
+
+### Export to a list through Graph
+
+In a board, list, swimlane or card Export menu, choose the Microsoft Lists
+API option. Enter the SharePoint site and a Graph token with
+`Sites.ReadWrite.All`, then select a destination list. WeKan creates up to
+100 items. It exports titles, and when selected and supported by writable
+destination columns, plain-text descriptions and start and due dates.
+The result lists created item IDs and reports skipped fields. WeKan skips descriptions containing Markdown formatting.
 
 See the [Microsoft Graph list items documentation](https://learn.microsoft.com/graph/api/listitem-list)
 for account and permission requirements.

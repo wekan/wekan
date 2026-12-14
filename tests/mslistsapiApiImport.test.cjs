@@ -71,3 +71,40 @@ test('reject invalid site addresses and list IDs without sending the token', asy
   await assert.rejects(list({ ...credentials, url: 'https://contoso.sharepoint.com.evil.example/' }, request), /SharePoint site/);
   await assert.rejects(fetch(credentials, '../another-list', request), /by its ID/);
 });
+
+test('export creates items in the chosen list and stops at an ambiguous response', async () => {
+  const { createItems } = await import('../models/lib/apiImport/mslistsapi.js');
+  const posts = [];
+  const checked = [];
+  const request = async (url, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    if (url === siteLookup) return { id: 'site-id' };
+    if (url === selected + '?$select=id,displayName,list') {
+      return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+    }
+    if (url === selected + '/columns') return { value: [
+      { name: 'Title', displayName: 'Title', readOnly: false, text: {} },
+      { name: 'Notes', displayName: 'Description', readOnly: false, text: { textType: 'plain' } },
+      { name: 'Due', displayName: 'Due date', readOnly: false, dateTime: {} },
+      { name: 'Start', displayName: 'Start date', readOnly: true, dateTime: {} },
+    ] };
+    assert.equal(url, selected + '/items');
+    assert.equal(options.method, 'POST');
+    posts.push({ ...options.body.fields });
+    return posts.length === 1 ? { id: '32' } : {};
+  };
+  const date = new Date('2026-12-14T06:00:00Z');
+  const cards = [
+    { cardId: 'local-1', title: 'First', description: 'Plain note', dueAt: date, startAt: date },
+    { cardId: 'local-2', title: 'Second', description: '**Formatted**' },
+    { cardId: 'local-3', title: 'Third' },
+  ];
+  const result = await createItems(credentials, listId, cards, request, id => { checked.push(id); return true; });
+  assert.deepEqual(posts, [{ Title: 'First', Notes: 'Plain note', Due: date.toISOString() }, { Title: 'Second' }]);
+  assert.deepEqual(checked, ['local-1', 'local-2']);
+  assert.deepEqual(result, { created: [{ cardId: 'local-1', id: '32' }], skippedDescriptions: 0,
+    skippedDates: 1, stoppedAt: 'local-2', status: 0, outcome: 'unknown', remaining: 1 });
+  const denied = await createItems(credentials, listId, cards, request, () => false);
+  assert.equal(denied.outcome, 'rejected');
+  assert.equal(posts.length, 2);
+});

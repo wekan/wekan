@@ -216,6 +216,8 @@ template(name="directApiExport")
           p(role="status") {{_ 'checklists'}} — {{_ 'sync-report-skipped'}} {{skippedChecklistItems}}
         if skippedDescriptions
           p(role="status") {{_ 'description'}} — {{_ 'sync-report-skipped'}} {{skippedDescriptions}}
+        if skippedDates
+          p(role="status") {{_ 'export-card-field-dates'}} — {{_ 'sync-report-skipped'}} {{skippedDates}}
         if skippedWorkFields
           p(role="status") {{_ 'custom-fields'}} — {{_ 'sync-report-skipped'}} {{skippedWorkFields}}
         if skippedPeople
