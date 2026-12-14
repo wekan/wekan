@@ -31,6 +31,9 @@
     "4221c252d2f11ad658d60d2a0ab6147feb3d984e62e204a64c9ce8562e2410b0"
   ],
   "allowUrlPatternsByFile": {
+    "packages/wekan-fullcalendar/.npm/package/npm-shrinkwrap.json": [
+      "https://opencollective\\.com/preact"
+    ],
     "models/lib/apiImport/zenkit.js": [
       "https://zenkit\\.com/api/v1"
     ],

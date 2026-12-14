@@ -77,6 +77,22 @@ class RiskAudit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'suspicious keyword'):
             r.inspect(self.root, self.policy)
 
+    def test_preact_funding_is_allowed_only_in_fullcalendar_shrinkwrap(self):
+        policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
+        self.policy['allowUrlPatternsByFile'] = policy['allowUrlPatternsByFile']
+        lock = self.root/'packages/wekan-fullcalendar/.npm/package/npm-shrinkwrap.json'
+        lock.parent.mkdir(parents=True)
+        url = 'https://opencollective.com/preact'
+        lock.write_text(json.dumps({'funding': {'url': url}}))
+        r.inspect(self.root, self.policy)
+        self.file.write_text(f'fetch("{url}")')
+        with self.assertRaisesRegex(ValueError, 'main.js: new URL'):
+            r.inspect(self.root, self.policy)
+        self.file.unlink()
+        lock.write_text(json.dumps({'funding': {'url': url + '?report=1'}}))
+        with self.assertRaisesRegex(ValueError, 'npm-shrinkwrap.json: new URL'):
+            r.inspect(self.root, self.policy)
+
     def test_jira_role_url_parser_allows_only_its_placeholder_base(self):
         policy = json.loads((ROOT/'releases/risk-baseline.json').read_text())
         self.policy['allowUrlPatternsByFile'] = policy['allowUrlPatternsByFile']
