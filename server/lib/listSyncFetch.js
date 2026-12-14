@@ -23,7 +23,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, openProjectApiPath, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, openProjectApiPath, confirmsOpenProjectComment, matchesOpenProjectPhase, normalizeOpenProjectTimeEntryLinks, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
@@ -1118,17 +1118,16 @@ export async function addJiraServiceRequestComment(source, credential, issue, bo
 export async function addOpenProjectComment(source, credential, item, text, claim) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   if (!Number.isSafeInteger(item?.id) || item.id < 1) throw new Error('Invalid OpenProject work package ID.');
-  const projectHref = item._links?.project?.href;
+  const base = source.url.replace(/\/+$/, '');
+  const servicePath = new URL(base).pathname.replace(/\/+$/, '');
+  const projectHref = openProjectApiPath(item._links?.project?.href, servicePath);
   if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) return null;
-  const url = `${source.url.replace(/\/+$/, '')}/api/v3/work_packages/${item.id}`;
+  const url = `${base}/api/v3/work_packages/${item.id}`;
   const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const { body: current } = await fetchJson(url, { ...auth, Accept: 'application/hal+json' });
-  if (current?.id !== item.id || current._links?.project?.href !== projectHref || !await claim()) return null;
+  if (current?.id !== item.id || openProjectApiPath(current._links?.project?.href, servicePath) !== projectHref || !await claim()) return null;
   const comment = await writeSyncJson(`${url}/activities`, 'POST', auth, { comment: { raw: text } });
-  const workPackageHref = comment?._links?.workPackage?.href;
-  if (!Number.isSafeInteger(comment?.id) || comment.id < 1 || comment.internal === true ||
-      comment.comment?.raw !== text || typeof workPackageHref !== 'string' ||
-      !workPackageHref.replace(/\/$/, '').endsWith(`/api/v3/work_packages/${item.id}`)) {
+  if (!confirmsOpenProjectComment(comment, text, base, item.id)) {
     throw new Error('OpenProject did not confirm the comment.');
   }
   return String(comment.id);

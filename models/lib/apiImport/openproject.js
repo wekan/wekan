@@ -648,6 +648,16 @@ function normalizeCustomChoiceSchema(schema, servicePath) {
   return Object.keys(fields).length ? { ...schema, ...fields } : schema;
 }
 
+export function confirmsOpenProjectComment(comment, text, base, workPackageId) {
+  const parent = comment?._links?.workPackage?.href;
+  if (!Number.isSafeInteger(comment?.id) || comment.id < 1 || comment.internal === true ||
+      comment.comment?.raw !== text || typeof parent !== 'string') return false;
+  const { origin, pathname } = new URL(base);
+  const path = `/api/v3/work_packages/${workPackageId}`;
+  const prefixed = pathname.replace(/\/+$/, '') + path;
+  return [path, prefixed, origin + prefixed].includes(parent.replace(/\/$/, ''));
+}
+
 export function normalizeOpenProjectTimeEntryLinks(entry, servicePath) {
   return normalizeOpenProjectApiRecordLinks([entry], servicePath)[0];
 }

@@ -85,7 +85,7 @@ test('exports OpenProject time entries only after the form confirms date, durati
 test('exports comments after work package creation and reports unconfirmed writes separately', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
-  const notes = ['Draft **ready**', 'Rejected', 'Connection lost', 'Wrong link'];
+  const notes = ['Draft **ready**', 'Rejected', 'Connection lost', 'Wrong link', 'Wrong prefix'];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
     { ...cards[0], comments: notes.map(text => ({ text })) }, cards[1],
   ], async (url, options) => {
@@ -97,12 +97,13 @@ test('exports comments after work package creation and reports unconfirmed write
     if (text === 'Rejected') throw Object.assign(new Error(), { status: 403 });
     if (text === 'Connection lost') throw new Error();
     return { id: 17, comment: { raw: text }, _links: {
-      workPackage: { href: text === 'Wrong link' ? '/api/v3/work_packages/99' : '/api/v3/work_packages/1' },
+      workPackage: { href: (text === 'Wrong prefix' ? '/other' : '/subpath') +
+        (text === 'Wrong link' ? '/api/v3/work_packages/99' : '/api/v3/work_packages/1') },
     } };
   });
   assert.deepEqual(sent, notes);
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }],
-    remaining: 0, skippedComments: 1, unknownComments: 2 });
+    remaining: 0, skippedComments: 1, unknownComments: 3 });
 });
 
 test('OpenProject descriptions and comments keep WeKan attachment links when files are omitted', async () => {
