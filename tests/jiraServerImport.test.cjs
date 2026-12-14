@@ -996,6 +996,26 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-expand=', 'onclick='), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud write-back edits untitled expandable sections without attributes', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const card = { type: 'blockCard', attrs: { url: 'https://example.test/guide' } };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'expand', content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Before editing' }] }, card,
+  ] }] };
+  const edited = jiraTextToMarkdown(doc, adfPlainText).replace('Before editing', 'After editing');
+  const updated = jiraCloudDescription(edited, doc);
+  assert.deepEqual(updated.content, [{ type: 'expand', attrs: {}, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'After editing' }] }, card,
+  ] }]);
+  assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+  for (const attrs of [null, [], { title: 3 }]) {
+    const invalid = { ...doc, content: [{ ...doc.content[0], attrs }] };
+    assert.throws(() => jiraCloudDescription(edited, invalid), /formatting/);
+  }
+});
+
 require('node:test').test('Jira Cloud table cells retain headings, multiple paragraphs and hard breaks', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

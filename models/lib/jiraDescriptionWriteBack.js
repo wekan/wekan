@@ -146,7 +146,8 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaBy
       continue;
     }
     const attrs = block.attrs;
-    if (!attrs || block.marks?.length || !validExpandAttributes(attrs) ||
+    if ((attrs !== undefined && (!attrs || typeof attrs !== 'object' ||
+        Array.isArray(attrs) || !validExpandAttributes(attrs))) || block.marks?.length ||
         !Array.isArray(block.content) || !block.content.length ||
         block.content.some(child => !expandBlocks.includes(child?.type) && !expandReference(child))) unsupported();
     const media = [];
