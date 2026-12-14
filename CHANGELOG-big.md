@@ -1376,6 +1376,15 @@ with zero checks or running only part of the requested selection.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/255809d6f71df173a5cf5b624fafaf41d827083f">Verify OpenProject DateTime values at full precision</a>. Thanks to xet7.</summary>
+
+OpenProject API export and List Sync compare all fractional second digits
+when checking a DateTime field. Equivalent timestamps with different
+timezone offsets still match.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
