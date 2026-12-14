@@ -982,10 +982,10 @@ test('uses the matched work package type to resolve the rest of the create schem
   assert.deepEqual(result, { created: [{ cardId: 'bug', id: 1 }], remaining: 0 });
 });
 
-test('OpenProject export uses the original schema when the type preview rejects or changes the type', async () => {
+test('OpenProject export uses the original schema when the type preview rejects the type or points to another project', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const status = id => ({ writable: true, _links: { allowedValues: [{ title: 'Open', href: `/api/v3/statuses/${id}` }] } });
-  for (const rejected of [false, true]) {
+  for (const mode of ['changed-type', 'rejected', 'wrong-project']) {
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'bug', title: 'Bug', workFields: { type: 'Bug', status: 'Open' } },
     ], async (url, { body }) => {
@@ -993,9 +993,12 @@ test('OpenProject export uses the original schema when the type preview rejects 
         assert.deepEqual(body._links, { status: { href: '/api/v3/statuses/2' } });
         return { ...packageResponse(1), _links: body._links };
       }
-      if (body._links?.type && rejected) throw Object.assign(new Error('Invalid type'), { status: 422 });
+      if (body._links?.type && mode === 'rejected') throw Object.assign(new Error('Invalid type'), { status: 422 });
       return body._links?.type ? { _type: 'Form', _embedded: {
-        schema: { status: status(9) }, payload: { _links: { type: { href: '/api/v3/types/4' } } },
+        schema: { status: status(9) }, payload: { _links: {
+          type: { href: '/api/v3/types/' + (mode === 'changed-type' ? 4 : 3) },
+          project: { href: credentials.url + '/api/v3/projects/' + (mode === 'wrong-project' ? 6 : 5) },
+        } },
       } } : { _type: 'Form', _embedded: { schema: {
         type: { writable: true, _links: { allowedValues: [{ title: 'Bug', href: '/api/v3/types/3' }] } }, status: status(2),
       } } };
