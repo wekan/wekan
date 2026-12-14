@@ -362,24 +362,32 @@ test('preserves existing watchers and reads both paginated watcher lists', async
   assert.deepEqual(sent, [{ user: { href: '/api/v3/users/2' } }]);
 });
 
-test('OpenProject watcher export skips an inconsistent complete catalog', async () => {
+test('OpenProject watcher export skips inconsistent complete and paginated catalogs', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/work_packages/9';
   const user = { _type: 'User', id: 1, login: 'casey', _links: { self: { href: '/api/v3/users/1' } } };
-  const calls = [];
-  const result = await createOpenProjectWorkPackages(credentials, '5', [{
-    ...cards[0], watcherPeople: [{ login: 'casey' }],
-  }], async (url, { method }) => {
-    calls.push(method);
-    if (url.endsWith('/available_watchers')) return {
-      _type: 'Collection', total: 2, count: 2, _embedded: { elements: [user, { ...user, login: 'other' }] },
-    };
-    return { ...packageResponse(9), _links: {
-      addWatcher: { href: path + '/watchers' }, availableWatchers: { href: path + '/available_watchers' },
-    } };
-  });
-  assert.deepEqual(calls, ['POST', 'GET']);
-  assert.equal(result.skippedWatchers, 1);
+  for (const paginated of [false, true]) {
+    const calls = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{
+      ...cards[0], watcherPeople: [{ login: 'casey' }],
+    }], async (url, { method }) => {
+      calls.push(method);
+      if (url.includes('/available_watchers?')) return {
+        _type: 'Collection', offset: 1, total: 1, count: 2, _embedded: { elements: [user] },
+      };
+      if (paginated && url.endsWith('/available_watchers')) return {
+        _type: 'Collection', offset: 1, total: 2, count: 1, _embedded: { elements: [user] },
+      };
+      if (url.endsWith('/available_watchers')) return {
+        _type: 'Collection', total: 2, count: 2, _embedded: { elements: [user, { ...user, login: 'other' }] },
+      };
+      return { ...packageResponse(9), _links: {
+        addWatcher: { href: path + '/watchers' }, availableWatchers: { href: path + '/available_watchers' },
+      } };
+    });
+    assert.deepEqual(calls, paginated ? ['POST', 'GET', 'GET'] : ['POST', 'GET']);
+    assert.equal(result.skippedWatchers, 1);
+  }
 });
 
 test('a watcher is omitted when the new work package offers no allowed add action', async () => {

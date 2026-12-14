@@ -581,6 +581,7 @@ async function readWorkspaceChoices(request, base, path, headers, identify, init
     const rows = page?._embedded?.elements;
     if (page?._type !== 'Collection' || !Array.isArray(rows) ||
         !Number.isSafeInteger(page.total) || page.total < elements.length + rows.length ||
+        page.total > pageSize * 100 || (page.count !== undefined && page.count !== rows.length) ||
         (total !== undefined && total !== page.total)) return undefined;
     // Some workspace collections return the complete result without pagination metadata.
     const complete = offset === 1 && page.offset === undefined &&
