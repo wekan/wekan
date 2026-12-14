@@ -630,6 +630,14 @@ before updating it and when confirming the saved changes.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d2b8aa326780d41b6e81a0d9842cbd4994bd0aa0">Report missing Bun single-file executables in release jobs</a>. Thanks to xet7.</summary>
+
+A planned build fails if it produces no uploadable files, and publication
+fails if it cannot find an executable to attach to the release.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
