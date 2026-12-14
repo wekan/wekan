@@ -737,6 +737,7 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
   const activityPath = /^\/api\/v3\/time_entries\/activities\/[1-9]\d{0,15}$/;
   let skipped = entries.length - valid.length;
   let unknown = 0;
+  const receivedIds = new Set();
   for (const { date, hours } of valid) {
     const body = { spentOn: date, hours: `PT${hours}H`,
       _links: { entity: { href: `/api/v3/work_packages/${id}` } } };
@@ -771,8 +772,14 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
     }
     body._links.activity = { href: activity };
     try {
-      const saved = await request(base + path, { method: 'POST', headers, body });
-      if (!matchesOpenProjectTimeEntry(normalizeOpenProjectTimeEntryLinks(saved, servicePath, base), body)) unknown++;
+      const response = await request(base + path, { method: 'POST', headers, body });
+      const saved = normalizeOpenProjectTimeEntryLinks(response, servicePath, base);
+      const self = saved?._links?.self?.href;
+      if (!matchesOpenProjectTimeEntry(saved, body) || receivedIds.has(saved.id) ||
+          (self !== undefined && self !== `${path}/${saved.id}`)) {
+        unknown++;
+      }
+      if (Number.isSafeInteger(saved?.id) && saved.id > 0) receivedIds.add(saved.id);
     } catch (error) {
       if (requestFailure(error).outcome === 'rejected') skipped++;
       else unknown++;

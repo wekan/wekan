@@ -85,6 +85,25 @@ test('exports OpenProject time entries only after the form confirms date, durati
   }
 });
 
+test('OpenProject worklog export marks repeated IDs and mismatched self links as unconfirmed', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const timeEntries = [1, 2, 3].map(day => ({ date: '2026-03-0' + day, hours: 1 }));
+  const posted = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{
+    cardId: 'one', title: 'Card', spentTime: 3, timeEntries,
+  }], async (url, { body }) => {
+    if (url.endsWith('/work_packages')) return packageResponse(1);
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { payload: body } };
+    posted.push(body.spentOn);
+    const id = posted.length === 3 ? 12 : 11;
+    const href = credentials.url + '/api/v3/time_entries/' + (id === 12 ? 31 : id);
+    return { ...body, _type: 'TimeEntry', id, _links: { ...body._links, self: { href } } };
+  }, { timeEntryActivity: '7' });
+  assert.equal(posted.length, 3);
+  assert.equal(result.unknownWorklogs, 2);
+  assert.equal(result.skippedWorklogs, undefined);
+});
+
 test('exports comments after work package creation and reports unconfirmed writes separately', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
