@@ -898,7 +898,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       for (const card of existingCards) {
         const remote = openProjectLabelPreviewPackages.get(card.syncExternalId);
         if (!plan.toArchive.includes(card._id) &&
-            (planOpenProjectLabelWriteBack(card, byId, remote) || planOpenProjectObservedVersionWriteBack(card, byId, remote) ||
+            (planOpenProjectLabelWriteBack(card, byId, remote, timeMappings.labelReferences?.identity) || planOpenProjectObservedVersionWriteBack(card, byId, remote) ||
               planOpenProjectCategoryLabelWriteBack(card, byId, remote) ||
               Object.keys(planOpenProjectSingleLabelWriteBack(card, byId, remote)).length)) {
           openProjectLabelWrites.add(card._id);

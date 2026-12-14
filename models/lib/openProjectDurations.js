@@ -74,7 +74,7 @@ function validOpenProjectTimestamp(value) {
 
 const validLinkTitle = value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value);
 
-const { isOpenProjectPrincipalPath, openProjectChoicePath, OPENPROJECT_CATEGORY_PATH, OPENPROJECT_VERSION_PATH, openProjectVersionReferenceLinks } = require('./openProjectVersions');
+const { isOpenProjectPrincipalPath, openProjectChoicePath, OPENPROJECT_CATEGORY_PATH, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, openProjectVersionReferenceLinks } = require('./openProjectVersions');
 const validPrincipalLink = value => isOpenProjectPrincipalPath(value) && openProjectChoicePath(value) === value;
 const OPENPROJECT_PEOPLE_FIELDS = {
   assignee: { name: 'OpenProject assignee reference', linked: true, valid: validPrincipalLink },
@@ -117,7 +117,7 @@ const OPENPROJECT_VERSION_REFERENCE_FIELDS = {
 const OPENPROJECT_LINK_COLLECTION_PATHS = {
   ...Object.fromEntries(Object.keys(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(field => [field, OPENPROJECT_VERSION_PATH])),
   categoryReferences: OPENPROJECT_CATEGORY_PATH,
-  labelReferences: /^\/api\/v3\/labels\/[1-9]\d{0,15}$/,
+  labelReferences: OPENPROJECT_LABEL_PATH,
   ancestors: OPENPROJECT_PACKAGE_PATH,
   children: OPENPROJECT_PACKAGE_PATH,
   allocatedPrincipals: /^\/api\/v3\/(?:users|placeholder_users)\/[1-9]\d{0,15}$/,

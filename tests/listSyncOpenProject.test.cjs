@@ -2684,3 +2684,30 @@ test('OpenProject source label references resolve title by ID with card labels d
     [{ href, title: 'Source label' }]);
   assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [href]);
 });
+
+test('OpenProject writes same-name native labels only when the mapped source IDs still match', async () => {
+  const { planOpenProjectLabelWriteBack } = require('../models/lib/openProjectVersions');
+  const board = new Map([['shared', 'OpenProject label: Shared'], ['new', 'OpenProject label: New']]);
+  const existing = [1, 2].map(id => ({ href: '/api/v3/labels/' + id, title: 'Shared' }));
+  const mapping = JSON.stringify(['ref', 'labelReferences', 'text']);
+  const card = { syncLabelIds: ['shared'], labelIds: ['shared', 'new'], syncLastSource: {
+    labelReferences: JSON.stringify(existing), labelReferencesMapping: mapping,
+  } };
+  const workPackage = { id: 41, lockVersion: 7, _links: { labels: existing } };
+  assert.equal(planOpenProjectLabelWriteBack(card, board, workPackage), undefined);
+  assert.equal(planOpenProjectLabelWriteBack(card, board, workPackage, 'different mapping'), undefined);
+  const replaced = { _links: { labels: [existing[0], { ...existing[1], href: '/api/v3/labels/3' }] } };
+  assert.equal(planOpenProjectLabelWriteBack(card, board, replaced, mapping), undefined);
+  assert.deepEqual(planOpenProjectLabelWriteBack({ ...card, labelIds: [] }, board, workPackage, mapping), []);
+  const labels = planOpenProjectLabelWriteBack(card, board, workPackage, mapping);
+  assert.deepEqual(labels, [{ href: existing[0].href }, { href: existing[1].href }, { href: null, title: 'New' }]);
+  const payload = { lockVersion: 7, _links: { labels } };
+  const { context, calls } = harness([
+    { body: { _type: 'Form', _embedded: { payload, validationErrors: {} } } },
+    { body: workPackage },
+    { body: { id: 41, _links: { labels: [...existing, { href: '/api/v3/labels/3', title: 'New' }] } } },
+  ]);
+  assert.equal(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { labels }), undefined);
+  assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body), payload);
+});

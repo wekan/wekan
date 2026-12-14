@@ -1176,7 +1176,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     const boardLabels = new Map((labelSnapshot.labels || []).map(label => [label._id, label.name]));
     for (const card of cards) {
       const remote = byId.get(card.syncExternalId);
-      const labels = planOpenProjectLabelWriteBack(card, boardLabels, remote);
+      const labels = planOpenProjectLabelWriteBack(card, boardLabels, remote, timeMappings.labelReferences?.identity);
       const observedInVersions = planOpenProjectObservedVersionWriteBack(card, boardLabels, remote);
       const edit = edits.get(card._id);
       const categoryLabels = Object.hasOwn(edit?.body || {}, 'category') ? undefined
