@@ -28,6 +28,7 @@ const projectLeasePrefixes = {
   onenote: 'onenote-notebook:',
   teamworkapi: 'teamwork-project:',
   meistertaskapi: 'meistertask-project:',
+  businessmapapi: 'businessmap-board:',
 };
 
 function mappedTarget(source) {

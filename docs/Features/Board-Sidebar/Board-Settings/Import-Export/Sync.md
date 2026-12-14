@@ -154,8 +154,10 @@ whole-board mapping for the same Fizzy board blocks column mappings.
 For Businessmap, enter the HTTPS address of your account
 on kanbanize.com and an API key. Look up boards, then look up the
 selected board's columns. Map each WeKan list to a `board/column` ID
-to sync cards from that column across swimlanes. A whole-board mapping
-for the same source blocks column mappings.
+to sync cards from that column across swimlanes. When the destination
+confirms the new column ID, Sync moves the same card into the mapped
+WeKan list and swimlane and keeps local edits and links. A whole-board
+mapping for the same source blocks column mappings.
 For Taiga and Redmine, enter the server URL and a Taiga access token or
 Redmine API key. Use the lookup to assign individual projects to WeKan
 lists. For Taiga, select a project and look up its statuses for user

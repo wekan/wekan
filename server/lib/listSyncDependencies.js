@@ -89,7 +89,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       for (const target of targets) previousTargets.set(target._id, notionDataSourceKey(target.syncSourceKey));
     }
   }
-  const mappedLinearState = list.syncSource?.type === 'linearapi' && mappedListSourceKeyPattern(sourceKey);
+  const mappedList = ['linearapi', 'businessmapapi'].includes(list.syncSource?.type) && mappedListSourceKeyPattern(sourceKey);
   let updated = 0;
   for (const card of cards) {
     const task = taskById.get(card.syncExternalId);
@@ -105,7 +105,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
         if (key && !checked.has(key)) preserveTargets.add(edge.cardId);
       }
     }
-    const incompleteTypes = zenkitStages || mappedLinearState
+    const incompleteTypes = zenkitStages || mappedList
       ? (task.dependencies || []).filter(edge => !cardIdByExternalId.has(edge.ref)).map(edge => edge.type)
       : resolveOmittedTargets ? task.incompleteDependencyTypes : undefined;
     const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId, preserveTargets, incompleteTypes);
