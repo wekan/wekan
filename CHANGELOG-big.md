@@ -122,6 +122,10 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Use synced OpenProject label IDs for write-back](https://github.com/wekan/wekan/commit/45082baae1d4bcb5224cbd219e1979e9b1c040e2).
+  List Sync can edit labels when multiple assignments share a name and
+  their source IDs match the saved mapping. Thanks to xet7.
+
 - [Keep OpenProject reference baselines in the card schema](https://github.com/wekan/wekan/commit/c1674a5db7b7085ff40b0271bffa141a3b60e479).
   List Sync saves source references and their field mappings for later
   comparisons. This covers versions, categories, project metadata, and
