@@ -691,6 +691,17 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     workPackage = { ...workPackage, _links: { ...workPackage._links, costsByType: { ...costsLink, href: costsPath } } };
   }
   const revisionsPath = path + '/revisions';
+  const revisions = workPackage._links?.revisions;
+  const hasRevisions = resourcePath(revisions?.href) === revisionsPath;
+  if (hasRevisions && revisions.href !== revisionsPath) {
+    workPackage = { ...workPackage, _links: { ...workPackage._links, revisions: { ...revisions, href: revisionsPath } } };
+  }
+  const revisionLinkPath = (href, key) => {
+    if (key !== 'showRevision') return resourcePath(href);
+    if (!base || typeof href !== 'string' || !/^https?:\/\//i.test(href)) return href;
+    const target = resourcePath(href);
+    return target?.startsWith('/projects/') ? servicePath + target : undefined;
+  };
   for (const [field, key] of [
     ['comments', 'activities'], ['attachments', 'attachments'],
     ['people', 'watchers'],
@@ -700,16 +711,17 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const initial = embedded[key];
     if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
     if (key === 'revisions') delete embedded.revisionsUnavailable;
-    if (key === 'revisions' && workPackage._links?.revisions?.href !== revisionsPath) {
-      if (requireComplete) delete embedded.revisions;
+    if (key === 'revisions' && !hasRevisions) {
+      if (requireComplete || revisions?.href !== undefined) delete embedded.revisions;
+      if (revisions?.href !== undefined) embedded.revisionsUnavailable = true;
       continue;
     }
     const initialRows = Array.isArray(initial) ? initial
       : key === 'revisions' ? initial?._embedded?.elements ?? initial?.elements : initial?.elements;
     if (!requireComplete && Array.isArray(initialRows) &&
         (Array.isArray(initial) || initial.total === initialRows.length)) {
-      if (key === 'revisions' && servicePath) {
-        embedded.revisions = normalizeOpenProjectApiRecordLinks(initialRows, servicePath);
+      if (key === 'revisions' && (base || servicePath)) {
+        embedded.revisions = normalizeOpenProjectApiRecordLinks(initialRows, servicePath, revisionLinkPath);
       }
       continue;
     }
@@ -717,7 +729,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const rows = await read(get, `${path}/${key}`);
     if (rows) {
       if (key === 'revisions') {
-        embedded.revisions = normalizeOpenProjectApiRecordLinks(rows, servicePath);
+        embedded.revisions = normalizeOpenProjectApiRecordLinks(rows, servicePath, revisionLinkPath);
       } else if (key === 'attachments' && (base || servicePath)) {
         embedded.attachments = rows.map(row => {
           const container = row._links?.container;

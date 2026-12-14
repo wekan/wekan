@@ -2087,6 +2087,34 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
   assert.deepEqual(requests, [href, href, href]);
   assert.equal(prefixed._links.revisions.href, '/tracker' + href);
 
+  const origin = 'https://tracker.example';
+  const base = origin + '/tracker';
+  const absolute = record => ({ ...record, _links: Object.fromEntries(Object.entries(record._links)
+    .map(([key, link]) => [key, { ...link, href: origin + link.href }])) });
+  const absoluteRecord = absolute(prefixedRecord);
+  const absoluteSource = absolute(prefixed);
+  const page = { total: 1, count: 1, _embedded: { elements: [absoluteRecord] } };
+  const [synced] = await readOpenProjectWorkPackageDetails(async address => {
+    assert.equal(address.split('?')[0], href);
+    return page;
+  }, [absoluteSource], ['revisionRecords'], { requireComplete: true, servicePath: '/tracker', base });
+  const [imported] = await readOpenProjectWorkPackageDetails(async address => {
+    assert.match(address, /activities_emoji_reactions$/);
+    throw Object.assign(new Error('Unavailable'), { status: 404 });
+  }, [{ ...absoluteSource, _embedded: { revisions: page } }], ['custom-fields'], { servicePath: '/tracker', base });
+  for (const result of [synced, imported]) {
+    const saved = parseOpenProject([result]).tasks[0].custom_fields;
+    assert.equal(saved['OpenProject source revisions path'], href);
+    assert.deepEqual(JSON.parse(saved[field]), [expected]);
+  }
+  for (const target of ['https://foreign.example/tracker', origin + '/other']) {
+    const [rejected] = await readOpenProjectWorkPackageDetails(assert.fail, [{
+      ...absoluteSource, _links: { revisions: { href: target + href } }, _embedded: { revisions: page },
+    }], ['revisionRecords'], { requireComplete: true, servicePath: '/tracker', base });
+    assert.equal(rejected._embedded.revisionsUnavailable, true);
+    assert.equal(parseOpenProject([rejected]).tasks[0].custom_fields?.[field], undefined);
+  }
+
   const withEmbedded = { ...source, _embedded: { revisions: [wireRecord] } };
   for (const status of [403, 404]) {
     const [unavailable] = await readOpenProjectWorkPackageDetails(async url => {
