@@ -2522,11 +2522,11 @@ test('OpenProject API export confirms an untitled principal choice only when the
   const makeCard = cardId => ({ cardId, title: 'Review', principalFields: [
     { name: 'Reviewer', multi: false, complete: true, choices: [{ title: 'Sam', kind: 'users' }] },
   ] });
-  for (const [mode, collection] of [['unique', false], ['unique', true], ['duplicate', false], ['denied', false]]) {
+  for (const [mode, collection] of [['unique', false], ['unique', true], ['absolute', false], ['foreign', false], ['duplicate', false], ['denied', false]]) {
     const reads = [];
     const saves = [];
     const principals = '/api/v3/principals?pageSize=-1';
-    const allowed = [user, other, group].map(href => ({ href: prefix + href }));
+    const allowed = [user, other, group].map(href => ({ href: (mode === 'absolute' ? credentials.url : prefix) + href }));
     const result = await createOpenProjectWorkPackages(credentials, '5', [makeCard('a'), makeCard('b')],
       async (address, { method, body }) => {
         const path = address.slice(credentials.url.length);
@@ -2536,8 +2536,10 @@ test('OpenProject API export confirms an untitled principal choice only when the
           reads.push(path);
           assert.ok([user, other].includes(path));
           if (path === other && mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+          const owner = mode === 'absolute' ? credentials.url
+            : mode === 'foreign' && path === user ? 'https://foreign.example.test/subpath' : prefix;
           return { _type: 'User', id: Number(path.split('/').pop()),
-            name: path === user || mode === 'duplicate' ? 'Sam' : 'Lee', _links: { self: { href: prefix + path } } };
+            name: path === user || mode === 'duplicate' ? 'Sam' : 'Lee', _links: { self: { href: owner + path } } };
         }
         const confirmed = body._links?.customField7 ? { customField7: { href: prefix + body._links.customField7.href } } : {};
         if (path.endsWith('/form')) return { _type: 'Form', _embedded: { payload: { ...body, _links: confirmed },
@@ -2548,9 +2550,9 @@ test('OpenProject API export confirms an untitled principal choice only when the
         return { ...created, _links: { ...created._links, ...confirmed } };
       });
     assert.deepEqual(reads, [user, other]);
-    const expected = mode === 'unique' ? { href: user } : undefined;
+    const expected = ['unique', 'absolute'].includes(mode) ? { href: user } : undefined;
     assert.deepEqual(saves, [expected, expected]);
-    assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 2);
+    assert.equal(result.skippedWorkFields, expected ? undefined : 2);
   }
 });
 

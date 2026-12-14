@@ -2723,7 +2723,7 @@ test('OpenProject imports prefixed custom choice catalogs and exact option ident
 });
 
 test('OpenProject resolves untitled custom principal choices without copying account details', async () => {
-  const { readOpenProjectHierarchyMetadata } = await import('../models/lib/apiImport/openproject.js');
+  const { readOpenProjectHierarchyMetadata, normalizeOpenProjectWorkPackagePaths } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const user = { href: '/api/v3/users/7' };
   const group = { href: '/api/v3/groups/8' };
@@ -2742,13 +2742,17 @@ test('OpenProject resolves untitled custom principal choices without copying acc
     [group.href, { _type: 'Group', id: 8, name: 'Design', _links: { self: group } }],
     [placeholder.href, { _type: 'PlaceholderUser', id: 9, name: 'Unfilled seat', _links: { self: placeholder } }],
   ]);
+  const base = 'https://projects.example.test/tracker';
+  elements[0]._links.customField1 = { href: base + user.href };
+  elements[0] = normalizeOpenProjectWorkPackagePaths(elements[0], '/tracker', base);
   const calls = [];
   const metadata = await readOpenProjectHierarchyMetadata(async path => {
     calls.push(path);
     if (path === denied.href) throw Object.assign(new Error('Forbidden'), { status: 403 });
     assert.ok(rows.has(path), path);
-    return rows.get(path);
-  }, '5', elements);
+    const row = rows.get(path);
+    return { ...row, _links: { self: { href: base + row._links.self.href } } };
+  }, '5', elements, new Map(), '/tracker', base);
   assert.deepEqual(calls, [user.href, group.href, placeholder.href, denied.href]);
   assert.equal(metadata.customFieldCatalogsUnavailable, 1);
   assert.doesNotMatch(JSON.stringify(metadata), /private@example\.test/);

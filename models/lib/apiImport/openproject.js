@@ -243,12 +243,14 @@ const customSchemaChoiceResources = {
   User: ['users', 'groups', 'placeholder_users'],
 };
 
-async function readOpenProjectCustomChoice(get, path, [, resource, id], servicePath = '') {
+async function readOpenProjectCustomChoice(get, path, [, resource, id], servicePath = '', base) {
   const { type, nameField } = customChoiceResources[resource];
   try {
     const item = await get(path);
     const name = item?.[nameField];
-    if (item?._type === type && openProjectApiPath(item._links?.self?.href, servicePath) === path && String(item.id) === id &&
+    const href = item?._links?.self?.href;
+    const self = base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+    if (item?._type === type && self === path && String(item.id) === id &&
         typeof name === 'string' && name.trim()) return name;
   } catch (error) {
     if (![403, 404, 410].includes(error.status)) throw error;
@@ -256,23 +258,23 @@ async function readOpenProjectCustomChoice(get, path, [, resource, id], serviceP
   return undefined;
 }
 
-export async function readOpenProjectCustomOption(get, path, servicePath = '') {
+export async function readOpenProjectCustomOption(get, path, servicePath = '', base) {
   const ref = typeof path === 'string' && customChoicePath.exec(path);
-  return ref?.[1] === 'custom_options' ? readOpenProjectCustomChoice(get, path, ref, servicePath) : undefined;
+  return ref?.[1] === 'custom_options' ? readOpenProjectCustomChoice(get, path, ref, servicePath, base) : undefined;
 }
 
-export async function readOpenProjectCustomVersion(get, path, servicePath = '') {
+export async function readOpenProjectCustomVersion(get, path, servicePath = '', base) {
   const ref = typeof path === 'string' && customChoicePath.exec(path);
-  return ref?.[1] === 'versions' ? readOpenProjectCustomChoice(get, path, ref, servicePath) : undefined;
+  return ref?.[1] === 'versions' ? readOpenProjectCustomChoice(get, path, ref, servicePath, base) : undefined;
 }
 
-export async function readOpenProjectCustomPrincipal(get, path, servicePath = '') {
+export async function readOpenProjectCustomPrincipal(get, path, servicePath = '', base) {
   const ref = typeof path === 'string' && customChoicePath.exec(path);
   return ref && customSchemaChoiceResources.User.includes(ref[1])
-    ? readOpenProjectCustomChoice(get, path, ref, servicePath) : undefined;
+    ? readOpenProjectCustomChoice(get, path, ref, servicePath, base) : undefined;
 }
 
-async function readSelectedCustomOptions(get, workPackages, schemas, versionCatalogs, servicePath) {
+async function readSelectedCustomOptions(get, workPackages, schemas, versionCatalogs, servicePath, base) {
   const availableByField = new WeakMap();
   const catalogChoices = field => {
     if (availableByField.has(field)) return availableByField.get(field);
@@ -312,7 +314,7 @@ async function readSelectedCustomOptions(get, workPackages, schemas, versionCata
   let unavailable = 0;
   for (let offset = 0; offset < selected.length; offset += 4) {
     const rows = await Promise.all(selected.slice(offset, offset + 4).map(async ([path, ref]) => {
-      const value = await readOpenProjectCustomChoice(get, path, ref, servicePath);
+      const value = await readOpenProjectCustomChoice(get, path, ref, servicePath, base);
       return value ? { value, _links: { self: { href: path } } } : undefined;
     }));
     unavailable += rows.filter(row => !row).length;
@@ -349,7 +351,7 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
   const catalogItems = Object.values(hierarchy.catalogs).flat();
   const [selected, listOptions] = await Promise.all([
     readSelectedCustomFieldItems(get, workPackages, catalogItems, servicePath),
-    readSelectedCustomOptions(get, workPackages, schemas, versions.catalogs, servicePath),
+    readSelectedCustomOptions(get, workPackages, schemas, versions.catalogs, servicePath, base),
   ]);
   const unavailable = hierarchy.unavailable + versions.unavailable + listOptions.unavailable;
   return {
@@ -616,7 +618,7 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, b
     links.sprint = { ...sprint, href: sprintHref };
   }
   const normalizeChoice = link => {
-    const href = openProjectApiPath(link?.href, servicePath);
+    const href = base ? openProjectResourcePath(link?.href, base) : openProjectApiPath(link?.href, servicePath);
     return href !== link?.href && (customChoicePath.test(href) || openProjectChoicePath(href)?.startsWith('/api/v3/custom_field_items/'))
       ? { ...link, href } : link;
   };

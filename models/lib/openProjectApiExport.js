@@ -1236,7 +1236,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const embedded = property._embedded?.allowedValues;
     const candidates = Array.isArray(allowed)
       ? allowed.filter(choice => typeof choice?.href === 'string')
-        .map(({ href, title }) => ({ href: openProjectApiPath(href, servicePath), titles: [title] }))
+        .map(({ href, title }) => ({ href: openProjectDurations.openProjectResourcePath(href, credentials.url), titles: [title] }))
       : allowed == null && Array.isArray(embedded) ? principalChoicesFromResources(embedded, servicePath)
         : await loadPrincipalCollection(openProjectApiPath(allowed?.href, servicePath));
     if (!candidates) return undefined;
@@ -1248,7 +1248,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (let offset = 0; offset < unresolved.length; offset += 4) {
       await Promise.all(unresolved.slice(offset, offset + 4).map(href => {
         if (!principalNames.has(href)) {
-          principalNames.set(href, readOpenProjectCustomPrincipal(read, href, servicePath).catch(() => undefined));
+          principalNames.set(href, readOpenProjectCustomPrincipal(read, href, servicePath, credentials.url).catch(() => undefined));
         }
         return principalNames.get(href);
       }));
@@ -1320,9 +1320,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (!embedded) return undefined;
     }
     const candidates = [
-      ...(Array.isArray(allowed) ? allowed.map(link => ({ href: openProjectApiPath(link?.href, servicePath), titles: [link?.title] })) : []),
+      ...(Array.isArray(allowed) ? allowed.map(link => ({ href: openProjectDurations.openProjectResourcePath(link?.href, credentials.url), titles: [link?.title] })) : []),
       ...(Array.isArray(embedded) ? embedded.map(item => ({
-        href: openProjectApiPath(item?._links?.self?.href, servicePath), titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
+        href: openProjectDurations.openProjectResourcePath(item?._links?.self?.href, credentials.url), titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
       })) : []),
     ];
     const eligible = candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
@@ -1347,7 +1347,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (let offset = 0; offset < unresolved.length; offset += 4) {
       const rows = await Promise.all(unresolved.slice(offset, offset + 4).map(async href => {
         if (!customChoiceNames.has(href)) {
-          customChoiceNames.set(href, readName(read, href, servicePath).catch(() => undefined));
+          customChoiceNames.set(href, readName(read, href, servicePath, credentials.url).catch(() => undefined));
         }
         const title = await customChoiceNames.get(href);
         return title ? { href, titles: [title] } : undefined;
