@@ -625,6 +625,8 @@ type or self link that identifies a different resource.
 [API export verifies creation receipts](https://github.com/wekan/wekan/commit/6cb743952c746eb69745899549a7dd5fd7959e6a)
 and stops with an unknown outcome if a receipt repeats an ID from the
 same export or identifies a different work package.
+[List Sync write-back checks the work package identity](https://github.com/wekan/wekan/commit/a7ef1f0d4eb98c1371ed2be0faab1000019acefd)
+before updating it and when confirming the saved changes.
 
 </details>
 
