@@ -479,6 +479,21 @@ test('reports confirmed progress and stops when the next creation fails or is un
   const wrongProject = { ...packageResponse(1), _links: { project: { href: '/api/v3/projects/6' } } };
   const result = await createOpenProjectWorkPackages(credentials, '5', cards, async () => wrongProject);
   assert.deepEqual(result, { created: [], stoppedAt: 'one', outcome: 'unknown', status: 0, remaining: 2 });
+  for (const receipt of [
+    packageResponse(1),
+    { ...packageResponse(2), _links: { self: { href: '/subpath/api/v3/work_packages/9' } } },
+    { ...packageResponse(2), _links: { self: { href: 'https://other.invalid/subpath/api/v3/work_packages/2' } } },
+  ]) {
+    let calls = 0;
+    const unconfirmed = await createOpenProjectWorkPackages(credentials, '5', cards, async () => {
+      if (++calls === 1) return packageResponse(1);
+      return receipt;
+    });
+    assert.equal(calls, 2);
+    assert.deepEqual(unconfirmed, {
+      created: [{ cardId: 'one', id: 1 }], stoppedAt: 'two', outcome: 'unknown', status: 0, remaining: 1,
+    });
+  }
 });
 
 test('creates parents before children and reports relationships outside the selection or in a cycle', async () => {

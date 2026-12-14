@@ -1644,7 +1644,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     if (sprint && !sprintLink) skippedSprints += 1;
     let result;
     try {
-      result = normalizeOpenProjectWorkPackagePaths(await postToCollection('', body), servicePath, credentials.url);
+      const response = await postToCollection('', body);
+      if (response) openProjectDurations.validateOpenProjectWorkPackageIdentity(response, credentials.url);
+      result = normalizeOpenProjectWorkPackagePaths(response, servicePath, credentials.url);
     } catch (error) {
       // A transport failure can happen after the work package was created.
       // Return the confirmed progress for failures with an uncertain outcome.
@@ -1652,6 +1654,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     const projectPath = result?._links?.project?.href;
     if (result?._type !== 'WorkPackage' || !Number.isSafeInteger(result.id) || result.id < 1 ||
+        created.some(entry => entry.id === result.id) ||
         (projectPath !== undefined && projectPath !== `/api/v3/projects/${projectId}` &&
           projectPath !== `/api/v3/workspaces/${projectId}`)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
