@@ -513,7 +513,7 @@ not have:
   optional clears.
 - Verify hierarchy choice export on a live OpenProject workspace with duplicate
   leaf labels in different branches and destination IDs that differ from the
-  source. The local API fixture confirmed that the selected branch is retained.
+  source. The local API fixture confirmed branch selection with a URL prefix.
 - Verify category label write-back on a live OpenProject workspace with
   multiple categories per work package. Chromium covers this with a prefixed
   API fixture, including preservation of concurrent upstream changes.
