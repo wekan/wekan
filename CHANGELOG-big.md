@@ -217,6 +217,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Preserve Plane workflow order in Import and Sync](https://github.com/wekan/wekan/commit/a32ef2210e17a34d58a1a4d7d82ae4c4629fb8d2).
+  Imported lists and the Sync state picker use Plane's configured workflow
+  sequence, including when two states share a name. Thanks to xet7.
+
 - [Support Plane API v2 offset pagination](https://github.com/wekan/wekan/commit/6744216e4ceab0b4de484c397ca48dc4468eb5ce).
   Import and Sync follow offset responses and retain the workflow state filter
   across pages. Thanks to xet7.
