@@ -122,6 +122,10 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Reuse verified OpenProject label IDs in API export](https://github.com/wekan/wekan/commit/804e04873ad7079d37d667a0e2292396cbd34936).
+  Same-instance export preserves same-name assignments whose saved IDs
+  the destination workspace and create form confirm. Thanks to xet7.
+
 - [Use synced OpenProject label IDs for write-back](https://github.com/wekan/wekan/commit/45082baae1d4bcb5224cbd219e1979e9b1c040e2).
   List Sync can edit labels when multiple assignments share a name and
   their source IDs match the saved mapping. Thanks to xet7.
