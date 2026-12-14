@@ -963,6 +963,14 @@ version and architecture before startup and before publication.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a1f998049b483f33d94237c0dd8835b6317e5a42">Bind single-file publication to its verified checksum</a>. Thanks to xet7.</summary>
+
+Single-file publication compares the executable's checksum with the
+checksum recorded by its verification job before uploading the asset.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
