@@ -633,8 +633,9 @@ before updating it and when confirming the saved changes.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d2b8aa326780d41b6e81a0d9842cbd4994bd0aa0">Report missing Bun single-file executables in release jobs</a>. Thanks to xet7.</summary>
 
-A planned build fails if it produces no uploadable files, and publication
-fails if it cannot find an executable to attach to the release.
+A build fails if it produces no uploadable files.
+[Each target attaches its tested executable and checksum from its own job](https://github.com/wekan/wekan/commit/bdd25932249df36325214a6cdfcfab8a2b32bbdb),
+so a slow or cancelled sibling does not hold up finished targets.
 
 </details>
 
