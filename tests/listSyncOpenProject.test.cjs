@@ -33,6 +33,7 @@ function harness(responses, extras = {}) {
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLinkTitles(...args),
     normalizeOpenProjectWorkPackagePaths: require('../models/lib/apiImport/openproject.js').normalizeOpenProjectWorkPackagePaths,
     openProjectApiPath: require('../models/lib/apiImport/openproject.js').openProjectApiPath,
+    matchesOpenProjectSchema: require('../models/lib/apiImport/openproject.js').matchesOpenProjectSchema,
     readOpenProjectWorkPackageDetails: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectWorkPackageDetails(...args),
     readOpenProjectPlanning: async (...args) =>
@@ -2478,6 +2479,37 @@ test('OpenProject honors date restrictions without dropping independent edits', 
   assert.match(await milestone.context.updateOpenProjectWorkPackage(config, credential,
     { ...workPackage, date: '2028-03-01' }, { dueDate: '' }), /requires date/);
   assert.equal(milestone.calls.length, 1);
+});
+
+test('OpenProject progress write-back requires a matching schema receipt', async () => {
+  const credential = { token: 'fixture' };
+  const path = '/api/v3/work_packages/schemas/10-20';
+  const base = 'https://projects.example.test/tracker';
+  const source = { ...config, url: base };
+  const workPackage = { id: 41, lockVersion: 7, _links: { schema: { href: base + path } } };
+  const fields = { title: 'Updated title', progress: 10 };
+  const { openProjectSchemaPath } = await import('../models/lib/apiImport/openproject.js');
+  for (const [href, accepted] of [
+    [base + path, true], [base + path.replace('10-20', '10-21'), false],
+    ['https://foreign.example.test/tracker' + path, false],
+  ]) {
+    const { context, calls } = harness([
+      { body: { _links: { self: { href } }, percentageDone: { writable: true } } },
+      { body: { id: 41, subject: fields.title, percentageDone: fields.progress } },
+    ], { openProjectSchemaPath });
+    const warning = await context.updateOpenProjectWorkPackage(source, credential, workPackage, fields);
+    assert.equal(new URL(calls[0].url).pathname, '/tracker' + path);
+    assert.deepEqual(JSON.parse(calls[1].options.body), {
+      lockVersion: 7, subject: fields.title, ...(accepted ? { percentageDone: fields.progress } : {}),
+    });
+    if (accepted) assert.equal(warning, undefined);
+    else assert.match(warning, /progress field as writable/);
+  }
+  const rejected = harness([], { openProjectSchemaPath });
+  const foreign = { ...workPackage, _links: { schema: { href: 'https://foreign.example.test/tracker' + path } } };
+  assert.match(await rejected.context.updateOpenProjectWorkPackage(source, credential, foreign, { progress: 10 }),
+    /progress field as writable/);
+  assert.deepEqual(rejected.calls, []);
 });
 
 test('OpenProject honors effort field restrictions without suppressing independent edits', async () => {

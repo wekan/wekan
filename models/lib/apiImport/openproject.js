@@ -320,7 +320,7 @@ async function readSelectedCustomOptions(get, workPackages, schemas, versionCata
   return { options, unavailable };
 }
 
-function matchesOpenProjectSchema(schema, path, base) {
+export function matchesOpenProjectSchema(schema, path, base) {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return false;
   const href = schema._links?.self?.href;
   if (href === undefined) return true;
