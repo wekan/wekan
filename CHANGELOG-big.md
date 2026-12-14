@@ -1109,6 +1109,15 @@ steps only after checking their IDs, card, project and count.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/740839acbf7c2570ec5b5184d392b00b124f8d14">Import and sync Basecamp to-do subtasks as checklists</a>. Thanks to xet7.</summary>
+
+Basecamp to-dos now import their subtasks as WeKan checklists. List Sync
+mirrors confirmed subtasks and reads additional pages when the embedded
+steps are incomplete.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
