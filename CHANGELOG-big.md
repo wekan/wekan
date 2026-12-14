@@ -107,6 +107,12 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Preserve an OpenProject work package’s cost-summary reference in import,
+  List Sync and JSON export. The source path is kept only when it belongs
+  to that work package.
+  [Implementation](https://github.com/wekan/wekan/commit/6ef36824c86c923c60280a8a774510e3c68699b1).
+  Thanks to xet7.
+
 - Verify that a skipped Jira Data Center attachment download leaves a
   duplicate filename unresolved in an imported comment. Chromium used an
   original comment from [JRACLOUD-3156](https://jira.atlassian.com/browse/JRACLOUD-3156)
