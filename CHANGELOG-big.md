@@ -675,6 +675,15 @@ when the API includes those links.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/702a52f0bcd93623ea3cebf0d8c178c51e37d55f">Verify OpenProject dependency creation receipts</a>. Thanks to xet7.</summary>
+
+Export accepts absolute work package links on the configured server.
+A duplicate relation ID or a self link to a different relation stops
+dependency export and preserves the confirmed work packages.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
