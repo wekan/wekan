@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Preserve indentation at the start and end of multiline Jira Data Center
+  wiki panels. A read-only edit check on
+  [JRASERVER-61600](https://jira.atlassian.com/browse/JRASERVER-61600)
+  preserved its colored panel and thumbnail markup. Thanks to xet7.
+
 - Preserve Jira Data Center wiki headings next to non-breaking spaces.
   A read-only edit check on
   [JRASERVER-76209](https://jira.atlassian.com/browse/JRASERVER-76209)

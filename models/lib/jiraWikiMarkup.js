@@ -464,15 +464,18 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     if (body.includes('{quote}')) return all;
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;
     const oneLine = !body.includes('\n') && /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
-    if (!oneLine && !(body.startsWith('\n') && body.endsWith('\n'))) return all;
-    const content = restore(renderBlocks(oneLine ? oneLine[2] : body)).trim();
+    const multiline = !oneLine && /^\n([ \t]*)([\s\S]*?)\n([ \t]*)$/.exec(body);
+    if (!oneLine && !multiline) return all;
+    const content = restore(renderBlocks(oneLine ? oneLine[2] : multiline[2])).trim();
     if (!content) return all;
     const encodedOptions = encodeURIComponent(options || '');
     const marker = oneLine
       ? `jira-panel-inline:${encodedOptions}:${encodeURIComponent(oneLine[1])}:${encodeURIComponent(oneLine[3])}`
       : `jira-panel:${encodedOptions}`;
+    const edges = multiline && (multiline[1] || multiline[3])
+      ? ':edges=' + [multiline[1], multiline[3]].map(encodeURIComponent).join(':') : '';
     const adjacency = wikiBlockAdjacency(source, offset, offset + all.length);
-    return `\n${keepBlock(`<!-- ${marker}${adjacency} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
+    return `\n${keepBlock(`<!-- ${marker}${edges}${adjacency} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
   });
   // Protect panels inside quotes first. Panels containing quotes can be
   // converted after the quote's body has been replaced by a placeholder.
