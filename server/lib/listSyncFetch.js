@@ -1878,7 +1878,11 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     if (filterId) {
       const query = await get(`/api/v3/queries/${filterId}?${paging}`);
       const owner = openProjectQueryWorkspaceId(query?._links?.project?.href, base);
-      if (String(query?.id) !== filterId || owner !== projectId) throw new Error('The OpenProject query must belong to the configured project');
+      const id = query?.id;
+      if ((typeof id !== 'number' && typeof id !== 'string') || String(id) !== filterId ||
+          (query._type !== undefined && query._type !== 'Query') || owner !== projectId) {
+        throw new Error('The OpenProject query must belong to the configured project');
+      }
       body = query._embedded?.results;
     } else {
       const params = `${paging}&filters=${encodeURIComponent(JSON.stringify(filters))}`;
