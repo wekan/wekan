@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify Jira Cloud status category timestamps against [a live issue's history](https://ecosystem.atlassian.net/browse/AMPS-536).
+  Import and List Sync preserved the timestamp of the move from New to
+  Resolved. Jira kept that timestamp through four later transitions within
+  the Done category. Thanks to xet7.
+
 - Verify Jira Cloud time tracking against [an issue with logged subtask work](https://ecosystem.atlassian.net/browse/AMPS-536).
   Import and List Sync mapping preserved Jira's estimates, time spent, and
   progress across the parent and all 12 subtasks. Two worklog entries

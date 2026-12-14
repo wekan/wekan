@@ -496,8 +496,6 @@ not have:
   and check Jira’s behavior when clearing a sprint date.
 - Verify behavior when time tracking fields are unavailable on Jira Cloud
   and when tracking is disabled on Jira Data Center.
-- Verify Jira status category change timestamps on a live Jira Cloud project
-  with transitions within the same category and between categories.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Verify scalar custom-field write-back against a live OpenProject form
