@@ -267,6 +267,15 @@ the expected chart and app versions.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a260f12564dc2f8eb08cfefa6caaf34f441e46d3">Keep packed AppImages when startup checks fail</a>. Thanks to xet7.</summary>
+
+The workflow keeps the packed AppImage and its checksums in a diagnostic
+artifact for seven days when startup checks fail. Attaching the AppImage
+to a release still requires a successful smoke test.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
