@@ -1022,6 +1022,15 @@ to-do list with the corresponding items from a full project import.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/802753197d6cc463167fedc5a730259fd14ecd38">Compare Basecamp attachment inventories in the read-only live check</a>. Thanks to xet7.</summary>
+
+The Basecamp check can compare attachment IDs and metadata for a selected
+task, including attachments repeated in comments. It requires a complete
+List Sync inventory and leaves file downloads to the running app check.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
