@@ -731,6 +731,9 @@ by an edit form when they point to the configured OpenProject server.
 for categories, phases, versions, and other linked fields.
 [Workspace label export also resolves absolute catalog and record links](https://github.com/wekan/wekan/commit/07fddec6c637a290126972cfad8433910bcecee6)
 on the configured server.
+[Export verifies embedded phase choices against the destination project](https://github.com/wekan/wekan/commit/365947caf3afe771358601d27d32fbde7171c2f5)
+before using their names.
+
 
 </details>
 
