@@ -884,6 +884,14 @@ the destination returns an ID already seen for that issue during export.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/21dd65e9ae2d777fa457dbfc9005c0ebf8941f13">Report repeated Jira comment and web link IDs as unconfirmed</a>. Thanks to xet7.</summary>
+
+Jira Cloud and Data Center export report an uncertain write when a comment
+or web link creation response repeats an ID already seen for that issue.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
