@@ -186,6 +186,10 @@ This release improves Jira Cloud verification:
   Editing nearby prose keeps the code, its language and its identifier,
   including in panels inside table cells. Thanks to xet7.
 
+- [Preserve Jira Cloud dividers in panels and table disclosures](https://github.com/wekan/wekan/commit/b35453db4f6e335168729c771665dda78cf08bce).
+  Editing nearby text keeps the divider and its original identifier.
+  Thanks to xet7.
+
 - [Check Jira Cloud attachment visibility without copying files](https://github.com/wekan/wekan/commit/ef4e53248053c1fbc36a4ec24a00227990d3b43e).
   The check compares authenticated and anonymous reads of public and
   restricted attachment controls. Thanks to xet7.
