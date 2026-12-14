@@ -17,6 +17,11 @@ class VmlNotesXform extends BaseXform {
     return 'xml';
   }
 
+  parseStream(stream) {
+    // VML note metadata uses the Excel namespace for client data and protection.
+    return super.parseStream(stream, {normalizeSpreadsheetTags: false});
+  }
+
   render(xmlStream, model) {
     xmlStream.openXml(XmlStream.StdDocAttributes);
     xmlStream.openNode(this.tag, VmlNotesXform.DRAWING_ATTRIBUTES);

@@ -73,8 +73,8 @@ class BaseXform {
     return this.model;
   }
 
-  async parseStream(stream) {
-    return this.parse(parseSax(stream));
+  async parseStream(stream, options) {
+    return this.parse(parseSax(stream, options));
   }
 
   get xml() {

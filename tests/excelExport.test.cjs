@@ -159,6 +159,38 @@ test('the @wekanteam/exceljs fork streams pictures one at a time', async () => {
   assert.strictEqual(back.model.media.length, 4);
 });
 
+test('streamed Excel notes keep their protection alongside prefixed worksheet tags', async () => {
+  const Excel = require('../npm-packages/exceljs/lib/exceljs.nodejs.js');
+  const JSZip = require('jszip');
+  const output = new PassThrough();
+  const chunks = [];
+  output.on('data', chunk => chunks.push(chunk));
+  const writer = new Excel.stream.xlsx.WorkbookWriter({ stream: output });
+  const worksheet = writer.addWorksheet('Notes');
+  const note = {
+    texts: [{ text: 'Protected note', font: { size: 12 } }],
+    protection: { locked: 'False', lockText: 'True' },
+    editAs: 'oneCells',
+  };
+  worksheet.getCell('A1').value = 'Fixture';
+  worksheet.getCell('A1').note = note;
+  await writer.commit();
+
+  const zip = await JSZip.loadAsync(Buffer.concat(chunks));
+  const worksheetPath = 'xl/worksheets/sheet1.xml';
+  const xml = await zip.file(worksheetPath).async('string');
+  const prefixed = xml.replace(/<(\/?)([a-zA-Z][\w-]*)(?=[\s/>])/g, '<$1x:$2')
+    .replace('<x:worksheet ', '<x:worksheet xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ');
+  zip.file(worksheetPath, prefixed);
+
+  const workbook = new Excel.Workbook();
+  await workbook.xlsx.load(await zip.generateAsync({ type: 'nodebuffer' }));
+  const cell = workbook.getWorksheet('Notes').getCell('A1');
+  assert.strictEqual(cell.value, 'Fixture');
+  assert.deepStrictEqual(cell.note.protection, note.protection);
+  assert.strictEqual(cell.note.editAs, note.editAs);
+});
+
 test('the fallback writer has the same API the exporter calls', () => {
   // ExporterExcel builds the sheet through the streaming API: addWorksheet,
   // getWorksheet, row.commit(), worksheet.commit(), workbook.commit(). A

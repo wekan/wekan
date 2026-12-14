@@ -7,7 +7,7 @@ function normalizeTagName(name) {
   return name.startsWith('x:') ? name.substring(2) : name;
 }
 
-module.exports = async function* (iterable) {
+module.exports = async function* (iterable, {normalizeSpreadsheetTags = true} = {}) {
   // TODO: Remove once node v8 is deprecated
   // Detect and upgrade old streams
   if (iterable.pipe && !iterable[Symbol.asyncIterator]) {
@@ -21,13 +21,13 @@ module.exports = async function* (iterable) {
   let events = [];
   saxesParser.on('opentag', value => {
     // Normalize 'x:' prefix for compatibility with HAN CELL
-    const normalizedValue = {...value, name: normalizeTagName(value.name)};
+    const normalizedValue = normalizeSpreadsheetTags ? {...value, name: normalizeTagName(value.name)} : value;
     events.push({eventType: 'opentag', value: normalizedValue});
   });
   saxesParser.on('text', value => events.push({eventType: 'text', value}));
   saxesParser.on('closetag', value => {
     // Normalize 'x:' prefix for compatibility with HAN CELL
-    const normalizedValue = {...value, name: normalizeTagName(value.name)};
+    const normalizedValue = normalizeSpreadsheetTags ? {...value, name: normalizeTagName(value.name)} : value;
     events.push({eventType: 'closetag', value: normalizedValue});
   });
   for await (const chunk of iterable) {
