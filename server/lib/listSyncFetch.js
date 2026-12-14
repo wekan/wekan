@@ -23,7 +23,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, openProjectApiPath, normalizeOpenProjectWorkPackagePaths, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails, readOpenProjectVersionChoices } from '/models/lib/apiImport/openproject';
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
@@ -1214,6 +1214,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     throw new Error('Invalid OpenProject work package identity or version.');
   }
   const base = source.url.replace(/\/+$/, '');
+  const servicePath = new URL(base).pathname.replace(/\/+$/, '');
+  const normalize = item => normalizeOpenProjectWorkPackagePaths(item, servicePath);
+  workPackage = normalize(workPackage);
   const warnings = [];
   if (workPackage.readonly === true) {
     const statusFields = Object.fromEntries(Object.entries(fields)
@@ -1568,7 +1571,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     if (stillCurrent && !await stillCurrent()) return;
     const { payload: preview, validationErrors } = form?._embedded || {};
-    const confirmed = form?._type === 'Form' && !Object.keys(validationErrors || {}).length && matches(preview);
+    const confirmed = form?._type === 'Form' && !Object.keys(validationErrors || {}).length && matches(normalize(preview));
     if (confirmed) payload._links = proposed._links;
     return confirmed;
   };
@@ -1619,14 +1622,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     if (stillCurrent && !await stillCurrent()) return;
     let property = form?._type === 'Form' ? form._embedded?.schema?.[field] : undefined;
-    const allowedPath = property?._links?.allowedValues?.href;
+    const allowedPath = observed ? openProjectApiPath(property?._links?.allowedValues?.href, servicePath)
+      : property?._links?.allowedValues?.href;
     const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/.exec(workPackage._links?.project?.href || '')?.[1];
     if (names.length && property?.writable === true && allowedPath) {
       const get = async path => (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body;
       let allowedValues;
       try {
         if (observed) {
-          allowedValues = await readOpenProjectVersionChoices(get, allowedPath, projectId);
+          allowedValues = await readOpenProjectVersionChoices(get, allowedPath, projectId, servicePath);
           if (allowedValues) property = { ...property, _embedded: { ...property._embedded, allowedValues } };
         } else if (isOpenProjectCategoryCollection(allowedPath, projectId)) {
           allowedValues = openProjectCategoryLinks(await get(allowedPath));
@@ -1638,7 +1642,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (stillCurrent && !await stillCurrent()) return;
       if (!allowedValues) property = undefined;
     }
-    const links = names.map(name => allowedWorkLink(name, property, pathPattern));
+    const links = names.map(name => allowedWorkLink(name, property, pathPattern, 'name', observed ? servicePath : ''));
     if (property?.writable !== true || (!links.length && property.required === true) ||
         links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) {
       warnings.push(`OpenProject could not resolve the requested ${nickname}.`);
@@ -1738,7 +1742,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (assignmentFields.length) {
     // OpenProject may change assignments without incrementing the work
     // package's lock version. Recheck them just before sending the update.
-    const { body: current } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
+    const { body: currentResponse } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
+    const current = normalize(currentResponse);
     if (stillCurrent && !await stillCurrent()) return;
     for (const field of assignmentFields) {
       const expected = workPackage._links?.[field];
@@ -1762,7 +1767,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (Object.keys(payload).length === 1) return warnings.join(' ') || undefined;
   let updated;
   try {
-    updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH', auth, payload);
+    updated = normalize(await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH', auth, payload));
   } catch (error) {
     if (![409, 422].includes(error.status)) throw error;
     warnings.push(`OpenProject refused the update for work package ${id} with HTTP ${error.status}.`);

@@ -32,6 +32,7 @@ function harness(responses, extras = {}) {
     readOpenProjectLinkTitles: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLinkTitles(...args),
     normalizeOpenProjectWorkPackagePaths: require('../models/lib/apiImport/openproject.js').normalizeOpenProjectWorkPackagePaths,
+    openProjectApiPath: require('../models/lib/apiImport/openproject.js').openProjectApiPath,
     readOpenProjectWorkPackageDetails: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectWorkPackageDetails(...args),
     readOpenProjectPlanning: async (...args) =>
@@ -1998,13 +1999,15 @@ test('OpenProject validates and confirms observed version write-back without dis
     _links: { project: { href: '/api/v3/workspaces/5' }, observedInVersions: [{ title: name }] },
     _embedded: { observedInVersions: [{ id, name }] },
   });
-  for (const mode of ['add', 'catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed', 'concurrent', 'embedded', 'embedded-concurrent']) {
+  for (const mode of ['add', 'catalog', 'prefixed-catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed', 'concurrent', 'embedded', 'embedded-concurrent']) {
     const names = mode === 'clear' ? [] : ['New'];
     const links = mode === 'clear' ? [] : [{ href: '/api/v3/versions/2' }];
     const allowedValues = [{ href: '/api/v3/versions/2', title: 'New' }];
     if (mode === 'ambiguous') allowedValues.push({ href: '/api/v3/versions/3', title: 'New' });
-    const catalog = mode === 'catalog' || mode === 'foreign';
-    const choices = catalog ? { href: `/api/v3/workspaces/${mode === 'catalog' ? 5 : 6}/versions` } : allowedValues;
+    const prefix = mode === 'prefixed-catalog' ? '/tracker' : '';
+    const confirmedCatalog = ['catalog', 'prefixed-catalog'].includes(mode);
+    const catalog = confirmedCatalog || mode === 'foreign';
+    const choices = catalog ? { href: `${prefix}/api/v3/workspaces/${confirmedCatalog ? 5 : 6}/versions` } : allowedValues;
     const wroteVersions = !['ambiguous', 'denied', 'foreign'].includes(mode);
     const usesEmbedded = mode.startsWith('embedded');
     const concurrent = ['concurrent', 'embedded-concurrent'].includes(mode);
@@ -2018,8 +2021,8 @@ test('OpenProject validates and confirms observed version write-back without dis
       mode === 'denied' ? { status: 403 } : { body: { _type: 'Form', _embedded: {
         schema: { observedInVersions: { writable: true, required: false, _links: { allowedValues: choices } } },
       } } },
-      ...(mode === 'catalog' ? [{ body: { _type: 'Collection', total: 1, count: 1, _embedded: {
-        elements: [{ id: 2, name: 'New', _links: { self: { href: '/api/v3/versions/2' } } }],
+      ...(confirmedCatalog ? [{ body: { _type: 'Collection', total: 1, count: 1, _embedded: {
+        elements: [{ id: 2, name: 'New', _links: { self: { href: prefix + '/api/v3/versions/2' } } }],
       } } }] : []),
       ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: usesEmbedded ? embedded(2, 'New') : patch } } },
         { body: concurrent ? { ...workPackage, ...embedded(3, 'Old') } : workPackage }] : []),
@@ -2027,12 +2030,12 @@ test('OpenProject validates and confirms observed version write-back without dis
         ...(usesEmbedded ? embedded(2, 'New') : { _links: { observedInVersions: mode === 'unconfirmed' ? [] : links } }) } },
     ];
     const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice, readOpenProjectVersionChoices });
-    const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { title, observedInVersions: names });
-    assert.equal(calls.length, (wroteVersions ? 4 : 2) + Number(mode === 'catalog'));
-    if (mode === 'catalog') assert.match(calls[1].url, /workspaces\/5\/versions$/);
+    const result = await context.updateOpenProjectWorkPackage({ ...config, url: new URL(prefix || '/', config.url).href }, { token: 'fixture' }, workPackage, { title, observedInVersions: names });
+    assert.equal(calls.length, (wroteVersions ? 4 : 2) + Number(confirmedCatalog));
+    if (confirmedCatalog) assert.equal(new URL(calls[1].url).pathname, prefix + '/api/v3/workspaces/5/versions');
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), concurrent ? { lockVersion: 7, subject: title } : patch);
     if (concurrent) assert.match(result, /remote assignments were preserved/);
-    else if (['add', 'catalog', 'clear', 'embedded'].includes(mode)) assert.equal(result, undefined);
+    else if (['add', 'catalog', 'prefixed-catalog', 'clear', 'embedded'].includes(mode)) assert.equal(result, undefined);
     else assert.match(result, /could not resolve|did not confirm/);
   }
 });
@@ -2703,6 +2706,32 @@ test('OpenProject version write-back checks embedded identity when assignment li
   assert.match(await changed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, before,
     { targetVersions: desired }), /target versions changed before write-back/);
   assert.equal(changed.calls.length, 2);
+});
+
+test('OpenProject prefixed target version write-back still checks for concurrent edits', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const source = { ...config, url: 'https://openproject.example/tracker' };
+  const remote = (id, field = 'targetVersions') => {
+    const link = { href: `/tracker/api/v3/versions/${id}` };
+    return { id: 41, lockVersion: 5, _links: { [field]: field === 'version' ? link : [link] } };
+  };
+  const desired = ['/api/v3/versions/9'];
+  for (const field of ['targetVersions', 'version']) {
+    const before = remote(7, field);
+    const updated = remote(9, field);
+    const form = { body: { _type: 'Form', _embedded: { payload: updated } } };
+    const accepted = harness([form, { body: before }, { body: updated }], { sameCustomChoice });
+    assert.equal(await accepted.context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, before,
+      { targetVersions: desired }), undefined);
+    const link = { href: desired[0] };
+    assert.deepEqual(JSON.parse(accepted.calls[2].options.body), {
+      lockVersion: 5, _links: { [field]: field === 'version' ? link : [link] },
+    });
+    const changed = harness([form, { body: remote(8, field) }], { sameCustomChoice });
+    assert.match(await changed.context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, before,
+      { targetVersions: desired }), /target versions changed before write-back/);
+    assert.equal(changed.calls.length, 2);
+  }
 });
 
 test('OpenProject source label references resolve title by ID with card labels disabled', async () => {

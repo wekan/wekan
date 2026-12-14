@@ -724,6 +724,9 @@ test.beforeAll(async () => {
       req.on('data', chunk => { raw += chunk; });
       req.on('end', () => {
         const payload = JSON.parse(raw);
+        if (prefixedOpenProject && payload._links?.observedInVersions) {
+          payload._links.observedInVersions = payload._links.observedInVersions.map(link => ({ href: '/tracker' + link.href }));
+        }
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
           _type: 'Form',
           _embedded: { payload, validationErrors: payload._links?.responsible?.href === '/api/v3/users/99'
@@ -765,6 +768,10 @@ test.beforeAll(async () => {
         secondaryOpenProjectPackage.lockVersion += 1;
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(secondaryOpenProjectPackage));
       });
+      return;
+    }
+    if (writablePackage && url.pathname === '/api/v3/work_packages/41' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writablePackage));
       return;
     }
     if (url.pathname === '/api/v3/work_packages/41' && req.method === 'PATCH') {
@@ -809,7 +816,7 @@ test.beforeAll(async () => {
         }
         if (body._links?.observedInVersions) {
           writablePackage._links.observedInVersions = body._links.observedInVersions.map(link =>
-            writablePackage.observedVersionChoices.find(choice => choice.href === link.href));
+            writablePackage.observedVersionChoices.find(choice => choice.href === (prefixedOpenProject ? '/tracker' : '') + link.href));
         }
         if (body.description !== undefined) writablePackage.description = body.description;
         for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'percentageDone']) {
@@ -7714,10 +7721,11 @@ test('OpenProject scoped observed version edits write back and preserve concurre
   const addedLabel = { _id: db.uid('op-observed-next'), name: 'observed-in:Next release', color: 'blue' };
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: addedLabel } });
   writablePackage = { id: 41, lockVersion: 7, subject: 'Tracked package',
-    _links: { observedInVersions: [original] }, observedVersionChoices: [original, added, concurrent] };
+    _links: { observedInVersions: [{ ...original, href: '/tracker' + original.href }] },
+    observedVersionChoices: [original, added, concurrent].map(link => ({ ...link, href: '/tracker' + link.href })) };
   openProjectWrites = [];
   try {
-    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + '/tracker', projectKey: 'writeback',
       token: 'fixture', fields: ['title', 'labels'], writeBack: true });
     expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
     const [originalId] = card().syncLabelIds;
@@ -7725,13 +7733,14 @@ test('OpenProject scoped observed version edits write back and preserve concurre
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [addedLabel._id] } });
     const preview = await call(page, 'previewCardListSync', card()._id);
     expect(preview.preview.items).toContainEqual(expect.objectContaining({ externalId: '41', openProjectLabelWriteBack: true }));
-    await call(page, 'syncCardNow', card()._id);
+    const written = await syncWhenIdle(page, card()._id, 'syncCardNow');
+    expect(written).not.toHaveProperty('error');
     expect(openProjectWrites.map(row => row.body)).toEqual([
       { lockVersion: 7, _links: { observedInVersions: [{ href: added.href }] } },
     ]);
     expect(card().syncLabelIds).toEqual([addedLabel._id]);
 
-    writablePackage._links.observedInVersions.push(concurrent);
+    writablePackage._links.observedInVersions.push({ ...concurrent, href: '/tracker' + concurrent.href });
     writablePackage.lockVersion++;
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
     await syncWhenIdle(page, listId);
