@@ -1099,6 +1099,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
       const definingProject = resourcePath(version?._links?.definingProject?.href);
       if (version?._type === 'Version' && version.name === body.name && Number.isSafeInteger(version.id) &&
           version.id > 0 && !versionIds.has(version.id) && version.sharing === sharing &&
+          version.status === body.status &&
           href === `/api/v3/versions/${version.id}` && [projectPath, workspacePath].includes(definingProject) &&
           (!startDate || version.startDate === startDate) && (!endDate || version.endDate === endDate) &&
           (!candidate.notes || version.description?.raw === candidate.notes)) {
