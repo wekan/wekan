@@ -3119,6 +3119,11 @@ require('node:test').test('editing Jira Cloud text preserves external media in i
       width: 640, height: 480, alt: 'Architecture diagram', localId: 'diagram' },
     marks: [{ type: 'border', attrs: { color: '#091e4224', size: 2 } }],
   }] };
+  image.content.push({ type: 'caption', content: [
+    { type: 'text', text: 'Architecture', marks: [{ type: 'strong' }] },
+    { type: 'hardBreak' },
+    { type: 'text', text: 'Deployment diagram' },
+  ] });
   const group = { type: 'mediaGroup', content: [
     { type: 'media', attrs: { type: 'file', id: 'existing-file', collection: '' } },
     image.content[0],
@@ -3127,18 +3132,23 @@ require('node:test').test('editing Jira Cloud text preserves external media in i
     paragraph('Review this'),
     image,
     group,
-    { type: 'expand', attrs: { title: 'Details' }, content: [paragraph('Review details'), group] },
+    { type: 'expand', attrs: { title: 'Details' }, content: [paragraph('Review details'), image, group] },
     { type: 'table', content: [{ type: 'tableRow', content: [{
-      type: 'tableCell', content: [paragraph('Review table'), group],
+      type: 'tableCell', content: [paragraph('Review table'), image, group],
     }] }] },
   ] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
   assert.equal((markdown.match(/\[Jira media 1\]/g) || []).length, 2);
   assert.match(markdown, /\[Jira table media 1\]/);
+  assert.match(markdown, /\[Jira table media 2\]/);
+  assert.doesNotMatch(markdown, /Deployment diagram/);
   assert.match(markdown, /\[Jira media 2\]/);
   assert.doesNotMatch(markdown, /assets\.example\.test/);
   const updated = jiraCloudDescription(markdown.replaceAll('Review', 'Check'), doc);
   assert.deepEqual(updated, JSON.parse(JSON.stringify(doc).replaceAll('Review', 'Check')));
+  const unsupportedCaption = structuredClone(doc);
+  unsupportedCaption.content[1].content[1].content.push({ type: 'paragraph', content: [] });
+  assert.throws(() => jiraCloudDescription(markdown, unsupportedCaption), /formatting/);
   const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
   const env = {
     WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',

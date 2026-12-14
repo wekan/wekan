@@ -1122,21 +1122,29 @@ export function jiraAdfExpandTitle(attrs) {
 }
 
 export function jiraAdfMediaBlock(node) {
-  return ['mediaSingle', 'mediaGroup'].includes(node?.type) && Array.isArray(node.content) &&
-    node.content.length > 0 && (node.type !== 'mediaSingle' || node.content.length === 1) &&
-    node.content.every(child => {
-      if (child?.type !== 'media') return false;
-      const attrs = child.attrs;
-      if (attrs?.type !== 'external') return typeof attrs?.id === 'string';
-      return !child.content &&
-        Boolean(jiraAdfUrlCardAttributes({ url: attrs.url })) &&
-        Object.keys(attrs).every(key => {
-          if (key === 'type' || key === 'url') return true;
-          if (key === 'localId') return validJiraAdfLocalId(attrs.localId);
-          if (key === 'alt') return typeof attrs.alt === 'string' && !/[\x00-\x1f\x7f]/.test(attrs.alt);
-          return ['width', 'height'].includes(key) && Number.isFinite(attrs[key]) && attrs[key] > 0;
-        });
-    });
+  if (!['mediaSingle', 'mediaGroup'].includes(node?.type) || !Array.isArray(node.content) ||
+      !node.content.length) return false;
+  const single = node.type === 'mediaSingle';
+  if (single && node.content.length > 1) {
+    const caption = node.content[1];
+    if (node.content.length !== 2 || caption?.type !== 'caption' || !Array.isArray(caption.content) ||
+        caption.content.some(child => child?.content !== undefined ||
+          !(child?.type === 'hardBreak' || (child?.type === 'text' && typeof child.text === 'string')))) return false;
+  }
+  const media = single ? node.content.slice(0, 1) : node.content;
+  return media.every(child => {
+    if (child?.type !== 'media') return false;
+    const attrs = child.attrs;
+    if (attrs?.type !== 'external') return typeof attrs?.id === 'string';
+    return !child.content &&
+      Boolean(jiraAdfUrlCardAttributes({ url: attrs.url })) &&
+      Object.keys(attrs).every(key => {
+        if (key === 'type' || key === 'url') return true;
+        if (key === 'localId') return validJiraAdfLocalId(attrs.localId);
+        if (key === 'alt') return typeof attrs.alt === 'string' && !/[\x00-\x1f\x7f]/.test(attrs.alt);
+        return ['width', 'height'].includes(key) && Number.isFinite(attrs[key]) && attrs[key] > 0;
+      });
+  });
 }
 
 export function jiraAdfEmbeddedLink(node) {
