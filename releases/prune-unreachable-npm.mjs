@@ -46,12 +46,13 @@
 // provable rather than merely plausible - the same standard the uWebSockets.js
 // removal met. The rest stays until someone can say as much about it.
 
-import { readdirSync, readFileSync, statSync, existsSync, rmSync, writeFileSync } from 'fs';
+import { readdirSync, readFileSync, statSync, existsSync, realpathSync, rmSync, writeFileSync } from 'fs';
 import { join, dirname, basename, resolve } from 'path';
 
 const argv = process.argv.slice(2);
 const bundleArg = argv[0];
-const bundle = bundleArg && !bundleArg.startsWith('--') ? resolve(bundleArg) : null;
+const input = bundleArg && !bundleArg.startsWith('--') ? resolve(bundleArg) : null;
+const bundle = input && existsSync(input) ? realpathSync.native(input) : input;
 const reportAt = argv.indexOf('--report-json');
 const reportFile = reportAt >= 0 ? argv[reportAt + 1] : null;
 if (reportAt >= 0 && (!reportFile || reportFile.startsWith('--'))) {
@@ -218,18 +219,27 @@ function packageOf(spec) {
   return spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
 }
 
+// Resolve the stored spelling before comparing a path against the prune policy
+// or reachable set. Case-insensitive filesystems may resolve a differently
+// cased specifier to the same package directory.
+const packagePaths = new Map();
+function installedPackage(path) {
+  if (!packagePaths.has(path)) packagePaths.set(path, existsSync(path) ? realpathSync.native(path) : null);
+  return packagePaths.get(path);
+}
+
 // Node resolution: up through each node_modules, then the two trees a Meteor
 // server bundle always has.
 function resolvePackage(name, from) {
   let d = from;
   while (d.startsWith(bundle)) {
-    const p = join(d, 'node_modules', name);
-    if (existsSync(p)) return p;
+    const p = installedPackage(join(d, 'node_modules', name));
+    if (p) return p;
     d = dirname(d);
   }
   for (const base of [NPM, OWN]) {
-    const p = join(base, name);
-    if (existsSync(p)) return p;
+    const p = installedPackage(join(base, name));
+    if (p) return p;
   }
   return null;
 }
@@ -314,7 +324,9 @@ function packagesIn(nodeModules) {
     if (!e.isDirectory() || e.isSymbolicLink()) continue;
     if (e.name === 'meteor' && nodeModules === NPM) continue;   // handled below
     if (e.name.startsWith('@')) {
-      for (const s of readdirSync(join(nodeModules, e.name))) out.push(join(nodeModules, e.name, s));
+      for (const entry of readdirSync(join(nodeModules, e.name), { withFileTypes: true })) {
+        if (entry.isDirectory()) out.push(join(nodeModules, e.name, entry.name));
+      }
     } else out.push(join(nodeModules, e.name));
   }
   return out;

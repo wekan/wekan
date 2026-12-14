@@ -394,4 +394,23 @@ test('negative: only the typescript entry counts loads; another named package is
   assert.equal((policy.match(/^\s*loadedOnly: true,$/gm) || []).length, 1, 'one entry, typescript, counts only loads');
 });
 
+test('a case-insensitive package alias shares the policy and reachable path', dir => {
+  const bundle = makeBundle(dir, {
+    'programs/server/app/app.js': 'const label = "TypeScript";',
+    ...pkg('typescript', '// a compiler'),
+  });
+  const alternate = path.join(bundle, NM, 'TypeScript');
+  if (!fs.existsSync(alternate)) {
+    // Exercise the same physical-directory alias on case-sensitive runners.
+    fs.symlinkSync(path.join(bundle, NM, 'typescript'), alternate, 'junction');
+  }
+  assert.strictEqual(fs.realpathSync.native(alternate), fs.realpathSync.native(path.join(bundle, NM, 'typescript')));
+  const root = path.join(bundle, 'programs/server/app/app.js');
+  fs.writeFileSync(root, 'require("TypeScript");');
+  assert.match(prune(bundle), /KEEPING typescript/);
+  fs.writeFileSync(root, 'const label = "TypeScript";');
+  assert.match(prune(bundle), /removed 1 package/);
+  assert.ok(!has(bundle, `${NM}/typescript`));
+});
+
 console.log(`\npruneUnreachableNpm: ${passed} tests passed`);
