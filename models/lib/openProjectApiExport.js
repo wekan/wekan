@@ -1312,7 +1312,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const statusesPath = '/api/v3/statuses';
   let statusChoices;
   const addWorkspaceChoices = async (property, resource, type) => {
-    const path = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
+    const path = openProjectDurations.openProjectResourcePath(property?._links?.allowedValues?.href, credentials.url);
     if (property?.writable !== true || (path !== `/api/v3/projects/${projectId}/${resource}` &&
         path !== `/api/v3/workspaces/${projectId}/${resource}`)) return property;
     if (!workspaceChoices.has(path)) {

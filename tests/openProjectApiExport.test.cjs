@@ -1739,7 +1739,7 @@ test('OpenProject API export confirms same-server type, status and priority IDs'
   }
 });
 
-test('OpenProject export resolves prefixed type and priority catalogs and completion status', async () => {
+test('OpenProject export resolves absolute type and priority catalogs and completion status', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const prefix = '/subpath';
   const choices = [
@@ -1748,7 +1748,7 @@ test('OpenProject export resolves prefixed type and priority catalogs and comple
     ['status', '/api/v3/statuses', 'Status', 'statuses', 'Completed'],
   ];
   const schema = Object.fromEntries(choices.map(([field, path]) =>
-    [field, { writable: true, _links: { allowedValues: { href: prefix + path } } }]));
+    [field, { writable: true, _links: { allowedValues: { href: credentials.url + path + '/' } } }]));
   const expected = Object.fromEntries(choices.map(([field, , , resource]) =>
     [field, { href: '/api/v3/' + resource + '/4' }]));
   let submitted;
@@ -1760,7 +1760,7 @@ test('OpenProject export resolves prefixed type and priority catalogs and comple
     if (method === 'GET') {
       const [field, , kind, , name] = choices.find(([, path]) => new URL(url).pathname === prefix + path);
       return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
-        { _type: kind, id: 4, name, isActive: true, isClosed: true, _links: { self: { href: prefix + expected[field].href } } },
+        { _type: kind, id: 4, name, isActive: true, isClosed: true, _links: { self: { href: credentials.url + expected[field].href } } },
       ] } };
     }
     submitted = body._links;
