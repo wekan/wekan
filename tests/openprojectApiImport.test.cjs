@@ -2321,6 +2321,14 @@ test('OpenProject revisions fetch only matching source paths and round-trip as p
     assert.equal(parseOpenProject([rejected]).tasks[0].custom_fields?.[field], undefined);
   }
 
+  const malformedPage = async () => ({ ...page, count: page.total + 1 });
+  const [unavailableImport] = await readOpenProjectWorkPackageDetails(malformedPage, [source], ['custom-fields']);
+  assert.equal(unavailableImport._embedded.revisionsUnavailable, true);
+  assert.match(parseOpenProject([unavailableImport]).warnings.find(warning => warning.path.endsWith('/revisions')).reason,
+    /did not provide the revision collection/);
+  await assert.rejects(readOpenProjectWorkPackageDetails(malformedPage, [source], ['revisionRecords'],
+    { requireComplete: true }), /Invalid OpenProject collection/);
+
   const withEmbedded = { ...source, _embedded: { revisions: [wireRecord] } };
   for (const status of [403, 404]) {
     const [unavailable] = await readOpenProjectWorkPackageDetails(async url => {
