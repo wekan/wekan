@@ -135,7 +135,9 @@ completed category. Include work items from two types with the same state name
 to check both mappings. Run `node releases/live-tests/run.mjs azuredevopsapi-import`
 with a personal access token that can read the project and its work items.
 Keep the source project unchanged during the check so the full and filtered
-reads can be compared.
+reads can be compared. Set `WEKAN_LIVE_AZURE_DEVOPS_REQUIRE_SHARED_STATE=1`
+to require two populated mappings with the same state name. The scoped
+reads also compare dates, completion and tags with the full project.
 
 1. Import the project through the WeKan import wizard and check that each
    work item lands in its state list with the expected completion flag.

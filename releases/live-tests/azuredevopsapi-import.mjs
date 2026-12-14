@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { fetch as fetchProject, fetchForSync, list, listSyncAzureStates, azureStateKey } from '../../models/lib/apiImport/azuredevopsapi.js';
 import { azureProjectId, parseAzureDevOpsApi } from '../../models/lib/azureDevOpsApiFormat.js';
 
@@ -67,10 +68,10 @@ export default async function run({ log = console.log, read = request, env = pro
   }
   const populated = [...itemsByTarget.values()].filter(target => target.items.length);
   assert.ok(populated.length, 'Use a project containing a work item with readable workflow metadata.');
-  const columnByItem = new Map(board.tasks.map(task => [task.externalId, task.column_name]));
+  const importedById = new Map(board.tasks.map(task => [task.externalId, task]));
   const importedColumns = new Set();
   for (const { items } of populated) {
-    const matchingColumns = new Set(items.map(item => columnByItem.get(String(item.id))));
+    const matchingColumns = new Set(items.map(item => importedById.get(String(item.id))?.column_name));
     assert.equal(matchingColumns.size, 1, 'A work item state must import into a single list.');
     const [column] = matchingColumns;
     assert.ok(!importedColumns.has(column), 'Different work item type/state pairs must import into separate lists.');
@@ -87,10 +88,19 @@ export default async function run({ log = console.log, read = request, env = pro
     }
     byState.set(state, target);
   }
+  if (env.WEKAN_LIVE_AZURE_DEVOPS_REQUIRE_SHARED_STATE === '1' && !pair) {
+    throw new Error('Use two populated work item types with the same state name.');
+  }
   for (const target of pair || populated.slice(0, 1)) {
     const scoped = await fetchForSync(credentials, target.id, read);
     assert.deepEqual(scoped.workItems.map(item => item.id).sort(), target.items.map(item => item.id).sort(),
       'The state mapping must select exactly the work items of its type and state.');
+    for (const task of parseAzureDevOpsApi(scoped).tasks) {
+      const expected = importedById.get(task.externalId);
+      if (['startDate', 'dueDate', 'dueComplete', 'tags'].some(field => !isDeepStrictEqual(task[field], expected?.[field]))) {
+        throw new Error('A scoped read returned different dates, completion or tags. Retry with a stable project.');
+      }
+    }
   }
   log('PASS azuredevopsapi-import: project discovery, workflow-state lists, completion and scoped List Sync reads' +
     (pair ? ', including the same state name under two work item types' : ''));

@@ -223,10 +223,21 @@ test('Azure DevOps List Sync maps the same state name separately for each work i
 
   const { default: runLive } = await import('../releases/live-tests/azuredevopsapi-import.mjs');
   const logs = [];
-  assert.equal(await runLive({ read: request, log: message => logs.push(message), env: {
+  const env = {
     WEKAN_LIVE_AZURE_DEVOPS_URL: credentials.url,
     WEKAN_LIVE_AZURE_DEVOPS_TOKEN: credentials.token,
     WEKAN_LIVE_AZURE_DEVOPS_PROJECT: project.id,
-  } }), 'passed');
+    WEKAN_LIVE_AZURE_DEVOPS_REQUIRE_SHARED_STATE: '1',
+  };
+  assert.equal(await runLive({ read: request, log: message => logs.push(message), env }), 'passed');
   assert.match(logs[0], /same state name under two work item types/);
+  let batches = 0;
+  const changed = async address => {
+    const response = await request(address);
+    if (!new URL(address).pathname.endsWith('/workitemsbatch') || ++batches === 1) return response;
+    return { value: response.value.map(item => ({
+      ...item, fields: { ...item.fields, 'System.Tags': 'Changed' },
+    })) };
+  };
+  await assert.rejects(runLive({ read: changed, log() {}, env }), /different dates, completion or tags/);
 });
