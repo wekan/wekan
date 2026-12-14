@@ -1126,6 +1126,15 @@ subtask API and removes embedded steps from cards and to-dos.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/33c56a1d57ce3ca8f508edd03f21458c6509bb80">Preserve Basecamp checklist order on board import</a>. Thanks to xet7.</summary>
+
+Basecamp board import orders checklist items by their reported step
+positions when those positions are valid and unique. Otherwise, it keeps
+the order in which the source returned the steps.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
