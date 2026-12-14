@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Validate mapped Sync preview destination swimlanes](https://github.com/wekan/wekan/commit/6d216934c4836bd60cfa9b97d829b7f7b0753e68).
+  Preview and Sync both reject moves into an archived swimlane and keep the
+  existing card in its current list. Thanks to xet7.
+
 - [Preview field changes on cards moving between mapped lists](https://github.com/wekan/wekan/commit/f2e09ac91476f29441f8af29cef69a64fec70b24).
   A single preview row shows the move and the incoming field changes, while
   the card stays in place until Sync is applied. Thanks to xet7.
