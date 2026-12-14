@@ -1,4 +1,7 @@
 import { DOMParser } from '@xmldom/xmldom';
+import { createHash } from 'node:crypto';
+import { taskToIcs } from '../icalExport.js';
+import { plannerPlainDescription } from '../plannerApiFormat.js';
 
 const DAV = 'DAV:';
 const CALDAV = 'urn:ietf:params:xml:ns:caldav';
@@ -64,13 +67,56 @@ export async function list(credentials) {
   return [{ id: 'calendar', name: decodeURIComponent(site.pathname.split('/').at(-2)) }];
 }
 
+function authHeaders(credentials) {
+  const authorization = Buffer.from(credentials.username + ':' + credentials.token, 'utf8').toString('base64');
+  return { Authorization: 'Basic ' + authorization };
+}
+
 export async function fetch(credentials, id, request) {
   if (id !== 'calendar') throw new Error('Choose the configured CalDAV collection.');
   const site = collection(credentials);
-  const authorization = Buffer.from(credentials.username + ':' + credentials.token, 'utf8').toString('base64');
   const response = await request(site.href, { method: 'REPORT', xmlReport: true, binary: true,
-    body: TASK_REPORT, headers: { Accept: 'application/xml', Depth: '1', Authorization: 'Basic ' + authorization } });
+    body: TASK_REPORT, headers: { ...authHeaders(credentials), Accept: 'application/xml', Depth: '1' } });
   if (!Buffer.isBuffer(response?.buffer)) throw new Error('CalDAV did not return a calendar report.');
   return { name: decodeURIComponent(site.pathname.split('/').at(-2)),
     calendarData: readCalDavCalendarData(response.buffer.toString('utf8'), site) };
+}
+
+export const MAX_CALDAV_EXPORT_CARDS = 100;
+
+export async function createTasks(credentials, id, cards, request, canSend) {
+  if (id !== 'calendar') throw new Error('Choose the configured CalDAV collection.');
+  if (!cards.length || cards.length > MAX_CALDAV_EXPORT_CARDS) {
+    throw new Error('Select between 1 and 100 cards to export to CalDAV.');
+  }
+  const site = collection(credentials);
+  const uids = new Map();
+  for (const card of cards) {
+    if (typeof card?.cardId !== 'string' || !card.cardId || uids.has(card.cardId) ||
+        typeof card.title !== 'string' || !card.title.trim()) throw new Error('Invalid or repeated CalDAV export card.');
+    uids.set(card.cardId, 'wekan-' + createHash('sha256').update(card.cardId).digest('hex') + '@wekan');
+  }
+  const now = new Date();
+  const documents = cards.map(card => taskToIcs({ ...card, uid: uids.get(card.cardId),
+    description: card.description ? plannerPlainDescription(card.description) : '',
+    parentUid: uids.get(card.parentId),
+  }, now));
+  const created = [];
+  const headers = { ...authHeaders(credentials), 'If-None-Match': '*' };
+  for (const [index, card] of cards.entries()) {
+    const stoppedAt = card.cardId;
+    const failure = (status, outcome) => ({ created, stoppedAt, status, outcome, remaining: cards.length - index - 1 });
+    if (!await canSend(card.cardId)) return failure(403, 'rejected');
+    const uid = uids.get(card.cardId);
+    try {
+      await request(new URL(uid.replace('@wekan', '') + '.ics', site).href, {
+        method: 'PUT', calendarCreate: true, emptyStatus: 201, headers, body: documents[index],
+      });
+    } catch (error) {
+      const status = Number(error?.status) || 0;
+      return failure(status, status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown');
+    }
+    created.push({ cardId: card.cardId, id: uid });
+  }
+  return { created };
 }

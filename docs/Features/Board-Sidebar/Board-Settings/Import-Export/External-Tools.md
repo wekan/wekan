@@ -91,7 +91,7 @@ sources of the format.
 | [TickTick](./TickTick/README.md) | Backup CSV | TickTick backup CSV |
 | [TickTick (API)](./TickTick/README.md#open-api-import-and-sync) | Project tasks, columns and checklists | — |
 | [Tasks.org](./Tasks-org/README.md) | Backup JSON | Tasks.org backup JSON |
-| [Tasks.org (CalDAV)](./Tasks-org/README.md#caldav-import-and-list-sync) | Live task collection | — |
+| [Tasks.org (CalDAV)](./Tasks-org/README.md#caldav-import-and-list-sync) | Live task collection | Create tasks through CalDAV |
 | [Super Productivity](./Super-Productivity/README.md) | Backup JSON | Super Productivity backup JSON |
 | [Vikunja](./Vikunja/README.md) | Data export `.zip` | Vikunja data export `.zip` |
 | [Vikunja (API)](./Sync.md) | Import or synchronize project tasks by API ID | — |

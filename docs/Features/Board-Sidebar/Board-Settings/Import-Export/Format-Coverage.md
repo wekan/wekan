@@ -121,7 +121,7 @@ page or a format in the export menu has no page here.
 | [Todoist](./Todoist/README.md) | yes | yes |
 | [TickTick](./TickTick/README.md) | yes | yes |
 | [Tasks.org](./Tasks-org/README.md) | yes | yes |
-| [Tasks.org (CalDAV)](./Tasks-org/README.md#caldav-import-and-list-sync) | API and List Sync | — |
+| [Tasks.org (CalDAV)](./Tasks-org/README.md#caldav-import-and-list-sync) | API and List Sync | API |
 | [Super Productivity](./Super-Productivity/README.md) | yes | yes |
 | [Vikunja](./Vikunja/README.md) | yes | yes |
 | [Focalboard](./Focalboard/README.md) | yes | yes |

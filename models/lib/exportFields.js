@@ -188,7 +188,9 @@ function parseExportScope(query) {
   const scope = {};
   for (const key of EXPORT_SCOPE_KEYS) {
     const value = query && query[key];
-    if (isId(value)) scope[key] = value;
+    const syncedCard = key === 'cardId' && typeof value === 'string' &&
+      /^sync-(?:replacement-)?[a-f0-9]{64}$/.test(value);
+    if (isId(value) || syncedCard) scope[key] = value;
   }
   return scope;
 }

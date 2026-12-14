@@ -583,3 +583,43 @@ test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete
   ] }), /invalid task date/);
   assert.equal(apiSync.listSyncProvider('tasksorgcaldav').archiveMissing, false);
 });
+
+test('Tasks.org CalDAV export creates stable, separate task resources without overwrites', async () => {
+  const { createTasks } = await load('models/lib/apiImport/tasksorgcaldav.js');
+  const { parseExportScope } = require('../models/lib/exportFields');
+  for (const prefix of ['sync-', 'sync-replacement-']) {
+    const cardId = prefix + 'a'.repeat(64);
+    assert.deepEqual(parseExportScope({ cardId }), { cardId });
+    assert.deepEqual(parseExportScope({ listId: cardId }), {});
+  }
+  assert.deepEqual(parseExportScope({ cardId: 'sync-' + 'a'.repeat(65) }), {});
+  const { parseTasksOrgCalDav } = await load('models/lib/externalParsers.js');
+  const credentials = { url: 'https://calendar.example.test/dav/alice/tasks', username: 'alice', token: 'fixture-secret' };
+  const title = 'Review ' + 'ä'.repeat(65) + '\r\nBEGIN:VEVENT';
+  const cards = [
+    { cardId: 'parent', title, description: 'First\nSecond', dueAt: new Date('2026-12-15T13:00:00Z') },
+    { cardId: 'child', title: 'Child', dueComplete: true, endAt: new Date('2026-12-14T13:00:00Z'), parentId: 'parent' },
+  ];
+  const requests = [];
+  const first = await createTasks(credentials, 'calendar', cards, async (url, options) => {
+    requests.push({ url, options });
+    assert.equal(options.method, 'PUT');
+    assert.equal(options.headers['If-None-Match'], '*');
+    assert.equal(options.emptyStatus, 201);
+    assert.ok(options.body.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
+    assert.match(url, /^https:\/\/calendar\.example\.test\/dav\/alice\/tasks\/wekan-[a-f0-9]{64}\.ics$/);
+  }, async () => true);
+  assert.equal(first.created.length, 2);
+  const { tasks } = parseTasksOrgCalDav({ name: 'tasks', calendarData: requests.map(row => row.options.body) });
+  assert.equal(tasks[0].title, title.replace('\r\n', '\n'));
+  assert.equal(tasks[0].date_due, '2026-12-15T13:00:00.000Z');
+  assert.equal(tasks[1].parent_ref, tasks[0].externalId);
+  assert.equal(tasks[1].due_complete, true);
+  const rejected = await createTasks(credentials, 'calendar', cards, async (url) => {
+    assert.equal(url, requests[0].url);
+    throw Object.assign(new Error('Already exists'), { status: 412 });
+  }, async () => true);
+  assert.deepEqual(rejected, { created: [], stoppedAt: 'parent', status: 412, outcome: 'rejected', remaining: 1 });
+  const denied = await createTasks(credentials, 'calendar', cards, async () => assert.fail('Unexpected write'), async () => false);
+  assert.equal(denied.status, 403);
+});

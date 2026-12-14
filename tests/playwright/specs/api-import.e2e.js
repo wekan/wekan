@@ -2546,15 +2546,25 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
   const username = 'fixture-user', token = 'fixture-password';
   const headers = 'Basic ' + Buffer.from(username + ':' + token).toString('base64');
   let title = 'Parent task', hidden = false, completed = false;
+  const writes = new Map();
   const task = (...properties) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
     ...properties, 'END:VTODO', 'END:VCALENDAR'].join('\r\n');
   const response = (name, ics) => `<D:response><D:href>${path}${name}.ics</D:href><D:propstat><D:prop><C:calendar-data><![CDATA[${ics}]]></C:calendar-data></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;
   const server = http.createServer(async (req, res) => {
-    if (req.url !== path || req.method !== 'REPORT' || req.headers.depth !== '1' ||
-        req.headers.authorization !== headers) return res.writeHead(401).end();
+    if (req.headers.authorization !== headers) return res.writeHead(401).end();
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
-    if (!Buffer.concat(chunks).toString('utf8').startsWith('<C:calendar-query')) return res.writeHead(400).end();
+    const body = Buffer.concat(chunks).toString('utf8');
+    if (req.method === 'PUT' && req.url.startsWith(path)) {
+      if (req.headers['if-none-match'] !== '*' || !req.headers['content-type']?.startsWith('text/calendar')) {
+        return res.writeHead(400).end();
+      }
+      if (writes.has(req.url)) return res.writeHead(412).end();
+      writes.set(req.url, body);
+      return res.writeHead(201).end();
+    }
+    if (req.url !== path || req.method !== 'REPORT' || req.headers.depth !== '1' ||
+        !body.startsWith('<C:calendar-query')) return res.writeHead(400).end();
     const rows = [response('parent', task('UID:cal-parent', 'SUMMARY:' + title,
       completed ? 'STATUS:COMPLETED' : 'DUE;TZID=Europe/Helsinki:20261215T150000'))];
     if (!hidden) rows.push(response('child', task('UID:cal-child', 'SUMMARY:Child task', 'RELATED-TO:cal-parent')));
@@ -2594,6 +2604,18 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     expect(updated).toMatchObject({ title, dueComplete: true });
     expect(updated.dueAt).toBeFalsy();
     expect(db.findOne('cards', { _id: child._id })).toMatchObject({ archived: false, parentId: parent._id });
+
+    const scope = { cardId: parent._id };
+    expect(await call('apiExportListTasksOrgCalDav', board.boardId, scope, credentials)).toEqual([
+      { id: 'calendar', name: 'chores' },
+    ]);
+    const result = await call('apiExportTasksOrgCalDav', board.boardId, scope, credentials, 'calendar', ['title', 'dates']);
+    expect(result.created).toEqual([{ cardId: parent._id, id: expect.stringMatching(/^wekan-[a-f0-9]{64}@wekan$/) }]);
+    expect([...writes.values()]).toHaveLength(1);
+    expect([...writes.values()][0]).toContain('SUMMARY:Renamed in CalDAV\r\nSTATUS:COMPLETED');
+    const retry = await call('apiExportTasksOrgCalDav', board.boardId, scope, credentials, 'calendar', ['title', 'dates']);
+    expect(retry).toMatchObject({ created: [], stoppedAt: parent._id, status: 412, outcome: 'rejected' });
+    expect(writes.size).toBe(1);
   } finally {
     if (importedBoardId) db.deleteMany('boards', { _id: importedBoardId });
     await new Promise(resolve => server.close(resolve));

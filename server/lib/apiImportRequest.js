@@ -18,7 +18,7 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, xmlReport = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, xmlReport = false, calendarCreate = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
   const origin = new URL(url).origin;
   const multipart = multipartBoundary !== undefined;
   if (multipart && (typeof multipartBoundary !== 'string' || !/^[a-zA-Z0-9-]{1,70}$/.test(multipartBoundary) ||
@@ -26,10 +26,14 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   if (xmlReport && (method !== 'REPORT' || !binary || typeof body !== 'string' || multipart)) {
     throw new TypeError('Invalid CalDAV REPORT request');
   }
+  if (calendarCreate && (method !== 'PUT' || emptyStatus !== 201 || typeof body !== 'string' ||
+      headers['If-None-Match'] !== '*' || binary || multipart || xmlReport)) {
+    throw new TypeError('Invalid CalDAV create request');
+  }
   const form = body instanceof URLSearchParams;
-  const payload = multipart || xmlReport ? body : form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
+  const payload = multipart || xmlReport || calendarCreate ? body : form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
   const contentType = multipart ? `multipart/form-data; boundary=${multipartBoundary}` : form ? 'application/x-www-form-urlencoded'
-    : xmlReport ? 'application/xml; charset=utf-8' : jsonPatch ? 'application/json-patch+json' : 'application/json';
+    : calendarCreate ? 'text/calendar; charset=utf-8' : xmlReport ? 'application/xml; charset=utf-8' : jsonPatch ? 'application/json-patch+json' : 'application/json';
   let response;
   const privateHost = allowPrivateHost(url);
   const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && privateHost;

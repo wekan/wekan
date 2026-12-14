@@ -16,7 +16,16 @@ with daylight-saving adjustments. Floating times are interpreted as UTC,
 and unrecognized time zones are reported as invalid dates. A task missing
 from a later report stays in WeKan. CalDAV Sync reads the source without sending edits back.
 
-See [Tasks.org CalDAV setup](https://tasks.org/docs/sync_caldav/).
+To export cards as tasks, open **Export** and choose **Tasks.org (CalDAV)**
+under the API export options. Enter the destination task collection URL and
+credentials. Choose which descriptions, dates, and parent links to send.
+Parent links are included when both cards are in the export. An export
+creates one calendar object per card and returns the created task UIDs.
+If the destination already has an object at a card's export URL, WeKan
+reports the conflict and leaves that object untouched.
+
+See [Tasks.org CalDAV setup](https://tasks.org/docs/sync_caldav/) and
+[RFC 4791 conditional creation](https://www.rfc-editor.org/rfc/rfc4791#section-5.3.2).
 
 ## What it is
 

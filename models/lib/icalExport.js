@@ -57,6 +57,44 @@ function foldLine(line) {
   return out;
 }
 
+export function taskToIcs({ uid, title, description, startAt, dueAt, dueComplete, endAt, parentUid }, now = new Date()) {
+  const prop = (key, value) => {
+    const clean = String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+    const lines = [];
+    let line = key + ':';
+    let bytes = line.length;
+    for (const char of escapeText(clean)) {
+      const point = char.codePointAt(0);
+      const size = point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
+      if (bytes + size > 75) {
+        lines.push(line);
+        line = ' ';
+        bytes = 1;
+      }
+      line += char;
+      bytes += size;
+    }
+    return [...lines, line].join('\r\n');
+  };
+  const date = value => value == null ? null : formatDateUtc(value);
+  const start = date(startAt), due = date(dueAt);
+  if ((startAt != null && !start) || (dueAt != null && !due) || (start && due && start >= due)) {
+    throw new Error('A CalDAV task needs a valid due time later than its start time.');
+  }
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WeKan//Tasks//EN', 'BEGIN:VTODO',
+    prop('UID', uid), 'DTSTAMP:' + formatDateUtc(now), prop('SUMMARY', title)];
+  if (description) lines.push(prop('DESCRIPTION', description));
+  if (start) lines.push('DTSTART:' + start);
+  if (due) lines.push('DUE:' + due);
+  if (dueComplete === true) {
+    lines.push('STATUS:COMPLETED');
+    const completed = date(endAt);
+    if (completed) lines.push('COMPLETED:' + completed);
+  }
+  if (parentUid) lines.push(prop('RELATED-TO;RELTYPE=PARENT', parentUid));
+  return [...lines, 'END:VTODO', 'END:VCALENDAR', ''].join('\r\n');
+}
+
 function buildEvent({ uid, dtstamp, start, end, summary, description, url, rrule }) {
   const startFmt = formatDateUtc(start);
   if (!startFmt) return null;
