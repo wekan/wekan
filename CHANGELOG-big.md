@@ -1367,6 +1367,15 @@ The updated build and checks passed with the staged v13.56 macOS ARM64 ZIP.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8805640e1493f1e54d15599dcc0e3321130c4c17">Reject unknown live test names</a>. Thanks to xet7.</summary>
+
+The live test runner reports unknown test names and exits before making
+any service requests. This prevents a mistyped name from reporting success
+with zero checks or running only part of the requested selection.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
