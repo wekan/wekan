@@ -515,7 +515,8 @@ not have:
   leaf labels in different branches and destination IDs that differ from the
   source. The local API fixture confirmed that the selected branch is retained.
 - Verify category label write-back on a live OpenProject workspace with
-  multiple categories per work package. The API fixture covers that shape.
+  multiple categories per work package. Chromium covers this with a prefixed
+  API fixture, including preservation of concurrent upstream changes.
   OpenProject 18.0.2 exposed a single category per work package.
 - Verify target and observed version API export against a live destination
   with a paginated version catalog. Both the disposable OpenProject 18.0.2
