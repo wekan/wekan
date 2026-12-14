@@ -1275,6 +1275,11 @@ The plugin keeps the original offsets on valid OpenProject timestamps and
 omits end, received, and reminder dates when the import excludes dates.
 [Plugin timestamp change](https://github.com/wekan/caddy-wekan-plugin/commit/8c4016fd781b8af762ab684299abc8b59e18bb46).
 
+The plugin imports OpenProject multi-select fields when the export includes
+selected options without a full catalog. It keeps distinct options with
+the same title and removes repeated selections of the same option.
+[Plugin choice import](https://github.com/wekan/caddy-wekan-plugin/commit/64996ff0332aabf4bcc2d22b32b36764e161eda4).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
