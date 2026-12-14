@@ -508,10 +508,9 @@ not have:
 - Verify category label write-back on a live OpenProject workspace with
   multiple categories per work package. The API fixture covers that shape.
   OpenProject 18.0.2 exposed a single category per work package.
-  Verify target and observed version export against a live destination
-  that returns a paginated version catalog. The API fixture covers this
-  response shape. OpenProject 18.0.2 returned all 127 versions at once,
-  even when asked for pages of 50.
+- Verify target and observed version export if a live destination exposes a
+  paginated version catalog. OpenProject 18.0.2 returns the complete catalog
+  even with the API page limit set to three. The API fixture covers pagination.
 - Verify shared-sprint List Sync against a live OpenProject response that
   identifies the sprint by title alone. The Chromium fixture covers that
   response shape. OpenProject 18.0.2 returned both the title and ID link.
