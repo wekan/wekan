@@ -707,6 +707,8 @@ so its description and comment links continue to point to the source file.
 Watcher export accepts absolute links on the configured server. It
 rejects links to an unrelated watcher collection and user records
 whose ID conflicts with their self link.
+[Watcher catalogs with duplicate user identities are skipped](https://github.com/wekan/wekan/commit/53ce3792632c357a90ce3aec1d0152b634598d4f)
+before any watcher is added.
 
 </details>
 
