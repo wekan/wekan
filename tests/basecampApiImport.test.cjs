@@ -423,6 +423,15 @@ async function main() {
     assert.deepEqual(parsed.tasks[1].basecampSteps, []);
     assert.equal(parsed.tasks[2].basecampSteps, undefined, 'to-dos are cards and do not have steps');
     assert.equal(parseBasecampApi(await client.fetchForSync(credentials, '77', request, ['title'])).tasks[0].basecampSteps, undefined);
+    for (const counts of [{ subtasks_count: 3 }, { subtasks_completed_count: 2 }]) {
+      const bad = { ...table, [cardPage]: [{ ...table[cardPage][0], ...counts }] };
+      const result = parseBasecampApi(await client.fetchForSync(credentials, '77', fakeRequest(bad).request, ['checklists']));
+      assert.equal(result.tasks[0].basecampSteps, undefined);
+      assert.ok(result.unsupported.some(row => row.path === '/cardTables/0/lists/0/cards/0/steps'));
+      const imported = parseBasecampApi(await client.fetch(credentials, '77', fakeRequest(bad).request));
+      assert.equal(imported.tasks[0].checklists[0].items.length, 2);
+      assert.ok(imported.unsupported.some(row => row.path === '/cardTables/0/lists/0/cards/0/steps'));
+    }
     for (const steps of [undefined, [{ id: 9, title: 'Incomplete' }],
       [{ ...table[cardPage][0].steps[0], parent: { id: 502 } }],
       [table[cardPage][0].steps[0], table[cardPage][0].steps[0]]]) {

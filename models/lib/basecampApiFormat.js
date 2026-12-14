@@ -59,8 +59,14 @@ export function basecampText(html) {
     .trim();
 }
 
+function matchesBasecampStepCounts(card, steps) {
+  return (card.subtasks_count === undefined || card.subtasks_count === steps.length) &&
+    (card.subtasks_completed_count === undefined ||
+      card.subtasks_completed_count === steps.filter(step => step?.completed === true).length);
+}
+
 function basecampCardSteps(card) {
-  if (!Array.isArray(card.steps)) return undefined;
+  if (!Array.isArray(card.steps) || !matchesBasecampStepCounts(card, card.steps)) return undefined;
   const steps = card.steps.map((step, index) => {
     const id = text(step?.id);
     const title = typeof step?.title === 'string' && step.title.trim();
@@ -238,6 +244,9 @@ export function parseBasecampApi(input) {
             return { title: text(step.title).trim(), done: step.completed === true, ...(due ? { due } : {}), ...(person ? { assignee: person } : {}) };
           });
         if (items.length) task.checklists = [{ title: STEPS_CHECKLIST, items }];
+        if (data.basecampSync !== true && !matchesBasecampStepCounts(card, Array.isArray(card.steps) ? card.steps : [])) {
+          unsupported.push({ path: `${cardAt}/steps`, reason: 'Basecamp did not provide a complete card step list.' });
+        }
         if (data.syncCardSteps === true) {
           const steps = basecampCardSteps(card);
           if (steps) task.basecampSteps = steps;
