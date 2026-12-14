@@ -165,7 +165,8 @@ details; WeKan's are below.
   The x64 single file also served both endpoints under Rosetta on macOS
   ARM64 with a temporary local FerretDB database.
   Both macOS executables also completed a DDP version 1 handshake.
-  Attach the tested artifacts to the GitHub release.
+  Attach the tested artifacts to the GitHub release. The December 15
+  asset inventory still lists only the Windows Bun packages.
 
   - macOS in `.tools/recovery/v13.56-bun-macos-arm64/` and
     `.tools/recovery/v13.56-bun-macos-x64/`.
