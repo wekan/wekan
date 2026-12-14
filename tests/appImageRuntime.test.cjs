@@ -200,3 +200,13 @@ test('failed startup keeps a checksummed AppImage available for diagnosis withou
   assert.match(diagnostic, /name: appimage-unverified-[\s\S]+path: dist\//);
   assert.match(workflow, /Attach this AppImage to the release\s+if: .*steps\.smoke\.outcome == 'success'/);
 });
+
+
+test('the AppImage attach step checks both sums and uploads only the selected artifact trio', () => {
+  const attach = workflow.slice(workflow.indexOf('- name: Attach this AppImage to the release'),
+    workflow.indexOf('  # The last job'));
+  assert.match(attach, /sha256sum "\$name"[\s\S]+cat "\$name\.sha256sum"/);
+  assert.match(attach, /md5sum "\$name"[\s\S]+cat "\$name\.md5sum"/);
+  assert.match(attach, /files=\("dist\/\$name" "dist\/\$name\.sha256sum" "dist\/\$name\.md5sum"\)/);
+  assert.doesNotMatch(attach, /dist\/\*/);
+});

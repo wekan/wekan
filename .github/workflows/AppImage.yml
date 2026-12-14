@@ -538,15 +538,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_CTX_REPOSITORY: ${{ github.repository }}
+          NEEDS_RELEASE_VERSION: ${{ needs.release.outputs.version }}
           NEEDS_RELEASE_TAG: ${{ needs.release.outputs.tag }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          files=(dist/*.AppImage dist/*.AppImage.md5sum dist/*.AppImage.sha256sum)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "::error::dist/ holds no AppImage to attach although the build and smoke test passed."
-            exit 1
-          fi
+          name="WeKan-${NEEDS_RELEASE_VERSION}-${NAME_ARCH}.AppImage"
+          (
+            cd dist
+            if [ ! -s "$name" ] || [ ! -s "$name.sha256sum" ] || [ ! -s "$name.md5sum" ]; then
+              echo "::error::The AppImage or one of its checksums is missing."
+              exit 1
+            fi
+            if [ "$(sha256sum "$name")" != "$(cat "$name.sha256sum")" ] ||
+               [ "$(md5sum "$name")" != "$(cat "$name.md5sum")" ]; then
+              echo "::error::$name no longer matches its packaging checksums."
+              exit 1
+            fi
+          )
+          files=("dist/$name" "dist/$name.sha256sum" "dist/$name.md5sum")
           # --repo inside the script, so gh never has to infer the repository
           # from a git remote. Retried, bounded, and verified by name and size.
           bash releases/github-release-upload.sh "${GITHUB_CTX_REPOSITORY}" "${NEEDS_RELEASE_TAG}" "${files[@]}"
