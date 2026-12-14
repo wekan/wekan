@@ -117,6 +117,12 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Import and sync Microsoft Lists through Microsoft Graph](https://github.com/wekan/wekan/commit/c6e9d15cf03d24d69c537ba8558cba7ce3156f9d).
+  Choose a SharePoint list in API import or List Sync. Sync matches cards by
+  item ID and refreshes titles, plain-text descriptions and dates while
+  retaining cards the credential can no longer read.
+  Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.

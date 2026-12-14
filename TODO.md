@@ -246,6 +246,14 @@ Completed import, export and sync changes are recorded in the
     explicitly empty values of one workflow field. Check separate workflow
     fields and repeat with an account that has limited visibility.
     Use the [read-only YouTrack check](releases/live-tests/README.md#youtrack-import-and-sync).
+  - **Microsoft Lists** needs live SharePoint verification. Use a list
+    with more than one page of items. Start with
+    `node releases/live-tests/run.mjs mslistsapi-import`. Import the list,
+    rename one item, clear a
+    date and run List Sync. Check that the existing card ID stays the same.
+    Repeat with a token that cannot see one of the imported items and
+    confirm that its card stays in place. See the
+    [Microsoft Lists guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Microsoft-Lists/README.md#api-import-and-list-sync).
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
