@@ -125,6 +125,15 @@ distinct IDs when the destination catalog includes both.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/53d49eb42f3d7213c149a3d912e63a5a638e5494">Preserve OpenProject sprint assignments under URL prefixes</a>. Thanks to xet7.</summary>
+
+API export reads prefixed shared and project sprint catalogs and verifies
+the sprint saved on the work package. List Sync handles prefixed form and
+save responses and preserves assignments changed upstream.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
