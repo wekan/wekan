@@ -110,6 +110,13 @@ and meeting agenda records.
 
 This release improves List Sync previews and tests:
 
+- Preserve external file-link metadata in API import, List Sync, and
+  OpenProject JSON export when OpenProject uses a URL prefix. Chromium
+  verified that Sync keeps saved links when access is denied and clears
+  them after a complete empty response.
+  [Implementation](https://github.com/wekan/wekan/commit/bc567c305caf9fec8d868c8b084aaaaf9030589d).
+  Thanks to xet7.
+
 - Verify recovery when an OpenProject calculated field returns an error.
   The optional live check reads the same work package before and after the
   correction. Chromium verified that a calculated zero clears the saved
