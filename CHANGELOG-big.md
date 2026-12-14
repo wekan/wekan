@@ -437,6 +437,14 @@ allocation references, and the conflict preview for same-name choices.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2cfa6e6ca0e39697c9c5b559e7b6f2d9d66e0d1b">Confirm absolute OpenProject people links in Sync edit forms</a>. Thanks to xet7.</summary>
+
+List Sync accepts assignee and responsible-user confirmations when the
+edit form returns absolute links under the configured OpenProject URL.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
