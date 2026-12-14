@@ -1347,6 +1347,7 @@ file extracted successfully and matched the staged ZIP's hash and entry
 point. It started against a temporary local FerretDB database and
 returned HTTP 200 for both health and sign-in on macOS ARM64.
 The x64 single file served both endpoints under Rosetta.
+Both macOS single files also opened a DDP version 1 session.
 
 </details>
 

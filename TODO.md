@@ -164,6 +164,7 @@ details; WeKan's are below.
   database and served the health and sign-in endpoints.
   The x64 single file also served both endpoints under Rosetta on macOS
   ARM64 with a temporary local FerretDB database.
+  Both macOS executables also completed a DDP version 1 handshake.
   Attach the tested artifacts to the GitHub release.
 
   - macOS in `.tools/recovery/v13.56-bun-macos-arm64/` and
