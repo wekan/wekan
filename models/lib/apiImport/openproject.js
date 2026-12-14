@@ -703,8 +703,9 @@ export function confirmsOpenProjectComment(comment, text, base, workPackageId) {
   return [path, prefixed, origin + prefixed].includes(parent.replace(/\/$/, ''));
 }
 
-export function normalizeOpenProjectTimeEntryLinks(entry, servicePath) {
-  return normalizeOpenProjectApiRecordLinks([entry], servicePath)[0];
+export function normalizeOpenProjectTimeEntryLinks(entry, servicePath, base) {
+  const resourcePath = base ? href => openProjectResourcePath(href, base) : undefined;
+  return normalizeOpenProjectApiRecordLinks([entry], servicePath, resourcePath)[0];
 }
 
 function normalizeOpenProjectApiRecordLinks(rows, servicePath, normalize) {

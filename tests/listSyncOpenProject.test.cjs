@@ -1073,17 +1073,26 @@ test('OpenProject Sync confirms prefixed time entry receipts and action links', 
   const created = harness([{ body: { ...item, _links: { project } } }, { body: saved }], extras);
   assert.equal(await created.context.addOpenProjectTimeEntry(source, credential, item, entry, 7, async () => true), '8');
   assert.equal(new URL(created.calls.at(-1).url).pathname, prefix + '/api/v3/time_entries');
-  const edited = harness([{ body: saved }, { body: { ...saved, hours: 'PT2H' } }], extras);
+  const absolute = { ...saved, _links: Object.fromEntries(Object.entries(saved._links)
+    .map(([key, link]) => [key, { ...link, href: new URL(link.href, source.url).href + '/' }])) };
+  absolute._links.project.href = new URL(prefix + '/api/v3/projects/5', source.url).href;
+  const edited = harness([{ body: absolute }, { body: { ...absolute, hours: 'PT2H' } }], extras);
   assert.equal(await edited.context.updateOpenProjectTimeEntry(source, credential, item,
     { ...entry, hours: 2 }, async () => true), true);
   assert.equal(edited.calls.at(-1).options.method, 'PATCH');
   assert.equal(new URL(edited.calls.at(-1).url).pathname, prefix + path);
-  const removed = harness([{ body: saved }, { status: 204 }], extras);
+  const removed = harness([{ body: absolute }, { status: 204 }], extras);
   assert.equal(await removed.context.removeOpenProjectTimeEntry(source, credential, item, entry, async () => true), true);
   assert.equal(removed.calls.at(-1).options.method, 'DELETE');
   const unrelated = harness([{ body: { ...saved, _links: { ...saved._links, delete: { href: '/other' + path, method: 'delete' } } } }], extras);
   await assert.rejects(unrelated.context.removeOpenProjectTimeEntry(source, credential, item, entry, async () => true), /does not allow removal/);
   assert.equal(unrelated.calls.length, 1);
+  const foreign = { ...absolute, _links: { ...absolute._links,
+    project: { href: 'https://other.invalid/tracker/api/v3/projects/5' } } };
+  const foreignProject = harness([{ body: foreign }], extras);
+  await assert.rejects(foreignProject.context.removeOpenProjectTimeEntry(
+    source, credential, item, entry, async () => true), /changed since it was sent/);
+  assert.equal(foreignProject.calls.length, 1);
 });
 
 test('OpenProject write-back verifies explicit work package identities before and after PATCH', async () => {
