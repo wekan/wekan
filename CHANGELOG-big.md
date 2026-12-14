@@ -722,6 +722,14 @@ including assignees matched by login.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5eb1315827d0b7fc825b31bc579e39e45862fa79">Accept absolute category and observed version choices in OpenProject Sync</a>. Thanks to xet7.</summary>
+
+List Sync resolves absolute category and observed version links offered
+by an edit form when they point to the configured OpenProject server.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
