@@ -495,7 +495,10 @@ not have:
   private comments before copying them into a shared WeKan board. Jira's
   [attachment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/)
   applies comment visibility when serving a file, but the attachment metadata
-  does not expose that visibility.
+  does not expose that visibility. Verify the public and restricted controls
+  with the [read-only Jira Cloud attachment check](releases/live-tests/README.md#jira-cloud-attachment-visibility).
+  Anonymous reads can confirm public access when they succeed. Restricted
+  projects need separate verification before any files can be copied.
 - Verify issue type screen schemes, operation screens, tabs, and fields
   against a live company-managed Jira Cloud project with both granted and
   denied Jira administrator permissions.
