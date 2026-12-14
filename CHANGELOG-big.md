@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify REST v2 import against [Atlassian’s public Jira Data Center instance](https://jira.atlassian.com/rest/api/2/serverInfo).
+  On December 14, WeKan fetched both issues in the HTTP project from Jira
+  10.3.29. The parser also preserved the keys and descriptions of five
+  OAuth 2.0 issues and all 26 comments returned for them. Thanks to xet7.
+
 - [Preserve legacy OpenProject GitHub pull-request records](https://github.com/wekan/wekan/commit/f02f311d8a1aa5bdb66d62db215a3ae25584099a).
   OpenProject import, JSON export, and List Sync retain pull requests
   from the older GitHub integration in the repository merge-request field,

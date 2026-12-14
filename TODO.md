@@ -576,11 +576,9 @@ not have:
   saved links.
 - Verify that live Jira Cloud and Data Center projects accept release date
   clears through the version API and explicitly confirm both fields.
-- Jira Server and Data Center, checked with a real instance: WeKan's Jira
-  import was compared on 2026-11-28 with OpenProject's Jira Migrator
-  (opf/openproject `app/workers/import/jira_*`, which reads
-  `/rest/api/2/search?fields=*all&expand=changelog`) without one; what is
-  not imported yet is in the feature requests above.
+- Verify Jira import against a Jira Server 9.12 or earlier instance.
+  The public Jira Data Center import check is recorded in the
+  [upcoming changelog](CHANGELOG-big.md#upcoming-wekan--release).
 - Each tool's newest release, checked with a real export file of it: Planner,
   Wrike, Teamwork, Businessmap, MeisterTask, Quire and Jira - the
   proprietary ones, whose current export is only seen with an account
