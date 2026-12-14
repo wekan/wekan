@@ -570,12 +570,13 @@ async function readWorkspaceChoices(request, base, path, headers, identify, init
   return undefined;
 }
 
-function principalChoicesFromResources(resources) {
+function principalChoicesFromResources(resources, servicePath) {
   return resources.flatMap(row => {
     const self = row?._links?.self;
-    if (typeof self?.href !== 'string' || !principalPath.test(self.href)) return [];
+    const href = openProjectApiPath(self?.href, servicePath);
+    if (typeof href !== 'string' || !principalPath.test(href)) return [];
     const fullName = [row.firstName, row.lastName].filter(Boolean).join(' ');
-    return [{ href: self.href, titles: [self.title, row.name, fullName].filter(Boolean) }];
+    return [{ href, titles: [self.title, row.name, fullName].filter(Boolean) }];
   });
 }
 
@@ -1194,11 +1195,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (page.total > elements.length) {
           const query = new URL(credentials.url + href).search;
           elements = await readWorkspaceChoices(request, credentials.url, '/api/v3/principals', headers, row => {
-            const self = row?._links?.self?.href;
+            const self = openProjectApiPath(row?._links?.self?.href, servicePath);
             return typeof self === 'string' && principalPath.test(self) ? self : undefined;
           }, query);
         }
-        return elements && principalChoicesFromResources(elements);
+        return elements && principalChoicesFromResources(elements, servicePath);
       }).catch(() => undefined));
     }
     return principalChoices.get(href);
@@ -1209,9 +1210,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const embedded = property._embedded?.allowedValues;
     const candidates = Array.isArray(allowed)
       ? allowed.filter(choice => typeof choice?.href === 'string')
-        .map(({ href, title }) => ({ href, titles: [title] }))
-      : allowed == null && Array.isArray(embedded) ? principalChoicesFromResources(embedded)
-        : await loadPrincipalCollection(allowed?.href);
+        .map(({ href, title }) => ({ href: openProjectApiPath(href, servicePath), titles: [title] }))
+      : allowed == null && Array.isArray(embedded) ? principalChoicesFromResources(embedded, servicePath)
+        : await loadPrincipalCollection(openProjectApiPath(allowed?.href, servicePath));
     if (!candidates) return undefined;
     const eligible = candidates.filter(choice => kinds.has(principalPath.exec(choice.href)?.[1]));
     const named = new Set(eligible.filter(choice => choice.titles.some(title =>
@@ -1221,7 +1222,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (let offset = 0; offset < unresolved.length; offset += 4) {
       await Promise.all(unresolved.slice(offset, offset + 4).map(href => {
         if (!principalNames.has(href)) {
-          principalNames.set(href, readOpenProjectCustomPrincipal(read, href).catch(() => undefined));
+          principalNames.set(href, readOpenProjectCustomPrincipal(read, href, servicePath).catch(() => undefined));
         }
         return principalNames.get(href);
       }));

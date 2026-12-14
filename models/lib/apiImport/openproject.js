@@ -257,10 +257,10 @@ export async function readOpenProjectCustomVersion(get, path, servicePath = '') 
   return ref?.[1] === 'versions' ? readOpenProjectCustomChoice(get, path, ref, servicePath) : undefined;
 }
 
-export async function readOpenProjectCustomPrincipal(get, path) {
+export async function readOpenProjectCustomPrincipal(get, path, servicePath = '') {
   const ref = typeof path === 'string' && customChoicePath.exec(path);
   return ref && customSchemaChoiceResources.User.includes(ref[1])
-    ? readOpenProjectCustomChoice(get, path, ref) : undefined;
+    ? readOpenProjectCustomChoice(get, path, ref, servicePath) : undefined;
 }
 
 async function readSelectedCustomOptions(get, workPackages, schemas, versionCatalogs, servicePath) {
