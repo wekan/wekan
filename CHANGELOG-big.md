@@ -769,6 +769,8 @@ the work package identity in the saved response.
 before writing planning and custom field changes. The same check applies
 [to people assignments, status transitions, and type changes](https://github.com/wekan/wekan/commit/1c7e4226dc5a80963a21a9031743aaa241cefd6c).
 [An edit preview that identifies a different project cannot confirm the write](https://github.com/wekan/wekan/commit/9e6f9e0577e3f0abc2b05abff2d370eb63ed3018).
+[List Sync stops when the pre-save read shows a project move](https://github.com/wekan/wekan/commit/c7b2c5fdae8c03aed25601132b19e219b806a147)
+and reports a mismatched save receipt as unconfirmed.
 
 </details>
 
