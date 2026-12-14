@@ -110,6 +110,13 @@ and meeting agenda records.
 
 This release improves List Sync previews and tests:
 
+- Verify recovery when an OpenProject calculated field returns an error.
+  The optional live check reads the same work package before and after the
+  correction. Chromium verified that a calculated zero clears the saved
+  error on the existing card and keeps unrelated custom-field records.
+  [Implementation](https://github.com/wekan/wekan/commit/2a319e9a9a96a8a62310df5f2a335855b2a0797d).
+  Thanks to xet7.
+
 - Queue overlapping development builds and test runs in the same checkout.
   The runner keeps the shared bundle and dependencies available until the
   active test run finishes. Two Chromium runs started together on macOS
