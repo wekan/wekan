@@ -424,6 +424,15 @@ still be distinguished by their parent branch.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/efa693f1fc049d3f50bfafa051ddb8caecefe0df">Confirm OpenProject planning assignments with absolute service links</a>. Thanks to xet7.</summary>
+
+API export and List Sync recognize absolute version links from the
+configured OpenProject server when checking an edit form, a saved work
+package, or the assignments on a work package before updating it.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
