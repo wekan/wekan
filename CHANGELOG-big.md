@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Report unconfirmed OpenProject people assignments](https://github.com/wekan/wekan/commit/35ad8d682eddbfca897c21aff2395d3f3fecfdbf).
+  API export counts assignee and responsible assignments as skipped if the
+  created work package omits or changes them. The work package still appears
+  in the list of created items. Thanks to xet7.
+
 - [Skip conflicting OpenProject assignee names and logins](https://github.com/wekan/wekan/commit/55b4800a2e3d792118e973e1db10e782d1034aa1).
   When an offered login names a different person, API export skips the
   assignee while preserving other accepted work package fields. Tested against
