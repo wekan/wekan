@@ -63,6 +63,7 @@ describe('Sync hooked card adapter', function () {
         timeEntriesReference: '/work_packages/41/time_entries',
         attachmentsReference: '/api/v3/work_packages/41/attachments',
         availableWatchersReference: '/api/v3/work_packages/41/available_watchers',
+        availableRelationCandidatesReference: '/api/v3/work_packages/41/available_relation_candidates',
       };
       const { syncTimeBaseline, syncTimeMappings } = require('/models/lib/listSyncTimeEstimates');
       const { OPENPROJECT_TEXT_FIELDS } = require('/models/lib/openProjectDurations');
