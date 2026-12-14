@@ -9,15 +9,17 @@ const call = (page, name, ...args) => page.evaluate(async ({ name, args }) => {
 }, { name, args });
 let server, base, fields, openProjectFields, openProjectCostSummary;
 const costsPath = '/api/v3/work_packages/14/summarized_costs_by_type';
+const costFixtureBase = '/openproject';
 test.beforeAll(async () => {
   server = http.createServer((req, res) => {
-    if (req.url === costsPath) {
+    if (req.url === costFixtureBase + costsPath) {
       res.writeHead(openProjectCostSummary ? 200 : 403, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(openProjectCostSummary || {}));
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    if (req.url.startsWith('/api/v3/projects/time/work_packages?')) {
+    const workPackages = '/api/v3/projects/time/work_packages?';
+    if (req.url.startsWith(workPackages) || req.url.startsWith(costFixtureBase + workPackages)) {
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 14, subject: 'Planned work', ...openProjectFields }] } }));
       return;
     }
@@ -297,15 +299,17 @@ test('OpenProject cost summaries survive denied reads and clear on a complete em
   const sourceRow = { _type: 'AggregatedCostEntry', spentUnits: 1.25,
     _links: { costType: { href: '/api/v3/cost_types/8', title: 'Travel' } } };
   const report = elements => ({ _type: 'Collection', total: elements.length, count: elements.length,
-    _embedded: { elements }, _links: { self: { href: costsPath } } });
+    _embedded: { elements: elements.map(row => ({ ...row, _links: {
+      costType: { ...row._links.costType, href: costFixtureBase + row._links.costType.href },
+    } })) }, _links: { self: { href: costFixtureBase + costsPath } } });
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text',
     name: 'OpenProject summarized costs by type' });
-  openProjectFields = { _links: { costsByType: { href: costsPath } } };
+  openProjectFields = { _links: { costsByType: { href: costFixtureBase + costsPath } } };
   openProjectCostSummary = report([sourceRow]);
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
-    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'time',
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + costFixtureBase, projectKey: 'time',
       token: 'local-test-token', fields: ['title', 'costSummaryRecords'] });
     expect((await call(page, 'syncListNow', listId)).error).toBeFalsy();
     const card = db.findOne('cards', { listId, syncExternalId: '14' });
