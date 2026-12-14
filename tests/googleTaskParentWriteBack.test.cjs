@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { mappedListSourceKeyPattern, syncSourceKey, zenkitCollectionStageKeyPattern } = require('../models/lib/listSyncSourceIdentity');
 const { planGoogleTaskParentMove } = require('../models/lib/googleTaskParentWriteBack');
 
 const since = new Date('2026-12-01T10:00:00Z');
@@ -41,13 +42,12 @@ test('subtask pull establishes a baseline and keeps a pending local detach until
   const vm = require('node:vm');
   const parentHelpers = require('../models/lib/cardParents');
   const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
-  const { zenkitCollectionStageKeyPattern } = require('../models/lib/listSyncSourceIdentity');
   const code = fs.readFileSync(require.resolve('../server/lib/listSyncSubtasks.js'), 'utf8')
     .split('export async function syncSubtasks')[1];
   const child = { _id: 'card', syncExternalId: 'task', parentIds: ['parent'], parentId: 'parent', syncParentId: 'parent' };
   const rows = [child, { ...parent }];
   const simulate = vm.runInNewContext(`(async function syncSubtasks${code})`, {
-    ...parentHelpers, exactFieldSelector, zenkitCollectionStageKeyPattern,
+    ...parentHelpers, exactFieldSelector, mappedListSourceKeyPattern, zenkitCollectionStageKeyPattern,
     Cards: {
       find: () => ({ fetchAsync: async () => rows }),
       updateAsync: async (selector, modifier) => {
@@ -81,7 +81,6 @@ test('Google Tasks List Sync sends a mapped parent move after checking the curre
   const { moveTask } = await import('../models/lib/apiImport/googletasks.js');
   const { parseGoogleTasksApi } = await import('../models/lib/googletasksApiFormat.js');
   const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
-  const { zenkitCollectionStageKeyPattern } = require('../models/lib/listSyncSourceIdentity');
   const code = fs.readFileSync(require.resolve('../server/lib/listSyncWriteBack.js'), 'utf8')
     .split('export async function writeBackToGoogleTasks')[1].split('export async function')[0];
   const next = { ...task.task, etag: '"before"' };
@@ -120,7 +119,6 @@ test('Zenkit stage Sync resolves a parent in a sibling stage and preserves it wh
   const fs = require('node:fs');
   const vm = require('node:vm');
   const parentHelpers = require('../models/lib/cardParents');
-  const { syncSourceKey, zenkitCollectionStageKeyPattern } = require('../models/lib/listSyncSourceIdentity');
   const code = fs.readFileSync(require.resolve('../server/lib/listSyncSubtasks.js'), 'utf8')
     .split('export async function syncSubtasks')[1];
   const child = { _id: 'child', syncExternalId: 'child-uuid' };
@@ -128,7 +126,7 @@ test('Zenkit stage Sync resolves a parent in a sibling stage and preserves it wh
     syncSourceKey: syncSourceKey({ type: 'zenkit', projectKey: 'collection/status/2' }) };
   let visible = true;
   const sync = vm.runInNewContext(`(async function syncSubtasks${code})`, {
-    ...parentHelpers, zenkitCollectionStageKeyPattern,
+    ...parentHelpers, mappedListSourceKeyPattern, zenkitCollectionStageKeyPattern,
     Cards: {
       find(selector) {
         if (selector.listId) return { fetchAsync: async () => [child] };
