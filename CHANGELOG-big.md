@@ -767,6 +767,11 @@ a stored lifecycle date. The suite passed three consecutive runs.
 
 This release fixes development build audit findings:
 
+- [Update dependencies flagged by Artifact Hub in Node and Bun release bundles](https://github.com/wekan/wekan/commit/ca2d5666437343cc0eec64ecba90a88b4d7273d7).
+  Update the nested MongoDB driver, CSS selector parser, and SockJS
+  WebSocket driver. A patched macOS ARM64 Node bundle loaded the updated
+  dependencies and reached its database connection. Thanks to xet7.
+
 - [Update Meteor test bundle dependencies before installation](https://github.com/wekan/wekan/commit/b449481ec23bda962a772bc68233a8f4a9f0712c).
   Use node-gyp 13.2.0, Underscore 1.13.8, and a patched tar for node-pre-gyp.
   The macOS test bundle install reported zero npm audit findings and
