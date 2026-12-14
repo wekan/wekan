@@ -110,7 +110,10 @@ selected WeKan list. You can also paste its numeric ID directly.
 For Nextcloud Deck, enter the instance URL, username and app password.
 Use `boardID/stackID` beside each selected WeKan list, for example
 `7/12`. Each mapping reads one stack. Existing whole-board Sync for the
-same source board takes precedence over new stack mappings.
+same source board takes precedence over new stack mappings. After a card
+changes stacks in Deck, syncing the destination moves the same WeKan
+card, including across mapped swimlanes. Columns with identical titles
+remain distinct by stack ID.
 For Planka, enter the server URL, username and password. Use
 `boardID/listID` beside each selected WeKan list. Sync reads only the
 selected Planka list. If you enable write-back in List Sync settings,

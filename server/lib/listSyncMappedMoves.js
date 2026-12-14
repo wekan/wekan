@@ -41,6 +41,7 @@ const projectLeasePrefixes = {
   redmineapi: 'redmine-project:',
   taiga: 'taiga-project:',
   kanboard: 'kanboard-project:',
+  deck: 'deck-board:',
 };
 
 function mappedTarget(source) {
