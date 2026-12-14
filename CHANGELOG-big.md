@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Wrike cards between mapped workflow statuses](https://github.com/wekan/wekan/commit/583e66d2fa5a52b7e9e29cb3bd474db3cc945698).
+  A confirmed status change keeps the card ID, parent link, and local edits.
+  This also works for tasks in descendant folders. A separate mapping for
+  another folder keeps its own card. Thanks to xet7.
+
 - [Move existing Asana cards between mapped project sections](https://github.com/wekan/wekan/commit/2e2cdfe56ad839ef70f2f732047f5ffb69db9ce3).
   Sync preserves the card and its inherited subtasks when the destination
   confirms the new section. The same task's cards in other projects stay

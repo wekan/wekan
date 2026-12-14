@@ -381,7 +381,9 @@ not have:
   statuses, pages that move between statuses, and page relations across
   mapped lists.
 - Verify Wrike status mappings on a live account with account-wide and
-  space-specific workflows, descendant folders, and task status changes.
+  space-specific workflows. Move a descendant task between mapped statuses
+  and sync the old status first. Check that the destination keeps its card
+  ID, parent link, and local edits while another folder mapping stays put.
 - Verify Linear workflow state mappings on a live team with renamed states.
   Move an issue and sync the old state first. Check that the destination
   keeps the card ID, local edits, parent link, and dependencies. Repeat with
