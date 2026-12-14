@@ -517,7 +517,7 @@ async function resolveOpenProjectPhaseChoices(request, base, headers, projectId,
   return offered;
 }
 
-function applyVersionAssignments(body, field, references, schema, servicePath) {
+function applyVersionAssignments(body, field, references, schema, base) {
   const { legacy, path } = labelCollections[field];
   const target = legacy && schema?.[field]?.writable !== true ? legacy : field;
   const single = target !== field;
@@ -528,14 +528,14 @@ function applyVersionAssignments(body, field, references, schema, servicePath) {
     return true;
   }
   if (new Set(references.map(value => typeof value === 'string' ? value : value.href)).size !== references.length) return false;
-  const links = references.map(value => allowedWorkLink(value, property, path, 'name', servicePath));
+  const links = references.map(value => allowedWorkLink(value, property, path, 'name', undefined, base));
   const distinct = [...new Map(links.filter(Boolean).map(link => [link.href, link])).values()];
   if (!distinct.length || (single && distinct.length !== 1)) return false;
   (body._links ||= {})[target] = single ? distinct[0] : distinct;
   return links.every(Boolean);
 }
 
-function applyWorkField(body, field, value, schema, servicePath = '') {
+function applyWorkField(body, field, value, schema, base) {
   const collection = labelCollections[field];
   if (collection) {
     const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
@@ -547,7 +547,7 @@ function applyWorkField(body, field, value, schema, servicePath = '') {
       return true;
     }
     if (single && value.length !== 1) return false;
-    const links = value.map(reference => allowedWorkLink(reference, schema?.[target], collection.path, 'name', servicePath));
+    const links = value.map(reference => allowedWorkLink(reference, schema?.[target], collection.path, 'name', undefined, base));
     if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) return false;
     (body._links ||= {})[target] = single ? links[0] : links;
     return true;
@@ -564,7 +564,7 @@ function applyWorkField(body, field, value, schema, servicePath = '') {
     body[field] = value;
     return true;
   }
-  const link = allowedWorkLink(value, schema[field], path, field === 'budget' ? 'subject' : 'name', servicePath);
+  const link = allowedWorkLink(value, schema[field], path, field === 'budget' ? 'subject' : 'name', undefined, base);
   if (!link) return false;
   (body._links ||= {})[field] = link;
   return true;
@@ -1423,7 +1423,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         form = await postToCollection('/form', formBody());
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? await addWorkspaceChoices(form._embedded?.schema?.type, 'types', 'Type') : null;
-          if (!applyWorkField(body, 'type', type, { type: typeProperty }, servicePath)) skipped += 1;
+          if (!applyWorkField(body, 'type', type, { type: typeProperty }, credentials.url)) skipped += 1;
           else if (milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length || wantsAuthor) {
             form = await postToCollection('/form', formBody());
           }
@@ -1513,7 +1513,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
           if (field === 'targetVersions' || field === 'observedInVersions') {
-            if (!applyVersionAssignments(body, field, otherWork[field], schema, servicePath)) skippedVersionFields.add(field);
+            if (!applyVersionAssignments(body, field, otherWork[field], schema, credentials.url)) skippedVersionFields.add(field);
           } else if (field === 'labels' && labelCatalog) {
             if (!applyWorkspaceLabels(body, otherWork.labels, labelCatalog, servicePath)) skipped += 1;
           } else if (sourceTimestamps.includes(field)) {
@@ -1526,7 +1526,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             if (!(field === 'duration' && milestone) && property?.required === false && property.location == null &&
                 applyWorkField(body, field, null, schema)) appliedScalars.push([field, property.type]);
             else skipped += 1;
-          } else if (!applyWorkField(body, field, otherWork[field], schema, servicePath)) skipped += 1;
+          } else if (!applyWorkField(body, field, otherWork[field], schema, credentials.url)) skipped += 1;
           continue;
         }
         let property = schema?.[field];

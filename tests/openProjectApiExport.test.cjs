@@ -1103,7 +1103,9 @@ test('exports categories and project phase from imported labels', async () => {
   const { createOpenProjectWorkPackages, openProjectExportLabelValues } = await import('../models/lib/openProjectApiExport.js');
   const workFields = openProjectExportLabelValues(['OpenProject category: Incident', 'OpenProject phase: Delivery']);
   assert.deepEqual(workFields, { categories: ['Incident'], projectPhase: ['Delivery'] });
-  const property = (title, href) => ({ writable: true, _links: { allowedValues: [{ title, href }] } });
+  const property = (title, href) => ({
+    writable: true, _links: { allowedValues: [{ title, href: credentials.url + href + '/' }] },
+  });
   for (const field of ['categories', 'category']) {
     await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', workFields },
