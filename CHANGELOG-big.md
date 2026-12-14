@@ -359,6 +359,15 @@ can retry an incomplete embedded relation collection through the source API.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/839f9ef72bc8bc48a63a03dbdb4e236ef18b9c48">Keep OpenProject custom-field schemas scoped to their work package type</a>. Thanks to xet7.</summary>
+
+API import looks up the correct schema when embedded fields identify a
+different work package type. If the correct schema is unavailable,
+import keeps the source field keys and values.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
