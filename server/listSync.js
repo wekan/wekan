@@ -45,7 +45,7 @@ import { plankaMemberSnapshots } from '/models/lib/plankaApiFormat';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
 import { withListSyncLease } from '/server/lib/listSyncLease';
-import { syncAzureStateMoves, withAzureStateSyncLease } from '/server/lib/listSyncAzureStateMoves';
+import { syncMappedListMoves, withMappedProjectSyncLease } from '/server/lib/listSyncMappedMoves';
 import { applyScopedSyncSettings, readScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import ListSyncTargets from '/server/lib/listSyncTargets';
@@ -83,7 +83,7 @@ export async function syncOneList(list, options = {}) {
     return await withListSyncLease(list._id, async lease => {
       const current = await Lists.findOneAsync({ _id: list._id, boardId: list.boardId });
       if (!current) return { skipped: true, reason: 'list moved or deleted' };
-      const run = (runOptions, heldLease) => withAzureStateSyncLease(current, runOptions, heldLease,
+      const run = (runOptions, heldLease) => withMappedProjectSyncLease(current, runOptions, heldLease,
         guardedLease => reconcileList(current, runOptions, guardedLease));
       if (options.scheduled) {
         return withScheduledSyncActor({ list: current,
@@ -626,8 +626,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
-  const azureMoves = !scoped && !resolution && !conflictScope && source.type === 'azuredevopsapi'
-    ? await syncAzureStateMoves({ list, sourceKey, tasks: parsed.tasks, actor: currentSyncActor(), dryRun, assertCurrent })
+  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi'].includes(source.type)
+    ? await syncMappedListMoves({ list, sourceKey, tasks: parsed.tasks, actor: currentSyncActor(), dryRun, assertCurrent })
     : undefined;
 
   const jiraCollections = source.type === 'jira' ? [
@@ -753,8 +753,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const creationTargets = new Map();
   if (plan) {
     if (source.createCards === false) plan.toCreate = [];
-    if (azureMoves) {
-      const handled = new Set([...azureMoves.retained, ...azureMoves.previewCards.map(card => card.syncExternalId)]);
+    if (mappedMoves) {
+      const handled = new Set([...mappedMoves.retained, ...mappedMoves.previewCards.map(card => card.syncExternalId)]);
       plan.toCreate = plan.toCreate.filter(task => !handled.has(String(task.externalId)));
     }
     if (source.archiveCards === false || listSyncProvider(source.type)?.archiveMissing === false) plan.toArchive = [];
@@ -968,7 +968,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, listMoves: azureMoves?.previewCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates, sprintWriteBack,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, listMoves: mappedMoves?.previewCards, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, jiraCollectionUpdates, attachmentUpdates, repositoryDetailUpdates, hierarchy, releaseMetadataUpdates, sprintMetadataUpdates, sprintWriteBack,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => {
         const card = cardsById.get(conflict.cardId);
@@ -1060,10 +1060,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // after the run succeeded: its own step, so a failure in it is recorded and
   // retried next run, and never undoes the title / description sync.
   const withSourceDetails = async (result) => {
-    if (azureMoves?.moved.size) {
+    if (mappedMoves?.moved.size) {
       const updatedIds = new Set(plan.toUpdate.map(row => row.cardId));
-      result.updated += [...azureMoves.moved].filter(id => !updatedIds.has(id)).length;
-      result.moved = azureMoves.moved.size;
+      result.updated += [...mappedMoves.moved].filter(id => !updatedIds.has(id)).length;
+      result.moved = mappedMoves.moved.size;
     }
     const scopedUpdates = scopedRun ? new Set(plan.toUpdate.map(row => row.cardId)) : null;
     const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');

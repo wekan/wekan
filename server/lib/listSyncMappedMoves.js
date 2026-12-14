@@ -5,6 +5,7 @@ import Cards from '/models/cards';
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
 import { azureSyncTarget } from '/models/lib/azureDevOpsApiFormat';
+import { validTickTickId } from '/models/lib/apiImport/ticktickapi';
 import { computeCardMoveModifier } from '/models/lib/cardMoveModifier';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { withListSyncLease } from '/server/lib/listSyncLease';
@@ -14,19 +15,26 @@ const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
-function mappedState(source) {
-  if (source?.type !== 'azuredevopsapi' || source.enabled === false) return;
-  const target = azureSyncTarget(source.projectKey);
-  if (target?.includes('/')) return target;
+function mappedTarget(source) {
+  if (!source || source.enabled === false || typeof source.projectKey !== 'string') return;
+  if (source.type === 'azuredevopsapi') {
+    const target = azureSyncTarget(source.projectKey);
+    if (target?.includes('/')) return target;
+  }
+  if (source.type === 'ticktickapi') {
+    const parts = source.projectKey.split('/');
+    if (parts.length === 2 && parts.every(validTickTickId)) return source.projectKey;
+  }
 }
 
 // Take the project lease before fetching. Otherwise two lists can read opposite
-// snapshots and move the same work item back to an older state.
-export function withAzureStateSyncLease(list, options, lease, run) {
-  const target = mappedState(list.syncSource);
+// snapshots and move the same source item back to an older position.
+export function withMappedProjectSyncLease(list, options, lease, run) {
+  const target = mappedTarget(list.syncSource);
   if (!target || options.dryRun || options.resolution || options.targetCard || options.targetSwimlane) return run(lease);
   const scope = [list.boardId, list.syncSource.url, target.split('/')[0]];
-  const key = 'azure-project:' + createHash('sha256').update(JSON.stringify(scope)).digest('hex');
+  const prefix = list.syncSource.type === 'azuredevopsapi' ? 'azure-project:' : 'ticktick-project:';
+  const key = prefix + createHash('sha256').update(JSON.stringify(scope)).digest('hex');
   return withListSyncLease(key, projectLease => run({ assertCurrent: async () => {
     await lease.assertCurrent();
     await projectLease.assertCurrent();
@@ -43,47 +51,47 @@ function listGuard(list) {
     ...exactFieldSelector(list, ['syncSource', 'syncRevision', 'syncCredentialIncarnation', 'swimlaneId']) };
 }
 
-export async function syncAzureStateMoves({ list, sourceKey, tasks, actor, dryRun, assertCurrent }) {
-  const target = mappedState(list.syncSource);
+export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRun, assertCurrent }) {
+  const target = mappedTarget(list.syncSource);
   const result = { previewCards: [], moved: new Set(), retained: new Set() };
   if (!target || !tasks.length) return result;
   const listGuardForTarget = listGuard(list);
   const projectPrefix = target.split('/')[0] + '/';
   const position = {
-    boardId: list.boardId, syncSourceType: 'azuredevopsapi', syncSourceKey: sourceKey,
+    boardId: list.boardId, syncSourceType: list.syncSource.type, syncSourceKey: sourceKey,
     syncExternalId: { $in: tasks.map(task => String(task.externalId)) }, deletedAt: null,
   };
   const tracked = await Cards.find(position, { fields: {
     title: 1, syncExternalId: 1, listId: 1, swimlaneId: 1, archived: 1, sort: 1,
   } }).fetchAsync();
-  const byWorkItem = new Map();
+  const byExternalId = new Map();
   for (const card of tracked) {
-    const matches = byWorkItem.get(card.syncExternalId) || [];
+    const matches = byExternalId.get(card.syncExternalId) || [];
     matches.push(card);
-    byWorkItem.set(card.syncExternalId, matches);
+    byExternalId.set(card.syncExternalId, matches);
   }
-  if (![...byWorkItem.values()].some(cards => cards.every(card => card.listId !== list._id))) return result;
+  if (![...byExternalId.values()].some(cards => cards.every(card => card.listId !== list._id))) return result;
 
   const mappings = await Lists.find({ boardId: list.boardId, archived: { $ne: true },
-    'syncSource.type': 'azuredevopsapi', 'syncSource.url': list.syncSource.url }).fetchAsync();
+    'syncSource.type': list.syncSource.type, 'syncSource.url': list.syncSource.url }).fetchAsync();
   const byList = new Map();
-  const countsByState = new Map();
+  const countsByTarget = new Map();
   for (const mapping of mappings) {
-    const state = mappedState(mapping.syncSource);
-    if (!state?.startsWith(projectPrefix)) continue;
+    const mapped = mappedTarget(mapping.syncSource);
+    if (!mapped?.startsWith(projectPrefix)) continue;
     byList.set(mapping._id, mapping);
-    countsByState.set(state, (countsByState.get(state) || 0) + 1);
+    countsByTarget.set(mapped, (countsByTarget.get(mapped) || 0) + 1);
   }
   const board = await Boards.findOneAsync(list.boardId);
   const byOriginList = new Map();
-  for (const [externalId, cards] of byWorkItem) {
+  for (const [externalId, cards] of byExternalId) {
     if (cards.some(card => card.listId === list._id)) continue;
     const [card] = cards;
     const from = byList.get(card.listId);
     // Keep an ambiguous, archived or inaccessible match where it is. In
     // particular, it must not turn into a second card in the destination.
-    if (cards.length !== 1 || card.archived || !from || countsByState.get(target) !== 1 ||
-        countsByState.get(mappedState(from.syncSource)) !== 1 || !canMove(board, actor, from, list)) {
+    if (cards.length !== 1 || card.archived || !from || countsByTarget.get(target) !== 1 ||
+        countsByTarget.get(mappedTarget(from.syncSource)) !== 1 || !canMove(board, actor, from, list)) {
       result.retained.add(externalId);
       continue;
     }
@@ -104,13 +112,13 @@ export async function syncAzureStateMoves({ list, sourceKey, tasks, actor, dryRu
           Lists.findOneAsync(listGuard(from)), Lists.findOneAsync(listGuardForTarget), Boards.findOneAsync(list.boardId),
         ]);
         if (!fromNow || !toNow || !canMove(boardNow, actor, fromNow, toNow)) {
-          throw new Meteor.Error('sync-settings-changed', 'Azure DevOps list mappings or access changed. Retry Sync.');
+          throw new Meteor.Error('sync-settings-changed', 'List Sync mappings or access changed. Retry Sync.');
         }
         const targetLane = toNow.swimlaneId || card.swimlaneId;
         const swimlane = await Swimlanes.findOneAsync({ boardId: list.boardId, archived: { $ne: true },
           ...(targetLane ? { _id: targetLane } : {}) }, { sort: { sort: 1, _id: 1 }, fields: { _id: 1 } });
         if (!swimlane) {
-          throw new Meteor.Error('sync-settings-changed', 'The Azure DevOps destination swimlane changed. Retry Sync.');
+          throw new Meteor.Error('sync-settings-changed', 'The destination swimlane changed. Retry Sync.');
         }
         const selector = { ...position, _id: card._id, listId: from._id, archived: { $ne: true },
           syncExternalId: card.syncExternalId, ...exactFieldSelector(card, ['swimlaneId', 'sort']) };
@@ -118,7 +126,7 @@ export async function syncAzureStateMoves({ list, sourceKey, tasks, actor, dryRu
         await assertOrigin();
         await assertCurrent();
         if (!await Cards.updateAsync(selector, { $set: { ...fields, lastMoveReason: '', dateLastActivity: new Date() } })) {
-          throw new Meteor.Error('sync-settings-changed', 'An Azure DevOps card changed while moving. Retry Sync.');
+          throw new Meteor.Error('sync-settings-changed', 'A synced card changed while moving. Retry Sync.');
         }
         result.moved.add(card._id);
       }

@@ -2162,10 +2162,15 @@ WeKan checklists from list notes.
 
 For **TickTick**, use an OAuth access token with the `tasks:read` scope.
 Select a project to import its visible tasks, columns, and checklists.
+Import keeps the completion status even when a task has no due date.
 In Board Settings Sync, choose a project or look up a column within it.
 Enter `project/column` to map a column by ID. Choose one mapping per
 column and use column mappings on boards imported with several columns.
-A scoped sync needs the API to provide task column assignments.
+A scoped sync needs the API to provide task column assignments. When the
+destination column reports a task linked to another mapped list on the same
+board, Sync moves the existing card and keeps its ID and local data. The
+Sync actor needs write access to both lists. Unassigned and missing tasks
+stay in place during column Sync.
 List Sync uses the task ID to mirror the title, description, start and due
 dates, and completion when TickTick returns it. The API can omit completed
 tasks, so a missing task leaves its WeKan card in place. Use the CSV backup

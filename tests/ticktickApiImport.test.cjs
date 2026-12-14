@@ -79,6 +79,19 @@ test('TickTick column lookup and Sync keep the project identity and scope tasks 
   })), /Invalid or repeated TickTick column/);
 });
 
+test('TickTick API import keeps completion without a due date', async () => {
+  const { parseTickTickApi } = await import('../models/lib/ticktickApiFormat.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const project = { id: 'release-project', name: 'Release project' };
+  const makeTask = status => ({ id: 't1', projectId: project.id, title: 'Release', status });
+  for (const [status, complete] of [[0, false], [2, true], [undefined, undefined]]) {
+    const [task] = parseTickTickApi({ project, tasks: [makeTask(status)] }).tasks;
+    const { card } = planImportedTask(task, { source: 'ticktickapi' });
+    assert.equal(card.dueAt, undefined);
+    assert.equal(card.dueComplete, complete);
+  }
+});
+
 test('TickTick live check imports the parser with its on-disk capitalization', async () => {
   const fs = require('node:fs');
   const path = require('node:path');

@@ -156,9 +156,11 @@ the project and column reads.
    check the completion flag on the same card. If the task disappears from the
    API response, check that the card stays in place. Reopen the task and
    verify that the same card reflects the open state when TickTick returns it.
-4. Move a task to the other column and repeat the scoped reads. Verify that
-   its ID is returned only under the destination column. Check both WeKan
-   lists and record how the existing card is handled.
+4. Move a task to the other column and Sync the WeKan destination list.
+   Verify that the task is returned only under the destination column,
+   that its card keeps the recorded ID and local data, and that running
+   Sync for either list again does not create another card. Remove the
+   task's column and verify that column Sync leaves its card in place.
 
 ## Fizzy import and Sync
 

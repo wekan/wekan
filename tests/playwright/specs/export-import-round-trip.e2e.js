@@ -445,6 +445,31 @@ test('Azure DevOps API snapshot imports cards, workflow states, and parents', as
   }
 });
 
+test('TickTick API snapshot keeps duplicate-named columns and unassigned tasks separate', async ({ request, user }) => {
+  const project = { id: 'release-project', name: 'Release project' };
+  const makeTask = (id, title, columnId, status) => ({ id, projectId: project.id, title, columnId, status });
+  const response = await request.post('/api/boards/import/ticktickapi', {
+    headers: headers(user.token),
+    data: { membersMode: 'me', board: { project, columns: [{ id: 'queue', name: 'Review' }, { id: 'done', name: 'Review' }],
+      tasks: [makeTask('t1', 'Queued', 'queue', 0), makeTask('t2', 'Completed', 'done', 2),
+        makeTask('t3', 'Unassigned', null, 0)] } },
+  });
+  expect(response.status()).toBe(200);
+  const { _id: boardId } = await response.json();
+  expect(boardId).toBeTruthy();
+  try {
+    for (const [title, listTitle, complete] of [
+      ['Queued', 'Review', false], ['Completed', 'Review (2)', true], ['Unassigned', 'Tasks', false],
+    ]) {
+      const card = db.findOne('cards', { boardId, title });
+      expect(card.dueComplete).toBe(complete);
+      expect(db.findOne('lists', { _id: card.listId, boardId }).title).toBe(listTitle);
+    }
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});
+
 test('OpenProject board JSON restores source version references independently of labels', async ({ request, user }) => {
   const title = 'Versions with the same title';
   const target = { href: '/api/v3/versions/15', title: 'Release' };
