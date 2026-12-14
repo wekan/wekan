@@ -675,13 +675,13 @@ function confirmedVersionLinks(workPackage, field) {
   return openProjectVersions.openProjectVersionReferenceLinks(workPackage, { observed: field === 'observedInVersions' });
 }
 
-async function confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath, base) {
+async function confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath, base, matchesDestinationProject) {
   try {
     const form = await request(formUrl, { method: 'POST', headers, body });
     if (form?._type !== 'Form') return [];
     const { validationErrors, payload } = form._embedded || {};
     const confirmed = confirmedVersionLinks(normalizeOpenProjectWorkPackagePaths(payload, servicePath, base), field);
-    if (Object.keys(validationErrors || {}).length || !Array.isArray(confirmed)) return [];
+    if (Object.keys(validationErrors || {}).length || !matchesDestinationProject(payload) || !Array.isArray(confirmed)) return [];
     const submitted = body._links[field];
     const hrefs = new Set(confirmed.map(link => link?.href));
     const accepted = submitted.filter(link => hrefs.has(link.href));
@@ -1696,12 +1696,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const versions = body._links?.[field];
         if (!versions || versions.length < 2) continue;
         const formUrl = `${target}/form`;
-        const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath, credentials.url);
+        const accepted = await confirmedVersionAssignments(request, formUrl, headers, body, field, servicePath, credentials.url, matchesDestinationProject);
         if (accepted.length === versions.length) continue;
         skippedVersionFields.add(field);
         const reduced = { ...body, _links: { ...body._links, [field]: accepted } };
         const confirmed = accepted.length
-          ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field, servicePath, credentials.url) : [];
+          ? await confirmedVersionAssignments(request, formUrl, headers, reduced, field, servicePath, credentials.url, matchesDestinationProject) : [];
         if (confirmed.length && confirmed.length === accepted.length) body._links[field] = confirmed;
         else delete body._links[field];
         if (!Object.keys(body._links).length) delete body._links;

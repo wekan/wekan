@@ -1472,7 +1472,7 @@ for (const field of ['targetVersions', 'observedInVersions']) {
     const titles = (versions = embeddedVersions) => ({
       _links: { [field]: titleLinks }, _embedded: { [field]: versions },
     });
-    for (const mode of ['accepted', 'prefixed', 'foreign-confirmation', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded']) {
+    for (const mode of ['accepted', 'prefixed', 'foreign-confirmation', 'wrong-project', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded']) {
       let checked = 0;
       const result = await createOpenProjectWorkPackages(credentials, '5', [
         { cardId: 'one', title: 'First', workFields: { [field]: ['Next', 'Later'] } },
@@ -1501,7 +1501,9 @@ for (const field of ['targetVersions', 'observedInVersions']) {
           ? confirmed.map(link => ({ href: (mode === 'prefixed' ? '/subpath' : '/other') + link.href })) : confirmed;
         return { _type: 'Form', _embedded: {
           validationErrors: mode === 'rejected' || (mode === 'unstable' && checked === 2) ? { [field]: {} } : {},
-          payload: mode === 'embedded' ? titles() : { _links: { [field]: replyLinks } },
+          payload: mode === 'embedded' ? titles() : { _links: { [field]: replyLinks,
+            project: { href: credentials.url + '/api/v3/workspaces/' + (mode === 'wrong-project' ? 6 : 5) },
+          } },
         } };
       });
       assert.equal(checked, ['truncated', 'unstable'].includes(mode) ? 2 : 1);
