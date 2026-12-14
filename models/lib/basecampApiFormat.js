@@ -59,7 +59,7 @@ export function basecampText(html) {
     .trim();
 }
 
-function matchesBasecampStepCounts(card, steps) {
+export function matchesBasecampStepCounts(card, steps) {
   return (card.subtasks_count === undefined || card.subtasks_count === steps.length) &&
     (card.subtasks_completed_count === undefined ||
       card.subtasks_completed_count === steps.filter(step => step?.completed === true).length);

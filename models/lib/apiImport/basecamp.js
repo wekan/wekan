@@ -15,6 +15,7 @@
 // answers ?page=N, so pages are read N = 1, 2, ... until an empty one, at most
 // MAX_PAGES of them.
 
+import { matchesBasecampStepCounts } from '../basecampApiFormat.js';
 import { distinctTaskListTitles } from '../taskListTitles.js';
 import { assigneeEmailSnapshots } from '../notionSyncMembers.js';
 import { isCalendarDate } from '../listSyncIssueDueDates.js';
@@ -211,7 +212,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   const withSteps = async card => {
     const count = card.subtasks_count;
     if (!Number.isSafeInteger(count) || count < 0 ||
-        (Array.isArray(card.steps) && card.steps.length === count)) return card;
+        (Array.isArray(card.steps) && matchesBasecampStepCounts(card, card.steps))) return card;
     if (count === 0 && card.steps === undefined) return { ...card, steps: [] };
     const id = idOf(card.id);
     const url = ownUrl(card.subtasks_url, root);
@@ -220,7 +221,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
       const steps = await paged(url, credentials, request, MAX_ITEMS - fetchedSteps, 'checklist steps');
       fetchedSteps += steps.length;
       const ids = steps.map(step => idOf(step?.id));
-      if (steps.length !== count || !ids.every(Boolean) || new Set(ids).size !== count ||
+      if (!matchesBasecampStepCounts(card, steps) || !ids.every(Boolean) || new Set(ids).size !== count ||
           steps.some(step => !step || step.type !== 'Kanban::Step' ||
             idOf(step.parent?.id) !== id || idOf(step.bucket?.id) !== projectId)) return card;
       return { ...card, steps };

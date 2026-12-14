@@ -434,19 +434,22 @@ async function main() {
     const [first, second] = table[cardPage][0].steps.map(step => ({
       ...step, type: 'Kanban::Step', parent: { id: 501 }, bucket: { id: 77 },
     }));
-    for (const mode of ['complete', 'wrong card', 'wrong project', 'denied', 'wrong endpoint']) {
-      const fallback = { ...table, [cardPage]: [{ ...table[cardPage][0], steps: [first],
+    for (const mode of ['complete', 'stale completion', 'wrong completion', 'wrong card', 'wrong project', 'denied', 'wrong endpoint']) {
+      const fallback = { ...table, [cardPage]: [{ ...table[cardPage][0], steps: mode === 'stale completion' ? [{ ...first, completed: false }, second] : [first],
         subtasks_count: 2, subtasks_completed_count: 1,
         subtasks_url: mode === 'wrong endpoint' ? endpoint.replace('/501/', '/502/') : endpoint,
       }], [endpoint + '?page=1']: [first], [endpoint + '?page=2']: [mode === 'wrong card'
-        ? { ...second, parent: { id: 502 } } : mode === 'wrong project' ? { ...second, bucket: { id: 78 } } : second],
+        ? { ...second, parent: { id: 502 } } : mode === 'wrong project' ? { ...second, bucket: { id: 78 } } :
+          mode === 'wrong completion' ? { ...second, completed: true } : second],
       [endpoint + '?page=3']: [] };
       if (mode === 'denied') delete fallback[endpoint + '?page=1'];
       const fixture = fakeRequest(fallback);
       const synced = parseBasecampApi(await client.fetchForSync(credentials, '77', fixture.request, ['checklists']));
       const imported = parseBasecampApi(await client.fetch(credentials, '77', fixture.request));
-      assert.equal(synced.tasks[0].basecampSteps?.length, mode === 'complete' ? 2 : undefined);
-      assert.equal(imported.tasks[0].checklists[0].items.length, mode === 'complete' ? 2 : 1);
+      const recovered = ['complete', 'stale completion'].includes(mode);
+      assert.equal(synced.tasks[0].basecampSteps?.length, recovered ? 2 : undefined);
+      if (recovered) assert.equal(synced.tasks[0].basecampSteps[0].isFinished, true);
+      assert.equal(imported.tasks[0].checklists[0].items.length, recovered ? 2 : 1);
       assert.equal(fixture.calls.some(call => call.url.includes('/subtasks.json')), mode !== 'wrong endpoint');
     }
     const todoPage = ROOT + '/todolists/41/todos.json?page=1';
