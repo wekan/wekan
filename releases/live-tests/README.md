@@ -132,9 +132,13 @@ On a separate board, choose a project in Board Settings → Sync and look up its
 work item states. Map two work item types that share a state name to different
 lists. Run List Sync and verify each list only receives the work items of its
 selected type and state. If an Azure DevOps administrator renames a work item
-type or state, choose the new target for that list. When a work item changes
-state, its old list retains the card. List Sync handles each list separately
-and can create a card in the destination list.
+type or state, choose the new target for that list. On this test board,
+also map a second state for one of the work item types. Record a linked
+card's ID and add a local comment. Change the work item's state in Azure
+DevOps, then run Sync for the destination list. Check that the card moves
+with the same ID and comment, and that running Sync for either list again
+does not create another card. Repeat with a token that cannot read the
+item and check that its card stays in place.
 
 ## TickTick import and Sync
 

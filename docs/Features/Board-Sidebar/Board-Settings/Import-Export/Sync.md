@@ -2026,10 +2026,15 @@ Import groups work items by state and creates separate lists when different
 work item types share a state name. It carries titles, description text,
 tags, dates, completed work, and parent links within the import.
 
-List Sync links cards by work item ID. A work item missing from the response
-leaves its WeKan card in place. State-scoped Sync requires a type and state
-for every returned work item before filtering the snapshot. Completion
-follows the state category for the source work item type when available.
+List Sync links cards by work item ID. When a destination list's mapped
+state contains an item from another mapped list on the same board, Sync
+moves the existing card before applying field changes. The card keeps its
+ID, comments, and local data. The Sync actor needs write access to both
+lists. Archived cards and ambiguous mappings stay in place.
+A work item missing from the response leaves its WeKan card in place.
+State-scoped Sync requires a type and state for every returned work item
+before filtering the snapshot. Completion follows the state category for
+the source work item type when available.
 
 [Azure DevOps work item query API](https://learn.microsoft.com/en-us/rest/api/azure/devops/wit/wiql/query-by-wiql)
 

@@ -158,6 +158,7 @@ import './listSyncTodoistWriteBack.tests';
 import './listSyncGoogleTasksWriteBack.tests';
 import './listSyncMicrosoftToDoWriteBack.tests';
 import './listSyncTrelloWriteBack.tests';
+import './listSyncAzureStateMoves.tests';
 import './listSyncChecklists.tests';
 import './listSyncPlannerWriteBack.tests';
 import './listSyncMeisterTaskWriteBack.tests';

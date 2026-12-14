@@ -97,8 +97,8 @@ function syncCoverage(parsed, source) {
 
 function prepareSyncWrites(plan, baselines) {
   if (!plan) return;
-  // Status is not a list move in the current implementation. Do not count a
-  // status-only diff as a database update in either the preview or actual run.
+  // A parser column label is descriptive. Mapped workflow moves are handled
+  // separately from field updates.
   plan.toUpdate = plan.toUpdate.map(({ cardId, changes }) => {
     const { column_name, ...applied } = changes;
     return { cardId, changes: applied };
@@ -111,14 +111,17 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [], sprintMetadataUpdates = [], sprintWriteBack = [] }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, listMoves = [], openProjectEntries, issueLabels, openProjectLabelWrites, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], subtaskUpdates = [], dependencyUpdates = [], taskOrderUpdates = [], voterUpdates = [], jiraCollectionUpdates = [], attachmentUpdates = [], repositoryDetailUpdates = [], hierarchy, releaseMetadataUpdates = [], sprintMetadataUpdates = [], sprintWriteBack = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
-  const byId = new Map(cards.map(card => [card._id, card]));
+  const byId = new Map([...cards, ...listMoves].map(card => [card._id, card]));
   summary.created = plan.toCreate.length;
   const updates = new Map(plan.toUpdate.map(({ cardId, changes }) => [
     cardId, Object.keys(changes).filter(field => field !== 'scrumRevision'),
   ]));
+  for (const card of listMoves) {
+    updates.set(card._id, [...(updates.get(card._id) || []), 'list']);
+  }
   if (openProjectEntries) {
     for (const card of cards) {
       const entries = openProjectEntries.get(String(card.syncExternalId));

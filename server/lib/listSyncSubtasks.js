@@ -26,7 +26,8 @@ export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSour
   for (const card of references) {
     ids.set(card.syncExternalId, checkReferences && ids.has(card.syncExternalId) ? undefined : card._id);
   }
-  const hasMissingParent = parent => checkReferences && parent && !ids.get(parent);
+  // An Azure parent may still be linked on a different mapped state list.
+  const hasMissingParent = parent => (checkReferences || sourceType === 'azuredevopsapi') && parent && !ids.get(parent);
   const updated = new Set();
 
   async function write(card, parents, owned) {
