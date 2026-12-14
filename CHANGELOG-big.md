@@ -189,6 +189,16 @@ OpenProject can validate the selected values.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b9a8b0124725a42dec6ca996a5a45afc4d778afe">Confirm OpenProject time entries under URL prefixes</a>. Thanks to xet7.</summary>
+
+Export validates prefixed activity defaults and confirms saved time
+entries. List Sync handles prefixed responses when creating, correcting,
+or removing time entries and checks that action links identify the
+expected entry.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
