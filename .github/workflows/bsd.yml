@@ -98,11 +98,11 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin "refs/tags/$TAG"
-          node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v(26\.[0-9]+\.[0-9]+).*/\1/p')"
-          [[ "$node_version" =~ ^26\.[0-9]+\.[0-9]+$ ]]
+          node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')"
+          [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           out="$(bash releases/resolve-node-source.sh "$TARGET" "$node_version")" || rc=$?
           if [ "${rc:-0}" = 3 ]; then
-            echo "::notice::$TARGET is not built this release: wekan/node-patches has no node-$TARGET yet."
+            echo "::notice::$TARGET is not built this release: no verified Node.js v$node_version is published for this target."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -139,8 +139,12 @@ jobs:
           sha256sum -c "$asset.sha256sum"
           unzip -q "$asset"
           mkdir -p bsd-tools/bin
+          if ! [[ "$NODE_SHA256" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "::error::$TARGET: the resolved Node.js binary has no valid SHA-256 checksum."
+            exit 1
+          fi
           bash releases/fetch.sh -o bsd-tools/bin/node "$NODE_URL"
-          [ -z "$NODE_SHA256" ] || echo "$NODE_SHA256  bsd-tools/bin/node" | sha256sum -c -
+          echo "$NODE_SHA256  bsd-tools/bin/node" | sha256sum -c -
           # npm is JavaScript. Download the release's npm on Linux and run it
           # with the target Node.js inside the BSD VM.
           npm_config_prefix="$PWD/bsd-tools" bash releases/use-release-npm.sh

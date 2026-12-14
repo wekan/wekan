@@ -345,8 +345,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin "refs/tags/v$VERSION"
-          node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v(26\.[0-9]+\.[0-9]+).*/\1/p')"
-          [[ "$node_version" =~ ^26\.[0-9]+\.[0-9]+$ ]]
+          node_version="$(git show FETCH_HEAD:Dockerfile | sed -nE 's/.*NODE_VERSION=v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')"
+          [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
 
       # Always, as the last step: the run summary then answers "what worked and what
