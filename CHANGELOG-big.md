@@ -178,6 +178,10 @@ This release improves Jira Cloud verification:
   compares the original and outgoing ADF blocks. Thanks to xet7.
 
 
+- [Preserve layout on empty Jira Cloud list paragraphs](https://github.com/wekan/wekan/commit/0fbc70c01d0815a46324d2fbfba6517c23f4b000).
+  Editing nearby list text keeps the empty paragraph and its formatting.
+  Thanks to xet7.
+
 - [Check Jira Cloud attachment visibility without copying files](https://github.com/wekan/wekan/commit/ef4e53248053c1fbc36a4ec24a00227990d3b43e).
   The check compares authenticated and anonymous reads of public and
   restricted attachment controls. Thanks to xet7.
@@ -7058,48 +7062,3 @@ is saved with the requested parent.
 </details>
 
 Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.41 2026-12-03 WeKan ® release
-
-**In short:** IGES attachments keep their .igs or .iges extension when uploaded.
-This also applies when file detection reports them as plain text. Board admins
-can turn due dates red before the deadline. REST list moves between boards
-honor the requested position and keep moved cards on visible lists.
-
-This release fixes the following bugs:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/34d5ef5b98d40cb1918e0c08e1936c4fa784dde8">Preserve IGES attachment extensions</a>. Thanks to SylcoDev and xet7.</summary>
-
-IGES files keep their original names when detected as plain text or model/iges.
-A specific MIME type can still correct a mislabeled attachment.
-
-[Issue #6986](https://github.com/wekan/wekan/issues/6986).
-
-</details>
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/09092da1612e7b561f169dd8400df9b40f246c4e">Allow due dates to turn red before the deadline</a>. Thanks to MaxWeissenborn and xet7.</summary>
-
-In Board Settings / Date, set Overdue to a negative number of hours to turn
-due dates red before they are due. For example, 48 for Due soon and -24 for
-Overdue show amber during the earlier warning period and red in the final day.
-
-[Issue #6985](https://github.com/wekan/wekan/issues/6985).
-
-</details>
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/3b087c6a4813ef138d7c1000ef30f61bd3fc8ecf">Honor the requested list position in cross-board REST moves</a>. Thanks to AhmedLukman.</summary>
-
-The REST API applies the requested position to both new and existing destination
-lists. [PR #6987](https://github.com/wekan/wekan/pull/6987).
-
-</details>
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/6b3fa3099d9a5b3f8e60602f199e8b17d1baaf7b">Skip soft-deleted destinations when moving lists</a>. Thanks to xet7.</summary>
-
-Moving a list to another board creates a visible destination list when the only
-matching title is on a soft-deleted list.
-
-</details>
