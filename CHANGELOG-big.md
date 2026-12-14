@@ -243,6 +243,8 @@ The v13.57 ARMHF smoke job had packed the AppImage but failed to start
 the ARM container shell.
 [Launch the shell through the mounted emulator](https://github.com/wekan/wekan/commit/12f18598809d0447e9731524d11a3c444cd58b6c)
 and keep both HTTP startup checks before upload.
+[Check ARM subprocess emulation before startup](https://github.com/wekan/wekan/commit/55ad0549c840b3dbd27456099e663aeb33fd04ab)
+and bound the time each HTTP probe can wait for a response.
 
 </details>
 
