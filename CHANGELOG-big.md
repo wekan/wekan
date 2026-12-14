@@ -216,8 +216,10 @@ This release adds integration improvements:
 - [Preserve OpenProject workflow status metadata](https://github.com/wekan/wekan/commit/93fbfb5ff67121f66440fa2669c6c55a7f905bd8).
   Import and List Sync can retain the status category, color, default and
   read-only flags, totals behavior, default completion, and ordering.
-  The source metadata also survives an OpenProject JSON round trip.
-  Thanks to xet7.
+  Live OpenProject 18.0.2 import and JSON round-trip checks preserved both
+  a categorized status and an explicit empty category. Chromium also
+  verified that changing the source status updates the existing WeKan
+  card through List Sync. Thanks to xet7.
 
 - [Map Azure DevOps work item states from Board Settings](https://github.com/wekan/wekan/commit/eda6f5c1c4a92957bc4fdcfa8115762ede8371d4).
   Assign individual work item types and states to WeKan lists. States with the
