@@ -418,7 +418,9 @@ This release fixes development build audit findings:
 
 - [Resolve package aliases before pruning release bundles](https://github.com/wekan/wekan/commit/e1cf3956e20c0e6f4a7923948b53c7b65161d855).
   The macOS ARM64 release bundle passed pruning, the startup smoke test,
-  and the artifact audit after the case-insensitive path fix. Thanks to xet7.
+  and the artifact audit after the case-insensitive path fix. The packaged
+  launcher started WeKan with bundled FerretDB, created its SQLite database,
+  and served the health and sign-in endpoints. Thanks to xet7.
 
 - [Allow the exact Preact funding URL in Meteor's generated FullCalendar shrinkwrap](https://github.com/wekan/wekan/commit/d7ae3cc47d53de53296e2809e148d5e23b0104db).
   The audit still flags the URL in application code and flags unreviewed URLs
