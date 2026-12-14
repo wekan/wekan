@@ -124,7 +124,8 @@ This release improves API import and verification:
 
 - [Preserve OpenProject source label references](https://github.com/wekan/wekan/commit/289098dd9b334f4028df24bb7267445a60cbbfdf).
   Import, JSON export, and List Sync retain source label paths and titles
-  independently of editable WeKan card labels. Thanks to xet7.
+  independently of editable WeKan card labels. The board JSON round trip
+  was verified in Chromium. Thanks to xet7.
 
 - [Preserve OpenProject author and reporter references](https://github.com/wekan/wekan/commit/b467abcba03f6c54b023a4b6e94956321a12e6f9).
   Import and List Sync retain the original user paths as read-only metadata.

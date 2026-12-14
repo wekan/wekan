@@ -470,10 +470,11 @@ test('TickTick API snapshot keeps duplicate-named columns and unassigned tasks s
   }
 });
 
-test('OpenProject board JSON restores source version references independently of labels', async ({ request, user }) => {
+test('OpenProject board JSON restores source version and label references independently of labels', async ({ request, user }) => {
   const title = 'Versions with the same title';
   const target = { href: '/api/v3/versions/15', title: 'Release' };
   const observed = [8, 9].map(id => ({ href: '/api/v3/versions/' + id, title: 'Release' }));
+  const labels = [8, 9].map(id => ({ href: '/api/v3/labels/' + id, title: 'Release' }));
   const boardIds = [];
   const importBoard = async board => {
     const response = await request.post('/api/boards/import/openproject', {
@@ -487,7 +488,8 @@ test('OpenProject board JSON restores source version references independently of
   };
   try {
     const boardId = await importBoard({ _embedded: { elements: [{
-      id: 21, subject: title, _links: { version: { href: target.href }, observedInVersions: observed.slice().reverse() },
+      id: 21, subject: title, _links: { version: { href: target.href }, observedInVersions: observed.slice().reverse(),
+        labels: labels.slice().reverse() },
     }], versions: [{ id: 15, name: target.title }] } });
     const url = '/api/boards/' + boardId + '/export/openproject?authToken=' + encodeURIComponent(user.token);
     const response = await request.get(url);
@@ -496,15 +498,17 @@ test('OpenProject board JSON restores source version references independently of
     const [exported] = document._embedded.elements;
     expect(JSON.parse(exported.targetVersionReferences)).toEqual([target]);
     expect(JSON.parse(exported.observedVersionReferences)).toEqual(observed);
+    expect(JSON.parse(exported.labelReferences)).toEqual(labels);
     const labelsOnly = await request.get(url + '&fields=labels');
     expect(labelsOnly.status()).toBe(200);
     const [withoutCustomFields] = (await labelsOnly.json())._embedded.elements;
     expect(withoutCustomFields).not.toHaveProperty('targetVersionReferences');
     expect(withoutCustomFields).not.toHaveProperty('observedVersionReferences');
+    expect(withoutCustomFields).not.toHaveProperty('labelReferences');
     const restored = await importBoard(document);
     const card = db.findOne('cards', { boardId: restored, title });
     for (const [name, expected] of [['OpenProject source target versions', [target]],
-      ['OpenProject source observed versions', observed]]) {
+      ['OpenProject source observed versions', observed], ['OpenProject source labels', labels]]) {
       const field = db.findOne('customFields', { boardIds: restored, name });
       expect(field.type).toBe('text');
       const value = card.customFields.find(value => value._id === field._id);
@@ -512,7 +516,7 @@ test('OpenProject board JSON restores source version references independently of
     }
     const cleared = await importBoard({ _embedded: { elements: [{
       id: 22, subject: 'Explicitly cleared versions',
-      _links: { version: target, targetVersions: [], observedInVersions: [] },
+      _links: { version: target, targetVersions: [], observedInVersions: [], labels: [] },
     }] } });
     const clearedResponse = await request.get('/api/boards/' + cleared + '/export/openproject?authToken=' +
       encodeURIComponent(user.token));
@@ -520,6 +524,7 @@ test('OpenProject board JSON restores source version references independently of
     const [clearedCard] = (await clearedResponse.json())._embedded.elements;
     expect(JSON.parse(clearedCard.targetVersionReferences)).toEqual([]);
     expect(JSON.parse(clearedCard.observedVersionReferences)).toEqual([]);
+    expect(JSON.parse(clearedCard.labelReferences)).toEqual([]);
   } finally {
     db.cleanup({ boardIds });
   }
