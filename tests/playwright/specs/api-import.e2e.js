@@ -2569,6 +2569,7 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
         !body.startsWith('<C:calendar-query')) return res.writeHead(400).end();
     const dates = completed ? ['STATUS:COMPLETED'] : [
       'DTSTART;TZID=Europe/Helsinki:20261214T150000', 'DURATION:' + duration,
+      'RRULE:FREQ=WEEKLY', 'EXDATE;TZID=Europe/Helsinki:20261221T150000',
     ];
     const rows = [response('parent', task('UID:cal-parent', 'SUMMARY:' + title, ...dates))];
     if (!hidden) rows.push(response('child', task('UID:cal-child', 'SUMMARY:Child task', 'RELATED-TO:cal-parent')));
@@ -2592,6 +2593,7 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     importedBoardId = await call('importBoard', document, { membersMode: 'me' }, 'tasksorgcaldav');
     const imported = db.findOne('cards', { boardId: importedBoardId, title });
     expect(new Date(imported.dueAt).toISOString()).toBe('2026-12-15T13:00:00.000Z');
+    expect(imported.recurrenceInterval ?? 'none').toBe('none');
 
     await new BoardPage(page).openSidebar();
     await page.locator('.board-sidebar .js-open-board-menu').click();

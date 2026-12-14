@@ -584,6 +584,29 @@ test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete
   assert.equal(apiSync.listSyncProvider('tasksorgcaldav').archiveMissing, false);
 });
 
+test('Tasks.org CalDAV keeps one stable series card when recurrence has exceptions', async () => {
+  const { parseTasksOrgCalDav } = await load('models/lib/externalParsers.js');
+  const begin = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO', 'UID:weekly-task',
+    'SUMMARY:Weekly task', 'DTSTART:20261214T130000Z', 'DUE:20261215T130000Z', 'RRULE:FREQ=WEEKLY'];
+  const end = ['END:VTODO', 'END:VCALENDAR'];
+  const parse = lines => parseTasksOrgCalDav({ name: 'tasks', calendarData: [lines.join('\r\n')] }, { forSync: true });
+  const simple = parse([...begin, ...end]);
+  assert.equal(simple.tasks[0].recurrence, 'weekly');
+  assert.deepEqual(simple.unsupported, []);
+  const { recurrence, ...seriesCard } = simple.tasks[0];
+  for (const lines of [
+    [...begin, 'EXDATE:20261221T130000Z', ...end],
+    [...begin, 'RDATE:20261222T130000Z', ...end],
+    [...begin, 'END:VTODO', 'BEGIN:VTODO', 'UID:weekly-task',
+      'RECURRENCE-ID:20261221T130000Z', 'DTSTART:20261222T130000Z', 'SUMMARY:Rescheduled occurrence', ...end],
+  ]) {
+    const parsed = parse(lines);
+    assert.deepEqual(parsed.tasks, [seriesCard]);
+    assert.equal(parsed.unsupported.length, 1);
+    assert.match(parsed.unsupported[0].reason, /CalDAV recurrence exceptions/);
+  }
+});
+
 test('Tasks.org CalDAV derives due dates from task durations', async () => {
   const { parseTasksOrgCalDav } = await load('models/lib/externalParsers.js');
   const parse = lines => parseTasksOrgCalDav({ name: 'tasks', calendarData: [

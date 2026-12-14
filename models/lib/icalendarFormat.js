@@ -153,6 +153,7 @@ export function parseICalendar(text, { name, strictTodos = false } = {}) {
   const items = [];
   let calendar = {};
   let length = 0;
+  const seriesWithOverrides = new Set();
   for (const source of documents) {
     length += source.length;
     if (length > MAX_ICS_LENGTH) throw new Error('iCalendar file is too large');
@@ -166,6 +167,7 @@ export function parseICalendar(text, { name, strictTodos = false } = {}) {
         throw new Error('CalDAV resource did not contain one task UID and its occurrences.');
       }
       if (items.length + decoded.items.length > MAX_ICS_COMPONENTS) throw new Error('Too many CalDAV tasks.');
+      if (decoded.items.length > 1) seriesWithOverrides.add(masters[0]);
     }
     calendar = decoded.calendar;
     items.push(...decoded.items);
@@ -184,8 +186,13 @@ export function parseICalendar(text, { name, strictTodos = false } = {}) {
     if (isTodo) {
       column = { 'IN-PROCESS': 'In Progress', COMPLETED: 'Done', CANCELLED: 'Cancelled' }[status] || 'To Do';
     } else if (status === 'CANCELLED') column = 'Cancelled';
-    const recurrence = one('RRULE') ? recurrenceFromRRule(value('RRULE')) : null;
-    if (one('RRULE') && !recurrence) repeats += 1;
+    const recurrenceExceptions = strictTodos && (seriesWithOverrides.has(item) || one('EXDATE') || one('RDATE'));
+    const rule = one('RRULE');
+    const recurrence = rule && !recurrenceExceptions ? recurrenceFromRRule(rule.value) : null;
+    if (recurrenceExceptions) {
+      unsupported.push({ path: `/VCALENDAR/VTODO/${index}/recurrence`,
+        reason: 'CalDAV recurrence exceptions require a calendar schedule. The series was imported as one card.' });
+    } else if (rule && !recurrence) repeats += 1;
     const tags = (item.props.CATEGORIES || []).flatMap(p => textList(p.value));
     const priority = priorityLabel(value('PRIORITY'));
     if (priority) tags.push(priority);
