@@ -43,6 +43,7 @@ const projectLeasePrefixes = {
   kanboard: 'kanboard-project:',
   deck: 'deck-board:',
   planka: 'planka-board:',
+  kanbanflow: 'kanbanflow-board:',
 };
 
 function mappedTarget(source) {
