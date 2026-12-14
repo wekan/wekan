@@ -108,6 +108,7 @@ const OPENPROJECT_ORIGIN_FIELDS = {
 const validOpenProjectDisplayId = value => typeof value === 'string' && value.length <= 128 &&
   value.length > 0 && value.trim() === value && !/[\x00-\x1f\x7f]/.test(value);
 
+const OPENPROJECT_WORKSPACE_PATH = /^\/api\/v3\/(?:projects|workspaces|programs|portfolios)\/([1-9]\d{0,15})$/;
 const OPENPROJECT_PACKAGE_PATH = /^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/;
 const OPENPROJECT_VERSION_REFERENCE_FIELDS = {
   targetVersionReferences: { name: 'OpenProject source target versions', link: 'targetVersions' },
@@ -582,7 +583,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   project: { name: 'OpenProject workspace name', linked: true, valid: validLinkTitle },
   projectReference: { name: 'OpenProject source workspace path', linked: true,
     sourceLink: 'project', sourceHrefProperty: 'wekanSourceWorkspace',
-    valid: value => typeof value === 'string' && /^\/api\/v3\/(?:projects|workspaces|programs|portfolios)\/[1-9]\d{0,15}$/.test(value) },
+    valid: value => typeof value === 'string' && OPENPROJECT_WORKSPACE_PATH.test(value) },
   author: { name: 'OpenProject author name', linked: true, valid: validLinkTitle },
   reporter: { name: 'OpenProject reporter name', linked: true, valid: validLinkTitle },
   authorReference: { name: 'OpenProject source author path', linked: true, sourceLink: 'author',
@@ -895,5 +896,5 @@ function openProjectBacklogPosition(workPackage) {
   return original === null || validOpenProjectBacklogPosition(original) ? original : workPackage?.position;
 }
 
-module.exports = { openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
+module.exports = { OPENPROJECT_WORKSPACE_PATH, openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
   OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };

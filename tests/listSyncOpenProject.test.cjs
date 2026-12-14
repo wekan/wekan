@@ -386,16 +386,20 @@ test('OpenProject List Sync resolves singleton category selections without readi
 
 test('OpenProject List Sync resolves a selected workspace name only from the matching resource', async () => {
   const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
-  const items = [7, 8].map(id => ({
-    ...wp(id, 'Task'), _links: { project: { href: '/api/v3/workspaces/' + id } },
+  const hrefs = ['/api/v3/workspaces/7', '/api/v3/workspaces/8', '/api/v3/programs/9', '/api/v3/portfolios/10'];
+  const items = hrefs.map((href, index) => ({
+    ...wp(index + 7, 'Task'), _links: { project: { href } },
   }));
   const { context } = harness([
-    { body: { total: 2, _embedded: { elements: items } } },
-    { body: { _type: 'Project', id: 7, name: 'Delivery', _links: { self: { href: '/api/v3/workspaces/7' } } } },
+    { body: { total: items.length, _embedded: { elements: items } } },
+    { body: { _type: 'Project', id: 7, name: 'Delivery', _links: { self: { href: hrefs[0] } } } },
     { body: { _type: 'Project', id: 8, name: 'Wrong workspace', _links: { self: { href: '/api/v3/workspaces/9' } } } },
+    { body: { _type: 'Program', id: 9, name: 'Research', _links: { self: { href: '/api/v3/workspaces/9' } } } },
+    { body: { _type: 'Portfolio', id: 10, name: 'Roadmap', _links: { self: { href: hrefs[3] } } } },
   ]);
   const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['project'] }, { token: 'KEY' });
-  assert.deepEqual(Array.from(raw._embedded.elements, row => openProjectTextValue(row, 'project')), ['Delivery', undefined]);
+  assert.deepEqual(Array.from(raw._embedded.elements, row => openProjectTextValue(row, 'project')),
+    ['Delivery', undefined, 'Research', 'Roadmap']);
 });
 
 test('OpenProject List Sync maps source paths from the work package without requesting them', async () => {

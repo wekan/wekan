@@ -2,7 +2,7 @@ import openProjectDurations from '../openProjectDurations.js';
 
 import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningAssignmentId, matchesOpenProjectPlanningResource, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
-const { OPENPROJECT_REPOSITORY_FIELDS } = openProjectDurations;
+const { OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH } = openProjectDurations;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
@@ -658,7 +658,7 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields, { sin
     budget: { path: /^\/api\/v3\/budgets\/([1-9]\d{0,15})$/, type: 'Budget', nameField: 'subject' },
     projectPhase: { path: /^\/api\/v3\/project_phases\/([1-9]\d{0,15})$/, type: 'ProjectPhase' },
     projectPhaseDefinition: { path: /^\/api\/v3\/project_phase_definitions\/([1-9]\d{0,15})$/, type: 'ProjectPhaseDefinition' },
-    project: { path: /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/, types: ['Project', 'Program', 'Portfolio'] },
+    project: { path: OPENPROJECT_WORKSPACE_PATH, types: ['Project', 'Program', 'Portfolio'] },
     assignee: principal,
     responsible: principal,
     author: { path: /^\/api\/v3\/users\/([1-9]\d{0,15})$/, type: 'User' },
