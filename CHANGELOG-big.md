@@ -796,6 +796,15 @@ continues to reject invalid pagination.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7219b42ca61928caa4d3b9a691adb0ca22804422">Preserve OpenProject board imports with incomplete time entry pagination</a>. Thanks to xet7.</summary>
+
+Board import keeps the work packages and available spent-time totals if
+OpenProject returns invalid time entry pagination. The import report records
+that the worklog collection could not be read completely.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
