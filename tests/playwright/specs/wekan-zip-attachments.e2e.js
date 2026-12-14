@@ -1,5 +1,6 @@
 'use strict';
 
+const JSZip = require('jszip');
 const { test, expect } = require('../fixtures');
 const { navigateInApp } = require('../helpers/auth');
 const db = require('../helpers/db');
@@ -25,9 +26,10 @@ test('WeKan ZIP restores same-name attachments to their original cards', async (
   const token = encodeURIComponent(user.token);
   const zip = await page.request.get(`/api/boards/${board.boardId}/exportZip?authToken=${token}`);
   expect(zip.status()).toBe(200);
-  const importZip = async query => {
+  const originalZip = await zip.body();
+  const importZip = async (query, data = originalZip) => {
     const result = await page.request.post(`/api/import/zip?${query}&authToken=${token}`, {
-      headers: { 'Content-Type': 'application/zip' }, data: await zip.body(),
+      headers: { 'Content-Type': 'application/zip' }, data,
     });
     expect(result.status()).toBe(200);
     return result.json();
@@ -53,6 +55,28 @@ test('WeKan ZIP restores same-name attachments to their original cards', async (
         expect(download.status()).toBe(200);
         expect(await download.body()).toEqual(Buffer.from(card.title));
       }
+    }
+
+    const archive = await JSZip.loadAsync(originalZip);
+    const doc = JSON.parse(await archive.file('wekan.json').async('string'));
+    const legacy = new JSZip();
+    for (const [index, attachment] of doc.attachments.entries()) {
+      const file = archive.file(`attachments/${attachment._id}-${attachment.name}`);
+      attachment.name = `meeting-notes-${index}.txt`;
+      legacy.file(`backup/attachments/${attachment.name}`, await file.async('nodebuffer'));
+    }
+    legacy.file('backup/wekan.json', JSON.stringify(doc));
+    const legacyZip = await legacy.generateAsync({ type: 'nodebuffer' });
+    const recovered = await importZip('newBoard=1&membersMode=me', legacyZip);
+    boardIds.push(recovered.boardId);
+    const recoveredCards = db.find('cards', { boardId: recovered.boardId });
+    const recoveredFiles = db.find('attachments', { 'meta.boardId': recovered.boardId });
+    expect(recoveredFiles).toHaveLength(2);
+    for (const file of recoveredFiles) {
+      const card = recoveredCards.find(candidate => candidate._id === file.meta.cardId);
+      const download = await page.request.get(`/api/attachment/download/${file._id}?raw=1`, { headers });
+      expect(download.status()).toBe(200);
+      expect(await download.body()).toEqual(Buffer.from(card.title));
     }
 
     const { slug } = db.findOne('boards', { _id: created.boardId });

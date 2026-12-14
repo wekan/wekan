@@ -6,6 +6,7 @@ import {
   parseExportFields,
   parseExportScope,
 } from './lib/exportFields';
+import { indexWekanZipAttachments } from './lib/wekanZipAttachments';
 import { pruneImportDocument } from './lib/importParts';
 import { validateImportSourceShape } from './lib/importSourceShape';
 const { safeEntryPath } = require('./lib/backupPaths');
@@ -167,19 +168,7 @@ runOnServer(function () {
       const fields = parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS);
       pruneImportDocument(doc, fields);
 
-      // attachmentId -> the entry holding its bytes. The name is
-      // `attachments/<id>-<name>`, and only the id before the first dash is
-      // read: the rest is a filename from another machine and is not used as
-      // one here.
-      const entriesById = new Map();
-      for (const entry of directory.files) {
-        if (entry.type !== 'File') continue;
-        const match = /(?:^|\/)attachments\/([^/]+)$/.exec(entry.path);
-        if (!match) continue;
-        const base = match[1];
-        const dash = base.indexOf('-');
-        entriesById.set(dash === -1 ? base : base.slice(0, dash), entry);
-      }
+      const entriesById = indexWekanZipAttachments(directory.files, documentEntry.path, doc.attachments);
 
       // Each attachment as a fresh read stream, opened only when the importer
       // asks for it - which is what keeps one attachment in flight at a time.

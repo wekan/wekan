@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 (async () => {
@@ -36,3 +37,39 @@ const path = require('node:path');
   assert.equal(Object.keys(importedAttachmentsByCard({ activities: [activity] })).length, 0);
   console.log('Import shape, Jira ADF and activity-independent attachment regressions passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+test('WeKan ZIP resolves complete attachment names beside its document', async () => {
+  const { indexWekanZipAttachments } = await import('../models/lib/wekanZipAttachments.js');
+  const file = path => ({ type: 'File', path });
+  const a = file('backup/attachments/card-one-notes.txt');
+  const b = file('backup/attachments/card-two-notes.txt');
+  const rows = [
+    { _id: 'card-one', name: 'notes.txt' },
+    { _id: 'card-two', name: 'notes.txt' },
+  ];
+  const entries = [
+    file('attachments/card-one-notes.txt'),
+    a,
+    b,
+    file('backup/attachments/card-two-another-name.txt'),
+  ];
+  assert.deepEqual(indexWekanZipAttachments(entries, 'backup/wekan.json', rows),
+    new Map([['card-one', a], ['card-two', b]]));
+  assert.deepEqual(indexWekanZipAttachments([...entries, { ...a }], 'backup/wekan.json', rows),
+    new Map([['card-two', b]]));
+});
+
+test('WeKan ZIP recovers legacy names only when the attachment is identifiable', async () => {
+  const { indexWekanZipAttachments } = await import('../models/lib/wekanZipAttachments.js');
+  const files = ['release-notes.txt', 'notes.txt', 'notes-1.txt', 'notes-2.txt', 'bare-id']
+    .map(name => ({ type: 'File', path: `attachments/${name}` }));
+  const rows = [
+    { _id: 'unique', name: 'release-notes.txt' },
+    { _id: 'one', name: 'notes.txt' },
+    { _id: 'two', name: 'notes.txt' },
+    { _id: 'three', name: 'notes-1.txt' },
+    { _id: 'bare-id', name: 'old.txt' },
+  ];
+  assert.deepEqual(indexWekanZipAttachments(files, 'wekan.json', rows),
+    new Map([['unique', files[0]], ['bare-id', files[4]]]));
+});

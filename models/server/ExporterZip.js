@@ -1,6 +1,7 @@
 import { PassThrough } from 'stream';
 import { ZipArchive } from 'archiver';
 import { Exporter } from '/models/exporter';
+import { wekanZipAttachmentName } from '/models/lib/wekanZipAttachments';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import { fileStoreStrategyFactory } from '/models/attachments.server';
 const { sanitizeDownloadFileName } = require('/imports/lib/fileNameDisplay');
@@ -97,8 +98,7 @@ class ExporterZip {
         // The id in the name is what ties the file back to its metadata row in
         // wekan.json, and what stops two attachments called "photo.png" from
         // being one file in the archive.
-        const name = sanitizeDownloadFileName(attachment.name || attachment._id);
-        archive.append(stream, { name: `attachments/${attachment._id}-${name}` });
+        archive.append(stream, { name: `attachments/${wekanZipAttachmentName(attachment)}` });
       } catch (error) {
         console.warn(`ExporterZip: could not add attachment ${attachment._id}: ${error.message}`);
       }

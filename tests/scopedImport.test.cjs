@@ -198,7 +198,7 @@ test('the files come back too, from a .json and from a .zip', () => {
   assert.ok(/Buffer\.from\(attachment\.file, 'base64'\)/.test(importer),
     'from the base64 a .json carries');
   const zipRoute = read('models/importZip.js');
-  assert.ok(/entriesById\.set/.test(zipRoute) && /const attachmentStream/.test(zipRoute),
+  assert.ok(/indexWekanZipAttachments\(directory\.files/.test(zipRoute) && /const attachmentStream/.test(zipRoute),
     'and the streaming server route ties each archived file to its attachment row');
   assert.ok(/new ScopedImporter/.test(zipRoute),
     'so JSON and ZIP reach the same scoped importer');
@@ -264,8 +264,8 @@ test('an entry name is data, never a path (negative)', () => {
   // strange name, not a write outside the storage.
   const route = read('models/importZip.js');
   assert.ok(/ZipBleed/.test(route), 'the reason is written where the names are read');
-  assert.ok(/base\.slice\(0, dash\)/.test(route),
-    'only the id before the first dash is read from the entry name');
+  assert.ok(/entry\.stream\(\)/.test(route),
+    'the route opens a ZIP entry stream without extracting to a path');
   const helper = read('models/lib/fileStoreStrategy.js');
   assert.ok(/sanitizeFilename\(fileName \|\| 'attachment'\)/.test(helper),
     'and the temp file is named by us, not by the archive');
