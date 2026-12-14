@@ -88,6 +88,7 @@ async function main() {
 
   test('negative: running timers, trash and sync state, and other boards\' ids are not imported', () => {
     const out = cardFields.wekanCardFields({ deletedAt: new Date(), pomodoroStartAt: new Date(), syncExternalId: 'x', linkedId: 'other',
+      syncChecklistSourceKey: 'old-list-source',
       openProjectTimeEntries: [{ id: '1', hours: 1 }], openProjectTimeEntriesOmitted: 3,
       flowStartAt: new Date(), customFieldLinks: [{ cardId: 'c', mode: 'both', userId: 'u' }], archivedAt: '2026-11-02T00:00:00Z',
       flow: { blocked: true, blockedBy: 'stranger' } });

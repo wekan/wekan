@@ -36,6 +36,7 @@ export const NOT_COPIED = {
   deletedBy: 'trash state',
   deleteBatchId: 'trash state',
   syncSourceKey: 'external sync bookkeeping of the exporting WeKan',
+  syncChecklistSourceKey: 'external checklist identity of the exporting WeKan',
   syncLabelIds: 'external sync bookkeeping',
   plankaLabelBaseline: 'last confirmed Planka label mirror used for write-back',
   msTodoLabelBaseline: 'last confirmed Microsoft To Do label mirror used for write-back',

@@ -164,6 +164,19 @@ test('every value compiled into a RegExp is escaped, or the site is reviewed', (
           continue;
         }
       }
+      if (file === 'models/lib/listSyncSourceIdentity.js' &&
+          source.split('\n')[line - 1] ===
+            '  return pattern && new RegExp(pattern).test(originalKey) ? originalKey : sourceKey;') {
+        // The helper escapes the key prefix and appends a fixed provider suffix.
+        assert.match(source, /const pattern = originalKey && mappedListSourceKeyPattern\(sourceKey\);/);
+        assert.match(source, /RegExp\.escape\(prefix\) \+ '\/' \+ suffix/);
+        assert.match(source, /const suffix = mappedListKeySuffixes\.get\(source\.type\);/);
+        const suffixes = source.match(/const mappedListKeySuffixes = new Map\(\[\n([\s\S]+?)\n\]\);/)[1];
+        for (const entry of suffixes.split('\n').filter(row => !row.trimStart().startsWith('//'))) {
+          assert.match(entry, /^  \['[a-z]+', (?:'[^']+'|"[^"]+")\],$/);
+        }
+        continue;
+      }
       // Markdown-it reuses the fixed Jira attachment pattern with a sticky flag.
       if (file === 'models/lib/jiraDescriptionWriteBack.js' &&
           source.split('\n')[line - 1] === "const wikiAttachmentAt = new RegExp(JIRA_WIKI_ATTACHMENT.source, 'uy');") {
