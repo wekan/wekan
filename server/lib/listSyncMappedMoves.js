@@ -36,6 +36,7 @@ const projectLeasePrefixes = {
   todoistapi: 'todoist-project:',
   basecamp: 'basecamp-project:',
   mslistsapi: 'mslists-list:',
+  zenkit: 'zenkit-collection:',
 };
 
 function mappedTarget(source) {
@@ -50,7 +51,7 @@ function mappedTarget(source) {
 }
 
 function mappingGroup(type, target) {
-  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi'].includes(type) ? 2 : 1).join('/');
+  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit'].includes(type) ? 2 : 1).join('/');
 }
 
 // Take the project lease before fetching. Otherwise two lists can read opposite
@@ -79,7 +80,10 @@ function listGuard(list) {
 export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRun, assertCurrent }) {
   const target = mappedTarget(list.syncSource);
   const result = { previewCards: [], moved: new Set(), retained: new Set() };
-  if (!target || list.syncSource.enabled === false || !tasks.length) return result;
+  // A Zenkit entry can belong to several categories in the same field.
+  // Only an exclusive category or an explicit empty value identifies a move.
+  const movable = list.syncSource?.type === 'zenkit' ? tasks.filter(task => task.zenkitExclusiveStage) : tasks;
+  if (!target || list.syncSource.enabled === false || !movable.length) return result;
   const listGuardForTarget = listGuard(list);
   const group = mappingGroup(list.syncSource.type, target);
   // Scope-specific keys exclude separate whole-project or whole-team cards.
@@ -87,7 +91,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   const sourceKeyMatch = mappedKeys ? { $regex: mappedKeys } : sourceKey;
   const position = {
     boardId: list.boardId, syncSourceType: list.syncSource.type, syncSourceKey: sourceKeyMatch,
-    syncExternalId: { $in: tasks.map(task => String(task.externalId)) }, deletedAt: null,
+    syncExternalId: { $in: movable.map(task => String(task.externalId)) }, deletedAt: null,
   };
   const tracked = await Cards.find(position, { fields: {
     title: 1, syncExternalId: 1, syncSourceKey: 1, syncChecklistSourceKey: 1, listId: 1, swimlaneId: 1, archived: 1, sort: 1,

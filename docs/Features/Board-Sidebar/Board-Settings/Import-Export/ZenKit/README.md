@@ -55,6 +55,11 @@ fields. A mapping uses both the field and the category ID, so renaming
 either keeps the mapping. If a category is removed, choose another. Sync can mirror titles, descriptions, start and due dates,
 labels, parent links, and dependencies.
 
+When a Zenkit entry changes to a single mapped category in the same field,
+Sync moves the existing card. This also works when the field is explicitly
+cleared and the empty value is mapped. Multiple active categories can match
+multiple lists, and mappings from separate fields are independent.
+
 WeKan matches entries by UUID. Save a rename in Zenkit and run Sync again to
 verify that it updates the same card. If an entry becomes unavailable to the
 API key, its card stays in WeKan. For pagination verification, run
