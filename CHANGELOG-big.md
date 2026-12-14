@@ -122,6 +122,10 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Check paginated KanbanFlow column mappings](https://github.com/wekan/wekan/commit/ad3ff79c8fee74f325762f5a9363c9a8ac622ca4).
+  The read-only check compares task IDs and swimlanes across the mapped
+  destination and whole-board reads. Thanks to xet7.
+
 - [Preserve embedded Jira Cloud links inside expandable sections](https://github.com/wekan/wekan/commit/3c8bcbe84d67634c996a7d011b7ea9262724e908).
   Description edits keep the original embedded link and its layout beside
   existing media. The read-only check verifies its original position.

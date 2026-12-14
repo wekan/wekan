@@ -269,7 +269,8 @@ Completed import, export and sync changes are recorded in the
     [Microsoft Lists guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Microsoft-Lists/README.md#api-import-and-list-sync).
   - **KanbanFlow** needs live verification of moves between mapped columns.
     Check a board with multiple swimlanes and a paginated destination
-    column. Verify that the card keeps its ID and local checklist.
+    column. Use the [read-only destination check](releases/live-tests/README.md#kanbanflow-mapped-columns),
+    then verify that the card keeps its ID and local checklist in WeKan.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
