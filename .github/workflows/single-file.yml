@@ -318,9 +318,9 @@ jobs:
           sync: rsync
           copyback: true
           prepare: |
-            for attempt in 1 2 3; do
+            for i in 1 2 3 4 5; do
               pkg install -y curl && break
-              [ "$attempt" != 3 ] || exit 1
+              [ "$i" = 5 ] && { echo "::error::Could not install curl in the FreeBSD ARM64 smoke VM after five attempts."; exit 1; }
               sleep 10
             done
           run: |
