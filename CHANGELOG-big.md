@@ -1297,6 +1297,10 @@ dropdown options. Local selections resolve by source link, so two options
 with the same display name remain distinct.
 [Plugin choice metadata](https://github.com/wekan/caddy-wekan-plugin/commit/aa084c989af80ebecec3b0f171b5b8c63473df5b).
 
+OpenProject imports retain scalar field types and source keys, report
+invalid values, and store date fields as dates on imported cards.
+[Plugin scalar metadata](https://github.com/wekan/caddy-wekan-plugin/commit/b7e39d31fba0218dd17a09c158ee83d078765c20).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
