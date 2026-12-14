@@ -89,6 +89,16 @@ export function applyScopedSyncSettings(source, settings) {
     base.jiraLabelWriteBackSince = policy.usesListPolicy && source.jiraLabelWriteBackSince > settings.jiraLabelWriteBackSince
       ? source.jiraLabelWriteBackSince : settings.jiraLabelWriteBackSince;
   }
+  if (independent?.type === 'googletasks') {
+    for (const [field, key, option] of [
+      ['subtasks', 'googleTaskParentWriteBackSince', 'parentSince'],
+      ['taskOrder', 'googleTaskOrderWriteBackSince', 'orderSince'],
+    ]) {
+      const since = settings.googleTaskWriteBack?.[option];
+      if (!fields.includes(field) || !(since instanceof Date)) continue;
+      base[key] = policy.usesListPolicy && source[key] > since ? source[key] : since;
+    }
+  }
   return { ...base, fields,
     writeBack: policy.canWriteBack && (independent ? settings.writeBack === true : settings.writeBack !== false),
     archiveCards: policy.canArchive && settings.archiveCards,
@@ -97,10 +107,10 @@ export function applyScopedSyncSettings(source, settings) {
 }
 
 export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey,
-  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince }) {
+  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince, googleTaskWriteBack }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince, googleTaskWriteBack, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

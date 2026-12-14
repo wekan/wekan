@@ -93,10 +93,17 @@ test('Google Tasks writer checks the agreed order before making the remote move'
     .split('export async function writeGoogleTaskOrder')[1];
   const run = vm.runInNewContext(`(async function writeGoogleTaskOrder${code})`, {
     ...planner, moveTask, exactFieldSelector, cardParentIds,
-    Cards: { find: selector => {
-      assert.equal(selector.$or.length, 2);
-      return { countAsync: async () => matching };
-    } },
+    Cards: {
+      find: selector => {
+        assert.equal(selector.$or.length, 2);
+        return { countAsync: async () => matching };
+      },
+      findOneAsync: async selector => {
+        assert.equal(selector._id, 'b');
+        assert.equal(selector.syncExternalId, 'b');
+        return cards[1];
+      },
+    },
   });
   const calls = [];
   const options = { scope: { listId: 'list' }, sourceKey: 'key', since, cards, tasks, targets, remaining: 5,
@@ -115,6 +122,12 @@ test('Google Tasks writer checks the agreed order before making the remote move'
   assert.equal(calls[0].options.headers['If-Match'], '"match"');
   assert.equal(await run(options), 0);
   assert.equal(calls.length, 1);
+
+  targets.get('b').task = { ...targets.get('b').task, position: '002', etag: '"match"' };
+  delete cards[0].googleTaskOrderBaseline;
+  assert.equal(await run(options), 0);
+  assert.equal(await run({ ...options, selected: new Set(['b']), cardScope: { _id: 'b' } }), 1);
+  assert.equal(calls.length, 2);
 });
 
 test('Google Tasks pull records agreement, preserves pending local moves and adopts a new remote order', async () => {
@@ -130,7 +143,8 @@ test('Google Tasks pull records agreement, preserves pending local moves and ado
   const run = vm.runInNewContext(`(async function syncGoogleTaskOrder${code})`, {
     ...planner, exactFieldSelector,
     Cards: {
-      find: () => ({ fetchAsync: async () => cards.map(row => ({ ...row })) }),
+      find: selector => ({ fetchAsync: async () => cards.filter(row => !selector._id || row._id === selector._id)
+        .map(row => ({ ...row })) }),
       updateAsync: async (selector, modifier) => {
         Object.assign(cards.find(card => card._id === selector._id), modifier.$set);
         return 1;
@@ -148,4 +162,13 @@ test('Google Tasks pull records agreement, preserves pending local moves and ado
   assert.equal(await run(options), 2);
   assert.deepEqual(cards.map(card => card.sort), [2, 3, 1]);
   assert.ok(cards.every(card => card.googleTaskOrderBaseline.signature !== oldSignature));
+
+  for (const row of cards) delete row.googleTaskOrderBaseline;
+  const scoped = { ...options, cardScope: { _id: 'a' } };
+  await run(scoped);
+  assert.ok(cards[0].googleTaskOrderBaseline);
+  assert.equal(cards[1].googleTaskOrderBaseline, undefined);
+  cards[0].sort = 0;
+  assert.equal(await run(scoped), 0);
+  assert.deepEqual(cards.map(row => row.sort), [0, 3, 1]);
 });

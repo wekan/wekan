@@ -36,7 +36,7 @@ describe('List Sync Google Tasks write-back', function () {
         moves.push(parent);
         if (parent) task.parent = parent;
         else delete task.parent;
-        task.position = '0001';
+        task.position = searchParams.get('previous') === 'T2' ? '0003' : '0001';
         return { ...task };
       }
       assert.equal(pathname, '/tasks/v1/lists/L1/tasks/T1');
@@ -49,6 +49,7 @@ describe('List Sync Google Tasks write-back', function () {
     const fetchers = { googletasks: async () => ({ googletasks: true, lists: [{ id: 'L1', title: 'Pumps', tasks: remoteTasks() }] }) };
     const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
+    let scopeKey;
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `google-tasks-${actor}`, profile: {} });
       await Boards.rawCollection().insertOne({ _id: boardId, title: 'Pumps', permission: 'private', archived: false,
@@ -142,7 +143,38 @@ describe('List Sync Google Tasks write-back', function () {
       task.deleted = false;
       await run();
       assert.equal(writes.length, 3);
+
+      // Exercise the standalone scope with no parent list policy or sibling baselines.
+      await Lists.rawCollection().updateOne({ _id: listId }, { $unset: { syncSource: '' } });
+      await Cards.rawCollection().updateOne({ _id: local._id }, {
+        $set: { archived: false, sort: 1 }, $unset: { googleTaskOrderBaseline: '', googleTaskParentBaseline: '' },
+      });
+      await Cards.rawCollection().updateOne({ _id: unselected._id }, {
+        $set: { sort: 2 }, $unset: { googleTaskOrderBaseline: '', googleTaskParentBaseline: '' },
+      });
+      task.position = '0001';
+      const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, ['card', local._id]));
+      scopeKey = settings.key;
+      await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, ['card', local._id, listId, {
+        key: settings.key, version: settings.version, sourceKey: local.syncSourceKey, token: 'fixture',
+        fields: ['title', 'subtasks', 'taskOrder'], archiveCards: false, writeBack: true,
+      }]));
+      assert.equal((await runCard()).error, undefined);
+      const scoped = await card('T1');
+      assert.ok(scoped.googleTaskOrderBaseline?.since);
+      assert.ok(scoped.googleTaskParentBaseline?.since);
+      assert.equal((await card('T2')).googleTaskOrderBaseline, undefined);
+      assert.equal(moves.length, 2);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { sort: 3 } });
+      assert.equal((await runCard()).error, undefined);
+      assert.equal(moves.length, 3);
+      assert.equal((await card('T2')).sort, 2);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { parentId: unselected._id, parentIds: [unselected._id] } });
+      assert.equal((await runCard()).error, undefined);
+      assert.equal(moves.at(-1), 'T2');
+      assert.equal((await card('T1')).googleTaskParentBaseline.parent, 'T2');
     } finally {
+      if (scopeKey) await Cards.rawDatabase().collection('scopedSyncSettings').deleteOne({ _id: scopeKey });
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });
       await Cards.rawCollection().deleteMany({ boardId });

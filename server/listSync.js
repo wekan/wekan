@@ -849,7 +849,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const subtaskUpdates = new Set();
     const taskOrderUpdates = new Set();
     if (plan && scopedSubtasks) {
-      await syncSubtasks({ list, sourceKey, tasks: structureTasks, cardScope: scopedCards,
+      await syncSubtasks({ list, sourceKey, sourceType: source.type, tasks: structureTasks, cardScope: scopedCards,
         googleTaskParentSince: source.googleTaskParentWriteBackSince, preserveMissing: source.type !== 'asana', dryRun: true,
         markChanged: id => subtaskUpdates.add(id) });
     }
@@ -1201,7 +1201,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           markChanged: id => scopedUpdates.add(id) } : {}) }),
       'Dependencies did not finish; the next Sync tries again.']);
     if (subtasks && (!scopedRun || scopedSubtasks)) steps.push(['subtasksUpdated',
-      options => syncSubtasks({ ...options, googleTaskParentSince: source.googleTaskParentWriteBackSince,
+      options => syncSubtasks({ ...options, sourceType: source.type, googleTaskParentSince: source.googleTaskParentWriteBackSince,
         ...(scopedSubtasks ? { tasks: structureTasks, cardScope: scopedCards,
           markChanged: id => scopedUpdates.add(id) } : {}) }),
       'Subtasks did not finish; review the card hierarchy before retrying Sync.']);

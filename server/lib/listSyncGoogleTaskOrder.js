@@ -16,13 +16,16 @@ export async function syncGoogleTaskOrder({ list, sourceKey, tasks, assertCurren
   if (since) {
     for (const group of googleTaskOrderGroups(cards, tasks, sourceKey)) {
       const signature = googleTaskOrderSignature(group);
-      if (group.siblings.every(card => card.googleTaskOrderBaseline?.since?.getTime() === since.getTime() &&
+      const selectedSiblings = selected ? group.siblings.filter(card => selected.has(card.syncExternalId)) : group.siblings;
+      if (selectedSiblings.every(card => card.googleTaskOrderBaseline?.since?.getTime() === since.getTime() &&
           card.googleTaskOrderBaseline.signature === signature)) {
-        for (const id of group.remote) pending.add(id);
+        for (const card of selectedSiblings) pending.add(card.syncExternalId);
       }
     }
   }
-  const changes = planGoogleTaskOrder(cards, tasks.filter(task => !pending.has(task.externalId)), sourceKey, selected);
+  const changes = selected
+    ? planGoogleTaskOrder(cards, tasks, sourceKey, new Set([...selected].filter(id => !pending.has(id))))
+    : planGoogleTaskOrder(cards, tasks.filter(task => !pending.has(task.externalId)), sourceKey);
   const writeScope = { ...scope, ...cardScope };
   for (const { card, sort } of changes) {
     if (!dryRun) {

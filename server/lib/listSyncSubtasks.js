@@ -4,7 +4,8 @@ const { cardParentIds, parentFields, collectAllAncestorIds, wouldCreateParentCyc
 
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
-export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, preserveMissing = false, googleTaskParentSince, cardScope, dryRun = false, markChanged }) {
+export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSource?.type, tasks, assertCurrent,
+  preserveMissing = false, googleTaskParentSince, cardScope, dryRun = false, markChanged }) {
   const taskById = new Map(tasks.map(task => [String(task.externalId), task]));
   const listScope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, archived: { $ne: true } };
   const scope = { ...listScope, ...cardScope };
@@ -18,7 +19,7 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, pres
     ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: zenkitStages } } : listScope;
   const referenceIds = zenkitStages ? [...new Set(tasks.map(task => task.parent_ref).filter(Boolean))] : [...taskById.keys()];
   const checkReferences = cardScope || zenkitStages;
-  const references = checkReferences ? await Cards.find({ ...referenceScope, deletedAt: null, syncSourceType: list.syncSource.type,
+  const references = checkReferences ? await Cards.find({ ...referenceScope, deletedAt: null, syncSourceType: sourceType,
     syncExternalId: { $in: referenceIds },
   }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
   const ids = new Map();
@@ -32,7 +33,7 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, pres
     if (!dryRun) {
       await assertCurrent();
       if (checkReferences && owned && !await Cards.findOneAsync({ ...referenceScope, _id: owned, deletedAt: null,
-        syncSourceType: list.syncSource.type, syncExternalId: taskById.get(card.syncExternalId).parent_ref },
+        syncSourceType: sourceType, syncExternalId: taskById.get(card.syncExternalId).parent_ref },
       { fields: { _id: 1 } })) throw new Error('The synced parent card moved.');
     }
     const selector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId,

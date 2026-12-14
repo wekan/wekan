@@ -1151,6 +1151,14 @@ const listSyncMethods = {
         } : {};
       const jiraLabelWriteBackSince = alternate?.type === 'jira' && writeBackSince && selectedFields.includes('labels')
         ? (!changingSource && current?.jiraLabelWriteBackSince) || new Date() : null;
+      const googleTaskWriteBack = alternate?.type === 'googletasks' && writeBackSince ? {
+        ...(selectedFields.includes('subtasks') ? {
+          parentSince: (!changingSource && current?.googleTaskWriteBack?.parentSince) || new Date(),
+        } : {}),
+        ...(selectedFields.includes('taskOrder') ? {
+          orderSince: (!changingSource && current?.googleTaskWriteBack?.orderSince) || new Date(),
+        } : {}),
+      } : {};
       let estimateSettings = {};
       let mappings = {};
       if (alternate) {
@@ -1172,7 +1180,7 @@ const listSyncMethods = {
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
-        writeBack, writeBackSince, credential, openProjectTimeSettings, jiraLabelWriteBackSince,
+        writeBack, writeBackSince, credential, openProjectTimeSettings, jiraLabelWriteBackSince, googleTaskWriteBack,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });

@@ -25,7 +25,8 @@ export async function writeGoogleTaskOrder({ scope, sourceKey, since, cards, tas
       const baseline = card.googleTaskOrderBaseline;
       const task = targets.get(card.syncExternalId)?.task;
       const parents = cardParentIds(card);
-      return baseline?.since?.getTime() !== since.getTime() || baseline.signature !== signature ||
+      const needsBaseline = !selected || selected.has(card.syncExternalId);
+      return (needsBaseline && (baseline?.since?.getTime() !== since.getTime() || baseline.signature !== signature)) ||
         task?.status !== 'needsAction' || task.hidden || task.deleted || task.assignmentInfo || !task.etag ||
         (task.parent ?? '') !== parent || task.position !== taskOrder.get(card.syncExternalId)?.position ||
         parents.length !== (parent ? 1 : 0) || parents[0] !== parentCard?._id ||

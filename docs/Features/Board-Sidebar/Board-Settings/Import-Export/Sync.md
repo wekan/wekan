@@ -1504,7 +1504,10 @@ under the scope's credential. Changing the activity ID starts a new window.
 For independent Jira sources, the first Sync with **Labels** and write-back
 enabled records the baseline. Later runs send label edits using that
 scope's credential. Turning labels or write-back off and on starts a new
-baseline.
+baseline. For independent Google Tasks sources, **Subtasks** and
+**Task order** also establish a baseline before write-back. Ordering can
+move selected cards around unchanged siblings when the complete sibling
+group is linked in the same list and swimlane.
 
 #### Recent Sync runs
 
