@@ -387,6 +387,15 @@ lists remain distinct from lists confirmed to be empty.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/472a57466247a1a2d2bab129f3ca852a3e5b9748">Resolve absolute OpenProject field links during import and Sync</a>. Thanks to xet7.</summary>
+
+Import and List Sync resolve names for untitled field references, such
+as work package types and authors, when OpenProject returns absolute
+links under the configured server URL.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
