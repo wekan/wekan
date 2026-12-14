@@ -501,8 +501,9 @@ not have:
   including a conflicting local goal and a non-UTC Jira timestamp.
   Verify manual write-back from a board administrator for a future sprint,
   and check Jira’s behavior when clearing a sprint date.
-- Verify behavior when time tracking fields are unavailable on Jira Cloud
-  and when tracking is disabled on Jira Data Center.
+- Verify that a Jira Cloud project with hidden time tracking fields omits
+  them when explicitly requested. Verify behavior when tracking is disabled
+  on Jira Data Center.
 - Verify scalar custom-field write-back against a live OpenProject form
   that exposes a read-only field. The unit test covers a read-only field
   alongside a permitted edit. A calculated field seeded in a disposable

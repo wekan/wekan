@@ -386,6 +386,11 @@ This release improves List Sync previews and tests:
   progress across the parent and all 12 subtasks. Two worklog entries
   totaled 15 hours, matching the parent's aggregate time spent. Thanks to xet7.
 
+- Verify missing Jira Cloud durations against [a live issue](https://ecosystem.atlassian.net/browse/FRGE-1000).
+  Import kept the unreported estimates and spent time empty. The List Sync
+  planner kept an existing card's values when a second API read omitted
+  the time fields. Thanks to xet7.
+
 - Verify Jira Data Center time tracking against [an issue with logged subtask work](https://jira.atlassian.com/browse/JSWCLOUD-521).
   Import and List Sync mapping preserved the source estimates, work totals,
   and progress. The two subtasks’ worklogs totaled 12 hours, matching the
