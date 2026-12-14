@@ -185,7 +185,10 @@ or projects. Choose a folder to look up account-wide workflow statuses
 and custom status IDs reported by tasks in that folder and its descendants.
 Map a WeKan list by its `folder/status` ID. Enter a space-specific custom
 status ID manually when no task in the folder tree reports it.
-A whole-folder mapping blocks its status mappings.
+When the destination confirms the new status, Sync moves the existing
+card within that folder mapping and preserves its parent link. A task
+missing from a status response stays in its current list. A whole-folder
+mapping blocks its status mappings.
 For monday.com, enter an API token to look up boards.
 Choose a board and look up its groups. Assign each group to a WeKan
 list using its `board/group` ID. A whole-board mapping blocks group

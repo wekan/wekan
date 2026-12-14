@@ -217,6 +217,7 @@ const mappedListKeySuffixes = new Map([
   ['mondayapi', '[A-Za-z0-9_-]{1,128}'],
   ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
   ['asana', '[0-9]{1,32}'],
+  ['wrikeapi', '[A-Z0-9]{16}'],
 ]);
 
 function mappedListSourceKeyPattern(sourceKey) {

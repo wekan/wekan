@@ -23,6 +23,7 @@ const projectLeasePrefixes = {
   mondayapi: 'monday-board:',
   clickupapi: 'clickup-list:',
   asana: 'asana-project:',
+  wrikeapi: 'wrike-folder:',
 };
 
 function mappedTarget(source) {
