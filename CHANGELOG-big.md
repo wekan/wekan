@@ -125,6 +125,9 @@ This release improves API import and verification:
   Thanks to xet7.
 - [Register Microsoft Lists API in the import coverage checks](https://github.com/wekan/wekan/commit/2f6e7a0a414d0d9c154a865e08f0b28c1db440fe).
   The import-source and documentation checks now include the API option.
+  [Board Settings → Sync offers Microsoft Lists](https://github.com/wekan/wekan/commit/496e55c0d88513c3499b8bdc63c9be48b920c531).
+  [The full-app test](https://github.com/wekan/wekan/commit/0648f0c57b6a3e5fa33e39319f10879d2ddd48e9)
+  saves a board mapping and uses it to update the imported card.
   Thanks to xet7.
 
 - [Import and sync Microsoft Lists through Microsoft Graph](https://github.com/wekan/wekan/commit/c6e9d15cf03d24d69c537ba8558cba7ce3156f9d).
