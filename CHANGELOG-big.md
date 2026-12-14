@@ -1341,6 +1341,11 @@ even while their ZIPs are missing. They also report an incomplete
 executable and checksum pair if either file is published. Recovery
 builds still require a published, checksummed ZIP.
 
+The v13.56 staged Bun ZIPs and single-file executables passed checksum
+verification, and all ten ZIPs passed CRC checks. The macOS ARM64 single
+file extracted successfully and matched the staged ZIP's hash and entry
+point.
+
 </details>
 
 Thanks to above GitHub users for their contributions.

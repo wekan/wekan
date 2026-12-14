@@ -157,7 +157,10 @@ details; WeKan's are below.
   The [v13.56 release workflow](https://github.com/wekan/wekan/actions/runs/49150430507)
   finished on December 14 with failures in all ten of these Bun target jobs.
   All sixteen replacement ZIPs and single-file executables matched their
-  SHA-256 files again on December 14. Attach them to the GitHub release.
+  SHA-256 files again on December 15, and all ten ZIPs passed CRC checks.
+  The macOS ARM64 single file reported v13.56 and extracted its payload
+  locally. Its recorded ZIP hash and entry point match the staged ZIP.
+  Attach the tested artifacts to the GitHub release.
 
   - macOS in `.tools/recovery/v13.56-bun-macos-arm64/` and
     `.tools/recovery/v13.56-bun-macos-x64/`.
