@@ -3297,6 +3297,9 @@ test('OpenProject List Sync mirrors allocated time, backlog position and source 
 test('OpenProject List Sync preserves local watchers and reconciles verified source watchers', async ({ boardPage: page, user, board }) => {
   const listId = board.listIds[0];
   const address = 'openproject-watcher@example.test';
+  const watcherPathField = db.uid('openproject-watchers-path');
+  db.insertOne('customFields', { _id: watcherPathField, boardIds: [board.boardId], type: 'text',
+    name: 'OpenProject source watchers path' });
   const remote = { _type: 'User', id: 23, email: address, _links: { self: { href: '/tracker/api/v3/users/23' } } };
   writablePackage = { id: 41, subject: 'Watched work', _links: { watchers: { href: '/tracker/api/v3/work_packages/41/watchers' } } };
   secondaryOpenProjectPackage = { id: 42, subject: 'Other work', _links: { watchers: { href: '/tracker/api/v3/work_packages/42/watchers' } } };
@@ -3305,7 +3308,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
   try {
     db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: true }] } });
     await call(page, 'setListSyncSource', listId, {
-      type: 'openproject', url: base + '/tracker', projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectWatchers'],
+      type: 'openproject', url: base + '/tracker', projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectWatchers', 'watchersReference'],
     });
     await openSync(page, listId);
     await expect(page.locator('[data-field="openProjectWatchers"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -3317,6 +3320,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
     expect(card()).toBeFalsy();
     openProjectWatchers = [];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    expect(card().customFields).toContainEqual({ _id: watcherPathField, value: '/api/v3/work_packages/41/watchers' });
     db.updateOne('cards', { _id: card()._id }, { $set: { watchers: ['local-watcher'] } });
     openProjectWatchers = [remote];
     const preview = (await call(page, 'previewListSync', listId)).preview;
@@ -3340,6 +3344,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectWatchersUpdated: 1 });
     expect(card()).toMatchObject({ watchers: ['local-watcher'], openProjectSyncedWatcherIds: [] });
   } finally {
+    db.deleteOne('customFields', { _id: watcherPathField });
     openProjectWatchers = undefined;
     secondaryOpenProjectPackage = undefined;
     writablePackage = undefined;

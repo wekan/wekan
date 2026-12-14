@@ -35,6 +35,41 @@ test('OpenProject labels-only import resolves untitled target versions without r
   assert.deepEqual(parseOpenProject(raw).tasks[0].tags, ['version:Next release', 'version:Already named']);
 });
 
+test('OpenProject API import round-trips prefixed work-package source paths without fetching them', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const source = {
+    id: 16, subject: 'References', _links: {
+      activities: { href: '/tracker/api/v3/work_packages/16/activities' },
+      watchers: { href: '/tracker/api/v3/work_packages/16/watchers' },
+      timeEntries: { href: '/tracker/work_packages/16/time_entries' },
+      attachments: { href: '/tracker/api/v3/work_packages/17/attachments' },
+      availableWatchers: { href: '/other/api/v3/work_packages/16/available_watchers' },
+      availableRelationCandidates: { href: 'https://other.example/tracker/api/v3/work_packages/16/available_relation_candidates' },
+    },
+  };
+  const paths = [];
+  const raw = await fetch({ url: 'https://example.test/tracker', token: 'test-key' }, '7', async url => {
+    const { pathname } = new URL(url);
+    paths.push(pathname);
+    if (pathname === '/tracker/api/v3/projects/7') return { id: 7, name: 'Selected project' };
+    assert.equal(pathname, '/tracker/api/v3/projects/7/work_packages');
+    return { total: 1, _embedded: { elements: [source] } };
+  }, ['title']);
+  assert.deepEqual(paths, ['/tracker/api/v3/projects/7', '/tracker/api/v3/projects/7/work_packages']);
+  const expected = {
+    'OpenProject source activities path': '/api/v3/work_packages/16/activities',
+    'OpenProject source watchers path': '/api/v3/work_packages/16/watchers',
+    'OpenProject source time entries path': '/work_packages/16/time_entries',
+  };
+  const customFields = parseOpenProject(raw).tasks[0].custom_fields;
+  assert.deepEqual(customFields, expected);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, expected);
+  assert.equal(source._links.activities.href, '/tracker/api/v3/work_packages/16/activities');
+});
+
 test('OpenProject API import fills untitled links from their matching resources', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

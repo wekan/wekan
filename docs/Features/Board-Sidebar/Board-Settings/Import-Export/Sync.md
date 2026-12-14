@@ -639,7 +639,8 @@ Select **OpenProject source relations path**, **OpenProject source activities
 path**, **OpenProject source watchers path**, or **OpenProject source time
 entries path** in List Sync to refresh those fields. A missing path keeps
 the saved value. These fields retain the references without requesting the
-linked pages.
+linked pages. For servers installed under a URL prefix, WeKan stores the
+work-package paths relative to that installation.
 
 **OpenProject source target versions** and **OpenProject source observed
 versions** retain the source version paths and any supplied titles during

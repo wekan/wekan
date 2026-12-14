@@ -534,6 +534,23 @@ function openProjectApiPath(href, servicePath) {
     ? href.slice(servicePath.length) : href;
 }
 
+const openProjectWorkPackagePathFields = Object.entries(openProjectDurations.OPENPROJECT_TEXT_FIELDS)
+  .filter(([, field]) => field.sameWorkPackage);
+
+export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
+  if (!servicePath || !workPackage?._links) return workPackage;
+  const links = {};
+  for (const [field, { sourceLink = field, valid }] of openProjectWorkPackagePathFields) {
+    const link = workPackage._links[sourceLink];
+    if (typeof link?.href !== 'string' || !link.href.startsWith(servicePath + '/')) continue;
+    const href = link.href.slice(servicePath.length);
+    if (valid(href) && href.split('/').at(-2) === String(workPackage.id)) {
+      links[sourceLink] = { ...link, href };
+    }
+  }
+  return Object.keys(links).length ? { ...workPackage, _links: { ...workPackage._links, ...links } } : workPackage;
+}
+
 function normalizeOpenProjectApiRecordLinks(rows, servicePath) {
   if (!servicePath) return rows;
   return rows.map(row => {
@@ -549,17 +566,10 @@ function normalizeOpenProjectApiRecordLinks(rows, servicePath) {
 async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, actionCache }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
+  workPackage = normalizeOpenProjectWorkPackagePaths(workPackage, servicePath);
   const embedded = { ...workPackage._embedded };
   const costsPath = path + '/summarized_costs_by_type';
-  const costsLink = workPackage._links?.costsByType;
-  if (servicePath && costsLink?.href === servicePath + costsPath) {
-    workPackage = { ...workPackage, _links: { ...workPackage._links, costsByType: { ...costsLink, href: costsPath } } };
-  }
   const revisionsPath = path + '/revisions';
-  const revisions = workPackage._links?.revisions;
-  if (servicePath && revisions?.href === servicePath + revisionsPath) {
-    workPackage = { ...workPackage, _links: { ...workPackage._links, revisions: { ...revisions, href: revisionsPath } } };
-  }
   for (const [field, key] of [
     ['comments', 'activities'], ['attachments', 'attachments'],
     ['people', 'watchers'],
@@ -655,10 +665,6 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     }
   }
   const fileLinksPath = path + '/file_links';
-  const fileLinks = workPackage._links?.fileLinks;
-  if (servicePath && fileLinks?.href === servicePath + fileLinksPath) {
-    workPackage = { ...workPackage, _links: { ...workPackage._links, fileLinks: { ...fileLinks, href: fileLinksPath } } };
-  }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
     if (workPackage._links?.fileLinks?.href === fileLinksPath) {
       const rows = await optionalCollection(get, fileLinksPath);

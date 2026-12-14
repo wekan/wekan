@@ -31,6 +31,7 @@ function harness(responses, extras = {}) {
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectProject(...args),
     readOpenProjectLinkTitles: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLinkTitles(...args),
+    normalizeOpenProjectWorkPackagePaths: require('../models/lib/apiImport/openproject.js').normalizeOpenProjectWorkPackagePaths,
     readOpenProjectWorkPackageDetails: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectWorkPackageDetails(...args),
     readOpenProjectPlanning: async (...args) =>
@@ -2597,6 +2598,27 @@ test('OpenProject List Sync mirrors complete version references without resolvin
     [JSON.stringify([target]), JSON.stringify([{ ...observed, title: 'Release' }])],
     [JSON.stringify([target]), undefined],
   ]);
+});
+
+test('OpenProject Sync reads prefixed source paths without fetching linked collections', async () => {
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const { context, calls } = harness([{ body: { total: 1, _embedded: { elements: [{
+    ...wp(16, 'References'), _links: {
+      relations: { href: '/tracker/api/v3/work_packages/16/relations' },
+      activities: { href: '/tracker/api/v3/work_packages/16/activities' },
+      watchers: { href: '/tracker/api/v3/work_packages/16/watchers' },
+      timeEntries: { href: '/tracker/work_packages/16/time_entries' },
+    },
+  }] } } }]);
+  const fields = ['relationsReference', 'activitiesReference', 'watchersReference', 'timeEntriesReference'];
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, url: 'https://example.test/tracker', fields }, { token: 'fixture' });
+  const [issue] = raw._embedded.elements;
+  assert.deepEqual(fields.map(field => openProjectTextValue(issue, field)), [
+    '/api/v3/work_packages/16/relations', '/api/v3/work_packages/16/activities',
+    '/api/v3/work_packages/16/watchers', '/work_packages/16/time_entries',
+  ]);
+  assert.equal(calls.length, 1);
+  assert.match(new URL(calls[0].url).pathname, /^\/tracker\/api\/v3\/projects\//);
 });
 
 test('OpenProject version references resolve display names by ID without selecting Labels', async () => {
