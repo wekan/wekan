@@ -2497,9 +2497,9 @@ test('OpenProject export requires the matching source branch for hierarchy label
   assert.deepEqual(fields[0].choices[0].trail, ['Engineering', 'Review']);
   const collection = '/api/v3/custom_fields/9/items?project=5';
   const schema = { customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item', writable: true,
-    _links: { allowedValues: { href: collection } } } };
+    _links: { allowedValues: { href: '/subpath' + collection } } } };
   const entry = (id, label, parent) => ({ label, _links: {
-    self: { href: path(id) }, ...(parent ? { parent: { href: path(parent) } } : {}),
+    self: { href: '/subpath' + path(id) }, ...(parent ? { parent: { href: '/subpath' + path(parent) } } : {}),
   } });
   for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch']) {
     const linked = { customField9: { href: path(7) } };
@@ -2512,16 +2512,18 @@ test('OpenProject export requires the matching source branch for hierarchy label
       { cardId: 'item', title: 'Review', choiceFields: fields },
     ], async (url, { method, body }) => {
       if (method === 'GET') {
-        assert.ok(url.endsWith(collection));
+        assert.equal(url, credentials.url + collection);
         return { _type: 'Collection', total: catalog.length, _embedded: { elements: catalog } };
       }
+      const returnedLinks = body._links?.customField9
+        ? { customField9: { href: '/subpath' + body._links.customField9.href } } : body._links;
       if (url.endsWith('/form')) {
         const previewSchema = mode === 'read-only-preview' && body._links?.customField9
           ? { customField9: { ...schema.customField9, writable: false } } : schema;
-        return { _type: 'Form', _embedded: { schema: previewSchema, payload: { _links: body._links } } };
+        return { _type: 'Form', _embedded: { schema: previewSchema, payload: { _links: returnedLinks } } };
       }
       created = body;
-      return { ...packageResponse(1), _links: body._links };
+      return { ...packageResponse(1), _links: returnedLinks };
     });
     assert.deepEqual(created?._links, mode === 'matched' ? linked : undefined, mode);
     assert.equal(result.skippedWorkFields, mode === 'matched' ? undefined : 1, mode);

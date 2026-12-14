@@ -233,12 +233,12 @@ const customSchemaChoiceResources = {
   User: ['users', 'groups', 'placeholder_users'],
 };
 
-async function readOpenProjectCustomChoice(get, path, [, resource, id]) {
+async function readOpenProjectCustomChoice(get, path, [, resource, id], servicePath = '') {
   const { type, nameField } = customChoiceResources[resource];
   try {
     const item = await get(path);
     const name = item?.[nameField];
-    if (item?._type === type && item._links?.self?.href === path && String(item.id) === id &&
+    if (item?._type === type && openProjectApiPath(item._links?.self?.href, servicePath) === path && String(item.id) === id &&
         typeof name === 'string' && name.trim()) return name;
   } catch (error) {
     if (![403, 404, 410].includes(error.status)) throw error;
@@ -246,14 +246,14 @@ async function readOpenProjectCustomChoice(get, path, [, resource, id]) {
   return undefined;
 }
 
-export async function readOpenProjectCustomOption(get, path) {
+export async function readOpenProjectCustomOption(get, path, servicePath = '') {
   const ref = typeof path === 'string' && customChoicePath.exec(path);
-  return ref?.[1] === 'custom_options' ? readOpenProjectCustomChoice(get, path, ref) : undefined;
+  return ref?.[1] === 'custom_options' ? readOpenProjectCustomChoice(get, path, ref, servicePath) : undefined;
 }
 
-export async function readOpenProjectCustomVersion(get, path) {
+export async function readOpenProjectCustomVersion(get, path, servicePath = '') {
   const ref = typeof path === 'string' && customChoicePath.exec(path);
-  return ref?.[1] === 'versions' ? readOpenProjectCustomChoice(get, path, ref) : undefined;
+  return ref?.[1] === 'versions' ? readOpenProjectCustomChoice(get, path, ref, servicePath) : undefined;
 }
 
 export async function readOpenProjectCustomPrincipal(get, path) {

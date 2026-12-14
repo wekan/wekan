@@ -343,10 +343,10 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
   return applied;
 }
 
-export function sameCustomChoice(actual, expected) {
-  if (!Array.isArray(expected)) return (actual === null && expected.href === null) || actual?.href === expected.href;
+export function sameCustomChoice(actual, expected, servicePath = '') {
+  if (!Array.isArray(expected)) return (actual === null && expected.href === null) || openProjectApiPath(actual?.href, servicePath) === expected.href;
   if (!Array.isArray(actual) || actual.length !== expected.length) return false;
-  const hrefs = new Set(actual.map(link => link?.href));
+  const hrefs = new Set(actual.map(link => openProjectApiPath(link?.href, servicePath)));
   return expected.every(link => hrefs.has(link.href));
 }
 
@@ -1264,13 +1264,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const loadChoices = async (key, type, property, path) => {
     const allowed = property._links?.allowedValues;
     let embedded = property._embedded?.allowedValues;
-    if (allowed?.href) {
+    const allowedPath = openProjectApiPath(allowed?.href, servicePath);
+    if (allowedPath) {
       let collection;
-      if (type === 'Version' && openProjectVersionChoicePath(allowed.href, projectId)) {
-        collection = allowed.href;
+      if (type === 'Version' && openProjectVersionChoicePath(allowedPath, projectId)) {
+        collection = allowedPath;
       }
       const items = `/api/v3/custom_fields/${key.slice(11)}/items`;
-      if (type === 'CustomField::Hierarchy::Item' && [items, `${items}?project=${projectId}`].includes(allowed.href)) {
+      if (type === 'CustomField::Hierarchy::Item' && [items, `${items}?project=${projectId}`].includes(allowedPath)) {
         collection = `${items}?project=${projectId}`;
       }
       if (!collection) return undefined;
@@ -1280,7 +1281,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const choices = request(credentials.url + collection, { method: 'GET', headers }).then(page => {
             const rows = page?._embedded?.elements;
             if (page?._type === 'Collection' && Array.isArray(rows) && page.total === rows.length &&
-                rows.length <= 10000 && rows.every(row => path.test(row?._links?.self?.href || ''))) return rows;
+                rows.length <= 10000 && rows.every(row => path.test(openProjectApiPath(row?._links?.self?.href, servicePath)))) return rows;
             return undefined;
           });
           customChoiceCollections.set(collection, choices.catch(() => undefined));
@@ -1290,20 +1291,20 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (!embedded) return undefined;
     }
     const candidates = [
-      ...(Array.isArray(allowed) ? allowed.map(link => ({ href: link?.href, titles: [link?.title] })) : []),
+      ...(Array.isArray(allowed) ? allowed.map(link => ({ href: openProjectApiPath(link?.href, servicePath), titles: [link?.title] })) : []),
       ...(Array.isArray(embedded) ? embedded.map(item => ({
-        href: item?._links?.self?.href, titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
+        href: openProjectApiPath(item?._links?.self?.href, servicePath), titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
       })) : []),
     ];
     const eligible = candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
     if (type === 'CustomField::Hierarchy::Item' && Array.isArray(embedded)) {
       const byPath = new Map();
       for (const item of embedded) {
-        const href = item?._links?.self?.href;
+        const href = openProjectApiPath(item?._links?.self?.href, servicePath);
         if (!path.test(href || '')) continue;
         if (byPath.has(href)) return undefined;
         byPath.set(href, { href, title: item.label ?? item.name ?? item._links.self.title,
-          parent: item._links.parent?.href });
+          parent: openProjectApiPath(item._links.parent?.href, servicePath) });
       }
       return eligible.map(choice => ({ ...choice, trail: openProjectHierarchyTrail(byPath.get(choice.href), byPath) }));
     }
@@ -1317,7 +1318,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (let offset = 0; offset < unresolved.length; offset += 4) {
       const rows = await Promise.all(unresolved.slice(offset, offset + 4).map(async href => {
         if (!customChoiceNames.has(href)) {
-          customChoiceNames.set(href, readName(read, href).catch(() => undefined));
+          customChoiceNames.set(href, readName(read, href, servicePath).catch(() => undefined));
         }
         const title = await customChoiceNames.get(href);
         return title ? { href, titles: [title] } : undefined;
@@ -1519,7 +1520,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         appliedChoices = appliedChoices.filter(key => {
           const value = body._links[key];
           const clears = Array.isArray(value) ? value.length === 0 : value.href === null;
-          if (confirmed(key, clears) && sameCustomChoice(payload?._links?.[key], value)) return true;
+          if (confirmed(key, clears) && sameCustomChoice(payload?._links?.[key], value, servicePath)) return true;
           delete body._links[key];
           return false;
         });
@@ -1643,7 +1644,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     skippedWorkFields += skipped + Number(skippedLabels) + skippedVersionFields.size + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
       !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
-      !sameCustomChoice(result._links?.[key], body._links[key])).length;
+      !sameCustomChoice(result._links?.[key], body._links[key], servicePath)).length;
     if (pendingVersionStatuses.size) {
       const submitted = body._links?.targetVersions || [body._links?.version];
       const confirmed = openProjectVersions.openProjectVersionReferenceLinks(result) || [];
