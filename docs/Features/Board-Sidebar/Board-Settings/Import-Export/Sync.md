@@ -2014,8 +2014,12 @@ workflow state currently visible in that project's issues. The picker shows
 the field and state names and uses their database IDs for the mapping. The
 `∅` option selects issues where the state field explicitly has no value.
 You can also configure these mappings in **Board Settings → Sync**. A list
-can sync the whole project or one workflow target. When an issue leaves the
-selected state, List Sync keeps the existing WeKan card in place.
+can sync the whole project or one workflow target. When another mapped
+list confirms a new value for the same field, Sync moves the existing card
+and keeps its ID and local data. The Sync actor needs write access to both
+lists. Different workflow fields have independent mappings because an
+issue can have a value in each. If the issue or its state field is missing
+from the response, its existing card stays in place.
 
 For **Azure DevOps Boards**, enter the Azure DevOps Services organization URL
 (`https://dev.azure.com/your-organization`) and a personal access token that

@@ -83,7 +83,12 @@ async function fetchProject(credentials, id, request, includeComments, target) {
   const project = await get(path, { fields: projectFields });
   if (project?.id !== id || !validProject(project)) throw new Error('YouTrack did not confirm the project.');
   const allIssues = await readCollection(get, path + '/issues', issueFields, validIssue);
-  const issues = target ? allIssues.filter(issue => issueStates(issue).some(field => stateTarget(field) === target)) : allIssues;
+  const fieldId = target?.split('/')[0];
+  const issues = fieldId ? allIssues.filter(issue => {
+    const fields = issueStates(issue).filter(field => field.projectCustomField?.id === fieldId);
+    if (fields.length > 1) throw new Error('YouTrack returned a repeated workflow field for an issue.');
+    return fields.length === 1 && stateTarget(fields[0]) === target;
+  }) : allIssues;
   let requests = 0;
   const getComments = (...args) => {
     if (++requests > maxCommentRequests) {

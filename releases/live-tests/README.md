@@ -54,8 +54,13 @@ plans locally.
 
 In WeKan, run List Sync on an imported list before and after renaming an
 issue, reopening it, changing a tag, and editing a comment. Confirm that
-the existing card and comment are updated. Run Sync with the limited token
-and confirm that WeKan keeps the cards the token cannot see.
+the existing card and comment are updated. Map two values of the same
+state field, including an explicit empty value, to separate lists. Change
+the issue's value and Sync the destination list. Check that the card moves
+with the same ID and that its comments stay attached. Check that a card
+mapped through a different state field stays in its own list. Run Sync
+with the limited token and confirm that WeKan keeps the cards the token
+cannot see.
 
 ## Zenkit import and Sync
 

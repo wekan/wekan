@@ -4,8 +4,6 @@ import Boards from '/models/boards';
 import Cards from '/models/cards';
 import Lists from '/models/lists';
 import Swimlanes from '/models/swimlanes';
-import { azureSyncTarget } from '/models/lib/azureDevOpsApiFormat';
-import { validTickTickId } from '/models/lib/apiImport/ticktickapi';
 import { computeCardMoveModifier } from '/models/lib/cardMoveModifier';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { withListSyncLease } from '/server/lib/listSyncLease';
@@ -14,27 +12,35 @@ import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+const { normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
+
+const projectLeasePrefixes = {
+  azuredevopsapi: 'azure-project:',
+  ticktickapi: 'ticktick-project:',
+  youtrackapi: 'youtrack-project:',
+};
 
 function mappedTarget(source) {
-  if (!source || source.enabled === false || typeof source.projectKey !== 'string') return;
-  if (source.type === 'azuredevopsapi') {
-    const target = azureSyncTarget(source.projectKey);
-    if (target?.includes('/')) return target;
+  if (!Object.hasOwn(projectLeasePrefixes, source?.type)) return;
+  try {
+    const target = normalizeSyncSource(source).projectKey;
+    if (target.includes('/')) return target;
+  } catch {
+    // Invalid configurations are reported by List Sync.
   }
-  if (source.type === 'ticktickapi') {
-    const parts = source.projectKey.split('/');
-    if (parts.length === 2 && parts.every(validTickTickId)) return source.projectKey;
-  }
+}
+
+function mappingGroup(type, target) {
+  return target.split('/').slice(0, type === 'youtrackapi' ? 2 : 1).join('/');
 }
 
 // Take the project lease before fetching. Otherwise two lists can read opposite
 // snapshots and move the same source item back to an older position.
 export function withMappedProjectSyncLease(list, options, lease, run) {
   const target = mappedTarget(list.syncSource);
-  if (!target || options.dryRun || options.resolution || options.targetCard || options.targetSwimlane) return run(lease);
+  if (!target || list.syncSource.enabled === false || options.dryRun || options.resolution || options.targetCard || options.targetSwimlane) return run(lease);
   const scope = [list.boardId, list.syncSource.url, target.split('/')[0]];
-  const prefix = list.syncSource.type === 'azuredevopsapi' ? 'azure-project:' : 'ticktick-project:';
-  const key = prefix + createHash('sha256').update(JSON.stringify(scope)).digest('hex');
+  const key = projectLeasePrefixes[list.syncSource.type] + createHash('sha256').update(JSON.stringify(scope)).digest('hex');
   return withListSyncLease(key, projectLease => run({ assertCurrent: async () => {
     await lease.assertCurrent();
     await projectLease.assertCurrent();
@@ -54,9 +60,9 @@ function listGuard(list) {
 export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRun, assertCurrent }) {
   const target = mappedTarget(list.syncSource);
   const result = { previewCards: [], moved: new Set(), retained: new Set() };
-  if (!target || !tasks.length) return result;
+  if (!target || list.syncSource.enabled === false || !tasks.length) return result;
   const listGuardForTarget = listGuard(list);
-  const projectPrefix = target.split('/')[0] + '/';
+  const group = mappingGroup(list.syncSource.type, target);
   const position = {
     boardId: list.boardId, syncSourceType: list.syncSource.type, syncSourceKey: sourceKey,
     syncExternalId: { $in: tasks.map(task => String(task.externalId)) }, deletedAt: null,
@@ -72,20 +78,26 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   }
   if (![...byExternalId.values()].some(cards => cards.every(card => card.listId !== list._id))) return result;
 
-  const mappings = await Lists.find({ boardId: list.boardId, archived: { $ne: true },
+  const mappings = await Lists.find({ boardId: list.boardId,
     'syncSource.type': list.syncSource.type, 'syncSource.url': list.syncSource.url }).fetchAsync();
+  const relatedLists = new Set([list._id]);
   const byList = new Map();
   const countsByTarget = new Map();
   for (const mapping of mappings) {
     const mapped = mappedTarget(mapping.syncSource);
-    if (!mapped?.startsWith(projectPrefix)) continue;
+    if (!mapped || mappingGroup(list.syncSource.type, mapped) !== group) continue;
+    relatedLists.add(mapping._id);
+    if (mapping.archived || mapping.syncSource.enabled === false) continue;
     byList.set(mapping._id, mapping);
     countsByTarget.set(mapped, (countsByTarget.get(mapped) || 0) + 1);
   }
   const board = await Boards.findOneAsync(list.boardId);
   const byOriginList = new Map();
-  for (const [externalId, cards] of byExternalId) {
-    if (cards.some(card => card.listId === list._id)) continue;
+  for (const [externalId, linked] of byExternalId) {
+    // An issue can match one value of each YouTrack workflow field at the
+    // same time. Only another list for this field can be an origin.
+    const cards = list.syncSource.type === 'youtrackapi' ? linked.filter(card => relatedLists.has(card.listId)) : linked;
+    if (!cards.length || cards.some(card => card.listId === list._id)) continue;
     const [card] = cards;
     const from = byList.get(card.listId);
     // Keep an ambiguous, archived or inaccessible match where it is. In

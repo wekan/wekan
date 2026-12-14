@@ -184,4 +184,8 @@ test('YouTrack workflow targets distinguish state IDs, field IDs and explicit em
   assert.equal(syncSourceKey(mapped), syncSourceKey(project));
   assert.notEqual(syncSourceKey({ ...mapped, projectKey: '0-7/92-1/4-1' }), syncSourceKey(project));
   await assert.rejects(fetchForSync(credentials, '0-6/92-1/../4-1', request), /workflow state/);
+  issues[0].customFields.push(state('92-1', 'Workflow', b));
+  await assert.rejects(fetchForSync(credentials, '0-6/92-1/4-1', request), /repeated workflow field/);
+  await assert.rejects(fetchForSync(credentials, '0-6/92-1/4-2', request), /repeated workflow field/);
+  assert.deepEqual((await fetchForSync(credentials, '0-6/92-2/4-1', request)).issues.map(row => row.id), ['2-3']);
 });
