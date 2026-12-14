@@ -56,7 +56,7 @@ export default async function run({ log = console.log, readRequest = request, en
     const issue = await get('/api/v3/work_packages/' + id);
     if (String(issue?.id) !== id) throw new Error('OpenProject returned a different work package.');
     const document = await readOpenProjectWorkPackageDetails(get, [issue], ['costSummaryRecords'],
-      { requireComplete: true, servicePath });
+      { requireComplete: true, servicePath, base });
     const [task] = parseOpenProject(document).tasks;
     const saved = task?.custom_fields?.[field];
     if (typeof saved !== 'string') throw new Error('The cost summary was unavailable to a supplied credential.');

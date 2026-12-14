@@ -683,6 +683,11 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   workPackage = normalizeOpenProjectWorkPackagePaths(workPackage, servicePath);
   const embedded = { ...workPackage._embedded };
   const costsPath = path + '/summarized_costs_by_type';
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+  const costsLink = workPackage._links?.costsByType;
+  if (costsLink?.href !== costsPath && resourcePath(costsLink?.href) === costsPath) {
+    workPackage = { ...workPackage, _links: { ...workPackage._links, costsByType: { ...costsLink, href: costsPath } } };
+  }
   const revisionsPath = path + '/revisions';
   for (const [field, key] of [
     ['comments', 'activities'], ['attachments', 'attachments'],
@@ -714,8 +719,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       } else if (key === 'attachments' && (base || servicePath)) {
         embedded.attachments = rows.map(row => {
           const container = row._links?.container;
-          const owner = base ? openProjectResourcePath(container?.href, base)
-            : openProjectApiPath(container?.href, servicePath);
+          const owner = resourcePath(container?.href);
           return owner === path && container.href !== path
             ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
         });
@@ -758,15 +762,15 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
         const summary = await get(costsPath);
         const rows = summary?._embedded?.elements;
         const self = summary?._links?.self?.href;
-        if ((self === costsPath || (servicePath && self === servicePath + costsPath)) &&
+        if (resourcePath(self) === costsPath &&
             summary._type === 'Collection' && Array.isArray(rows) &&
             summary.count === rows.length && summary.total === rows.length) {
           const normalizeTypeLink = link => {
-            const prefix = servicePath + '/api/v3/cost_types/';
-            return servicePath && typeof link?.href === 'string' && link.href.startsWith(prefix)
-              ? { ...link, href: link.href.slice(servicePath.length) } : link;
+            const href = resourcePath(link?.href);
+            return href !== link?.href && /^\/api\/v3\/cost_types\/[1-9]\d{0,15}$/.test(href)
+              ? { ...link, href } : link;
           };
-          embedded.costsByType = servicePath ? rows.map(row => {
+          embedded.costsByType = base || servicePath ? rows.map(row => {
             if (!row?._links?.costType) return row;
             const costType = row._embedded?.costType;
             const selfLink = costType?._links?.self;
@@ -1332,7 +1336,7 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const details = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields,
-    { servicePath });
+    { servicePath, base: credentials.url });
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');
   const planning = !fields?.length || fields.includes('scrum');
