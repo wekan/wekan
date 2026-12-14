@@ -103,9 +103,18 @@ Which databases WeKan supports
 inside expandable sections while checking that existing media and managed
 links survive the same edit. The v13.55 hosted builds also confirmed the
 AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
-named attachments from older exports.
+named attachments from older exports. Jira imports reconnect attachments
+whose names use different Unicode forms, and Board Sync supports Tasks.org
+CalDAV collections.
 
 This release improves List Sync previews and tests:
+
+- Set up Tasks.org CalDAV from Board Settings → Sync. Select the collection
+  for a WeKan list and save its credentials. Chromium verified authenticated
+  lookup, saving and syncing with a password that contains leading and
+  trailing spaces.
+  [Implementation](https://github.com/wekan/wekan/commit/4128c6000022a643dee8e896fd21538ba76e20f1).
+  Thanks to xet7.
 
 - Export cards to Tasks.org CalDAV collections. WeKan creates tasks with
   stable UIDs, preserves selected dates and parent links, and reports a
@@ -137,6 +146,16 @@ This release improves List Sync previews and tests:
   to that work package. All 83 references returned in a public OpenProject
   API sample survived export and reimport unchanged.
   [Implementation](https://github.com/wekan/wekan/commit/6ef36824c86c923c60280a8a774510e3c68699b1).
+  Thanks to xet7.
+
+- Match canonically equivalent Unicode attachment names in Jira imports.
+  Named links and inline images resolve to the copied file even when Jira's
+  wiki text and attachment list use different Unicode forms. If more than
+  one attachment matches, the name stays unresolved even when a download
+  fails. Chromium confirmed both board and scoped comment imports. The
+  original description in [JRASERVER-29757](https://jira.atlassian.com/browse/JRASERVER-29757)
+  verified both link forms against the public attachment inventory.
+  [Implementation](https://github.com/wekan/wekan/commit/c2813c195655a3b467683743c5481fe7bac1f984).
   Thanks to xet7.
 
 - Verify that a skipped Jira Data Center attachment download leaves a
