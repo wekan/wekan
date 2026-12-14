@@ -1770,6 +1770,25 @@ test('OpenProject custom versions read all pages of the linked workspace catalog
   assert.deepEqual(parsed.tasks[0].openProjectHierarchySelections['Release targets'], []);
   assert.equal(await readOpenProjectVersionChoices(get, '/api/v3/workspaces/14/versions', '13'), undefined);
   assert.equal(requests.length, 3);
+  const base = 'https://example.test/tracker';
+  const absolute = async address => {
+    const page = await get(address);
+    for (const row of page._embedded.elements) row._links.self.href = base + row._links.self.href;
+    return page;
+  };
+  const absoluteSchema = { customField7: { ...schema.customField7, _links: { allowedValues: { href: base + catalog } } } };
+  const absolutePackage = { ...workPackage, _embedded: { schema: absoluteSchema } };
+  const absoluteMetadata = await readOpenProjectHierarchyMetadata(absolute, '13', [absolutePackage], new Map(), '/tracker', base);
+  assert.deepEqual(absoluteMetadata, metadata);
+  const mismatch = await readOpenProjectVersionChoices(async address => {
+    const page = await absolute(address);
+    if (new URL(address, base).searchParams.get('offset') === '2') {
+      page._embedded.elements[0]._links.self.href = 'https://foreign.example.test/tracker/api/v3/versions/72';
+    }
+    return page;
+  }, catalog, '13', '/tracker', base);
+  assert.equal(mismatch, undefined);
+
 
   for (const inconsistency of ['total-on-first-page', 'total-on-second-page', 'wrong-resource-type']) {
     const changed = await readOpenProjectHierarchyMetadata(async path => {

@@ -993,10 +993,10 @@ async function createMissingVersions(credentials, projectId, candidates, request
   let existing;
   try {
     try {
-      existing = await readOpenProjectVersionChoices(get, workspacePath + '/versions', projectId, servicePath);
+      existing = await readOpenProjectVersionChoices(get, workspacePath + '/versions', projectId, servicePath, credentials.url);
     } catch (error) {
       if (![404, 405, 410].includes(error.status)) throw error;
-      existing = await readOpenProjectVersionChoices(get, projectPath + '/versions', projectId, servicePath);
+      existing = await readOpenProjectVersionChoices(get, projectPath + '/versions', projectId, servicePath, credentials.url);
     }
   } catch {
     // A missing catalog is not proof that any version is missing.
@@ -1267,7 +1267,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const readVersionChoices = path => {
     if (!versionChoices.has(path)) {
       const read = endpoint => request(credentials.url + endpoint, { method: 'GET', headers });
-      versionChoices.set(path, readOpenProjectVersionChoices(read, path, projectId, servicePath).catch(() => undefined));
+      versionChoices.set(path, readOpenProjectVersionChoices(read, path, projectId, servicePath, credentials.url).catch(() => undefined));
     }
     return versionChoices.get(path);
   };
@@ -1291,7 +1291,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const loadChoices = async (key, type, property, path) => {
     const allowed = property._links?.allowedValues;
     let embedded = property._embedded?.allowedValues;
-    const allowedPath = openProjectApiPath(allowed?.href, servicePath);
+    const allowedPath = type === 'Version'
+      ? openProjectDurations.openProjectResourcePath(allowed?.href, credentials.url)
+      : openProjectApiPath(allowed?.href, servicePath);
     if (allowedPath) {
       let collection;
       if (type === 'Version' && openProjectVersionChoicePath(allowedPath, projectId)) {
@@ -1455,7 +1457,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (!otherWork[field]?.length) continue;
         const key = field === 'targetVersions' && schema?.[field]?.writable !== true ? 'version' : field;
         const property = schema?.[key];
-        const path = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
+        const path = openProjectDurations.openProjectResourcePath(property?._links?.allowedValues?.href, credentials.url);
         if (property?.writable !== true || !openProjectVersionChoicePath(path, projectId)) continue;
         const allowedValues = await readVersionChoices(path);
         if (allowedValues?.every(version => version._type === 'Version' && Number.isSafeInteger(version.id))) {

@@ -174,7 +174,7 @@ export function openProjectVersionChoicePath(path, projectId) {
     [`/api/v3/projects/${projectId}/versions`, `/api/v3/workspaces/${projectId}/versions`].includes(path);
 }
 
-export async function readOpenProjectVersionChoices(get, path, projectId, servicePath = '') {
+export async function readOpenProjectVersionChoices(get, path, projectId, servicePath = '', base) {
   if (!openProjectVersionChoicePath(path, projectId)) return undefined;
   const first = await get(path);
   const elements = first?._embedded?.elements;
@@ -186,9 +186,10 @@ export async function readOpenProjectVersionChoices(get, path, projectId, servic
   const rows = first.total === elements.length ? elements : await collection(get, path, [], page =>
     page.total === first.total && (page._type === undefined || page._type === 'Collection'));
   if (!rows) return undefined;
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const refs = new Map();
   for (const row of rows) {
-    const href = openProjectApiPath(row?._links?.self?.href, servicePath);
+    const href = resourcePath(row?._links?.self?.href);
     if (typeof href !== 'string' || !/^\/api\/v3\/versions\/[1-9]\d{0,15}$/.test(href) ||
         (row._type !== undefined && row._type !== 'Version') ||
         (row.id !== undefined && href !== '/api/v3/versions/' + row.id) || refs.has(href)) return undefined;
@@ -198,15 +199,15 @@ export async function readOpenProjectVersionChoices(get, path, projectId, servic
   if (rows !== elements) {
     const initialRefs = new Set();
     for (const row of elements) {
-      const href = openProjectApiPath(row?._links?.self?.href, servicePath);
+      const href = resourcePath(row?._links?.self?.href);
       if (!refs.has(href) || refs.get(href) !== row.name || initialRefs.has(href)) return undefined;
       initialRefs.add(href);
     }
   }
-  return normalizeOpenProjectApiRecordLinks(rows, servicePath);
+  return normalizeOpenProjectApiRecordLinks(rows, servicePath, resourcePath);
 }
 
-async function readCustomVersionCatalogs(get, projectId, schemas, servicePath) {
+async function readCustomVersionCatalogs(get, projectId, schemas, servicePath, base) {
   const paths = new Set();
   for (const schema of schemas) {
     for (const [key, property] of Object.entries(schema || {})) {
@@ -218,7 +219,7 @@ async function readCustomVersionCatalogs(get, projectId, schemas, servicePath) {
   const catalogs = {};
   let unavailable = 0;
   for (const path of paths) {
-    const rows = await readOpenProjectVersionChoices(get, path, projectId, servicePath).catch(error => {
+    const rows = await readOpenProjectVersionChoices(get, path, projectId, servicePath, base).catch(error => {
       if (![403, 404, 410, 422].includes(error.status)) throw error;
       return undefined;
     });
@@ -334,16 +335,16 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
     try {
       const embedded = workPackage._embedded?.schema;
       const schema = matchesOpenProjectSchema(embedded, path, base) ? embedded : await get(path);
-      schemas.set(path, matchesOpenProjectSchema(schema, path, base) ? normalizeCustomChoiceSchema(schema, servicePath) : null);
+      schemas.set(path, matchesOpenProjectSchema(schema, path, base) ? normalizeCustomChoiceSchema(schema, servicePath, base) : null);
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
       schemas.set(path, null);
     }
   }
-  const definitions = [...schemas.values(), ...workPackages.map(item => item._embedded?.schema)];
+  const definitions = [...schemas.values(), ...workPackages.map(item => normalizeCustomChoiceSchema(item._embedded?.schema, servicePath, base))];
   const [hierarchy, versions] = await Promise.all([
     readCustomFieldCatalogs(get, projectId, definitions, servicePath),
-    readCustomVersionCatalogs(get, projectId, definitions, servicePath),
+    readCustomVersionCatalogs(get, projectId, definitions, servicePath, base),
   ]);
   const catalogItems = Object.values(hierarchy.catalogs).flat();
   const [selected, listOptions] = await Promise.all([
@@ -574,8 +575,8 @@ const openProjectWorkPackageLinkGroups = Object.entries({
   customActions: 'customActions',
 });
 
-export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
-  if (!servicePath || !workPackage?._links) return workPackage;
+export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, base) {
+  if ((!servicePath && !base) || !workPackage?._links) return workPackage;
   const links = {};
   for (const [field, { sourceLink = field, valid, sameWorkPackage }] of openProjectWorkPackagePathFields) {
     const link = workPackage._links[sourceLink];
@@ -629,14 +630,15 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
       if (normalized !== value) links[key] = normalized;
     }
   }
-  const schema = normalizeCustomChoiceSchema(workPackage._embedded?.schema, servicePath);
+  const schema = normalizeCustomChoiceSchema(workPackage._embedded?.schema, servicePath, base);
   if (!Object.keys(links).length && schema === workPackage._embedded?.schema) return workPackage;
   return { ...workPackage, _links: { ...workPackage._links, ...links },
     ...(schema ? { _embedded: { ...workPackage._embedded, schema } } : {}) };
 }
 
-function normalizeCustomChoiceSchema(schema, servicePath) {
-  if (!schema || !servicePath) return schema;
+function normalizeCustomChoiceSchema(schema, servicePath, base) {
+  if (!schema || (!servicePath && !base)) return schema;
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const fields = {};
   for (const [key, property] of Object.entries(schema)) {
     if (!/^customField[1-9]\d{0,15}$/.test(key) ||
@@ -644,14 +646,14 @@ function normalizeCustomChoiceSchema(schema, servicePath) {
     const allowed = property._links?.allowedValues;
     const embedded = property._embedded?.allowedValues;
     const normalize = link => {
-      const href = openProjectApiPath(link?.href, servicePath);
-      return href === link?.href ? link : { ...link, href };
+      const href = resourcePath(link?.href);
+      return !href || href === link?.href ? link : { ...link, href };
     };
     fields[key] = { ...property,
       ...(allowed ? { _links: { ...property._links,
         allowedValues: Array.isArray(allowed) ? allowed.map(normalize) : normalize(allowed) } } : {}),
       ...(Array.isArray(embedded) ? { _embedded: { ...property._embedded,
-        allowedValues: normalizeOpenProjectApiRecordLinks(embedded, servicePath) } } : {}),
+        allowedValues: normalizeOpenProjectApiRecordLinks(embedded, servicePath, resourcePath) } } : {}),
     };
   }
   return Object.keys(fields).length ? { ...schema, ...fields } : schema;
@@ -687,7 +689,7 @@ function normalizeOpenProjectApiRecordLinks(rows, servicePath, normalize) {
 async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, base, actionCache }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
-  workPackage = normalizeOpenProjectWorkPackagePaths(workPackage, servicePath);
+  workPackage = normalizeOpenProjectWorkPackagePaths(workPackage, servicePath, base);
   const embedded = { ...workPackage._embedded };
   const costsPath = path + '/summarized_costs_by_type';
   const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
@@ -1367,7 +1369,7 @@ export async function fetch(credentials, id, request, fields) {
     for (const schema of rows) {
       const path = openProjectSchemaPath(schema?._links?.self);
       if (path && matchesOpenProjectSchema(schema, path, credentials.url)) {
-        schemas.set(path, normalizeCustomChoiceSchema(schema, servicePath));
+        schemas.set(path, normalizeCustomChoiceSchema(schema, servicePath, credentials.url));
       }
     }
   };

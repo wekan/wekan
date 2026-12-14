@@ -963,7 +963,7 @@ test('exports target and observed versions from a complete paginated destination
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const catalog = '/api/v3/workspaces/5/versions';
   const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: { href: '/api/v3/versions/' + id } } });
-  for (const mode of ['complete', 'prefixed', 'foreign-catalog', 'foreign-version', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one']) {
+  for (const mode of ['complete', 'prefixed', 'absolute', 'foreign-catalog', 'foreign-version', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one']) {
     const offsets = [];
     const sent = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -972,7 +972,7 @@ test('exports target and observed versions from a complete paginated destination
     ], async (url, { method, body }) => {
       const parsed = new URL(url);
       if (parsed.pathname.endsWith('/form')) {
-        const href = mode === 'prefixed' ? '/subpath' + catalog : mode === 'foreign-catalog' ? '/other' + catalog : catalog;
+        const href = mode === 'absolute' ? credentials.url + catalog : mode === 'prefixed' ? '/subpath' + catalog : mode === 'foreign-catalog' ? '/other' + catalog : catalog;
         const property = { writable: true, _links: { allowedValues: { href } } };
         return { _type: 'Form', _embedded: { schema: { targetVersions: property, observedInVersions: property } } };
       }
@@ -986,7 +986,9 @@ test('exports target and observed versions from a complete paginated destination
         const rows = offset !== 2 ? [version(firstId, firstName)] : [
           { ...version(8, 'Previous'), ...(mode === 'wrong-type' ? { _type: 'Category' } : {}) }, ...(mode === 'ambiguous' ? [version(9, 'Next')] : []),
         ];
-        if (mode === 'prefixed' || mode === 'foreign-version') {
+        if (mode === 'absolute') {
+          for (const row of rows) row._links.self.href = credentials.url + row._links.self.href;
+        } else if (mode === 'prefixed' || mode === 'foreign-version') {
           for (const row of rows) row._links.self.href = (mode === 'prefixed' ? '/subpath' : '/other') + row._links.self.href;
         }
         const total = mode === 'ambiguous' || (mode === 'unstable' && offset === 2) ||
@@ -1002,7 +1004,7 @@ test('exports target and observed versions from a complete paginated destination
       } : body._links;
       return { _type: 'WorkPackage', id: sent.length, _links: confirmed };
     });
-    const complete = ['complete', 'prefixed'].includes(mode);
+    const complete = ['complete', 'prefixed', 'absolute'].includes(mode);
     const expected = complete || mode === 'ambiguous' ? {
       ...(complete ? { targetVersions: [{ href: '/api/v3/versions/4' }] } : {}),
       observedInVersions: [{ href: '/api/v3/versions/8' }],

@@ -1634,14 +1634,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     if (stillCurrent && !await stillCurrent()) return;
     let property = form?._type === 'Form' ? form._embedded?.schema?.[field] : undefined;
-    const allowedPath = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
+    const allowed = property?._links?.allowedValues?.href;
+    const allowedPath = observed ? openProjectResourcePath(allowed, base) : openProjectApiPath(allowed, servicePath);
     const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/.exec(workPackage._links?.project?.href || '')?.[1];
     if (names.length && property?.writable === true && allowedPath) {
       const get = async path => (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body;
       let allowedValues;
       try {
         if (observed) {
-          allowedValues = await readOpenProjectVersionChoices(get, allowedPath, projectId, servicePath);
+          allowedValues = await readOpenProjectVersionChoices(get, allowedPath, projectId, servicePath, base);
           if (allowedValues) property = { ...property, _embedded: { ...property._embedded, allowedValues } };
         } else if (isOpenProjectCategoryCollection(allowedPath, projectId)) {
           allowedValues = openProjectCategoryLinks(await get(allowedPath), { servicePath, projectId });
