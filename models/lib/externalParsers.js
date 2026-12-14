@@ -19,7 +19,7 @@ import { jiraSyncFieldLabels } from './jiraLabelWriteBack.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningLinkId, openProjectChoicePath, isOpenProjectPrincipalPath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectRelationRows, openProjectTextValue, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, openProjectBacklogPosition, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, openProjectRelationRows, openProjectTextValue, isOpenProjectCustomFieldObject, isoDurationHours, validOpenProjectTimestamp, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -763,14 +763,12 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
         addField(key, selection.value);
         return;
       }
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        if (value.raw === undefined) {
-          if (!Object.hasOwn(preservedObjectFields, key)) {
-            unsupported.push({ path: `${at}/${key}`, reason: 'Unsupported OpenProject custom field object.' });
-          }
-        } else {
-          addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
+      if (isOpenProjectCustomFieldObject(value)) {
+        if (!Object.hasOwn(preservedObjectFields, key)) {
+          unsupported.push({ path: `${at}/${key}`, reason: 'Unsupported OpenProject custom field object.' });
         }
+      } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+        addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
       } else {
         addField(key, value);
       }

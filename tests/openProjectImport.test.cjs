@@ -696,15 +696,20 @@ async function main() {
     const objectFields = parseOpenProject([{
       id: 21, subject: 'Object custom fields', customField1: { amount: 12, unit: 'USD' },
       customField2: { raw: 'Notes' }, customField3: [{ quantity: 3 }, { quantity: 1 }],
+      customField4: ['Red', 'Blue'],
     }]);
     assert.deepEqual(objectFields.unsupported, []);
     const objectRecord = '{"customField1":{"amount":12,"unit":"USD"},"customField3":[{"quantity":3},{"quantity":1}]}';
     assert.equal(objectFields.tasks[0].custom_fields['OpenProject source custom field objects'], objectRecord);
+    assert.equal(objectFields.tasks[0].custom_fields.customField3, undefined);
+    assert.deepEqual(objectFields.tasks[0].custom_fields.customField4, ['Red', 'Blue']);
     const exportedObjects = formatters.openproject({
       items: [{ cardId: 'objects', title: 'Objects', customFields: objectFields.tasks[0].custom_fields }],
     });
     assert.equal(parseOpenProject(exportedObjects).tasks[0].custom_fields['OpenProject source custom field objects'],
       objectRecord);
+    assert.equal(parseOpenProject(pruneImportDocument(structuredClone(exportedObjects), ['title'], 'openproject'))
+      .tasks[0].custom_fields['OpenProject source custom field objects'], undefined);
     const partial = parseOpenProject([{
       id: 22, subject: 'Unknown object field', customField1: { amount: 12 }, customField0: { amount: 1 },
     }]);
