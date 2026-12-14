@@ -1049,6 +1049,15 @@ read and reports that the discussion is incomplete.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cfd7522f23c1de141900bc4342907d25662c4423">Match Basecamp import comment URLs to their recording</a>. Thanks to xet7.</summary>
+
+Basecamp board import reads comments only from URLs for the card or to-do
+being imported. Project-scoped URLs must match the selected project, as
+they do in List Sync.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
