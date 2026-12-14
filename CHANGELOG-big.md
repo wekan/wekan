@@ -142,6 +142,15 @@ prefix and still checks that each returned ID matches its status link.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4163ac9f6ac38e271665250479e16aed7bc160d4">Preserve concurrent OpenProject people assignments in List Sync</a>. Thanks to xet7.</summary>
+
+List Sync rechecks the assignee and responsible user before saving and
+preserves assignments that changed upstream. An independent confirmed
+edit can still save. The mapped assignment flow passed in Chromium.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
