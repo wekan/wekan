@@ -56,6 +56,8 @@ const workFields = [
   ...[...linkedFieldReferences.keys()].map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'categories', name: OPENPROJECT_TEXT_FIELDS.categoryReferences.name, type: 'text',
     sourceReference: 'categoryReferences' },
+  { remote: 'labels', name: OPENPROJECT_TEXT_FIELDS.labelReferences.name, type: 'text',
+    sourceReference: 'labelReferences' },
   { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
   ...Object.entries(openProjectDurations.OPENPROJECT_VERSION_REFERENCE_FIELDS)
     .map(([source, { name, link }]) => ({ name, remote: link, type: 'text', sourceReference: source })),
@@ -106,10 +108,13 @@ export function openProjectExportWorkValues(card, mappings, destinationUrl, labe
         const sameSource = sameOpenProjectSource(card, destinationUrl) &&
           baseline?.[source + 'Mapping'] === JSON.stringify([id, source, 'text']) &&
           baseline[source] === entries[0].value;
-        if (remote === 'categories') {
-          const names = new Set(links?.map(link => link.title).filter(Boolean));
-          if (!links || !sameSource || !categoryLabels || names.size !== categoryLabels.length ||
-              !categoryLabels.every(name => names.has(name))) continue;
+        if (remote === 'categories' || remote === 'labels') {
+          const normalize = remote === 'labels' ? labelNameKey : name => name;
+          const selected = remote === 'labels' ? labelValues?.labels : categoryLabels;
+          const names = new Set(links?.map(link => normalize(link.title)).filter(Boolean));
+          if (!links || !sameSource || !selected || names.size !== selected.length ||
+              (remote === 'labels' && links.some(link => !normalize(link.title))) ||
+              !selected.every(name => names.has(normalize(name)))) continue;
         }
         // Exact IDs require a verified source baseline and the same server.
         values[remote] = links?.map(link => sameSource ? { href: link.href } : link.title);
@@ -371,7 +376,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   let skipped = 0;
   for (const field of Object.keys(labelCollections)) {
     const versionField = field === 'targetVersions' || field === 'observedInVersions';
-    const acceptsReferences = versionField || field === 'categories';
+    const acceptsReferences = versionField || field === 'categories' || field === 'labels';
     if (!Object.hasOwn(values, field)) continue;
     if (!Array.isArray(values[field])) {
       if (versionField) skipped += 1;
@@ -459,6 +464,14 @@ export function allowedWorkLink(value, property, path, titleField = 'name') {
 const labelNameKey = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
 
 function applyWorkspaceLabels(body, names, catalog) {
+  if (names.every(value => typeof value?.href === 'string')) {
+    const allowed = new Set(catalog.map(row => row._links.self.href));
+    const paths = new Set(names.map(({ href }) => href));
+    if (paths.size !== names.length || names.some(({ href }) => !allowed.has(href))) return false;
+    (body._links ||= {}).labels = names.map(({ href }) => ({ href }));
+    return true;
+  }
+  if (names.some(value => typeof value !== 'string')) return false;
   const links = [];
   for (const title of names) {
     const key = labelNameKey(title);

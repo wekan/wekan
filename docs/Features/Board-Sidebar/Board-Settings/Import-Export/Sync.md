@@ -795,6 +795,10 @@ to imported native labels with the `OpenProject label: ` prefix. If the
 form declines a request that mixes new and existing labels, export checks
 the existing labels on their own and keeps them when confirmed. The receipt
 reports a skipped label field if any requested assignment is missing.
+With **Labels** and **Custom Fields** selected, export can also reuse the
+source label IDs from the last Sync on the same OpenProject instance.
+The selected card labels must still match the saved names. The destination
+workspace catalog and create form must confirm all referenced IDs.
 [OpenProject work package API](https://www.openproject.org/docs/api/endpoints/work-packages/)
 For custom list fields, export resolves unlabeled options from the
 destination's allowed choices. It sends a selection only when the label

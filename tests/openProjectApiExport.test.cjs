@@ -2602,3 +2602,47 @@ test('exports principal choices embedded in the destination form', async () => {
     assert.equal(result.skippedWorkFields, ambiguous ? 1 : undefined);
   }
 });
+
+test('OpenProject API export confirms saved same-name label IDs in the destination catalog', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkSourceFields,
+    openProjectExportWorkValues } = await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([{ _id: 'labels', type: 'text', name: 'OpenProject source labels' }]);
+  assert.deepEqual(openProjectExportWorkSourceFields(mappings), ['labelReferences']);
+  const source = [8, 9].map(id => ({ href: '/api/v3/labels/' + id, title: 'Urgent' }));
+  const baseline = JSON.stringify(source);
+  const card = { syncSourceType: 'openproject', syncSourceKey: JSON.stringify(['openproject', credentials.url, '8']),
+    customFields: [{ _id: 'labels', value: baseline }], syncLastSource: {
+      labelReferences: baseline, labelReferencesMapping: '["labels","labelReferences","text"]',
+    } };
+  const expected = { labels: source.map(({ href }) => ({ href })) };
+  const labelValues = { labels: ['urgent'] };
+  const workFields = openProjectExportWorkValues(card, mappings, credentials.url, labelValues);
+  assert.deepEqual(workFields, expected);
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url + '/other', labelValues), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url, { labels: ['Changed'] }), {});
+  assert.deepEqual(openProjectExportWorkValues(card, mappings, credentials.url), {});
+  assert.deepEqual(openProjectExportWorkValues({ ...card, syncLastSource: {} }, mappings, credentials.url, labelValues), {});
+  for (const choices of [source, source.slice(0, 1)]) {
+    const complete = choices.length === 2;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'One', workFields }],
+      async (url, { method, body }) => {
+        if (url.endsWith('/form')) {
+          if (body?._links) {
+            assert.equal(complete, true);
+            assert.deepEqual(body._links, expected);
+            return { _type: 'Form', _embedded: { payload: { _links: expected } } };
+          }
+          return { _type: 'Form', _embedded: { schema: {
+            labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/5/labels' } } },
+          } } };
+        }
+        if (method === 'GET') return { _type: 'Collection', offset: 1, total: choices.length, _embedded: {
+          elements: choices.map(({ href, title }) => ({ _type: 'Label', id: Number(href.split('/').at(-1)),
+            name: title, _links: { self: { href } } })),
+        } };
+        assert.deepEqual(body._links, complete ? expected : undefined);
+        return { _type: 'WorkPackage', id: 1, _links: body._links };
+      });
+    assert.equal(result.skippedWorkFields, complete ? undefined : 1);
+  }
+});
