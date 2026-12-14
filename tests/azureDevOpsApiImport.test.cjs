@@ -152,3 +152,37 @@ test('Azure DevOps preserves known states when other workflow metadata is incomp
   assert.equal(tasks[1].column_name, 'Active');
   assert.equal(Object.hasOwn(tasks[1], 'dueComplete'), false);
 });
+
+test('Azure DevOps List Sync maps the same state name separately for each work item type', async () => {
+  const { fetchForSync, listSyncAzureStates } = await import('../models/lib/apiImport/azuredevopsapi.js');
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const active = { name: 'Active', category: 'InProgress' };
+  const types = [
+    { name: 'Task', states: [active, { name: 'Empty state', category: 'Proposed' }] },
+    { name: 'Bug', states: [active] },
+  ];
+  const workItems = [
+    items[1],
+    { ...items[2], fields: { ...items[2].fields, 'System.WorkItemType': 'Bug' } },
+  ];
+  const request = async address => {
+    const path = new URL(address).pathname;
+    if (path.endsWith('/projects/' + project.id)) return project;
+    if (path.endsWith('/wiql')) return { asOf, workItems };
+    if (path.endsWith('/workitemsbatch')) return { value: workItems };
+    if (path.endsWith('/workitemtypes')) return { value: types };
+    assert.fail('Unexpected Azure DevOps request: ' + path);
+  };
+  const [task, empty, bug] = await listSyncAzureStates(credentials, project.id, request);
+  assert.deepEqual([task.name, empty.name, bug.name], ['Task · Active', 'Task · Empty state', 'Bug · Active']);
+  assert.notEqual(task.id, bug.id);
+  for (const [target, expected] of [[task, [workItems[0]]], [bug, [workItems[1]]], [empty, []]]) {
+    assert.deepEqual((await fetchForSync(credentials, target.id, request)).workItems, expected);
+    const source = { type: 'azuredevopsapi', url: credentials.url, projectKey: target.id.toUpperCase() };
+    assert.equal(normalizeSyncSource(source).projectKey, target.id);
+    assert.equal(syncSourceKey(source), syncSourceKey({ ...source, projectKey: project.id }));
+  }
+  assert.deepEqual((await fetchForSync(credentials, project.id, request)).workItems, workItems);
+  await assert.rejects(() => fetchForSync(credentials, project.id + '/' + '0'.repeat(64), request), /did not confirm/);
+  await assert.rejects(() => fetchForSync(credentials, project.id + '/bogus', () => assert.fail('Unexpected request')), /Choose an Azure DevOps/);
+});

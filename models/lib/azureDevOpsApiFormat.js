@@ -9,6 +9,14 @@ export function azureProjectId(value) {
     ? value.toLowerCase() : undefined;
 }
 
+export function azureSyncTarget(value) {
+  if (typeof value !== 'string') return undefined;
+  const [project, state, extra] = value.split('/');
+  const id = azureProjectId(project);
+  if (!id || extra !== undefined || (state !== undefined && !/^[a-f0-9]{64}$/i.test(state))) return undefined;
+  return state === undefined ? id : id + '/' + state.toLowerCase();
+}
+
 export function azureOrganizationUrl(value) {
   const match = /^https:\/\/dev\.azure\.com\/([a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?)\/?$/i.exec(value || '');
   if (!match) throw new Error('Use an Azure DevOps organization URL on dev.azure.com.');

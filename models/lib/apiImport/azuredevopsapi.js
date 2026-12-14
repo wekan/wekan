@@ -1,4 +1,5 @@
-import { azureOrganizationUrl, azureProjectId, azureWorkItemId, azureWorkItemTypes, azureApiTimestamp } from '../azureDevOpsApiFormat.js';
+import { createHash } from 'node:crypto';
+import { azureOrganizationUrl, azureProjectId, azureSyncTarget, azureWorkItemId, azureWorkItemTypes, azureApiTimestamp } from '../azureDevOpsApiFormat.js';
 
 const MAX_PROJECTS = 10000;
 const MAX_WORK_ITEMS = 20000;
@@ -47,7 +48,7 @@ export async function list(credentials, request) {
   throw new Error('Azure DevOps organization has too many projects.');
 }
 
-export async function fetch(credentials, id, request) {
+async function fetchProject(credentials, id, request, includeTypes = false) {
   const projectId = azureProjectId(id);
   if (!projectId) throw new Error('Choose an Azure DevOps project.');
   const send = client(credentials, request);
@@ -81,7 +82,7 @@ export async function fetch(credentials, id, request) {
     workItems.push(...batch.map(id => byId.get(id)));
   }
   let workItemTypes = [];
-  if (workItems.length) {
+  if (workItems.length || includeTypes) {
     try {
       const types = azureWorkItemTypes(resultRows(await send(prefix + 'workitemtypes'), 500, 'work item type list'));
       workItemTypes = [...types].map(([name, states]) => ({ name,
@@ -93,4 +94,39 @@ export async function fetch(credentials, id, request) {
     }
   }
   return { project, workItems, workItemTypes };
+}
+
+export function fetch(credentials, id, request) {
+  return fetchProject(credentials, id, request);
+}
+
+function stateKey(type, state) {
+  return createHash('sha256').update(JSON.stringify([type, state])).digest('hex');
+}
+
+export async function listSyncAzureStates(credentials, id, request) {
+  const projectId = azureProjectId(id);
+  if (!projectId) throw new Error('Choose an Azure DevOps project by ID.');
+  const send = client(credentials, request);
+  const types = azureWorkItemTypes(resultRows(await send(projectId + '/_apis/wit/workitemtypes'), 500, 'work item type list'));
+  return [...types].flatMap(([type, states]) => [...states.keys()].map(state => ({
+    id: projectId + '/' + stateKey(type, state),
+    name: type + ' · ' + state,
+  })));
+}
+
+export async function fetchForSync(credentials, id, request) {
+  const target = azureSyncTarget(id);
+  if (!target) throw new Error('Choose an Azure DevOps project or work item state.');
+  const [projectId, state] = target.split('/');
+  const snapshot = await fetchProject(credentials, projectId, request, Boolean(state));
+  if (!state) return snapshot;
+  const types = azureWorkItemTypes(snapshot.workItemTypes);
+  const match = [...types].flatMap(([type, states]) => [...states.keys()].map(name => [type, name]))
+    .find(([type, name]) => stateKey(type, name) === state);
+  if (!match) throw new Error('Azure DevOps did not confirm the requested work item state.');
+  const [type, name] = match;
+  const workItems = snapshot.workItems.filter(({ fields }) =>
+    fields['System.WorkItemType'] === type && fields['System.State'] === name);
+  return { ...snapshot, workItems };
 }

@@ -1,6 +1,6 @@
 'use strict';
 
-const { azureOrganizationUrl, azureProjectId } = require('./azureDevOpsApiFormat');
+const { azureOrganizationUrl, azureSyncTarget } = require('./azureDevOpsApiFormat');
 
 function validYouTrackSyncTarget(key) {
   return typeof key === 'string' && /^\d{1,15}-\d{1,15}(?:\/\d{1,15}-\d{1,15}\/(?:\d{1,15}-\d{1,15}|~))?$/.test(key);
@@ -31,8 +31,8 @@ function normalizeSyncSource(source) {
   let projectKey = String(source.projectKey || '').trim();
   if (!projectKey) throw new Error('A Sync project is required.');
   if (source.type === 'azuredevopsapi') {
-    projectKey = azureProjectId(projectKey);
-    if (!projectKey) throw new Error('Choose an Azure DevOps project by ID.');
+    projectKey = azureSyncTarget(projectKey);
+    if (!projectKey) throw new Error('Choose an Azure DevOps project or work item state.');
   }
   if (source.type === 'ticktickapi' && !/^[A-Za-z0-9_-]{1,128}(?:\/[A-Za-z0-9_-]{1,128})?$/.test(projectKey)) {
     throw new Error('Use a TickTick project ID or project/column.');
@@ -192,7 +192,7 @@ function normalizeSyncSource(source) {
 
 function syncSourceKey(source) {
   const normalized = normalizeSyncSource(source);
-  const projectKey = ['ticktickapi', 'youtrackapi'].includes(normalized.type) ? normalized.projectKey.split('/')[0] : normalized.projectKey;
+  const projectKey = ['ticktickapi', 'youtrackapi', 'azuredevopsapi'].includes(normalized.type) ? normalized.projectKey.split('/')[0] : normalized.projectKey;
   return JSON.stringify([normalized.type, normalized.url, projectKey]);
 }
 
