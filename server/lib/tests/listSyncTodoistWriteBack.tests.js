@@ -27,6 +27,8 @@ describe('List Sync Todoist write-back', function () {
     const project = { id: 'P1', name: 'Pumps' };
     const writes = [];
     const stateWrites = [];
+    const occurrenceWrites = [];
+    let scopeKey;
     task.checked = false;
     let completedAt;
     const notes = [{ id: 'P0', content: 'Project seed' }];
@@ -43,6 +45,12 @@ describe('List Sync Todoist write-back', function () {
       }
       if (pathname.endsWith('/sync')) {
         const [command] = JSON.parse(options.body.get('commands'));
+        if (command.type === 'item_close') {
+          assert.deepEqual(command.args, { id: 'T1' });
+          occurrenceWrites.push(command.uuid);
+          task.due.date = '2026-12-02';
+          return { sync_status: { [command.uuid]: 'ok' } };
+        }
         assert.equal(command.type, 'note_add');
         let id = commands.get(command.uuid);
         if (!id) {
@@ -175,7 +183,33 @@ describe('List Sync Todoist write-back', function () {
       await run();
       assert.deepEqual(stateWrites, [true, false]);
 
+      await Lists.rawCollection().updateOne({ _id: listId }, { $unset: { syncSource: '' } });
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      task.due = { is_recurring: true, date: '2026-12-01' };
+      const scopeType = scoped ? 'card' : 'swimlane';
+      const scopeId = scoped ? local._id : swimlaneId;
+      const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, [scopeType, scopeId]));
+      scopeKey = settings.key;
+      await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, [scopeType, scopeId, listId, {
+        key: scopeKey, version: settings.version, sourceKey: local.syncSourceKey, token: 'fixture',
+        fields: ['title'], archiveCards: false, writeBack: true, todoistOccurrenceWriteBack: true,
+      }]));
+      const runScope = () => scoped ? runCard() : run({
+        targetSwimlane: { swimlaneId, sourceKey: local.syncSourceKey }, assertConflictAccess: async () => null,
+      });
+      assert.equal((await runScope()).error, undefined);
+      assert.equal((await card('T1')).syncTodoistOccurrence.date, '2026-12-01');
+      assert.deepEqual(occurrenceWrites, []);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: true, archivedAt: new Date() } });
+      assert.equal((await runScope()).error, undefined);
+      const next = await card('T1');
+      assert.equal(next.archived, false);
+      assert.equal(next.syncTodoistOccurrence.date, '2026-12-02');
+      assert.equal((await runScope()).error, undefined);
+      assert.equal(occurrenceWrites.length, 1);
+      assert.deepEqual(stateWrites, [true, false]);
     } finally {
+      if (scopeKey) await Cards.rawDatabase().collection('scopedSyncSettings').deleteOne({ _id: scopeKey });
       await CardComments.rawCollection().deleteMany({ boardId });
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });

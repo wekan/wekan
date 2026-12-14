@@ -856,6 +856,10 @@ template(name="scopedSyncSettingsPopup")
             input(type="checkbox" name="writeBack" checked=scopeWriteBackSelected disabled=busy)
             |  {{_ 'sync-write-back'}}
         if canSetCredential
+          if scopeTodoistOccurrenceWriteBack
+            label
+              input(type="checkbox" name="todoistOccurrenceWriteBack" checked=scopeTodoistOccurrenceSelected disabled=busy)
+              |  WeKan → Todoist ({{_ 'archive-card'}} · {{_ 'card-recurrence-interval'}})
           if scopeOpenProjectTimeActivity
             label {{_ 'time-entries'}} · {{_ 'activity'}} #
               input(type="text" name="openProjectTimeActivityId" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="16" value=scopeOpenProjectTimeActivityId disabled=busy)

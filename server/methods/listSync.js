@@ -1060,6 +1060,7 @@ const listSyncMethods = {
         sourceKey,
       } : {}),
         estimateSettings: current?.estimateSettings || {},
+        ...(canSetCredential && current?.todoistStateSince ? { todoistOccurrenceWriteBack: true } : {}),
         ...(canSetCredential && current?.openProjectTimeSettings?.activityId
           ? { openProjectTimeActivityId: current.openProjectTimeSettings.activityId } : {}),
         listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
@@ -1081,6 +1082,7 @@ const listSyncMethods = {
       writeBack: Match.Optional(Boolean), token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String), sourceKey: Match.Optional(String),
       estimateCustomFieldId: Match.Optional(String), openProjectTimeActivityId: Match.Optional(String),
+      todoistOccurrenceWriteBack: Match.Optional(Boolean),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
@@ -1118,7 +1120,13 @@ const listSyncMethods = {
       if (activity && (!policy.openProjectTimeActivity || !/^[1-9]\d{0,15}$/.test(activity) || !Number.isSafeInteger(activityId))) {
         throw new Meteor.Error('invalid-sync-source', 'Enter a valid OpenProject time entry activity ID.');
       }
-      if (settings.token !== undefined || changingSource || changingIndependentWrites || changingActivity) {
+      const previousOccurrenceWriteBack = !changingSource && Boolean(current?.todoistStateSince);
+      if (settings.todoistOccurrenceWriteBack && !policy.todoistOccurrenceWriteBack) {
+        throw new Meteor.Error('invalid-sync-source', 'Choose an independent Todoist source.');
+      }
+      const occurrenceWriteBack = settings.todoistOccurrenceWriteBack ?? previousOccurrenceWriteBack;
+      if (settings.token !== undefined || changingSource || changingIndependentWrites || changingActivity ||
+          occurrenceWriteBack !== previousOccurrenceWriteBack) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
         if (changingSource && alternate) {
@@ -1161,6 +1169,8 @@ const listSyncMethods = {
           orderSince: (!changingSource && current?.googleTaskWriteBack?.orderSince) || new Date(),
         } : {}),
       } : {};
+      const todoistStateSince = policy.todoistOccurrenceWriteBack && occurrenceWriteBack && writeBackSince
+        ? (previousOccurrenceWriteBack && current.todoistStateSince) || new Date() : null;
       let estimateSettings = {};
       let mappings = {};
       if (alternate) {
@@ -1182,7 +1192,7 @@ const listSyncMethods = {
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
-        writeBack, writeBackSince, credential, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack,
+        writeBack, writeBackSince, credential, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });

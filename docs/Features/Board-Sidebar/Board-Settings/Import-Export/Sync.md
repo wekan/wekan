@@ -1507,7 +1507,10 @@ send edits using the scope's credential. Turning labels or write-back off
 and on starts a new baseline. For independent Google Tasks sources, **Subtasks** and
 **Task order** also establish a baseline before write-back. Ordering can
 move selected cards around unchanged siblings when the complete sibling
-group is linked in the same list and swimlane.
+group is linked in the same list and swimlane. With independent Todoist
+Sync, enable the recurring archive option and run Sync before archiving a
+linked recurring card. The next Sync completes that confirmed occurrence
+and restores the card when Todoist advances it to the next date.
 
 #### Recent Sync runs
 

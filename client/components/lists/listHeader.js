@@ -987,6 +987,13 @@ Template.scopedSyncSettingsPopup.helpers({
     const choice = scopedDraftChoice(Template.instance(), this);
     return (!choice || choice.key === this.sourceKey || choice.usesListPolicy) && this.writeBack;
   },
+  scopeTodoistOccurrenceWriteBack() {
+    return scopedDraftChoice(Template.instance(), this)?.todoistOccurrenceWriteBack === true;
+  },
+  scopeTodoistOccurrenceSelected() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return choice?.key === this.sourceKey && this.todoistOccurrenceWriteBack === true;
+  },
   scopeOpenProjectTimeActivity() {
     return scopedDraftChoice(Template.instance(), this)?.openProjectTimeActivity === true;
   },
@@ -1033,6 +1040,7 @@ Template.scopedSyncSettingsPopup.events({
     const estimateCustomFieldId = entries.get('estimateCustomFieldId');
     const estimateSourceField = entries.get('estimateSourceField');
     const openProjectTimeActivityId = entries.get('openProjectTimeActivityId');
+    const occurrenceOption = form.elements.namedItem('todoistOccurrenceWriteBack');
     const archiveCards = entries.has('archiveCards');
     const writeBack = entries.has('writeBack');
     const token = entries.has('removeCredential') ? null : entries.get('token') || undefined;
@@ -1046,6 +1054,7 @@ Template.scopedSyncSettingsPopup.events({
         ...(estimateCustomFieldId === null ? {} : { estimateCustomFieldId }),
         ...(estimateSourceField ? { estimateSourceField } : {}),
         ...(openProjectTimeActivityId === null ? {} : { openProjectTimeActivityId }),
+        ...(occurrenceOption ? { todoistOccurrenceWriteBack: writeBack && occurrenceOption.checked } : {}),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),
       });
       if (tpl.view.isDestroyed) return;
