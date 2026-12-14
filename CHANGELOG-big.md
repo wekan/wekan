@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Keep OpenProject custom field object arrays in the source record](https://github.com/wekan/wekan/commit/f05cdc92f4cbad77086395c9525b418a43efeab0).
+  Import stores object arrays once in the source metadata field and still
+  imports ordinary choice arrays. Omitting Custom Fields also omits that
+  metadata when re-importing OpenProject JSON. Thanks to xet7.
+
 - [Preserve OpenProject workflow status metadata](https://github.com/wekan/wekan/commit/93fbfb5ff67121f66440fa2669c6c55a7f905bd8).
   Import and List Sync can retain the status category, color, default and
   read-only flags, totals behavior, default completion, and ordering.
