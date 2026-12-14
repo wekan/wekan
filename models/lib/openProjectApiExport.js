@@ -343,10 +343,12 @@ async function applyChoiceFields(body, fields, schema, loadChoices) {
   return applied;
 }
 
-export function sameCustomChoice(actual, expected, servicePath = '') {
-  if (!Array.isArray(expected)) return (actual === null && expected.href === null) || openProjectApiPath(actual?.href, servicePath) === expected.href;
+export function sameCustomChoice(actual, expected, servicePath = '', base) {
+  const resourcePath = href => base && typeof href === 'string'
+    ? openProjectDurations.openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
+  if (!Array.isArray(expected)) return (actual === null && expected.href === null) || resourcePath(actual?.href) === expected.href;
   if (!Array.isArray(actual) || actual.length !== expected.length) return false;
-  const hrefs = new Set(actual.map(link => openProjectApiPath(link?.href, servicePath)));
+  const hrefs = new Set(actual.map(link => resourcePath(link?.href)));
   return expected.every(link => hrefs.has(link.href));
 }
 
@@ -1752,10 +1754,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skippedParents += 1;
     }
     if (sprintLink && openProjectVersions.openProjectSprintAssignment(result) !== sprintLink.href) skippedSprints += 1;
-    if (completionStatus && (!body._links?.status || result._links?.status?.href !== body._links.status.href)) {
+    if (completionStatus && (!body._links?.status || !sameCustomChoice(result._links?.status, body._links.status, servicePath, credentials.url))) {
       skippedDueComplete += 1;
     }
-    if (wantsAuthor && (!authorLink || result._links?.author?.href !== authorLink.href)) skipped += 1;
+    if (wantsAuthor && (!authorLink || !sameCustomChoice(result._links?.author, authorLink, servicePath, credentials.url))) skipped += 1;
     if (body._links?.labels && !sameOpenProjectLabels(result._links?.labels, body._links.labels, true)) skippedLabels = true;
     for (const field of ['startDate', 'dueDate', 'date', 'scheduleManually', 'ignoreNonWorkingDays']) {
       if (Object.hasOwn(body, field) && result[field] !== body[field]) skipped += 1;
@@ -1773,7 +1775,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       const expected = body._links?.[field];
       if (!expected) continue;
       const actual = result._links?.[field];
-      if (!(expected.href === null && actual === null) && !sameCustomChoice(actual, expected)) skipped += 1;
+      if (!sameCustomChoice(actual, expected, servicePath, credentials.url)) skipped += 1;
     }
     for (const field of ['version', 'targetVersions', 'observedInVersions']) {
       const expected = body._links?.[field];

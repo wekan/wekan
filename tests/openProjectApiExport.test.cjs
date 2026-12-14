@@ -1815,25 +1815,29 @@ test('OpenProject export resolves absolute type and priority catalogs and comple
     [field, { writable: true, _links: { allowedValues: { href: credentials.url + path + '/' } } }]));
   const expected = Object.fromEntries(choices.map(([field, , , resource]) =>
     [field, { href: '/api/v3/' + resource + '/4' }]));
-  let submitted;
-  const result = await createOpenProjectWorkPackages(credentials, '5', [
-    { cardId: 'one', title: 'Done', dueComplete: true, workFields: { type: 'Bug', priority: 'High' } },
-  ], async (url, { method, body }) => {
-    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: { _links: body._links?.status
-      ? { status: { href: prefix + body._links.status.href } } : {} }, validationErrors: {} } };
-    if (method === 'GET') {
-      const [field, , kind, , name] = choices.find(([, path]) => new URL(url).pathname === prefix + path);
-      return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
-        { _type: kind, id: 4, name, isActive: true, isClosed: true, _links: { self: { href: credentials.url + expected[field].href } } },
-      ] } };
-    }
-    submitted = body._links;
-    return { ...packageResponse(1), _links: Object.fromEntries(Object.entries(expected)
-      .map(([field, { href }]) => [field, { href: prefix + href }])) };
-  });
-  assert.deepEqual(submitted, expected);
-  assert.equal(result.created.length, 1);
-  assert.equal(result.skippedWorkFields, undefined);
+  for (const receiptPrefix of [prefix, credentials.url, 'https://other.example.test/subpath']) {
+    let submitted;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'Done', dueComplete: true, workFields: { type: 'Bug', priority: 'High' } },
+    ], async (url, { method, body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema, payload: { _links: body._links?.status
+        ? { status: { href: prefix + body._links.status.href } } : {} }, validationErrors: {} } };
+      if (method === 'GET') {
+        const [field, , kind, , name] = choices.find(([, path]) => new URL(url).pathname === prefix + path);
+        return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+          { _type: kind, id: 4, name, isActive: true, isClosed: true, _links: { self: { href: credentials.url + expected[field].href } } },
+        ] } };
+      }
+      submitted = body._links;
+      return { ...packageResponse(1), _links: Object.fromEntries(Object.entries(expected)
+        .map(([field, { href }]) => [field, { href: receiptPrefix + href }])) };
+    });
+    assert.deepEqual(submitted, expected);
+    assert.equal(result.created.length, 1);
+    const confirmed = receiptPrefix !== 'https://other.example.test/subpath';
+    assert.equal(result.skippedWorkFields, confirmed ? undefined : 2);
+    assert.equal(result.skippedDueComplete, confirmed ? undefined : 1);
+  }
 });
 
 test('resolves budgets only from a complete collection for the selected project', async () => {
