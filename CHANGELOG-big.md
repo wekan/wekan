@@ -111,6 +111,13 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
+- Preserve OpenProject work-package source paths in API import, List Sync,
+  and JSON export when the server uses a URL prefix. Selecting path fields
+  keeps source references without requesting the linked collections.
+  Chromium verified that a prefixed watcher path is saved on the card.
+  [Implementation](https://github.com/wekan/wekan/commit/7189389b6a569df82e9257f989a7cf0138f236f0).
+  Thanks to xet7.
+
 - Sync OpenProject assignees, responsible users, and watchers when the
   source server uses a URL prefix. Chromium verified that Sync preserves
   local watchers and keeps existing mappings when source data is unavailable.
