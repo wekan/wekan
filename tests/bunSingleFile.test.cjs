@@ -200,20 +200,33 @@ test('the workflow builds each target on its own platform, with the bundle\'s ow
   assert.match(full, /missing_only: true/);
 });
 
-test('Bun single-file publication fails if no executable was produced', () => {
+test('each Bun single-file build attaches only its own tested executable and checksum', () => {
   const { spawnSync } = require('node:child_process');
   const wf = read('.github/workflows/bun-single-file.yml');
-  assert.match(wf, /name: bun-single-file-[^\n]+\n[^\n]*path:[^\n]+\n\s+if-no-files-found: error/);
-  const marker = '      - name: Attach every Bun single file that was built and started';
+  assert.match(wf, /name: bun-single-file-[^\n]+[\s\S]*?if-no-files-found: error/);
+  assert.doesNotMatch(wf, /actions\/download-artifact/);
+  const marker = '      - name: Attach the tested Bun single file and checksum';
   assert.ok(wf.includes(marker));
-  const script = wf.split(marker)[1].split('        run: |\n')[1].replace(/^ {10}/gm, '');
-  const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'bun-empty-publish-'));
+  const step = wf.split(marker)[1];
+  assert.match(step, /always\(\) && inputs.publish && \(steps.native.outcome == 'success' \|\| steps.musl.outcome == 'success'\)/);
+  const script = step.split('        run: |\n')[1].replace(/^ {10}/gm, '');
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tools', 'tmp', 'bun-publish-'));
+  const out = 'wekan-13.57-bun-windows-x64-single-file.exe';
   try {
-    const result = spawnSync('bash', ['-s'], {
-      cwd: dir, input: script, encoding: 'utf8', env: { ...process.env, TAG: 'v13.57' },
+    fs.mkdirSync(path.join(dir, 'releases'));
+    fs.writeFileSync(path.join(dir, 'releases', 'github-release-upload.sh'), 'printf "%s\\n" "$@"\n');
+    fs.writeFileSync(path.join(dir, out), 'executable');
+    const run = () => spawnSync('bash', ['-s'], {
+      cwd: dir, input: script, encoding: 'utf8',
+      env: { ...process.env, TARGET: 'windows-x64', TAG: 'v13.57', OUT: out, GITHUB_REPOSITORY: 'wekan/wekan' },
     });
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stdout, /No Bun single-file executables were available to attach to v13\.57/);
+    const missing = run();
+    assert.equal(missing.status, 1, missing.stderr);
+    assert.match(missing.stdout, /the tested executable or checksum is missing/);
+    fs.writeFileSync(path.join(dir, out + '.sha256sum'), 'checksum');
+    const ready = run();
+    assert.equal(ready.status, 0, ready.stderr);
+    assert.deepEqual(ready.stdout.trim().split('\n'), ['wekan/wekan', 'v13.57', out, out + '.sha256sum']);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

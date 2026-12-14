@@ -75,7 +75,9 @@ jobs:
     if: needs.plan.outputs.count != '0'
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -150,6 +152,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build and start it (Linux, macOS, Windows)
+        id: native
         if: steps.fetch.outputs.skip != 'true' && matrix.kind == 'native'
         env:
           ZIP: ${{ steps.fetch.outputs.zip }}
@@ -159,6 +162,7 @@ jobs:
         run: bash releases/single-file/bun/build-and-check.sh
 
       - name: Build and start it (musl, in Alpine)
+        id: musl
         if: steps.fetch.outputs.skip != 'true' && matrix.kind == 'musl'
         env:
           ZIP: ${{ steps.fetch.outputs.zip }}
@@ -173,42 +177,22 @@ jobs:
         if: steps.fetch.outputs.skip != 'true'
         with:
           name: bun-single-file-${{ matrix.target }}
-          path: wekan-*-bun-${{ matrix.target }}-single-file*
+          path: |
+            ${{ steps.fetch.outputs.out }}
+            ${{ steps.fetch.outputs.out }}.sha256sum
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
 
-  publish:
-    needs: [plan, build]
-    if: ${{ !cancelled() && inputs.publish && needs.plan.result == 'success' && needs.plan.outputs.count != '0' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: bun-single-file-*
-          path: artifacts
-      - name: Attach every Bun single file that was built and started
+      - name: Attach the tested Bun single file and checksum
+        if: ${{ always() && inputs.publish && (steps.native.outcome == 'success' || steps.musl.outcome == 'success') }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.plan.outputs.tag }}
+          OUT: ${{ steps.fetch.outputs.out }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          published=0
-          for f in artifacts/bun-single-file-*/wekan-*-single-file*; do
-            case "$f" in *.sha256sum) continue ;; esac
-            (cd "$(dirname "$f")" && sha256sum -c "$(basename "$f").sha256sum")
-            bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$f" "$f.sha256sum"
-            published=$((published + 1))
-          done
-          if [ "$published" -eq 0 ]; then
-            echo "::error::No Bun single-file executables were available to attach to $TAG."
+          if [ ! -s "$OUT" ] || [ ! -s "$OUT.sha256sum" ]; then
+            echo "::error::$TARGET: the tested executable or checksum is missing."
             exit 1
           fi
-          echo "Published $published Bun single files to $TAG."
+          bash releases/github-release-upload.sh "$GITHUB_REPOSITORY" "$TAG" "$OUT" "$OUT.sha256sum"
