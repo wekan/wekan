@@ -30,7 +30,7 @@ describe('Sync hooked card adapter', function () {
       // rightly refuses a value for a field defined for no board.
       await CustomFields.rawCollection().insertOne({_id:'points',boardIds:[boardId],name:'Points',type:'number',settings:{},
         showOnCard:false,automaticallyOnCard:false,alwaysOnCard:false,showLabelOnMiniCard:false});
-      const after={_id:cardId,boardId,listId,swimlaneId,title:'  Preserved  ',description:'',sort:0,archived:false};
+      const after={_id:cardId,boardId,listId,swimlaneId,title:'  Preserved  ',description:'',sort:0,archived:false,syncSourceType:'openproject'};
       const creation={kind:'create',cardId,before:null,after};
       const writer=createSyncHookedCards({cards:Cards,step:creation,userId,withActor});
       await writer.insertOne(prepareSyncOperationMutation(creation).document);
@@ -45,13 +45,42 @@ describe('Sync hooked card adapter', function () {
       assert.equal(await Activities.find({cardId}).countAsync(),0);
       assert.equal((await update.updateOne(mutation.beforeSelector,mutation.modifier)).matchedCount,0);
       const beforeFields={...step.after,customFields:[]};
+      const sourceReferences = {
+        categoryReferences: '[{"href":"/api/v3/categories/5"}]',
+        targetVersionReferences: '[{"href":"/api/v3/versions/6"}]',
+        observedVersionReferences: '[]',
+        parentReference: '/api/v3/work_packages/9',
+        projectReference: '/api/v3/workspaces/11',
+        budgetReference: '/api/v3/budgets/12',
+        projectPhaseReference: '/api/v3/project_phases/13',
+        projectPhaseDefinitionReference: '/api/v3/project_phase_definitions/14',
+        typeReference: '/api/v3/types/2',
+        statusReference: '/api/v3/statuses/3',
+        priorityReference: '/api/v3/priorities/4',
+        relationsReference: '/api/v3/work_packages/41/relations',
+        activitiesReference: '/api/v3/work_packages/41/activities',
+        watchersReference: '/api/v3/work_packages/41/watchers',
+        timeEntriesReference: '/work_packages/41/time_entries',
+        attachmentsReference: '/api/v3/work_packages/41/attachments',
+        availableWatchersReference: '/api/v3/work_packages/41/available_watchers',
+      };
+      const { syncTimeBaseline, syncTimeMappings } = require('/models/lib/listSyncTimeEstimates');
+      const { OPENPROJECT_TEXT_FIELDS } = require('/models/lib/openProjectDurations');
+      const fields = Object.keys(sourceReferences);
+      const mappings = syncTimeMappings({ type: 'openproject', fields }, fields.map(field => ({
+        _id: field, name: OPENPROJECT_TEXT_FIELDS[field].name, type: 'text',
+      })));
+      const sourceBaseline = syncTimeBaseline(sourceReferences, mappings);
+      assert.equal(Object.keys(sourceBaseline).length, fields.length * 2);
       const afterFields={...beforeFields,title:'Planned title',description:'Planned description',archived:true,
         archivedAt:new Date(),customFields:[{_id:'points',value:0}],
-        syncLastSource:{estimate:0,estimateMapping:JSON.stringify(['points','customfield_1','points'])}};
+        syncLastSource:{estimate:0,estimateMapping:JSON.stringify(['points','openproject:storyPoints','points']), ...sourceBaseline}};
       const fieldStep={kind:'archive',cardId,before:beforeFields,after:afterFields};
       const fieldMutation=prepareSyncOperationMutation(fieldStep);
       const fieldWriter=createSyncHookedCards({cards:Cards,step:fieldStep,userId,withActor});
       assert.equal((await fieldWriter.updateOne(fieldMutation.beforeSelector,fieldMutation.modifier)).matchedCount,1);
+      const persisted = await Cards.rawCollection().findOne({ _id: cardId });
+      assert.deepEqual(persisted.syncLastSource, afterFields.syncLastSource);
       assert.equal(await Activities.find({cardId}).countAsync(),0);
       assert.equal(await ChangeHistory.find({cardId}).countAsync(),0);
       const invalid={kind:'update',cardId,before:afterFields,after:{...afterFields,syncLastSource:{...afterFields.syncLastSource,spentTime:-1}}};
