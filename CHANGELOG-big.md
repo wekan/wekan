@@ -1252,6 +1252,18 @@ dates, and estimates and matches WeKan's fixtures for these formats.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e393c9920219d70f474daaaa44581f857d4aaa5e">Preserve Jira resolution dates in board exports</a>. Thanks to xet7.</summary>
+
+Jira exports use the card end date as the resolution date when the card has
+no stored Jira resolution timestamp. The Caddy plugin matches current
+WeKan Jira and OpenProject exports, including local list names when they
+differ from source statuses. Its OpenProject parser fixtures now cover
+preserved project and card metadata.
+[Plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/6a50b372d64f049d5eb99ef6b429dc8eb6e86251).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
