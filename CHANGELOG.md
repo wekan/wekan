@@ -14,7 +14,8 @@ AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
 named attachments from older exports. Jira imports reconnect attachments
 whose names use different Unicode forms, and Board Sync supports Tasks.org
 CalDAV collections. OpenProject imports preserve work package cost totals
-and meeting agenda records.
+and meeting agenda records. Node and Bun release bundles receive the
+MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

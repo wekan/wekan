@@ -106,7 +106,8 @@ AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
 named attachments from older exports. Jira imports reconnect attachments
 whose names use different Unicode forms, and Board Sync supports Tasks.org
 CalDAV collections. OpenProject imports preserve work package cost totals
-and meeting agenda records.
+and meeting agenda records. Node and Bun release bundles receive the
+MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
@@ -1168,6 +1169,12 @@ This release records completed build verification:
   OpenProject 18.0.2 returned two same-title versions with distinct IDs
   in both target and observed fields. The fetcher and mapper kept the IDs
   distinct and preserved explicit clears in both fields. Thanks to xet7.
+
+- [Patch Meteor dependencies in Node and Bun release bundles](https://github.com/wekan/wekan/commit/ca2d5666437343cc0eec64ecba90a88b4d7273d7).
+  Upgrade Meteor's MongoDB driver to 7.10.0, SockJS's WebSocket driver to
+  0.8.3, and the CSS selector parser to 8.1.0. The updated macOS ARM64
+  Bun bundle passed the native addon, Chromium, and DDP checks.
+  Thanks to xet7.
 
 - [Apply the shared npm security updates to Bun release packages](https://github.com/wekan/wekan/commit/42b825dfb9641c32dd4b1c1c236ddf5cb9f31c61).
   Reapply the updates after npm reinstalls the bundle dependencies and
