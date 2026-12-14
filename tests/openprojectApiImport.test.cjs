@@ -1083,7 +1083,7 @@ test('OpenProject API import and JSON round trips preserve hierarchy metadata an
     if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [1, 2].map(id => ({
       id, subject: 'Task', _links: { customField1: { title: 'High (16.7)', href: 'https://different.test' + href } },
     })) } };
-    if (pathname === href) return { label: 'High', weight, _links: { self: { href }, parent: { href: 'https://different.test' + parent } } };
+    if (pathname === href) return { label: 'High', weight, _links: { self: { href }, parent: { href: 'https://example.test' + parent } } };
     assert.fail(pathname);
   };
   const doc = await client.fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['custom-fields']);
@@ -1110,7 +1110,7 @@ test('OpenProject imports prefixed hierarchy catalogs and preserves branch ident
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const prefix = '/tracker';
-  const ref = id => ({ href: prefix + '/api/v3/custom_field_items/' + id });
+  const ref = id => ({ href: 'https://example.test' + prefix + '/api/v3/custom_field_items/' + id });
   const doc = await fetch({ url: 'https://example.test' + prefix, token: 'fixture' }, '1', async url => {
     const { pathname, search } = new URL(url);
     if (pathname === prefix + '/api/v3/projects/1') return { id: 1, name: 'Planning' };

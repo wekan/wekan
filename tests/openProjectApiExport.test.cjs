@@ -2566,9 +2566,9 @@ test('OpenProject export requires the matching source branch for hierarchy label
   assert.deepEqual(fields[0].choices[0].trail, ['Engineering', 'Review']);
   const collection = '/api/v3/custom_fields/9/items?project=5';
   const schema = { customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item', writable: true,
-    _links: { allowedValues: { href: '/subpath' + collection } } } };
+    _links: { allowedValues: { href: credentials.url + collection } } } };
   const entry = (id, label, parent) => ({ label, _links: {
-    self: { href: '/subpath' + path(id) }, ...(parent ? { parent: { href: '/subpath' + path(parent) } } : {}),
+    self: { href: credentials.url + path(id) }, ...(parent ? { parent: { href: credentials.url + path(parent) } } : {}),
   } });
   for (const mode of ['matched', 'ambiguous', 'missing-parent', 'cycle', 'read-only-preview', 'wrong-branch', 'unverified-branch']) {
     const linked = { customField9: { href: path(7) } };

@@ -1291,16 +1291,20 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const loadChoices = async (key, type, property, path) => {
     const allowed = property._links?.allowedValues;
     let embedded = property._embedded?.allowedValues;
-    const allowedPath = type === 'Version'
-      ? openProjectDurations.openProjectResourcePath(allowed?.href, credentials.url)
-      : openProjectApiPath(allowed?.href, servicePath);
+    const resourcePath = href => openProjectDurations.openProjectResourcePath(href, credentials.url);
+    const query = `?project=${projectId}`;
+    const href = allowed?.href;
+    const collectionHref = type === 'CustomField::Hierarchy::Item' && typeof href === 'string' && href.endsWith(query)
+      ? href.slice(0, -query.length) : href;
+    const allowedPath = resourcePath(collectionHref);
+    if (href && !allowedPath) return undefined;
     if (allowedPath) {
       let collection;
       if (type === 'Version' && openProjectVersionChoicePath(allowedPath, projectId)) {
         collection = allowedPath;
       }
       const items = `/api/v3/custom_fields/${key.slice(11)}/items`;
-      if (type === 'CustomField::Hierarchy::Item' && [items, `${items}?project=${projectId}`].includes(allowedPath)) {
+      if (type === 'CustomField::Hierarchy::Item' && items === allowedPath) {
         collection = `${items}?project=${projectId}`;
       }
       if (!collection) return undefined;
@@ -1310,7 +1314,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const choices = request(credentials.url + collection, { method: 'GET', headers }).then(page => {
             const rows = page?._embedded?.elements;
             if (page?._type === 'Collection' && Array.isArray(rows) && page.total === rows.length &&
-                rows.length <= 10000 && rows.every(row => path.test(openProjectApiPath(row?._links?.self?.href, servicePath)))) return rows;
+                rows.length <= 10000 && rows.every(row => path.test(resourcePath(row?._links?.self?.href)))) return rows;
             return undefined;
           });
           customChoiceCollections.set(collection, choices.catch(() => undefined));
@@ -1320,20 +1324,21 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (!embedded) return undefined;
     }
     const candidates = [
-      ...(Array.isArray(allowed) ? allowed.map(link => ({ href: openProjectDurations.openProjectResourcePath(link?.href, credentials.url), titles: [link?.title] })) : []),
+      ...(Array.isArray(allowed) ? allowed.map(link => ({ href: resourcePath(link?.href), titles: [link?.title] })) : []),
       ...(Array.isArray(embedded) ? embedded.map(item => ({
-        href: openProjectDurations.openProjectResourcePath(item?._links?.self?.href, credentials.url), titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
+        href: resourcePath(item?._links?.self?.href), titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
       })) : []),
     ];
     const eligible = candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
     if (type === 'CustomField::Hierarchy::Item' && Array.isArray(embedded)) {
       const byPath = new Map();
       for (const item of embedded) {
-        const href = openProjectApiPath(item?._links?.self?.href, servicePath);
+        const href = resourcePath(item?._links?.self?.href);
         if (!path.test(href || '')) continue;
-        if (byPath.has(href)) return undefined;
-        byPath.set(href, { href, title: item.label ?? item.name ?? item._links.self.title,
-          parent: openProjectApiPath(item._links.parent?.href, servicePath) });
+        const parentLink = item._links.parent?.href;
+        const parent = resourcePath(parentLink);
+        if (byPath.has(href) || (parentLink != null && !path.test(parent))) return undefined;
+        byPath.set(href, { href, title: item.label ?? item.name ?? item._links.self.title, parent });
       }
       return eligible.map(choice => ({ ...choice, trail: openProjectHierarchyTrail(byPath.get(choice.href), byPath) }));
     }
