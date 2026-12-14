@@ -109,11 +109,9 @@ details; WeKan's are below.
   and its checksum are in `.tools/recovery/v13.52-android-armv7-native/`.
   The ZIP passed CRC and SHA-256 verification again on December 12.
   Attach both to the GitHub release.
-- Verify strict snapd startup for the v13.53 RISC-V WeKan and Ondra Snaps
-  staged with SHA-256 files in `.tools/recovery/v13.53-riscv64-snap/`.
-  Attach both packages and their checksums to the
-  [v13.53 release](https://github.com/wekan/wekan/releases/tag/v13.53)
-  after verification.
+- Attach the strict-tested v13.53 RISC-V WeKan and Ondra Snaps and their
+  SHA-256 files from `.tools/recovery/v13.53-riscv64-snap/` to the
+  [v13.53 release](https://github.com/wekan/wekan/releases/tag/v13.53).
 - Publish the staged v13.54 AppImages, LoongArch ZIP and single-file
   executable, and their checksums from `.tools/recovery/v13.54-appimage-output/`
   and `.tools/recovery/v13.54-loong64/`. The
