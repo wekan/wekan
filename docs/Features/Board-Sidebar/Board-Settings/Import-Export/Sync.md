@@ -645,7 +645,8 @@ work-package paths relative to that installation.
 **OpenProject source target versions** and **OpenProject source observed
 versions** retain the source version paths and any supplied titles during
 import, JSON export, and List Sync. The paths distinguish versions that
-share a title. Sync saves a complete empty collection and keeps the previous
+share a title, including on OpenProject servers installed under a URL prefix.
+Sync saves a complete empty collection and keeps the previous
 value if the collection is missing or invalid. These fields are read-only
 in Sync. Version edits still use the destination's version choices.
 

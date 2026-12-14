@@ -2492,11 +2492,11 @@ test('Planka List Sync sends a new comment once and stops retrying after uncerta
   }
 });
 
-async function syncWhenIdle(page, listId) {
+async function syncWhenIdle(page, id, method = 'syncListNow') {
   let result;
   // The background replay scan can briefly hold the lease.
   await expect.poll(async () => {
-    result = await call(page, 'syncListNow', listId);
+    result = await call(page, method, id);
     return result.error !== 'Sync is already running or its settings are being saved. Retry shortly.';
   }).toBe(true);
   return result;
@@ -4499,12 +4499,14 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     const markdown = { href: '/work_packages/1.md' };
     const customActions = [{ href: '/api/v3/custom_actions/4', title: 'Send for review' }];
     const parent = { href: '/api/v3/work_packages/9', displayId: 'SOURCE-9' };
-    openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals,
+    openProjectHierarchyLinks = {
+      ancestors: ancestors.map(link => ({ ...link, href: '/tracker' + link.href })),
+      children, allocatedPrincipals,
       self: { href: '/tracker' + self.href }, schema: { href: '/tracker' + schema.href },
       revisions, fileLinks, ...repositoryLinks, markdown, customActions, parent };
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + '/tracker', projectKey: 'dates', token: 'fixture',
       fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', ...repositoryCollections.map(({ field }) => field), 'markdown', 'customActions', 'parentDisplayId'] });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
     expect(card().syncLastSource.revisions).toBe(revisionsPath);
     expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: JSON.stringify([fileLinkWithPaths]) });
     for (const { id, field, row } of repositoryCollections) {
@@ -4520,7 +4522,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     openProjectRevisionRows = null;
     openProjectFileLinkRows = null;
     openProjectRepositoryRows = repositoryRows((row, key) => key === 'repositoryMergeRequests' ? [row] : null);
-    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
+    expect(await syncWhenIdle(page, card()._id, 'syncCardNow')).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: ancestorField, value: JSON.stringify(ancestors) },
       { _id: childField, value: '[]' },
@@ -4539,7 +4541,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       allocatedPrincipals: '[]', self: self.href, schema: schema.href, markdown: markdown.href, customActions: '[]' });
 
     openProjectHierarchyLinks = { parent: { href: null } };
-    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
+    expect(await syncWhenIdle(page, card()._id, 'syncCardNow')).toMatchObject({ updated: 1 });
     expect(card().syncLastSource.parentDisplayId).toBeNull();
     expect(card().customFields.some(field => field._id === parentDisplayField)).toBe(false);
     const exportUrl = `/api/boards/${board.boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`;
@@ -4557,7 +4559,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     openProjectRevisionRows = [];
     openProjectFileLinkRows = [];
     openProjectRepositoryRows = repositoryRows(() => []);
-    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1 });
+    expect(await syncWhenIdle(page, card()._id, 'syncCardNow')).toMatchObject({ updated: 1 });
     expect(card().customFields).toContainEqual({ _id: revisionRecordsField, value: '[]' });
     expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: '[]' });
     for (const { id } of repositoryCollections) expect(card().customFields).toContainEqual({ _id: id, value: '[]' });
@@ -4714,11 +4716,11 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
-    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates',
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + '/tracker', projectKey: 'dates',
       token: 'fixture', fields: ['title', 'labels'] });
     openProjectObservedVersions = [{ title: 'Preview' }];
     openProjectCategories = [{ title: 'Docs' }, { title: 'Platform' }];
-    openProjectLabels = [{ title: 'Urgent', href: '/api/v3/labels/1' }];
+    openProjectLabels = [{ title: 'Urgent', href: '/tracker/api/v3/labels/1' }];
     const preview = await call(page, 'previewListSync', listId);
     expect(preview.preview.items).toContainEqual(expect.objectContaining({ action: 'create', fields: expect.arrayContaining(['labels']) }));
     expect(card()).toBeFalsy();
@@ -4730,7 +4732,7 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     expect(categoryIds).toHaveLength(2);
     expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, upstream._id, ...categoryIds]));
     db.updateOne('cards', { _id: card()._id }, { $push: { labelIds: local._id } });
-    for (const unavailable of [undefined, [{ href: '/api/v3/versions/3' }]]) {
+    for (const unavailable of [undefined, [{ href: '/tracker/api/v3/versions/3' }]]) {
       openProjectObservedVersions = unavailable;
       expect(await sync()).toMatchObject({ details: { labels: 0 } });
       expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, upstream._id, local._id]));
@@ -4739,7 +4741,7 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
       const { preview } = await call(page, 'previewListSync', listId);
       return preview.items.filter(item => item.action === 'update' && item.fields.includes('labels'));
     };
-    openProjectObservedVersions = [{ title: 'New release' }, { href: '/api/v3/versions/3' }];
+    openProjectObservedVersions = [{ title: 'New release' }, { href: '/tracker/api/v3/versions/3' }];
     expect(await labelUpdates()).toHaveLength(1);
     expect(await sync()).toMatchObject({ details: { labels: 1 } });
     const newlyResolved = db.findOne('boards', { _id: board.boardId }).labels
@@ -4764,7 +4766,7 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     expect(new Set(card().labelIds)).toEqual(new Set([upstream._id, local._id, newlyResolved._id, ...categoryIds, ...newIds]));
     expect(await labelUpdates()).toHaveLength(0);
 
-    openProjectLabels = [{ title: 'Urgent', href: '/api/v3/labels/1' }];
+    openProjectLabels = [{ title: 'Urgent', href: '/tracker/api/v3/labels/1' }];
     openProjectCategories = [{ title: 'Docs' }, { title: 'Platform' }];
     expect(await sync()).toMatchObject({ details: { labels: 1 } });
     expect(new Set(card().labelIds)).toEqual(new Set([upstream._id, local._id, newlyResolved._id, ...categoryIds]));

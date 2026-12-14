@@ -70,6 +70,43 @@ test('OpenProject API import round-trips prefixed work-package source paths with
   assert.equal(source._links.activities.href, '/tracker/api/v3/work_packages/16/activities');
 });
 
+test('OpenProject API import preserves distinct collection IDs under a URL prefix', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const prefix = '/tracker';
+  const link = (href, title) => ({ href, title });
+  const first = link('/api/v3/versions/8', 'Release');
+  const second = link('/api/v3/versions/9', 'Release');
+  const ancestor = { ...link('/api/v3/work_packages/15', 'Parent'), displayId: 'DEMO-15' };
+  const label = link('/api/v3/labels/4', 'Urgent');
+  const category = link('/api/v3/categories/5', 'Docs');
+  const prefixed = item => ({ ...item, href: prefix + item.href });
+  const source = { id: 16, subject: 'References', _links: {
+    targetVersions: [prefixed(first), second], observedInVersions: [prefixed(second)],
+    labels: [prefixed(label)], categories: [prefixed(category)], ancestors: [prefixed(ancestor)],
+    children: [{ href: '/other/api/v3/work_packages/17' }],
+  } };
+  const raw = await fetch({ url: 'https://example.test' + prefix, token: 'test-key' }, '7', async url => {
+    const { pathname } = new URL(url);
+    if (pathname === prefix + '/api/v3/projects/7') return { id: 7, name: 'Source' };
+    assert.equal(pathname, prefix + '/api/v3/projects/7/work_packages');
+    return { total: 1, _embedded: { elements: [source] } };
+  }, ['title']);
+  const customFields = parseOpenProject(raw).tasks[0].custom_fields;
+  const expected = {
+    'OpenProject source target versions': [first, second], 'OpenProject source observed versions': [second],
+    'OpenProject source categories': [category], 'OpenProject source labels': [label],
+    'OpenProject source ancestors': [ancestor],
+  };
+  for (const [field, values] of Object.entries(expected)) assert.deepEqual(JSON.parse(customFields[field]), values);
+  assert.equal(customFields['OpenProject source children'], undefined);
+  const exported = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+  const roundTrip = parseOpenProject(exported).tasks[0].custom_fields;
+  for (const [field, values] of Object.entries(expected)) assert.deepEqual(JSON.parse(roundTrip[field]), values);
+  assert.equal(source._links.targetVersions[0].href, prefix + first.href);
+});
+
 test('OpenProject API import resolves prefixed status and type links from the matching resources', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

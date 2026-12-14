@@ -537,6 +537,19 @@ function openProjectApiPath(href, servicePath) {
 const openProjectWorkPackagePathFields = Object.entries(openProjectDurations.OPENPROJECT_TEXT_FIELDS)
   .filter(([, field]) => field.sourceHrefProperty);
 
+const openProjectWorkPackageLinkGroups = Object.entries({
+  targetVersions: 'targetVersionReferences',
+  observedInVersions: 'observedVersionReferences',
+  version: 'targetVersionReferences',
+  categories: 'categoryReferences',
+  category: 'categoryReferences',
+  labels: 'labelReferences',
+  ancestors: 'ancestors',
+  children: 'children',
+  allocatedPrincipals: 'allocatedPrincipals',
+  customActions: 'customActions',
+});
+
 export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
   if (!servicePath || !workPackage?._links) return workPackage;
   const links = {};
@@ -549,6 +562,22 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
     if (field === 'self' && href !== `/api/v3/work_packages/${sourceId}`) continue;
     if (valid(href)) {
       links[sourceLink] = { ...link, href };
+    }
+  }
+  for (const [source, field] of openProjectWorkPackageLinkGroups) {
+    const value = workPackage._links[source];
+    if (!value) continue;
+    const path = openProjectDurations.OPENPROJECT_LINK_COLLECTION_PATHS[field];
+    const normalize = link => {
+      const href = openProjectApiPath(link?.href, servicePath);
+      return href !== link?.href && path.test(href) ? { ...link, href } : link;
+    };
+    if (Array.isArray(value)) {
+      const normalized = value.map(normalize);
+      if (normalized.some((link, index) => link !== value[index])) links[source] = normalized;
+    } else {
+      const normalized = normalize(value);
+      if (normalized !== value) links[source] = normalized;
     }
   }
   return Object.keys(links).length ? { ...workPackage, _links: { ...workPackage._links, ...links } } : workPackage;
