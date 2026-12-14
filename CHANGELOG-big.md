@@ -1040,6 +1040,15 @@ comments and verify the recording's own attachment inventory.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/525c140ea1a793f697aaf7659406b409e98ac96f">Keep Basecamp board imports running with restricted discussions</a>. Thanks to xet7.</summary>
+
+Basecamp board import keeps cards and to-dos when a discussion is
+restricted or missing. It imports available comments from a partial
+read and reports that the discussion is incomplete.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
