@@ -391,7 +391,9 @@ not have:
 - Verify Asana section mappings on a live project in both list and board
   views, including tasks in several projects and moves between sections.
 - Verify Plane workflow state mappings against a live API v2 workspace.
-  Check a renamed state and a work item moved between mapped states.
+  Rename a state and move a work item between mapped states. Sync the old
+  state first, then confirm the destination keeps the card ID, local edits,
+  and parent link. Repeat with a token that cannot see the work item.
 - Verify Basecamp List Sync against a live account with card tables and
   to-do lists, including both visible and redacted assignee email addresses.
   Check comment pages, edits, removals and restricted discussions. Check card
