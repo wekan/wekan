@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Confirm named OpenProject workflow fields in export receipts](https://github.com/wekan/wekan/commit/c97f92d7249615c6840641acb15e483cf80133ea).
+  API export checks that the created work package retained its requested type,
+  status and priority, including when those fields were selected by name.
+  Completion omissions are counted separately. Thanks to xet7.
+
 - [Report unconfirmed OpenProject people assignments](https://github.com/wekan/wekan/commit/35ad8d682eddbfca897c21aff2395d3f3fecfdbf).
   API export counts assignee and responsible assignments as skipped if the
   created work package omits or changes them. The work package still appears
