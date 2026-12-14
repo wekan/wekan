@@ -1666,7 +1666,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
     }
     if (parentId !== undefined &&
-        openProjectApiPath(result._links?.parent?.href, servicePath) !== `/api/v3/work_packages/${parentId}`) {
+        openProjectDurations.openProjectResourcePath(result._links?.parent?.href, credentials.url) !==
+          `/api/v3/work_packages/${parentId}`) {
       skippedParents += 1;
     }
     if (sprintLink && openProjectVersions.openProjectSprintAssignment(result) !== sprintLink.href) skippedSprints += 1;

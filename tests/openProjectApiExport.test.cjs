@@ -529,7 +529,7 @@ test('creates parents before children and reports relationships outside the sele
   ], async (url, { body }) => {
     sent.push(body);
     const created = packageResponse(sent.length);
-    if (body._links?.parent) created._links.parent = { href: '/subpath' + body._links.parent.href };
+    if (body._links?.parent) created._links.parent = { href: credentials.url + body._links.parent.href + '/' };
     return created;
   });
   assert.deepEqual(sent, [
@@ -543,7 +543,8 @@ test('creates parents before children and reports relationships outside the sele
 test('reports an OpenProject parent that the destination omits or changes', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const cards = [{ cardId: 'parent', title: 'Parent' }, { cardId: 'child', title: 'Child', parentId: 'parent' }];
-  for (const href of [undefined, '/subpath/api/v3/work_packages/9', '/other/api/v3/work_packages/1']) {
+  for (const href of [undefined, '/subpath/api/v3/work_packages/9', '/other/api/v3/work_packages/1',
+    'https://other.invalid/subpath/api/v3/work_packages/1']) {
     const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (url, { body }) => {
       if (body.subject === 'Parent') return packageResponse(1);
       const child = packageResponse(2);
