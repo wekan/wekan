@@ -44,6 +44,9 @@ been exercised with a real Meteor 3 client. The other backends are experimental.
 SAP HANA Express uses the `hana-sql` handler and has an opt-in test target.
 Existing SAP HANA Document Store deployments use `hana` with their original data.
 
+For an existing AWS cluster, see [Amazon DocumentDB 8.0 via FerretDB proxy mode](../../Supported.md#amazon-documentdb-80).
+The proxy option has separate setup and verification coverage.
+
 ## Starting one
 
 The unified Compose file documents its database presets. Start with embedded SQLite:

@@ -46,6 +46,8 @@ that by providing one-click installation on various platforms.
     - Turso Database: Go bindings `v0.8.4`, local database file.
     - DuckDB: Go driver `v2.20001.0`, local database file.
     - libSQL Server: `sqld 0.24.33`, official Docker image.
+  - [Amazon DocumentDB 8.0 via FerretDB v1](docs/Databases/Supported.md#amazon-documentdb-80)
+    is an external proxy option. Live WeKan validation remains open.
   - Direct MongoDB 6, 7, 8 and 9 pass database checks. MongoDB refuses to start
     on some Linux kernels from 6.19 to 7.0.13. See the [database matrix](docs/Databases/Supported.md).
 - [Features](https://github.com/wekan/wekan/tree/main/docs/Features):

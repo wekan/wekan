@@ -3,6 +3,20 @@
 WeKan stores its data through FerretDB v1 or connects directly to MongoDB.
 The default on every platform is FerretDB v1 with embedded SQLite.
 
+## Amazon DocumentDB 8.0
+
+FerretDB v1.123.0 and later can proxy MongoDB wire traffic to an existing
+Amazon DocumentDB 8.0 cluster over TLS. Use the commented
+[Compose alternative](../../docker-compose.yml) with the AWS CA bundle,
+DocumentDB credentials, and WeKan polling reactivity. Amazon DocumentDB
+does not expose the MongoDB oplog.
+
+The [FerretDB setup and compatibility guide](https://github.com/wekan/FerretDB/blob/main-v1/docs/amazon-documentdb.md)
+covers connection settings, vector search, change streams, and local tests.
+The proxy has mock TLS test coverage. Live WeKan and Meteor reconnect
+verification on AWS remain open, so this configuration is listed separately
+from the tested databases below.
+
 ## FerretDB v1 versions tested with WeKan
 
 The December 9, 2026 live runs checked exact documents and counts for four
