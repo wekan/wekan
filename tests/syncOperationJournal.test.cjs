@@ -202,6 +202,7 @@ test('durable OpenProject Sync accepts mapped text and retains its duration iden
     budgetReference: '/api/v3/budgets/12',
     typeReference: '/api/v3/types/2',
     statusReference: '/api/v3/statuses/3',
+    statusMetadata: '{"category":"in_progress","color":"#4a90e2","isDefault":false,"defaultDoneRatio":40}',
     priorityReference: '/api/v3/priorities/4',
     categoryReferences: '[{"href":"/api/v3/categories/5","title":"Operations"}]',
     projectPhaseReference: '/api/v3/project_phases/13',
