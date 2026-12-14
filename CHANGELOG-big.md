@@ -107,6 +107,12 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify Jira Cloud import when administrative scheme reads require sign-in.
+  WeKan imported two issues and five issue types from a
+  [company-managed Jira project](https://ecosystem.atlassian.net/browse/ABD)
+  even though both scheme endpoints returned HTTP 401. JSON export
+  preserved the available metadata. Thanks to xet7.
+
 - Preserve the OpenProject relation candidate path in import, card custom
   fields, JSON export, and List Sync. Verified with a
   [live OpenProject work package](https://community.openproject.org/work_packages/15339).

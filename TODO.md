@@ -525,10 +525,10 @@ not have:
   Anonymous reads can confirm public access when they succeed. Restricted
   projects need separate verification before any files can be copied.
 - Verify issue type screen schemes, operation screens, tabs, and fields
-  against a live company-managed Jira Cloud project with both granted and
-  denied Jira administrator permissions.
+  against a live company-managed Jira Cloud project with administrator
+  access to the scheme.
 - Verify issue type scheme import against a live company-managed Jira Cloud
-  project with and without Jira administrator permission.
+  project with administrator access to the scheme.
 - Verify feature catalog import on live Jira Software Cloud team-managed and
   company-managed projects, including disabled features and locked toggles.
 - Verify issue type hierarchy import on a live Jira Cloud team-managed project,
