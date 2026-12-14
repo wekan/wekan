@@ -111,6 +111,11 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
+- [Import OpenProject custom version and list options under URL prefixes](https://github.com/wekan/wekan/commit/cc07d4d55e0927383fdec820978aea820cb68df1).
+  API import and List Sync resolve inline options, workspace version
+  catalogs, and individual option links while retaining the selected IDs.
+  Thanks to xet7.
+
 - [Preserve prefixed OpenProject hierarchy choices in import and Sync](https://github.com/wekan/wekan/commit/1bffd9a3000eb232389df6cc9af3a88c29790d14).
   Import keeps hierarchy item IDs, parents, and exact weights when the
   server uses a URL prefix. List Sync verifies assignments and optional
