@@ -654,6 +654,8 @@ v13.57 FreeBSD ARM64 target, which uses the same staged Node.js version.
 and verify the download before unpacking it.
 [The FreeBSD ARM64 single file must serve both health and sign-in](https://github.com/wekan/wekan/commit/42b552566c4461f3407ae249627c96bccefb2b6e)
 in a FreeBSD VM before the workflow attaches it.
+[The ARM64 ZIP and single-file jobs both use FreeBSD 14.5](https://github.com/wekan/wekan/commit/7c8a5cb300baee83e690992b704506c2ccc93c46),
+the version used to build and verify the staged Node.js runtime.
 
 </details>
 
