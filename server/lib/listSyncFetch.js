@@ -1437,9 +1437,18 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           if (choices) embedded = choices;
         }
       }
+      const phaseProject = field === 'projectPhase' ? openProjectWriteBackProjectId(workPackage, base) : undefined;
       const candidates = [
         ...(Array.isArray(links) ? links : []),
-        ...(Array.isArray(embedded) ? embedded.map(value => ({ title: field === 'budget' ? value?.subject : value?.name, href: value?._links?.self?.href })) : []),
+        ...(Array.isArray(embedded) ? embedded.map(value => {
+          const href = value?._links?.self?.href;
+          const title = field === 'budget' ? value?.subject : value?.name;
+          if (field === 'projectPhase' &&
+              !matchesOpenProjectPhase(value, openProjectResourcePath(href, base), phaseProject, servicePath, base)) {
+            return { href };
+          }
+          return { title, href };
+        }) : []),
       ];
       const eligible = candidates.flatMap(link => {
         const href = openProjectResourcePath(link?.href, base);
@@ -1453,9 +1462,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           async href => {
             const { body } = await fetchJson(base + href, { ...auth, Accept: 'application/hal+json' });
             if (field === 'projectPhase') {
-              const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/
-                .exec(openProjectResourcePath(workPackage._links?.project?.href, base) || '')?.[1];
-              return matchesOpenProjectPhase(body, href, projectId, servicePath, base) ? body : undefined;
+              return matchesOpenProjectPhase(body, href, phaseProject, servicePath, base) ? body : undefined;
             }
             const self = openProjectResourcePath(body?._links?.self?.href, base);
             return self === href && !(field === 'priority' && body.active === false)

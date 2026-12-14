@@ -1945,7 +1945,10 @@ test('OpenProject phase write-back resolves untitled choices only in its workspa
   const href = '/api/v3/project_phases/9';
   const item = { id: 41, lockVersion: 7, _links: { project: { href: prefix + '/api/v3/workspaces/5' } } };
   const form = { body: { _type: 'Form', _embedded: { schema: {
-    projectPhase: { writable: true, _links: { allowedValues: [{ href: prefix + href }] } },
+    projectPhase: { writable: true, _links: { allowedValues: [{ href: prefix + href }] },
+      _embedded: { allowedValues: [{ _type: 'ProjectPhase', id: 9, name: 'Delivery', _links: {
+        self: { href: prefix + href }, project: { href: prefix + '/api/v3/projects/8' },
+      } }] } },
   } } } };
   for (const [owner, active] of [[5, true], [8, true], [5, false]]) {
     const allowed = owner === 5 && active;
