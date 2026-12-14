@@ -602,7 +602,9 @@ reads scoped to the returned project ID.
 <summary><a href="https://github.com/wekan/wekan/commit/ea3a6998df0a8ab3bec79a43288224a4453882f2">Find OpenProject saved queries with string project IDs</a>. Thanks to xet7.</summary>
 
 Board Settings can list saved queries when OpenProject returns the
-selected project's numeric ID as text.
+selected project's numeric ID as text. List Sync also
+[checks the saved query response type and ID](https://github.com/wekan/wekan/commit/4ab240193913dc9a3e10edcf34d6a3021c8d2564)
+before importing results.
 
 </details>
 
