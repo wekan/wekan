@@ -164,6 +164,11 @@ This release improves API import and verification:
   choices and an explicitly empty value.
   Thanks to xet7.
 
+- [Move Zenkit cards between mapped categories](https://github.com/wekan/wekan/commit/797a0479b5c2178d2c3d5bfec8d2d9ab896db401).
+  A change to a single mapped category or a mapped empty value keeps the
+  existing card and its local data. Mappings for other fields stay separate.
+  Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
