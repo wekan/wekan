@@ -138,9 +138,11 @@ async function openProject(credentials, id, request) {
 }
 
 export function planeStateTitles(states) {
-  return distinctTaskListTitles(new Map(states.filter(state =>
+  const sequence = state => Number.isFinite(state.sequence) ? state.sequence : Infinity;
+  const ordered = states.filter(state =>
     isPlaneId(state?.id) && typeof state.name === 'string' && state.name.trim())
-    .map(state => [state.id, state.name.trim()])));
+    .sort((left, right) => sequence(left) - sequence(right));
+  return distinctTaskListTitles(new Map(ordered.map(state => [state.id, state.name.trim()])));
 }
 
 export async function listSyncPlaneStates(credentials, projectId, request) {

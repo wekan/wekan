@@ -163,7 +163,10 @@ test('Plane Board Sync maps workflow states on v2 and Community Edition', async 
       if (url.pathname.endsWith('/' + project + '/')) return { id: project, name: 'Project' };
       const wrap = rows => version === 1 ? { results: rows, next_page_results: false } : page(rows);
       if (url.pathname.endsWith('/states/')) {
-        return wrap([{ id: state, name: fault === 'unnamed' ? ' ' : 'Review' }, { id: label, name: 'Review' }]);
+        return wrap([
+          { id: state, name: fault === 'unnamed' ? ' ' : 'Review', sequence: 20 },
+          { id: label, name: 'Review', sequence: 10 },
+        ]);
       }
       assert.ok(url.pathname.endsWith('/work-items/'));
       assert.equal(url.searchParams.get('state_id'), version === 2 ? state : null);
@@ -172,12 +175,14 @@ test('Plane Board Sync maps workflow states on v2 and Community Edition', async 
         ? { id: item.id, name: item.name, project, state: item.state_id } : item));
     };
     assert.deepEqual(await listSyncPlaneStates(credentials, project, request), [
-      { id: project + '/' + state, name: 'Review (' + state + ')' },
       { id: project + '/' + label, name: 'Review (' + label + ')' },
+      { id: project + '/' + state, name: 'Review (' + state + ')' },
     ]);
     const scoped = await fetchForSync(credentials, project + '/' + state, request);
     assert.deepEqual(scoped.tasks.map(item => item.id), [parent]);
-    assert.deepEqual(parsePlaneApi(scoped).tasks.map(item => item.column_name), ['Review (' + state + ')']);
+    const imported = parsePlaneApi(scoped);
+    assert.deepEqual(imported.columns.map(column => column.title), ['Review (' + label + ')', 'Review (' + state + ')']);
+    assert.deepEqual(imported.tasks.map(item => item.column_name), ['Review (' + state + ')']);
     assert.deepEqual(parsePlaneApi({ ...scoped, tasks: [matches, outside] }).tasks.map(item => item.column_name),
       ['Review (' + state + ')', 'Review (' + label + ')']);
     fault = 'missing';
