@@ -68,7 +68,7 @@ import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
 import { sourceChecklistSync } from '/server/lib/listSyncChecklists';
 import { syncGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrder';
-const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
+const { pendingTodoistArchive } = require('/models/lib/todoistScopedOccurrence');
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
 import { writeBackToBasecamp, writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToVikunja, writeBackToTeamwork, writeBackToMeisterTask, writeBackToPlanner, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
@@ -199,7 +199,7 @@ async function scopedWriteBackCards(list, source, sourceKey, targetCard, targetS
   }).fetchAsync();
   const counts = new Map();
   for (const card of existing) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
-  const selected = existing.filter(card => (!card.archived || pendingTodoistOccurrence(card, source)) && !card.deletedAt &&
+  const selected = existing.filter(card => (!card.archived || pendingTodoistArchive(card, source)) && !card.deletedAt &&
     (targetCard ? card._id === targetCard.cardId && card.syncExternalId === targetCard.externalId
       : card.swimlaneId === targetSwimlane.swimlaneId));
   if (selected.some(card => counts.get(card.syncExternalId) !== 1)) {
@@ -683,7 +683,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
 
   if (targetCard && (existingCards.length !== 1 || existingCards[0]._id !== targetCard.cardId ||
       existingCards[0].syncSourceKey !== targetCard.sourceKey ||
-      (existingCards[0].archived && !pendingTodoistOccurrence(existingCards[0], source)) || existingCards[0].deletedAt)) {
+      (existingCards[0].archived && !pendingTodoistArchive(existingCards[0], source)) || existingCards[0].deletedAt)) {
     return { error: 'This card no longer has a unique active Sync mapping in the list.' };
   }
 
@@ -698,7 +698,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const counts = new Map();
       for (const card of existingCards) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
       existingCards = existingCards.filter(card => card.swimlaneId === targetSwimlane.swimlaneId &&
-        (!card.archived || pendingTodoistOccurrence(card, source)) && !card.deletedAt);
+        (!card.archived || pendingTodoistArchive(card, source)) && !card.deletedAt);
       if (existingCards.some(card => counts.get(card.syncExternalId) !== 1)) {
         return { error: 'Duplicate local Sync identity. Resolve duplicate card mappings before retrying.' };
       }

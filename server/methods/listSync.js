@@ -47,7 +47,7 @@ import { listSyncStatuses as listJiraSyncStatuses, listSyncSavedFilters as listJ
 import { listSyncStatuses as listOpenProjectSyncStatuses, listSyncSavedFilters as listOpenProjectSyncSavedFilters } from '/models/lib/apiImport/openproject';
 import CustomFields from '/models/customFields';
 const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
-const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
+const { pendingTodoistArchive } = require('/models/lib/todoistScopedOccurrence');
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
@@ -155,7 +155,7 @@ async function readCardSyncTarget(userId, cardId, forSettings = false) {
   await authorize();
   const source = linkedScopedSource(card.syncSourceKey, card.syncSourceType);
   const effective = await effectiveScopedSyncSource(list, 'card', cardId);
-  if (card.archived && (forSettings || !pendingTodoistOccurrence(card, effective))) {
+  if (card.archived && (forSettings || !pendingTodoistArchive(card, effective))) {
     throw new Meteor.Error('not-authorized');
   }
   if (!source || (!forSettings && configuredSyncSourceKey(effective) !== card.syncSourceKey)) {
@@ -185,8 +185,8 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
   if (assignedOnlyCardScope(board, userId)) throw new Meteor.Error('not-authorized');
   const cards = await Cards.find({ swimlaneId, boardId: swimlane.boardId,
     deletedAt: null, syncExternalId: { $type: 'string' },
-    $or: [{ archived: { $ne: true } }, { syncSourceType: 'todoistapi', syncTodoistOccurrence: { $exists: true } }] },
-  { fields: { listId: 1, syncSourceType: 1, syncSourceKey: 1, archived: 1,
+    $or: [{ archived: { $ne: true } }, { syncSourceType: 'todoistapi', archivedAt: { $exists: true } }] },
+  { fields: { listId: 1, syncExternalId: 1, syncSourceType: 1, syncSourceKey: 1, archived: 1,
     archivedAt: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 } }).fetchAsync();
   const lists = await Lists.find({ _id: { $in: [...new Set(cards.map(card => card.listId))] },
     boardId: swimlane.boardId, archived: { $ne: true } },
@@ -207,7 +207,7 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
     const source = await effectiveScopedSyncSource(list, 'swimlane', swimlaneId);
     const sourceKey = configuredSyncSourceKey(source);
     if (sources.some(([key]) => key === sourceKey) && cards.some(card => card.listId === list._id &&
-        card.syncSourceKey === sourceKey && (!card.archived || pendingTodoistOccurrence(card, source)))) return { list, sourceKey };
+        card.syncSourceKey === sourceKey && (!card.archived || pendingTodoistArchive(card, source)))) return { list, sourceKey };
     return null;
   }))).filter(Boolean);
   const authorize = async list => {
@@ -1061,6 +1061,7 @@ const listSyncMethods = {
       } : {}),
         estimateSettings: current?.estimateSettings || {},
         ...(canSetCredential && current?.todoistStateSince ? { todoistOccurrenceWriteBack: true } : {}),
+        ...(canSetCredential && current?.todoistCompletionSince ? { todoistCompletionWriteBack: true } : {}),
         ...(canSetCredential && current?.openProjectTimeSettings?.activityId
           ? { openProjectTimeActivityId: current.openProjectTimeSettings.activityId } : {}),
         listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
@@ -1082,7 +1083,7 @@ const listSyncMethods = {
       writeBack: Match.Optional(Boolean), token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String), sourceKey: Match.Optional(String),
       estimateCustomFieldId: Match.Optional(String), openProjectTimeActivityId: Match.Optional(String),
-      todoistOccurrenceWriteBack: Match.Optional(Boolean),
+      todoistOccurrenceWriteBack: Match.Optional(Boolean), todoistCompletionWriteBack: Match.Optional(Boolean),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
@@ -1121,12 +1122,14 @@ const listSyncMethods = {
         throw new Meteor.Error('invalid-sync-source', 'Enter a valid OpenProject time entry activity ID.');
       }
       const previousOccurrenceWriteBack = !changingSource && Boolean(current?.todoistStateSince);
-      if (settings.todoistOccurrenceWriteBack && !policy.todoistOccurrenceWriteBack) {
+      const previousCompletionWriteBack = !changingSource && Boolean(current?.todoistCompletionSince);
+      if ((settings.todoistOccurrenceWriteBack || settings.todoistCompletionWriteBack) && !policy.todoistOccurrenceWriteBack) {
         throw new Meteor.Error('invalid-sync-source', 'Choose an independent Todoist source.');
       }
       const occurrenceWriteBack = settings.todoistOccurrenceWriteBack ?? previousOccurrenceWriteBack;
+      const completionWriteBack = settings.todoistCompletionWriteBack ?? previousCompletionWriteBack;
       if (settings.token !== undefined || changingSource || changingIndependentWrites || changingActivity ||
-          occurrenceWriteBack !== previousOccurrenceWriteBack) {
+          occurrenceWriteBack !== previousOccurrenceWriteBack || completionWriteBack !== previousCompletionWriteBack) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
         if (changingSource && alternate) {
@@ -1171,6 +1174,8 @@ const listSyncMethods = {
       } : {};
       const todoistStateSince = policy.todoistOccurrenceWriteBack && occurrenceWriteBack && writeBackSince
         ? (previousOccurrenceWriteBack && current.todoistStateSince) || new Date() : null;
+      const todoistCompletionSince = policy.todoistCompletionWriteBack && completionWriteBack && writeBackSince
+        ? (previousCompletionWriteBack && current.todoistCompletionSince) || new Date() : null;
       let estimateSettings = {};
       let mappings = {};
       if (alternate) {
@@ -1192,7 +1197,7 @@ const listSyncMethods = {
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
-        writeBack, writeBackSince, credential, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince,
+        writeBack, writeBackSince, credential, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });
@@ -1248,6 +1253,17 @@ const listSyncMethods = {
     await assertExportEnabled('export:openproject-time-entries');
     return csvLine(['ID', 'Date', 'Hours', 'Author', 'Note']) +
       entries.map(entry => csvLine([entry.id, entry.date, entry.hours, entry.author, entry.note])).join('');
+  },
+
+  async canRunScopedSync(type, id) {
+    check(type, Match.OneOf('card', 'swimlane'));
+    check(id, String);
+    if (type === 'swimlane') {
+      const { targets } = await readSwimlaneSyncTargets(this.userId, id);
+      return targets.length > 0;
+    }
+    await readCardSyncTarget(this.userId, id);
+    return true;
   },
 
   async previewCardListSync(cardId) {
@@ -1312,6 +1328,9 @@ Meteor.methods(listSyncMethods);
 
 DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 'scopedSyncRunReports'].includes(name),
   connectionId: () => true }, 10, 10000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'canRunScopedSync',
+  connectionId: () => true }, 30, 10000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);

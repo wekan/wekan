@@ -856,6 +856,10 @@ template(name="scopedSyncSettingsPopup")
             input(type="checkbox" name="writeBack" checked=scopeWriteBackSelected disabled=busy)
             |  {{_ 'sync-write-back'}}
         if canSetCredential
+          if scopeTodoistCompletionWriteBack
+            label
+              input(type="checkbox" name="todoistCompletionWriteBack" checked=scopeTodoistCompletionSelected disabled=busy)
+              |  WeKan → Todoist ({{_ 'archive-card'}}, {{_ 'restore'}})
           if scopeTodoistOccurrenceWriteBack
             label
               input(type="checkbox" name="todoistOccurrenceWriteBack" checked=scopeTodoistOccurrenceSelected disabled=busy)

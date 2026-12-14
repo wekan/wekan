@@ -165,16 +165,17 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   const active = new Map(raw.tasks.map(task => [task.id, task]));
   const parents = new Set(raw.tasks.map(task => task.parent_id).filter(Boolean));
   const stateSince = source.todoistStateSince;
+  const completionSince = cardScope ? source.todoistCompletionSince : stateSince;
   let writes = textWrites.length;
-  for (const card of stateSince ? cards : []) {
+  for (const card of stateSince || completionSince ? cards : []) {
     if (writes >= MAX_WRITES_PER_RUN) break;
     const id = card.syncExternalId;
     if (!id || id === discussionId) continue;
     const task = active.get(id);
-    const localClose = card.archived === true && card.archivedAt >= stateSince &&
+    const localArchive = card.archived === true &&
       card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
     const occurrence = card.syncTodoistOccurrence;
-    if (localClose && !parents.has(id) && occurrence?.since?.getTime() === stateSince.getTime() &&
+    if (stateSince && localArchive && card.archivedAt >= stateSince && !parents.has(id) && occurrence?.since?.getTime() === stateSince.getTime() &&
         recurringOccurrence(task) === occurrence.date) {
       const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
         ['syncExternalId', 'archived', 'archivedAt', 'syncArchivedFromSourceAt', 'syncTodoistOccurrence']) };
@@ -196,9 +197,11 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
       writes += 1;
       continue;
     }
-    if (cardScope) continue;
-    const close = localClose && !!task && !task.due?.is_recurring && !parents.has(id) && !occurrence;
-    const reopen = card.archived !== true && card.syncClosedByWeKan === true;
+    if (!completionSince) continue;
+    const close = localArchive && card.archivedAt >= completionSince &&
+      !!task && !task.due?.is_recurring && !parents.has(id) && !occurrence;
+    const reopen = card.archived !== true && card.syncClosedByWeKan === true &&
+      (!cardScope || card.archivedAt >= completionSince);
     if (!close && !reopen) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'archived', 'archivedAt', 'syncClosedByWeKan', 'syncArchivedFromSourceAt']) };

@@ -208,6 +208,39 @@ describe('List Sync Todoist write-back', function () {
       assert.equal((await runScope()).error, undefined);
       assert.equal(occurrenceWrites.length, 1);
       assert.deepEqual(stateWrites, [true, false]);
+
+      task.due = null;
+      assert.equal((await runScope()).error, undefined);
+      assert.equal((await card('T1')).syncTodoistOccurrence, undefined);
+      const canRun = () => as(() => Meteor.server.method_handlers.canRunScopedSync.call(context, scopeType, scopeId));
+      const oldArchive = new Date(Date.now() - 60000);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: true, archivedAt: oldArchive } });
+      if (scoped) await assert.rejects(canRun, { error: 'not-authorized' });
+      await runScope();
+      assert.deepEqual(stateWrites, [true, false]);
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      const [current] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, [scopeType, scopeId]));
+      await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, [scopeType, scopeId, listId, {
+        key: scopeKey, version: current.version, fields: ['title'], archiveCards: false,
+        writeBack: true, todoistCompletionWriteBack: true,
+      }]));
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: true, archivedAt: oldArchive } });
+      await runScope();
+      assert.deepEqual(stateWrites, [true, false]);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archivedAt: new Date() } });
+      assert.equal(await canRun(), true);
+      assert.equal((await runScope()).error, undefined);
+      assert.equal((await runScope()).error, undefined);
+      assert.deepEqual(stateWrites, [true, false, true]);
+      assert.equal((await card('T1')).syncClosedByWeKan, true);
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      const reopened = await runScope();
+      assert.equal(reopened.error, undefined, JSON.stringify(reopened));
+      assert.equal((await runScope()).error, undefined);
+      assert.deepEqual(stateWrites, [true, false, true, false]);
+      assert.equal((await card('T1')).syncClosedByWeKan, undefined);
     } finally {
       if (scopeKey) await Cards.rawDatabase().collection('scopedSyncSettings').deleteOne({ _id: scopeKey });
       await CardComments.rawCollection().deleteMany({ boardId });

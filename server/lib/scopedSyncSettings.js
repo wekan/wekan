@@ -46,7 +46,7 @@ export function scopedSourcePolicy(parent, independent, definitions = [], savedM
   }).map(({ _id, name }) => ({ _id, name })) : [];
   return {
     ...(independent?.type === 'openproject' && fields.includes('timeEntries') ? { openProjectTimeActivity: true } : {}),
-    ...(independent?.type === 'todoistapi' ? { todoistOccurrenceWriteBack: true } : {}),
+    ...(independent?.type === 'todoistapi' ? { todoistOccurrenceWriteBack: true, todoistCompletionWriteBack: true } : {}),
     ...(estimateFields.length ? { estimateFields, ...(type === 'gitlab' ? { gitlabEstimate: true } : {}) } : {}),
     fields: independent ? fields.filter(field => {
       if (!usesListPolicy && !canApplyScopedSync({ type, fields: [field] })) return false;
@@ -107,9 +107,12 @@ export function applyScopedSyncSettings(source, settings) {
       base[key] = policy.usesListPolicy && source[key] > since ? source[key] : since;
     }
   }
-  if (independent?.type === 'todoistapi' && settings.todoistStateSince instanceof Date) {
-    base.todoistStateSince = policy.usesListPolicy && source.writeBackSince > settings.todoistStateSince
-      ? source.writeBackSince : settings.todoistStateSince;
+  if (independent?.type === 'todoistapi') {
+    for (const field of ['todoistStateSince', 'todoistCompletionSince']) {
+      const since = settings[field];
+      if (!(since instanceof Date)) continue;
+      base[field] = policy.usesListPolicy && source.writeBackSince > since ? source.writeBackSince : since;
+    }
   }
   return { ...base, fields,
     writeBack: policy.canWriteBack && (independent ? settings.writeBack === true : settings.writeBack !== false),
@@ -119,10 +122,10 @@ export function applyScopedSyncSettings(source, settings) {
 }
 
 export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey,
-  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince }) {
+  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...labelWriteBack, googleTaskWriteBack, todoistStateSince, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...labelWriteBack, googleTaskWriteBack, todoistStateSince, todoistCompletionSince, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {

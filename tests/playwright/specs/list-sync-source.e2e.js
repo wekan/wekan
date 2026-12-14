@@ -8198,3 +8198,49 @@ test('OpenProject List Sync conflict preview distinguishes repeated hierarchy ch
     hierarchyExtraOptions = undefined;
   }
 });
+
+test('independent Todoist completion stays available after archiving a linked card', async ({ boardPage: page, board }) => {
+  const [listId] = board.listIds;
+  const { _id: swimlaneId } = db.findOne('swimlanes', { boardId: board.boardId });
+  const cardId = db.uid('todoist-completion');
+  const sourceKey = syncSourceKey({ type: 'todoistapi', url: 'https://api.todoist.com', projectKey: 'P1' });
+  db.insertOne('cards', { _id: cardId, boardId: board.boardId, listId, swimlaneId, title: 'Linked Todoist task',
+    archived: false, sort: 0, syncSourceType: 'todoistapi', syncSourceKey: sourceKey, syncExternalId: 'T1' });
+  const settingsKeys = [];
+  try {
+    settingsKeys.push((await call(page, 'getScopedSyncSettings', 'card', cardId))[0].key);
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${cardId}`);
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-card-sync-settings').click();
+    const form = page.locator('.js-scoped-sync-settings');
+    await form.locator('[name="sourceKey"]').selectOption(sourceKey);
+    await form.locator('[name="writeBack"]').check();
+    await expect(form.locator('[name="todoistOccurrenceWriteBack"]')).not.toBeChecked();
+    await form.locator('[name="todoistCompletionWriteBack"]').check();
+    await form.locator('[name="token"]').fill('fixture');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.js-pop-over')).toContainText('Saved.');
+    const [cardSettings] = await call(page, 'getScopedSyncSettings', 'card', cardId);
+    expect(cardSettings.todoistCompletionWriteBack).toBe(true);
+    expect(cardSettings.todoistOccurrenceWriteBack).toBeUndefined();
+
+    const [laneSettings] = await call(page, 'getScopedSyncSettings', 'swimlane', swimlaneId);
+    settingsKeys.push(laneSettings.key);
+    await call(page, 'setScopedSyncSettings', 'swimlane', swimlaneId, listId, {
+      key: laneSettings.key, version: laneSettings.version, sourceKey, fields: ['title'],
+      archiveCards: false, writeBack: true, todoistCompletionWriteBack: true, token: 'fixture',
+    });
+    db.updateOne('cards', { _id: cardId }, { $set: { archived: true, archivedAt: new Date() } });
+    await openBoard(page, board.boardId, board.slug);
+    await page.locator('.js-open-swimlane-menu:visible').first().click();
+    await expect(page.locator('.js-preview-swimlane-sync')).toBeVisible();
+
+    await openBoard(page, board.boardId, board.slug);
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${cardId}`);
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await expect(page.locator('.js-preview-card-sync')).toBeVisible();
+  } finally {
+    db.deleteMany('scopedSyncSettings', { _id: { $in: settingsKeys } });
+    db.deleteMany('cards', { _id: cardId });
+  }
+});

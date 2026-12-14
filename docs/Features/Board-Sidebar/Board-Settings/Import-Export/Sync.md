@@ -798,8 +798,12 @@ With **Comments** selected, new WeKan comments also go to the matching
 task or project. Todoist's command ID prevents duplicates if a reply is
 lost. An unconfirmed send older than 14 days is reported for review.
 The separate **WeKan → Todoist (Archive card, Restore)** option sends
-new local archive and restore actions. Run Sync with that option enabled
-before archiving a recurring task so WeKan records its current occurrence.
+new local archive and restore actions. An independent card or swimlane
+source has separate options for ordinary tasks and recurring occurrences.
+The ordinary task option sends archives made after it is enabled and
+reopens tasks that WeKan recorded closing from those archives.
+Run Sync with recurring completion enabled before archiving a recurring
+task so WeKan records its current occurrence.
 Archiving then completes that occurrence. When Todoist reports the next
 occurrence, WeKan restores the card. List, card, and swimlane Sync can
 send a recorded recurring completion. If the scheduled occurrence changed

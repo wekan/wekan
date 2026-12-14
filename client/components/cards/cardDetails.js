@@ -13,7 +13,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { resolveShowCardLabelText } from '/client/lib/minicardLabelText';
 const { isCardFieldHiddenOnBoard } = require('/models/lib/cardFieldVisibility');
 const { syncSourceKey, linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
-const { pendingTodoistOccurrence } = require('/models/lib/todoistScopedOccurrence');
+const { isLocallyArchivedTodoistTask } = require('/models/lib/todoistScopedOccurrence');
 import { cardBoardView } from '/client/components/cards/cardAddFields';
 import { hasUnreadComments } from '/models/lib/unreadComments';
 import {
@@ -2107,6 +2107,17 @@ Template.cardSyncPreviewPopup.events({
   },
 });
 
+Template.cardDetailsActionsPopup.onCreated(function () {
+  this.canSyncArchivedCard = new ReactiveVar(false);
+  const card = this.data?.card || this.data;
+  if (!isLocallyArchivedTodoistTask(card) || !card.syncSourceKey || !Utils.canModifyCard(card)) return;
+  Meteor.callAsync('canRunScopedSync', 'card', card._id).then(allowed => {
+    if (!this.view.isDestroyed) this.canSyncArchivedCard.set(allowed);
+  }).catch(() => {
+    if (!this.view.isDestroyed) this.canSyncArchivedCard.set(false);
+  });
+});
+
 Template.cardDetailsActionsPopup.helpers({
   canShowCardSyncHistory() {
     const card = this.card || this;
@@ -2120,7 +2131,7 @@ Template.cardDetailsActionsPopup.helpers({
     const card = this.card || this;
     const list = card.list?.();
     const user = ReactiveCache.getCurrentUser();
-    if (!card.syncExternalId || !card.syncSourceKey || (card.archived && !pendingTodoistOccurrence(card, list?.syncSource)) || card.deletedAt ||
+    if (!card.syncExternalId || !card.syncSourceKey || (card.archived && !Template.instance().canSyncArchivedCard.get()) || card.deletedAt ||
         !list || list.archived ||
         !user || user.isReadAssignedOnly() || !Utils.canModifyCard(card)) return false;
     return Boolean(linkedSyncSource(card.syncSourceKey, card.syncSourceType));
