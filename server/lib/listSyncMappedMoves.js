@@ -12,13 +12,14 @@ import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { normalizeSyncSource, syncSourceKey, mappedWorkflowStateKeyPattern } = require('/models/lib/listSyncSourceIdentity');
 
 const projectLeasePrefixes = {
   azuredevopsapi: 'azure-project:',
   ticktickapi: 'ticktick-project:',
   youtrackapi: 'youtrack-project:',
   planeapi: 'plane-project:',
+  linearapi: 'linear-team:',
 };
 
 function mappedTarget(source) {
@@ -64,11 +65,9 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   if (!target || list.syncSource.enabled === false || !tasks.length) return result;
   const listGuardForTarget = listGuard(list);
   const group = mappingGroup(list.syncSource.type, target);
-  // Plane cards keep state-specific keys. Look across state mappings while
-  // leaving the whole-project projection independent.
-  const sourceKeyMatch = list.syncSource.type === 'planeapi'
-    ? { $regex: '^' + RegExp.escape(syncSourceKey({ ...list.syncSource, projectKey: group }).slice(0, -2)) + '/[0-9a-f-]{36}"\\]$' }
-    : sourceKey;
+  // Scope-specific keys exclude separate whole-project or whole-team cards.
+  const workflowStates = mappedWorkflowStateKeyPattern(sourceKey);
+  const sourceKeyMatch = workflowStates ? { $regex: workflowStates } : sourceKey;
   const position = {
     boardId: list.boardId, syncSourceType: list.syncSource.type, syncSourceKey: sourceKeyMatch,
     syncExternalId: { $in: tasks.map(task => String(task.externalId)) }, deletedAt: null,

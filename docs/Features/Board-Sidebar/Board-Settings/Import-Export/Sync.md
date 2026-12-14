@@ -124,7 +124,9 @@ A whole-project mapping blocks section mappings for that project. For
 Linear, use an API token to look up teams. Choose a team and look up its
 workflow states to map lists by
 `team/state` ID. A whole-team mapping blocks state mappings for that
-team. For Teamwork,
+team. With two mapped states, Sync moves the same card when the destination
+confirms the issue's new state. A missing issue stays in its current list.
+For Teamwork,
 enter the site URL and API key to look up projects. Choose a project
 and look up its task lists before mapping WeKan lists by
 `project/task-list` ID. A whole-project mapping blocks task-list

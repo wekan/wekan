@@ -211,6 +211,13 @@ function linkedSyncSource(sourceKey, type) {
   }
 }
 
+function mappedWorkflowStateKeyPattern(sourceKey) {
+  const source = linkedSyncSource(sourceKey);
+  if (!source || !['planeapi', 'linearapi'].includes(source.type) || !source.projectKey.includes('/')) return;
+  const prefix = sourceKey.slice(0, sourceKey.lastIndexOf('/'));
+  return '^' + RegExp.escape(prefix) + '/[0-9A-Fa-f-]{36}"\\]$';
+}
+
 function zenkitCollectionStageKeyPattern(sourceKey) {
   const source = linkedSyncSource(sourceKey, 'zenkit');
   if (!source?.projectKey.includes('/')) return undefined;
@@ -235,4 +242,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, zenkitCollectionStageKeyPattern };
+module.exports = { validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedWorkflowStateKeyPattern, zenkitCollectionStageKeyPattern };

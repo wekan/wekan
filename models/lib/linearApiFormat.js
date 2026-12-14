@@ -31,7 +31,7 @@ const RELATION_TYPES = new Map([
   ['blocks', 'blocks'], ['duplicate', 'duplicates'], ['related', 'related-to'], ['similar', 'related-to'],
 ]);
 
-function issueDependencies(issues, unsupported) {
+function issueDependencies(issues, unsupported, mappedState) {
   const ids = new Set(issues.map(issue => issue.id));
   const seen = new Set();
   const dependencies = new Map();
@@ -45,7 +45,9 @@ function issueDependencies(issues, unsupported) {
       seen.add(relation.id);
       const path = `/issues/${index}/relations`;
       const type = RELATION_TYPES.get(relation.type);
-      if (!ids.has(from) || !ids.has(to) || from === to || !type) {
+      // A state-filtered snapshot can still name an endpoint in another state.
+      const canResolve = ids.has(from) && (ids.has(to) || (mappedState && typeof to === 'string' && to));
+      if (!canResolve || from === to || !type) {
         unsupported.push({ path, reason: 'Linear relation has an unavailable endpoint or unsupported type' });
         continue;
       }
@@ -71,7 +73,7 @@ function issueCustomFields(issue) {
   ].filter(([, value]) => value !== undefined && value !== null && value !== ''));
 }
 
-export function parseLinearApi({ team, issues }, fields) {
+export function parseLinearApi({ team, issues }, fields, { mappedState = false } = {}) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
   const stateNames = new Map();
@@ -82,7 +84,7 @@ export function parseLinearApi({ team, issues }, fields) {
   const stateTitles = distinctTaskListTitles(stateNames);
   const columns = new Set();
   const unsupported = [];
-  const dependencies = include('dependencies') ? issueDependencies(issues, unsupported) : new Map();
+  const dependencies = include('dependencies') ? issueDependencies(issues, unsupported, mappedState) : new Map();
   const tasks = issues.map((issue, index) => {
     const column = stateTitles.get(issue.state?.id) || issue.state?.name || 'Issues';
     columns.add(column);

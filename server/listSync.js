@@ -470,6 +470,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true })
       : source.type === 'openproject' ? parser(raw, undefined, { forSync: true })
         : source.type === 'zenkit' ? parser(raw, { syncFields: source.fields || [], stageTarget: raw.stageTarget })
+        : source.type === 'linearapi' ? parser(raw, undefined, { mappedState: source.projectKey.includes('/') })
         : source.type === 'focalboardapi' ? parser(raw, { syncFields: source.fields || [] })
         : source.type === 'googletasks' ? parser(raw, {
         syncSubtasks: source.fields?.includes('subtasks'), syncOrder: source.fields?.includes('taskOrder'),
@@ -626,7 +627,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
-  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi'].includes(source.type)
+  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi'].includes(source.type)
     ? await syncMappedListMoves({ list, sourceKey, tasks: parsed.tasks, actor: currentSyncActor(), dryRun, assertCurrent })
     : undefined;
 
@@ -757,9 +758,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const handled = new Set([...mappedMoves.retained, ...mappedMoves.previewCards.map(card => card.syncExternalId)]);
       plan.toCreate = plan.toCreate.filter(task => !handled.has(String(task.externalId)));
     }
-    // A Plane state response cannot distinguish a transition from lost visibility.
-    const mappedPlaneState = source.type === 'planeapi' && source.projectKey.includes('/');
-    if (source.archiveCards === false || listSyncProvider(source.type)?.archiveMissing === false || mappedPlaneState) plan.toArchive = [];
+    // A filtered state response cannot distinguish a transition from lost visibility.
+    const stateScope = ['planeapi', 'linearapi'].includes(source.type) && source.projectKey.includes('/');
+    if (source.archiveCards === false || listSyncProvider(source.type)?.archiveMissing === false || stateScope) plan.toArchive = [];
     const byId = new Map(existingCards.map(card => [card._id, card]));
     // Inspect before any writes, including for assigned-only review. Do not
     // reveal subtask identifiers/content: only the visible parent is returned.

@@ -1,5 +1,5 @@
 import Cards from '/models/cards';
-import { zenkitCollectionStageKeyPattern } from '/models/lib/listSyncSourceIdentity';
+import { mappedWorkflowStateKeyPattern, zenkitCollectionStageKeyPattern } from '/models/lib/listSyncSourceIdentity';
 const { cardParentIds, parentFields, collectAllAncestorIds, wouldCreateParentCycle } = require('/models/lib/cardParents');
 
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
@@ -27,8 +27,8 @@ export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSour
     ids.set(card.syncExternalId, checkReferences && ids.has(card.syncExternalId) ? undefined : card._id);
   }
   // The parent may still be linked on a different mapped state list.
-  const mappedPlaneState = sourceType === 'planeapi' && list.syncSource?.projectKey?.includes('/');
-  const hasMissingParent = parent => (checkReferences || sourceType === 'azuredevopsapi' || mappedPlaneState) && parent && !ids.get(parent);
+  const mappedState = mappedWorkflowStateKeyPattern(sourceKey);
+  const hasMissingParent = parent => (checkReferences || sourceType === 'azuredevopsapi' || mappedState) && parent && !ids.get(parent);
   const updated = new Set();
 
   async function write(card, parents, owned) {
