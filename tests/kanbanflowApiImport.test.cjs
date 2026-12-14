@@ -285,3 +285,36 @@ require('node:test').test('KanbanFlow Sync reads one column and refuses incomple
   await assert.rejects(fetchForSync({ token: TOKEN }, 'b1/c1', (url, opts) =>
     new URL(url).searchParams.has('startTaskId') ? [] : request(url, opts)), /incomplete column page/);
 });
+
+require('node:test').test('KanbanFlow live checker verifies paginated mapped tasks in separate swimlanes', async () => {
+  const { default: run } = await import('../releases/live-tests/kanbanflow-import.mjs');
+  const { request } = fakeKanbanflow();
+  const env = { WEKAN_LIVE_KANBANFLOW_TOKEN: TOKEN, WEKAN_LIVE_KANBANFLOW_COLUMN: 'c1' };
+  const log = () => {};
+  const read = async (url, options) => {
+    assert.equal(options.method, 'GET');
+    if (options.headers.Authorization !== AUTH) {
+      const error = new Error('HTTP 401');
+      error.status = 401;
+      throw error;
+    }
+    const result = await request(url, options);
+    if (url.endsWith('/tasks')) return [...result,
+      { columnId: 'c1', swimlaneId: 's2', tasks: [task('other-lane', { swimlaneId: 's2' })] },
+    ];
+    return result;
+  };
+  assert.equal(await run({ env, read, log }), 'passed');
+  await assert.rejects(run({ env: { ...env, WEKAN_LIVE_KANBANFLOW_COLUMN: 'c2' }, read, log }), /continuation page/);
+  const oneLane = (url, options) => url.endsWith('/tasks') ? request(url, options) : read(url, options);
+  await assert.rejects(run({ env, read: oneLane, log }), /at least two swimlanes/);
+  let firstReads = 0;
+  const changed = async (url, options) => {
+    const result = await read(url, options);
+    if (url.endsWith('/tasks') && ++firstReads === 2) {
+      return result.map(cell => ({ ...cell, tasks: cell.tasks.filter(item => item._id !== 't2') }));
+    }
+    return result;
+  };
+  await assert.rejects(run({ env, read: changed, log }), /reads agree/);
+});

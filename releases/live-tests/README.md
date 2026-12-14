@@ -20,7 +20,7 @@ repository, for example in your shell's profile.
 | `mstodo-import` | Microsoft To Do: all lists - read only | `WEKAN_LIVE_MSTODO_TOKEN` (Microsoft Graph, Tasks.Read) |
 | `onenote-import` | Microsoft OneNote: the first notebook - read only | `WEKAN_LIVE_ONENOTE_TOKEN` (Microsoft Graph, Notes.Read) |
 | `teams-import` | Microsoft Teams: the first chat or channel - read only | `WEKAN_LIVE_TEAMS_TOKEN` (Microsoft Graph, Chat.Read; channels also ChannelMessage.Read.All) |
-| `kanbanflow-import` | the token's board, with optional member Sync verification | `WEKAN_LIVE_KANBANFLOW_TOKEN`, optionally `WEKAN_LIVE_KANBANFLOW_VERIFY_MEMBERS=1` |
+| `kanbanflow-import` | the token's board, with optional member and mapped column checks | `WEKAN_LIVE_KANBANFLOW_TOKEN`, optionally `WEKAN_LIVE_KANBANFLOW_VERIFY_MEMBERS=1` or `WEKAN_LIVE_KANBANFLOW_COLUMN` |
 | `azuredevopsapi-import` | discovers the configured project and parses its work items into workflow-state lists | `WEKAN_LIVE_AZURE_DEVOPS_URL`, `WEKAN_LIVE_AZURE_DEVOPS_TOKEN`, `WEKAN_LIVE_AZURE_DEVOPS_PROJECT` (project UUID) |
 | `ticktickapi-import` | checks Kanban column lookup, unassigned tasks and column-scoped reads | `WEKAN_LIVE_TICKTICK_TOKEN` (tasks:read), `WEKAN_LIVE_TICKTICK_PROJECT` (project ID) |
 | `fizzyapi-import` | checks card states, steps, comments, assignees and a column-scoped read | `WEKAN_LIVE_FIZZY_URL`, `WEKAN_LIVE_FIZZY_TOKEN`, `WEKAN_LIVE_FIZZY_BOARD` (board ID) |
@@ -358,6 +358,20 @@ lists. Run `node releases/live-tests/run.mjs teamworkapi-import`.
    the destination and check the same card URL, subtask links, and local
    edits. Edit its title and verify that write-back uses the destination.
    Keep at least one task in each list for the read-only check.
+
+## KanbanFlow mapped columns
+
+On a scratch board, put tasks in at least two swimlanes of the destination
+column and enough tasks in one swimlane to require another page.
+Set `WEKAN_LIVE_KANBANFLOW_COLUMN` to the destination column ID and run
+`node releases/live-tests/run.mjs kanbanflow-import`. Keep the board unchanged
+during this read-only check, which compares stable task IDs and swimlanes in
+the mapped read with the whole-board read.
+
+In WeKan, map the two columns to different lists. Sync the origin, add a
+local checklist, and record the card URL. Move the source task, then Sync
+the origin before the destination. Verify that the card still opens at
+the same URL and retains the checklist in the destination list.
 
 ## KanbanFlow member Sync
 

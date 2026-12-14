@@ -28,8 +28,8 @@ async function request(url, { method = 'GET', headers = {}, body } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-export default async function run({ log = console.log } = {}) {
-  const token = process.env.WEKAN_LIVE_KANBANFLOW_TOKEN;
+export default async function run({ log = console.log, read = request, env = process.env } = {}) {
+  const token = env.WEKAN_LIVE_KANBANFLOW_TOKEN;
   if (!token) {
     log('SKIP kanbanflow-import: no WEKAN_LIVE_KANBANFLOW_TOKEN');
     return 'skipped';
@@ -41,9 +41,9 @@ export default async function run({ log = console.log } = {}) {
   const client = await import(pathToFileURL(path.join(ROOT, 'models/lib/apiImport/kanbanflow.js')).href);
   const { parseKanbanflowApi } = await import(pathToFileURL(path.join(ROOT, 'models/lib/kanbanflowApiFormat.js')).href);
 
-  const boards = await client.list({ token }, request);
+  const boards = await client.list({ token }, read);
   check(boards.length === 1 && boards[0].id, 'the token lists its one board');
-  const data = await client.fetch({ token }, boards[0].id, request);
+  const data = await client.fetch({ token }, boards[0].id, read);
   check(data.kanbanflow === true && Array.isArray(data.tasks), `fetched ${data.tasks.length} tasks`);
   const parsed = parseKanbanflowApi(data);
   check(parsed.columns.length === data.board.columns.length, `${parsed.columns.length} columns, in order`);
@@ -53,8 +53,31 @@ export default async function run({ log = console.log } = {}) {
   check(JSON.stringify(parsed).indexOf(token) === -1, 'the token is not in the imported data');
   if (parsed.unsupported.length) log(`  reported: ${parsed.unsupported.length} losses`);
 
-  if (process.env.WEKAN_LIVE_KANBANFLOW_VERIFY_MEMBERS === '1') {
-    const sync = await client.fetchForSync({ token }, boards[0].id, request, ['kanbanflowPeople']);
+  const column = env.WEKAN_LIVE_KANBANFLOW_COLUMN?.trim();
+  if (column) {
+    const target = boards[0].id + '/' + column;
+    const columns = await client.listSyncColumns({ token }, read);
+    check(columns.some(row => row.id === target), 'the destination column is available for mapping');
+    let pages = 0;
+    const trackedRead = (address, options) => {
+      const url = new URL(address);
+      if (url.pathname === '/api/v1/tasks' && url.searchParams.has('startTaskId') &&
+          url.searchParams.get('columnId') === column) pages += 1;
+      return read(address, options);
+    };
+    const sync = await client.fetchForSync({ token }, target, trackedRead, ['title']);
+    check(pages > 0, 'the destination requires at least one continuation page');
+    check(new Set(sync.tasks.map(task => task.swimlaneId).filter(Boolean)).size >= 2,
+      'the destination has tasks in at least two swimlanes');
+    const fullColumn = new Map(data.tasks.filter(task => task.columnId === column)
+      .map(task => [task._id, task.swimlaneId]));
+    check(sync.tasks.length === fullColumn.size && sync.tasks.every(task =>
+      fullColumn.has(task._id) && fullColumn.get(task._id) === task.swimlaneId),
+    'the mapped and whole-board reads agree on task IDs and swimlanes');
+  }
+
+  if (env.WEKAN_LIVE_KANBANFLOW_VERIFY_MEMBERS === '1') {
+    const sync = await client.fetchForSync({ token }, boards[0].id, read, ['kanbanflowPeople']);
     const emails = new Map(sync.users.map(user => [user._id, user.email?.trim().toLowerCase()]));
     const shared = sync.tasks.find(task => {
       const owner = emails.get(task.responsibleUserId);
@@ -78,7 +101,7 @@ export default async function run({ log = console.log } = {}) {
 
   // Negative: a wrong token is refused by KanbanFlow, not imported as empty.
   let refused = null;
-  try { await client.list({ token: `${token}-not-valid` }, request); } catch (error) { refused = error; }
+  try { await client.list({ token: `${token}-not-valid` }, read); } catch (error) { refused = error; }
   check(refused && refused.status >= 400 && refused.status < 500, 'a wrong token is refused');
 
   log('PASS kanbanflow-import');
