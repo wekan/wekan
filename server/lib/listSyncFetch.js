@@ -1955,6 +1955,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, {
           requireComplete: true,
           servicePath,
+          base,
         }) : workPackages;
       const linkFields = fields.includes('labels')
         ? ['labels', 'categories', 'category', 'priority', 'projectPhase', 'observedInVersions'] : [];

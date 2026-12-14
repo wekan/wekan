@@ -598,6 +598,24 @@ test('OpenProject Sync distinguishes inaccessible time entries from an empty col
   }
 });
 
+test('OpenProject Sync reads attachments with absolute owner links under the source prefix', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const url = 'https://projects.example.test/tracker';
+  const file = {
+    _type: 'Attachment', id: 8, fileName: 'Report.txt', fileSize: 10,
+    _links: { container: { href: url + '/api/v3/work_packages/1' } },
+  };
+  const page = elements => ({ body: { total: elements.length, _embedded: { elements } } });
+  const { context, calls } = harness([page([wp(1, 'Work package')]), page([file])],
+    { readOpenProjectWorkPackageDetails });
+  const raw = await context.fetchOpenProjectWorkPackages(
+    { ...config, url, projectKey: '12', fields: ['title', 'attachments'] }, { token: 'test' });
+  assert.equal(new URL(calls[1].url).pathname, '/tracker/api/v3/work_packages/1/attachments');
+  const { tasks } = parseOpenProject(raw, undefined, { forSync: true });
+  assert.deepEqual(tasks[0].attachments.map(({ path }) => path), ['/api/v3/attachments/8/content']);
+});
+
 test('OpenProject Sync uses remote status and completion instead of JSON round-trip fields', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const raw = { _embedded: { elements: [{

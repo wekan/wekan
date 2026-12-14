@@ -677,7 +677,7 @@ function normalizeOpenProjectApiRecordLinks(rows, servicePath) {
   });
 }
 
-async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, actionCache }) {
+async function readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, base, actionCache }) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
   workPackage = normalizeOpenProjectWorkPackagePaths(workPackage, servicePath);
@@ -711,11 +711,15 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     if (rows) {
       if (key === 'revisions') {
         embedded.revisions = normalizeOpenProjectApiRecordLinks(rows, servicePath);
-      } else embedded[key] = key === 'attachments' && servicePath ? rows.map(row => {
-        const container = row._links?.container;
-        return container?.href === servicePath + path
-          ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
-      }) : rows;
+      } else if (key === 'attachments' && (base || servicePath)) {
+        embedded.attachments = rows.map(row => {
+          const container = row._links?.container;
+          const owner = base ? openProjectResourcePath(container?.href, base)
+            : openProjectApiPath(container?.href, servicePath);
+          return owner === path && container.href !== path
+            ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
+        });
+      } else embedded[key] = rows;
     } else if (key === 'revisions') {
       delete embedded.revisions;
       embedded.revisionsUnavailable = true;
@@ -867,12 +871,12 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   return { ...workPackage, _embedded: embedded };
 }
 
-export async function readOpenProjectWorkPackageDetails(get, workPackages, fields, { requireComplete = false, servicePath = '' } = {}) {
+export async function readOpenProjectWorkPackageDetails(get, workPackages, fields, { requireComplete = false, servicePath = '', base } = {}) {
   const elements = [];
   const actionCache = new Map();
   for (let at = 0; at < workPackages.length; at += 4) {
     elements.push(...await Promise.all(workPackages.slice(at, at + 4)
-      .map(workPackage => readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, actionCache }))));
+      .map(workPackage => readWorkPackageDetails(get, workPackage, fields, { requireComplete, servicePath, base, actionCache }))));
   }
   return elements;
 }

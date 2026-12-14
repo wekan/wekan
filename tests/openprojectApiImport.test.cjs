@@ -2451,10 +2451,14 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
     name: 'Report.txt', size: 10, path: '/api/v3/attachments/12/content', revision: '["Report.txt",10,""]',
   }];
   assert.deepEqual(openProjectSyncAttachmentSnapshot([file], 9), expected);
-  for (const [prefix, result] of [['/openproject', expected], ['/other', undefined]]) {
+  const base = 'https://projects.example.test/openproject';
+  for (const [prefix, result] of [
+    ['', expected], ['/openproject', expected], [base, expected],
+    ['/other', undefined], ['https://other.example.test/openproject', undefined],
+  ]) {
     const [row] = await readOpenProjectWorkPackageDetails(async () => ({ total: 1, _embedded: { elements: [{
       ...file, _links: { container: { href: prefix + '/api/v3/work_packages/9' } },
-    }] } }), [{ id: 9 }], ['attachments'], { requireComplete: true, servicePath: '/openproject' });
+    }] } }), [{ id: 9 }], ['attachments'], { requireComplete: true, servicePath: '/openproject', base });
     assert.deepEqual(openProjectSyncAttachmentSnapshot(row._embedded.attachments, 9), result);
   }
   const parse = attachments => parseOpenProject([{ id: 9, subject: 'Package', _embedded: { attachments } }],
