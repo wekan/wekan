@@ -1280,6 +1280,10 @@ selected options without a full catalog. It keeps distinct options with
 the same title and removes repeated selections of the same option.
 [Plugin choice import](https://github.com/wekan/caddy-wekan-plugin/commit/64996ff0332aabf4bcc2d22b32b36764e161eda4).
 
+OpenProject imports normalize valid label colors, keep label names when
+their colors are invalid, and omit absent comment and catalog metadata.
+[Plugin import metadata](https://github.com/wekan/caddy-wekan-plugin/commit/18fd5abc8f47c06be5d1ec4f0c0a34619ed2f4ac).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
