@@ -179,6 +179,8 @@ details; WeKan's are below.
 - Finish replacing the published v13.56 Windows ARM64 and x64 Bun packages
   and single-file executables. Dependency-updated ZIP inputs and checksums
   are staged for native tests in `.tools/recovery/v13.56-bun-windows-native-test/`.
+  The staged Bun, bcrypt, argon2, Sharp, and Canvas binaries have PE
+  machine headers matching their respective Windows targets.
   Run the Windows native addon and startup checks, package the tested
   bundles, then build and test their single-file executables before upload.
 - Verify publication of the v13.57 WeKan and Ondra RISC-V Snaps. Both

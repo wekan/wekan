@@ -1350,6 +1350,15 @@ The x64 single file served both endpoints under Rosetta.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/78052a8861b051b71a640c968e510998b594967d">Test Canvas rendering in Windows Bun builds</a>. Thanks to xet7.</summary>
+
+Windows Bun package checks now test drawing and PNG encoding with Canvas
+when the addon is present. The same probe passed using the staged macOS
+ARM64 Bun runtime and Canvas addon.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
