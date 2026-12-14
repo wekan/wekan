@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify Jira Data Center time tracking against [an issue with logged subtask work](https://jira.atlassian.com/browse/JSWCLOUD-521).
+  Import and List Sync mapping preserved the source estimates, work totals,
+  and progress. The two subtasks’ worklogs totaled 12 hours, matching the
+  parent’s aggregate while its own time stayed empty. Thanks to xet7.
+
 - Verify REST v2 import against [Atlassian’s public Jira Data Center instance](https://jira.atlassian.com/rest/api/2/serverInfo).
   On December 14, WeKan fetched both issues in the HTTP project from Jira
   10.3.29. The parser also preserved the keys and descriptions of five
