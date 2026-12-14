@@ -599,7 +599,7 @@ test('OpenProject Sync distinguishes inaccessible time entries from an empty col
     } else {
       assert.equal(raw.timeEntries, undefined);
       assert.equal(raw.timeEntriesUnavailable, true);
-      assert.match(parsed.warnings[0].reason, /did not allow reading/);
+      assert.match(parsed.warnings[0].reason, /did not provide the complete project time entry collection/);
     }
   }
 });

@@ -675,7 +675,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const warnings = [];
   if (includesField('dates')) {
     if (data.timeEntriesUnavailable === true) warnings.push({
-      path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
+      path: '/_embedded/timeEntries', reason: 'OpenProject did not provide the complete project time entry collection.',
     });
     const skipped = data.timeEntriesSkipped;
     if (Number.isSafeInteger(skipped) && skipped > 0) warnings.push({

@@ -1550,7 +1550,7 @@ export async function fetch(credentials, id, request, fields) {
         timeEntriesSkipped = (timeEntriesSkipped || 0) + entries.length - timeEntries.length;
       }
     } catch (error) {
-      if (![403, 404].includes(error.status)) throw error;
+      if (![403, 404].includes(error.status) && !(error instanceof InvalidOpenProjectCollection)) throw error;
       timeEntriesUnavailable = true;
     }
   }

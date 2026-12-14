@@ -425,20 +425,28 @@ test('OpenProject Sync keeps the newest 500 valid entries without failing other 
 });
 
 test('OpenProject reports unavailable time entries and keeps importing work packages', async () => {
-  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { fetch, readOpenProjectTimeEntries } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
-  const request = async url => {
-    const { pathname } = new URL(url);
-    if (pathname.endsWith('/time_entries')) throw Object.assign(new Error('Forbidden'), { status: 403 });
-    if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Project' };
-    return { total: 1, _embedded: { elements: [{ id: 17, subject: 'Task', spentTime: 'PT2H' }] } };
-  };
-  const board = parseOpenProject(await fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['dates']));
-  assert.equal(board.tasks[0].spent_hours, 2);
-  assert.equal(board.tasks[0].worklogs, undefined);
-  assert.deepEqual(board.warnings, [{
-    path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
-  }]);
+  const forbidden = () => { throw Object.assign(new Error('Forbidden'), { status: 403 }); };
+  const repeatedPage = () => ({ total: 2, _embedded: { elements: [{
+    id: 1, hours: 'PT1H', _links: { entity: { href: '/api/v3/work_packages/17' } },
+  }] } });
+  for (const readTimeEntries of [forbidden, repeatedPage]) {
+    const request = async url => {
+      const { pathname } = new URL(url);
+      if (pathname.endsWith('/time_entries')) return readTimeEntries();
+      if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Project' };
+      return { total: 1, _embedded: { elements: [{ id: 17, subject: 'Task', spentTime: 'PT2H' }] } };
+    };
+    const board = parseOpenProject(await fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['dates']));
+    assert.equal(board.tasks[0].spent_hours, 2);
+    assert.equal(board.tasks[0].worklogs, undefined);
+    assert.deepEqual(board.warnings, [{
+      path: '/_embedded/timeEntries', reason: 'OpenProject did not provide the complete project time entry collection.',
+    }]);
+  }
+  await assert.rejects(readOpenProjectTimeEntries(async () => repeatedPage(), '1', ['17']),
+    /Invalid or repeated OpenProject item/);
 });
 
 test('OpenProject import reports skipped time entries without dropping valid ones', async () => {
