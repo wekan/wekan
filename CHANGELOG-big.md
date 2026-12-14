@@ -665,6 +665,8 @@ the version used to build and verify the staged Node.js runtime.
 Write-back accepts links to the same project through the projects and
 workspaces API paths, including absolute links under an installation
 prefix. It checks the current work package before sending the write.
+[Editing and removing sent time entries verify the same project](https://github.com/wekan/wekan/commit/125bfca22d3407f17c3406e7cf38df65d6e8d83c)
+and accept absolute action links on the configured server.
 
 </details>
 
