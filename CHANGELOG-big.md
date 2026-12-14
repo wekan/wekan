@@ -213,6 +213,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Confirm embedded legacy OpenProject version receipts](https://github.com/wekan/wekan/commit/af9979d8c72cfc4bae9a35a8602b687a03720fab).
+  Export confirms a title-only single target version when the response embeds
+  the requested version record. Thanks to xet7.
+
 - [Confirm embedded versions in OpenProject export responses](https://github.com/wekan/wekan/commit/314985853285ebe020bb82e2fdaaaa2335c5e18d).
   Export can confirm title-only target and observed version links when OpenProject
   embeds records that uniquely identify the requested versions. Thanks to xet7.
