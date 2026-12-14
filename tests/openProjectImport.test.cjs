@@ -697,12 +697,16 @@ async function main() {
       id: 21, subject: 'Object custom fields', customField1: { amount: 12, unit: 'USD' },
       customField2: { raw: 'Notes' }, customField3: [{ quantity: 3 }, { quantity: 1 }],
       customField4: ['Red', 'Blue'],
+      customField5: { raw: '42.00', currency: 'EUR' },
+      customField6: { raw: 'Formatted notes', format: 'markdown', html: '<p>Formatted notes</p>' },
     }]);
     assert.deepEqual(objectFields.unsupported, []);
-    const objectRecord = '{"customField1":{"amount":12,"unit":"USD"},"customField3":[{"quantity":3},{"quantity":1}]}';
+    const objectRecord = '{"customField1":{"amount":12,"unit":"USD"},"customField3":[{"quantity":3},{"quantity":1}],"customField5":{"currency":"EUR","raw":"42.00"}}';
     assert.equal(objectFields.tasks[0].custom_fields['OpenProject source custom field objects'], objectRecord);
     assert.equal(objectFields.tasks[0].custom_fields.customField3, undefined);
     assert.deepEqual(objectFields.tasks[0].custom_fields.customField4, ['Red', 'Blue']);
+    assert.equal(objectFields.tasks[0].custom_fields.customField5, undefined);
+    assert.equal(objectFields.tasks[0].custom_fields.customField6, 'Formatted notes');
     const exportedObjects = formatters.openproject({
       items: [{ cardId: 'objects', title: 'Objects', customFields: objectFields.tasks[0].custom_fields }],
     });

@@ -619,7 +619,14 @@ function openProjectHasClearedMappedValue(card, field, fieldId, remote, unit) {
 
 function isOpenProjectCustomFieldObject(value) {
   if (Array.isArray(value)) return value.some(item => item && typeof item === 'object');
-  return Boolean(value && typeof value === 'object' && value.raw === undefined);
+  if (!value || typeof value !== 'object') return false;
+  // Accept both the API's Formattable response and portable raw-only text.
+  // Plugin objects may also have a raw property alongside their own metadata.
+  const formattable = typeof value.raw === 'string' &&
+    (value.format === undefined || ['plain', 'markdown', 'custom'].includes(value.format)) &&
+    (value.html === undefined || typeof value.html === 'string') &&
+    Object.keys(value).every(key => ['raw', 'format', 'html'].includes(key));
+  return !formattable;
 }
 
 function validOpenProjectCustomFieldObjects(value) {
