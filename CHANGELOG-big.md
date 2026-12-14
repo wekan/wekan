@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Complete and reopen Google Tasks from independent Sync scopes](https://github.com/wekan/wekan/commit/51c41d97251c41f5464384420cdfd7eb1a4d9dac).
+  With the archive and restore option enabled, Card or Swimlane Sync can
+  send new local archive and restore actions using Google's task ETag.
+  A concurrent upstream completion stays complete. Thanks to xet7.
+
 - [Send public Jira Service Management replies from independent Sync scopes](https://github.com/wekan/wekan/commit/ef0a827fb7ed8c699aa9f983f50fb796faa1f200).
   Board admins can enable public replies for an independent card or swimlane
   source. Sync uses the scope's credential and sends eligible comments written
