@@ -217,6 +217,15 @@ links are reported as skipped relationships.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4ab8750281c7be32f23ced4120e82f7aa1613554">Confirm OpenProject attachment uploads under URL prefixes</a>. Thanks to xet7.</summary>
+
+Export recognizes saved attachments whose container link uses the
+configured server prefix. Description links can point to the uploaded
+copy after the destination confirms the work package and file size.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
