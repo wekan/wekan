@@ -414,15 +414,17 @@ jobs:
             sha256sum "${name}.AppImage" > "${name}.AppImage.sha256sum" )
           ls -lh dist
 
+      - name: Install an explicit ARMHF runtime emulator
+        if: ${{ env.BUILD_THIS == 'true' && matrix.appimage_arch == 'armhf' }}
+        run: bash releases/apt-install.sh --no-install-recommends qemu-user-static
+
+      # Install the distro emulator first so its package setup cannot
+      # replace the Docker binfmt registration used to start the ARM shell.
       - name: Register QEMU for ARMHF smoke testing
         if: ${{ env.BUILD_THIS == 'true' && matrix.appimage_arch == 'armhf' }}
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           platforms: arm
-
-      - name: Install an explicit ARMHF runtime emulator
-        if: ${{ env.BUILD_THIS == 'true' && matrix.appimage_arch == 'armhf' }}
-        run: bash releases/apt-install.sh --no-install-recommends qemu-user-static
 
       - name: Check that it starts
         id: smoke

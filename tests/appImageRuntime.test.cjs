@@ -125,7 +125,11 @@ test('armhf AppImages use the native aarch64 packer and embed the armhf runtime'
 });
 
 test('armhf AppImages must start under QEMU before they can be attached', () => {
-  const smoke = workflow.slice(workflow.indexOf('- name: Register QEMU for ARMHF'));
+  const install = workflow.indexOf('- name: Install an explicit ARMHF runtime emulator');
+  const register = workflow.indexOf('- name: Register QEMU for ARMHF');
+  const startup = workflow.indexOf('- name: Check that it starts');
+  assert.ok(install >= 0 && install < register && register < startup);
+  const smoke = workflow.slice(register);
   assert.match(smoke, /matrix\.appimage_arch == 'armhf'[\s\S]+platforms: arm/);
   assert.match(smoke, /if \[ "\$MATRIX_APPIMAGE_ARCH" = armhf \]; then[\s\S]+--platform linux\/arm\/v7/);
   assert.match(smoke, /APPIMAGE_EXTRACT_AND_RUN=1 \/emulator\/qemu-arm-static \/input\/WeKan\.AppImage/);
