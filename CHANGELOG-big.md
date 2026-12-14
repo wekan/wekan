@@ -212,7 +212,12 @@ This release improves API import and verification:
 - [Move Nextcloud Deck cards between mapped stacks](https://github.com/wekan/wekan/commit/1ccb141492d5bb67e7b2636a8c446457c1d21a66).
   The destination sync keeps the card and its local data, including moves
   between stacks with the same title or lists in separate swimlanes.
+  Verified the move, due-date clear, and completion update on Deck 1.16.9.
   Thanks to xet7.
+
+- [Accept empty Nextcloud Deck stacks in API import and List Sync](https://github.com/wekan/wekan/commit/12f9e38ab973b80a33b874ccfa393d247e954819).
+  Deck omits the cards property for empty stacks. WeKan accepts those
+  stacks and still validates returned card data. Thanks to xet7.
 
 - [Move Planka cards between mapped lists](https://github.com/wekan/wekan/commit/ba918e2f4b5ef003f335e71e3fa6adcfc04471b7).
   The destination sync keeps the card and checklist item IDs. Pending comment,
