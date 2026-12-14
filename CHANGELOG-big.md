@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Write back OpenProject time entries from independent Sync scopes](https://github.com/wekan/wekan/commit/2eb58a9bd813c6a4c06ffe82082d09bb6451e920).
+  Cards and swimlanes with their own OpenProject source can use a separate
+  activity ID and credential. Chromium verified that both scopes send new
+  manual entries once and leave earlier entries local. Thanks to xet7.
+
 - [Preserve Plane workflow order in Import and Sync](https://github.com/wekan/wekan/commit/a32ef2210e17a34d58a1a4d7d82ae4c4629fb8d2).
   Imported lists and the Sync state picker use Plane's configured workflow
   sequence, including when two states share a name. Thanks to xet7.
