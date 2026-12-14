@@ -980,6 +980,14 @@ runtime's SHA-256 checksum before downloading and verifying the binary.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a2f14ebbd99797aeefe625941e9f6a0ece8abbda">Use the exact Dockerfile Node version in Sandstorm workflows</a>. Thanks to xet7.</summary>
+
+The Sandstorm and Meteor SPK build workflows read the exact Node.js
+version from the selected checkout's Dockerfile across major versions.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
