@@ -1220,6 +1220,11 @@ checklist and user query values. The local selector audit passes and now
 distinguishes stored documents and response payloads from query filters.
 [Plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/96d515e6130de1649a3bd9846bc83ef5c9d4fade).
 
+The Caddy plugin also uses typed maps when building imported flow and Scrum
+records, and reads nested BSON fields through the existing conversion helper
+during bulk edits.
+[Plugin BSON change](https://github.com/wekan/caddy-wekan-plugin/commit/bc122e8c45060b0a705509368254870247ea086f).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
