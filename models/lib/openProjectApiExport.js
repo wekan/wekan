@@ -811,9 +811,10 @@ async function addWorkPackageWatchers(base, headers, workPackage, people, reques
   };
   const completeUsers = catalog => {
     const choices = catalog?._embedded?.elements;
-    return catalog?._type === 'Collection' && Array.isArray(choices) &&
-      catalog.total === choices.length && catalog.count === choices.length && choices.every(userHref)
-      ? choices : undefined;
+    if (catalog?._type !== 'Collection' || !Array.isArray(choices) ||
+        catalog.total !== choices.length || catalog.count !== choices.length) return undefined;
+    const identities = new Set(choices.map(userHref));
+    return !identities.has(undefined) && identities.size === choices.length ? choices : undefined;
   };
   const currentWatchers = workPackage._links?.watchers?.href;
   if (resourcePath(workPackage._links?.addWatcher?.href) !== watcherPath ||
