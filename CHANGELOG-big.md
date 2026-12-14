@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Block scoped Sync while list recovery is pending](https://github.com/wekan/wekan/commit/b40e20fd1aaefa2bf70d37f39f242e96beac1aa3).
+  Card and swimlane previews and runs now report the pending list operation
+  before contacting the source. Thanks to xet7.
+
 - [Preserve Jira Cloud list items that start with nested lists](https://github.com/wekan/wekan/commit/392d99bc9bb4aa7622b95e2e03379304c9ddf921).
   Editing description text keeps nested lists and their numbering in place,
   including in table cells. Chromium verified that imported cards render
