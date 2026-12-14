@@ -501,7 +501,8 @@ not have:
   due-date write-back, including date clears, permission errors, and a
   concurrent edit between the source read and update. Verify attachment import
   and Sync with real Basecamp download redirects, restricted file inventories,
-  and repeated attachment references. Move a card between mapped columns
+  and repeated attachment references. Set `WEKAN_LIVE_BASECAMP_ATTACHMENT_TASK`
+  for a read-only comparison of file IDs and metadata before testing downloads. Move a card between mapped columns
   and confirm it keeps the same card ID, steps, and copied files.
 - Verify Todoist section mappings on a live project with duplicate section
   names. Move a recurring subtask and sync the old section first. Check that

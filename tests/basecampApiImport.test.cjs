@@ -571,6 +571,18 @@ async function main() {
     assert.equal(card.comments, undefined, 'fetching comment attachments does not opt in to comment Sync');
     assert.equal(card.basecampAttachmentsComplete, true);
     assert.deepEqual(card.attachments.map(({ path }) => path), ['basecamp:55', 'basecamp:56']);
+    const { default: run } = await import('../releases/live-tests/basecamp-import.mjs');
+    const env = {
+      WEKAN_LIVE_BASECAMP_ACCOUNT: credentials.account,
+      WEKAN_LIVE_BASECAMP_TOKEN: credentials.token,
+      WEKAN_LIVE_BASECAMP_PROJECT: '77',
+      WEKAN_LIVE_BASECAMP_ATTACHMENT_TASK: '501',
+    };
+    assert.equal(await run({ env, request: fixture.request, log() {} }), 'passed');
+    assert.ok(fixture.calls.every(call => call.url.startsWith(ROOT)));
+    table[commentPage + '2'] = table[commentPage + '2'].map(({ content_attachments, ...comment }) => comment);
+    await assert.rejects(run({ env, request: fixture.request, log() {} }), /complete attachment inventory/);
+    table[commentPage + '2'][0].content_attachments = [];
     const [main] = card.attachments;
     const sourceKey = 'basecamp:77';
     const files = [
