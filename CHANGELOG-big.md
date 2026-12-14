@@ -589,6 +589,15 @@ are also reported as skipped.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3837cd904e63871b29c925e0c1bec2ef13359aab">Verify OpenProject project lookup responses before using their IDs</a>. Thanks to xet7.</summary>
+
+Import and List Sync reject project lookup responses that identify a
+different project, resource type, or server. This protects subsequent
+reads scoped to the returned project ID.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
