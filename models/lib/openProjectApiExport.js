@@ -497,9 +497,13 @@ async function resolveOpenProjectPhaseChoices(request, base, headers, projectId,
   const embedded = property._embedded?.allowedValues;
   const known = new Set(offered.filter(link => typeof link.title === 'string' && link.title.trim()).map(link => link.href));
   if (Array.isArray(embedded)) {
+    const offeredPaths = new Set(offered.map(link => link.href));
     for (const row of embedded) {
       const href = openProjectDurations.openProjectResourcePath(row?._links?.self?.href, base);
-      if (phasePath.test(href) && typeof row.name === 'string' && row.name.trim()) known.add(href);
+      if (!offeredPaths.has(href) || !matchesOpenProjectPhase(row, href, projectId, servicePath, base) ||
+          typeof row.name !== 'string' || !row.name.trim()) continue;
+      known.add(href);
+      offered.push({ href, title: row.name });
     }
   }
   const missing = [...new Set(offered.map(link => link.href).filter(href => !known.has(href)))];
@@ -1507,7 +1511,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (Array.isArray(offered)) {
           const allowedValues = await resolveOpenProjectPhaseChoices(request, credentials.url, headers,
             projectId, property, servicePath);
-          schema = { ...schema, projectPhase: allowedValues ? { ...property, _links: { allowedValues } } : undefined };
+          schema = { ...schema, projectPhase: allowedValues
+            ? { ...property, _links: { allowedValues }, _embedded: undefined } : undefined };
         }
       }
       for (const field of workKeys) {

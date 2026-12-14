@@ -1453,7 +1453,7 @@ test('OpenProject exports a phase only when untitled choices resolve to a unique
   const prefix = '/subpath';
   const first = '/api/v3/project_phases/9';
   const second = '/api/v3/project_phases/10';
-  for (const mode of ['unique', 'ambiguous', 'other-project', 'inactive', 'unavailable']) {
+  for (const mode of ['unique', 'foreign-embedded', 'ambiguous', 'other-project', 'inactive', 'unavailable']) {
     const calls = [];
     let links;
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -1461,7 +1461,11 @@ test('OpenProject exports a phase only when untitled choices resolve to a unique
     ], async (url, { method, body }) => {
       if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
         projectPhase: { writable: true, _links: { allowedValues: [{ href: credentials.url + first, title: 'Delivery' },
-          { href: credentials.url + second }] } },
+          { href: credentials.url + second }] }, ...(mode === 'foreign-embedded' ? { _embedded: { allowedValues: [{
+            _type: 'ProjectPhase', id: 10, name: 'Delivery', _links: {
+              self: { href: second }, project: { href: '/api/v3/projects/8' },
+            },
+          }] } } : {}) },
       } } };
       if (method === 'GET') {
         calls.push(new URL(url).pathname);
@@ -1474,9 +1478,9 @@ test('OpenProject exports a phase only when untitled choices resolve to a unique
       return { ...packageResponse(1), _links: links ? { projectPhase: { href: credentials.url + first } } : undefined };
     });
     assert.deepEqual(calls, [prefix + second], mode);
-    assert.deepEqual(links, mode === 'unique' ? { projectPhase: { href: first } } : undefined, mode);
+    assert.deepEqual(links, ['unique', 'foreign-embedded'].includes(mode) ? { projectPhase: { href: first } } : undefined, mode);
     assert.equal(result.created.length, 1, mode);
-    assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 1, mode);
+    assert.equal(result.skippedWorkFields, ['unique', 'foreign-embedded'].includes(mode) ? undefined : 1, mode);
   }
 });
 
