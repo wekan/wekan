@@ -201,7 +201,8 @@ This release improves API import and verification:
 - [Move Taiga cards between mapped work-item statuses](https://github.com/wekan/wekan/commit/07260d43e7bc3aa52109458d17b4fee7f3455af6).
   The destination sync keeps the card, copied attachments, and links to
   the epic or user story. Both Taiga server URL forms work with existing
-  mappings. Thanks to xet7.
+  mappings. Verified on Taiga 6.10.2 with a story, its epic and a signed
+  attachment, including a restricted project read. Thanks to xet7.
 
 - [Move Kanboard cards between mapped columns](https://github.com/wekan/wekan/commit/3086a5ee6d21b7a02409be10668deb557d2255d6).
   The destination sync keeps the card and its local data. Later title and

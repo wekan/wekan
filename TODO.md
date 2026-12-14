@@ -267,9 +267,6 @@ Completed import, export and sync changes are recorded in the
     description and date write-back, including date clears, a read-only
     column and an edit that makes the item ETag stale. See the
     [Microsoft Lists guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Microsoft-Lists/README.md#api-import-and-list-sync).
-  - **Taiga** needs live verification of moves between mapped work-item
-    statuses. Verify the same card keeps its existing epic or user-story
-    parent and copied attachments, including after a restricted source read.
   - **KanbanFlow** needs live verification of moves between mapped columns.
     Check a board with multiple swimlanes and a paginated destination
     column. Verify that the card keeps its ID and local checklist.
