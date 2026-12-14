@@ -709,6 +709,8 @@ rejects links to an unrelated watcher collection and user records
 whose ID conflicts with their self link.
 [Watcher catalogs with duplicate user identities are skipped](https://github.com/wekan/wekan/commit/53ce3792632c357a90ce3aec1d0152b634598d4f)
 before any watcher is added.
+[Paginated export catalogs with inconsistent row counts are rejected](https://github.com/wekan/wekan/commit/e4a8395486339c6bf6db70a61d68544ca5bae27c)
+before selecting destination values.
 
 </details>
 
