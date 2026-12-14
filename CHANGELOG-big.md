@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Preserve TickTick cards across column moves and import task completion](https://github.com/wekan/wekan/commit/298022a291f98c7a9bbeb7be78ac9dd84a06a540).
+  Sync moves the same card when the destination column confirms a task's
+  move. A task missing from a column response keeps its card in place.
+  API import preserves completion even for undated tasks. Thanks to xet7.
+
 - [Move existing Azure DevOps cards between mapped workflow states](https://github.com/wekan/wekan/commit/b2783abc90b76046d5741e01e7f65e6784d94c68).
   The destination list moves a uniquely linked card after confirming the
   new state. The card keeps its ID, comments, and local edits. Missing,

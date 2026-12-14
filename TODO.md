@@ -327,8 +327,9 @@ not have:
   an item the token can no longer read stays in place. See the
   [Azure DevOps live checklist](releases/live-tests/README.md#azure-devops-boards-import-and-sync).
 - Verify TickTick API import and List Sync against a live Kanban project
-  with several columns. Check task column IDs, unassigned tasks, and the
-  behavior when a task is completed or moved to another column. See the
+  with several columns. Check task column IDs, unassigned tasks, and
+  completion on undated tasks. Verify that a task moved to another mapped
+  column keeps its WeKan card ID and local data. See the
   [TickTick live checklist](releases/live-tests/README.md#ticktick-import-and-sync).
 - Verify attachments in Fizzy API import and List Sync against a publicly
   reachable CDN. Check that the copied files open in WeKan and match the
