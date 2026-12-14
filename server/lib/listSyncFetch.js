@@ -1970,7 +1970,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         linkFields.push('observedInVersions');
       }
       const withLinkTitles = linkFields.length
-        ? await readOpenProjectLinkTitles(get, withDetails, linkFields, { singleCategoryOnly: !fields.includes('labels'), servicePath })
+        ? await readOpenProjectLinkTitles(get, withDetails, linkFields, { singleCategoryOnly: !fields.includes('labels'), servicePath, base })
         : withDetails;
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy

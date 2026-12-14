@@ -122,12 +122,12 @@ test('OpenProject API import resolves prefixed status and type links from the ma
     if (pathname === prefix + '/api/v3/projects/7') return { id: 7, name: 'Source' };
     if (pathname === prefix + '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [{
       id: 16, subject: 'References', _links: {
-        self: { href: prefix + self }, status: { href: prefix + status }, type: { href: prefix + type },
-        author: { href: '/other/api/v3/users/9' },
+        self: { href: prefix + self }, status: { href: prefix + status }, type: { href: 'https://example.test' + prefix + type },
+        author: { href: 'https://foreign.example.test/tracker/api/v3/users/9' },
       },
     }] } };
     if (pathname === prefix + status) return statusRow;
-    if (pathname === prefix + type) return { _type: 'Type', id: 5, name: 'Task', _links: { self: { href: prefix + type } } };
+    if (pathname === prefix + type) return { _type: 'Type', id: 5, name: 'Task', _links: { self: { href: 'https://example.test' + prefix + type } } };
     if (pathname === prefix + '/api/v3/statuses') return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [statusRow] } };
     if (pathname === prefix + '/api/v3/time_entries') throw Object.assign(new Error('Unavailable'), { status: 403 });
     assert.fail('Unexpected request: ' + pathname);
@@ -141,6 +141,24 @@ test('OpenProject API import resolves prefixed status and type links from the ma
     'OpenProject source status path': status,
   });
   assert.ok(requests.every(path => path.startsWith(prefix + '/api/v3/')));
+});
+
+test('OpenProject link title lookup checks the returned resource origin and prefix', async () => {
+  const { readOpenProjectLinkTitles } = await import('../models/lib/apiImport/openproject.js');
+  const base = 'https://example.test/tracker';
+  const user = '/api/v3/users/9';
+  const workPackage = { id: 8, _links: { author: { href: base + user } } };
+  for (const [prefix, title] of [
+    [base, 'Example user'], ['https://foreign.example.test/tracker', undefined],
+    ['https://example.test/other', undefined],
+  ]) {
+    const [result] = await readOpenProjectLinkTitles(async path => {
+      assert.equal(path, user);
+      return { _type: 'User', id: 9, name: 'Example user', _links: { self: { href: prefix + user } } };
+    }, [workPackage], ['author'], { servicePath: '/tracker', base });
+    assert.equal(result._links.author.href, user);
+    assert.equal(result._links.author.title, title);
+  }
 });
 
 test('OpenProject API import fills untitled links from their matching resources', async () => {
