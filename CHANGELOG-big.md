@@ -176,6 +176,13 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Recover the v13.56 Linux and Android x64 Bun builds](https://github.com/wekan/wekan/commit/a50ec853b79e12e07d6b2bdd32d48b4f648b0b49).
+  Rebuilt and verified the glibc and musl ZIPs and single-file executables
+  and the Android ZIP in a full-system x64 guest. All three builds passed
+  the native addon checks. Musl and Android started up to the database
+  connection check. The extracted glibc ZIP passed HTTP, DDP, and Chromium
+  signup, anonymous-write rejection, and board creation. Thanks to xet7.
+
 - [Recover the v13.56 FreeBSD x64 Bun ZIP](https://github.com/wekan/wekan/commit/9855ac2d67e8990a1835b11831a452793e6b83df).
   The ZIP matched its checksum and passed archive integrity checks.
   The extracted bundle loaded argon2, bcrypt, and sharp and started up
