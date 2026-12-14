@@ -151,6 +151,15 @@ edit can still save. The mapped assignment flow passed in Chromium.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/99b89c5dc8267ccb2be1a98d3bbccdaa535f5ec2">Preserve concurrent OpenProject custom-field changes in List Sync</a>. Thanks to xet7.</summary>
+
+List Sync checks custom fields again after the edit form confirms the
+proposed values. Chromium verified that a scalar value changed upstream
+during that interval is preserved and can be selected in conflict preview.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
