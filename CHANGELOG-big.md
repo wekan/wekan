@@ -735,6 +735,7 @@ when they identify the expected resources on the configured server.
 when it belongs to the selected destination project.
 [List Sync skips inactive priorities in embedded choices and lookup results](https://github.com/wekan/wekan/commit/2b99746ec8b919f080eabd1f257194605bcd6f83)
 before writing a priority change.
+[A titled link cannot override an inactive priority in the same form](https://github.com/wekan/wekan/commit/0cf8efebcd19896ad98ae552bf7ee253983c216f).
 [Export skips an inactive priority even if the form offers a titled link for it](https://github.com/wekan/wekan/commit/585f15b8b378c054d588536dea5225f20dc643e9).
 [Workspace label export also resolves absolute catalog and record links](https://github.com/wekan/wekan/commit/07fddec6c637a290126972cfad8433910bcecee6)
 on the configured server.
