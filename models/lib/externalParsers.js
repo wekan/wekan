@@ -672,9 +672,17 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   }
   const distinctNames = openProjectDistinctFieldNames(definitions);
   const unsupported = [];
-  const warnings = data.timeEntriesUnavailable === true ? [{
-    path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
-  }] : [];
+  const warnings = [];
+  if (includesField('dates')) {
+    if (data.timeEntriesUnavailable === true) warnings.push({
+      path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
+    });
+    const skipped = data.timeEntriesSkipped;
+    if (Number.isSafeInteger(skipped) && skipped > 0) warnings.push({
+      path: '/_embedded/timeEntries',
+      reason: `Skipped ${skipped} OpenProject time entry records with unexpected project or work package links.`,
+    });
+  }
   const unavailableWeights = data.customFieldWeightsUnavailable;
   if (Number.isSafeInteger(unavailableWeights) && unavailableWeights > 0) warnings.push({
     path: '/_embedded/customFieldItems',

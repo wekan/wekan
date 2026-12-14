@@ -421,6 +421,33 @@ test('OpenProject reports unavailable time entries and keeps importing work pack
   }]);
 });
 
+test('OpenProject import reports skipped time entries without dropping valid ones', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const project = href => ({ href });
+  const entity = { href: '/api/v3/work_packages/17' };
+  const entry = (id, links) => ({ id, hours: 'PT1H', _links: { entity, ...links } });
+  const page = elements => ({ total: elements.length, _embedded: { elements } });
+  const request = async address => {
+    const { pathname } = new URL(address);
+    if (pathname === '/tracker/api/v3/projects/1') return { id: 1, name: 'Project' };
+    if (pathname === '/tracker/api/v3/projects/1/work_packages') return page([{ id: 17, subject: 'Task' }]);
+    assert.equal(pathname, '/tracker/api/v3/time_entries');
+    return page([
+      entry(1, { project: project('/tracker/api/v3/projects/1') }),
+      entry(2, { project: project('/tracker/api/v3/projects/2') }),
+      entry(3, { entity: { href: 'https://foreign.example.test/tracker/api/v3/work_packages/17' } }),
+    ]);
+  };
+  const doc = await fetch({ url: 'https://example.test/tracker', token: 'fixture' }, '1', request, ['dates']);
+  const parsed = parseOpenProject(doc);
+  assert.deepEqual(parsed.tasks[0].worklogs, [{ seconds: 3600, day: undefined, author: undefined, note: undefined }]);
+  assert.match(parsed.warnings[0].reason, /Skipped 2 OpenProject time entry records/);
+  assert.deepEqual(parseOpenProject(doc, ['title']).warnings, []);
+  assert.equal(pruneImportDocument(structuredClone(doc), ['title'], 'openproject').timeEntriesSkipped, undefined);
+});
+
 test('OpenProject rejects path input and duplicate or incomplete pages', async () => {
   const client = await import('../models/lib/apiImport/openproject.js');
   const credentials = { url: 'https://example.test', token: 'test-key' };

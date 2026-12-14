@@ -443,7 +443,7 @@ function timeEntryWorkPackageId(row, base) {
   return /^\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(path)?.[1];
 }
 
-export async function readOpenProjectTimeEntries(get, projectId, workPackageIds, base) {
+export async function readOpenProjectTimeEntries(get, projectId, workPackageIds, base, onSkipped) {
   const id = String(projectId);
   if (!/^[1-9]\d*$/.test(id)) throw new Error('Invalid OpenProject time entry project ID');
   const projectFilters = [
@@ -457,7 +457,10 @@ export async function readOpenProjectTimeEntries(get, projectId, workPackageIds,
     return href === undefined || projects.includes(base ? openProjectResourcePath(href, base) : href);
   };
   if (workPackageIds === undefined) {
-    return (await read(projectFilters)).filter(row => belongsToProject(row) && timeEntryWorkPackageId(row, base));
+    const rows = await read(projectFilters);
+    const entries = rows.filter(row => belongsToProject(row) && timeEntryWorkPackageId(row, base));
+    if (entries.length !== rows.length) onSkipped?.(rows.length - entries.length);
+    return entries;
   }
 
   const ids = [...new Set(workPackageIds.map(String))];
@@ -1487,10 +1490,12 @@ export async function fetch(credentials, id, request, fields) {
   });
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
     ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas, servicePath, credentials.url) : {};
-  let timeEntries, timeEntriesUnavailable;
+  let timeEntries, timeEntriesUnavailable, timeEntriesSkipped;
   if (!fields?.length || fields.includes('dates')) {
     try {
-      timeEntries = await readOpenProjectTimeEntries(get, id, undefined, credentials.url);
+      timeEntries = await readOpenProjectTimeEntries(get, id, undefined, credentials.url, skipped => {
+        timeEntriesSkipped = skipped;
+      });
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
       timeEntriesUnavailable = true;
@@ -1509,6 +1514,7 @@ export async function fetch(credentials, id, request, fields) {
     ...((!fields?.length || fields.includes('description')) && typeof project.description?.raw === 'string'
       ? { description: { raw: project.description.raw } } : {}),
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
+    ...(timeEntriesSkipped ? { timeEntriesSkipped } : {}),
     ...hierarchyWarnings,
     ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {
     elements, ...hierarchyEmbedded,
