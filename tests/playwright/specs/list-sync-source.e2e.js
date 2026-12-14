@@ -4725,6 +4725,58 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
   }
 });
 
+for (const scopeType of ['card', 'swimlane']) {
+  test(`Jira independent ${scopeType} Sync writes label deltas after its first baseline`, async ({ page, user, board }) => {
+    const [listId, otherListId] = board.listIds;
+    const local = { _id: db.uid('scoped-jira-label'), name: 'scoped-label', color: 'blue' };
+    const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], options: { components: [] } };
+    jiraLabelWriteFixture = fixture;
+    try {
+      await loginWithToken(page, user.id, user.token);
+      await openBoard(page, board.boardId, board.slug);
+      await call(page, 'setListSyncSource', otherListId, {
+        type: 'jira', url: base, projectKey: 'LABELWRITE', token: 'fixture', fields: ['title', 'labels'],
+      });
+      expect(await call(page, 'syncListNow', otherListId)).toMatchObject({ created: 1 });
+      const card = db.findOne('cards', { listId: otherListId, syncExternalId: 'LABELWRITE-1' });
+      db.updateOne('cards', { _id: card._id }, { $set: { listId } });
+      db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
+
+      const scopeId = scopeType === 'card' ? card._id : card.swimlaneId;
+      const save = async fields => {
+        const [settings] = await call(page, 'getScopedSyncSettings', scopeType, scopeId);
+        await call(page, 'setScopedSyncSettings', scopeType, scopeId, listId, {
+          key: settings.key, version: settings.version, sourceKey: card.syncSourceKey, token: 'scope-token',
+          fields, archiveCards: false, writeBack: true,
+        });
+      };
+      const sync = () => call(page, scopeType === 'card' ? 'syncCardNow' : 'syncSwimlaneNow', scopeId);
+      const readCard = () => db.findOne('cards', { _id: card._id });
+      await save(['title', 'labels']);
+      await sync();
+      expect(fixture.writes).toEqual([]);
+      const baseline = readCard().jiraLabelBaseline;
+      expect(baseline.remote.map(({ name }) => name)).toEqual(['remove-me']);
+      db.updateOne('cards', { _id: card._id }, { $set: { labelIds: [local._id] } });
+      await sync();
+      const expected = { update: { labels: [{ add: 'scoped-label' }, { remove: 'remove-me' }] } };
+      expect(fixture.writes).toEqual([expected]);
+      expect(fixture.remote).toEqual(['scoped-label']);
+      fixture.search = fixture.remote;
+      await sync();
+      expect(readCard().jiraLabelBaseline.remote.map(({ name }) => name)).toEqual(['scoped-label']);
+      await save(['title']);
+      db.updateOne('cards', { _id: card._id }, { $set: { labelIds: [] } });
+      await save(['title', 'labels']);
+      await sync();
+      expect(fixture.writes).toEqual([expected]);
+      expect(readCard().jiraLabelBaseline.since).not.toEqual(baseline.since);
+    } finally {
+      jiraLabelWriteFixture = undefined;
+    }
+  });
+}
+
 test('Jira List Sync writes label deltas and preserves edits through retries', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const local = { _id: db.uid('jira-write-label'), name: 'local-addition', color: 'blue' };

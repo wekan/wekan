@@ -1149,6 +1149,8 @@ const listSyncMethods = {
           activityId,
           since: previousTime?.activityId === activityId && previousTime.since ? previousTime.since : new Date(),
         } : {};
+      const jiraLabelWriteBackSince = alternate?.type === 'jira' && writeBackSince && selectedFields.includes('labels')
+        ? (!changingSource && current?.jiraLabelWriteBackSince) || new Date() : null;
       let estimateSettings = {};
       let mappings = {};
       if (alternate) {
@@ -1170,7 +1172,7 @@ const listSyncMethods = {
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: selectedFields, archiveCards: settings.archiveCards, timeMappingIdentities: timeMappingIdentities(mappings), estimateSettings,
-        writeBack, writeBackSince, credential, openProjectTimeSettings,
+        writeBack, writeBackSince, credential, openProjectTimeSettings, jiraLabelWriteBackSince,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });

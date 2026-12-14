@@ -1501,6 +1501,10 @@ itself. For an independent OpenProject source, select **Time by day**,
 enable write-back, and enter the time-entry activity ID in the card or
 swimlane Sync settings. Sync sends manual entries logged after activation
 under the scope's credential. Changing the activity ID starts a new window.
+For independent Jira sources, the first Sync with **Labels** and write-back
+enabled records the baseline. Later runs send label edits using that
+scope's credential. Turning labels or write-back off and on starts a new
+baseline.
 
 #### Recent Sync runs
 

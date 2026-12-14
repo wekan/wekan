@@ -85,6 +85,10 @@ export function applyScopedSyncSettings(source, settings) {
     base.openProjectTimeSince = policy.usesListPolicy && source.writeBackSince > timeSettings.since
       ? source.writeBackSince : timeSettings.since;
   }
+  if (independent?.type === 'jira' && fields.includes('labels') && settings.jiraLabelWriteBackSince instanceof Date) {
+    base.jiraLabelWriteBackSince = policy.usesListPolicy && source.jiraLabelWriteBackSince > settings.jiraLabelWriteBackSince
+      ? source.jiraLabelWriteBackSince : settings.jiraLabelWriteBackSince;
+  }
   return { ...base, fields,
     writeBack: policy.canWriteBack && (independent ? settings.writeBack === true : settings.writeBack !== false),
     archiveCards: policy.canArchive && settings.archiveCards,
@@ -92,10 +96,11 @@ export function applyScopedSyncSettings(source, settings) {
       .filter(([field]) => fields.includes(field))) };
 }
 
-export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey, writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings }) {
+export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential, sourceKey,
+  writeBackSince, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince }) {
   const version = randomUUID();
   await ScopedSyncSettings.upsertAsync(key, {
-    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, ...(writeBack === undefined ? {} : { writeBack }),
+    $set: { fields, archiveCards, version, timeMappingIdentities, estimateSettings, openProjectTimeSettings, jiraLabelWriteBackSince, ...(writeBack === undefined ? {} : { writeBack }),
       ...(credential ? { credential } : {}), ...(sourceKey ? { sourceKey } : {}),
       ...(writeBackSince ? { writeBackSince } : {}) },
     ...((credential === null || sourceKey === null || writeBackSince === null) ? { $unset: {
