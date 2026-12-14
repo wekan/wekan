@@ -10,7 +10,8 @@ make changes there.
 The Jira Cloud description check verifies block link cards
 inside expandable sections while checking that existing media and managed
 links survive the same edit. The v13.55 hosted builds also confirmed the
-AppImage and LoongArch build fixes.
+AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
+named attachments from older exports.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

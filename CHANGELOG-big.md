@@ -102,7 +102,8 @@ Which databases WeKan supports
 **In short:** The Jira Cloud description check verifies block link cards
 inside expandable sections while checking that existing media and managed
 links survive the same edit. The v13.55 hosted builds also confirmed the
-AppImage and LoongArch build fixes.
+AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
+named attachments from older exports.
 
 This release fixes List Sync test coverage:
 
@@ -116,6 +117,11 @@ This release fixes List Sync test coverage:
   Thanks to xet7.
 
 This release improves API import and verification:
+
+- [Recover attachments from older WeKan ZIP exports](https://github.com/wekan/wekan/commit/6047a8d2e4f059f8111e5f0391eb8976a72cae80).
+  Imports match complete attachment IDs, including IDs with dashes, and recover
+  uniquely named files from older archives. Ambiguous files are skipped.
+  Thanks to AhmedLukman and xet7.
 
 - [Move Jira and OpenProject cards between mapped statuses](https://github.com/wekan/wekan/commit/0090abfbcf4b5537a820d1ecd69230d7b94c1c03).
   The destination status moves the same card and keeps its local data.
