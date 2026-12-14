@@ -107,6 +107,13 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify exact Jira Data Center attachment links and clickable table
+  thumbnails in a running WeKan board. Chromium imported three public
+  files from [JRACLOUD-3156](https://jira.atlassian.com/browse/JRACLOUD-3156)
+  and checked their bytes. A locally prepared comment linked to the right
+  copy by both absolute URL and site-relative path, retained both thumbnail
+  destinations, and left the duplicate filename unresolved. Thanks to xet7.
+
 - Verify copying a public Jira Data Center comment image into a running
   WeKan board. Chromium confirmed that the saved comment pointed to the
   copied file and WeKan served exactly the bytes from
