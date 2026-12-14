@@ -192,7 +192,9 @@ This release improves API import and verification:
 
 - [Move Redmine cards between mapped issue statuses](https://github.com/wekan/wekan/commit/76d21f6a00e230f68783c64c855af0760d2a2a61).
   The destination sync keeps the card, its local data, and its links to
-  parent and dependency cards in the same project. Thanks to xet7.
+  parent and dependency cards in the same project. Verified on Redmine 7.0.4
+  by closing and reopening an issue and testing a restricted project read.
+  Thanks to xet7.
 
 - [Move Taiga cards between mapped work-item statuses](https://github.com/wekan/wekan/commit/07260d43e7bc3aa52109458d17b4fee7f3455af6).
   The destination sync keeps the card, copied attachments, and links to
@@ -6962,66 +6964,3 @@ local translations in these catalogs. Remaining fallback labels stay in
 the pending translation list.
 
 </details>
-
-# v13.46 2026-12-06 WeKan ® release
-
-**In short:** The **card dependency REST API** returns clearer validation
-errors for invalid requests. This release also updates application and
-build dependencies, aligns the **S3 client and upload SDK**, removes a
-vulnerable copy of **glob**, and refreshes
-the **QNAP installation instructions**.
-
-This release updates the following dependencies:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/63068c51352a9887b2b4ccc3145936aa2935d432">Remove vulnerable transitive glob from ESLint dependencies</a>. Thanks to dependabot and xet7.</summary>
-
-Using flat-cache 4.0.1 removes the legacy rimraf dependency and its copy of
-glob 7.2.3. All copies in the root npm lockfile now resolve above the affected
-range for [CVE-2026-144291](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g).
-
-</details>
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/4fe92362ac14a910036d7e41cb2ca6f8b59ef74c">Update application, test and build dependencies</a>. Thanks to dependabot.</summary>
-
-- [**minimatch 11.0.9 → 11.0.10**](https://github.com/wekan/wekan/commit/4fe92362ac14a910036d7e41cb2ca6f8b59ef74c) — glob matching.
-- [**Playwright 1.65.1 → 1.65.2**](https://github.com/wekan/wekan/commit/e42a6be2346b2ffd1358355b75943b91f58b0169) — end-to-end testing.
-- [**softprops/action-gh-release 3.0.4 → 3.0.5**](https://github.com/wekan/wekan/commit/ac7bf0f0dd1ad8ae02bde69696eae6c520411f99) — GitHub release publishing.
-- [**actions/setup-node 7.1.0 → 7.2.0**](https://github.com/wekan/wekan/commit/7d96060b6786cbfa336e922e73764f5cf0af6b42) — Node.js setup in GitHub Actions.
-- [**@aws-sdk/lib-storage 3.1161.0 → 3.1184.0**](https://github.com/wekan/wekan/commit/17918ee1a7174f833ec7a6842322113d7c2bc3af) — S3 uploads.
-- [**@aws-sdk/client-s3 3.1172.0 → 3.1184.0**](https://github.com/wekan/wekan/commit/077cc4c33e8f77516897c5040aa0043f8e2b0280) — meets the S3 upload library's peer dependency.
-- [**Puppeteer 25.18.1 → 26.0.0**](https://github.com/wekan/wekan/commit/47a820bf2765f5a92834c69b67c73cbc5b76f774) — browser automation.
-- [**@fastify/busboy 3.2.6 → 3.2.7**](https://github.com/wekan/wekan/commit/5f86494230980c86bd42151e07e3c732df8f13da) — multipart form parsing.
-- [**DHTMLX Gantt 10.0.3 → 10.1.1**](https://github.com/wekan/wekan/commit/1ae1cd8de2edff6d944c396596f47c98b10e4200) — Gantt chart rendering.
-
-</details>
-
-and fixes the following bugs:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/6465a767632c5634ffc670131d61e27225673952">Return HTTP 400 for invalid card dependency requests</a>. Thanks to AhmedLukman and xet7.</summary>
-
-Creating a dependency without a valid target or editing one without fields
-now returns a JSON validation error with HTTP 400. The REST tests cover both
-successful edits and rejected requests, including checks that rejected
-requests leave existing dependency data intact.
-
-[Pull request #7000](https://github.com/wekan/wekan/pull/7000).
-
-</details>
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/be94027f4d514dfad025ef5169486998f21b4f25">Check card write access before processing update data</a>. Thanks to xet7.</summary>
-
-Card updates check board write access before reading update fields. The REST
-route audit follows the single-card route into the shared handler and checks
-for its authorization call.
-
-</details>
-
-and updates the following documentation:
-
-- [Recommend the WeKan AppImage for QNAP NAS](https://github.com/wekan/wekan/commit/d3ed540730b8a72d12193c4ae3a9e38d47d33c04). Thanks to xet7.
-- [Remove a broken Vultr documentation link](https://github.com/wekan/wekan/commit/d884bec804387257e7d8760b1f66e8a45fd3f6e6). Thanks to xet7.
-- [Remove obsolete SaaS hosting links](https://github.com/wekan/wekan/commit/5e009701a84540c3e5cca8915f932b0115572a4b). Thanks to xet7.

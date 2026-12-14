@@ -270,10 +270,6 @@ Completed import, export and sync changes are recorded in the
   - **Focalboard** needs live verification of moves between mapped options
     of the same property. Verify the existing card and checklist keep
     their IDs on a move to another option or to the empty mapping.
-  - **Redmine** needs live verification of moves between mapped statuses.
-    Close and reopen an issue across two mapped lists. Verify the same
-    card keeps its parent, dependencies and local data, and survives
-    temporary loss of visibility.
   - **Taiga** needs live verification of moves between mapped work-item
     statuses. Verify the same card keeps its existing epic or user-story
     parent and copied attachments, including after a restricted source read.
