@@ -849,6 +849,15 @@ sending further release status updates.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ce856aa00fc20f1018e0b99460b154235a450b17">Verify destination project for OpenProject export follow-up updates</a>. Thanks to xet7.</summary>
+
+OpenProject export checks the destination project before rewriting uploaded
+attachment links or enabling automatic scheduling. It reports either update
+as unconfirmed if the save response identifies another project.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
