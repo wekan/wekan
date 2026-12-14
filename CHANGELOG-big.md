@@ -107,6 +107,12 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify copying a public Jira Data Center comment image into a running
+  WeKan board. Chromium confirmed that the saved comment pointed to the
+  copied file and WeKan served exactly the bytes from
+  [JRASERVER-1391](https://jira.atlassian.com/browse/JRASERVER-1391).
+  Thanks to xet7.
+
 - Verify Jira Data Center comment attachment mapping with live issue data.
   Ten inline images and two named file references resolved to their
   corresponding local links. A duplicate filename stayed unresolved.
