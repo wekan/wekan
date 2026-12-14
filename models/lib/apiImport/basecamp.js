@@ -154,11 +154,17 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   // Comments of a recording, only when it says it has some.
   const commentsOf = async (recording) => {
     const count = Number(recording.comments_count ?? recording.comment_count) || 0;
-    const url = count > 0 ? ownUrl(recording.comments_url, root) : '';
-    if (!url) return [];
-    const comments = await paged(url, credentials, request, MAX_COMMENTS - budget.comments, 'comments');
-    budget.comments += comments.length;
-    return comments;
+    if (count <= 0) return { comments: [] };
+    const url = ownUrl(recording.comments_url, root);
+    if (!url) return { comments: [], commentsUnavailable: true };
+    try {
+      const comments = await paged(url, credentials, request, MAX_COMMENTS - budget.comments, 'comments');
+      budget.comments += comments.length;
+      return { comments, ...(comments.length === count ? {} : { commentsUnavailable: true }) };
+    } catch (error) {
+      if (![403, 404, 410].includes(error.status)) throw error;
+      return { comments: [], commentsUnavailable: true };
+    }
   };
   const includeSyncComments = forSync && fields?.includes('comments');
   const includeSyncAttachments = forSync && fields?.includes('attachments');
@@ -194,7 +200,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
         seen.add(itemId);
       }
       if (!item || typeof item !== 'object') continue;
-      const row = { ...item, comments: forSync ? [] : await commentsOf(item) };
+      const row = { ...item, ...(forSync ? { comments: [] } : await commentsOf(item)) };
       if (includeSyncComments || includeSyncAttachments) {
         const comments = await syncCommentsOf(item);
         if (comments) row.syncComments = comments;

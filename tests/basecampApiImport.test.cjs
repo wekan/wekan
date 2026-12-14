@@ -224,7 +224,7 @@ async function main() {
   assert.deepEqual(board.columns.map(c => c.title), ['Triage', 'Done', 'Not now', 'Launch']);
   assert.deepEqual(board.swimlane_columns, { Design: ['Triage', 'Done', 'Not now'], 'To-dos': ['Launch'] });
   assert.deepEqual(board.warnings, []);
-  assert.deepEqual(board.unsupported, []);
+  assert.deepEqual(board.unsupported, [{ path: '/todolists/0/todos/1/comments', reason: 'Basecamp did not provide a complete comment list.' }]);
   const [landing, logo, press, venue] = board.tasks;
   assert.deepEqual(landing, {
     title: 'New landing page',
@@ -283,6 +283,28 @@ async function main() {
     const [planned] = importedChecklists(one.tasks[0].checklists, { Ann: 'uA' });
     assert.equal(planned.items[0].assigneeId, 'uA');
     assert.equal(planned.items[0].dueAt.toISOString(), '2026-12-01T00:00:00.000Z');
+  }
+
+  {
+    const commentPage = ROOT + '/buckets/77/recordings/501/comments.json?page=';
+    for (const mode of ['denied', 'partial', 'server error']) {
+      const fixture = fakeRequest();
+      const request = async (url, options) => {
+        if (url === commentPage + '1' && mode !== 'partial') {
+          throw Object.assign(new Error('Unavailable'), { status: mode === 'denied' ? 403 : 503 });
+        }
+        if (url === commentPage + '2' && mode === 'partial') return [];
+        return fixture.request(url, options);
+      };
+      if (mode === 'server error') {
+        await assert.rejects(client.fetch(credentials, '77', request), { status: 503 });
+        continue;
+      }
+      const result = parseBasecampApi(await client.fetch(credentials, '77', request));
+      assert.deepEqual(result.tasks.map(task => task.externalId), ['501', '502', '601', '602']);
+      assert.equal(result.tasks[0].comments?.length, mode === 'partial' ? 1 : undefined);
+      assert.ok(result.unsupported.some(row => row.path === '/cardTables/0/lists/0/cards/0/comments'));
+    }
   }
 
   {

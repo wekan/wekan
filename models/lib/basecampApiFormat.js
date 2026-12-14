@@ -184,6 +184,9 @@ export function parseBasecampApi(input) {
       })
       .filter(comment => comment.text);
     if (comments.length) task.comments = comments;
+    if (item.commentsUnavailable === true) {
+      unsupported.push({ path: `${at}/comments`, reason: 'Basecamp did not provide a complete comment list.' });
+    }
     if (data.basecampSync !== true || data.syncBasecampAttachments === true) {
       const forSync = data.syncBasecampAttachments === true;
       const snapshot = basecampFiles(item, bodyKey, forSync ? item.syncComments : item.comments,
