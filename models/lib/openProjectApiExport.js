@@ -784,14 +784,14 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
   return { skipped, unknown };
 }
 
-async function addWorkPackageWatchers(base, headers, workPackage, people, request) {
+async function addWorkPackageWatchers(base, headers, workPackage, people, request, servicePath) {
   if (!people?.length) return 0;
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const watcherPath = `${path}/watchers`;
   const availablePath = `${path}/available_watchers`;
   const userPath = /^\/api\/v3\/users\/[1-9]\d*$/;
   const userHref = user => {
-    const href = user?._links?.self?.href;
+    const href = openProjectApiPath(user?._links?.self?.href, servicePath);
     return user?._type === 'User' && typeof href === 'string' && userPath.test(href) ? href : undefined;
   };
   const completeUsers = catalog => {
@@ -800,8 +800,8 @@ async function addWorkPackageWatchers(base, headers, workPackage, people, reques
       catalog.total === choices.length && catalog.count === choices.length && choices.every(userHref)
       ? choices : undefined;
   };
-  if (workPackage._links?.addWatcher?.href !== watcherPath ||
-      workPackage._links?.availableWatchers?.href !== availablePath) return people.length;
+  if (openProjectApiPath(workPackage._links?.addWatcher?.href, servicePath) !== watcherPath ||
+      openProjectApiPath(workPackage._links?.availableWatchers?.href, servicePath) !== availablePath) return people.length;
   const readUsers = async path => {
     const catalog = await request(base + path, { method: 'GET', headers });
     const complete = completeUsers(catalog);
@@ -814,7 +814,7 @@ async function addWorkPackageWatchers(base, headers, workPackage, people, reques
   let available, existing = [];
   try {
     available = await readUsers(availablePath);
-    if (workPackage._links?.watchers?.href === watcherPath) {
+    if (openProjectApiPath(workPackage._links?.watchers?.href, servicePath) === watcherPath) {
       existing = await readUsers(watcherPath);
     }
   } catch {
@@ -1725,7 +1725,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skippedWorklogs += worklogs.skipped;
       unknownWorklogs += worklogs.unknown;
     }
-    skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
+    skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request, servicePath);
   }
   const { skippedDetails = 0, ...relations } = await createRelations(credentials, headers, cards, createdIds, request);
   skippedWorkFields += skippedDetails;

@@ -296,11 +296,12 @@ test('exports uniquely matched card watchers after creation and reports unconfir
 
 test('preserves existing watchers and reads both paginated watcher lists', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const prefix = '/subpath';
   const watchers = '/api/v3/work_packages/9/watchers';
   const available = '/api/v3/work_packages/9/available_watchers';
-  const existing = { _type: 'User', login: 'casey', _links: { self: { href: '/api/v3/users/1' } } };
-  const extra = { _type: 'User', login: 'morgan', _links: { self: { href: '/api/v3/users/2' } } };
-  const another = { _type: 'User', login: 'riley', _links: { self: { href: '/api/v3/users/3' } } };
+  const existing = { _type: 'User', login: 'casey', _links: { self: { href: prefix + '/api/v3/users/1' } } };
+  const extra = { _type: 'User', login: 'morgan', _links: { self: { href: prefix + '/api/v3/users/2' } } };
+  const another = { _type: 'User', login: 'riley', _links: { self: { href: prefix + '/api/v3/users/3' } } };
   const collection = (elements, total = elements.length, offset) => ({
     _type: 'Collection', count: elements.length, total, offset, _embedded: { elements },
   });
@@ -320,8 +321,8 @@ test('preserves existing watchers and reads both paginated watcher lists', async
       return extra;
     }
     return { ...packageResponse(9), _links: {
-      ...packageResponse(9)._links, watchers: { href: watchers },
-      addWatcher: { href: watchers }, availableWatchers: { href: available },
+      ...packageResponse(9)._links, watchers: { href: prefix + watchers },
+      addWatcher: { href: prefix + watchers }, availableWatchers: { href: prefix + available },
     } };
   });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 9 }], remaining: 0 });
