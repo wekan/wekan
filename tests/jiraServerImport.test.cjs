@@ -1525,7 +1525,10 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
       { type: 'nestedExpand', attrs: { title: 'See *checks* & <logs>', localId: 'table | "checks"' }, content: [
         { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Gate' }] },
         { type: 'paragraph', content: [{ type: 'text', text: 'Review', marks: [{ type: 'strong' }] }] },
-        { type: 'panel', attrs: { panelType: 'tip' }, content: [paragraph('Read the checklist')] },
+        { type: 'rule', attrs: { localId: 'disclosure divider' } },
+        { type: 'panel', attrs: { panelType: 'tip' }, content: [
+          paragraph('Read the checklist'), { type: 'rule', attrs: { localId: 'panel divider' } },
+        ] },
       ] },
       { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
         content: [paragraph('Confirm | then deploy')] },
@@ -1893,13 +1896,15 @@ require('node:test').test('Jira Cloud panels retain their type and editable Mark
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
   const previous = { type: 'doc', version: 1, content: [{ type: 'panel', attrs: { panelType: 'warning' },
     content: [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Read this' }] },
-      { type: 'paragraph', content: [{ type: 'text', text: 'Before editing', marks: [{ type: 'strong' }] }] }],
+      { type: 'paragraph', content: [{ type: 'text', text: 'Before editing', marks: [{ type: 'strong' }] }] },
+      { type: 'rule', attrs: { localId: 'panel-divider' } }],
   }] };
   const imported = jiraTextToMarkdown(previous, adfPlainText);
   assert.match(imported, /<div data-jira-panel="warning">/);
   const updated = imported.replace('Before editing', 'After editing');
   const exported = jiraCloudDescription(updated, previous);
   assert.equal(exported.content[0].attrs.panelType, 'warning');
+  assert.deepEqual(exported.content[0].content[2], previous.content[0].content[2]);
   assert.equal(exported.content[0].content[1].content[0].text, 'After editing');
   assert.deepEqual(exported.content[0].content[1].content[0].marks, [{ type: 'strong' }]);
   assertEquivalentDescription(updated, jiraTextToMarkdown(exported, adfPlainText));

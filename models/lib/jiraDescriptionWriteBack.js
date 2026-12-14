@@ -599,7 +599,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
           blocks.some(child => !quoteBlocks.includes(child.type) && !jiraAdfMediaBlock(child))) unsupported();
       return { type: 'blockquote', ...(quote[1] ? { attrs: readLocalIdAttribute(quote[1]) } : {}), content: blocks };
     }
-    const rule = allowContainers && opener?.type === 'html_inline' && jiraRuleTag.exec(opener.content);
+    const rule = opener?.type === 'html_inline' && jiraRuleTag.exec(opener.content);
     if (rule) return { type: 'rule', ...(rule[1] ? { attrs: readLocalIdAttribute(rule[1]) } : {}) };
     const list = opener?.type === 'html_inline' && jiraCellListStart.exec(opener.content);
     if (list) {
