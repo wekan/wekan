@@ -217,6 +217,12 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Archive and reopen Trello cards from independent Sync scopes](https://github.com/wekan/wekan/commit/2e149e75ea1b7365cc7335c3e2fcb1903053aeae).
+  The opt-in uses the card or swimlane source's Trello API key and token.
+  Sync checks list membership and archive state before sending a change.
+  Restoring a WeKan card reopens the Trello card if Sync closed it after
+  activation. Thanks to xet7.
+
 - [Complete and restore Microsoft To Do tasks from independent Sync scopes](https://github.com/wekan/wekan/commit/267760a088215e721d25da5a7a4d59cc9498b64f).
   Card or Swimlane Sync can complete a non-recurring task after a local
   archive. Restoring the card returns a task completed by WeKan to its
