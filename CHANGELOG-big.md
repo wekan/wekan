@@ -122,6 +122,11 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Preserve OpenProject author and reporter references](https://github.com/wekan/wekan/commit/b467abcba03f6c54b023a4b6e94956321a12e6f9).
+  Import and List Sync retain the original user paths as read-only metadata.
+  OpenProject JSON export includes them when People is selected.
+  Thanks to xet7.
+
 - [Preserve OpenProject calculated custom field errors](https://github.com/wekan/wekan/commit/155b809f7e958390902ee32fed1088fc55e42846).
   Import, JSON export, and List Sync preserve source error codes and
   messages. Sync clears a saved error when the same field reports a numeric
