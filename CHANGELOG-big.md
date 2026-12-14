@@ -1160,6 +1160,15 @@ board import and List Sync without writing comment contents to its log.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d6f527e405be9e67fba2c0b22ff242c6dc6d4ee9">Include AppStream metadata in WeKan AppImages</a>. Thanks to xet7.</summary>
+
+WeKan AppImages include AppStream metadata matched to their desktop
+launcher, so software catalogs can read the application details and the
+packer can find the metadata.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
