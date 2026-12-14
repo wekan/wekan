@@ -24,6 +24,7 @@ const projectLeasePrefixes = {
   clickupapi: 'clickup-list:',
   asana: 'asana-project:',
   wrikeapi: 'wrike-folder:',
+  notionapi: 'notion-source:',
 };
 
 function mappedTarget(source) {

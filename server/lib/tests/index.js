@@ -166,6 +166,7 @@ import './listSyncClickUpStatusMoves.tests';
 import './listSyncMondayGroupMoves.tests';
 import './listSyncAsanaSectionMoves.tests';
 import './listSyncWrikeStatusMoves.tests';
+import './listSyncNotionStatusMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';
 import './listSyncPlannerWriteBack.tests';
