@@ -118,7 +118,11 @@ This release improves List Sync previews and tests:
   [Work-package paths](https://github.com/wekan/wekan/commit/7189389b6a569df82e9257f989a7cf0138f236f0).
   [Resolve prefixed resource links and completion](https://github.com/wekan/wekan/commit/0376dacff047918934fee07e95de3c17e14858ff),
   including status and type titles. Chromium checked the work-package
-  and schema references. Thanks to xet7.
+  and schema references.
+  [Preserve prefixed link collections](https://github.com/wekan/wekan/commit/ae9cd766b0728fbeb8983a6ddeb03773a5f396ea),
+  including versions, labels, categories, and hierarchy. Import and JSON
+  export kept separate IDs for versions with the same name. Chromium
+  verified observed versions, labels, and hierarchy links. Thanks to xet7.
 
 - Sync OpenProject assignees, responsible users, and watchers when the
   source server uses a URL prefix. Chromium verified that Sync preserves
