@@ -454,6 +454,15 @@ source URL when confirming status and type changes.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b1bdd0ecf754e96e2ab1ea33fb966ec496e8c36f">Read OpenProject budget and category catalogs with absolute links</a>. Thanks to xet7.</summary>
+
+API export and List Sync resolve budget and category choices from
+catalogs advertised with absolute links under the configured OpenProject
+URL. Category choices that identify another project are excluded.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
