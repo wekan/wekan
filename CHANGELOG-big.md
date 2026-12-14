@@ -169,6 +169,15 @@ the pending update because it may change the workflow or form fields.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5fcbe7a733352b57ae81fe76cb0d9ddfc44987d0">Resolve untitled OpenProject phase choices on API export</a>. Thanks to xet7.</summary>
+
+When the destination form lists a phase by ID alone, export resolves
+its name from the selected project. Duplicate names and unavailable
+choices prevent an ambiguous assignment.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
