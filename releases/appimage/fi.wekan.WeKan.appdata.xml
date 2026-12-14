@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>fi.wekan.WeKan</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>WeKan</name>
+  <summary>Organize tasks on kanban boards</summary>
+  <description>
+    <p>Organize tasks into lists with due dates, labels and checklists. The AppImage starts a local WeKan server and opens your board workspace in a web browser.</p>
+  </description>
+  <launchable type="desktop-id">fi.wekan.WeKan.desktop</launchable>
+  <url type="homepage">https://wekan.fi/</url>
+  <developer id="fi.wekan">
+    <name>WeKan contributors</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+</component>

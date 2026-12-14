@@ -236,3 +236,22 @@ test('the publication summary verifies AppImage files even after the source ZIP 
     assert.match(result.stdout, message);
   }
 });
+
+
+test('the AppImage stages AppStream metadata matching its desktop entry', () => {
+  const { spawnSync } = require('node:child_process');
+  const appId = 'fi.wekan.WeKan';
+  const file = 'releases/appimage/' + appId + '.appdata.xml';
+  const metadata = spawnSync('python3', ['-c', [
+    'import sys, xml.etree.ElementTree as ET',
+    'root = ET.parse(sys.argv[1]).getroot()',
+    'assert root.attrib["type"] == "desktop-application"',
+    'assert root.findtext("id") == sys.argv[2]',
+    'assert root.findtext("launchable") == sys.argv[2] + ".desktop"',
+    'assert root.findtext("metadata_license") == "MIT"',
+    'assert root.findtext("project_license") == "MIT"',
+  ].join('\n'), file, appId], { encoding: 'utf8' });
+  assert.equal(metadata.status, 0, metadata.stderr);
+  assert.ok(workflow.includes('cp ' + file + ' AppDir/usr/share/metainfo/'));
+  assert.ok(workflow.includes('AppDir/usr/share/applications/' + appId + '.desktop AppDir/' + appId + '.desktop'));
+});

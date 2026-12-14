@@ -239,7 +239,7 @@ jobs:
           arch="${MATRIX_APPIMAGE_ARCH}"
           rm -rf AppDir
           mkdir -p AppDir/usr/lib/wekan AppDir/usr/share/applications \
-                   AppDir/usr/share/icons/hicolor/512x512/apps
+                   AppDir/usr/share/icons/hicolor/512x512/apps AppDir/usr/share/metainfo
           cp -a bundle AppDir/usr/lib/wekan/bundle
 
           # WeKan's own icon, from public/. 512x512 is what appimagetool wants
@@ -248,7 +248,7 @@ jobs:
              AppDir/usr/share/icons/hicolor/512x512/apps/wekan.png
           cp AppDir/usr/share/icons/hicolor/512x512/apps/wekan.png AppDir/wekan.png
 
-          cat > AppDir/usr/share/applications/wekan.desktop <<'DESKTOP'
+          cat > AppDir/usr/share/applications/fi.wekan.WeKan.desktop <<'DESKTOP'
           [Desktop Entry]
           Type=Application
           Name=WeKan
@@ -260,7 +260,8 @@ jobs:
           Categories=Office;ProjectManagement;
           Keywords=kanban;board;tasks;project;
           DESKTOP
-          cp AppDir/usr/share/applications/wekan.desktop AppDir/wekan.desktop
+          cp AppDir/usr/share/applications/fi.wekan.WeKan.desktop AppDir/fi.wekan.WeKan.desktop
+          cp releases/appimage/fi.wekan.WeKan.appdata.xml AppDir/usr/share/metainfo/
 
           # AppRun is what the AppImage runs. It does three things the launcher
           # cannot do for itself: pick a writable place for the data (an AppImage
