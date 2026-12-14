@@ -559,6 +559,15 @@ description survives conversion before sending the edit.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5cd590607274de6b1aa9c2016c0842a66172f94f">Verify attachment ownership during OpenProject API import</a>. Thanks to xet7.</summary>
+
+Import retries an embedded attachment collection when a file points to
+another work package or server. If the source still cannot provide the
+correct collection, WeKan reports that its attachments are unavailable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
