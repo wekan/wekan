@@ -240,6 +240,26 @@ test('OpenProject discovers projects and versions when only workspace routes are
     { sprints: [], versions: [version], unavailable: [] });
 });
 
+test('OpenProject import verifies explicit work package identities before reading details', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const credentials = { url: 'https://example.test/work', token: 'test-key' };
+  const page = row => ({ total: 1, _embedded: { elements: [row] } });
+  for (const fields of [
+    { _type: 'Project' },
+    { _links: { self: { href: '/work/api/v3/work_packages/22' } } },
+    { _links: { self: { href: 'https://other.invalid/work/api/v3/work_packages/2' } } },
+  ]) {
+    const paths = [];
+    await assert.rejects(fetch(credentials, '7', async url => {
+      const { pathname } = new URL(url);
+      paths.push(pathname);
+      if (pathname.endsWith('/projects/7')) return { id: 7, name: 'Selected project' };
+      return page({ id: 2, subject: 'Task', ...fields });
+    }, ['title']), /Invalid OpenProject work package identity/);
+    assert.deepEqual(paths, ['/work/api/v3/projects/7', '/work/api/v3/projects/7/work_packages']);
+  }
+});
+
 test('OpenProject import reads workspace pages when the project collection is unavailable', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const paths = [];

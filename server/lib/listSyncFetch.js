@@ -27,7 +27,7 @@ import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudg
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
-import { openProjectQueryWorkspaceId, openProjectResourcePath, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort } from '/models/lib/openProjectDurations';
+import { openProjectQueryWorkspaceId, openProjectResourcePath, validateOpenProjectWorkPackageIdentity, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
 import { JIRA_COMPUTED_TIME_FIELDS } from '/models/lib/jiraVotes';
@@ -1909,6 +1909,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
           !/^[1-9]\d*$/.test(String(id)) || !Number.isSafeInteger(Number(id))) {
         throw new Error('Invalid OpenProject work package ID');
       }
+      validateOpenProjectWorkPackageIdentity(row, base);
       const statusHref = row._links?.status?.href;
       if (statusId && statusHref !== undefined &&
           openProjectResourcePath(statusHref, base) !== `/api/v3/statuses/${statusId}`) {

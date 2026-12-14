@@ -2,7 +2,7 @@ import openProjectDurations from '../openProjectDurations.js';
 
 import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningAssignmentId, matchesOpenProjectPlanningResource, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
-const { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectResourcePath, openProjectMeetingAgendaRecords } = openProjectDurations;
+const { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectResourcePath, validateOpenProjectWorkPackageIdentity, openProjectMeetingAgendaRecords } = openProjectDurations;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
@@ -1460,6 +1460,7 @@ export async function fetch(credentials, id, request, fields) {
   const rows = await collection(get, `${path}/work_packages`, [],
     includeCustomFields ? rememberSchemas : undefined, undefined, `/api/v3/workspaces/${id}/work_packages`);
   const workPackages = rows.map(row => {
+    validateOpenProjectWorkPackageIdentity(row, credentials.url);
     const workPackage = normalizeEmbeddedRelations(row, servicePath, credentials.url);
     const schema = workPackage._embedded?.schema;
     const path = openProjectSchemaPath(workPackage._links?.schema);
