@@ -176,6 +176,12 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Preserve completion on imported Plane work items without due dates](https://github.com/wekan/wekan/commit/a29f4325ba045256e8fb93c4a5906eb873a6d386).
+  Chromium imported 54 work items across two pages from Plane Community
+  Edition 1.5.1. Sync kept the renamed state’s ID and put the moved work
+  item in the mapped destination list with its completion flag set.
+  Thanks to xet7.
+
 - [Authenticate Fizzy attachment requests before signed redirects](https://github.com/wekan/wekan/commit/7b68156547b307e6b83e5b64b4b619da7a67150f).
   WeKan authenticates the Fizzy blob request and follows signed storage
   redirects without the bearer token. A live self-hosted Fizzy test verified
