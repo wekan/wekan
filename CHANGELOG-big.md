@@ -1434,6 +1434,15 @@ and musl targets.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4313c052e93e94b4e7c3d42871c1b4aac98cc1e1">Verify that Jira saved exported time estimates</a>. Thanks to xet7.</summary>
+
+Jira API export reads back original and remaining estimates after issue
+creation. The export receipt counts each missing or changed estimate
+among the skipped fields, including when Jira silently omits a zero.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
