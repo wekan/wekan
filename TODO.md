@@ -376,8 +376,10 @@ not have:
   subtask import to copy file contents after verifying the download
   authentication on a live account. Verify checklist Sync against the
   same account, including remote removals and local edits. Verify imports
-  and Sync of parent cards and dependencies. Verify column mappings on
-  a live board with duplicate column names and cards in several swimlanes.
+  and Sync of parent cards and dependencies. On a live board with duplicate
+  column names and several swimlanes, move a card between mapped columns.
+  Check that its ID, local edits, parent link, and dependencies survive and
+  that it lands in the configured WeKan swimlane.
 - Verify OneNote section mappings on a live notebook with nested section
   groups and duplicate section names. Record the Graph page ID before and
   after a user-interface move. If Graph keeps the ID, verify the same WeKan

@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Businessmap cards between mapped columns](https://github.com/wekan/wekan/commit/a3279b2c0236b9e3bab264b4aa96afe32226d01b).
+  Sync uses the confirmed column ID to move the card into the mapped
+  WeKan swimlane. It preserves the card ID, local edits, parent link, and
+  tracked dependencies. Thanks to xet7.
+
 - [Move existing MeisterTask cards between mapped sections](https://github.com/wekan/wekan/commit/7266da574bd1b4d245d852d1ce723fc720b2b278).
   A confirmed move keeps the card ID, local edits, and parent link, even
   when a subtask moves on its own. Later write-back uses the destination
