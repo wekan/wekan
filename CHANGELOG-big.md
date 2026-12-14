@@ -1407,6 +1407,15 @@ millisecond. Equivalent timestamps with different UTC offsets verify.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5567fd48af61a4a4279e571e6755a4911c4ec167">Preserve supplied fractional precision in Jira DateTime exports</a>. Thanks to xet7.</summary>
+
+Jira API export preserves up to nine fractional digits when a custom
+DateTime value is supplied as a timestamp string. It sends the timestamp
+in UTC and reports a field as unconfirmed if Jira returns a rounded value.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
