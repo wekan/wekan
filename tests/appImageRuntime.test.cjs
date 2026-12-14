@@ -204,6 +204,30 @@ test('failed startup keeps a checksummed AppImage available for diagnosis withou
 });
 
 
+test('the ARMHF smoke step preserves Docker failures and captures their output', () => {
+  const { spawnSync } = require('node:child_process');
+  const path = require('node:path');
+  const step = workflow.split('      - name: Check that it starts')[1]
+    .split('      - uses: actions/upload-artifact')[0].split('        run: |\n')[1].replace(/^ {10}/gm, '');
+  const tmpRoot = path.resolve('.tools/tmp');
+  fs.mkdirSync(tmpRoot, { recursive: true });
+  for (const [status, message] of [[0, 'ARMHF WeKan answered'], [126, 'exec format error']]) {
+    const dir = fs.mkdtempSync(path.join(tmpRoot, 'appimage-smoke-'));
+    try {
+      const result = spawnSync('bash', ['-c', `
+        docker() { echo '${message}'; return ${status}; }
+        qemu-arm-static() { :; }
+        ${step}
+      `], { cwd: dir, encoding: 'utf8', env: { ...process.env, NEEDS_RELEASE_VERSION: '13.57',
+        NAME_ARCH: 'armhf', MATRIX_MUSL: 'false', MATRIX_APPIMAGE_ARCH: 'armhf' } });
+      assert.equal(result.status, status, result.stderr);
+      assert.equal(fs.readFileSync(path.join(dir, 'smoke-logs/container.log'), 'utf8').trim(), message);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
 test('the AppImage attach step checks both sums and uploads only the selected artifact trio', () => {
   const attach = workflow.slice(workflow.indexOf('- name: Attach this AppImage to the release'),
     workflow.indexOf('  # The last job'));
