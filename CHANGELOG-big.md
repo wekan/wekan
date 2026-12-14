@@ -256,6 +256,17 @@ unexpected entry before applying the batch.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fa721e38c16c704e3336e31cf4292fd7b8674e4c">Verified public Helm charts for WeKan v13.56 and v13.57</a>. Thanks to xet7.</summary>
+
+GitHub Pages now serves the [v13.56.0](https://wekan.github.io/charts/wekan-13.56.0.tgz)
+and [v13.57.0](https://wekan.github.io/charts/wekan-13.57.0.tgz) chart
+archives. Both match the SHA-256 values in the
+[public Helm index](https://wekan.github.io/charts/index.yaml) and contain
+the expected chart and app versions.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
