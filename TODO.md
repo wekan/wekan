@@ -270,9 +270,6 @@ Completed import, export and sync changes are recorded in the
   - **Taiga** needs live verification of moves between mapped work-item
     statuses. Verify the same card keeps its existing epic or user-story
     parent and copied attachments, including after a restricted source read.
-  - **Planka** needs live verification of moves between mapped lists.
-    Check checklist item IDs and pending comment, checklist and label
-    edits through the destination mapping after a move.
   - **KanbanFlow** needs live verification of moves between mapped columns.
     Check a board with multiple swimlanes and a paginated destination
     column. Verify that the card keeps its ID and local checklist.

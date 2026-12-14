@@ -222,7 +222,8 @@ This release improves API import and verification:
 - [Move Planka cards between mapped lists](https://github.com/wekan/wekan/commit/ba918e2f4b5ef003f335e71e3fa6adcfc04471b7).
   The destination sync keeps the card and checklist item IDs. Pending comment,
   checklist and label changes can write back through the destination mapping.
-  Thanks to xet7.
+  Verified on Planka 2.3.1, including comment and checklist edits and
+  deletions, label removal, and a title edit. Thanks to xet7.
 
 - [Move KanbanFlow cards between mapped columns](https://github.com/wekan/wekan/commit/305aff7be8b72807ef8e38a200e435172dd9669a).
   The destination sync keeps the card and its local checklist, including
