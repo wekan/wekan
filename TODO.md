@@ -207,19 +207,11 @@ details; WeKan's are below.
 
 - [#6943](https://github.com/wekan/wekan/issues/6943#issuecomment-7190880990):
   investigate the reporter's desktop Chrome settings changes failing while
-  Brave on a phone works. On 2026-12-08, the Board Settings / Card test
-  saved both minicard controls and retained the settings after reload in
-  desktop Chromium and WebKit. The December 10 Everything runs also passed
-  the per-board and Admin Panel minicard controls tests in Chromium, WebKit
-  and Docker Firefox. On December 11, desktop Chromium also passed all three
-  compact-layout cases, including both control visibility states and the drag
-  handle. The compact spacing fix is recorded in the
-  [November changelog](old-CHANGELOG/2026/11.md). On December 11, Google
-  Chrome for Testing 159.0.8154.59 on macOS arm64 also saved both settings
-  from the board's Card popup and kept them after reload. The test ran
-  headless with a fresh browser profile. A separate Chromium regression
-  passed with desktop and narrow tabs open together. Each tab could save
-  a setting and see changes from the other without a reload. The reporter's
+  Brave on a phone works. The current controls pass in Chrome for Testing
+  158.0.8127.89 and 159.0.8154.59 on macOS ARM64. The
+  [upcoming changelog](CHANGELOG-big.md#upcoming-wekan--release) records the
+  browser verification and the [November changelog](old-CHANGELOG/2026/11.md)
+  records the compact spacing changes. The reporter's
   failure still needs their Chrome version, affected popup, board role,
   and any console error. With that browser executable available, run
   `WEKAN_PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome ./build.sh --playwright-spec minicard-controls-6943 chromium`

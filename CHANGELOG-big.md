@@ -224,6 +224,13 @@ This release adds an integration improvement:
 
 This release records completed build verification:
 
+- Verified the [minicard controls reported in #6943](https://github.com/wekan/wekan/issues/6943)
+  with Chrome for Testing 158.0.8127.89 on macOS ARM64. Board Settings
+  saved both controls after reload, changes appeared across desktop and
+  narrow tabs, and the Admin Panel could hide both controls. Earlier
+  Chromium, WebKit and Docker Firefox runs also passed. Thanks to sirup
+  and xet7.
+
 - [Report missing PyYAML before checking Helm releases](https://github.com/wekan/wekan/commit/63e84766c5b6d84c3300ac9b5f28d01a8d2a20a3).
   The release and verification scripts identify the missing parser directly,
   before checking the container image or published chart. Thanks to xet7.
