@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Close and reopen GitLab issues from independent Sync scopes](https://github.com/wekan/wekan/commit/59bd8edcc55b0e2b7cfa399bac0475a5acff62da).
+  Card or Swimlane Sync can close a linked issue after a local archive
+  and reopen it after the card is restored. The opt-in rechecks the issue
+  state before writing and records confirmed closes. Thanks to xet7.
+
 - [Archive and reopen Trello cards from independent Sync scopes](https://github.com/wekan/wekan/commit/2e149e75ea1b7365cc7335c3e2fcb1903053aeae).
   The opt-in uses the card or swimlane source's Trello API key and token.
   Sync checks list membership and archive state before sending a change.
