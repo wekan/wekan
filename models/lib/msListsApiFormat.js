@@ -22,6 +22,17 @@ export function msListsColumnMapping(columns, { writable = false } = {}) {
   };
 }
 
+export function assertMsListsItems(items) {
+  const ids = new Set();
+  for (const item of items) {
+    if (typeof item?.id !== 'string' || !/^[1-9][0-9]{0,15}$/.test(item.id) ||
+        ids.has(item.id) || !item.fields || typeof item.fields !== 'object' || Array.isArray(item.fields)) {
+      throw new Error('Microsoft Graph returned an invalid or repeated list item.');
+    }
+    ids.add(item.id);
+  }
+}
+
 export function parseMsListsApi(raw, { forSync = false } = {}) {
   if (raw?.msListsApi !== true || typeof raw.name !== 'string' ||
       !Array.isArray(raw.columns) || !Array.isArray(raw.items)) {
@@ -30,14 +41,8 @@ export function parseMsListsApi(raw, { forSync = false } = {}) {
 
   const { title: titleField, description: descriptionField, status: statusField,
     start: startField, due: dueField } = msListsColumnMapping(raw.columns);
-  const ids = new Set();
-
+  assertMsListsItems(raw.items);
   const tasks = raw.items.map(item => {
-    if (typeof item?.id !== 'string' || !/^[1-9][0-9]{0,15}$/.test(item.id) ||
-        ids.has(item.id) || !item.fields || typeof item.fields !== 'object' || Array.isArray(item.fields)) {
-      throw new Error('Microsoft Graph returned an invalid or repeated list item.');
-    }
-    ids.add(item.id);
     const fields = item.fields;
     const title = Object.hasOwn(fields, titleField) ? fields[titleField] : undefined;
     const description = descriptionField && Object.hasOwn(fields, descriptionField) ? fields[descriptionField] : undefined;

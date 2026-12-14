@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { GRAPH, graphAll, graphHeaders } from './graph.js';
-import { msListsColumnMapping } from '../msListsApiFormat.js';
+import { assertMsListsItems, msListsColumnMapping } from '../msListsApiFormat.js';
 import { validMsListsSyncTarget } from '../listSyncSourceIdentity.js';
 import { plannerPlainDescription } from '../plannerApiFormat.js';
 
@@ -54,6 +54,7 @@ async function readTarget(credentials, id, request) {
 async function readSnapshot({ endpoint, metadata, headers, columns, state }, credentials, request) {
   const items = await graphAll(endpoint + '/items?$expand=fields', headers, request, state,
     { what: 'Microsoft List items', max: MAX_PAGES, maxItems: MAX_ITEMS });
+  assertMsListsItems(items);
   return { msListsApi: true, name: metadata.displayName, id: metadata.id.toLowerCase(), siteUrl: credentials.url, columns, items };
 }
 
@@ -107,7 +108,7 @@ async function readSyncTarget(credentials, key, request) {
   const choice = key.includes('/') ? choiceTargets(target).get(key.toLowerCase()) : undefined;
   if (key.includes('/') && !choice) throw new Error('Microsoft Graph did not confirm the selected list choice.');
   const snapshot = await readSnapshot(target, credentials, request);
-  if (choice) snapshot.items = snapshot.items.filter(item => item?.fields &&
+  if (choice) snapshot.items = snapshot.items.filter(item =>
     Object.hasOwn(item.fields, choice.field) && item.fields[choice.field] === choice.value);
   return { target, snapshot };
 }

@@ -244,12 +244,15 @@ test('Microsoft Lists choice Sync scopes items and write-back by column ID and e
     { id: '3', fields: { Progress: null } },
     { id: '4', fields: {} },
   ];
+  let secondPage = [];
+  const next = selected + '/items?$skiptoken=page2';
   const request = async address => {
     if (address === siteLookup) return { id: 'site-id' };
     if (address === selected + '?$select=id,displayName,list') return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
     if (address === selected + '/columns') return { value: columns };
+    if (address === next) return { value: secondPage };
     assert.equal(address, selected + '/items?$expand=fields');
-    return { value: items };
+    return { value: items, '@odata.nextLink': next };
   };
   const targets = new Map((await listSyncMsListsChoices(credentials, listId, request)).map(row => [row.name, row.id]));
   assert.equal(targets.size, 6);
@@ -264,6 +267,10 @@ test('Microsoft Lists choice Sync scopes items and write-back by column ID and e
   assert.match(key(lower), related);
   assert.doesNotMatch(key(other), related);
   assert.doesNotMatch(key(listId), related);
+  secondPage = [{ ...items[0], fields: { Progress: 'review' } }];
+  await assert.rejects(fetchForSync(credentials, review, request), /repeated list item/);
+  await assert.rejects(prepareUpdates(credentials, review, request), /repeated list item/);
+  secondPage = [];
   column.choice.choices.shift();
   await assert.rejects(fetchForSync(credentials, review, request), /did not confirm/);
 });
