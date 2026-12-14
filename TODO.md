@@ -137,11 +137,18 @@ details; WeKan's are below.
 - Publish the v13.56 standard FreeBSD ARM64 ZIP and single-file executable
   from `.tools/recovery/v13.56-standard-freebsd-arm64/` with their SHA-256
   files. Both started with bundled FerretDB on FreeBSD 14.5 ARM64.
+  The staged ZIP, single-file executable, and Node.js runtime passed
+  their SHA-256 checks again on December 15. The ZIP passed CRC checks
+  and embeds the exact staged Node.js binary.
 - Publish the native-tested Node.js v26.15.0 `node-freebsd-arm64` and its
   SHA-256 file from the same directory to the
   [node-patches release](https://github.com/wekan/node-patches/releases/tag/v26.15.0).
   The [v13.57 standard BSD job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151908563637)
   skipped FreeBSD ARM64 because the exact Node.js runtime was unavailable.
+  The
+  [node-patches recovery job](https://github.com/wekan/node-patches/actions/runs/49358216054/job/151898041883)
+  was still running on December 15. Check its release assets before
+  attaching the locally staged runtime.
   After publishing the runtime, run Release All Missing for v13.57.
   Verify the recovered FreeBSD ARM64 ZIP and standard single-file
   executable with their SHA-256 files.

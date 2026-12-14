@@ -658,6 +658,10 @@ in a FreeBSD VM before the workflow attaches it.
 [The ARM64 ZIP and single-file jobs both use FreeBSD 14.5](https://github.com/wekan/wekan/commit/7c8a5cb300baee83e690992b704506c2ccc93c46),
 the version used to build and verify the staged Node.js runtime.
 
+The staged v13.56 FreeBSD ARM64 artifacts passed checksum verification.
+The ZIP contains the staged Node.js runtime byte for byte, and the
+single-file executable contains a Node SEA note.
+
 </details>
 
 <details>
