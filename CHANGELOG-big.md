@@ -1091,6 +1091,15 @@ empty assignee snapshots from List Sync without printing email addresses.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c586f37baa24eb0c2799f24f5904db8478347bb5">Check Basecamp checklist snapshots against reported step counts</a>. Thanks to xet7.</summary>
+
+Basecamp List Sync preserves the existing checklist when the supplied
+steps disagree with the reported total or completed count. Board import
+keeps the available steps and reports the incomplete list.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
