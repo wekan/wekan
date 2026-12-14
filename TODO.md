@@ -322,9 +322,9 @@ not have:
 - Verify Azure DevOps Boards API import and List Sync against a live
   organization. Check custom states, including same-name states mapped from
   different work item types in Board Settings. The read-only check compares
-  whole-project and scoped reads. Check date and tag changes and a work item
-  that the token can no longer read. Preserve the existing card when a work
-  item moves between mapped states without archiving inaccessible items. See the
+  whole-project and scoped reads. Check date and tag changes and verify that
+  a move between mapped states keeps the card ID and local data. Check that
+  an item the token can no longer read stays in place. See the
   [Azure DevOps live checklist](releases/live-tests/README.md#azure-devops-boards-import-and-sync).
 - Verify TickTick API import and List Sync against a live Kanban project
   with several columns. Check task column IDs, unassigned tasks, and the

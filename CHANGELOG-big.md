@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Azure DevOps cards between mapped workflow states](https://github.com/wekan/wekan/commit/b2783abc90b76046d5741e01e7f65e6784d94c68).
+  The destination list moves a uniquely linked card after confirming the
+  new state. The card keeps its ID, comments, and local edits. Missing,
+  archived, or ambiguous work items stay in place. Thanks to xet7.
+
 - [Separate Azure DevOps import lists for same-named workflow states](https://github.com/wekan/wekan/commit/a3a78a042e88e567f13a62eeffc13927b8c7f8f6).
   API import qualifies shared state names by work item type. State-scoped
   Sync requires complete classification before filtering, and the read-only
