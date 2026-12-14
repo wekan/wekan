@@ -1317,7 +1317,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         path !== `/api/v3/workspaces/${projectId}/${resource}`)) return property;
     if (!workspaceChoices.has(path)) {
       workspaceChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
-        .then(page => openProjectWorkspaceResourceChoices(page, type, resource, servicePath)).catch(() => undefined));
+        .then(page => openProjectWorkspaceResourceChoices(page, type, resource, servicePath, credentials.url)).catch(() => undefined));
     }
     const allowedValues = await workspaceChoices.get(path);
     return allowedValues ? { ...property, _embedded: { ...property._embedded, allowedValues } } : property;
@@ -1441,22 +1441,22 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       let schema = form?._type === 'Form' ? form._embedded?.schema : null;
       const statusCollection = workKeys.includes('status') && schema?.status?.writable === true &&
-        openProjectApiPath(schema.status._links?.allowedValues?.href, servicePath) === statusesPath;
+        openProjectDurations.openProjectResourcePath(schema.status._links?.allowedValues?.href, credentials.url) === statusesPath;
       if (statusCollection || (completionStatus && schema?.status?.writable === true)) {
         statusChoices ??= request(credentials.url + statusesPath, { method: 'GET', headers })
-          .then(page => openProjectWorkspaceResourceChoices(page, 'Status', 'statuses', servicePath)).catch(() => undefined);
+          .then(page => openProjectWorkspaceResourceChoices(page, 'Status', 'statuses', servicePath, credentials.url)).catch(() => undefined);
         const allowedValues = await statusChoices;
         if (completionStatus) {
-          const link = openProjectCompletionStatus(schema.status, allowedValues, true, undefined, servicePath);
+          const link = openProjectCompletionStatus(schema.status, allowedValues, true, undefined, servicePath, credentials.url);
           if (link) (body._links ||= {}).status = link;
         } else if (allowedValues) {
           schema = { ...schema, status: { ...schema.status, _embedded: { allowedValues } } };
         }
       }
       if (workKeys.includes('priority') && schema?.priority?.writable === true &&
-          openProjectApiPath(schema.priority._links?.allowedValues?.href, servicePath) === prioritiesPath) {
+          openProjectDurations.openProjectResourcePath(schema.priority._links?.allowedValues?.href, credentials.url) === prioritiesPath) {
         priorityChoices ??= request(credentials.url + prioritiesPath, { method: 'GET', headers })
-          .then(page => openProjectPriorityChoices(page, servicePath)).catch(() => undefined);
+          .then(page => openProjectPriorityChoices(page, servicePath, credentials.url)).catch(() => undefined);
         const allowedValues = await priorityChoices;
         if (allowedValues) schema = { ...schema, priority: { ...schema.priority, _embedded: { allowedValues } } };
       }

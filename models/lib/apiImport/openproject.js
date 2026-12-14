@@ -17,37 +17,39 @@ export function validOpenProjectCustomLink(value) {
   }
 }
 
-export function openProjectWorkspaceResourceChoices(page, type, resource, servicePath = '') {
+export function openProjectWorkspaceResourceChoices(page, type, resource, servicePath = '', base) {
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
       rows.length !== page.count || rows.length > 10000) return undefined;
   const ids = new Set();
   for (const row of rows) {
     if (row?._type !== type || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        openProjectApiPath(row._links?.self?.href, servicePath) !== `/api/v3/${resource}/${row.id}`) return undefined;
+        resourcePath(row._links?.self?.href) !== `/api/v3/${resource}/${row.id}`) return undefined;
     ids.add(row.id);
   }
   return rows;
 }
 
-export function openProjectCompletionStatus(property, catalog, complete, name, servicePath = '') {
+export function openProjectCompletionStatus(property, catalog, complete, name, servicePath = '', base) {
   if (property?.writable !== true || !catalog) return undefined;
+  const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const links = property._links?.allowedValues;
   const embedded = property._embedded?.allowedValues;
   const advertised = [
     ...(Array.isArray(links) ? links.map(link => link?.href) : []),
     ...(Array.isArray(embedded) ? embedded.map(value => value?._links?.self?.href) : []),
   ];
-  const byHref = new Map(catalog.map(status => [openProjectApiPath(status._links.self.href, servicePath), status]));
-  const allowed = openProjectApiPath(links?.href, servicePath) === '/api/v3/statuses' && !advertised.length
-    ? catalog : [...new Set(advertised.map(href => openProjectApiPath(href, servicePath)))].map(href => byHref.get(href));
+  const byHref = new Map(catalog.map(status => [resourcePath(status._links.self.href), status]));
+  const allowed = resourcePath(links?.href) === '/api/v3/statuses' && !advertised.length
+    ? catalog : [...new Set(advertised.map(resourcePath))].map(href => byHref.get(href));
   if (!allowed.every(status => typeof status?.isClosed === 'boolean')) return undefined;
   const matches = allowed.filter(status => status.isClosed === complete && (name === undefined || status.name === name));
-  return matches.length === 1 ? { href: openProjectApiPath(matches[0]._links.self.href, servicePath) } : undefined;
+  return matches.length === 1 ? { href: resourcePath(matches[0]._links.self.href) } : undefined;
 }
 
-export function openProjectPriorityChoices(page, servicePath = '') {
-  return openProjectWorkspaceResourceChoices(page, 'Priority', 'priorities', servicePath)
+export function openProjectPriorityChoices(page, servicePath = '', base) {
+  return openProjectWorkspaceResourceChoices(page, 'Priority', 'priorities', servicePath, base)
     ?.filter(row => row.isActive === true);
 }
 
@@ -1383,7 +1385,7 @@ export async function listSyncStatuses(credentials, projectId, request) {
     throw new Error('Invalid OpenProject project');
   }
   const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
-  const catalog = openProjectWorkspaceResourceChoices(await get('/api/v3/statuses'), 'Status', 'statuses', servicePath);
+  const catalog = openProjectWorkspaceResourceChoices(await get('/api/v3/statuses'), 'Status', 'statuses', servicePath, credentials.url);
   if (!catalog || catalog.some(row => typeof row.name !== 'string' || !row.name.trim())) {
     throw new Error('Invalid OpenProject status catalog');
   }

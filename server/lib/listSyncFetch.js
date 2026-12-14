@@ -1392,7 +1392,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (field === 'status' && completion) {
         if (form?._type === 'Form' && property?.writable === true) {
           const catalog = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses', servicePath))
+            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses', servicePath, base))
             .catch(error => {
               if (error?.rateLimited) throw error;
               const status = error?.status;
@@ -1400,7 +1400,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
               throw error;
             });
           if (stillCurrent && !await stillCurrent()) return;
-          const link = openProjectCompletionStatus(property, catalog, fields.dueComplete, fields.status, servicePath);
+          const link = openProjectCompletionStatus(property, catalog, fields.dueComplete, fields.status, servicePath, base);
           if (link) {
             (payload._links ||= {}).status = link;
             previewStatus = true;
@@ -1410,29 +1410,29 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         warnings.push('OpenProject does not report a unique allowed status for the requested completion.');
         continue;
       }
-      if (field === 'status' && property?.writable === true && openProjectApiPath(links?.href, servicePath) === '/api/v3/statuses') {
+      if (field === 'status' && property?.writable === true && openProjectResourcePath(links?.href, base) === '/api/v3/statuses') {
         const choices = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
-          .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses', servicePath)).catch(() => undefined);
+          .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses', servicePath, base)).catch(() => undefined);
         if (stillCurrent && !await stillCurrent()) return;
         if (choices) {
           embedded = choices;
           previewStatus = true;
         }
       }
-      if (field === 'priority' && property?.writable === true && openProjectApiPath(links?.href, servicePath) === '/api/v3/priorities') {
+      if (field === 'priority' && property?.writable === true && openProjectResourcePath(links?.href, base) === '/api/v3/priorities') {
         const choices = await fetchJson(base + '/api/v3/priorities', { ...auth, Accept: 'application/hal+json' })
-          .then(({ body }) => openProjectPriorityChoices(body, servicePath)).catch(() => undefined);
+          .then(({ body }) => openProjectPriorityChoices(body, servicePath, base)).catch(() => undefined);
         if (stillCurrent && !await stillCurrent()) return;
         if (choices) embedded = choices;
       }
       if (field === 'type' && property?.writable === true) {
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
-        const typesPath = openProjectApiPath(links?.href, servicePath);
+        const typesPath = openProjectResourcePath(links?.href, base);
         if (projectId && (typesPath === `/api/v3/projects/${projectId}/types` ||
             typesPath === `/api/v3/workspaces/${projectId}/types`)) {
           const choices = await fetchJson(base + typesPath, { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Type', 'types', servicePath)).catch(() => undefined);
+            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Type', 'types', servicePath, base)).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;
           if (choices) embedded = choices;
         }

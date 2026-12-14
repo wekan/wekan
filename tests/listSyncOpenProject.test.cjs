@@ -1337,9 +1337,9 @@ test('OpenProject Sync confirms prefixed status and type choices', async () => {
     ['type', 'types', 'Type', '/api/v3/workspaces/10/types'],
   ]) {
     const href = '/api/v3/' + resource + '/4';
-    const links = { [field]: { href: prefix + href } };
+    const links = { [field]: { href: source.url + href + '/' } };
     const initial = { body: { _type: 'Form', _embedded: { schema: {
-      [field]: { writable: true, _links: { allowedValues: { href: prefix + path } } },
+      [field]: { writable: true, _links: { allowedValues: { href: source.url + path + '/' } } },
     } } } };
     const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
       { _type: kind, id: 4, name: 'Selected', isActive: true, _links: { self: links[field] } },
