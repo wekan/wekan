@@ -1,5 +1,21 @@
 # Tasks.org
 
+## CalDAV import and List Sync
+
+On the import page, select **Tasks.org (CalDAV)** and enter the task
+collection URL, username, and CalDAV password. Use the URL of the individual
+task list, including its path. Select the collection and fetch it before
+confirming import.
+
+To keep a WeKan list current, choose **Tasks.org (CalDAV)** from its Sync
+menu and enter the same collection URL and credentials. Select the fields to
+sync. WeKan identifies each task by its iCalendar UID, so renaming it keeps
+the same card. The source supports titles, descriptions, start and due dates,
+completion, and parent links. A task missing from a later report stays in
+WeKan. CalDAV Sync reads the source without sending edits back.
+
+See [Tasks.org CalDAV setup](https://tasks.org/docs/sync_caldav/).
+
 ## What it is
 
 WeKan imports boards from a [Tasks.org](https://tasks.org) backup and exports

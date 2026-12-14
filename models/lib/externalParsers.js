@@ -1950,6 +1950,19 @@ export function parseJira(data, { forSync = false, resolveReference } = {}) {
   };
 }
 
+export function parseTasksOrgCalDav(data, { forSync = false } = {}) {
+  const name = data?.name;
+  if (!Array.isArray(data?.calendarData) || data.calendarData.some(item => typeof item !== 'string')) {
+    throw new Error('Invalid CalDAV task collection.');
+  }
+  const parsed = parseICalendar(data.calendarData, { name, strictTodos: true });
+  if (forSync) parsed.tasks = parsed.tasks.map(task => ({
+    ...task, dueDate: task.date_due || '', startDate: task.date_started || '',
+    dueComplete: task.due_complete === true,
+  }));
+  return parsed;
+}
+
 // Map an import source name to its parser (forgejo reuses the Gitea parser).
 export const EXTERNAL_PARSERS = {
   kanboard: parseKanboard,
@@ -1995,6 +2008,7 @@ export const EXTERNAL_PARSERS = {
   linearapi: parseLinearApi,
   // A Tasks.org backup JSON (tasksorgFormat.js).
   tasksorg: parseTasksOrgBackup,
+  tasksorgcaldav: parseTasksOrgCalDav,
   // monday.com's Excel export, as sheets of rows (server/lib/mondayWorkbook.js).
   monday: parseMondaySheets,
   mondayapi: parseMondayApi,

@@ -34,7 +34,7 @@ function validNotionSyncTarget(key) {
 // A provider's item ID is meaningful only within its server and project.
 // Keep this tuple readable and deterministic; it contains no credential.
 function normalizeSyncSource(source) {
-  let projectKey = String(source.projectKey || '').trim();
+  let projectKey = source.type === 'tasksorgcaldav' ? 'calendar' : String(source.projectKey || '').trim();
   if (!projectKey) throw new Error('A Sync project is required.');
   if (source.type === 'azuredevopsapi') {
     projectKey = azureSyncTarget(projectKey);

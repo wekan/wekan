@@ -79,16 +79,28 @@ const priorityLabel = value => {
 
 // Each VTODO / VEVENT as { kind, props: { NAME: [{ params, value }] } }, and
 // the calendar's own properties.
-function components(lines) {
+function components(lines, strict = false) {
   const out = [];
   const calendar = {};
   const stack = [];
+  let calendars = 0;
   for (const line of lines) {
     const { name, params, value } = contentLine(line);
-    if (name === 'BEGIN') { stack.push({ kind: value.toUpperCase(), props: {} }); continue; }
+    if (name === 'BEGIN') {
+      const kind = value.toUpperCase();
+      if (strict && stack.length === 0 && (kind !== 'VCALENDAR' || ++calendars !== 1)) {
+        throw new Error('Invalid CalDAV calendar resource.');
+      }
+      stack.push({ kind, props: {} });
+      continue;
+    }
     if (name === 'END') {
       const done = stack.pop();
-      if (done && (done.kind === 'VTODO' || done.kind === 'VEVENT') && out.length < MAX_ICS_COMPONENTS) out.push(done);
+      if (strict && done?.kind !== value.toUpperCase()) throw new Error('Invalid CalDAV task component.');
+      if (done && (done.kind === 'VTODO' || done.kind === 'VEVENT')) {
+        if (strict && out.length >= MAX_ICS_COMPONENTS) throw new Error('Too many CalDAV tasks.');
+        if (out.length < MAX_ICS_COMPONENTS) out.push(done);
+      }
       continue;
     }
     const top = stack[stack.length - 1];
@@ -98,14 +110,32 @@ function components(lines) {
     if (top.kind !== 'VTODO' && top.kind !== 'VEVENT') continue;
     (top.props[name] = top.props[name] || []).push({ params, value });
   }
+  if (strict && stack.length) throw new Error('Incomplete CalDAV task component.');
   return { items: out, calendar };
 }
 
-export function parseICalendar(text, { name } = {}) {
-  const source = String(text == null ? '' : text);
-  if (source.length > MAX_ICS_LENGTH) throw new Error('iCalendar file is too large');
-  if (!/BEGIN:VCALENDAR/i.test(source)) throw new Error('Not an iCalendar file: no BEGIN:VCALENDAR');
-  const { items, calendar } = components(unfold(source));
+export function parseICalendar(text, { name, strictTodos = false } = {}) {
+  const documents = strictTodos ? text : [String(text == null ? '' : text)];
+  const items = [];
+  let calendar = {};
+  let length = 0;
+  for (const source of documents) {
+    length += source.length;
+    if (length > MAX_ICS_LENGTH) throw new Error('iCalendar file is too large');
+    if (!/BEGIN:VCALENDAR/i.test(source)) throw new Error('Not an iCalendar file: no BEGIN:VCALENDAR');
+    const decoded = components(unfold(source), strictTodos);
+    if (strictTodos) {
+      const masters = decoded.items.filter(item => !item.props['RECURRENCE-ID']);
+      const uid = masters[0]?.props.UID?.[0]?.value;
+      if (masters.length !== 1 || !uid || decoded.items.some(item =>
+        item.kind !== 'VTODO' || item.props.UID?.length !== 1 || item.props.UID[0].value !== uid)) {
+        throw new Error('CalDAV resource did not contain one task UID and its occurrences.');
+      }
+      if (items.length + decoded.items.length > MAX_ICS_COMPONENTS) throw new Error('Too many CalDAV tasks.');
+    }
+    calendar = decoded.calendar;
+    items.push(...decoded.items);
+  }
   const unsupported = [];
   const tasks = [];
   const byUid = new Map();
@@ -115,6 +145,7 @@ export function parseICalendar(text, { name } = {}) {
     const value = key => (one(key) ? one(key).value : '');
     const status = value('STATUS').toUpperCase();
     const isTodo = item.kind === 'VTODO';
+    if (strictTodos && one('RECURRENCE-ID')) continue;
     let column = 'Events';
     if (isTodo) {
       column = { 'IN-PROCESS': 'In Progress', COMPLETED: 'Done', CANCELLED: 'Cancelled' }[status] || 'To Do';
@@ -128,14 +159,23 @@ export function parseICalendar(text, { name } = {}) {
       .filter(Boolean);
     const description = [unescape(value('DESCRIPTION')).trim(), ...extra].filter(Boolean).join('\n\n');
     const uid = value('UID');
+    if (strictTodos && (!uid.trim() || uid.length > 255 || /[\x00-\x1f\x7f]/.test(uid) || byUid.has(uid))) {
+      throw new Error('CalDAV returned a task with a missing or duplicate UID.');
+    }
+    const start = icalDate(value('DTSTART'));
+    const due = icalDate(value(isTodo ? 'DUE' : 'DTEND'));
+    if (strictTodos && ((one('DTSTART') && !start) || (one('DUE') && !due))) {
+      throw new Error('CalDAV returned an invalid task date.');
+    }
     const task = {
       ref: uid || `ics-${index}`,
+      ...(strictTodos ? { externalId: uid } : {}),
       title: unescape(value('SUMMARY')).trim() || (isTodo ? 'Untitled task' : 'Untitled event'),
       description,
       column_name: column,
       swimlane_name: 'Default',
-      date_started: icalDate(value('DTSTART')),
-      date_due: icalDate(value(isTodo ? 'DUE' : 'DTEND')) || (isTodo ? undefined : icalDate(value('DTSTART'))),
+      date_started: start,
+      date_due: due || (isTodo ? undefined : start),
       date_end: isTodo && status === 'COMPLETED' ? icalDate(value('COMPLETED')) || icalDate(value('LAST-MODIFIED')) : undefined,
       date_creation: icalDate(value('CREATED')) || icalDate(value('DTSTAMP')),
       due_complete: isTodo && status === 'COMPLETED' ? true : undefined,

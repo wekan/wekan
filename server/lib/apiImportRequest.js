@@ -18,15 +18,18 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false, pagination = false, jsonPatch = false, inspectBinaryRedirect = false, xmlReport = false, multipartBoundary, allowPrivateHost = operatorAllowedImportHost } = {}) {
   const origin = new URL(url).origin;
   const multipart = multipartBoundary !== undefined;
   if (multipart && (typeof multipartBoundary !== 'string' || !/^[a-zA-Z0-9-]{1,70}$/.test(multipartBoundary) ||
       !Buffer.isBuffer(body) || method !== 'POST')) throw new TypeError('Invalid multipart API request');
+  if (xmlReport && (method !== 'REPORT' || !binary || typeof body !== 'string' || multipart)) {
+    throw new TypeError('Invalid CalDAV REPORT request');
+  }
   const form = body instanceof URLSearchParams;
-  const payload = multipart ? body : form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
+  const payload = multipart || xmlReport ? body : form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
   const contentType = multipart ? `multipart/form-data; boundary=${multipartBoundary}` : form ? 'application/x-www-form-urlencoded'
-    : jsonPatch ? 'application/json-patch+json' : 'application/json';
+    : xmlReport ? 'application/xml; charset=utf-8' : jsonPatch ? 'application/json-patch+json' : 'application/json';
   let response;
   const privateHost = allowPrivateHost(url);
   const inspectRedirect = binary && inspectBinaryRedirect && method === 'GET' && privateHost;
@@ -58,6 +61,7 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
     error.status = response.status;
     throw error;
   }
+  if (xmlReport && response.status !== 207) throw new Error(`${origin} did not return a CalDAV multi-status report`);
   if (binary) {
     const chunks = [];
     let length = 0;

@@ -25,6 +25,7 @@ export function validateImportSourceShape(source, value, { uploadedFile } = {}) 
     case 'zenkit': valid = Array.isArray(value) || arrayAt(value, 'items')
       || (arrayAt(value, 'elements') && (arrayAt(value, 'entries') || arrayAt(value, 'listEntries'))); break;
     case 'tasksorg': valid = arrayAt(value?.data, 'tasks'); break;
+    case 'tasksorgcaldav': valid = typeof value?.name === 'string' && arrayAt(value, 'calendarData'); break;
     case 'csv': valid = Array.isArray(value) && value.length > 0 && value.every(Array.isArray); break;
     case 'notionapi': valid = typeof value?.source?.name === 'string' && arrayAt(value, 'pages'); break;
     case 'taiga': valid = arrayAt(value, 'user_stories'); break;

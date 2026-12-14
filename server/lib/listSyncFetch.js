@@ -40,6 +40,7 @@ import * as ticktickapiClient from '/models/lib/apiImport/ticktickapi';
 import * as youtrackapiClient from '/models/lib/apiImport/youtrackapi';
 import * as focalboardapiClient from '/models/lib/apiImport/focalboardapi';
 import * as zenkitClient from '/models/lib/apiImport/zenkit';
+import * as tasksorgcaldavClient from '/models/lib/apiImport/tasksorgcaldav';
 import * as googlekeepClient from '/models/lib/apiImport/googlekeep';
 import * as teamsClient from '/models/lib/apiImport/teams';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
@@ -1994,6 +1995,7 @@ export const LIST_SYNC_FETCHERS = {
   youtrackapi: apiSyncFetcher('youtrackapi', () => youtrackapiClient),
   focalboardapi: apiSyncFetcher('focalboardapi', () => focalboardapiClient),
   zenkit: apiSyncFetcher('zenkit', () => zenkitClient),
+  tasksorgcaldav: apiSyncFetcher('tasksorgcaldav', () => tasksorgcaldavClient),
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
   onenote: apiSyncFetcher('onenote', () => onenoteClient),
   ticktickapi: apiSyncFetcher('ticktickapi', () => ticktickapiClient),

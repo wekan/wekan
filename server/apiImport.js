@@ -42,6 +42,7 @@ import * as basecamp from '/models/lib/apiImport/basecamp';
 import * as youtrackapi from '/models/lib/apiImport/youtrackapi';
 import * as focalboardapi from '/models/lib/apiImport/focalboardapi';
 import * as zenkit from '/models/lib/apiImport/zenkit';
+import * as tasksorgcaldav from '/models/lib/apiImport/tasksorgcaldav';
 import * as meistertaskapi from '/models/lib/apiImport/meistertaskapi';
 import * as mslistsapi from '/models/lib/apiImport/mslistsapi';
 import * as plannerapi from '/models/lib/apiImport/plannerapi';
@@ -68,7 +69,7 @@ import * as taiga from '/models/lib/apiImport/taiga';
 
 const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { youtrackapi, focalboardapi, zenkit, azuredevopsapi, planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, plannerapi, mslistsapi, businessmapapi, fizzyapi, quireapi, meistertaskapi, googletasks, googlekeep, ticktickapi, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
+const CLIENTS = { tasksorgcaldav, youtrackapi, focalboardapi, zenkit, azuredevopsapi, planeapi, vikunjaapi, teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, plannerapi, mslistsapi, businessmapapi, fizzyapi, quireapi, meistertaskapi, googletasks, googlekeep, ticktickapi, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {

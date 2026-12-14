@@ -477,7 +477,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         : source.type === 'focalboardapi' ? parser(raw, { syncFields: source.fields || [] })
         : source.type === 'googletasks' ? parser(raw, {
         syncSubtasks: source.fields?.includes('subtasks'), syncOrder: source.fields?.includes('taskOrder'),
-      }) : ['jira', 'onenote', 'teams', 'googlekeep', 'mslistsapi'].includes(source.type) ? parser(raw, { forSync: true }) : parser(raw);
+      }) : ['jira', 'onenote', 'teams', 'googlekeep', 'mslistsapi', 'tasksorgcaldav'].includes(source.type) ? parser(raw, { forSync: true }) : parser(raw);
     if (source.type === 'taiga' && !raw.syncResource && source.fields?.includes('subtasks')) {
       // The Taiga API reads the full project. An absent parent is a removal.
       parsed.tasks = parsed.tasks.map(task => ({ ...task, parent_ref: task.parent_ref ?? null }));
@@ -669,7 +669,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     spentTime: c.spentTime,
     customFields: c.customFields,
     ...cardSyncTimes(c, timeMappings),
-    ...(['youtrackapi', 'azuredevopsapi', 'ticktickapi', 'planka', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'kanboard', 'teamworkapi', 'openproject', 'planeapi', 'vikunjaapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'basecamp'].includes(source.type) && source.fields?.includes('dueComplete') ? { dueComplete: c.dueComplete } : {}),
+    ...(['tasksorgcaldav', 'youtrackapi', 'azuredevopsapi', 'ticktickapi', 'planka', 'notionapi', 'wrikeapi', 'mondayapi', 'deck', 'kanboard', 'teamworkapi', 'openproject', 'planeapi', 'vikunjaapi', 'redmineapi', 'fizzyapi', 'quireapi', 'meistertaskapi', 'businessmapapi', 'plannerapi', 'basecamp'].includes(source.type) && source.fields?.includes('dueComplete') ? { dueComplete: c.dueComplete } : {}),
     ...(DUE_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dueDate') ? {
       dueAt: c.dueAt,
       dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, CALENDAR_DUE_DATE_SOURCES.includes(source.type) ? 10 : undefined) : '',

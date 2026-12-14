@@ -96,6 +96,7 @@ export const IMPORT_SOURCES = [
   { key: 'redmineapi', name: 'Redmine (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'redmine', name: 'Redmine', ...TEXT, files: ['.csv'] },
   { key: 'tasksorg', name: 'Tasks.org', ...JSON_SOURCE },
+  { key: 'tasksorgcaldav', name: 'Tasks.org (CalDAV)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'monday', name: 'monday.com', ...EXCEL },
   { key: 'superproductivity', name: 'Super Productivity', ...TEXT, files: ['.json'] },
   { key: 'taiga', name: 'Taiga', ...JSON_SOURCE, instructionKey: 'api-import-desc' },

@@ -18,6 +18,9 @@ const apiSync = require('../models/lib/apiSyncSources.js');
 
 const planeProject = '00000000-0000-4000-8000-000000000001';
 const documents = {
+  tasksorgcaldav: { name: 'Errands', calendarData: ['parent', 'child'].map(uid =>
+    ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO', 'UID:' + uid,
+      'SUMMARY:' + uid, 'END:VTODO', 'END:VCALENDAR'].join('\r\n')) },
   planeapi: { project: { id: planeProject, name: 'Plane' }, states: [], tasks: [
     { id: '00000000-0000-4000-8000-000000000002', project_id: planeProject, name: 'First' },
     { id: '00000000-0000-4000-8000-000000000003', project_id: planeProject, name: 'Second' },
@@ -520,4 +523,51 @@ test('Kanboard maps columns across swimlanes and skips write-back after a task m
   assert.equal((await fetchForSync(credentials, '8', request)).tasks.length, 3);
   await assert.rejects(() => fetchForSync(credentials, '8/22', request), /did not confirm the selected column/);
   assert.equal(await updateTask(credentials, '8/20', task, request, { title: 'New' }, () => true), false);
+});
+
+test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete collections', async () => {
+  const { fetch, list, readCalDavCalendarData } = await load('models/lib/apiImport/tasksorgcaldav.js');
+  const { parseTasksOrgCalDav } = await load('models/lib/externalParsers.js');
+  const { validateListSyncTasks } = await load('models/lib/listSyncReconcile.js');
+  const credentials = { url: 'https://calendar.example.test/dav/alice/tasks', username: 'alice', token: 'fixture-secret' };
+  const path = '/dav/alice/tasks/';
+  const report = rows => '<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">' +
+    rows.join('') + '</D:multistatus>';
+  const response = (href, calendarData, status = 200) =>
+    `<D:response><D:href>${href}</D:href><D:propstat><D:prop><C:calendar-data><![CDATA[${calendarData}]]></C:calendar-data></D:prop><D:status>HTTP/1.1 ${status} status</D:status></D:propstat></D:response>`;
+  const calendar = (...todo) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO', ...todo,
+    'END:VTODO', 'END:VCALENDAR'].join('\r\n');
+  const parent = calendar('UID:cal-parent@example.test', 'SUMMARY:Renamed parent', 'DTSTART:20261214T130000Z');
+  const child = calendar('UID:cal-child@example.test', 'SUMMARY:Child', 'RELATED-TO:cal-parent@example.test',
+    'DUE:20261215', 'STATUS:COMPLETED');
+  const rows = [response(path + 'parent.ics', parent), response(path + 'child.ics', child)];
+  assert.deepEqual(await list(credentials), [{ id: 'calendar', name: 'tasks' }]);
+  const raw = await fetch(credentials, 'calendar', async (url, options) => {
+    assert.equal(url, credentials.url + '/');
+    assert.equal(options.method, 'REPORT');
+    assert.equal(options.xmlReport, true);
+    assert.equal(options.binary, true);
+    assert.equal(options.headers.Depth, '1');
+    assert.equal(Buffer.from(options.headers.Authorization.slice(6), 'base64').toString(), 'alice:fixture-secret');
+    assert.match(options.body, /name="VTODO"/);
+    return { buffer: Buffer.from(report(rows)) };
+  });
+  const { tasks } = parseTasksOrgCalDav(raw, { forSync: true });
+  assert.doesNotThrow(() => validateListSyncTasks(tasks));
+  assert.equal(tasks[0].externalId, 'cal-parent@example.test');
+  assert.equal(tasks[0].startDate, '2026-12-14T13:00:00.000Z');
+  assert.equal(tasks[1].parent_ref, tasks[0].externalId);
+  assert.equal(tasks[1].dueComplete, true);
+  assert.equal(tasks[1].dueDate, '2026-12-15T00:00:00.000Z');
+  for (const invalid of [
+    report([response(path + 'hidden.ics', child, 403)]),
+    report([response('/other/foreign.ics', child)]),
+    report([rows[0], rows[0]]),
+    '<!DOCTYPE xml>' + report(rows),
+  ]) {
+    assert.throws(() => readCalDavCalendarData(invalid, new URL(credentials.url + '/')), /CalDAV/);
+  }
+  assert.throws(() => parseTasksOrgCalDav({ name: 'tasks', calendarData: [parent, parent] }), /duplicate UID/);
+  assert.deepEqual(parseTasksOrgCalDav({ name: 'tasks', calendarData: [] }).tasks, []);
+  assert.equal(apiSync.listSyncProvider('tasksorgcaldav').archiveMissing, false);
 });

@@ -14,6 +14,7 @@ const { navigateInApp, loginWithToken, openBoard } = require('../helpers/auth');
 const { waitForImportedBoard } = require('../helpers/import');
 
 const FIELDS = {
+  tasksorgcaldav: ['url', 'username', 'token'],
   planka: ['url', 'username', 'password'],
   mstodo: ['token'],
   kanbanflow: ['token'],
@@ -2536,6 +2537,64 @@ test('OpenProject API export reads saved same-name label IDs from the card', asy
       { url, token: 'fixture' }, '7', ['labels', 'custom-fields']), { boardId: board.boardId, cardId: card._id, url });
     expect(posted).toEqual([{ subject: 'Alpha Card', _links: { labels: labels.map(({ href }) => ({ href })) } }]);
   } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving hidden tasks', async ({ page, user, board }) => {
+  const path = '/user/chores/';
+  const username = 'fixture-user', token = 'fixture-password';
+  const headers = 'Basic ' + Buffer.from(username + ':' + token).toString('base64');
+  let title = 'Parent task', hidden = false, completed = false;
+  const task = (...properties) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
+    ...properties, 'END:VTODO', 'END:VCALENDAR'].join('\r\n');
+  const response = (name, ics) => `<D:response><D:href>${path}${name}.ics</D:href><D:propstat><D:prop><C:calendar-data><![CDATA[${ics}]]></C:calendar-data></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;
+  const server = http.createServer(async (req, res) => {
+    if (req.url !== path || req.method !== 'REPORT' || req.headers.depth !== '1' ||
+        req.headers.authorization !== headers) return res.writeHead(401).end();
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    if (!Buffer.concat(chunks).toString('utf8').startsWith('<C:calendar-query')) return res.writeHead(400).end();
+    const rows = [response('parent', task('UID:cal-parent', 'SUMMARY:' + title,
+      completed ? 'STATUS:COMPLETED' : 'DUE:20261215'))];
+    if (!hidden) rows.push(response('child', task('UID:cal-child', 'SUMMARY:Child task', 'RELATED-TO:cal-parent')));
+    res.writeHead(207, { 'Content-Type': 'application/xml' }).end(
+      '<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">' + rows.join('') + '</D:multistatus>');
+  });
+  const url = await listenReachable(server) + path;
+  const listId = board.listIds[0];
+  const call = (name, ...args) => page.evaluate(async ({ name, args }) => {
+    try { return await Meteor.callAsync(name, ...args); }
+    catch (error) { throw new Error(error.reason || error.message); }
+  }, { name, args });
+  let importedBoardId;
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    const credentials = { url, username, token };
+    expect(await call('apiImportList', 'tasksorgcaldav', credentials)).toEqual([{ id: 'calendar', name: 'chores' }]);
+    const document = await call('apiImportFetch', 'tasksorgcaldav', credentials, 'calendar');
+    expect(JSON.stringify(document)).not.toContain(token);
+    importedBoardId = await call('importBoard', document, { membersMode: 'me' }, 'tasksorgcaldav');
+    const imported = db.findOne('cards', { boardId: importedBoardId, title });
+    expect(new Date(imported.dueAt).toISOString()).toBe('2026-12-15T00:00:00.000Z');
+
+    await call('setListSyncSource', listId, { ...credentials, type: 'tasksorgcaldav', projectKey: 'calendar',
+      fields: ['title', 'dueDate', 'dueComplete', 'subtasks'] });
+    expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
+    const parent = db.findOne('cards', { listId, syncExternalId: 'cal-parent' });
+    const child = db.findOne('cards', { listId, syncExternalId: 'cal-child' });
+    expect(child.parentId).toBe(parent._id);
+    title = 'Renamed in CalDAV';
+    hidden = true;
+    completed = true;
+    expect((await call('syncListNow', listId)).error).toBeFalsy();
+    const updated = db.findOne('cards', { _id: parent._id });
+    expect(updated).toMatchObject({ title, dueComplete: true });
+    expect(updated.dueAt).toBeFalsy();
+    expect(db.findOne('cards', { _id: child._id })).toMatchObject({ archived: false, parentId: parent._id });
+  } finally {
+    if (importedBoardId) db.deleteMany('boards', { _id: importedBoardId });
     await new Promise(resolve => server.close(resolve));
   }
 });
