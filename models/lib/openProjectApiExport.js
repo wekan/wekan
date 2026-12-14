@@ -445,7 +445,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   return { payload, skipped, automatic };
 }
 
-export function allowedWorkLink(value, property, path, titleField = 'name', servicePath = '') {
+export function allowedWorkLink(value, property, path, titleField = 'name', servicePath = '', base) {
   if (property?.writable !== true) return undefined;
   const links = property._links?.allowedValues;
   const embedded = property._embedded?.allowedValues;
@@ -457,7 +457,7 @@ export function allowedWorkLink(value, property, path, titleField = 'name', serv
     }) : []),
   ];
   const matched = new Set(candidates.flatMap(link => {
-    const href = openProjectApiPath(link?.href, servicePath);
+    const href = base ? openProjectDurations.openProjectResourcePath(link?.href, base) : openProjectApiPath(link?.href, servicePath);
     if (typeof href !== 'string' || !path.test(href)) return [];
     return (typeof value === 'string' ? link.title === value : href === value?.href) ? [href] : [];
   }));
@@ -1204,7 +1204,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const loadAssigneeChoices = path => {
     if (!assigneeChoices.has(path)) {
       assigneeChoices.set(path, readWorkspaceChoices(request, credentials.url, path, headers, row => {
-        const href = openProjectApiPath(row?._links?.self?.href, servicePath);
+        const href = openProjectDurations.openProjectResourcePath(row?._links?.self?.href, credentials.url);
         return typeof href === 'string' && /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d*$/.test(href) && href;
       }).catch(() => undefined));
     }
@@ -1498,7 +1498,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           continue;
         }
         let property = schema?.[field];
-        const path = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
+        const path = openProjectDurations.openProjectResourcePath(property?._links?.allowedValues?.href, credentials.url);
         if (property?.writable === true && assigneePaths.includes(path)) {
           const allowedValues = await loadAssigneeChoices(path);
           if (allowedValues) property = { ...property, _embedded: { allowedValues } };
@@ -1508,12 +1508,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const byLogin = field === 'assignee' && property?.writable === true &&
             OPENPROJECT_TEXT_FIELDS.priority.valid(assigneeLogin) && Array.isArray(embedded)
           ? embedded.filter(row => row?.login === assigneeLogin &&
-              userPath.test(openProjectApiPath(row._links?.self?.href, servicePath)))
+              userPath.test(openProjectDurations.openProjectResourcePath(row._links?.self?.href, credentials.url)))
           : [];
         // A visible login that disagrees with the name must not fall through
         // to a different person with the requested display name.
-        const link = !byLogin.length ? allowedWorkLink(people[field], property, userPath, 'name', servicePath)
-          : byLogin.length === 1 && byLogin[0].name === people[field] ? { href: openProjectApiPath(byLogin[0]._links.self.href, servicePath) } : undefined;
+        const link = !byLogin.length ? allowedWorkLink(people[field], property, userPath, 'name', servicePath, credentials.url)
+          : byLogin.length === 1 && byLogin[0].name === people[field] ? { href: openProjectDurations.openProjectResourcePath(byLogin[0]._links.self.href, credentials.url) } : undefined;
         if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }
@@ -1523,12 +1523,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const userPath = /^\/api\/v3\/users\/[1-9]\d{0,15}$/;
         const offered = schema.author._links?.allowedValues || schema.author._embedded?.allowedValues;
         if (Array.isArray(offered)) {
-          authorLink = allowedWorkLink(authorName, { ...schema.author, writable: true }, userPath, 'name', servicePath);
+          authorLink = allowedWorkLink(authorName, { ...schema.author, writable: true }, userPath, 'name', servicePath, credentials.url);
         } else {
-          const path = openProjectApiPath(offered?.href || schema.assignee?._links?.allowedValues?.href, servicePath);
+          const path = openProjectDurations.openProjectResourcePath(offered?.href || schema.assignee?._links?.allowedValues?.href, credentials.url);
           if (assigneePaths.includes(path)) {
             const allowedValues = await loadAssigneeChoices(path);
-            authorLink = allowedWorkLink(authorName, { writable: true, _embedded: { allowedValues } }, userPath, 'name', servicePath);
+            authorLink = allowedWorkLink(authorName, { writable: true, _embedded: { allowedValues } }, userPath, 'name', servicePath, credentials.url);
           }
         }
         // Some versions describe Author as read-only even for administrator
