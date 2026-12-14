@@ -8,11 +8,15 @@ task list, including its path. Select the collection and fetch it before
 confirming import.
 
 To keep a WeKan list current, choose **Tasks.org (CalDAV)** from its Sync
-menu and enter the same collection URL and credentials. Select the fields to
-sync. WeKan identifies each task by its iCalendar UID, so renaming it keeps
+menu and enter the same collection URL and credentials. You can also use
+**Board Settings → Sync** to look up the collection and assign it to a list.
+Select the fields to sync in the list's Sync settings. WeKan identifies each
+task by its iCalendar UID, so renaming it keeps
 the same card. The source supports titles, descriptions, start and due dates,
-completion, and parent links. Named IANA time zones are converted to UTC
-with daylight-saving adjustments. Floating times are interpreted as UTC,
+completion, and parent links. When a task supplies a start and duration,
+WeKan computes its due date. Calendar days follow the task's time zone.
+Hours, minutes and seconds use elapsed time. Named IANA time zones are
+converted to UTC with daylight-saving adjustments. Floating times are interpreted as UTC,
 and unrecognized time zones are reported as invalid dates. A task missing
 from a later report stays in WeKan. CalDAV Sync reads the source without sending edits back.
 

@@ -78,6 +78,33 @@ export function icalDate(value, timeZone) {
   return Number.isNaN(d.getTime()) || d.getUTCMonth() !== +m[2] - 1 ? undefined : d.toISOString();
 }
 
+// Nominal days follow the calendar across DST. Hours, minutes and seconds
+// are added as elapsed time after resolving the resulting local date.
+function calDavDueFromDuration(startProperty, duration, start) {
+  const match = /^\+?P(?:(\d+)W|(?:(\d+)D)?(?:T(?=[0-9])(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?)$/i.exec(duration);
+  if (!start || !match) return undefined;
+  const [, weeks, days, hours, minutes, seconds] = match;
+  const startValue = startProperty.value.trim();
+  const allDay = !startValue.includes('T');
+  if ((allDay && /T/i.test(duration)) || (hours && seconds && !minutes)) return undefined;
+  const daysToAdd = Number(weeks || 0) * 7 + Number(days || 0);
+  const elapsed = (Number(hours || 0) * 3600 + Number(minutes || 0) * 60 + Number(seconds || 0)) * 1000;
+  if ((!daysToAdd && !elapsed) || !Number.isSafeInteger(daysToAdd) || !Number.isSafeInteger(elapsed)) return undefined;
+
+  let base = start;
+  if (daysToAdd) {
+    const wall = new Date(icalDate(startValue));
+    wall.setUTCDate(wall.getUTCDate() + daysToAdd);
+    if (!Number.isFinite(wall.getTime()) || wall.getUTCFullYear() > 9999) return undefined;
+    const shifted = wall.toISOString().slice(0, 19).replace(/[-:]/g, '');
+    base = startValue.endsWith('Z') || allDay
+      ? wall.toISOString()
+      : icalDate(shifted, startProperty.params.TZID);
+  }
+  const due = new Date(Date.parse(base) + elapsed);
+  return Number.isFinite(due.getTime()) && due.getUTCFullYear() <= 9999 ? due.toISOString() : undefined;
+}
+
 const priorityLabel = value => {
   const n = Number(value);
   if (!Number.isInteger(n) || n < 1 || n > 9) return null;
@@ -171,9 +198,16 @@ export function parseICalendar(text, { name, strictTodos = false } = {}) {
     }
     const date = key => icalDate(value(key), strictTodos ? one(key)?.params.TZID : undefined);
     const start = date('DTSTART');
-    const due = date(isTodo ? 'DUE' : 'DTEND');
+    let due = date(isTodo ? 'DUE' : 'DTEND');
     if (strictTodos && ((one('DTSTART') && !start) || (one('DUE') && !due))) {
       throw new Error('CalDAV returned an invalid task date.');
+    }
+    if (strictTodos && one('DURATION')) {
+      if (one('DUE') || item.props.DURATION.length !== 1) {
+        throw new Error('CalDAV returned conflicting task due dates.');
+      }
+      due = calDavDueFromDuration(one('DTSTART'), value('DURATION'), start);
+      if (!due) throw new Error('CalDAV returned an invalid task duration.');
     }
     const task = {
       ref: uid || `ics-${index}`,

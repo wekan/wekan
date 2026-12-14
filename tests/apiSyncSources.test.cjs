@@ -584,6 +584,30 @@ test('Tasks.org CalDAV reports map stable task UIDs without accepting incomplete
   assert.equal(apiSync.listSyncProvider('tasksorgcaldav').archiveMissing, false);
 });
 
+test('Tasks.org CalDAV derives due dates from task durations', async () => {
+  const { parseTasksOrgCalDav } = await load('models/lib/externalParsers.js');
+  const parse = lines => parseTasksOrgCalDav({ name: 'tasks', calendarData: [
+    ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO', 'UID:dated-task', ...lines,
+      'END:VTODO', 'END:VCALENDAR'].join('\r\n'),
+  ] }, { forSync: true }).tasks[0];
+
+  for (const [start, duration, due] of [
+    ['DTSTART;TZID=Europe/Helsinki:20260328T090000', 'P1D', '2026-03-29T06:00:00.000Z'],
+    ['DTSTART;TZID=Europe/Helsinki:20260328T090000', 'PT24H', '2026-03-29T07:00:00.000Z'],
+    ['DTSTART;TZID=Europe/Helsinki:20261024T090000', 'P1DT2H', '2026-10-25T09:00:00.000Z'],
+    ['DTSTART;VALUE=DATE:20261229', 'P1W', '2027-01-05T00:00:00.000Z'],
+    ['DTSTART:20261214T130000Z', '+PT1H15M8S', '2026-12-14T14:15:08.000Z'],
+  ]) assert.equal(parse([start, 'DURATION:' + duration]).dueDate, due);
+
+  for (const duration of ['P', 'PT', 'P0D', '-P1D', 'P1W1D', 'PT1H1S', 'P9999999999999D']) {
+    assert.throws(() => parse(['DTSTART:20261214T130000Z', 'DURATION:' + duration]), /invalid task duration/);
+  }
+  assert.throws(() => parse(['DURATION:PT1H']), /invalid task duration/);
+  assert.throws(() => parse(['DTSTART;VALUE=DATE:20261214', 'DURATION:PT24H']), /invalid task duration/);
+  assert.throws(() => parse(['DTSTART:20261214T130000Z', 'DUE:20261215T130000Z', 'DURATION:P1D']), /conflicting/);
+  assert.equal(parse(['DTSTART:20261214T130000Z']).dueDate, '');
+});
+
 test('Tasks.org CalDAV export creates stable, separate task resources without overwrites', async () => {
   const { createTasks } = await load('models/lib/apiImport/tasksorgcaldav.js');
   const { parseExportScope } = require('../models/lib/exportFields');

@@ -2547,6 +2547,7 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
   const username = 'fixture-user', token = ' fixture-password ';
   const headers = 'Basic ' + Buffer.from(username + ':' + token).toString('base64');
   let title = 'Parent task', hidden = false, completed = false;
+  let duration = 'P1D';
   const writes = new Map();
   const task = (...properties) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO',
     ...properties, 'END:VTODO', 'END:VCALENDAR'].join('\r\n');
@@ -2566,8 +2567,10 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     }
     if (req.url !== path || req.method !== 'REPORT' || req.headers.depth !== '1' ||
         !body.startsWith('<C:calendar-query')) return res.writeHead(400).end();
-    const rows = [response('parent', task('UID:cal-parent', 'SUMMARY:' + title,
-      completed ? 'STATUS:COMPLETED' : 'DUE;TZID=Europe/Helsinki:20261215T150000'))];
+    const dates = completed ? ['STATUS:COMPLETED'] : [
+      'DTSTART;TZID=Europe/Helsinki:20261214T150000', 'DURATION:' + duration,
+    ];
+    const rows = [response('parent', task('UID:cal-parent', 'SUMMARY:' + title, ...dates))];
     if (!hidden) rows.push(response('child', task('UID:cal-child', 'SUMMARY:Child task', 'RELATED-TO:cal-parent')));
     res.writeHead(207, { 'Content-Type': 'application/xml' }).end(
       '<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">' + rows.join('') + '</D:multistatus>');
@@ -2616,6 +2619,14 @@ test('Tasks.org CalDAV imports tasks and syncs changes by UID without archiving 
     const child = db.findOne('cards', { listId, syncExternalId: 'cal-child' });
     expect(new Date(parent.dueAt).toISOString()).toBe('2026-12-15T13:00:00.000Z');
     expect(child.parentId).toBe(parent._id);
+    duration = 'P2D';
+    expect((await call('syncListNow', listId)).error).toBeFalsy();
+    const rescheduled = db.findOne('cards', { _id: parent._id });
+    expect(new Date(rescheduled.dueAt).toISOString()).toBe('2026-12-16T13:00:00.000Z');
+    duration = 'P0D';
+    expect((await call('syncListNow', listId)).error).toMatch(/invalid task duration/);
+    const unchanged = db.findOne('cards', { _id: parent._id });
+    expect(new Date(unchanged.dueAt).toISOString()).toBe('2026-12-16T13:00:00.000Z');
     title = 'Renamed in CalDAV';
     hidden = true;
     completed = true;
