@@ -112,6 +112,10 @@ async function main() {
   const unsafeStatus = status.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
   assert.equal(secureSanitize(markdownPurifier, unsafeStatus), status);
   assert.equal(viewer.sanitizeHTML(unsafeStatus), status);
+  const aligned = '<p><span data-jira-text-align="center"></span>Aligned text</p>';
+  const unsafeAlignment = aligned.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
+  assert.equal(secureSanitize(markdownPurifier, unsafeAlignment), aligned);
+  assert.equal(viewer.sanitizeHTML(unsafeAlignment), aligned);
   const mention = '<span data-jira-mention="%7B%22id%22%3A%22jira%3A123%22%7D">@Alex</span>';
   const unsafeMention = mention.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
   assert.equal(secureSanitize(markdownPurifier, unsafeMention), mention);

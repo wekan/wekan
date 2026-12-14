@@ -974,7 +974,9 @@ write-back operation.
 Selecting **Description** sends supported Markdown back as ADF on
 Jira Cloud and as wiki markup on Data Center. The Data Center description
 field needs Jira’s wiki renderer to display formatting. WeKan supports
-paragraphs, headings, code blocks, nested lists, block quotes, horizontal rules and common inline formatting.
+paragraphs, headings, code blocks, nested lists, block quotes, horizontal
+rules and common inline formatting. Cloud paragraphs and headings retain
+center and end alignment, including text in table cells.
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown

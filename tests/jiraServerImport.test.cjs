@@ -2778,3 +2778,32 @@ require('node:test').test('Jira imports table images with site-relative attachme
     .includes('| ![diagram.png](/files/12 "jira-image-options:border%3D2") | Ready |'));
   assert.equal(linkImportedJiraAttachments(markdown, { [new URL(image, 'https://other.example.test').href]: '/files/13' }, { baseUrl }), markdown);
 });
+
+require('node:test').test('Jira Cloud aligned text survives sanitized Markdown edits and table conversion', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const text = value => [{ type: 'text', text: value }];
+  const marks = align => [{ type: 'alignment', attrs: { align } }];
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'heading', attrs: { level: 2, localId: 'title' }, marks: marks('center'), content: text('Heading') },
+    { type: 'paragraph', marks: marks('end'), content: text('Original') },
+    { type: 'table', content: [
+      { type: 'tableRow', content: [
+        { type: 'tableHeader', content: [{ type: 'paragraph', marks: marks('center'), content: text('Cell') }] },
+      ] },
+    ] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /data-jira-text-block-id="title" data-jira-text-align="center"/);
+  assert.match(markdown, /data-jira-cell-block="p" data-jira-text-align="center"/);
+  const sanitized = sanitizeInput(markdown.replace('Original', 'Edited'), {
+    allowJiraCloudNodes: true, allowJiraTextColor: true,
+  });
+  const expected = structuredClone(doc);
+  expected.content[1].content = text('Edited');
+  assert.deepEqual(jiraCloudDescription(sanitized, doc), expected);
+  assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-align="end"', 'data-jira-text-align="center"'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-align="end"', 'data-jira-text-align="justify"'), doc), /formatting/);
+});

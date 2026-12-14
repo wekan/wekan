@@ -734,6 +734,20 @@ function adfUrlCardMarkdown(type, attrs) {
   return markdownLink(escapeAdfSpanText(attrs.url), { href: attrs.url, title });
 }
 
+export function jiraAdfTextAlignment(node) {
+  const blockMarks = node?.marks;
+  if (!['paragraph', 'heading'].includes(node?.type) ||
+      !Array.isArray(blockMarks) || blockMarks.length !== 1) return undefined;
+  const [mark] = blockMarks;
+  if (mark?.type === 'alignment' && ['center', 'end'].includes(mark.attrs?.align) &&
+      Object.keys(mark).length === 2 && Object.keys(mark.attrs).length === 1) return mark.attrs.align;
+}
+
+function jiraAdfAlignmentAttribute(node) {
+  const align = jiraAdfTextAlignment(node);
+  return align ? ` data-jira-text-align="${align}"` : '';
+}
+
 function adfTableCellMarkdown(cell, readText) {
   function blockMarkup(block) {
     if (block?.[mediaMarker]) return `<span data-jira-cell-block="p">${block[mediaMarker]}</span>`;
@@ -777,7 +791,7 @@ function adfTableCellMarkdown(cell, readText) {
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
     const localId = validJiraAdfLocalId(block.attrs?.localId) ? '~' + encodeURIComponent(block.attrs.localId) : '';
-    return `<span data-jira-cell-block="${kind}${localId}">${body}</span>`;
+    return `<span data-jira-cell-block="${kind}${localId}"${jiraAdfAlignmentAttribute(block)}>${body}</span>`;
   }
   const isList = block => ['bulletList', 'orderedList'].includes(block?.type);
   const isCellBlock = block => ['paragraph', 'codeBlock'].includes(block?.type) ||
@@ -794,7 +808,8 @@ function adfTableCellMarkdown(cell, readText) {
     (block?.type === 'nestedExpand' &&
       Array.isArray(block.content) && block.content.every(child => child?.[mediaMarker] || isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
-      (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph' || validJiraAdfLocalId(cell.content[0].attrs?.localId)) &&
+      (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph' ||
+        validJiraAdfLocalId(cell.content[0].attrs?.localId) || jiraAdfTextAlignment(cell.content[0])) &&
       cell.content.every(isSupportedBlock)) {
     return cell.content.map(blockMarkup).join('');
   }
@@ -1207,7 +1222,8 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   const textBlockId = ['heading', 'paragraph'].includes(node.type) && validJiraAdfLocalId(node.attrs?.localId)
     ? encodeURIComponent(node.attrs.localId) : undefined;
-  if (!Array.isArray(node.content) && !textBlockId) return node;
+  const textAlignment = jiraAdfAlignmentAttribute(node);
+  if (!Array.isArray(node.content) && !textBlockId && !textAlignment) return node;
   if (node.type === 'table') {
     const table = adfTableToMarkdown(node, readText);
     if (table !== null) {
@@ -1228,7 +1244,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     return { [mediaMarker]: node.type === 'doc' ? `\n${marker}\n\n` : marker };
   }) : node.content || [];
   const content = adfMarkdownContent(children, readText);
-  if (textBlockId) content.unshift({ type: 'text', text: `<span data-jira-text-block-id="${textBlockId}"></span>` });
+  if (textBlockId || textAlignment) {
+    const id = textBlockId ? ` data-jira-text-block-id="${textBlockId}"` : '';
+    content.unshift({ type: 'text', text: `<span${id}${textAlignment}></span>` });
+  }
   if (node.type === 'panel' && jiraAdfPanelTypes.includes(node.attrs?.panelType)) {
     const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');
     return { type: 'text', text: `\n${jiraAdfPanelOpenTag(node.attrs)}\n\n${body}\n\n</div>\n\n` };
