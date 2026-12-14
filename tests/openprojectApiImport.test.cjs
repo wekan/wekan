@@ -2070,13 +2070,18 @@ test('OpenProject preserves linked legacy GitHub pull requests as merge-request 
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const endpoint = '/api/v3/work_packages/16/github_pull_requests';
   const source = { id: 16, subject: 'Deploy', _links: { github_pull_requests: { href: endpoint } } };
+  const check = { _type: 'GithubCheckRun', id: 11, name: 'CI', status: 'completed', conclusion: 'success',
+    outputTitle: 'Tests passed', completedAt: '2026-12-09T12:00:00Z' };
   const pull = { _type: 'GithubPullRequest', id: 7, number: 31, title: 'Deployment checks', state: 'closed',
     merged: true, draft: false, mergedAt: '2026-12-09T12:01:00Z',
     repository: 'org/repo', repositoryHtmlUrl: 'https://github.com/org/repo', htmlUrl: 'https://github.com/org/repo/pull/31',
     commentsCount: 0, reviewCommentsCount: 2, additionsCount: 5, deletionsCount: 1, changedFilesCount: 2,
     labels: [{ name: 'reviewed', color: '#663399' }],
     body: { format: 'markdown', raw: 'Keep this description', html: '<p>Keep this description</p>' },
-    _embedded: { githubUser: { login: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' } } };
+    _embedded: {
+      githubUser: { login: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' },
+      checkRuns: [{ ...check, detailsUrl: 'invalid' }],
+    } };
   const get = async address => {
     assert.equal(new URL(address, 'https://fixture.example').pathname, endpoint);
     return { total: 1, count: 1, _embedded: { elements: [pull] } };
@@ -2091,9 +2096,13 @@ test('OpenProject preserves linked legacy GitHub pull requests as merge-request 
     commentsCount: 0, reviewCommentsCount: 2, additionsCount: 5, deletionsCount: 1, changedFilesCount: 2,
     labels: [{ title: 'reviewed', color: '#663399' }],
     author: { username: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' },
+    githubCheckRuns: [check],
   }]);
   const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
   assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], customFields[field]);
+  const incomplete = structuredClone(detail);
+  incomplete._embedded.repositoryMergeRequests[0].githubCheckRuns.push(check);
+  assert.equal(parseOpenProject([incomplete]).tasks[0].custom_fields?.[field], undefined);
   const [wrong] = await readOpenProjectWorkPackageDetails(() => assert.fail('Unexpected request'), [
     { ...source, _links: { github_pull_requests: { href: '/api/v3/work_packages/17/github_pull_requests' } } },
   ], ['repositoryMergeRequestRecords'], { requireComplete: true });

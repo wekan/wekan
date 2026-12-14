@@ -296,6 +296,30 @@ function repositoryResourceUrl(value) {
   }
 }
 
+function normalizeGitHubCheckRuns(rows) {
+  if (!Array.isArray(rows)) return undefined;
+  const checks = [];
+  const ids = new Set();
+  for (const row of rows) {
+    if (row?._type !== 'GithubCheckRun' || !Number.isSafeInteger(row.id) || row.id < 1 ||
+        ids.has(row.id) || !validLinkTitle(row.name)) return undefined;
+    ids.add(row.id);
+    const check = { _type: row._type, id: row.id, name: row.name };
+    for (const key of ['status', 'conclusion', 'outputTitle']) {
+      if (validLinkTitle(row[key])) check[key] = row[key];
+    }
+    for (const key of ['startedAt', 'completedAt']) {
+      if (validOpenProjectTimestamp(row[key])) check[key] = row[key];
+    }
+    for (const key of ['htmlUrl', 'detailsUrl']) {
+      const url = repositoryResourceUrl(row[key]);
+      if (url) check[key] = url;
+    }
+    checks.push(check);
+  }
+  return checks;
+}
+
 function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity, text }) {
   if (!Array.isArray(rows)) return undefined;
   const records = [];
@@ -323,6 +347,11 @@ function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity,
       if (validOpenProjectTimestamp(row.mergedAt)) record.mergedAt = row.mergedAt;
       const repositoryUrl = repositoryResourceUrl(row.repositoryUrl);
       if (repositoryUrl) record.repositoryUrl = repositoryUrl;
+      if (row.githubCheckRuns !== undefined && row.githubCheckRuns !== null) {
+        const checks = normalizeGitHubCheckRuns(row.githubCheckRuns);
+        if (!checks) return undefined;
+        record.githubCheckRuns = checks;
+      }
     }
     if (type === 'RepositoryPipeline') {
       const detailsUrl = repositoryResourceUrl(row.detailsUrl);

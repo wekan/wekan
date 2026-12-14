@@ -523,6 +523,7 @@ function legacyGitHubMergeRequests(rows) {
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       author: author && { username: author.login, avatarUrl: author.avatarUrl },
+      githubCheckRuns: row._embedded?.checkRuns,
     };
   });
 }
