@@ -130,6 +130,29 @@ test('OpenProject counts mirrored and skipped detail rows without their values',
 });
 
 
+test('OpenProject coverage attributes legacy pull requests to their normalized records', () => {
+  const field = 'repositoryMergeRequestRecords';
+  const issue = { id: 16, _links: { github_pull_requests: {
+    href: '/api/v3/work_packages/16/github_pull_requests',
+  } } };
+  const raw = { _embedded: { elements: [issue] } };
+  const linkPath = '/_embedded/elements/*/_links/github_pull_requests';
+  const recordsPath = '/_embedded/elements/*/_embedded/repositoryMergeRequests';
+  const mappings = { [field]: {} };
+  assert.ok(row(report('openproject', raw, [field], null, mappings), linkPath, 'unmapped'));
+  assert.equal(row(report('openproject', raw, [], null, mappings), linkPath, 'excluded').target, field);
+  issue._embedded = { repositoryMergeRequests: [] };
+  const empty = report('openproject', raw, [field], null, mappings);
+  assert.ok(row(empty, linkPath, 'fallback'));
+  assert.equal(row(empty, recordsPath, 'converted').target, field);
+  issue._embedded.repositoryMergeRequests.push({
+    _type: 'RepositoryMergeRequest', id: 7, displayId: '31', title: 'Private review note',
+  });
+  const populated = report('openproject', raw, [field], null, mappings);
+  assert.equal(row(populated, recordsPath, 'converted').target, field);
+  assert.doesNotMatch(JSON.stringify(populated), /Private review note/);
+});
+
 test('OpenProject Sync reports imported custom fields and their comments as unmapped targets', () => {
   const raw = { _embedded: { elements: [{
     id: 5, subject: 'Issue', customField8: 0, customComment8: 'private-field-comment',

@@ -55,6 +55,11 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const categoryCollection = timeMappings.category
       ? { ...(categories === undefined ? { reason: 'unmapped' } : link('category')), includeEmpty: true }
       : planning('labels', link('tags'));
+    const embeddedText = Object.fromEntries(Object.entries(openProjectEmbeddedText).map(([key, field]) => {
+      const value = openProjectTextValue(issue, field);
+      return [key, value === undefined ? { reason: 'unmapped' }
+        : { ...mapped(timeMappings[field] ? field : 'custom_fields', true), includeEmpty: value === '[]' }];
+    }));
     const customProperties = Object.fromEntries(Object.keys(issue)
       .filter(key => /^custom(?:Field|Comment)\d+$/.test(key))
       .map(key => [key, mapped('custom_fields')]));
@@ -163,13 +168,12 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         relations: timeMappings.relationRecords && selected.has('relationRecords') &&
             !selected.has('dependencies') && openProjectTextValue(issue, 'relationRecords') !== undefined
           ? { ...mapped('relationRecords', true), includeEmpty: true } : mapped('dependencies', true),
-        ...Object.fromEntries(Object.entries(openProjectEmbeddedText).map(([key, field]) => {
-          const value = openProjectTextValue(issue, field);
-          return [key, value === undefined ? { reason: 'unmapped' }
-            : { ...mapped(timeMappings[field] ? field : 'custom_fields', true), includeEmpty: value === '[]' }];
-        })),
+        ...embeddedText,
       },
       _links: { ...customLinks, ...linkedText,
+        github_pull_requests: Object.hasOwn(issue._links || {}, 'repositoryMergeRequests') ||
+            embeddedText.repositoryMergeRequests.reason !== 'unmapped'
+          ? unusedFallback : !selected.has('repositoryMergeRequestRecords') ? link('repositoryMergeRequestRecords') : undefined,
         ...(timeMappings.projectReference && OPENPROJECT_TEXT_FIELDS.projectReference.valid(issue._links?.project?.href)
           ? { project: { href: link('projectReference'), title: linkedText.project } } : {}),
         assignee: linkedText.assignee?.reason === 'unmapped' ? link('owner_username') : linkedText.assignee,
