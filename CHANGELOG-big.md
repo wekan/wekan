@@ -122,6 +122,8 @@ This release improves API import and verification:
   explicitly returns null or an empty collection.
   [Preserve OpenProject plugin objects that contain raw values](https://github.com/wekan/wekan/commit/a1d78c393f2bd93ea554ccdde74e579c292035b8)
   keeps their metadata intact across import, JSON export and Sync.
+  [The read-only OpenProject check](https://github.com/wekan/wekan/commit/26731fa84c6580ad20b194bec5cac3a273995b06)
+  verifies the round-trip, Sync plan and coverage report with workspace data.
   Thanks to xet7.
 - [Register Microsoft Lists API in the import coverage checks](https://github.com/wekan/wekan/commit/2f6e7a0a414d0d9c154a865e08f0b28c1db440fe).
   The import-source and documentation checks now include the API option.
