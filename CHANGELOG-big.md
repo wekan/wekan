@@ -1135,6 +1135,15 @@ the order in which the source returned the steps.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a4ad8b2d01d8b0d9786e3914f6d9cf43caa06458">Refresh stale Basecamp checklist completion snapshots</a>. Thanks to xet7.</summary>
+
+Basecamp import and List Sync read the subtask endpoint when embedded
+steps disagree with the reported completed count. The replacement steps
+must match both the total and completed counts.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
