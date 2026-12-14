@@ -224,6 +224,10 @@ This release adds an integration improvement:
 
 This release records completed build verification:
 
+- [Report missing PyYAML before checking Helm releases](https://github.com/wekan/wekan/commit/63e84766c5b6d84c3300ac9b5f28d01a8d2a20a3).
+  The release and verification scripts identify the missing parser directly,
+  before checking the container image or published chart. Thanks to xet7.
+
 - Prepared v13.56 Windows ARM64 and x64 Bun bundles for native tests by
   applying the shared npm security updates to the published ZIPs. All
   bundled Windows executables and native addons matched the original bytes,
