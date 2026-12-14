@@ -1703,7 +1703,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     const proposed = linked ? { ...payload, _links: { ...payload._links, [key]: value } } : { ...payload, [key]: value };
     const clears = linked ? (Array.isArray(value) ? !value.length : value.href === null) : value === null;
-    const matches = item => linked ? sameCustomChoice(item?._links?.[key], value, servicePath) : sameScalarWorkValue(item?.[key], value, type);
+    const matches = (item, expected = value) => linked
+      ? sameCustomChoice(item?._links?.[key], expected ?? { href: null }, servicePath)
+      : sameScalarWorkValue(item?.[key], expected, type);
     let form;
     try {
       form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, proposed);
@@ -1720,10 +1722,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (form?._type === 'Form' && property?.type === type && (property.location == null || (linked && property.location === '_links')) &&
         property.writable === true && (!clears || property.required === false) &&
         !Object.keys(validationErrors || {}).length && matches(preview) &&
-        customUpdates.every(confirm => confirm(preview))) {
+        customUpdates.every(update => update.matches(preview))) {
       if (linked) payload._links = proposed._links;
       else payload[key] = value;
-      customUpdates.push(matches);
+      customUpdates.push({ key, linked, matches });
     } else {
       warnings.push(`OpenProject did not confirm the requested custom field ${key}.`);
     }
@@ -1743,7 +1745,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (link?.href !== undefined) return link.href;
     return link?.title ?? item?.[field];
   };
-  if (assignmentFields.length) {
+  if (assignmentFields.length || customUpdates.length) {
     // OpenProject may change assignments without incrementing the work
     // package's lock version. Recheck them just before sending the update.
     const { body: currentResponse } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
@@ -1766,7 +1768,14 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       delete payload._links[field];
       warnings.push(`OpenProject ${assignmentNames[field]} changed before write-back; the remote assignments were preserved.`);
     }
-    if (!Object.keys(payload._links).length) delete payload._links;
+    for (const { key, linked, matches } of customUpdates) {
+      const expected = (linked ? workPackage._links : workPackage)[key];
+      const currentFields = linked ? current?._links : current;
+      if (current?.id === id && Object.hasOwn(currentFields || {}, key) && matches(current, expected)) continue;
+      delete (linked ? payload._links : payload)[key];
+      warnings.push(`OpenProject custom field ${key} changed before write-back; the remote value was preserved.`);
+    }
+    if (payload._links && !Object.keys(payload._links).length) delete payload._links;
   }
   if (Object.keys(payload).length === 1) return warnings.join(' ') || undefined;
   let updated;
@@ -1779,7 +1788,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
-      customUpdates.some(matches => !matches(updated)) ||
+      customUpdates.some(({ key, linked, matches }) =>
+        Object.hasOwn((linked ? payload._links : payload) || {}, key) && !matches(updated)) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       (Object.hasOwn(payload, 'duration') && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {

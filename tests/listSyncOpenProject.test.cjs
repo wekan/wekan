@@ -2580,6 +2580,7 @@ test('OpenProject confirms scalar custom changes with the lock version before wr
   for (const [mode, property, previewValue] of [
     ['writable', { type: 'Integer', writable: true }, 0],
     ['required clear', { type: 'Integer', writable: true, required: true }, null],
+    ['changed upstream', { type: 'Integer', writable: true }, 0],
     ['optional clear', { type: 'Integer', writable: true, required: false }, null],
     ['read-only', { type: 'Integer', writable: false }, 0],
     ['type changed', { type: 'Float', writable: true }, 0],
@@ -2588,15 +2589,18 @@ test('OpenProject confirms scalar custom changes with the lock version before wr
     const value = previewValue === null ? null : 0;
     const applies = mode === 'writable' || mode === 'optional clear';
     const patch = { lockVersion: 7, subject: 'Independent edit', ...(applies ? { [key]: value } : {}) };
+    const changed = mode === 'changed upstream';
     const { context, calls } = harness([editorForm(property, { [key]: previewValue }),
+      ...(applies || changed ? [{ body: changed ? { ...upstream, [key]: 6 } : upstream }] : []),
       { body: { id: 41, ...patch } }], { sameScalarWorkValue });
     const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
       title: 'Independent edit', openProjectCustomFields: [{ key, type: 'Integer', value }],
     }, async () => true);
-    assert.deepEqual(calls.map(call => JSON.parse(call.options.body)), [
+    assert.deepEqual(calls.filter(call => call.options.body).map(call => JSON.parse(call.options.body)), [
       { lockVersion: 7, subject: 'Independent edit', [key]: value }, patch,
     ]);
-    if (applies) assert.equal(warning, undefined);
+    if (changed) assert.match(warning, /custom field customField9 changed before write-back/);
+    else if (applies) assert.equal(warning, undefined);
     else assert.match(warning, /did not confirm the requested custom field/);
   }
   const stale = harness([editorForm({ type: 'Integer', writable: true }, { [key]: 0 })], { sameScalarWorkValue });
@@ -2629,11 +2633,11 @@ test('OpenProject confirms linked custom changes and uses the form cardinality a
       payload: { _links: { [key]: reviewed } },
     } } };
     const patch = { lockVersion: 7, subject: 'Independent edit', ...(valid ? { _links: { [key]: value } } : {}) };
-    const { context, calls } = harness([form, { body: { id: 41, ...patch } }], { sameCustomChoice });
+    const { context, calls } = harness([form, ...(valid ? [{ body: upstream }] : []), { body: { id: 41, ...patch } }], { sameCustomChoice });
     const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
       title: 'Independent edit', openProjectCustomFields: [{ key, type: '[]User', value, linked: true }],
     }, async () => true);
-    assert.deepEqual(calls.map(call => JSON.parse(call.options.body)), [
+    assert.deepEqual(calls.filter(call => call.options.body).map(call => JSON.parse(call.options.body)), [
       { lockVersion: 7, subject: 'Independent edit', _links: { [key]: value } }, patch,
     ]);
     if (valid) assert.equal(warning, undefined);
@@ -2660,14 +2664,15 @@ test('OpenProject Sync confirms prefixed hierarchy writes and optional clears', 
       schema: { [key]: { type, location: '_links', writable: true, required } },
       payload: { _links: { [key]: { href: reviewed } } },
     } } };
-    const { context, calls } = harness([form, { body: { id: 41, _links: { [key]: { href: saved } } } }],
+    const patch = !(href === null && required) && reviewed !== '/other' + path;
+    const { context, calls } = harness([form, ...(patch ? [{ body: upstream }] : []),
+      { body: { id: 41, _links: { [key]: { href: saved } } } }],
       { sameCustomChoice });
     const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, upstream, {
       openProjectCustomFields: [{ key, type, value: { href }, linked: true }],
     });
-    const patch = !(href === null && required) && reviewed !== '/other' + path;
-    assert.equal(calls.length, patch ? 2 : 1);
-    if (patch) assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, _links: { [key]: { href } } });
+    assert.equal(calls.length, patch ? 3 : 1);
+    if (patch) assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, _links: { [key]: { href } } });
     if (!patch) assert.match(warning, /did not confirm the requested custom field/);
     else if (saved === '/other' + path) assert.match(warning, /did not confirm the update/);
     else assert.equal(warning, undefined);
@@ -2685,6 +2690,7 @@ test('OpenProject skips a custom choice that invalidates an already confirmed cu
     const { context, calls } = harness([
       form({ customField9: { type: 'Integer', writable: true } }, { customField9: 0 }),
       form({ customField14: { type: 'User', writable: true } }, { customField9: previous, _links: { customField14: choice } }),
+      { body: upstream },
       { body: { id: 41, ...patch } },
     ], { sameCustomChoice, sameScalarWorkValue });
     const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {

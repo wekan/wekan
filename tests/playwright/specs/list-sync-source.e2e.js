@@ -48,7 +48,7 @@ let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackage
 let openProjectHierarchyLinks, openProjectRevisionRows, openProjectFileLinkRows;
 let openProjectRepositoryRows;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
-let openProjectCustomWriteVersion, openProjectCustomWrites;
+let openProjectCustomWriteVersion, openProjectCustomWrites, concurrentOpenProjectScalarValue;
 let openProjectChoiceSchemasWithoutCatalogs;
 let hierarchyExtraOptions, hierarchyFieldKey;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -852,6 +852,20 @@ test.beforeAll(async () => {
     if (url.pathname === '/api/v3/custom_options/999') {
       res.writeHead(404).end();
       return;
+    }
+    if (openProjectCustomWrites && url.pathname === '/api/v3/work_packages/18' && req.method === 'GET') {
+      if (concurrentOpenProjectScalarValue !== undefined) {
+        openProjectScalarValues.customField9 = concurrentOpenProjectScalarValue;
+        concurrentOpenProjectScalarValue = undefined;
+      }
+      return res.end(JSON.stringify({
+        id: 18, lockVersion: openProjectCustomWriteVersion, ...openProjectScalarValues,
+        _links: {
+          ...(openProjectListChoice === undefined ? {} : { customField8: { href: openProjectListChoice } }),
+          ...(openProjectVersionChoices === undefined ? {} : { customField13: openProjectVersionChoices }),
+          ...(openProjectPrincipalChoices === undefined ? {} : { customField14: openProjectPrincipalChoices }),
+        },
+      }));
     }
     if (openProjectCustomWrites && ['/api/v3/work_packages/18/form', '/api/v3/work_packages/18'].includes(url.pathname)) {
       let raw = '';
@@ -4083,9 +4097,10 @@ test('OpenProject List Sync writes scalar custom fields only while the upstream 
     await call(page, 'syncCardNow', card()._id);
     expect(openProjectCustomWrites.at(-1)).toEqual({ lockVersion: 8, customField9: null });
     setLocal(8);
-    openProjectScalarValues.customField9 = 9;
+    concurrentOpenProjectScalarValue = 9;
     await call(page, 'syncCardNow', card()._id);
     expect(openProjectCustomWrites).toHaveLength(2);
+    expect(openProjectScalarValues.customField9).toBe(9);
     expect(card().customFields).toContainEqual({ _id: fieldId, value: 8 });
     await openSync(page, listId);
     await page.locator('.js-list-sync-preview').click();
@@ -4100,6 +4115,7 @@ test('OpenProject List Sync writes scalar custom fields only while the upstream 
     openProjectScalarValues = undefined;
     openProjectCustomWriteVersion = undefined;
     openProjectCustomWrites = undefined;
+    concurrentOpenProjectScalarValue = undefined;
   }
 });
 
