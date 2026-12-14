@@ -273,6 +273,10 @@ Completed import, export and sync changes are recorded in the
   - **Taiga** needs live verification of moves between mapped work-item
     statuses. Verify the same card keeps its existing epic or user-story
     parent and copied attachments, including after a restricted source read.
+  - **Kanboard** needs live verification of moves between mapped columns.
+    Check that moving and closing a task keeps the same WeKan card, and
+    that a later local title edit writes back through the destination
+    mapping.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).

@@ -182,6 +182,10 @@ This release improves API import and verification:
   the epic or user story. Both Taiga server URL forms work with existing
   mappings. Thanks to xet7.
 
+- [Move Kanboard cards between mapped columns](https://github.com/wekan/wekan/commit/3086a5ee6d21b7a02409be10668deb557d2255d6).
+  The destination sync keeps the card and its local data. Later title and
+  description write-back uses the destination mapping. Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
