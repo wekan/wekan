@@ -858,6 +858,15 @@ as unconfirmed if the save response identifies another project.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9de4ae1306e2b87ce5fd1a7126ceeecba62552ec">Stop Jira exports on duplicate issue creation receipts</a>. Thanks to xet7.</summary>
+
+Jira API export stops with an uncertain outcome if a create response
+reuses a confirmed issue key or ID. It preserves the confirmed export
+progress and avoids adding the next card's data to an earlier issue.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
