@@ -2027,6 +2027,26 @@ test('OpenProject API export keeps allowed versions when other assignments canno
   }
 });
 
+test('OpenProject confirms a legacy title-only version using the embedded record', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const link = { href: '/api/v3/versions/4' };
+  const version = { id: 4, name: 'Next', _type: 'Version', _links: { self: link } };
+  for (const [embedded, skippedWorkFields] of [[version, undefined], [undefined, 1],
+    [{ ...version, id: 8, _links: { self: { href: '/api/v3/versions/8' } } }, 1]]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'Card', workFields: { targetVersions: ['Next'] } },
+    ], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        version: { writable: true, _links: { allowedValues: [{ ...link, title: 'Next' }] } },
+      } } };
+      assert.deepEqual(body._links, { version: link });
+      return { ...packageResponse(1), _links: { version: { title: 'Next' } }, _embedded: { version: embedded } };
+    });
+    assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
+    assert.equal(result.skippedWorkFields, skippedWorkFields);
+  }
+});
+
 test('OpenProject can create a scoped, private version and assign it to exported work', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const releaseCandidates = [

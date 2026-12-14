@@ -601,7 +601,11 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
 
 function confirmedVersionLinks(workPackage, field) {
   const links = workPackage?._links?.[field];
-  if (field === 'version' || !Array.isArray(links)) return links;
+  if (field === 'version') {
+    if (links?.href !== undefined || !links?.title || Object.hasOwn(workPackage._links, 'targetVersions')) return links;
+    return openProjectVersions.openProjectVersionReferenceLinks(workPackage)?.[0];
+  }
+  if (!Array.isArray(links)) return links;
   return openProjectVersions.openProjectVersionReferenceLinks(workPackage, { observed: field === 'observedInVersions' });
 }
 
