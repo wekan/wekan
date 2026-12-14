@@ -2468,8 +2468,9 @@ test('OpenProject API export finalizes newly created versions only after confirm
   for (const [status, mode] of [['locked', 'confirmed'], ['closed', 'confirmed'],
     ['locked', 'compact-form'], ['locked', 'wrong-form'], ['locked', 'missing'],
     ['locked', 'defaulted'], ['locked', 'malformed'],
-    ['locked', 'absolute'], ['locked', 'prefixed'], ['closed', 'prefixed'], ['locked', 'foreign-form']]) {
-    const keepOpen = !['confirmed', 'compact-form', 'prefixed', 'absolute'].includes(mode);
+    ['locked', 'absolute'], ['locked', 'prefixed'], ['closed', 'prefixed'], ['locked', 'foreign-form'], ['closed', 'wrong-receipt'], ['closed', 'missing-status']]) {
+    const unknown = ['wrong-receipt', 'missing-status'].includes(mode);
+    const keepOpen = !unknown && !['confirmed', 'compact-form', 'prefixed', 'absolute'].includes(mode);
     const prefix = mode === 'absolute' ? credentials.url : ['prefixed', 'foreign-form'].includes(mode) ? '/subpath' : '';
     const links = { definingProject: { href: prefix + '/api/v3/projects/5' } };
     let version;
@@ -2513,11 +2514,14 @@ test('OpenProject API export finalizes newly created versions only after confirm
       assert.equal(method, 'PATCH');
       writes.push(body.status);
       version = { ...version, ...body };
+      if (mode === 'wrong-receipt') return { ...version, id: 9 };
+      if (mode === 'missing-status') return { ...version, status: undefined };
       return version;
     }, { releaseCandidates: [{ name: 'Release', status }] });
     assert.deepEqual(writes, ['create version', 'First', 'Second', ...(keepOpen ? [] : [status])]);
     assert.equal(result.createdVersions, 1);
-    assert.equal(result.skippedVersionStatuses, keepOpen ? 1 : undefined);
+    assert.equal(result.skippedVersionStatuses, keepOpen || unknown ? 1 : undefined);
+    assert.equal(result.versionOutcomeUnknown, unknown ? true : undefined);
     assert.equal(version.status, keepOpen ? 'open' : status);
   }
 });

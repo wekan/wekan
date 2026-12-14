@@ -1153,7 +1153,10 @@ async function finalizeVersionStatus(credentials, headers, request, pending) {
     return false;
   }
   const updated = await request(endpoint, { method: 'PATCH', headers, body });
-  return matchesVersion(updated) && updated.status === status;
+  if (!matchesVersion(updated) || !['open', 'locked', 'closed'].includes(updated.status)) {
+    throw new Error('Unconfirmed OpenProject version update');
+  }
+  return updated.status === status;
 }
 
 // The selected project comes from the API import client's project listing.
