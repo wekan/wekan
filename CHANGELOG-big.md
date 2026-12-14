@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Report unconfirmed OpenProject effort and progress on export](https://github.com/wekan/wekan/commit/4714624563c5b80c5a2974162c46dfd4988cd4e8).
+  API export checks whether the work package retained its estimated and
+  remaining effort, progress, and story points. Equivalent effort durations
+  count as confirmed. Thanks to xet7.
+
 - [Report unconfirmed OpenProject export scheduling values](https://github.com/wekan/wekan/commit/2dbedfa33a488bce2c91d655bcd530c6aa9fd3d9).
   API export reports submitted dates, scheduled durations and scheduling flags
   that OpenProject changes or omits. Confirmed work packages still appear in
