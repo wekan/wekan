@@ -910,6 +910,15 @@ confirmation checks each issue's ID, key and project.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1c2e48e227653751f698f0e85d9a94c594ccc7d1">Require AppImage health and sign-in smoke checks</a>. Thanks to xet7.</summary>
+
+Native and musl AppImage startup tests now require both health and sign-in
+responses and bound each HTTP request. The musl test checks the server
+inside its Alpine container without sharing the runner's network.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
