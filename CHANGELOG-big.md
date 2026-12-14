@@ -111,6 +111,12 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
+- [Resolve OpenProject custom principal choices under URL prefixes](https://github.com/wekan/wekan/commit/3ccd53b4a8521d52ac63189f71ef01b15dc04102).
+  API export can read prefixed destination principal links and catalogs,
+  resolve untitled choices, and confirm the saved assignment. Duplicate
+  names and unreadable candidates still prevent an ambiguous assignment.
+  Thanks to xet7.
+
 - [Import OpenProject custom version and list options under URL prefixes](https://github.com/wekan/wekan/commit/cc07d4d55e0927383fdec820978aea820cb68df1).
   API import and List Sync resolve inline options, workspace version
   catalogs, and individual option links while retaining the selected IDs.
