@@ -145,6 +145,8 @@ This release improves API import and verification:
   [Write back Microsoft Lists edits with item ETags](https://github.com/wekan/wekan/commit/fd90365898941c72e9bfa7b5188523cfb120fa8c)
   sends selected title, plain-text description and date changes after
   checking the saved baseline. Graph rejects a stale item ETag.
+  [The provider check](https://github.com/wekan/wekan/commit/694f0b304142b73d717a6d7c4362d8bd226136ff)
+  includes Microsoft Lists alongside the other write-back services.
   [The full-app test](https://github.com/wekan/wekan/commit/aa506e68fb94178b079256ec4eb09c6e5272b595)
   imports a card, renames it and clears its due date through Sync, then
   confirms it stays on the board after it disappears from the source read.
