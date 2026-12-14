@@ -109,7 +109,8 @@ This release improves List Sync previews and tests:
 
 - Preserve an OpenProject work package’s cost-summary reference in import,
   List Sync and JSON export. The source path is kept only when it belongs
-  to that work package.
+  to that work package. All 83 references returned in a public OpenProject
+  API sample survived export and reimport unchanged.
   [Implementation](https://github.com/wekan/wekan/commit/6ef36824c86c923c60280a8a774510e3c68699b1).
   Thanks to xet7.
 
