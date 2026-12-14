@@ -901,6 +901,15 @@ reports the uncertain version creation and continues exporting issues.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/323803c1d15e60fda30997210b006b6c513bbe78">Verify Jira issue identity before archiving exported versions</a>. Thanks to xet7.</summary>
+
+Jira export archives a newly created version after confirming that the
+destination issues saved the submitted fix version assignments. The
+confirmation checks each issue's ID, key and project.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
