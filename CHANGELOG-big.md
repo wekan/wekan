@@ -509,6 +509,15 @@ under a URL prefix.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/552b4da7558b8ecc89945dd65b1d8f4a641981ba">Preserve OpenProject reaction counts on prefixed server URLs</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve activity reaction counts when OpenProject
+returns absolute activity links under its configured URL. A complete
+response clears the earlier unavailable state.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
