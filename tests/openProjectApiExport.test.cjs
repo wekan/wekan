@@ -292,7 +292,7 @@ test('exports uniquely matched card watchers after creation and reports unconfir
   const workPackagePath = '/api/v3/work_packages/9';
   const availablePath = `${workPackagePath}/available_watchers`;
   const watcherPath = `${workPackagePath}/watchers`;
-  const user = (id, rest) => ({ _type: 'User', _links: { self: { href: `/api/v3/users/${id}` } }, ...rest });
+  const user = (id, rest) => ({ _type: 'User', id, _links: { self: { href: `${credentials.url}/api/v3/users/${id}/` } }, ...rest });
   const elements = [
     user(1, { login: 'casey', firstName: 'Casey', lastName: 'Patel' }),
     user(2, { login: 'different', name: 'Casey Patel' }),
@@ -309,12 +309,12 @@ test('exports uniquely matched card watchers after creation and reports unconfir
     sent.push({ path, method: options.method, body: options.body });
     if (path === availablePath) return { _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements } };
     if (path === watcherPath) {
-      if (options.body.user.href === '/api/v3/users/5') throw new Error('Unconfirmed watcher write');
+      if (options.body.user.href === '/api/v3/users/5') return { ...elements[4], id: 8 };
       return elements[0];
     }
     return { ...packageResponse(9), _links: {
       ...packageResponse(9)._links,
-      addWatcher: { href: watcherPath }, availableWatchers: { href: availablePath },
+      addWatcher: { href: credentials.url + watcherPath }, availableWatchers: { href: credentials.url + availablePath },
     } };
   });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 9 }], remaining: 0, skippedWatchers: 3 });
