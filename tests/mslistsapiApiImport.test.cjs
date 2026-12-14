@@ -274,3 +274,42 @@ test('Microsoft Lists choice Sync scopes items and write-back by column ID and e
   column.choice.choices.shift();
   await assert.rejects(fetchForSync(credentials, review, request), /did not confirm/);
 });
+
+test('the Microsoft Lists live check compares scoped and unscoped item IDs with read-only requests', async () => {
+  const { default: liveCheck } = await import('../releases/live-tests/mslistsapi-import.mjs');
+  const column = { id: '00000000-0000-0000-0000-000000000001', name: 'Progress', displayName: 'Status',
+    choice: { displayAs: 'dropDownMenu', choices: ['Review', 'review'] } };
+  const env = {
+    WEKAN_LIVE_MSLISTS_URL: siteUrl, WEKAN_LIVE_MSLISTS_TOKEN: 'fixture',
+    WEKAN_LIVE_MSLISTS_LIST: listId, WEKAN_LIVE_MSLISTS_CHOICE_COLUMN: column.id,
+  };
+  const metadata = { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+  const next = selected + '/items?$skiptoken=page2';
+  let reads = 0;
+  let changed = false;
+  const read = async (address, options) => {
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    if (address === siteLookup) return { id: 'site-id' };
+    if (address === lists + '?$select=id,displayName,list,system') return { value: [metadata] };
+    if (address === selected + '?$select=id,displayName,list') return metadata;
+    if (address === selected + '/columns') return { value: [column] };
+    if (address === next) return { value: [
+      { id: '2', fields: { Title: 'Second', Progress: 'review' } },
+      { id: '3', fields: { Title: 'Third', Progress: null } },
+      { id: '4', fields: { Title: 'Fourth' } },
+    ] };
+    assert.equal(address, selected + '/items?$expand=fields');
+    reads++;
+    return { value: [{ id: '1', fields: { Title: 'First', Progress: changed && reads > 1 ? 'review' : 'Review' } }],
+      '@odata.nextLink': next };
+  };
+  const log = () => {};
+  assert.equal(await liveCheck({ env: {}, log, read }), 'skipped');
+  assert.equal(reads, 0);
+  assert.equal(await liveCheck({ env, log, read }), 'passed');
+  assert.equal(reads, 4);
+  reads = 0;
+  changed = true;
+  await assert.rejects(liveCheck({ env, log, read }), /differ from the full-list read/);
+});

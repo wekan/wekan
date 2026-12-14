@@ -1,20 +1,50 @@
-import { list, fetch as fetchList } from '../../models/lib/apiImport/mslistsapi.js';
+import assert from 'node:assert/strict';
+import { list, fetch as fetchList, fetchForSync, listSyncMsListsChoices } from '../../models/lib/apiImport/mslistsapi.js';
 import { parseMsListsApi } from '../../models/lib/msListsApiFormat.js';
 import { planListSyncReconcile } from '../../models/lib/listSyncReconcile.js';
 
-export default async function run({ log = console.log } = {}) {
+async function readJson(address, { method, headers }) {
+  const response = await fetch(address, { method, headers, redirect: 'error', signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error('Microsoft Graph answered HTTP ' + response.status);
+  return response.json();
+}
+
+async function verifyChoices(document, columnId, credentials, request) {
+  const column = document.columns.find(row => typeof row?.id === 'string' && row.id.toLowerCase() === columnId);
+  const populated = new Set(document.items.flatMap(item =>
+    column && Object.hasOwn(item.fields, column.name) ? [item.fields[column.name]] : []));
+  const values = (Array.isArray(column?.choice?.choices) ? column.choice.choices : [])
+    .filter(value => typeof value === 'string' && populated.has(value));
+  const first = values.find(value => values.some(other => other !== value && other.toLowerCase() === value.toLowerCase()));
+  const second = values.find(value => value !== first && value.toLowerCase() === first?.toLowerCase());
+  assert.ok(first && second && populated.has(null),
+    'Choose a single-choice column with two populated choices differing only by case and an explicit empty value.');
+
+  const prefix = document.id + '/' + columnId + '/';
+  const targets = (await listSyncMsListsChoices(credentials, document.id, request)).filter(row => row.id.startsWith(prefix));
+  for (const value of [first, second, null]) {
+    const target = targets.find(row => value === null ? row.id === prefix + '~' : row.name === column.displayName + ' / ' + value);
+    assert.ok(target, 'Choice discovery did not return a fixture value.');
+    const scoped = await fetchForSync(credentials, target.id, request);
+    const actual = parseMsListsApi(scoped, { forSync: true }).tasks.map(task => task.externalId).sort();
+    const expected = document.items.filter(item => Object.hasOwn(item.fields, column.name) && item.fields[column.name] === value)
+      .map(item => item.id).sort();
+    assert.deepEqual(actual, expected, 'Choice Sync item IDs differ from the full-list read.');
+  }
+}
+
+export default async function run({ env = process.env, log = console.log, read = readJson } = {}) {
   const { WEKAN_LIVE_MSLISTS_URL: url, WEKAN_LIVE_MSLISTS_TOKEN: token,
-    WEKAN_LIVE_MSLISTS_LIST: id } = process.env;
+    WEKAN_LIVE_MSLISTS_LIST: id, WEKAN_LIVE_MSLISTS_CHOICE_COLUMN: columnId } = env;
   if (!url || !token || !id) {
     log('SKIP mslistsapi-import: SharePoint site, token and list ID are required.');
     return 'skipped';
   }
   let itemPages = 0;
-  async function request(address, { method, headers }) {
-    const response = await fetch(address, { method, headers, redirect: 'error', signal: AbortSignal.timeout(30000) });
-    if (!response.ok) throw new Error('Microsoft Graph answered HTTP ' + response.status);
+  async function request(address, options) {
+    const document = await read(address, options);
     if (new URL(address).pathname.endsWith('/items')) itemPages += 1;
-    return response.json();
+    return document;
   }
   const credentials = { url, token };
   const discovered = await list(credentials, request);
@@ -33,6 +63,11 @@ export default async function run({ log = console.log } = {}) {
   if (plan.toCreate.length || plan.toArchive.length) {
     throw new Error('Import and List Sync assigned different item IDs.');
   }
-  log('PASS mslistsapi-import: paginated discovery, import and List Sync item IDs.');
+  if (columnId) {
+    await verifyChoices(document, columnId.trim().toLowerCase(), credentials, request);
+    log('PASS mslistsapi-import: paginated import and Sync IDs match, including case-sensitive and empty choices.');
+  } else {
+    log('PASS mslistsapi-import: paginated discovery, import and List Sync item IDs.');
+  }
   return 'passed';
 }
