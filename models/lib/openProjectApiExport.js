@@ -1641,10 +1641,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           return false;
         });
         skipped += submittedScalars - appliedScalars.length;
+        const previewLinks = normalizeOpenProjectWorkPackagePaths(payload, servicePath, credentials.url)?._links;
         appliedChoices = appliedChoices.filter(key => {
           const value = body._links[key];
           const clears = Array.isArray(value) ? value.length === 0 : value.href === null;
-          if (confirmed(key, clears) && sameCustomChoice(payload?._links?.[key], value, servicePath)) return true;
+          if (confirmed(key, clears) && sameCustomChoice(previewLinks?.[key], value, servicePath)) return true;
           delete body._links[key];
           return false;
         });

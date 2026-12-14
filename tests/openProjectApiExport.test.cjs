@@ -2558,7 +2558,7 @@ test('OpenProject API export resolves bare destination option links before confi
     const makeCard = cardId => ({ cardId, title: 'Review', choiceFields: [
       { name: 'Material', multi: false, choices: [{ title: 'Copper', path: `/api/v3/${resource}/900` }] },
     ] });
-    for (const mode of ['unique', 'duplicate', 'unavailable', 'wrong-id']) {
+    for (const mode of ['unique', 'absolute', 'foreign', 'duplicate', 'unavailable', 'wrong-id']) {
       const reads = [];
       const saves = [];
       const forms = [];
@@ -2576,19 +2576,23 @@ test('OpenProject API export resolves bare destination option links before confi
               _links: { self: { href: pathname } },
             };
           }
+          const option = body._links?.customField7;
+          const prefix = mode === 'absolute' ? credentials.url : mode === 'foreign' ? 'https://other.example.test/subpath' : '';
+          const links = option ? { ...body._links, customField7: { href: prefix + option.href } } : body._links;
           if (pathname.endsWith('/form')) {
             forms.push(structuredClone(body));
-            return { _type: 'Form', _embedded: { schema, payload: body } };
+            return { _type: 'Form', _embedded: { schema, payload: { ...body, _links: links } } };
           }
           saves.push(structuredClone(body));
           const created = packageResponse(saves.length);
-          return { ...created, _links: { ...created._links, ...body._links } };
+          return { ...created, _links: { ...created._links, ...links } };
         });
       assert.deepEqual(reads, [first, second], mode);
-      const expected = { subject: 'Review', ...(mode === 'unique' ? { _links: { customField7: { href: first } } } : {}) };
+      const applied = ['unique', 'absolute'].includes(mode);
+      const expected = { subject: 'Review', ...(applied ? { _links: { customField7: { href: first } } } : {}) };
       assert.deepEqual(saves, [expected, expected], mode);
-      if (mode === 'unique') assert.deepEqual(forms.filter(body => body._links), [expected, expected]);
-      assert.equal(result.skippedWorkFields, mode === 'unique' ? undefined : 2, mode);
+      if (applied) assert.deepEqual(forms.filter(body => body._links), [expected, expected]);
+      assert.equal(result.skippedWorkFields, applied ? undefined : 2, mode);
     }
   }
 });
