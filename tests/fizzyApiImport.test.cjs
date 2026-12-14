@@ -238,6 +238,13 @@ test('Fizzy Sync deduplicates immutable blobs without persisting their signed pa
   assert.deepEqual(plan(saved), []);
   assert.equal(plan(saved, 'other source').length, 1);
   assert.deepEqual(planFizzyAttachments({}, saved, 'source', credentials.url), []);
+  const key = (board, column) => JSON.stringify(['fizzyapi', credentials.url.slice(0, -1), board + '/' + column]);
+  const original = key('board1', 'qa');
+  const current = key('board1', 'shipped');
+  const originalFiles = plan([], original).map(({ syncUrl }) => ({ meta: { syncUrl } }));
+  assert.deepEqual(planFizzyAttachments(task, originalFiles, current, credentials.url, original), []);
+  assert.equal(planFizzyAttachments(task, originalFiles, key('board2', 'shipped'), credentials.url, original).length, 1);
+
 });
 
 test('Fizzy resolves only signed disk redirects within the configured account and origin', () => {

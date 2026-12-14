@@ -5,7 +5,7 @@ import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 
-const { mappedListSourceKeyPattern } = require('/models/lib/listSyncSourceIdentity');
+const { syncDetailSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 const fields = ['title', 'sort', 'isFinished', 'dueAt'];
 
@@ -41,9 +41,7 @@ export const sourceChecklistSync = {
 async function syncSourceChecklist({ card, scope, assertCurrent, dryRun = false }, items, provider, checklistTitle) {
   if (!Array.isArray(items)) return false;
   const shared = { boardId: scope.boardId, cardId: card._id };
-  const previousKey = card.syncChecklistSourceKey;
-  const pattern = previousKey && mappedListSourceKeyPattern(scope.syncSourceKey);
-  const checklistSourceKey = pattern && new RegExp(pattern).test(previousKey) ? previousKey : scope.syncSourceKey;
+  const checklistSourceKey = syncDetailSourceKey(scope.syncSourceKey, card.syncChecklistSourceKey);
   const checklistId = stableId(provider + '-checklist', checklistSourceKey, card._id);
   const checklist = { ...shared, _id: checklistId };
   const ownershipField = provider + 'SyncSourceKey';

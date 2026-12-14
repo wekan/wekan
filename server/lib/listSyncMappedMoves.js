@@ -32,6 +32,7 @@ const projectLeasePrefixes = {
   businessmapapi: 'businessmap-board:',
   quireapi: 'quire-project:',
   plannerapi: 'planner-plan:',
+  fizzyapi: 'fizzy-board:',
 };
 
 function mappedTarget(source) {
@@ -155,7 +156,7 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
         const fields = computeCardMoveModifier(card, { listId: list._id, swimlaneId: swimlane._id, sort: -1 });
         await assertOrigin();
         await assertCurrent();
-        // Checklist IDs were derived from the source key used before the move.
+        // Checklist IDs and Fizzy attachment digests use the pre-move source key.
         if (card.syncSourceKey !== sourceKey && sourceChecklistSync[list.syncSource.type] && !card.syncChecklistSourceKey) {
           fields.syncChecklistSourceKey = card.syncSourceKey;
         }

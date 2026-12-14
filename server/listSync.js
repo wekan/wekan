@@ -627,7 +627,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
-  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi', 'mondayapi', 'clickupapi', 'asana', 'wrikeapi', 'notionapi', 'onenote', 'teamworkapi', 'meistertaskapi', 'businessmapapi', 'quireapi', 'plannerapi'].includes(source.type)
+  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi', 'mondayapi', 'clickupapi', 'asana', 'wrikeapi', 'notionapi', 'onenote', 'teamworkapi', 'meistertaskapi', 'businessmapapi', 'quireapi', 'plannerapi', 'fizzyapi'].includes(source.type)
     ? await syncMappedListMoves({ list, sourceKey, tasks: parsed.tasks, actor: currentSyncActor(), dryRun, assertCurrent })
     : undefined;
 
@@ -939,7 +939,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const task = tasks.get(card.syncExternalId);
         const files = filesByCard.get(card._id) || [];
         const changed = source.type === 'fizzyapi'
-          ? planFizzyAttachments(task, files, sourceKey, source.url).length > 0
+          ? planFizzyAttachments(task, files, sourceKey, source.url, card.syncChecklistSourceKey).length > 0
           : planMirroredAttachments(task, files, sourceKey, source.type === 'openproject' ? 'openProject' : source.type).changed;
         if (changed) {
           attachmentUpdates.push(card._id);

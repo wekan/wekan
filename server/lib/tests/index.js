@@ -173,6 +173,7 @@ import './listSyncMeisterTaskSectionMoves.tests';
 import './listSyncBusinessmapColumnMoves.tests';
 import './listSyncQuireStatusMoves.tests';
 import './listSyncPlannerBucketMoves.tests';
+import './listSyncFizzyColumnMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';
 import './listSyncPlannerWriteBack.tests';

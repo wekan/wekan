@@ -151,8 +151,11 @@ in place when the parent is outside the section. A whole-project mapping
 for the same source blocks section mappings on that board.
 For Fizzy, enter the account URL with its numeric account path and an
 access token. Look up boards, then choose a board in **Project key** and
-look up its columns. Assign a column using its `board/column` ID. A
-whole-board mapping for the same Fizzy board blocks column mappings.
+look up its columns. Assign a column using its `board/column` ID. Sync
+keeps the existing card, checklist steps, and copied files when Fizzy
+confirms the destination column. A card without a reported column stays
+in its current WeKan list. A whole-board mapping blocks column mappings
+for that Fizzy board.
 For Businessmap, enter the HTTPS address of your account
 on kanbanize.com and an API key. Look up boards, then look up the
 selected board's columns. Map each WeKan list to a `board/column` ID

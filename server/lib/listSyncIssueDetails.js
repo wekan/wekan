@@ -332,7 +332,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       ? planMirroredAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey, mirroredAttachmentProvider)
       : undefined;
     const pendingFiles = fizzyAttachments
-      ? planFizzyAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey, source.url)
+      ? planFizzyAttachments(task, files.filter(file => file.meta?.cardId === card._id), sourceKey, source.url, card.syncChecklistSourceKey)
       : mirrored?.transfers || (fullDetails ? plan.files.map(file => ({ file, prior: [] })) : []);
     const retainedFiles = new Set();
     for (const { file, prior, revision, current, syncUrl } of pendingFiles) {

@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { DDP } from 'meteor/ddp';
+import { Meteor } from 'meteor/meteor';
+import { Random } from 'meteor/random';
+import Boards from '/models/boards';
+import Cards from '/models/cards';
+import Attachments from '/models/attachments';
+import Checklists from '/models/checklists';
+import ChecklistItems from '/models/checklistItems';
+import Lists from '/models/lists';
+import Swimlanes from '/models/swimlanes';
+import ListSyncCredentials from '/models/listSyncCredentials';
+import ListSyncTargets from '/server/lib/listSyncTargets';
+import { fetchForSync } from '/models/lib/apiImport/fizzyapi';
+import { syncOneList } from '/server/listSync';
+
+describe('Fizzy mapped column List Sync', function () {
+  this.timeout(60000);
+
+  it('moves a card without duplicating its checklist or copied file', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const [actor, boardId, lane, readyList, doneList] = Array.from({ length: 5 }, () => Random.id());
+    const listIds = [readyList, doneList];
+    const invocation = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(invocation, work);
+    const board = { id: 'releaseboard', name: 'Release project' };
+    const ready = { id: 'ready', name: 'Review' };
+    const done = { id: 'done', name: 'Review' };
+    const task = { id: 'releasetask', title: 'Release notes', column: ready, board, number: 12, closed: false };
+    const step = { id: 'step1', content: 'Remote step title', completed: false };
+    const path = '/42/rails/active_storage/blobs/redirect/SignedBlob/one.txt';
+    const url = 'https://fizzy.example.test/42';
+    let visible = true;
+    const request = async (address, options) => {
+      const parsed = new URL(address);
+      assert.equal(parsed.origin, 'https://fizzy.example.test');
+      assert.equal(options.headers.Authorization, 'Bearer fixture');
+      if (parsed.pathname === '/42/boards/releaseboard') return board;
+      if (parsed.pathname === '/42/boards/releaseboard/columns') return { data: [ready, done] };
+      if (parsed.pathname === '/42/cards/12') return { ...task, steps: [step] };
+      if (parsed.pathname === '/42/cards/12/comments') return { data: [] };
+      assert.equal(parsed.pathname, '/42/cards');
+      const state = parsed.searchParams.get('indexed_by');
+      return { data: visible && state === (task.closed ? 'closed' : 'all') ? [task] : [] };
+    };
+    const fetchers = { fizzyapi: (source, credential) =>
+      fetchForSync({ ...credential, url: source.url }, source.projectKey, request, source.fields) };
+    const run = (listId, options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), {
+      fetchers, assertConflictAccess: async () => null, ...options,
+    }));
+    const rows = () => Cards.rawCollection().find({ boardId, syncExternalId: task.id }).toArray();
+    const card = id => Cards.rawCollection().findOne({ _id: id });
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'fizzyapi-' + actor, profile: {} });
+      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Column mappings', permission: 'private', archived: false,
+        members: [{ userId: actor, isAdmin: true, isActive: true }] });
+      await Swimlanes.rawCollection().insertOne({ _id: lane, boardId, title: 'Work', archived: false, sort: 0 });
+      for (const [listId, state] of [[readyList, ready.id], [doneList, done.id]]) {
+        await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: lane, title: listId, archived: false, sort: 0 });
+        const projectKey = board.id + '/' + state;
+        await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
+          type: 'fizzyapi', url, projectKey, token: 'fixture', fields: ['title', 'dueComplete', 'checklists', 'attachments'],
+        }));
+      }
+      const initial = await run(readyList);
+      assert.equal(initial.created, 1, JSON.stringify(initial));
+      const [original] = await rows();
+      const entrySelector = { cardId: original._id, boardId };
+      const [originalEntry] = await ChecklistItems.rawCollection().find(entrySelector).toArray();
+      assert.equal(originalEntry.title, step.content);
+      await ChecklistItems.rawCollection().updateOne({ _id: originalEntry._id }, { $set: { title: 'Local checklist edit' } });
+      await Cards.rawCollection().updateOne({ _id: original._id }, { $set: { description: 'Local note' } });
+
+      const { planFizzyAttachments } = require('/server/lib/fizzySyncAttachments');
+      const [transfer] = planFizzyAttachments({ attachments: [{ path }] }, [], original.syncSourceKey, url);
+      await Attachments.collection.rawCollection().insertOne({ _id: Random.id(), meta: { ...entrySelector, syncUrl: transfer.syncUrl } });
+      task.description_html = '<a href="' + path + '">Attachment</a>';
+      done.name = 'Published';
+      task.column = done;
+      step.completed = true;
+      assert.equal((await run(readyList)).archived, 0);
+      visible = false;
+      assert.equal((await run(doneList)).created, 0);
+      assert.equal((await card(original._id)).listId, readyList);
+
+      visible = true;
+      const preview = await run(doneList, { dryRun: true });
+      assert.equal(preview.preview.created, 0);
+      assert.ok(preview.preview.items.some(row => row.fields.includes('list')));
+      const moved = await run(doneList);
+      assert.equal(moved.moved, 1, JSON.stringify(moved));
+      assert.equal(moved.created, 0);
+      assert.equal(moved.details.files, 0);
+      assert.equal(moved.details.failedFiles, 0);
+      assert.equal((await rows()).length, 1);
+      const current = await card(original._id);
+      assert.equal(current.listId, doneList);
+      assert.equal(current.syncSourceKey, JSON.stringify(['fizzyapi', url, board.id + '/' + done.id]));
+      assert.equal(current.description, 'Local note');
+      assert.equal(current.dueComplete, false);
+      const [updatedEntry] = await ChecklistItems.rawCollection().find(entrySelector).toArray();
+      assert.equal(await ChecklistItems.rawCollection().countDocuments(entrySelector), 1);
+      assert.equal(await Checklists.rawCollection().countDocuments(entrySelector), 1);
+      assert.equal(updatedEntry._id, originalEntry._id);
+      assert.equal(updatedEntry.title, 'Local checklist edit');
+      assert.equal(updatedEntry.isFinished, true);
+      const verified = await run(doneList, { dryRun: true });
+      assert.ok(verified.preview.items.every(row => !row.fields.includes('attachments')));
+      assert.equal((await run(doneList)).moved, undefined);
+
+      task.closed = true;
+      delete task.column;
+      assert.equal((await run(doneList)).archived, 0);
+      assert.equal((await card(original._id)).listId, doneList);
+    } finally {
+      await ListSyncTargets.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await ListSyncCredentials.rawCollection().deleteMany({ listId: { $in: listIds } });
+      await Attachments.collection.rawCollection().deleteMany({ 'meta.boardId': boardId });
+      await ChecklistItems.rawCollection().deleteMany({ boardId });
+      await Checklists.rawCollection().deleteMany({ boardId });
+      await Cards.rawCollection().deleteMany({ boardId });
+      await Lists.rawCollection().deleteMany({ boardId });
+      await Swimlanes.rawCollection().deleteMany({ boardId });
+      await Boards.rawCollection().deleteOne({ _id: boardId });
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+});
