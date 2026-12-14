@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release fixes List Sync test coverage:
 
+- [Use shared source validation in standalone List Sync tests](https://github.com/wekan/wekan/commit/918b6dc39b9fcee16eaf3e4746687cca012f162e).
+  Response validation and board setup tests load the same source identity
+  rules as the running app. Thanks to xet7.
+
 - [Restore the Google Tasks and Zenkit parent Sync tests](https://github.com/wekan/wekan/commit/3fca0aa35ad9ac07397ab7511e5c620ba28c1ab9).
   Both tests now use the same mapped-list identity check as the running app.
 - [Verify durable List Sync routing through the shared project lease](https://github.com/wekan/wekan/commit/2c9169446ba80751ace925bbc63dff82b2fa09c1).
