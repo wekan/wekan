@@ -609,6 +609,14 @@ before importing results.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5d82882459f29aa60997711dc19be4ee31a0d8d5">Verify work package statuses in mapped OpenProject List Sync</a>. Thanks to xet7.</summary>
+
+When a status-filtered response explicitly identifies a different or
+invalid status, List Sync stops before applying the snapshot.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
