@@ -92,7 +92,9 @@ test('manual and scheduled Sync route through the decision, and replay is schedu
   assert.match(src, /const decision = await durableSyncDecision\(\{ list, board, trigger, actorId \}\);/);
   assert.match(src, /if \(decision\.eligible\) \{[\s\S]*?await runDurableListSync\(/);
   assert.match(src, /name: 'wekan-list-sync-replay'/);
-  assert.match(src, /run: assertCurrent => reconcileList\(current, \{ \.\.\.options, scheduled: true \}/);
+  assert.match(src, /run: assertCurrent => run\(\{ \.\.\.options, scheduled: true \}, \{ assertCurrent \}\)/);
+  assert.match(src, /return run\(options, lease\);/);
+  assert.match(src, /const run = \(runOptions, heldLease\) => withMappedProjectSyncLease\(current, runOptions, heldLease,\s*guardedLease => reconcileList\(current, runOptions, guardedLease\)\);/);
   // Both paths build the same card.
   assert.equal((src.match(/creationDocument\(task, cardId\)/g) || []).length, 2);
 });
