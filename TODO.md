@@ -280,6 +280,9 @@ Completed import, export and sync changes are recorded in the
   - **Nextcloud Deck** needs live verification of moves between mapped
     stacks. Check same-name stacks, date and completion updates on a move,
     and preservation of the card ID and local data.
+  - **Planka** needs live verification of moves between mapped lists.
+    Check checklist item IDs and pending comment, checklist and label
+    edits through the destination mapping after a move.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).

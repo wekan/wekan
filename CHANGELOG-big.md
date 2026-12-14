@@ -191,6 +191,11 @@ This release improves API import and verification:
   between stacks with the same title or lists in separate swimlanes.
   Thanks to xet7.
 
+- [Move Planka cards between mapped lists](https://github.com/wekan/wekan/commit/ba918e2f4b5ef003f335e71e3fa6adcfc04471b7).
+  The destination sync keeps the card and checklist item IDs. Pending comment,
+  checklist and label changes can write back through the destination mapping.
+  Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
