@@ -1065,10 +1065,10 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   for (const field of ['startDate', 'dueDate']) {
     if (fields.includes(field)) tasks = addIssueDueDates('openproject', raw, tasks, field);
   }
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope, deletedAt: null };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } }, {
     transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1, customFields: 1,
-      ...(sendPlanning ? { scrum: 1, scrumRevision: 1 } : {}), ...(sendLabels ? { labelIds: 1, syncLabelIds: 1, deletedAt: 1 } : {}) },
+      ...(sendPlanning ? { scrum: 1, scrumRevision: 1 } : {}), ...(sendLabels ? { labelIds: 1, syncLabelIds: 1 } : {}) },
   }).fetchAsync();
   const datedCards = cards.map(card => ({
     ...card, ...cardSyncTimes(card, writableMappings),
@@ -1118,7 +1118,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(body.openProjectCustomFields || Object.keys(writableMappings).length ? ['customFields'] : []),
         ...(['targetVersions', 'sprint'].some(field => Object.hasOwn(body, field)) ? ['scrum', 'scrumRevision'] : []),
-        ...(labelWrite ? ['labelIds', 'syncLabelIds', 'deletedAt'] : [])]) };
+        ...(labelWrite ? ['labelIds', 'syncLabelIds'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();

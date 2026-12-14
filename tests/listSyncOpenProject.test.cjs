@@ -997,6 +997,44 @@ test('OpenProject sends and confirms whole-number story points including zero', 
 });
 
 
+test('OpenProject write-back excludes deleted cards and rechecks deletion before writing', async () => {
+  const source = fs.readFileSync(path.join(root, 'server/lib/listSyncWriteBack.js'), 'utf8');
+  const start = source.indexOf('export async function writeBackToOpenProject');
+  const end = source.indexOf('export async function writeBackToJira', start);
+  const card = { _id: 'card', syncExternalId: '41', title: 'Edited', syncLastSource: { title: 'Original' } };
+  const remote = { id: 41 };
+  for (const deletedBeforeRead of [true, false]) {
+    let deleted = deletedBeforeRead;
+    let writes = 0;
+    const context = {
+      ...require('../models/lib/listSyncWriteBack'),
+      ...require('../models/lib/exactFieldSelector'),
+      require: name => require(path.join(root, name)),
+      isSandstormServer: () => false,
+      parseOpenProject: () => ({ tasks: [{ externalId: '41', title: 'Original' }] }),
+      fieldReadContext: { exit: callback => callback() },
+      Cards: {
+        find: selector => ({ fetchAsync: async () => deleted && selector.deletedAt === null ? [] : [card] }),
+        findOneAsync: async selector => deleted && selector.deletedAt === null ? null : card,
+      },
+      addOpenProjectTimeEntry() {}, removeOpenProjectTimeEntry() {}, updateOpenProjectTimeEntry() {},
+    };
+    vm.runInNewContext(source.slice(start, end).replace(/^export /, ''), context);
+    await context.writeBackToOpenProject({
+      source: { type: 'openproject', writeBack: true, writeBackSince: new Date(), fields: ['title'] },
+      list: { _id: 'list', boardId: 'board' }, sourceKey: 'fixture', assertCurrent: async () => {},
+      readOpenProject: async () => ({ _embedded: { elements: [remote] } }),
+      writeOpenProject: async (config, credential, item, body, stillCurrent) => {
+        assert.equal(deletedBeforeRead, false);
+        assert.equal(body.title, 'Edited');
+        deleted = true;
+        if (await stillCurrent()) writes += 1;
+      },
+    });
+    assert.equal(writes, 0);
+  }
+});
+
 test('OpenProject reads work package independent planning from the selected project', async () => {
   const { readOpenProjectPlanningCatalog, readOpenProjectPlanning } = await import('../models/lib/apiImport/openproject.js');
   const planning = require('../models/lib/listSyncPlanning');
