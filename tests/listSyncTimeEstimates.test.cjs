@@ -488,8 +488,11 @@ test('OpenProject Sync preserves a source workspace path independently of its na
   ]);
   const read = row => time.addSyncTimeEstimates([{ externalId: '16' }],
     { _embedded: { elements: [{ id: 16, ...row }] } }, mappings)[0];
-  assert.deepEqual(read({ _links: { project: { href: '/api/v3/projects/11', title: 'Roadmap' } } }),
-    { externalId: '16', project: 'Roadmap', projectReference: '/api/v3/projects/11' });
+  for (const resource of ['projects', 'workspaces', 'programs', 'portfolios']) {
+    const href = '/api/v3/' + resource + '/11';
+    assert.deepEqual(read({ _links: { project: { href, title: 'Roadmap' } } }),
+      { externalId: '16', project: 'Roadmap', projectReference: href });
+  }
   assert.deepEqual(read({ wekanSourceWorkspace: '/api/v3/workspaces/11' }),
     { externalId: '16', projectReference: '/api/v3/workspaces/11' });
   assert.deepEqual(read({ wekanSourceWorkspace: 'https://other.invalid/api/v3/workspaces/11' }), { externalId: '16' });

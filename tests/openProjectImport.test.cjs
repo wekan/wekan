@@ -409,6 +409,18 @@ async function main() {
     assert.equal(row.wekanSourceWorkPackage, self.href);
     assert.equal(row.wekanSourceWorkspace, project.href);
     assert.deepEqual(row._links.project, { title: project.title });
+    for (const resource of ['programs', 'portfolios']) {
+      const href = '/api/v3/' + resource + '/17';
+      const [task] = parseOpenProject([{ id: 16, subject: 'Scope', _links: { project: { href, title: 'Roadmap' } } }]).tasks;
+      assert.equal(task.custom_fields['OpenProject source workspace path'], href);
+      const exported = formatters.openproject({ items: [
+        { cardId: 'scope', title: task.title, customFields: task.custom_fields },
+      ] });
+      assert.equal(exported._embedded.elements[0].wekanSourceWorkspace, href);
+      assert.deepEqual(exported._embedded.elements[0]._links.project, { title: 'Roadmap' });
+      assert.equal(parseOpenProject(exported).tasks[0].custom_fields['OpenProject source workspace path'], href);
+    }
+
     assert.equal(row.parentDisplayId, parent.displayId);
     assert.equal(row.wekanSourceParent, parent.href);
     const withLocalParent = formatters.openproject({ items: [

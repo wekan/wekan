@@ -582,7 +582,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   project: { name: 'OpenProject workspace name', linked: true, valid: validLinkTitle },
   projectReference: { name: 'OpenProject source workspace path', linked: true,
     sourceLink: 'project', sourceHrefProperty: 'wekanSourceWorkspace',
-    valid: value => typeof value === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/[1-9]\d{0,15}$/.test(value) },
+    valid: value => typeof value === 'string' && /^\/api\/v3\/(?:projects|workspaces|programs|portfolios)\/[1-9]\d{0,15}$/.test(value) },
   author: { name: 'OpenProject author name', linked: true, valid: validLinkTitle },
   reporter: { name: 'OpenProject reporter name', linked: true, valid: validLinkTitle },
   authorReference: { name: 'OpenProject source author path', linked: true, sourceLink: 'author',
