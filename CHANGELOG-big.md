@@ -303,6 +303,15 @@ URL. A collection with an unexpected work package owner is unavailable.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f567c2259b5cf2a96026e1a5ecb0f893c4c97414">Edit untitled expandable sections in Jira Cloud descriptions</a>. Thanks to xet7.</summary>
+
+Description write-back can edit text inside a top-level expandable
+section that Jira supplies without attributes. The section and its
+existing link cards are preserved.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
