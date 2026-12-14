@@ -34,7 +34,7 @@ describe('Nextcloud Deck mapped stack List Sync', function () {
       const path = '/index.php/apps/deck/api/v1.0/boards/' + board.id;
       if (target.pathname === path) return board;
       assert.equal(target.pathname, path + '/stacks');
-      return stacks.map(stack => ({ ...stack, cards: visible && stack.id === card.stackId ? [card] : [] }));
+      return stacks.map(stack => visible && stack.id === card.stackId ? { ...stack, cards: [card] } : stack);
     };
     const fetchers = { deck: (source, credential) =>
       fetchForSync(apiSyncCredentials(source.type, source, credential), source.projectKey, request, source.fields) };

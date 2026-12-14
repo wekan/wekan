@@ -370,17 +370,18 @@ test('Deck API retrieves the selected board and refuses incomplete or mixed snap
   await assert.rejects(fetch(credentials, '../7', request), /Choose a Nextcloud Deck board/);
   responses[base + '/7/stacks'] = [stack, {
     ...stack, id: 13, title: 'Done', cards: [{ ...stack.cards[0], id: 103, stackId: 13 }],
-  }, { ...stack, id: 14, deletedAt: 123, cards: [] }];
+  }, { ...stack, id: 14, deletedAt: 123, cards: [] }, { id: 15, boardId: 7, title: 'Empty' }];
   assert.deepEqual(await listSyncStacks(credentials, '7', request), [
-    { id: '7/12', name: 'Doing' }, { id: '7/13', name: 'Done' },
+    { id: '7/12', name: 'Doing' }, { id: '7/13', name: 'Done' }, { id: '7/15', name: 'Empty' },
   ]);
   assert.deepEqual(parseNextcloudDeck(await fetchForSync(credentials, '7/13', request)).tasks.map(task => task.externalId),
     ['103']);
+  assert.deepEqual((await fetchForSync(credentials, '7/15', request)).stacks[0].cards, []);
   for (const id of ['7/14', '7/99']) {
     await assert.rejects(fetchForSync(credentials, id, request), /selected active stack/);
   }
   await assert.throws(() => fetchForSync(credentials, '7/12/13', request), /board and stack/);
-  for (const invalid of [{ ...stack, cards: undefined }, { ...stack, boardId: 8 },
+  for (const invalid of [{ ...stack, cards: null }, { ...stack, cards: {} }, { ...stack, boardId: 8 },
     { ...stack, cards: [{ ...stack.cards[0], stackId: 13 }] },
     { ...stack, cards: [stack.cards[0], stack.cards[0]] }]) {
     responses[base + '/7/stacks'] = [invalid];

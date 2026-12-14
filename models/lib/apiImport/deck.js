@@ -71,11 +71,13 @@ async function fetchBoard(credentials, id, request, people = false, selectedStac
   const cardIds = new Set();
   for (const stack of stacks) {
     const stackId = idOf(stack?.id);
-    if (!stackId || stackIds.has(stackId) || idOf(stack.boardId) !== boardId || !Array.isArray(stack.cards)) {
+    if (!stackId || stackIds.has(stackId) || idOf(stack.boardId) !== boardId ||
+        (Object.hasOwn(stack, 'cards') && !Array.isArray(stack.cards))) {
       throw new Error('Nextcloud Deck did not return complete stacks for the selected board.');
     }
     stackIds.add(stackId);
-    for (const card of stack.cards) {
+    // Deck's Stack serializer omits the cards property for empty stacks.
+    for (const card of stack.cards ?? []) {
       const cardId = idOf(card?.id);
       if (!cardId || cardIds.has(cardId) || idOf(card.stackId) !== stackId || typeof card.title !== 'string') {
         throw new Error('Nextcloud Deck did not return complete cards for the selected stack.');
@@ -90,9 +92,9 @@ async function fetchBoard(credentials, id, request, people = false, selectedStac
   if (selectedStackId && selectedStacks.length !== 1) {
     throw new Error('Nextcloud Deck did not return the selected active stack.');
   }
-  const data = { ...board, stacks: selectedStacks };
+  const data = { ...board, stacks: selectedStacks.map(stack => ({ ...stack, cards: stack.cards ?? [] })) };
   if (people) {
-    const cards = selectedStacks.filter(stack => !(Number(stack.deletedAt) > 0))
+    const cards = data.stacks.filter(stack => !(Number(stack.deletedAt) > 0))
       .flatMap(stack => stack.cards.filter(card => !(Number(card.deletedAt) > 0)));
     data.memberSnapshots = await readMemberSnapshots(user, cards);
   }
