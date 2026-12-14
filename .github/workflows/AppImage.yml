@@ -462,15 +462,17 @@ jobs:
             exit 0
           fi
 
-          # ARMHF needs its own userspace for the bundled Node.js. Invoke
-          # the outer AppImage through QEMU explicitly because the AppImage
-          # ELF marker can keep binfmt from recognizing the wrapper.
+          # ARMHF needs its own userspace for the bundled Node.js. Start
+          # the container shell with the mounted emulator and invoke the
+          # outer AppImage explicitly as its ELF marker can defeat binfmt.
+          # Keep binfmt registered for ARM subprocesses.
           if [ "$MATRIX_APPIMAGE_ARCH" = armhf ]; then
             docker run --rm --platform linux/arm/v7 \
               -v "$PWD/$app:/input/WeKan.AppImage:ro" \
               -v "$(command -v qemu-arm-static):/emulator/qemu-arm-static:ro" \
               -v "$PWD/releases/apt-install.sh:/input/apt-install.sh:ro" \
-              ubuntu:24.04 bash -ec '
+              --entrypoint /emulator/qemu-arm-static \
+              ubuntu:24.04 /bin/bash -ec '
                 bash /input/apt-install.sh --no-install-recommends curl ca-certificates
                 mkdir -p /smoke/data /smoke/tmp
                 export TMPDIR=/smoke/tmp WRITABLE_PATH=/smoke/data PORT=8080 BIND_IP=127.0.0.1
