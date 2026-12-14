@@ -503,7 +503,7 @@ async function readCustomActionRecords(get, links, servicePath, cache) {
 function legacyGitHubMergeRequests(rows) {
   return rows?.map(row => {
     if (row?._type !== 'GithubPullRequest' || !Number.isSafeInteger(row.number) || row.number < 1) return row;
-    const author = row._embedded?.githubUser;
+    const person = user => user && { username: user.login, avatarUrl: user.avatarUrl };
     return {
       _type: 'RepositoryMergeRequest',
       id: row.id,
@@ -522,7 +522,8 @@ function legacyGitHubMergeRequests(rows) {
       externalUpdatedAt: row.githubUpdatedAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-      author: author && { username: author.login, avatarUrl: author.avatarUrl },
+      author: person(row._embedded?.githubUser),
+      mergedBy: person(row._embedded?.mergedBy),
       githubCheckRuns: row._embedded?.checkRuns,
     };
   });

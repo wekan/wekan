@@ -296,6 +296,21 @@ function repositoryResourceUrl(value) {
   }
 }
 
+function validRepositoryText(value) {
+  return typeof value === 'string' && value.length <= openProjectRevisionTextLimit &&
+    !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value);
+}
+
+function normalizeRepositoryUser(user) {
+  if (!validLinkTitle(user?.name) && !validLinkTitle(user?.username)) return undefined;
+  const avatarUrl = repositoryResourceUrl(user.avatarUrl);
+  return {
+    ...(validLinkTitle(user.name) ? { name: user.name } : {}),
+    ...(validLinkTitle(user.username) ? { username: user.username } : {}),
+    ...(avatarUrl ? { avatarUrl } : {}),
+  };
+}
+
 function normalizeGitHubCheckRuns(rows) {
   if (!Array.isArray(rows)) return undefined;
   const checks = [];
@@ -315,10 +330,11 @@ function normalizeGitHubCheckRuns(rows) {
     for (const key of ['startedAt', 'completedAt']) {
       if (validOpenProjectTimestamp(row[key])) check[key] = row[key];
     }
-    for (const key of ['htmlUrl', 'detailsUrl']) {
+    for (const key of ['htmlUrl', 'detailsUrl', 'appOwnerAvatarUrl']) {
       const url = repositoryResourceUrl(row[key]);
       if (url) check[key] = url;
     }
+    if (validRepositoryText(row.outputSummary)) check.outputSummary = row.outputSummary;
     checks.push(check);
   }
   return checks;
@@ -349,6 +365,8 @@ function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity,
         if (typeof row[key] === 'boolean') record[key] = row[key];
       }
       if (validOpenProjectTimestamp(row.mergedAt)) record.mergedAt = row.mergedAt;
+      const mergedBy = normalizeRepositoryUser(row.mergedBy);
+      if (mergedBy) record.mergedBy = mergedBy;
       const repositoryUrl = repositoryResourceUrl(row.repositoryUrl);
       if (repositoryUrl) record.repositoryUrl = repositoryUrl;
       if (row.githubCheckRuns !== undefined && row.githubCheckRuns !== null) {
@@ -363,22 +381,15 @@ function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity,
     }
     const raw = text && row[text]?.raw;
     if (typeof raw === 'string') {
-      if (raw.length > openProjectRevisionTextLimit || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(raw)) return undefined;
+      if (!validRepositoryText(raw)) return undefined;
       record[text] = { format: row[text].format === 'plain' ? 'plain' : 'markdown', raw };
     }
     if (Array.isArray(row.labels)) {
       record.labels = row.labels.filter(label => validLinkTitle(label?.title)).map(({ title, color }) =>
         ({ title, ...(typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color) ? { color } : {}) }));
     }
-    const author = row.author;
-    if (validLinkTitle(author?.name) || validLinkTitle(author?.username)) {
-      const avatarUrl = repositoryResourceUrl(author.avatarUrl);
-      record.author = {
-        ...(validLinkTitle(author.name) ? { name: author.name } : {}),
-        ...(validLinkTitle(author.username) ? { username: author.username } : {}),
-        ...(avatarUrl ? { avatarUrl } : {}),
-      };
-    }
+    const author = normalizeRepositoryUser(row.author);
+    if (author) record.author = author;
     const links = {};
     const resourcePath = `/api/v3/${resource}/${row.id}`;
     const copyLink = (key, title) => {

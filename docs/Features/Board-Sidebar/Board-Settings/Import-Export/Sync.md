@@ -670,6 +670,15 @@ Incomplete or oversized revision data leaves the saved records in place.
 Anonymized exports exclude revision records.
 [OpenProject work package revisions API](https://www.openproject.org/docs/api/endpoints/work-packages/#revisions).
 
+Select **OpenProject source repository merge requests** to mirror the
+read-only records linked to each work package. If OpenProject only
+advertises its legacy GitHub pull-request collection, WeKan uses that
+collection. The records include pull-request status, labels, review counts,
+and embedded check results when OpenProject provides them. JSON export
+preserves the records. An empty collection clears the field. An omitted or
+unreadable collection leaves the last saved value in place.
+[OpenProject GitHub integration](https://www.openproject.org/docs/system-admin-guide/integrations/github-integration/)
+
 Select **OpenProject custom action references** to copy the paths and
 titles of custom actions into a board-visible text field of the same name.
 JSON import and export preserve these references. Sync replaces them with
