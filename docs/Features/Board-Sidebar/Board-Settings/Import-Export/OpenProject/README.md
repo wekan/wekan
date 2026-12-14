@@ -89,7 +89,9 @@ and enter the person's exact display name on the card. Select **People** in
 the card, list, swimlane or board export and choose **OpenProject API**.
 The destination form must allow the field and list exactly one eligible user
 with that name. WeKan skips the field on anonymized exports and when the
-destination match is missing or ambiguous.
+destination match is missing or ambiguous. For assignees, WeKan also skips
+the assignment when the offered login belongs to someone with a different
+display name.
 
 ### How to export all boards at once
 
