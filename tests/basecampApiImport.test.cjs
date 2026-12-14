@@ -154,10 +154,12 @@ async function main() {
     ['/projects/77.json', { id: 99, dock: [] }, /confirm the project/],
     ['/card_tables/300.json', { id: 301, lists: [] }, /complete card table/],
     ['/card_tables/lists/31/cards.json?page=1', [{ id: 501, parent: { id: 32 } }], /outside the selected column/],
+    ['/card_tables/lists/31/cards.json?page=2', [{ id: 501 }], /repeated card or to-do ID/],
     ['/todolists/41/todos.json?page=1', [{ id: 601, bucket: { id: 78 } }], /outside the selected list/],
   ]) {
-    const fixture = fakeRequest({ ...routes(), [ROOT + path]: replacement });
-    await assert.rejects(client.fetch(credentials, '77', fixture.request), expected);
+    const table = { ...routes(), [ROOT + path]: replacement };
+    table[ROOT + '/card_tables/lists/31/cards.json?page=3'] = [];
+    await assert.rejects(client.fetch(credentials, '77', fakeRequest(table).request), expected);
   }
 
   // list: pages until an empty one, headers on every call.

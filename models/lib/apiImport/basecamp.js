@@ -212,11 +212,11 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
     if (budget.items > MAX_ITEMS) throw new Error(`Basecamp has more than ${MAX_ITEMS} cards and to-dos to import`);
     const out = [];
     for (const item of items) {
-      if (forSync) {
-        const itemId = idOf(item?.id);
-        if (!itemId || seen.has(itemId)) throw new Error('Basecamp returned a missing or repeated card or to-do ID.');
-        seen.add(itemId);
+      const itemId = idOf(item?.id);
+      if ((forSync && !itemId) || seen.has(itemId)) {
+        throw new Error('Basecamp returned a missing or repeated card or to-do ID.');
       }
+      if (itemId) seen.add(itemId);
       if (!item || typeof item !== 'object') continue;
       const row = { ...item, ...(forSync ? { comments: [] } : await commentsOf(item)) };
       if (includeSyncComments || includeSyncAttachments) {
