@@ -153,8 +153,12 @@ async function fetchProject(credentials, id, request, people, stateId) {
   if (tasks.some(task => task.project_id !== id || typeof task.name !== 'string' || !task.name.trim())) {
     throw new Error('Plane returned work items outside the selected project or without a title.');
   }
-  if (stateId && !states.some(state => state.id === stateId)) {
-    throw new Error('Plane did not confirm the selected state.');
+  if (stateId) {
+    if (!planeStateTitles(states).has(stateId)) throw new Error('Plane did not confirm the selected state.');
+    // An omitted or malformed state cannot prove the work item left this list.
+    if (tasks.some(task => !isPlaneId(task.state_id))) {
+      throw new Error('Plane returned work items without a valid workflow state.');
+    }
   }
   const selectedTasks = stateId ? tasks.filter(task => task.state_id === stateId) : tasks;
   // Convert rich descriptions before the import transfer sanitizes raw HTML.
