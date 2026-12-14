@@ -167,6 +167,11 @@ details; WeKan's are below.
   are staged for native tests in `.tools/recovery/v13.56-bun-windows-native-test/`.
   Run the Windows native addon and startup checks, package the tested
   bundles, then build and test their single-file executables before upload.
+- Verify publication of the v13.57 WeKan and Ondra RISC-V Snaps. Both
+  were absent from the December 14 GitHub asset inventory while the
+  [RISC-V source build](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923051278)
+  was still running. Once the source build finishes, check the source and
+  variant assets before running Release All Missing.
 - Verify and attach the v13.57 ARMHF AppImage and its checksums. The
   [hosted job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923779144)
   packed the AppImage, but the smoke-test container could not execute its
