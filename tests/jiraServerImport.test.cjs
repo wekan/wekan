@@ -2909,6 +2909,25 @@ require('node:test').test('editing Jira Cloud prose preserves a list item that s
   }
 });
 
+require('node:test').test('editing Jira Cloud prose preserves unchanged code line endings', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, sameJiraRichText } = require('../models/lib/jiraDescriptionWriteBack');
+  const { isDeepStrictEqual } = require('node:util');
+  const code = text => ({ type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text }] });
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] },
+    code('first();\r\nsecond();'), code('editMe();\r\nleaveMe();'),
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText).replace('Before', 'After').replace('editMe', 'changed');
+  const written = jiraCloudDescription(markdown, doc);
+  assert.deepEqual(written.content.slice(1), [doc.content[1], code('changed();\nleaveMe();')]);
+  const normalized = { ...written, content: [written.content[0], code('first();\nsecond();'), written.content[2]] };
+  assert.ok(sameJiraRichText(normalized, written, true, isDeepStrictEqual));
+  normalized.content[1] = code('first();\nother();');
+  assert.equal(sameJiraRichText(normalized, written, true, isDeepStrictEqual), false);
+});
+
 require('node:test').test('editing Jira Cloud panel prose preserves code blocks and link cards in descriptions and table cells', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

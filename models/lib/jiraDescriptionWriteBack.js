@@ -1164,6 +1164,31 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
   return { type: 'doc', version: 1, content };
 }
 
+function* jiraCodeBlocks(node) {
+  if (node.type === 'codeBlock') yield node;
+  else for (const child of node.content || []) yield* jiraCodeBlocks(child);
+}
+
+function preserveJiraCodeLineEndings(previous, doc) {
+  const sources = new Map();
+  const keyOf = ({ attrs }, text) =>
+    JSON.stringify([attrs?.language, attrs?.localId, attrs?.uniqueId, text.replace(/\r\n?/g, '\n')]);
+
+  for (const block of jiraCodeBlocks(previous)) {
+    if (!block.content?.every(node => node.type === 'text' && !node.marks?.length)) continue;
+    const text = block.content.map(node => node.text).join('');
+    const key = keyOf(block, text);
+    if (!sources.has(key)) sources.set(key, text);
+    else if (sources.get(key) !== text) sources.set(key, null);
+  }
+  for (const block of jiraCodeBlocks(doc)) {
+    const [node] = block.content || [];
+    if (!node) continue;
+    const original = sources.get(keyOf(block, node.text));
+    if (original !== undefined && original !== null) node.text = original;
+  }
+}
+
 function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = false } = {}) {
   const inlineCards = new Map();
   const rootMedia = [];
@@ -1197,6 +1222,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     const uniqueCodeIds = node => (node?.content || []).flatMap(child =>
       child.type === 'codeBlock' && child.attrs?.uniqueId !== undefined ? [child.attrs.uniqueId] : uniqueCodeIds(child));
     if (JSON.stringify(uniqueCodeIds(previous)) !== JSON.stringify(uniqueCodeIds(doc))) unsupported();
+    if (doc) preserveJiraCodeLineEndings(previous, doc);
     const panelFormats = node => (node?.content || []).flatMap(child => {
       const overrides = child.type === 'panel' && jiraAdfPanelOverrides(child.attrs);
       const descendants = panelFormats(child);
@@ -1531,6 +1557,13 @@ function normalizeJiraAdfText(node, equal) {
         }
       }
       normalized.content.push(current);
+    }
+    if (node.type === 'codeBlock') {
+      for (const child of normalized.content) {
+        if (child?.type === 'text' && typeof child.text === 'string') {
+          child.text = child.text.replace(/\r\n?/g, '\n');
+        }
+      }
     }
   }
   return normalized;

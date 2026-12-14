@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Preserve original line endings inside unchanged Jira Cloud code blocks
+  when editing the surrounding description. Verified both code blocks in
+  [FRGE-450](https://ecosystem.atlassian.net/browse/FRGE-450). Thanks to xet7.
+
 - Verify that local Jira Cloud description edits retain uploaded media,
   inline link cards, and other rich content from live issues.
   Checks covered [media in list items](https://ecosystem.atlassian.net/browse/FRGE-450),
