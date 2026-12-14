@@ -1427,7 +1427,8 @@ test('OpenProject priority write-back uses the advertised collection and skips i
 
   const inactivePriority = catalog(false).body._embedded.elements[0];
   const embedded = harness([{ body: { _embedded: { schema: {
-    priority: { writable: true, _embedded: { allowedValues: [inactivePriority] } },
+    priority: { writable: true, _links: { allowedValues: [{ href, title: 'High' }] },
+      _embedded: { allowedValues: [inactivePriority] } },
   } } } }]);
   assert.match(await embedded.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }),
     /unique allowed value/);

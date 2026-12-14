@@ -1438,10 +1438,13 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         }
       }
       const phaseProject = field === 'projectPhase' ? openProjectWriteBackProjectId(workPackage, base) : undefined;
+      const rows = Array.isArray(embedded) ? embedded : [];
+      const inactivePriorities = field === 'priority' ? new Set(rows
+        .filter(row => row?.isActive === false || row?.active === false)
+        .map(row => openProjectResourcePath(row._links?.self?.href, base))) : undefined;
       const candidates = [
         ...(Array.isArray(links) ? links : []),
-        ...(Array.isArray(embedded) ? embedded.flatMap(value => {
-          if (field === 'priority' && (value?.isActive === false || value?.active === false)) return [];
+        ...rows.map(value => {
           const href = value?._links?.self?.href;
           const title = field === 'budget' ? value?.subject : value?.name;
           if (field === 'projectPhase' &&
@@ -1449,11 +1452,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
             return { href };
           }
           return { title, href };
-        }) : []),
+        }),
       ];
       const eligible = candidates.flatMap(link => {
         const href = openProjectResourcePath(link?.href, base);
-        return typeof href === 'string' && path.test(href) ? [{ ...link, href }] : [];
+        return typeof href === 'string' && path.test(href) && !inactivePriorities?.has(href) ? [{ ...link, href }] : [];
       });
       const hasTitle = link => typeof link.title === 'string' && !!link.title.trim();
       const names = new Set(eligible.filter(hasTitle).map(link => link.href));
