@@ -107,6 +107,7 @@ sources of the format.
 | [Microsoft To Do](./Microsoft-To-Do/README.md) | Fetched from Microsoft Graph with your access token | — |
 | [Azure DevOps Boards](./Azure-DevOps/README.md) and **Azure DevOps Boards (API)** | A query's *Export to CSV* or a project through the API | The CSV *Import from CSV* reads |
 | [Microsoft Lists](./Microsoft-Lists/README.md) | A list's *Export to CSV* | The CSV *New list → From CSV* reads |
+| [Microsoft Lists (API)](./Microsoft-Lists/README.md#api-import-and-list-sync) | Microsoft Graph import and List Sync | |
 | [Microsoft Project (XML)](./Microsoft-Project/README.md) | *Save As → XML Format* (MSPDI) | Project XML that *File → Open* reads |
 | [Microsoft OneNote](./Microsoft-OneNote/README.md) | Fetched from Microsoft Graph with your access token | OneNote pages `.zip` (Graph's create-page XHTML) |
 | [KanbanFlow](./KanbanFlow/README.md) | Fetched from its API with the board's API token | — |

@@ -39,7 +39,7 @@ Lists.
 See the [Microsoft Graph list items documentation](https://learn.microsoft.com/graph/api/listitem-list)
 for account and permission requirements.
 
-### How to import from CSV
+### How to import
 
 1. In Microsoft Lists, open the list, choose the view whose columns you want,
    and choose **Export → Export to CSV** (or **Export to CSV with schema**).
