@@ -25,6 +25,8 @@ import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetchForSync as fetchTeamworkProject, updateTask as updateTeamworkTask, teamworkWriteEstimateMinutes } from '/models/lib/apiImport/teamworkapi';
 import { parseTeamworkApi } from '/models/lib/teamworkApiFormat';
 import { fetchForSync as fetchPlannerProject, updatePlannerTask, updatePlannerDescription } from '/models/lib/apiImport/plannerapi';
+import { prepareUpdates as prepareMicrosoftListUpdates } from '/models/lib/apiImport/mslistsapi';
+import { parseMsListsApi } from '/models/lib/msListsApiFormat';
 import { parsePlannerApi, plannerPlainDescription } from '/models/lib/plannerApiFormat';
 import { fetchForSync as fetchMeisterTaskProject, updateTask as updateMeisterTask } from '/models/lib/apiImport/meistertaskapi';
 import { parseMeisterTaskApi } from '/models/lib/meisterTaskApiFormat';
@@ -575,6 +577,38 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     await assertCurrent();
     if (restore) await Cards.updateAsync(selector, { $unset: { syncMsTodoPreviousStatus: '' } });
   }
+}
+
+export async function writeBackToMicrosoftLists({ list, source, sourceKey, credential, assertCurrent, cardScope,
+  request = apiImportRequest }) {
+  if (source.type !== 'mslistsapi' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Microsoft Lists List Sync is not available in Sandstorm.');
+  const fields = (source.fields || ['title', 'description']).filter(field =>
+    ['title', 'description', 'startDate', 'dueDate'].includes(field));
+  if (!fields.length) return;
+  const sign = apiSyncCredentials(source.type, source, credential);
+  const { snapshot, update } = await prepareMicrosoftListUpdates(sign, source.projectKey, request);
+  const { tasks } = parseMsListsApi(snapshot, { forSync: true });
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
+    deletedAt: null, ...cardScope };
+  const tracked = ['syncExternalId', 'title', 'description', 'startAt', 'dueAt', 'archived', 'syncLastSource'];
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
+    transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])),
+  }).fetchAsync();
+  const snapshots = new Map(cards.map(card => [card._id, card]));
+  const datedCards = cards.map(card => ({ ...card,
+    startDate: card.startAt instanceof Date ? card.startAt.toISOString() : '',
+    dueDate: card.dueAt instanceof Date ? card.dueAt.toISOString() : '',
+  }));
+  let skipped = 0;
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(snapshots.get(card._id), tracked) };
+    skipped += await update(card.syncExternalId, body, async () => {
+      await assertCurrent();
+      return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
+    });
+  }
+  if (skipped) throw new Error('Microsoft Lists skipped ' + skipped + ' edit(s) the selected columns could not accept.');
 }
 
 export async function writeBackToPlanner({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {

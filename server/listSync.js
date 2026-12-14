@@ -73,7 +73,7 @@ const { SCOPED_ARCHIVE_SOURCES, pendingScopedTaskArchive } = require('/models/li
 import { confirmedTodoistSectionCompletions } from '/models/lib/apiImport/todoistapi';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
-import { writeBackToBasecamp, writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToVikunja, writeBackToTeamwork, writeBackToMeisterTask, writeBackToPlanner, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
+import { writeBackToBasecamp, writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToVikunja, writeBackToTeamwork, writeBackToMeisterTask, writeBackToMicrosoftLists, writeBackToPlanner, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
 // validation and hooks, but do not clean these values into missing/trimmed data.
 const SYNC_TEXT_WRITE_OPTIONS = { removeEmptyStrings: false, trimStrings: false };
@@ -354,6 +354,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           ...options, estimateMapping,
           assertCurrent: async () => { await options.assertCurrent(); await assertEstimateMapping(); },
         });
+        else if (source.type === 'mslistsapi') await writeBackToMicrosoftLists(options);
         else if (source.type === 'plannerapi') await writeBackToPlanner(options);
         else if (source.type === 'meistertaskapi') await writeBackToMeisterTask(options);
         else if (source.type === 'basecamp') await writeBackToBasecamp(options);

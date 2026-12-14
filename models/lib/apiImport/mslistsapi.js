@@ -49,13 +49,58 @@ async function readTarget(credentials, id, request) {
   return { endpoint, metadata, headers, columns, state };
 }
 
-export async function fetch(credentials, id, request) {
-  const { endpoint, metadata, headers, columns, state } = await readTarget(credentials, id, request);
+async function readSnapshot({ endpoint, metadata, headers, columns, state }, credentials, request) {
   const items = await graphAll(endpoint + '/items?$expand=fields', headers, request, state,
     { what: 'Microsoft List items', max: MAX_PAGES, maxItems: MAX_ITEMS });
-  return { msListsApi: true, name: metadata.displayName, id: id.toLowerCase(), siteUrl: credentials.url, columns, items };
+  return { msListsApi: true, name: metadata.displayName, id: metadata.id.toLowerCase(), siteUrl: credentials.url, columns, items };
 }
 
+export async function fetch(credentials, id, request) {
+  return readSnapshot(await readTarget(credentials, id, request), credentials, request);
+}
+
+export async function prepareUpdates(credentials, id, request) {
+  const target = await readTarget(credentials, id, request);
+  const snapshot = await readSnapshot(target, credentials, request);
+  const items = new Map(snapshot.items.map(item => [item.id, item]));
+  const columns = new Map(target.columns.map(column => [column?.name, column]));
+  const readable = msListsColumnMapping(target.columns);
+  const writable = msListsColumnMapping(target.columns, { writable: true });
+  const sourceFields = { title: 'title', description: 'description', startDate: 'start', dueDate: 'due' };
+
+  async function update(itemId, changes, canSend) {
+    const item = items.get(itemId);
+    const etag = item?.eTag || item?.['@odata.etag'];
+    if (!/^[1-9][0-9]{0,15}$/.test(itemId) || typeof etag !== 'string' ||
+        !/^(?:W\/)?"[^"\x00-\x1f\x7f]{1,512}"$/.test(etag)) {
+      throw new Error('Microsoft Graph did not return a valid item ETag for write-back.');
+    }
+    const fields = Object.create(null);
+    let skipped = 0;
+    for (const [field, value] of Object.entries(changes)) {
+      const match = Object.hasOwn(sourceFields, field) && sourceFields[field];
+      const name = match && writable[match];
+      if (!name || name !== readable[match] || Object.hasOwn(fields, name) ||
+          ((field === 'startDate' || field === 'dueDate') && value === '' && columns.get(name)?.required !== false)) {
+        skipped += 1;
+        continue;
+      }
+      if (field === 'description' && value && plannerPlainDescription(value) !== value) {
+        skipped += 1;
+        continue;
+      }
+      fields[name] = value === '' && (field === 'startDate' || field === 'dueDate') ? null : value;
+    }
+    if (Object.keys(fields).length && await canSend()) {
+      await request(target.endpoint + '/items/' + itemId + '/fields', {
+        method: 'PATCH', headers: { ...target.headers, 'If-Match': etag }, body: fields,
+      });
+    }
+    return skipped;
+  }
+
+  return { snapshot, update };
+}
 
 export const MAX_MS_LISTS_EXPORT_CARDS = 100;
 

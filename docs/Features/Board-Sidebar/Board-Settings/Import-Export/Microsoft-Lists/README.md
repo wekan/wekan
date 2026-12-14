@@ -36,6 +36,14 @@ WeKan list. Item IDs stay the same when titles change. Sync reads
 titles, plain-text descriptions and dates. It keeps cards for items the
 token can no longer read. Status is imported once.
 
+Enable **Write back** with a token that has `Sites.ReadWrite.All` to send
+changes to selected titles, plain-text descriptions and start or due
+dates. Sync only sends a local change after the saved baseline and
+current SharePoint value agree. Graph checks the item ETag before
+applying the write. A date clear requires a writable, optional column.
+Descriptions containing Markdown and fields the destination cannot write
+are reported as skipped.
+
 ### Export to a list through Graph
 
 In a board, list, swimlane or card Export menu, choose the Microsoft Lists

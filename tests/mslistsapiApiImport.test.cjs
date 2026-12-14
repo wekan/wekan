@@ -188,3 +188,45 @@ test('Microsoft Lists export authorizes its scope and rechecks access before eac
   assert.equal(requests, 4);
   assert.equal(settingChecks, 5);
 });
+
+test('write-back sends a guarded field patch and refuses concurrent or unsupported changes', async () => {
+  const { prepareUpdates } = await import('../models/lib/apiImport/mslistsapi.js');
+  const patches = [];
+  let etag = '"draft,2"';
+  let stale = false;
+  const request = async (url, options) => {
+    if (url === siteLookup) return { id: 'site-id' };
+    if (url === selected + '?$select=id,displayName,list') {
+      return { id: listId, displayName: 'Work', list: { template: 'genericList' } };
+    }
+    if (url === selected + '/columns') return { value: [
+      { name: 'Title', displayName: 'Title', readOnly: false, text: {} },
+      { name: 'Notes', displayName: 'Description', readOnly: false, text: { textType: 'plain' } },
+      { name: 'Due', displayName: 'Due date', readOnly: false, required: false, dateTime: {} },
+      { name: 'Start', displayName: 'Start date', readOnly: true, dateTime: {} },
+    ] };
+    if (url === selected + '/items?$expand=fields') return { value: [
+      { id: '1', eTag: etag, fields: { Title: 'First', Due: '2026-12-14T06:00:00Z' } },
+    ] };
+    assert.equal(url, selected + '/items/1/fields');
+    assert.equal(options.method, 'PATCH');
+    assert.equal(options.headers['If-Match'], '"draft,2"');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    patches.push({ ...options.body });
+    if (stale) throw Object.assign(new Error('Precondition failed'), { status: 412 });
+    return options.body;
+  };
+  const writer = await prepareUpdates(credentials, listId, request);
+  const changes = { title: 'Renamed', dueDate: '', startDate: '', description: '**Formatted**' };
+  assert.equal(await writer.update('1', changes, () => true), 2);
+  assert.deepEqual(patches, [{ Title: 'Renamed', Due: null }]);
+  assert.equal(await writer.update('1', { title: 'Stale local edit' }, () => false), 0);
+  assert.equal(patches.length, 1);
+  stale = true;
+  await assert.rejects(writer.update('1', { title: 'Concurrent remote edit' }, () => true), { status: 412 });
+  assert.equal(patches.length, 2);
+  etag = '*';
+  const invalidWriter = await prepareUpdates(credentials, listId, request);
+  await assert.rejects(invalidWriter.update('1', { title: 'Must not send' }, () => true), /valid item ETag/);
+  assert.equal(patches.length, 2);
+});
