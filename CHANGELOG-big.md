@@ -176,6 +176,13 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Verify live Focalboard import and List Sync](https://github.com/wekan/wekan/commit/74c8b87d39fd951d0125c5596f18416742a2f16b).
+  Chromium verified WeKan API import and Sync with Focalboard 7.11.3
+  standalone and Boards 8.0.0 on Mattermost Team Edition 11.7.16. Same-name
+  columns, unassigned cards, and a secondary multi-select mapped to the
+  expected cards. Source edits updated the existing card and comment while
+  preserving the local comment, date, label, and checklist. Thanks to xet7.
+
 - [Recover the v13.56 Linux and Android x64 Bun builds](https://github.com/wekan/wekan/commit/a50ec853b79e12e07d6b2bdd32d48b4f648b0b49).
   Rebuilt and verified the glibc and musl ZIPs and single-file executables
   and the Android ZIP in a full-system x64 guest. All three builds passed
