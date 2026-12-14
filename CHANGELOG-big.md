@@ -598,6 +598,14 @@ reads scoped to the returned project ID.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ea3a6998df0a8ab3bec79a43288224a4453882f2">Find OpenProject saved queries with string project IDs</a>. Thanks to xet7.</summary>
+
+Board Settings can list saved queries when OpenProject returns the
+selected project's numeric ID as text.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
