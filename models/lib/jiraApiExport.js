@@ -761,6 +761,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   });
   const created = [];
   const keysByIndex = new Map();
+  const confirmedKeys = new Set();
+  const confirmedIds = new Set();
   for (const [position, index] of order.entries()) {
     const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, workflowStatus, people, fixVersions, sprint, points, customFieldValues } = requests[index];
     const remaining = requests.length - position - 1;
@@ -844,12 +846,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       return { created, stoppedAt: cardId, outcome, status, remaining, ...omissions() };
     }
     const key = result?.key;
+    const issueId = result?.id == null ? undefined : String(result.id);
     if (typeof key !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}-[1-9]\d*$/i.test(key) ||
-        key.slice(0, key.lastIndexOf('-')).toUpperCase() !== projectKey.toUpperCase()) {
+        key.slice(0, key.lastIndexOf('-')).toUpperCase() !== projectKey.toUpperCase() ||
+        confirmedKeys.has(key.toUpperCase()) || confirmedIds.has(issueId)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining, ...omissions() };
     }
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
+    confirmedKeys.add(key.toUpperCase());
+    if (issueId !== undefined) confirmedIds.add(issueId);
     skippedWorkFields += customFieldValues.length - assignments.length;
     const fieldsToConfirm = assignments.map(([id]) => id);
     if (selectedSprint) fieldsToConfirm.push(sprintField);

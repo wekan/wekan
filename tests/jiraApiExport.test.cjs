@@ -753,11 +753,14 @@ test('rejects invalid selection before writing and reports an unconfirmed respon
   const noRequest = () => assert.fail('must not send a request');
   await assert.rejects(createJiraIssues(credentials, 'PROJ', 'invalid', cards, noRequest), /Choose a Jira issue type/);
   await assert.rejects(createJiraIssues(credentials, 'PROJ', '12', [...cards, { title: '' }], noRequest), /needs a title/);
-  let count = 0;
-  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async () =>
-    ({ key: ++count === 1 ? 'PROJ-9' : 'OTHER-10' }));
-  assert.equal(count, 2);
-  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], stoppedAt: 'two', outcome: 'unknown', status: 0, remaining: 1 });
+  for (const second of [{ key: 'OTHER-10' }, { key: 'proj-9' }, { key: 'PROJ-10', id: 10003 }]) {
+    let count = 0;
+    const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async () =>
+      ++count === 1 ? { key: 'PROJ-9', id: '10003' } : second);
+    assert.equal(count, 2);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }],
+      stoppedAt: 'two', outcome: 'unknown', status: 0, remaining: 1 });
+  }
 });
 
 test('paginates Cloud create metadata and excludes types that require a parent', async () => {
