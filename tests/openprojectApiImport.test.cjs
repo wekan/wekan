@@ -1134,6 +1134,34 @@ test('OpenProject imports prefixed hierarchy catalogs and preserves branch ident
   }]);
 });
 
+test('OpenProject hierarchy import retries selected items when a catalog contains mismatched identities', async () => {
+  const { readOpenProjectHierarchyMetadata } = await import('../models/lib/apiImport/openproject.js');
+  const base = 'https://projects.example.test/tracker';
+  const self = '/api/v3/custom_field_items/8';
+  const catalog = '/api/v3/custom_fields/9/items?project=1';
+  const workPackage = { id: 1, _links: { customField9: { href: self } }, _embedded: {
+    schema: { customField9: { type: 'CustomField::Hierarchy::Item', name: 'Area' } },
+  } };
+  const entry = href => ({ label: 'Selected', weight: '1.50', _links: { self: { href } } });
+  for (const elements of [
+    [entry('https://foreign.example.test/tracker' + self)],
+    [entry('https://projects.example.test/other' + self)],
+    [entry(base + self), entry(self)],
+  ]) {
+    const reads = [];
+    const result = await readOpenProjectHierarchyMetadata(async path => {
+      reads.push(path);
+      if (path === catalog) return { total: elements.length, _embedded: { elements } };
+      assert.equal(path, self);
+      return entry(base + self);
+    }, '1', [workPackage], new Map(), '/tracker', base);
+    assert.deepEqual(reads, [catalog, self]);
+    assert.equal(result.customFieldCatalogsUnavailable, 1);
+    assert.equal(result._embedded.customFieldItems[0].weight, '1.50');
+    assert.equal(result._embedded.customFieldItems[0]._links.self.href, self);
+  }
+});
+
 test('OpenProject warns once for unavailable weight metadata and keeps the selected choices', async () => {
   const client = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

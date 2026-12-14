@@ -109,6 +109,8 @@ function reader(credentials, request) {
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
+const openProjectHierarchyItemPath = /^\/api\/v3\/custom_field_items\/[1-9]\d{0,15}$/;
+
 async function readCustomFieldCatalogs(get, projectId, schemas, servicePath, base) {
   const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
   const keys = new Set();
@@ -129,12 +131,14 @@ async function readCustomFieldCatalogs(get, projectId, schemas, servicePath, bas
         continue;
       }
       const rows = normalizeOpenProjectApiRecordLinks(items, servicePath, resourcePath);
-      const identities = rows.map(item => openProjectChoicePath(item?._links?.self?.href));
+      const identities = rows.map(item => resourcePath(item?._links?.self?.href));
       const invalidParent = rows.some(row => {
-        const parent = row?._links?.parent?.href;
-        return parent != null && !openProjectChoiceParent(row._links?.self?.href, resourcePath(parent));
+        const link = row?._links?.parent?.href;
+        const parent = resourcePath(link);
+        return link != null && (!openProjectHierarchyItemPath.test(parent) ||
+          !openProjectChoiceParent(resourcePath(row._links?.self?.href), parent));
       });
-      if (invalidParent || identities.some(href => !href?.startsWith('/api/v3/custom_field_items/')) ||
+      if (invalidParent || identities.some(href => !openProjectHierarchyItemPath.test(href)) ||
           new Set(identities).size !== rows.length) {
         unavailable++;
         continue;
@@ -168,10 +172,11 @@ async function readSelectedCustomFieldItems(get, workPackages, catalogItems, ser
     const rows = await Promise.all(selected.slice(at, at + 4).map(async path => {
       try {
         const item = await get(path);
-        if (openProjectChoicePath(resourcePath(item?._links?.self?.href)) !== path) return undefined;
+        if (resourcePath(item?._links?.self?.href) !== path) return undefined;
         const weight = openProjectChoiceWeight(path, item.weight);
         if (weight === undefined && item.weight !== null) return undefined;
-        const parent = openProjectChoiceParent(path, resourcePath(item._links?.parent?.href));
+        const parentPath = resourcePath(item._links?.parent?.href);
+        const parent = openProjectHierarchyItemPath.test(parentPath) ? openProjectChoiceParent(path, parentPath) : undefined;
         const label = openProjectChoiceText(path, item.label);
         const short = openProjectChoiceText(path, item.short);
         return { weight: weight ?? null, label, short, _links: { self: { href: path }, ...(parent ? { parent: { href: parent } } : {}) } };
