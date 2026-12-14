@@ -103,6 +103,7 @@ Which databases WeKan supports
 assignments on servers installed under a URL prefix. Export resolves
 assignees and responsible users from the destination catalog, and List
 Sync checks that the edit form and saved work package confirm the change.
+Export also preserves workspace label IDs when labels share a name.
 
 This release fixes the following import, export and Sync behavior:
 
@@ -112,6 +113,15 @@ This release fixes the following import, export and Sync behavior:
 The assignment fix entered the v13.57 preparation commit. Local tests
 cover prefixed assignment catalogs, login matching, and people fields
 confirmed by both the edit form and the saved work package.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e058e24e97d4f5e2027f0729e786e066f3637aeb">Preserve OpenProject workspace label export under URL prefixes</a>. Thanks to xet7.</summary>
+
+API export reads prefixed destination label catalogs and confirms assigned
+labels in the form and saved work package. Same-name labels retain their
+distinct IDs when the destination catalog includes both.
 
 </details>
 
