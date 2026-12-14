@@ -175,6 +175,8 @@ the pending update because it may change the workflow or form fields.
 When the destination form lists a phase by ID alone, export resolves
 its name from the selected project. Duplicate names and unavailable
 choices prevent an ambiguous assignment.
+[List Sync also checks the owning project and active state of untitled
+phases](https://github.com/wekan/wekan/commit/6ef8463d7b5c0d8063c8342db7863b3abb3ae6d3).
 
 </details>
 
