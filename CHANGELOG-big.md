@@ -1152,6 +1152,14 @@ due dates between board import and List Sync for a selected card or to-do.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9051f7743a8051ed44020e7c20a73d2429410626">Compare Basecamp discussion reads without printing comments</a>. Thanks to xet7.</summary>
+
+The read-only Basecamp check can compare comment text and dates between
+board import and List Sync without writing comment contents to its log.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
