@@ -767,6 +767,11 @@ a stored lifecycle date. The suite passed three consecutive runs.
 
 This release fixes development build audit findings:
 
+- [Clean up release dependency patcher workspaces](https://github.com/wekan/wekan/commit/42b0c21c6816346ae3047e446876c0da6f9ec6e7).
+  Dry runs skip temporary directory creation. The patcher removes its
+  install directory after success or failure, so an npm retry starts with
+  a fresh workspace. Thanks to xet7.
+
 - [Update Meteor test bundle dependencies before installation](https://github.com/wekan/wekan/commit/b449481ec23bda962a772bc68233a8f4a9f0712c).
   Use node-gyp 13.2.0, Underscore 1.13.8, and a patched tar for node-pre-gyp.
   The macOS test bundle install reported zero npm audit findings and
