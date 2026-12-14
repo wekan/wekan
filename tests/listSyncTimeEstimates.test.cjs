@@ -741,6 +741,9 @@ test('OpenProject Sync maps unknown custom field objects as read-only text', () 
   assert.equal(merge({ customField1: { amount: 4 } }).tasks[0].customFieldObjects,
     '{"customField1":{"amount":4},"customField2":{"amount":9}}');
   assert.equal(merge({ customField1: null }).tasks[0].customFieldObjects, '{"customField2":{"amount":9}}');
+  for (const scalar of [0, false, '', 'new value']) {
+    assert.equal(merge({ customField1: scalar }).tasks[0].customFieldObjects, '{"customField2":{"amount":9}}');
+  }
   assert.equal(merge({ customField1: { raw: 6, currency: 'EUR' } }).tasks[0].customFieldObjects,
     '{"customField1":{"currency":"EUR","raw":6},"customField2":{"amount":9}}');
   assert.equal(merge({ customField1: null, customField2: [] }).tasks[0].customFieldObjects, '{}');

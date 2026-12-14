@@ -731,9 +731,11 @@ function clearedOpenProjectCustomFieldObjects(item) {
     if (/^customField[1-9]\d{0,15}Errors$/.test(key) && Array.isArray(value) && value.length === 0) return [key];
     if (!/^customField[1-9]\d{0,15}$/.test(key)) return [];
     if (value === null || (Array.isArray(value) && value.length === 0)) return [key];
-    // On successful calculation the API returns the number and omits the errors.
+    if (typeof value === 'string' || typeof value === 'boolean') return [key];
+    if (!Number.isFinite(value)) return [];
+    // A numeric replacement also clears stale errors when a calculation succeeds.
     const errors = key + 'Errors';
-    return Number.isFinite(value) && !Object.hasOwn(item, errors) ? [errors] : [];
+    return Object.hasOwn(item, errors) ? [key] : [key, errors];
   });
 }
 
