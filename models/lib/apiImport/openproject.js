@@ -2,7 +2,7 @@ import openProjectDurations from '../openProjectDurations.js';
 
 import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningAssignmentId, matchesOpenProjectPlanningResource, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
-const { OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId } = openProjectDurations;
+const { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId } = openProjectDurations;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
@@ -513,6 +513,12 @@ function legacyGitHubMergeRequests(rows) {
       state: row.merged === true ? 'merged' : row.state,
       projectName: row.repository,
       webUrl: row.htmlUrl,
+      repositoryUrl: row.repositoryHtmlUrl,
+      draft: row.draft,
+      merged: row.merged,
+      mergedAt: row.mergedAt,
+      ...Object.fromEntries(OPENPROJECT_MERGE_REQUEST_COUNTS.map(key => [key, row[key]])),
+      labels: Array.isArray(row.labels) ? row.labels.map(label => ({ title: label?.name, color: label?.color })) : undefined,
       externalUpdatedAt: row.githubUpdatedAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

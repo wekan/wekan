@@ -258,6 +258,10 @@ function readOpenProjectRevisionRecords(value) {
   }
 }
 
+const OPENPROJECT_MERGE_REQUEST_COUNTS = [
+  'commentsCount', 'reviewCommentsCount', 'additionsCount', 'deletionsCount', 'changedFilesCount',
+];
+
 const OPENPROJECT_REPOSITORY_FIELDS = {
   repositoryIssueRecords: {
     key: 'repositoryIssues', resource: 'repository_issues', type: 'RepositoryIssue', name: 'OpenProject source repository issues',
@@ -309,6 +313,17 @@ function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity,
     }
     const webUrl = repositoryResourceUrl(row.webUrl);
     if (webUrl) record.webUrl = webUrl;
+    if (type === 'RepositoryMergeRequest') {
+      for (const key of OPENPROJECT_MERGE_REQUEST_COUNTS) {
+        if (Number.isSafeInteger(row[key]) && row[key] >= 0) record[key] = row[key];
+      }
+      for (const key of ['draft', 'merged']) {
+        if (typeof row[key] === 'boolean') record[key] = row[key];
+      }
+      if (validOpenProjectTimestamp(row.mergedAt)) record.mergedAt = row.mergedAt;
+      const repositoryUrl = repositoryResourceUrl(row.repositoryUrl);
+      if (repositoryUrl) record.repositoryUrl = repositoryUrl;
+    }
     if (type === 'RepositoryPipeline') {
       const detailsUrl = repositoryResourceUrl(row.detailsUrl);
       if (detailsUrl) record.detailsUrl = detailsUrl;
@@ -912,5 +927,5 @@ function openProjectBacklogPosition(workPackage) {
   return original === null || validOpenProjectBacklogPosition(original) ? original : workPackage?.position;
 }
 
-module.exports = { OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
+module.exports = { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
   OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };

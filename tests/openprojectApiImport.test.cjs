@@ -2071,7 +2071,10 @@ test('OpenProject preserves linked legacy GitHub pull requests as merge-request 
   const endpoint = '/api/v3/work_packages/16/github_pull_requests';
   const source = { id: 16, subject: 'Deploy', _links: { github_pull_requests: { href: endpoint } } };
   const pull = { _type: 'GithubPullRequest', id: 7, number: 31, title: 'Deployment checks', state: 'closed',
-    merged: true, repository: 'org/repo', htmlUrl: 'https://github.com/org/repo/pull/31',
+    merged: true, draft: false, mergedAt: '2026-12-09T12:01:00Z',
+    repository: 'org/repo', repositoryHtmlUrl: 'https://github.com/org/repo', htmlUrl: 'https://github.com/org/repo/pull/31',
+    commentsCount: 0, reviewCommentsCount: 2, additionsCount: 5, deletionsCount: 1, changedFilesCount: 2,
+    labels: [{ name: 'reviewed', color: '#663399' }],
     body: { format: 'markdown', raw: 'Keep this description', html: '<p>Keep this description</p>' },
     _embedded: { githubUser: { login: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' } } };
   const get = async address => {
@@ -2084,6 +2087,9 @@ test('OpenProject preserves linked legacy GitHub pull requests as merge-request 
   assert.deepEqual(JSON.parse(customFields[field]), [{
     _type: 'RepositoryMergeRequest', id: 7, displayId: '31', title: 'Deployment checks', state: 'merged',
     projectName: 'org/repo', webUrl: pull.htmlUrl, description: { format: 'markdown', raw: 'Keep this description' },
+    repositoryUrl: pull.repositoryHtmlUrl, draft: false, merged: true, mergedAt: pull.mergedAt,
+    commentsCount: 0, reviewCommentsCount: 2, additionsCount: 5, deletionsCount: 1, changedFilesCount: 2,
+    labels: [{ title: 'reviewed', color: '#663399' }],
     author: { username: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' },
   }]);
   const output = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
