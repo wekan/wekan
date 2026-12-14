@@ -1218,6 +1218,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   const base = source.url.replace(/\/+$/, '');
   const servicePath = new URL(base).pathname.replace(/\/+$/, '');
   const normalize = item => normalizeOpenProjectWorkPackagePaths(item, servicePath, base);
+  validateOpenProjectWorkPackageIdentity(workPackage, base);
   workPackage = normalize(workPackage);
   const warnings = [];
   if (workPackage.readonly === true) {
@@ -1758,6 +1759,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     // OpenProject may change assignments without incrementing the work
     // package's lock version. Recheck them just before sending the update.
     const { body: currentResponse } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
+    if (currentResponse) validateOpenProjectWorkPackageIdentity(currentResponse, base);
     const current = normalize(currentResponse);
     if (stillCurrent && !await stillCurrent()) return;
     if (payload._links?.type && (current?.id !== id ||
@@ -1798,6 +1800,12 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   } catch (error) {
     if (![409, 422].includes(error.status)) throw error;
     warnings.push(`OpenProject refused the update for work package ${id} with HTTP ${error.status}.`);
+    return warnings.join(' ');
+  }
+  try {
+    if (updated) validateOpenProjectWorkPackageIdentity(updated, base);
+  } catch (error) {
+    warnings.push(`OpenProject did not confirm the update for work package ${id}.`);
     return warnings.join(' ');
   }
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||

@@ -1081,6 +1081,23 @@ test('OpenProject Sync confirms prefixed time entry receipts and action links', 
   assert.equal(unrelated.calls.length, 1);
 });
 
+test('OpenProject write-back verifies explicit work package identities before and after PATCH', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 2 };
+  const change = { title: 'Renamed' };
+  const links = { self: { href: '/api/v3/work_packages/42' } };
+  const wrongSource = harness([]);
+  await assert.rejects(wrongSource.context.updateOpenProjectWorkPackage(
+    config, credential, { ...workPackage, _links: links }, change), /Invalid OpenProject work package identity/);
+  assert.equal(wrongSource.calls.length, 0);
+  for (const fields of [{ _type: 'Project' }, { _links: links }]) {
+    const wrongReceipt = harness([{ body: { id: 41, subject: 'Renamed', ...fields } }]);
+    assert.match(await wrongReceipt.context.updateOpenProjectWorkPackage(
+      config, credential, workPackage, change), /did not confirm the update/);
+    assert.deepEqual(wrongReceipt.calls.map(call => call.options.method), ['PATCH']);
+  }
+});
+
 test('OpenProject estimate write-back confirms equivalent durations and explicit nulls', async () => {
   const durations = require('../models/lib/openProjectDurations');
   const { context, calls } = harness([{ body: { id: 41, estimatedTime: 'PT1H30M', remainingTime: null } }], durations);
