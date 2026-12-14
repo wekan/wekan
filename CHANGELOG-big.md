@@ -822,6 +822,15 @@ create form confirms it with an absolute URL on the configured instance.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7b8ec40e244c0758ac8d0f5093f8549d75e0bc4a">Verify default OpenProject type before exporting custom fields</a>. Thanks to xet7.</summary>
+
+OpenProject export recognizes absolute default type links on the configured
+instance and omits custom fields when their create form rejects or changes
+the requested type.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
