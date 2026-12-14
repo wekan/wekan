@@ -110,8 +110,8 @@ This release improves List Sync previews and tests:
 - [Preserve legacy OpenProject GitHub pull-request records](https://github.com/wekan/wekan/commit/f02f311d8a1aa5bdb66d62db215a3ae25584099a).
   OpenProject import, JSON export, and List Sync retain pull requests
   from the older GitHub integration in the repository merge-request field,
-  including draft and merge state, the merge author, counts, labels, and
-  check-run results and summaries.
+  including draft and merge state, the merge author, counts, labels with
+  their colors, and check-run results and summaries.
   Sync coverage reports these records under the merge-request field. A live
   OpenProject 18 test verified a populated pull request, its linked check
   run, and the WeKan JSON round trip. Thanks to xet7.

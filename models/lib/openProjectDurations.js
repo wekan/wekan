@@ -386,7 +386,7 @@ function normalizeOpenProjectRepositoryRecords(rows, { type, resource, identity,
     }
     if (Array.isArray(row.labels)) {
       record.labels = row.labels.filter(label => validLinkTitle(label?.title)).map(({ title, color }) =>
-        ({ title, ...(typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color) ? { color } : {}) }));
+        ({ title, ...(typeof color === 'string' && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(color) ? { color } : {}) }));
     }
     const author = normalizeRepositoryUser(row.author);
     if (author) record.author = author;

@@ -2077,7 +2077,8 @@ test('OpenProject preserves linked legacy GitHub pull requests as merge-request 
     merged: true, draft: false, mergedAt: '2026-12-09T12:01:00Z',
     repository: 'org/repo', repositoryHtmlUrl: 'https://github.com/org/repo', htmlUrl: 'https://github.com/org/repo/pull/31',
     commentsCount: 0, reviewCommentsCount: 2, additionsCount: 5, deletionsCount: 1, changedFilesCount: 2,
-    labels: [{ name: 'reviewed', color: '#663399' }],
+    labels: [{ name: 'reviewed', color: '#663399' }, { name: 'pending', color: '#666' },
+      { name: 'unknown color', color: 'invalid' }],
     body: { format: 'markdown', raw: 'Keep this description', html: '<p>Keep this description</p>' },
     _embedded: {
       mergedBy: { login: 'merger' },
@@ -2097,7 +2098,8 @@ test('OpenProject preserves linked legacy GitHub pull requests as merge-request 
     projectName: 'org/repo', webUrl: pull.htmlUrl, description: { format: 'markdown', raw: 'Keep this description' },
     repositoryUrl: pull.repositoryHtmlUrl, draft: false, merged: true, mergedAt: pull.mergedAt,
     commentsCount: 0, reviewCommentsCount: 2, additionsCount: 5, deletionsCount: 1, changedFilesCount: 2,
-    labels: [{ title: 'reviewed', color: '#663399' }],
+    labels: [{ title: 'reviewed', color: '#663399' }, { title: 'pending', color: '#666' },
+      { title: 'unknown color' }],
     author: { username: 'reviewer', avatarUrl: 'https://github.com/reviewer.png' },
     mergedBy: { username: 'merger' }, githubCheckRuns: [check],
   }]);
