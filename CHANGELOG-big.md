@@ -105,7 +105,11 @@ links survive the same edit. The v13.55 hosted builds also confirmed the
 AppImage and LoongArch build fixes. WeKan ZIP imports now recover uniquely
 named attachments from older exports.
 
-This release fixes List Sync test coverage:
+This release improves List Sync previews and tests:
+
+- [Preview field changes on cards moving between mapped lists](https://github.com/wekan/wekan/commit/f2e09ac91476f29441f8af29cef69a64fec70b24).
+  A single preview row shows the move and the incoming field changes, while
+  the card stays in place until Sync is applied. Thanks to xet7.
 
 - [Use shared source validation in standalone List Sync tests](https://github.com/wekan/wekan/commit/918b6dc39b9fcee16eaf3e4746687cca012f162e).
   Response validation and board setup tests load the same source identity
