@@ -252,7 +252,9 @@ Completed import, export and sync changes are recorded in the
     rename one item, clear a
     date and run List Sync. Check that the existing card ID stays the same.
     Repeat with a token that cannot see one of the imported items and
-    confirm that its card stays in place. See the
+    confirm that its card stays in place. Verify API export of titles,
+    plain-text descriptions and dates into writable columns of a scratch
+    list, including the item IDs and skipped-field counts. See the
     [Microsoft Lists guide](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Microsoft-Lists/README.md#api-import-and-list-sync).
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See

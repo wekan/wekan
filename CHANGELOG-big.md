@@ -136,6 +136,9 @@ This release improves API import and verification:
   Choose a SharePoint list in API import or List Sync. Sync matches cards by
   item ID and refreshes titles, plain-text descriptions and dates while
   retaining cards the credential can no longer read.
+  [Export cards directly to a Microsoft List](https://github.com/wekan/wekan/commit/1888f58d0518174712cf7bca82daef71139c948c)
+  sends titles, plain-text descriptions and dates into writable columns.
+  The result reports created item IDs and skipped fields.
   [The full-app test](https://github.com/wekan/wekan/commit/aa506e68fb94178b079256ec4eb09c6e5272b595)
   imports a card, renames it and clears its due date through Sync, then
   confirms it stays on the board after it disappears from the source read.
