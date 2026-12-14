@@ -1537,7 +1537,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skipped += scalarFields.length - customScalars.length;
       appliedChoices = [...principals, ...await applyChoiceFields(body, choiceFields, schema, loadChoices)];
       if (appliedScalars.length || appliedChoices.length || authorLink) {
-        const defaultType = form?._embedded?.payload?._links?.type?.href;
+        const defaultType = openProjectApiPath(form?._embedded?.payload?._links?.type?.href, servicePath);
         // OpenProject 18 resolves custom fields against the type in the request.
         const useDefaultType = !body._links?.type && (customScalars.length || appliedChoices.length) &&
           typeof defaultType === 'string' && linkedFields.type.test(defaultType);

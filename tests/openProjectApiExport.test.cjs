@@ -2713,7 +2713,7 @@ test('exports principal choices from later pages and skips incomplete catalogs',
         }
         if (url.pathname.endsWith('/form')) {
           const payload = options.body._links?.type?.href === defaultType.href
-            ? options.body : { _links: { type: defaultType, customField40: { href: null } } };
+            ? options.body : { _links: { type: { href: '/subpath' + defaultType.href }, customField40: { href: null } } };
           return { _type: 'Form', _embedded: { schema, payload, validationErrors: {} } };
         }
         submitted = options.body._links?.customField40;
@@ -2721,6 +2721,7 @@ test('exports principal choices from later pages and skips incomplete catalogs',
         const created = packageResponse(1);
         return { ...created, _links: { ...created._links, ...options.body._links } };
       });
+    assert.equal(result.created.length, 1);
     assert.deepEqual(offsets, [1, 1, 2]);
     assert.deepEqual(submitted, complete ? { href: '/api/v3/users/12' } : undefined);
     assert.equal(result.skippedWorkFields, complete ? undefined : 1);
