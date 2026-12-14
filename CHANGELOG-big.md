@@ -180,6 +180,15 @@ phases](https://github.com/wekan/wekan/commit/6ef8463d7b5c0d8063c8342db7863b3abb
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d6d5d5a9be6dfdfd7ac9ad7b40408628cda700eb">Keep the OpenProject default type in prefixed export previews</a>. Thanks to xet7.</summary>
+
+When the destination form reports a default work package type under a
+URL prefix, export passes that type to the custom-field preview so
+OpenProject can validate the selected values.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
