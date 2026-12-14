@@ -126,9 +126,9 @@ details; WeKan's are below.
   still lacked those assets on December 13. Verify default startup on native
   LoongArch before uploading its two packages. The release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
   and riscv64 after the [Launchpad matrix was skipped](https://github.com/wekan/wekan/actions/runs/48997247304/job/150713502898).
-  Both rebuilt ARMHF Snaps and their checksums are staged in
-  `.tools/recovery/v13.54-snap/`. Verify strict snapd installation before
-  attaching them. Recover the remaining architectures while keeping newer
+  The six rebuilt ARMHF, PowerPC and s390x Snaps and their checksums are
+  staged in `.tools/recovery/v13.54-snap/`. Verify strict snapd installation
+  before attaching them. Recover the RISC-V pair while keeping newer
   builds in the Store.
 - Finish the v13.55 RISC-V WeKan and Ondra Snaps. Neither was present in
   the [GitHub assets](https://github.com/wekan/wekan/releases/expanded_assets/v13.55)
