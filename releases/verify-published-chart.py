@@ -39,14 +39,14 @@ def verify(version, fetch=read, *, branch=False):
     entries = [entry for entry in index["entries"]["wekan"]
                if entry.get("version") == chart_version]
     if not entries:
-        if branch:
-            try:
-                fetch(f"{source}/{filename}")
-            except HTTPError as error:
-                if error.code != 404:
-                    raise
-            else:
-                raise ValueError(f"the gh-pages branch already has {filename} without an index entry")
+        try:
+            fetch(f"{source}/{filename}")
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+        else:
+            location = "the gh-pages branch" if branch else "the public Helm repository"
+            raise ValueError(f"{location} already has {filename} without an index entry")
         raise MissingChart(f"the index has no entry for chart {chart_version}")
     if len(entries) != 1:
         raise ValueError(f"expected one index entry for chart {chart_version}, found {len(entries)}")

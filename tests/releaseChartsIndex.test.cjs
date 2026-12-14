@@ -224,7 +224,8 @@ def check(entries, payload, expected=None, *, branch=False):
         source = chart.BRANCH_URL if branch else chart.CHARTS_URL
         assert reads == [source + '/index.yaml', source + '/wekan-13.56.0.tgz']
 check([entry], package)
-check([], package, 'no entry')
+check([], package, 'public Helm repository already has')
+check([], None, 'no entry')
 check([entry], package, branch=True)
 check([], package, 'already has', branch=True)
 check([], None, 'no entry', branch=True)

@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Preserve Helm release archives that GitHub Pages serves before their
+  index entries appear. Release recovery now requires both the index
+  entry and the public archive to be missing before treating a chart as
+  absent from Pages. Thanks to xet7.
+
 - Verify OpenProject relation records with a live work package pair.
   Import, JSON export, and List Sync retain the original direction and the
   Includes and Part of relation types in the source relation field.
