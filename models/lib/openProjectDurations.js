@@ -621,6 +621,9 @@ const OPENPROJECT_TEXT_FIELDS = {
   availableWatchersReference: { name: 'OpenProject source available watchers path', linked: true,
     sourceHrefProperty: 'wekanSourceAvailableWatchers', sourceLink: 'availableWatchers', sameWorkPackage: true,
     valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/available_watchers$/.test(value) },
+  availableRelationCandidatesReference: { name: 'OpenProject source available relation candidates path', linked: true,
+    sourceHrefProperty: 'wekanSourceAvailableRelationCandidates', sourceLink: 'availableRelationCandidates', sameWorkPackage: true,
+    valid: value => typeof value === 'string' && /^\/api\/v3\/work_packages\/[1-9]\d{0,15}\/available_relation_candidates$/.test(value) },
   relationRecords: { name: 'OpenProject source relation records', valid: value => Boolean(readOpenProjectRelationRecords(value)) },
   ...Object.fromEntries(Object.entries(OPENPROJECT_REPOSITORY_FIELDS).map(([field, { name }]) =>
     [field, { name, valid: value => Boolean(readOpenProjectRepositoryRecords(value, field)) }])),

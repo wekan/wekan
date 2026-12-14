@@ -107,6 +107,11 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Preserve the OpenProject relation candidate path in import, card custom
+  fields, JSON export, and List Sync. Verified with a
+  [live OpenProject work package](https://community.openproject.org/work_packages/15339).
+  Thanks to xet7.
+
 - Use the assigned priority scheme to identify the default priority in
   Jira Data Center imports. If the scheme does not identify a default among
   its options, WeKan leaves the default unset. Thanks to xet7.
