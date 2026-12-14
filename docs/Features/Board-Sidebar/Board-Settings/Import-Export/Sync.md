@@ -143,8 +143,10 @@ Choose a Quire project and look up its task statuses to map lists by
 mappings for that project.
 For MeisterTask, choose a project in **Project key** and run the lookup
 again to find its sections. Assign each section to a separate WeKan list
-using its `project/section` ID. A whole-project mapping for the same
-source blocks section mappings on that board.
+using its `project/section` ID. Sync moves an existing task or subtask
+when the destination confirms its section. An existing parent link stays
+in place when the parent is outside the section. A whole-project mapping
+for the same source blocks section mappings on that board.
 For Fizzy, enter the account URL with its numeric account path and an
 access token. Look up boards, then choose a board in **Project key** and
 look up its columns. Assign a column using its `board/column` ID. A

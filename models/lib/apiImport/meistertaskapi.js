@@ -54,7 +54,7 @@ export async function list(credentials, request) {
   return projects.filter(project => validName(project.name)).map(project => ({ id: String(project.id), name: project.name.trim() }));
 }
 
-async function readSubtasks(project, tasks, send, sectionId) {
+async function readSubtasks(project, tasks, send, sectionId, listedSections) {
   const maxRequests = 500;
   const byId = new Map(tasks.map(task => [task.id, task]));
   const parents = new Map();
@@ -72,9 +72,18 @@ async function readSubtasks(project, tasks, send, sectionId) {
     }
     if (!Array.isArray(children) || children.length > PAGE_SIZE * MAX_PAGES) throw new Error('Invalid MeisterTask subtasks');
     for (const child of children) {
-      if (!validId(child?.id) || child.project_id !== project.id || !validName(child.name) ||
+      if (!validId(child?.id) || !validId(child.project_id) || !validName(child.name) ||
           ![1, 2, 8, 18].includes(child.status)) throw new Error('Invalid MeisterTask subtask');
-      if (child.status === 8 || (sectionId && child.section_id != null && child.section_id !== sectionId)) continue;
+      if (child.project_id !== project.id) {
+        if (sectionId) continue;
+        throw new Error('Invalid MeisterTask subtask');
+      }
+      if (child.status === 8) continue;
+      const listedSection = listedSections.get(child.id);
+      if (sectionId && listedSection != null && child.section_id != null && listedSection !== child.section_id) {
+        throw new Error('MeisterTask returned inconsistent subtask sections');
+      }
+      if (sectionId && (listedSection ?? child.section_id) !== sectionId) continue;
       if (parents.has(child.id)) throw new Error('Repeated MeisterTask subtask');
       for (let ancestor = parent.id; ancestor !== undefined; ancestor = parents.get(ancestor)) {
         if (ancestor === child.id) throw new Error('Cyclic MeisterTask subtasks');
@@ -90,7 +99,8 @@ async function readSubtasks(project, tasks, send, sectionId) {
   return {
     tasks: tasks.map(task => ({
       ...task,
-      ...(parents.has(task.id) || complete ? { parentId: parents.get(task.id) ?? null } : {}),
+      // A section scan cannot rule out a parent in another section.
+      ...(parents.has(task.id) || (complete && !sectionId) ? { parentId: parents.get(task.id) ?? null } : {}),
     })),
     ...(!complete ? { subtasksIncomplete: true } : {}),
   };
@@ -225,15 +235,17 @@ async function fetchProject(credentials, projectId, request, fields, syncPeople 
   }
   const tasks = [];
   const seen = new Set();
+  const listedSections = new Map();
   for (const [status, code] of [['open', 1], ['completed', 2], ['completed_archived', 18]]) {
     for (const row of await get(projectPath + '/tasks', status)) {
       if (row.project_id !== project.id || row.status !== code || !validName(row.name) || seen.has(row.id)) throw new Error('Invalid MeisterTask project task');
       seen.add(row.id);
+      if (sectionId) listedSections.set(row.id, row.section_id);
       if (!sectionId || row.section_id === sectionId) tasks.push({ ...row });
     }
   }
   const hierarchy = !fields?.length || fields.includes('subtasks')
-    ? await readSubtasks(project, tasks, send, sectionId) : { tasks };
+    ? await readSubtasks(project, tasks, send, sectionId, listedSections) : { tasks };
   const detailsIncomplete = await readTaskDetails(project, hierarchy.tasks, send, get, fields);
   const includeIntervals = !fields?.length || fields.includes('dates');
   const workIntervals = includeIntervals ? await readWorkIntervals(projectId, hierarchy.tasks, send) : undefined;

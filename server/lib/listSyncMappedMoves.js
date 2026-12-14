@@ -27,6 +27,7 @@ const projectLeasePrefixes = {
   notionapi: 'notion-source:',
   onenote: 'onenote-notebook:',
   teamworkapi: 'teamwork-project:',
+  meistertaskapi: 'meistertask-project:',
 };
 
 function mappedTarget(source) {

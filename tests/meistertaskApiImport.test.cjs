@@ -303,9 +303,11 @@ test('MeisterTask section lookup and Sync use section IDs and preserve project S
   const { parseMeisterTaskApi } = await import('../models/lib/meisterTaskApiFormat.js');
   const secondSection = { ...section, id: 21 };
   const moved = { ...open, id: 35, section_id: 21 };
+  let children = [];
   const request = async address => {
     const url = new URL(address);
     if (url.pathname === '/api/projects/8') return project;
+    if (url.pathname === '/api/tasks/30/subtasks') return children;
     if (url.searchParams.get('page') !== '1') return [];
     if (url.pathname === '/api/projects/8/sections') return [section, secondSection];
     assert.equal(url.pathname, '/api/projects/8/tasks');
@@ -315,6 +317,16 @@ test('MeisterTask section lookup and Sync use section IDs and preserve project S
     [{ id: '8/20', name: 'Review (20)' }, { id: '8/21', name: 'Review (21)' }]);
   assert.deepEqual((await fetchForSync(credentials, '8/20', request)).tasks.map(task => task.id), [30]);
   assert.deepEqual((await fetchForSync(credentials, '8/21', request)).tasks.map(task => task.id), [35]);
+  children = [
+    { ...moved, section_id: undefined },
+    { ...moved, id: 36, project_id: 9, section_id: 20 },
+    { ...moved, id: 37, section_id: undefined },
+  ];
+  const scoped = await fetchForSync(credentials, '8/20', request, ['subtasks']);
+  assert.deepEqual(scoped.tasks.map(task => task.id), [30]);
+  assert.equal(Object.hasOwn(scoped.tasks[0], 'parentId'), false);
+  children = [{ ...moved, section_id: 20 }];
+  await assert.rejects(() => fetchForSync(credentials, '8/20', request, ['subtasks']), /inconsistent subtask sections/);
   const whole = await fetchForSync(credentials, '8', request);
   const parsed = parseMeisterTaskApi(whole);
   assert.deepEqual(parsed.tasks.map(task => [task.externalId, task.column_name]),
