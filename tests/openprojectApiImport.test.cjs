@@ -2017,6 +2017,66 @@ test('OpenProject reads advertised file link records for import and Sync', async
   assert.equal(parsed.tasks[0].custom_fields['OpenProject source file link records'], undefined);
 });
 
+test('OpenProject preserves file links from an installation under a URL prefix', async () => {
+  const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const base = '/tracker';
+  const workPackagePath = '/api/v3/work_packages/16';
+  const path = workPackagePath + '/file_links';
+  const workPackage = { id: 16, subject: 'Report', _links: { fileLinks: { href: base + path } } };
+  const record = {
+    _type: 'FileLink', id: 1, originData: { id: 'report', name: 'Report.pdf' },
+    _links: {
+      storage: { href: '/api/v3/storages/3' },
+      container: { href: workPackagePath },
+      self: { href: path + '/1' },
+      staticOriginOpen: { href: path + '/1/open' },
+      staticOriginOpenLocation: { href: path + '/1/open?location=true' },
+      staticOriginDownload: { href: path + '/1/download' },
+    },
+  };
+  const wireRecord = { ...record, _links: Object.fromEntries(Object.entries(record._links)
+    .map(([key, { href }]) => [key, { href: base + href }])) };
+  const page = elements => ({ count: elements.length, total: elements.length, _embedded: { elements } });
+  const get = async address => {
+    if (address.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
+    assert.equal(address.split('?')[0], path);
+    return page([wireRecord]);
+  };
+  const field = 'OpenProject source file link records';
+  const pathField = 'OpenProject source file links path';
+  for (const [fields, requireComplete] of [[['custom-fields'], false], [['fileLinkRecords'], true]]) {
+    const [detail] = await readOpenProjectWorkPackageDetails(get, [workPackage], fields, {
+      requireComplete, servicePath: base,
+    });
+    const customFields = parseOpenProject([detail]).tasks[0].custom_fields;
+    assert.equal(customFields[pathField], path);
+    assert.deepEqual(JSON.parse(customFields[field]), [record]);
+    const output = formatters.openproject({ items: [{ cardId: 'card', title: workPackage.subject, customFields }] });
+    assert.deepEqual(output._embedded.elements[0]._embedded.fileLinks, [record]);
+    assert.equal(parseOpenProject(output).tasks[0].custom_fields[field], customFields[field]);
+  }
+  assert.equal(workPackage._links.fileLinks.href, base + path);
+  assert.equal(wireRecord._links.self.href, base + path + '/1');
+  const [pathOnly] = await readOpenProjectWorkPackageDetails(assert.fail, [workPackage], ['fileLinks'], {
+    requireComplete: true, servicePath: base,
+  });
+  assert.equal(pathOnly._links.fileLinks.href, path);
+  const [foreign] = await readOpenProjectWorkPackageDetails(assert.fail, [{
+    ...workPackage, _links: { fileLinks: { href: '/other' + path } },
+  }], ['fileLinkRecords'], { requireComplete: true, servicePath: base });
+  assert.equal(foreign._embedded.fileLinks, undefined);
+  const [wrongContainer] = await readOpenProjectWorkPackageDetails(async () => page([{
+    ...wireRecord, _links: { container: { href: base + '/api/v3/work_packages/17' } },
+  }]), [workPackage], ['fileLinkRecords'], { requireComplete: true, servicePath: base });
+  assert.equal(wrongContainer._embedded.fileLinksUnavailable, true);
+  const [empty] = await readOpenProjectWorkPackageDetails(async () => page([]), [workPackage], ['fileLinkRecords'], {
+    requireComplete: true, servicePath: base,
+  });
+  assert.equal(parseOpenProject([empty]).tasks[0].custom_fields[field], '[]');
+});
+
 test('OpenProject reads advertised repository issue pages and preserves permission failures', async () => {
   const { readOpenProjectWorkPackageDetails } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

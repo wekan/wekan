@@ -262,6 +262,12 @@ What the current code does (`parseOpenProject` in
   list.
 - Type, category, priority (`priority:<name>`) and version (`version:<name>`)
   become labels.
+- External file links advertised by the work package are kept as metadata
+  in **OpenProject source file link records** and included in OpenProject
+  JSON export. API import and List Sync support OpenProject servers installed
+  under a URL prefix, such as `/openproject`.
+  Sync keeps the saved records if the collection is unavailable and clears
+  them when OpenProject returns a complete empty collection.
 - The work package's `duration` becomes the **OpenProject scheduled duration**
   text field. JSON export preserves its ISO 8601 units, and List Sync can
   mirror the value into a text field with that name.

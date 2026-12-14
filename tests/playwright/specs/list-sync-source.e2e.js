@@ -77,6 +77,8 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    const prefixedOpenProject = url.pathname.startsWith('/tracker/api/v3/');
+    if (prefixedOpenProject) url.pathname = url.pathname.slice('/tracker'.length);
     const gitlabPath = '/api/v4/projects/team%2Fapp/issues';
     if (gitlabScopedIssue && [gitlabPath, gitlabPath + '/7'].includes(url.pathname)) {
       if (!['fixture', 'lane-fixture'].includes(req.headers['private-token'])) {
@@ -618,7 +620,7 @@ test.beforeAll(async () => {
       }
       return res.end(JSON.stringify({ total: rows.length, count: rows.length, _embedded: { elements: rows } }));
     }
-    if (url.pathname === '/api/v3/work_packages/1/file_links' && openProjectFileLinkRows !== undefined) {
+    if (prefixedOpenProject && url.pathname === '/api/v3/work_packages/1/file_links' && openProjectFileLinkRows !== undefined) {
       if (openProjectFileLinkRows === null) {
         res.writeHead(403).end();
         return;
@@ -4475,25 +4477,33 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       },
     };
     openProjectRevisionRows = [revision];
-    const fileLinks = { href: '/api/v3/work_packages/1/file_links' };
+    const fileLinksPath = '/api/v3/work_packages/1/file_links';
+    const fileLinks = { href: '/tracker' + fileLinksPath };
     const fileLink = { _type: 'FileLink', id: 21, originData: { id: '5503', name: 'Release notes.pdf', size: 12 } };
-    openProjectFileLinkRows = [fileLink];
+    const fileLinkWithPaths = { ...fileLink, _links: {
+      container: { href: '/api/v3/work_packages/1' },
+      staticOriginDownload: { href: '/api/v3/file_links/21/download' },
+    } };
+    openProjectFileLinkRows = [{ ...fileLinkWithPaths, _links: {
+      container: { href: '/tracker' + fileLinkWithPaths._links.container.href },
+      staticOriginDownload: { href: '/tracker' + fileLinkWithPaths._links.staticOriginDownload.href },
+    } }];
     openProjectRepositoryRows = repositoryRows(row => [row]);
     const markdown = { href: '/work_packages/1.md' };
     const customActions = [{ href: '/api/v3/custom_actions/4', title: 'Send for review' }];
     const parent = { href: '/api/v3/work_packages/9', displayId: 'SOURCE-9' };
     openProjectHierarchyLinks = { ancestors, children, allocatedPrincipals, self, schema, revisions, fileLinks, ...repositoryLinks, markdown, customActions, parent };
-    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + '/tracker', projectKey: 'dates', token: 'fixture',
       fields: ['title', 'ancestors', 'children', 'allocatedPrincipals', 'self', 'schema', 'revisions', 'revisionRecords', 'fileLinks', 'fileLinkRecords', ...repositoryCollections.map(({ field }) => field), 'markdown', 'customActions', 'parentDisplayId'] });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().syncLastSource.revisions).toBe(revisions.href);
-    expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: JSON.stringify([fileLink]) });
+    expect(card().customFields).toContainEqual({ _id: fileLinkRecordsField, value: JSON.stringify([fileLinkWithPaths]) });
     for (const { id, field, row } of repositoryCollections) {
       expect(card().customFields).toContainEqual({ _id: id, value: JSON.stringify([row]) });
       expect(card().syncLastSource[field]).toBe(JSON.stringify([row]));
     }
-    expect(card().syncLastSource.fileLinks).toBe(fileLinks.href);
-    expect(card().syncLastSource.fileLinkRecords).toBe(JSON.stringify([fileLink]));
+    expect(card().syncLastSource.fileLinks).toBe(fileLinksPath);
+    expect(card().syncLastSource.fileLinkRecords).toBe(JSON.stringify([fileLinkWithPaths]));
     expect(card().syncLastSource).toMatchObject({ ancestors: JSON.stringify(ancestors), children: JSON.stringify(children),
       allocatedPrincipals: JSON.stringify(allocatedPrincipals), self: self.href, schema: schema.href, markdown: markdown.href, customActions: JSON.stringify(customActions), parentDisplayId: parent.displayId });
 
@@ -4511,7 +4521,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
       { _id: revisionsField, value: revisions.href },
       { _id: revisionRecordsField, value: JSON.stringify([revision]) },
       ...repositoryCollections.map(({ id, row }) => ({ _id: id, value: JSON.stringify([row]) })),
-      { _id: fileLinkRecordsField, value: JSON.stringify([fileLink]) },
+      { _id: fileLinkRecordsField, value: JSON.stringify([fileLinkWithPaths]) },
       { _id: markdownField, value: markdown.href },
       { _id: actionsField, value: '[]' },
       { _id: parentDisplayField, value: parent.displayId },
@@ -4530,7 +4540,7 @@ test('OpenProject Sync mirrors hierarchy and allocation references with explicit
     expect(item.wekanSourceRevisions).toBe(revisions.href);
     expect(item._embedded.revisions).toEqual([revision]);
     for (const { key, row } of repositoryCollections) expect(item._embedded[key]).toEqual([row]);
-    expect(item._embedded.fileLinks).toEqual([fileLink]);
+    expect(item._embedded.fileLinks).toEqual([fileLinkWithPaths]);
     expect(item.parentDisplayId).toBeNull();
     expect(item._links.parent).toBeUndefined();
 

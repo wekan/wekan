@@ -628,18 +628,31 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       }
     }
   }
+  const fileLinksPath = path + '/file_links';
+  const fileLinks = workPackage._links?.fileLinks;
+  if (servicePath && fileLinks?.href === servicePath + fileLinksPath) {
+    workPackage = { ...workPackage, _links: { ...workPackage._links, fileLinks: { ...fileLinks, href: fileLinksPath } } };
+  }
   if (!fields?.length || fields.includes(requireComplete ? 'fileLinkRecords' : 'custom-fields')) {
-    const endpoint = path + '/file_links';
-    if (workPackage._links?.fileLinks?.href === endpoint) {
-      const rows = await optionalCollection(get, endpoint);
+    if (workPackage._links?.fileLinks?.href === fileLinksPath) {
+      const rows = await optionalCollection(get, fileLinksPath);
+      const canonicalHref = href => servicePath && typeof href === 'string' && href.startsWith(servicePath + '/api/v3/')
+        ? href.slice(servicePath.length) : href;
       // OpenProject may identify the container with either spelling.
       const wrongContainer = rows?.some(row => {
-        const container = row._links?.container?.href;
+        const container = canonicalHref(row._links?.container?.href);
         return container !== undefined &&
           container !== path && container !== `/api/v3/work_package/${workPackage.id}`;
       });
       if (rows && !wrongContainer) {
-        embedded.fileLinks = rows;
+        embedded.fileLinks = servicePath ? rows.map(row => {
+          if (!row._links) return row;
+          const links = Object.fromEntries(Object.entries(row._links).map(([key, link]) => {
+            const href = canonicalHref(link?.href);
+            return [key, href === link?.href ? link : { ...link, href }];
+          }));
+          return { ...row, _links: links };
+        }) : rows;
         delete embedded.fileLinksUnavailable;
       } else {
         delete embedded.fileLinks;
