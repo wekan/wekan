@@ -2927,7 +2927,9 @@ test('exports principal choices from later pages and skips incomplete catalogs',
   const principalFields = [{ name: 'Reviewer', multi: false, complete: true, choices: [{ title: 'Sam', kind: 'users' }] }];
   const first = { _links: { self: { href: '/api/v3/users/11', title: 'Alex' } } };
   const second = { _links: { self: { href: '/api/v3/users/12', title: 'Sam' } } };
-  for (const complete of [true, false]) {
+  for (const mode of ['relative', 'absolute', 'foreign', 'changed', 'invalid-type', 'incomplete']) {
+    const complete = mode !== 'incomplete';
+    const applied = mode === 'relative' || mode === 'absolute';
     const offsets = [];
     let submitted;
     const defaultType = { href: '/api/v3/types/1' };
@@ -2942,19 +2944,24 @@ test('exports principal choices from later pages and skips incomplete catalogs',
           return { _type: 'Collection', total: 2, count: elements.length, offset, _embedded: { elements } };
         }
         if (url.pathname.endsWith('/form')) {
-          const payload = options.body._links?.type?.href === defaultType.href
-            ? options.body : { _links: { type: { href: '/subpath' + defaultType.href }, customField40: { href: null } } };
-          return { _type: 'Form', _embedded: { schema, payload, validationErrors: {} } };
+          const prefix = mode === 'relative' ? '/subpath' : mode === 'foreign'
+            ? 'https://other.example.test/subpath' : credentials.url;
+          const type = { href: prefix + (mode === 'changed' && options.body._links?.type ? '/api/v3/types/2' : defaultType.href) };
+          const customField40 = options.body._links?.type?.href === defaultType.href
+            ? options.body._links.customField40 : { href: null };
+          const payload = { _links: { customField40, type } };
+          const validationErrors = mode === 'invalid-type' && options.body._links?.type ? { type: {} } : {};
+          return { _type: 'Form', _embedded: { schema, payload, validationErrors } };
         }
         submitted = options.body._links?.customField40;
-        assert.deepEqual(options.body._links?.type, complete ? defaultType : undefined);
+        assert.deepEqual(options.body._links?.type, applied ? defaultType : undefined);
         const created = packageResponse(1);
         return { ...created, _links: { ...created._links, ...options.body._links } };
       });
     assert.equal(result.created.length, 1);
     assert.deepEqual(offsets, [1, 1, 2]);
-    assert.deepEqual(submitted, complete ? { href: '/api/v3/users/12' } : undefined);
-    assert.equal(result.skippedWorkFields, complete ? undefined : 1);
+    assert.deepEqual(submitted, applied ? { href: '/api/v3/users/12' } : undefined);
+    assert.equal(result.skippedWorkFields, applied ? undefined : 1);
   }
 });
 

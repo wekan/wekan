@@ -1621,7 +1621,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skipped += scalarFields.length - customScalars.length;
       appliedChoices = [...principals, ...await applyChoiceFields(body, choiceFields, schema, loadChoices)];
       if (appliedScalars.length || appliedChoices.length || authorLink) {
-        const defaultType = openProjectApiPath(form?._embedded?.payload?._links?.type?.href, servicePath);
+        const defaultType = openProjectDurations.openProjectResourcePath(
+          form?._embedded?.payload?._links?.type?.href, credentials.url);
         // OpenProject 18 resolves custom fields against the type in the request.
         const useDefaultType = !body._links?.type && (customScalars.length || appliedChoices.length) &&
           typeof defaultType === 'string' && linkedFields.type.test(defaultType);
@@ -1629,9 +1630,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { payload, schema: previewSchema, validationErrors } = preview?._embedded || {};
+        const submittedType = body._links?.type?.href;
+        const previewType = payload?._links?.type?.href;
+        const matchesType = !submittedType || (!Object.hasOwn(validationErrors || {}, 'type') &&
+          (previewType === undefined ||
+            openProjectDurations.openProjectResourcePath(previewType, credentials.url) === submittedType));
         const confirmed = (key, clears) => {
           const property = previewSchema?.[key];
-          return preview?._type === 'Form' && matchesDestinationProject(payload) && property?.writable !== false &&
+          return preview?._type === 'Form' && matchesDestinationProject(payload) && matchesType && property?.writable !== false &&
             (property?.type == null || property.type === schema[key]?.type) &&
             (!clears || property?.required !== true) && !Object.hasOwn(validationErrors || {}, key);
         };
