@@ -122,6 +122,10 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Include the default OpenProject type when exporting custom fields](https://github.com/wekan/wekan/commit/463581d9efcc8dc325fe1d0c21fb9fd3b8ca21bb).
+  OpenProject 18.0.2 saved single- and multi-user custom fields using a
+  reviewer from the third page of the allowed principals. Thanks to xet7.
+
 - [Reuse verified OpenProject label IDs in API export](https://github.com/wekan/wekan/commit/804e04873ad7079d37d667a0e2292396cbd34936).
   Same-instance export preserves same-name assignments whose saved IDs
   the destination workspace and create form confirm. Chromium verified the
