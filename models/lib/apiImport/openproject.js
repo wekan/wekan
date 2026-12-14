@@ -171,13 +171,22 @@ export async function readOpenProjectVersionChoices(get, path, projectId) {
   const rows = first.total === elements.length ? elements : await collection(get, path, [], page =>
     page.total === first.total && (page._type === undefined || page._type === 'Collection'));
   if (!rows) return undefined;
-  const refs = new Set();
+  const refs = new Map();
   for (const row of rows) {
     const href = row?._links?.self?.href;
     if (typeof href !== 'string' || !/^\/api\/v3\/versions\/[1-9]\d{0,15}$/.test(href) ||
         (row._type !== undefined && row._type !== 'Version') ||
         (row.id !== undefined && href !== '/api/v3/versions/' + row.id) || refs.has(href)) return undefined;
-    refs.add(href);
+    refs.set(href, row.name);
+  }
+  // A stable count alone can hide a removal, addition, or rename between reads.
+  if (rows !== elements) {
+    const initialRefs = new Set();
+    for (const row of elements) {
+      const href = row?._links?.self?.href;
+      if (!refs.has(href) || refs.get(href) !== row.name || initialRefs.has(href)) return undefined;
+      initialRefs.add(href);
+    }
   }
   return rows;
 }
