@@ -582,7 +582,7 @@ async function exportIssueWorklogs(client, base, key, issueId, entries, spentTim
       const result = await client.post(path, body);
       if (typeof result?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(result.id) || receivedIds.has(result.id) ||
           result.issueId !== issueId || result.timeSpentSeconds !== body.timeSpentSeconds ||
-          typeof result.started !== 'string' || Date.parse(result.started) !== Date.parse(body.started)) {
+          !validJiraResolutionTimestamp(result.started) || !sameTimestampInstant(result.started, body.started)) {
         unknown++;
       }
       if (typeof result?.id === 'string' && /^[1-9]\d{0,19}$/.test(result.id)) receivedIds.add(result.id);

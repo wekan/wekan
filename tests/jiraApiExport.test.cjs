@@ -447,6 +447,27 @@ test('exports dated Jira worklogs without adjusting estimates or retrying uncert
   }
 });
 
+test('Jira worklog receipts verify the full start timestamp and accept equivalent offsets', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const started = [
+    '2026-03-01T02:00:00+0200',
+    '2026-03-02T00:00:00.000000001Z',
+    '2026-03-03',
+  ];
+  for (const url of ['https://example.atlassian.net', 'https://jira.example.test/jira']) {
+    let count = 0;
+    const timeEntries = started.map((_, index) => ({ date: '2026-03-0' + (index + 1), hours: 1 }));
+    const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+      [{ cardId: 'one', title: 'Card', spentTime: 3, timeEntries }], async (target, options) => {
+        if (target.endsWith('/issue')) return { key: 'PROJ-9', id: '10003' };
+        const timestamp = started[count++];
+        return { ...options.body, started: timestamp, id: String(count), issueId: '10003' };
+      });
+    assert.equal(count, started.length);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, unknownWorklogs: 2 });
+  }
+});
+
 test('skips Jira worklogs when they would inflate a corrected total', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const result = await createJiraIssues({ url: 'https://jira.example.test', token: 'fixture' }, 'PROJ', '10000',
