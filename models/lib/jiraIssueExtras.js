@@ -10,7 +10,7 @@ import { importedColor, importedCustomFieldName, isPortableStringTemplateValue, 
 import { ALLOWED_COLORS } from '../../config/const.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { jiraWikiBaseUrl, jiraTextIsMarkdown, jiraTextToMarkdown } from './jiraWikiMarkup.js';
+import { jiraWikiAttachmentNameKey, jiraWikiBaseUrl, jiraTextIsMarkdown, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
 import { jiraRemoteLinkRecord } from './jiraRemoteLinks.js';
 export { jiraDescriptionWithLinks, jiraDescriptionWithoutLinks, jiraRemoteLinkRecords } from './jiraRemoteLinks.js';
@@ -353,12 +353,14 @@ export function jiraIssueExtras(issue, { names = {}, schema = {}, importedKeys =
   for (const file of attachmentRows) {
     if (!file) continue;
     const name = String(file.filename || 'attachment');
-    attachmentNames.set(name, (attachmentNames.get(name) || 0) + 1);
+    const key = jiraWikiAttachmentNameKey(name) ?? name;
+    attachmentNames.set(key, (attachmentNames.get(key) || 0) + 1);
   }
   attachmentRows.forEach((file, i) => {
     if (file && typeof file.content === 'string' && /^https?:\/\//i.test(file.content)) {
       const name = String(file.filename || 'attachment');
-      attachments.push({ name, url: file.content, ...(attachmentNames.get(name) > 1 ? { ambiguousName: true } : {}) });
+      const key = jiraWikiAttachmentNameKey(name) ?? name;
+      attachments.push({ name, url: file.content, ...(attachmentNames.get(key) > 1 ? { ambiguousName: true } : {}) });
     } else {
       unsupported.push({ path: `${at}/attachment/${i}`, reason: 'an attachment with no download address' });
     }

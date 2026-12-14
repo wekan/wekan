@@ -1687,10 +1687,11 @@ test('Jira Cloud import shows top-level, inline and disclosure media references'
 });
 
 test('Jira board and scoped imports reconnect comment attachments by filename', async ({ boardPage: page, board, request, user }) => {
-  const name = 'Kuva ää.png';
+  const name = 'Kuva ää.png'.normalize('NFD');
   const picture = '![Diagram](Kuva%20%C3%A4%C3%A4.png)';
   const example = '`' + picture + '`';
-  const documentName = 'Test results (2026).txt';
+  const documentName = 'Test results (2026) ää.txt';
+  const storedDocumentName = documentName.normalize('NFD');
   const reference = `[^${documentName}]`;
   const comment = `${picture} and ${example} with ${reference}`;
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXV0AAAAASUVORK5CYII=';
@@ -1699,7 +1700,7 @@ test('Jira board and scoped imports reconnect comment attachments by filename', 
     fields: { summary: 'Check the picture', status: { name: 'To do' },
       comment: { comments: [{ id: '1', body: comment }] } },
     wekanAttachments: [{ name, type: 'image/png', file: png },
-      { name: documentName, type: 'text/plain', file: Buffer.from('Test results').toString('base64') }],
+      { name: storedDocumentName, type: 'text/plain', file: Buffer.from('Test results').toString('base64') }],
   }] };
   const headers = { Authorization: `Bearer ${user.token}` };
   let importedBoardId;
@@ -1712,9 +1713,9 @@ test('Jira board and scoped imports reconnect comment attachments by filename', 
       Meteor.callAsync('importScoped', scope, source, ['comments', 'attachments']), { scope, source });
     expect(scoped).toMatchObject({ cards: 1, attachments: 2, comments: 1 });
     for (const boardId of [importedBoardId, board.boardId]) {
-      const file = db.findOne('attachments', { 'meta.boardId': boardId, name });
+      const file = db.findOne('attachments', { 'meta.boardId': boardId, type: 'image/png' });
       expect(file).toBeTruthy();
-      const report = db.findOne('attachments', { 'meta.cardId': file.meta.cardId, name: documentName });
+      const report = db.findOne('attachments', { 'meta.cardId': file.meta.cardId, type: 'text/plain' });
       expect(report).toBeTruthy();
       const saved = db.findOne('card_comments', { cardId: file.meta.cardId });
       expect(saved.text).toBe(`![Diagram](/cdn/storage/attachments/${file._id}) and ${example} with [${documentName}](/cdn/storage/attachments/${report._id})`);

@@ -2707,7 +2707,7 @@ require('node:test').test('the Data Center live check verifies linked table imag
 
 require('node:test').test('Jira comment attachment links stay ambiguous after a partial download', async () => {
   const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
-  const { jiraWikiAttachmentName, jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraWikiAttachmentNameKey, jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
   const { readFileSync } = require('node:fs');
   const { runInNewContext } = require('node:vm');
   const source = readFileSync(require.resolve('../models/jiraCreator.js'), 'utf8');
@@ -2715,7 +2715,7 @@ require('node:test').test('Jira comment attachment links stay ambiguous after a 
   const end = source.indexOf('\n  // Jira\'s worklog', start);
   const duplicates = [
     { filename: 'Kuva ää.png', content: 'https://jira.example.test/1' },
-    { filename: 'Kuva ää.png', content: 'https://jira.example.test/2' },
+    { filename: 'Kuva ää.png'.normalize('NFD'), content: 'https://jira.example.test/2' },
     { filename: 'Report.txt', content: 'https://jira.example.test/3' },
   ];
   const extras = rows => jiraIssueExtras({ key: 'TEST-1', fields: { attachment: rows } }).attachments;
@@ -2723,7 +2723,7 @@ require('node:test').test('Jira comment attachment links stay ambiguous after a 
 
   const saved = [];
   const createAttachments = runInNewContext('({' + source.slice(start, end) + '}).createAttachments', {
-    Meteor: { isServer: true }, jiraWikiAttachmentName, attachmentAuth: new WeakMap(),
+    Meteor: { isServer: true }, jiraWikiAttachmentNameKey, attachmentAuth: new WeakMap(),
     require(name) {
       if (name === '/models/attachments') return { default: {
         async writeAsync(buffer, options) {
@@ -3144,4 +3144,27 @@ require('node:test').test('editing Jira Cloud text preserves external media in i
   const invalid = structuredClone(doc);
   invalid.content[2].content[1].attrs.url = 'invalid-url';
   assert.throws(() => jiraCloudDescription(markdown, invalid), /formatting|does not support/);
+});
+
+require('node:test').test('Jira wiki attachment names match across Unicode forms when unambiguous', async () => {
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const { jiraWikiToMarkdown, linkImportedJiraAttachments } = await import('../models/lib/jiraWikiMarkup.js');
+  const name = '한글.png';
+  const decomposed = name.normalize('NFD');
+  const sourceUrl = 'https://jira.example.com/secure/attachment/123/image.png';
+  const saved = '/files/unique-image';
+  const row = { filename: decomposed, content: sourceUrl };
+  const wiki = jiraWikiToMarkdown(`!${name}|thumbnail! [^${name}] [exact|${sourceUrl}]`);
+  const linked = linkImportedJiraAttachments(wiki, { [decomposed]: saved });
+  assert.match(linked, /\/files\/unique-image "jira-image-options:/);
+  assert.ok(linked.includes(`[${name}](${saved})`));
+  assert.equal(linkImportedJiraAttachments(wiki, { [decomposed]: saved, [name]: null }), wiki);
+
+  const issue = { key: 'TEST-1', fields: { attachment: [row] } };
+  assert.deepEqual(jiraIssueExtras(issue).attachments, [{ name: decomposed, url: sourceUrl }]);
+  issue.fields.attachment.push({ filename: name });
+  assert.deepEqual(jiraIssueExtras(issue).attachments, [{ name: decomposed, url: sourceUrl, ambiguousName: true }]);
+  assert.equal(linkImportedJiraAttachments(wiki, {
+    [decomposed]: saved, [name]: '/files/other', [sourceUrl]: saved,
+  }), wiki.replace(sourceUrl, saved));
 });

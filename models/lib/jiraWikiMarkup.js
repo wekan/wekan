@@ -33,6 +33,14 @@ export function jiraWikiAttachmentName(name) {
     jiraWikiAttachmentFilename.test(name) && /[\p{L}\p{N}]/u.test(name);
 }
 
+// Jira may use a decomposed filename in its attachment inventory and a
+// composed spelling in the wiki text. Keep the original name for display.
+export function jiraWikiAttachmentNameKey(name) {
+  if (!jiraWikiAttachmentName(name)) return undefined;
+  const normalized = name.normalize('NFC');
+  return jiraWikiAttachmentName(normalized) ? normalized : name;
+}
+
 const anchorMacro = /\{anchor:([\p{L}\p{M}\p{N}_.-]+)\}/gu;
 const wikiColorMarker = /\{color(?::([^\n{}]*))?\}/gi;
 // Match MarkdownIt's default nesting limit for the generated block markers.
@@ -1353,14 +1361,28 @@ export function jiraTextIsMarkdown(data) {
   return !!data && !Array.isArray(data) && data.wekanTextFormat === 'markdown';
 }
 
+function importedJiraFilenameLookup(files) {
+  const names = new Map();
+  for (const [name, url] of Object.entries(files)) {
+    const key = jiraWikiAttachmentNameKey(name);
+    if (key) names.set(key, names.has(key) ? null : url);
+  }
+  return name => names.get(jiraWikiAttachmentNameKey(name));
+}
+
 // `!name.png!` of the markup names the issue's attachment of that name: once
 // the import has stored those files, the image shows the stored file.
 // `files` is { name: url }; an image of no imported file is left as it is.
 export function linkImportedImages(markdown, files) {
   if (typeof markdown !== 'string' || !markdown || !files) return markdown;
+  return rewriteImportedImages(markdown, files, importedJiraFilenameLookup(files));
+}
+
+function rewriteImportedImages(markdown, files, findFilename) {
   return mapMarkdownDestinations(markdown, destination => {
     const filename = jiraWikiImageFilename(destination) ?? destination;
-    const url = Object.hasOwn(files, filename) ? files[filename] : null;
+    const url = jiraWikiAttachmentName(filename) ? findFilename(filename)
+      : Object.hasOwn(files, filename) ? files[filename] : null;
     return typeof url === 'string' && url ? url : undefined;
   }, /(!\[[^\]\n]*\]\(<?)([^\s)>]+)/g);
 }
@@ -1381,7 +1403,8 @@ export function linkImportedJiraAttachments(markdown, files, { baseUrl } = {}) {
   };
   const angleWrappedLinks = mapMarkdownDestinations(markdown, lookup, /(\]\(<)((?:https?:\/\/|\/(?!\/))[^<>\s]+)(?=>)/gi);
   const inlineLinks = mapMarkdownDestinations(angleWrappedLinks, lookup, /(\]\()((?:https?:\/\/|\/(?!\/))(?:\\[()]|[^\\\s<>()])+)(?=[)\s])/gi);
-  const images = linkImportedImages(inlineLinks, files);
+  const findFilename = importedJiraFilenameLookup(files);
+  const images = rewriteImportedImages(inlineLinks, files, findFilename);
   return mapMarkdownOutsideCode(images, text => text
     .replace(/(?<![!\\])\[([^\[\]\n|]+)\|(\/(?![\\/])[^\[\]\n|]+)\]/g, (reference, caption, destination) => {
       const url = lookup(destination.trim());
@@ -1392,7 +1415,7 @@ export function linkImportedJiraAttachments(markdown, files, { baseUrl } = {}) {
       return url ? `[${escapeAdfSpanText(destination)}](${url})` : reference;
     })
     .replace(importedJiraFileReference, (reference, name) => {
-      const url = jiraWikiAttachmentName(name) && Object.hasOwn(files, name) && files[name];
+      const url = findFilename(name);
       return url ? `[${escapeAdfSpanText(name)}](${url})` : reference;
     }));
 }

@@ -4,7 +4,7 @@ import { LIST_COLORS, SWIMLANE_COLORS } from '/models/metadata/colors';
 import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { adfPlainText } from './lib/externalParsers';
-import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedJiraAttachments, jiraWikiAttachmentName } from './lib/jiraWikiMarkup';
+import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedJiraAttachments, jiraWikiAttachmentNameKey } from './lib/jiraWikiMarkup';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
@@ -541,7 +541,8 @@ export class JiraCreator {
     const names = new Map();
     const urls = new Map();
     for (const { name, ambiguousName, url } of attachments) {
-      names.set(name, ambiguousName ? 2 : (names.get(name) || 0) + 1);
+      const filename = jiraWikiAttachmentNameKey(name);
+      if (filename) names.set(filename, (names.get(filename) || 0) + (ambiguousName ? 2 : 1));
       if (url) urls.set(url, (urls.get(url) || 0) + 1);
     }
     for (const att of attachments) {
@@ -561,7 +562,8 @@ export class JiraCreator {
         if (!fileRef?._id) continue;
         if (att.reference) files[att.reference] = fileRef._id;
         if (urls.get(att.url) === 1) files[att.url] = fileRef._id;
-        if (names.get(att.name) === 1 && jiraWikiAttachmentName(att.name)) files[att.name] = fileRef._id;
+        const filename = jiraWikiAttachmentNameKey(att.name);
+        if (names.get(filename) === 1) files[att.name] = fileRef._id;
       } catch (error) {
         lost(`download failed (${(error && error.message) || error})`);
       }
