@@ -107,6 +107,13 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify that local Jira Cloud description edits retain uploaded media,
+  inline link cards, and other rich content from live issues.
+  Checks covered [media in list items](https://ecosystem.atlassian.net/browse/FRGE-450),
+  [mentions beside uploaded media](https://ecosystem.atlassian.net/browse/FRGE-2118),
+  and [an inline card inside a panel](https://ecosystem.atlassian.net/browse/FRGE-1366).
+  Thanks to xet7.
+
 - Verify anonymous Jira Cloud access to public attachments. One-byte
   requests returned HTTP 206 with a Content-Range matching the reported
   file size for four public issues, including
