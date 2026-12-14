@@ -1703,7 +1703,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     const proposed = linked ? { ...payload, _links: { ...payload._links, [key]: value } } : { ...payload, [key]: value };
     const clears = linked ? (Array.isArray(value) ? !value.length : value.href === null) : value === null;
-    const matches = item => linked ? sameCustomChoice(item?._links?.[key], value) : sameScalarWorkValue(item?.[key], value, type);
+    const matches = item => linked ? sameCustomChoice(item?._links?.[key], value, servicePath) : sameScalarWorkValue(item?.[key], value, type);
     let form;
     try {
       form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, proposed);
@@ -1949,7 +1949,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         : withDetails;
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
-        ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};
+        ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles, new Map(), servicePath) : {};
       const withCompletion = fields.includes('dueComplete') || fields.includes('status') || fields.includes('statusMetadata')
         ? await readOpenProjectCompletion(get, withLinkTitles, {
           servicePath,

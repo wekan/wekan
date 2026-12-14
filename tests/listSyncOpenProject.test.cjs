@@ -2605,6 +2605,39 @@ test('OpenProject confirms linked custom changes and uses the form cardinality a
   }
 });
 
+test('OpenProject Sync confirms prefixed hierarchy writes and optional clears', async () => {
+  const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
+  const key = 'customField9';
+  const prefix = '/tracker';
+  const source = { ...config, url: new URL(prefix, config.url).href };
+  const path = '/api/v3/custom_field_items/8';
+  const upstream = { id: 41, lockVersion: 7, _links: { [key]: { href: prefix + path } } };
+  const type = 'CustomField::Hierarchy::Item';
+  for (const [href, reviewed, saved, required] of [
+    [path, prefix + path, prefix + path, true],
+    [null, null, null, false],
+    [null, null, null, true],
+    [path, '/other' + path, prefix + path, true],
+    [path, prefix + path, '/other' + path, true],
+  ]) {
+    const form = { body: { _type: 'Form', _embedded: {
+      schema: { [key]: { type, location: '_links', writable: true, required } },
+      payload: { _links: { [key]: { href: reviewed } } },
+    } } };
+    const { context, calls } = harness([form, { body: { id: 41, _links: { [key]: { href: saved } } } }],
+      { sameCustomChoice });
+    const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, upstream, {
+      openProjectCustomFields: [{ key, type, value: { href }, linked: true }],
+    });
+    const patch = !(href === null && required) && reviewed !== '/other' + path;
+    assert.equal(calls.length, patch ? 2 : 1);
+    if (patch) assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, _links: { [key]: { href } } });
+    if (!patch) assert.match(warning, /did not confirm the requested custom field/);
+    else if (saved === '/other' + path) assert.match(warning, /did not confirm the update/);
+    else assert.equal(warning, undefined);
+  }
+});
+
 test('OpenProject skips a custom choice that invalidates an already confirmed custom edit', async () => {
   const { sameCustomChoice, sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
   const upstream = { id: 41, lockVersion: 7, customField9: 5, _links: { customField14: { href: null } } };

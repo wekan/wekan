@@ -1033,6 +1033,34 @@ test('OpenProject API import and JSON round trips preserve hierarchy metadata an
   assert.equal(roundTripped.parent, parent);
 });
 
+test('OpenProject imports prefixed hierarchy catalogs and preserves branch identities', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const prefix = '/tracker';
+  const ref = id => ({ href: prefix + '/api/v3/custom_field_items/' + id });
+  const doc = await fetch({ url: 'https://example.test' + prefix, token: 'fixture' }, '1', async url => {
+    const { pathname, search } = new URL(url);
+    if (pathname === prefix + '/api/v3/projects/1') return { id: 1, name: 'Planning' };
+    if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
+    if (pathname === prefix + '/api/v3/projects/1/work_packages') return { total: 1, _embedded: { elements: [{
+      id: 1, subject: 'Task', _links: { customField9: ref(8) },
+      _embedded: { schema: { customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item' } } },
+    }] } };
+    assert.equal(pathname + search, prefix + '/api/v3/custom_fields/9/items?project=1');
+    return { total: 3, _embedded: { elements: [
+      { label: 'Engineering', _links: { self: ref(6) } },
+      { label: 'Review', weight: '16.75', _links: { self: ref(7), parent: ref(6) } },
+      { label: 'Review', weight: '21.50', _links: { self: ref(8), parent: ref(6) } },
+    ] } };
+  }, ['custom-fields']);
+  const [task] = parseOpenProject(doc, ['custom-fields'], { forSync: true }).tasks;
+  assert.deepEqual(task.openProjectHierarchySelections.Area, ['/api/v3/custom_field_items/8']);
+  assert.deepEqual(task.custom_field_choice_links.Area, [{
+    title: 'Review (21.50)', href: '/api/v3/custom_field_items/8', label: 'Review',
+    weight: '21.50', parent: '/api/v3/custom_field_items/6',
+  }]);
+});
+
 test('OpenProject warns once for unavailable weight metadata and keeps the selected choices', async () => {
   const client = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

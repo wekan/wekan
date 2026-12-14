@@ -97,7 +97,7 @@ function reader(credentials, request) {
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
-async function readCustomFieldCatalogs(get, projectId, schemas) {
+async function readCustomFieldCatalogs(get, projectId, schemas, servicePath) {
   const keys = new Set();
   for (const schema of schemas) {
     for (const [key, field] of Object.entries(schema || {})) {
@@ -115,7 +115,8 @@ async function readCustomFieldCatalogs(get, projectId, schemas) {
         unavailable++;
         continue;
       }
-      catalogs[key] = items.filter(item => openProjectChoicePath(item?._links?.self?.href)?.startsWith('/api/v3/custom_field_items/'));
+      catalogs[key] = normalizeOpenProjectApiRecordLinks(items, servicePath)
+        .filter(item => openProjectChoicePath(item?._links?.self?.href)?.startsWith('/api/v3/custom_field_items/'));
     } catch (error) {
       if (![403, 404, 422].includes(error.status)) throw error;
       unavailable++;
@@ -124,7 +125,7 @@ async function readCustomFieldCatalogs(get, projectId, schemas) {
   return { catalogs, unavailable };
 }
 
-async function readSelectedCustomFieldItems(get, workPackages, catalogItems) {
+async function readSelectedCustomFieldItems(get, workPackages, catalogItems, servicePath) {
   const available = new Set(catalogItems.map(item => openProjectChoicePath(item._links.self.href)));
   const paths = new Set();
   for (const workPackage of workPackages) {
@@ -143,10 +144,10 @@ async function readSelectedCustomFieldItems(get, workPackages, catalogItems) {
     const rows = await Promise.all(selected.slice(at, at + 4).map(async path => {
       try {
         const item = await get(path);
-        if (openProjectChoicePath(item?._links?.self?.href) !== path) return undefined;
+        if (openProjectChoicePath(openProjectApiPath(item?._links?.self?.href, servicePath)) !== path) return undefined;
         const weight = openProjectChoiceWeight(path, item.weight);
         if (weight === undefined && item.weight !== null) return undefined;
-        const parent = openProjectChoiceParent(path, item._links?.parent?.href);
+        const parent = openProjectChoiceParent(path, openProjectApiPath(item._links?.parent?.href, servicePath));
         const label = openProjectChoiceText(path, item.label);
         const short = openProjectChoiceText(path, item.short);
         return { weight: weight ?? null, label, short, _links: { self: { href: path }, ...(parent ? { parent: { href: parent } } : {}) } };
@@ -311,7 +312,7 @@ async function readSelectedCustomOptions(get, workPackages, schemas, versionCata
   return { options, unavailable };
 }
 
-export async function readOpenProjectHierarchyMetadata(get, projectId, workPackages, schemas = new Map()) {
+export async function readOpenProjectHierarchyMetadata(get, projectId, workPackages, schemas = new Map(), servicePath = '') {
   for (const workPackage of workPackages) {
     const path = openProjectSchemaPath(workPackage._links?.schema);
     if (!path || schemas.has(path)) continue;
@@ -324,12 +325,12 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
   }
   const definitions = [...schemas.values(), ...workPackages.map(item => item._embedded?.schema)];
   const [hierarchy, versions] = await Promise.all([
-    readCustomFieldCatalogs(get, projectId, definitions),
+    readCustomFieldCatalogs(get, projectId, definitions, servicePath),
     readCustomVersionCatalogs(get, projectId, definitions),
   ]);
   const catalogItems = Object.values(hierarchy.catalogs).flat();
   const [selected, listOptions] = await Promise.all([
-    readSelectedCustomFieldItems(get, workPackages, catalogItems),
+    readSelectedCustomFieldItems(get, workPackages, catalogItems, servicePath),
     readSelectedCustomOptions(get, workPackages, schemas, versions.catalogs),
   ]);
   const unavailable = hierarchy.unavailable + versions.unavailable + listOptions.unavailable;
@@ -584,6 +585,21 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
     } else {
       const normalized = normalize(value);
       if (normalized !== value) links[source] = normalized;
+    }
+  }
+  const normalizeHierarchyChoice = link => {
+    const href = openProjectApiPath(link?.href, servicePath);
+    return href !== link?.href && openProjectChoicePath(href)?.startsWith('/api/v3/custom_field_items/')
+      ? { ...link, href } : link;
+  };
+  for (const [key, value] of Object.entries(workPackage._links)) {
+    if (!/^customField[1-9]\d{0,15}$/.test(key)) continue;
+    if (Array.isArray(value)) {
+      const normalized = value.map(normalizeHierarchyChoice);
+      if (normalized.some((link, index) => link !== value[index])) links[key] = normalized;
+    } else {
+      const normalized = normalizeHierarchyChoice(value);
+      if (normalized !== value) links[key] = normalized;
     }
   }
   return Object.keys(links).length ? { ...workPackage, _links: { ...workPackage._links, ...links } } : workPackage;
@@ -1271,7 +1287,7 @@ export async function fetch(credentials, id, request, fields) {
     includeStatusMetadata: includeCustomFields,
   });
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
-    ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas) : {};
+    ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas, servicePath) : {};
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
