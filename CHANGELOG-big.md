@@ -396,6 +396,16 @@ links under the configured server URL.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a6590942ad8a169c12ded9f2252dc75f20f5009d">Read OpenProject version catalogs with absolute service links</a>. Thanks to xet7.</summary>
+
+Import, export, and List Sync read paginated version choices when
+OpenProject uses absolute links under its configured URL. A page
+containing a version linked outside the configured service makes
+the catalog unavailable.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
