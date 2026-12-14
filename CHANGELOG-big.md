@@ -115,8 +115,10 @@ This release improves List Sync previews and tests:
   and JSON export when the server uses a URL prefix. Selecting path fields
   keeps source references without requesting the linked collections.
   Chromium verified that a prefixed watcher path is saved on the card.
-  [Implementation](https://github.com/wekan/wekan/commit/7189389b6a569df82e9257f989a7cf0138f236f0).
-  Thanks to xet7.
+  [Work-package paths](https://github.com/wekan/wekan/commit/7189389b6a569df82e9257f989a7cf0138f236f0).
+  [Resolve prefixed resource links and completion](https://github.com/wekan/wekan/commit/0376dacff047918934fee07e95de3c17e14858ff),
+  including status and type titles. Chromium checked the work-package
+  and schema references. Thanks to xet7.
 
 - Sync OpenProject assignees, responsible users, and watchers when the
   source server uses a URL prefix. Chromium verified that Sync preserves
