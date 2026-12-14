@@ -54,8 +54,13 @@ describe('Microsoft Lists import and List Sync', function () {
       assert.equal(imported.syncExternalId, '1');
       assert.equal(imported.dueAt.toISOString(), '2026-12-14T06:00:00.000Z');
       listId = imported.listId;
+      const mappings = await as(() => Meteor.server.method_handlers.configureBoardSync.call(invocation, boardId, {
+        type: 'mslistsapi', url: siteUrl, projectKey: '', token: 'fixture', username: '',
+      }, [{ listId, projectKey }]));
+      assert.deepEqual(mappings, [{ listId, status: 'list-sync-enabled' }]);
+      assert.equal((await Lists.rawCollection().findOne({ _id: listId })).syncSource.projectKey, projectKey);
       await as(() => Meteor.server.method_handlers.setListSyncSource.call(invocation, listId, {
-        type: 'mslistsapi', url: siteUrl, projectKey, token: 'fixture', fields: ['title', 'dueDate'],
+        type: 'mslistsapi', url: siteUrl, projectKey, token: null, fields: ['title', 'dueDate'],
       }));
       const sync = () => as(async () => syncOneList(await Lists.findOneAsync(listId), {
         fetchers: { mslistsapi: (source, credential) =>
