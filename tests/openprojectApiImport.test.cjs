@@ -691,6 +691,7 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   let relationsForbidden = false;
   let malformedRelation = false;
   let malformedPage = false;
+  let malformedWatchers = false;
   const reverse = { id: 2, type: 'duplicates', _links: {
     from: { href: '/api/v3/work_packages/2' }, to: { href: '/api/v3/work_packages/1' },
   } };
@@ -715,7 +716,7 @@ test('OpenProject fetches advertised relations and watchers from the configured 
         from: { href: '/api/v3/work_packages/1' }, self: { href: '/api/v3/relations/3' },
       } }] : [])]);
     }
-    if (pathname.endsWith('/watchers')) return page([{ id: 1, name: 'Alice' }]);
+    if (pathname.endsWith('/watchers')) return malformedWatchers ? { count: 2, ...page([]) } : page([{ id: 1, name: 'Alice' }]);
     assert.fail(pathname);
   };
   const credentials = { url: 'https://example.test', token: 'fixture' };
@@ -748,6 +749,16 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   assert.deepEqual(unavailable.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
   assert.deepEqual(unavailable.tasks[0].watchers, ['Alice']);
   assert.deepEqual(unavailable.warnings, partial.warnings);
+  malformedPage = false;
+  malformedRelation = false;
+  malformedWatchers = true;
+  const watchersMissing = parseOpenProject(await client.fetch(credentials, '1', request, ['dependencies', 'people']));
+  assert.deepEqual(watchersMissing.tasks[0].dependencies, [{ ref: '2', type: 'blocks' }]);
+  assert.equal(watchersMissing.tasks[0].watchers, undefined);
+  assert.deepEqual(watchersMissing.warnings, [{
+    path: '/_embedded/elements/0/_embedded/watchers',
+    reason: 'OpenProject did not provide all work package watchers.',
+  }]);
 });
 
 test('OpenProject retains fetched relation records with the configured installation prefix', async () => {

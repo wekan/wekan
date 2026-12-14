@@ -784,7 +784,14 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       continue;
     }
     const read = requireComplete && !['revisions', 'attachments'].includes(key) ? collection : optionalCollection;
-    const rows = await read(get, `${path}/${key}`);
+    let rows;
+    try {
+      rows = await read(get, `${path}/${key}`);
+    } catch (error) {
+      if (requireComplete || key !== 'watchers' || !(error instanceof InvalidOpenProjectCollection)) throw error;
+      delete embedded.watchers;
+      embedded.watchersUnavailable = true;
+    }
     if (rows) {
       if (key === 'activities' && !belongsToWorkPackage(rows, 'workPackage')) {
         throw new Error('OpenProject returned activity for a different work package');
