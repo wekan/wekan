@@ -876,6 +876,14 @@ original WeKan file link for the unconfirmed upload.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3fe123a3b5482f175242cbe4b9c38d6186a4bd1e">Report repeated Jira worklog IDs as unconfirmed</a>. Thanks to xet7.</summary>
+
+Jira Cloud and Data Center export report an uncertain worklog write if
+the destination returns an ID already seen for that issue during export.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
