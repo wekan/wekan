@@ -339,8 +339,10 @@ Completed import, export and sync changes are recorded in the
   against a live OpenProject workspace. Start with
   `node releases/live-tests/run.mjs openproject-custom-field-objects`, then
   follow the [List Sync verification steps](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#openproject-source-custom-field-objects)
-  in the running app. Add typed API export and write-back for remaining
-  fields whose destination forms permit edits.
+  in the running app. Include a calculated field that returns an error,
+  then correct the calculation and confirm Sync clears its saved error.
+  Add typed API export and write-back for remaining fields whose destination
+  forms permit edits.
 
 ## Need accounts on the tools, or a running copy of one
 

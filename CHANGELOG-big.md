@@ -122,6 +122,11 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Preserve OpenProject calculated custom field errors](https://github.com/wekan/wekan/commit/155b809f7e958390902ee32fed1088fc55e42846).
+  Import, JSON export, and List Sync preserve source error codes and
+  messages. Sync clears a saved error when the same field reports a numeric
+  result without errors. Thanks to xet7.
+
 - [Check paginated KanbanFlow column mappings](https://github.com/wekan/wekan/commit/ad3ff79c8fee74f325762f5a9363c9a8ac622ca4).
   The read-only check compares task IDs and swimlanes across the mapped
   destination and whole-board reads. Thanks to xet7.
