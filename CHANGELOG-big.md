@@ -717,6 +717,8 @@ and reject records whose ID conflicts with their self link.
 when the catalog is on the configured server.
 [Assignee and responsible-person catalogs also verify record identities](https://github.com/wekan/wekan/commit/51db41acceedb250a4a2de1e14678c992d382604)
 before selecting a destination user or group.
+[The same check applies to choices embedded in the create form](https://github.com/wekan/wekan/commit/2720310cc4aa8920751497d749ceb985cf25ad6d),
+including assignees matched by login.
 
 </details>
 
