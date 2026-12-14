@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move Todoist cards between sections and verify completion before archiving](https://github.com/wekan/wekan/commit/1efa8cd61ce594d45d9382741ab17950c49d4d2d).
+  Sync preserves the card ID, local edits, and parent link. Mapped sections
+  archive missing tasks only when recent completion history confirms them
+  and no active task remains. Thanks to xet7.
+
 - [Move Fizzy cards between columns without duplicating files or steps](https://github.com/wekan/wekan/commit/9054fe2fc8e59511cab1630504932ca526a89ec3).
   A confirmed column move preserves the card ID, copied attachments, and
   checklist items. A card without a reported column stays in place.

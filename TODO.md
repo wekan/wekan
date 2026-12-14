@@ -429,7 +429,9 @@ not have:
   and Sync with real Basecamp download redirects, restricted file inventories,
   and repeated attachment references.
 - Verify Todoist section mappings on a live project with duplicate section
-  names, subtasks, recurring tasks, and tasks moved between sections.
+  names. Move a recurring subtask and sync the old section first. Check that
+  the destination keeps its card ID and parent link. Complete a separate
+  task and verify that section Sync archives it only when archiving is enabled.
 - Verify Todoist member Sync against a live shared project, including
   collaborator visibility and task unassignment.
 - Verify KanbanFlow member Sync against a live board with responsible
