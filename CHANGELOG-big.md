@@ -1389,6 +1389,15 @@ sending an unrelated edit in the same update.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f8d7de5a2d5369fcdd3e9801e4185f51bebeb956">Verify Jira DateTime exports at full fractional precision</a>. Thanks to xet7.</summary>
+
+Jira export reports a saved custom DateTime field as unconfirmed if its
+value differs by less than a millisecond. Equivalent timestamps with
+different UTC offsets or trailing zeroes still verify successfully.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
