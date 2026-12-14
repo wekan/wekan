@@ -988,6 +988,15 @@ version from the selected checkout's Dockerfile across major versions.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bfd3bfed6f770a5d2d4296d15c79c9421f4a43eb">Classify standalone benchmark dependency audit hints</a>. Thanks to xet7.</summary>
+
+The release audit identifies the exact Sentry and OpenTelemetry dependency
+entries in the standalone database benchmark as outside the release
+runtime. New or changed dependency entries still produce advisory hints.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
