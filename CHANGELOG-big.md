@@ -1267,6 +1267,10 @@ reporters, work package types, statuses, priorities, and attachments, as
 well as the original creation and update timestamps.
 [Plugin import change](https://github.com/wekan/caddy-wekan-plugin/commit/56b3fbb8cfec7dae9bb26d688f5987cafc8c6c2c).
 
+The plugin normalizes OpenProject card colors and preserves completion,
+time spent, and the source priority label in the parsed card.
+[Plugin card fields](https://github.com/wekan/caddy-wekan-plugin/commit/46e0c5c37b6b1048cd0f3e36856508ddcb8b228d).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
