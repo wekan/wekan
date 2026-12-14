@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Complete Todoist recurring occurrences from independent Sync scopes](https://github.com/wekan/wekan/commit/520df97bd5e5ea265b0d09efcab9bdc6e11fe3a7).
+  With the recurring archive option enabled, a card or swimlane Sync can
+  complete the confirmed Todoist occurrence and restore the card when
+  Todoist advances it to its next date. Thanks to xet7.
+
 - [Preserve same-named observed versions during OpenProject label edits](https://github.com/wekan/wekan/commit/43acb6d6ff85e4e75adcd98dd4310cb40a35f9d5).
   Sync retains each existing version by ID when the saved references match
   and the destination form still permits those assignments. Thanks to xet7.
