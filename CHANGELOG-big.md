@@ -1398,6 +1398,15 @@ different UTC offsets or trailing zeroes still verify successfully.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b4f7f37c8295d7383ef4366e3368aeab69d28431">Verify Jira worklog start timestamps at full precision</a>. Thanks to xet7.</summary>
+
+Jira worklog export reports an uncertain receipt if the returned start
+timestamp is missing a time or differs by even a fraction of a
+millisecond. Equivalent timestamps with different UTC offsets verify.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
