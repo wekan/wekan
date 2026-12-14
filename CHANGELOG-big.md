@@ -176,6 +176,11 @@ The History and time-correction tests passed locally.
 
 This release records completed build verification:
 
+- [Preserve protection on Excel notes when reading XLSX files](https://github.com/wekan/wekan/commit/cb14d6a01634081509992bf3345c64f675bcac5d).
+  The vendored workbook reader preserves VML note protection and positioning
+  while continuing to accept prefixed HAN CELL worksheet tags.
+  All 201 ExcelJS integration tests passed. Thanks to xet7.
+
 - [Preserve completion on imported Plane work items without due dates](https://github.com/wekan/wekan/commit/a29f4325ba045256e8fb93c4a5906eb873a6d386).
   Chromium imported 54 work items across two pages from Plane Community
   Edition 1.5.1. Sync kept the renamed state’s ID and put the moved work
