@@ -268,7 +268,8 @@ function planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links, pre
 }
 
 function planOpenProjectObservedVersionWriteBack(card, boardLabels, remote) {
-  return planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, remote?._links?.observedInVersions,
+  const links = openProjectVersionReferenceLinks(remote, { observed: true });
+  return planOpenProjectNamedLinkWriteBack(card, boardLabels, remote, links,
     OPENPROJECT_OBSERVED_VERSION_PREFIX, OPENPROJECT_VERSION_PATH);
 }
 

@@ -1919,6 +1919,10 @@ test('OpenProject plans observed version label edits against the last synced nam
   const existing = { href: '/api/v3/versions/1', title: 'Old' };
   const remote = { _links: { observedInVersions: [existing] } };
   assert.deepEqual(planOpenProjectObservedVersionWriteBack(card, board, remote), ['New']);
+  assert.deepEqual(planOpenProjectObservedVersionWriteBack(card, board, {
+    _links: { observedInVersions: [{ title: 'Old' }] },
+    _embedded: { observedInVersions: [{ id: 1, name: 'Old' }] },
+  }), ['New']);
   assert.deepEqual(planOpenProjectObservedVersionWriteBack({ ...card, labelIds: ['local'] }, board, remote), []);
   for (const observedInVersions of [undefined, [], [existing, { href: '/api/v3/versions/2', title: 'Concurrent' }]]) {
     assert.equal(planOpenProjectObservedVersionWriteBack(card, board, { _links: { observedInVersions } }), undefined);
@@ -1929,11 +1933,11 @@ test('OpenProject plans observed version label edits against the last synced nam
 test('OpenProject validates and confirms observed version write-back without discarding other edits', async () => {
   const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const { readOpenProjectVersionChoices } = await import('../models/lib/apiImport/openproject.js');
-  const workPackage = { id: 41, lockVersion: 7, _links: {
-    project: { href: '/api/v3/workspaces/5' },
-    observedInVersions: [{ href: '/api/v3/versions/1', title: 'Old' }],
-  } };
-  for (const mode of ['add', 'catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed', 'concurrent']) {
+  const embedded = (id, name) => ({
+    _links: { project: { href: '/api/v3/workspaces/5' }, observedInVersions: [{ title: name }] },
+    _embedded: { observedInVersions: [{ id, name }] },
+  });
+  for (const mode of ['add', 'catalog', 'clear', 'ambiguous', 'denied', 'foreign', 'unconfirmed', 'concurrent', 'embedded', 'embedded-concurrent']) {
     const names = mode === 'clear' ? [] : ['New'];
     const links = mode === 'clear' ? [] : [{ href: '/api/v3/versions/2' }];
     const allowedValues = [{ href: '/api/v3/versions/2', title: 'New' }];
@@ -1941,7 +1945,12 @@ test('OpenProject validates and confirms observed version write-back without dis
     const catalog = mode === 'catalog' || mode === 'foreign';
     const choices = catalog ? { href: `/api/v3/workspaces/${mode === 'catalog' ? 5 : 6}/versions` } : allowedValues;
     const wroteVersions = !['ambiguous', 'denied', 'foreign'].includes(mode);
-    const concurrent = mode === 'concurrent';
+    const usesEmbedded = mode.startsWith('embedded');
+    const concurrent = ['concurrent', 'embedded-concurrent'].includes(mode);
+    const workPackage = { id: 41, lockVersion: 7, ...(usesEmbedded ? embedded(1, 'Old') : { _links: {
+      project: { href: '/api/v3/workspaces/5' },
+      observedInVersions: [{ href: '/api/v3/versions/1', title: 'Old' }],
+    } }) };
     const title = 'Independent edit';
     const patch = { lockVersion: 7, subject: title, ...(wroteVersions ? { _links: { observedInVersions: links } } : {}) };
     const responses = [
@@ -1951,10 +1960,10 @@ test('OpenProject validates and confirms observed version write-back without dis
       ...(mode === 'catalog' ? [{ body: { _type: 'Collection', total: 1, count: 1, _embedded: {
         elements: [{ id: 2, name: 'New', _links: { self: { href: '/api/v3/versions/2' } } }],
       } } }] : []),
-      ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: patch } } },
-        { body: concurrent ? { ...workPackage, _links: { observedInVersions: [] } } : workPackage }] : []),
+      ...(wroteVersions ? [{ body: { _type: 'Form', _embedded: { payload: usesEmbedded ? embedded(2, 'New') : patch } } },
+        { body: concurrent ? { ...workPackage, ...embedded(3, 'Old') } : workPackage }] : []),
       { body: { id: 41, subject: title,
-        _links: { observedInVersions: mode === 'unconfirmed' ? [] : links } } },
+        ...(usesEmbedded ? embedded(2, 'New') : { _links: { observedInVersions: mode === 'unconfirmed' ? [] : links } }) } },
     ];
     const { context, calls } = harness(responses, { allowedWorkLink, sameCustomChoice, readOpenProjectVersionChoices });
     const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { title, observedInVersions: names });
@@ -1962,7 +1971,7 @@ test('OpenProject validates and confirms observed version write-back without dis
     if (mode === 'catalog') assert.match(calls[1].url, /workspaces\/5\/versions$/);
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), concurrent ? { lockVersion: 7, subject: title } : patch);
     if (concurrent) assert.match(result, /remote assignments were preserved/);
-    else if (['add', 'catalog', 'clear'].includes(mode)) assert.equal(result, undefined);
+    else if (['add', 'catalog', 'clear', 'embedded'].includes(mode)) assert.equal(result, undefined);
     else assert.match(result, /could not resolve|did not confirm/);
   }
 });

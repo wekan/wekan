@@ -1576,8 +1576,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (!confirmed) warnings.push('OpenProject did not confirm the requested labels.');
     }
   }
+  const observedVersions = item => openProjectVersionReferenceLinks(item, { observed: true });
   for (const [field, names, current, pathPattern] of [
-    ['observedInVersions', fields.observedInVersions, workPackage._links?.observedInVersions, OPENPROJECT_VERSION_PATH],
+    ['observedInVersions', fields.observedInVersions, observedVersions(workPackage), OPENPROJECT_VERSION_PATH],
     [Object.hasOwn(workPackage._links || {}, 'categories') ? 'categories' : 'category',
       fields.categoryLabels, workPackage._links?.categories ?? workPackage._links?.category, OPENPROJECT_CATEGORY_PATH],
   ]) {
@@ -1635,7 +1636,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const desired = single ? links[0] ?? { href: null } : links;
     let confirmed;
     try {
-      confirmed = await confirmPlanningLink(field, desired, preview => sameCustomChoice(preview?._links?.[field], desired));
+      confirmed = await confirmPlanningLink(field, desired, preview =>
+        sameCustomChoice(observed ? observedVersions(preview) : preview?._links?.[field], desired));
     } catch (error) {
       if (error.status !== 409) throw error;
       return [...warnings, `OpenProject refused the update for work package ${id} with HTTP 409.`].join(' ');
@@ -1731,11 +1733,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       const expected = workPackage._links?.[field];
       const actual = current?._links?.[field];
       const beforeSprint = field === 'sprint' ? openProjectSprintAssignment(workPackage) : undefined;
-      const beforeVersions = field === 'version' || field === 'targetVersions'
-        ? openProjectVersionReferenceLinks(workPackage) : undefined;
+      const versionLinks = field === 'observedInVersions' ? observedVersions
+        : field === 'version' || field === 'targetVersions' ? openProjectVersionReferenceLinks : undefined;
+      const beforeVersions = versionLinks?.(workPackage);
       const matches = field === 'sprint' ? beforeSprint !== undefined && openProjectSprintAssignment(current) === beforeSprint
-        : field === 'version' || field === 'targetVersions'
-          ? beforeVersions !== undefined && sameCustomChoice(openProjectVersionReferenceLinks(current), beforeVersions)
+        : versionLinks ? beforeVersions !== undefined && sameCustomChoice(versionLinks(current), beforeVersions)
         : field === 'labels' ? sameOpenProjectLabels(actual, expected, true)
         : Object.hasOwn(scalarAssignments, field)
           ? scalarAssignment(current, field) === scalarAssignment(workPackage, field)
@@ -1763,6 +1765,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       Object.entries(payload._links || {}).some(([field, link]) => {
         if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
         if (field === 'sprint') return !sameSprint(updated);
+        if (field === 'observedInVersions') return !sameCustomChoice(observedVersions(updated), link);
         if (field === 'labels') return !sameOpenProjectLabels(updated._links?.labels, link, true);
         if (Object.hasOwn(assignmentNames, field) && !Object.hasOwn(scalarAssignments, field)) {
           return !sameCustomChoice(updated._links?.[field], link);
