@@ -718,16 +718,18 @@ function exportWorkPackageAttachments(base, headers, id, card, readAttachment, r
   });
 }
 
-async function updateAttachmentDescription(base, headers, id, original, raw, request) {
+async function updateAttachmentDescription(base, headers, id, original, raw, request, matchesDestinationProject) {
   const url = `${base}/api/v3/work_packages/${id}`;
   try {
     const current = await request(url, { method: 'GET', headers });
-    if (current?._type !== 'WorkPackage' || current.id !== id || current.description?.raw !== original ||
+    if (current?._type !== 'WorkPackage' || current.id !== id || !matchesDestinationProject(current) ||
+        current.description?.raw !== original ||
         !Number.isSafeInteger(current.lockVersion) || current.lockVersion < 0) return false;
     openProjectDurations.validateOpenProjectWorkPackageIdentity(current, base);
     const body = { lockVersion: current.lockVersion, description: { raw } };
     const updated = await request(`${url}?notify=false`, { method: 'PATCH', headers, body });
-    if (updated?._type !== 'WorkPackage' || updated.id !== id || updated.description?.raw !== raw) return false;
+    if (updated?._type !== 'WorkPackage' || updated.id !== id || !matchesDestinationProject(updated) ||
+        updated.description?.raw !== raw) return false;
     openProjectDurations.validateOpenProjectWorkPackageIdentity(updated, base);
     return true;
   } catch {
@@ -1011,24 +1013,24 @@ async function createRelations(credentials, headers, cards, createdIds, request)
   return counts();
 }
 
-async function applyAutomaticScheduling(base, headers, id, request) {
+async function applyAutomaticScheduling(base, headers, id, request, matchesDestinationProject) {
   const url = `${base}/api/v3/work_packages/${id}`;
   try {
     const current = await request(url, { method: 'GET', headers });
-    if (current?._type !== 'WorkPackage' || current.id !== id) return false;
+    if (current?._type !== 'WorkPackage' || current.id !== id || !matchesDestinationProject(current)) return false;
     openProjectDurations.validateOpenProjectWorkPackageIdentity(current, base);
     if (current.scheduleManually === false) return true;
     if (!Number.isSafeInteger(current.lockVersion) || current.lockVersion < 0) return false;
     const body = { lockVersion: current.lockVersion, scheduleManually: false };
     const form = await request(`${url}/form`, { method: 'POST', headers, body });
     const { schema, payload, validationErrors } = form?._embedded || {};
-    if (form?._type !== 'Form' || schema?.scheduleManually?.writable !== true ||
+    if (form?._type !== 'Form' || !matchesDestinationProject(payload) || schema?.scheduleManually?.writable !== true ||
         Object.keys(validationErrors || {}).length || (payload?.id !== undefined && payload.id !== id) ||
         (payload?.scheduleManually !== undefined && payload.scheduleManually !== false)) return false;
     if (payload?._links?.self?.href !== undefined &&
         openProjectDurations.openProjectResourcePath(payload._links.self.href, base) !== `/api/v3/work_packages/${id}`) return false;
     const updated = await request(url, { method: 'PATCH', headers, body });
-    if (updated?._type !== 'WorkPackage' || updated.id !== id || updated.scheduleManually !== false) return false;
+    if (updated?._type !== 'WorkPackage' || updated.id !== id || !matchesDestinationProject(updated) || updated.scheduleManually !== false) return false;
     openProjectDurations.validateOpenProjectWorkPackageIdentity(updated, base);
     return true;
   } catch {
@@ -1813,7 +1815,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (original && attachmentSourceUrl && files.links.size) {
         const rewrite = wekanAttachmentLinkExporter(attachmentSourceUrl, id => files.links.get(id));
         const raw = rewrite(original);
-        if (raw !== original && !await updateAttachmentDescription(credentials.url, headers, result.id, original, raw, request)) {
+        if (raw !== original && !await updateAttachmentDescription(credentials.url, headers, result.id, original, raw, request,
+          matchesDestinationProject)) {
           skippedWorkFields += 1;
         }
       }
@@ -1834,7 +1837,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   skippedWorkFields += skippedDetails;
   // Automatic mode is validated only after parents, children and relations exist.
   for (const [index, id] of createdIds) {
-    if (requests[index].work.automatic && await applyAutomaticScheduling(credentials.url, headers, id, request)) {
+    if (requests[index].work.automatic && await applyAutomaticScheduling(credentials.url, headers, id, request,
+      matchesDestinationProject)) {
       skippedWorkFields -= 1;
     }
   }
