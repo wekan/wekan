@@ -409,7 +409,12 @@ The History and time-correction tests passed locally. The
 use distinct edit timestamps and check the translated Planning Poker label and
 a stored lifecycle date. The suite passed three consecutive runs.
 
-This release fixes the source audit on development checkouts:
+This release fixes development build audit findings:
+
+- [Update Meteor test bundle dependencies before installation](https://github.com/wekan/wekan/commit/b449481ec23bda962a772bc68233a8f4a9f0712c).
+  Use node-gyp 13.2.0, Underscore 1.13.8, and a patched tar for node-pre-gyp.
+  The macOS test bundle install reported zero npm audit findings and
+  passed the Chromium smoke test. Thanks to xet7.
 
 - [Allow the exact Preact funding URL in Meteor's generated FullCalendar shrinkwrap](https://github.com/wekan/wekan/commit/d7ae3cc47d53de53296e2809e148d5e23b0104db).
   The audit still flags the URL in application code and flags unreviewed URLs
