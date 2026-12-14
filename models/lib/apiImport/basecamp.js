@@ -93,7 +93,7 @@ function basecampSyncTarget(id) {
 async function readProjectTools(root, projectId, credentials, request, forSync) {
   const project = await get(`${root}/projects/${projectId}.json`, credentials, request);
   if (!project || typeof project !== 'object' || Array.isArray(project)) throw new Error('Basecamp returned an unexpected project');
-  if (forSync && (idOf(project.id) !== projectId || !Array.isArray(project.dock))) {
+  if (idOf(project.id) !== projectId || !Array.isArray(project.dock)) {
     throw new Error('Basecamp did not confirm the project and its tools.');
   }
   const enabled = (Array.isArray(project.dock) ? project.dock : []).filter(tool => tool && tool.enabled !== false);
@@ -111,8 +111,8 @@ async function readProjectTools(root, projectId, credentials, request, forSync) 
 
 async function readCardTable(root, tool, credentials, request, forSync) {
   const table = await get(`${root}/card_tables/${idOf(tool.id)}.json`, credentials, request);
-  if (forSync && (idOf(table?.id) !== idOf(tool.id) || !Array.isArray(table.lists) || table.lists.length > MAX_LISTS ||
-      table.lists.some(column => !idOf(column?.id)))) {
+  if (idOf(table?.id) !== idOf(tool.id) || !Array.isArray(table.lists) ||
+      (forSync && (table.lists.length > MAX_LISTS || table.lists.some(column => !idOf(column?.id))))) {
     throw new Error('Basecamp did not return a complete card table.');
   }
   return table;
@@ -150,6 +150,10 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
   if (!projectId) throw new Error('Choose a Basecamp project to import');
   const { project, tools } = await readProjectTools(root, projectId, credentials, request, forSync);
   const budget = { items: 0, comments: 0 };
+  const outsideList = (item, listId, requireMembership) =>
+    ((requireMembership || item?.parent != null) && idOf(item?.parent?.id) !== listId) ||
+    ((requireMembership || item?.bucket != null) && idOf(item?.bucket?.id) !== projectId);
+
 
   const commentsUrl = recording => {
     const id = idOf(recording.id);
@@ -240,7 +244,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
         columnFound = true;
       }
       const cards = await paged(`${root}/card_tables/lists/${listId}/cards.json`, credentials, request, MAX_ITEMS - budget.items, 'cards');
-      if (columnId && cards.some(card => idOf(card?.parent?.id) !== columnId || idOf(card?.bucket?.id) !== projectId)) {
+      if (cards.some(card => outsideList(card, listId, Boolean(columnId)))) {
         throw new Error('Basecamp returned a card outside the selected column.');
       }
       lists.push({ id: listId, title: column.title, type: column.type, color: column.color, cards: await withComments(cards) });
@@ -260,7 +264,7 @@ async function fetchProject(credentials, id, request, forSync, fields, { columnI
       const pending = await paged(`${root}/todolists/${listId}/todos.json`, credentials, request, MAX_ITEMS - budget.items, 'to-dos');
       const done = await paged(`${root}/todolists/${listId}/todos.json?completed=true`, credentials, request, MAX_ITEMS - budget.items - pending.length, 'to-dos');
       const todos = [...pending, ...done];
-      if (todoListId && todos.some(todo => idOf(todo?.parent?.id) !== todoListId || idOf(todo?.bucket?.id) !== projectId)) {
+      if (todos.some(todo => outsideList(todo, listId, Boolean(todoListId)))) {
         throw new Error('Basecamp returned a to-do outside the selected list.');
       }
       todolists.push({ id: listId, title: todolist.title || todolist.name, description: todolist.description,

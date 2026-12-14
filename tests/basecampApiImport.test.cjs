@@ -150,6 +150,16 @@ async function main() {
     }
   }
 
+  for (const [path, replacement, expected] of [
+    ['/projects/77.json', { id: 99, dock: [] }, /confirm the project/],
+    ['/card_tables/300.json', { id: 301, lists: [] }, /complete card table/],
+    ['/card_tables/lists/31/cards.json?page=1', [{ id: 501, parent: { id: 32 } }], /outside the selected column/],
+    ['/todolists/41/todos.json?page=1', [{ id: 601, bucket: { id: 78 } }], /outside the selected list/],
+  ]) {
+    const fixture = fakeRequest({ ...routes(), [ROOT + path]: replacement });
+    await assert.rejects(client.fetch(credentials, '77', fixture.request), expected);
+  }
+
   // list: pages until an empty one, headers on every call.
   {
     const { request, calls } = fakeRequest();
