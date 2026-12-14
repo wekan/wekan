@@ -1344,7 +1344,8 @@ builds still require a published, checksummed ZIP.
 The v13.56 staged Bun ZIPs and single-file executables passed checksum
 verification, and all ten ZIPs passed CRC checks. The macOS ARM64 single
 file extracted successfully and matched the staged ZIP's hash and entry
-point.
+point. It started against a temporary local FerretDB database and
+returned HTTP 200 for both health and sign-in on macOS ARM64.
 
 </details>
 
