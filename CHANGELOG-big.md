@@ -688,6 +688,8 @@ dependency export and preserves the confirmed work packages.
 when the link identifies the expected parent on the configured server.
 [Import and List Sync verify relation types and self links when present](https://github.com/wekan/wekan/commit/7f63604a77c876268e949cc642731139bd50a78d)
 before attaching dependency records to cards.
+[Import keeps valid dependencies and warns when a relation is malformed](https://github.com/wekan/wekan/commit/9ed21fd29b07bdb3555e30f235a4c97b85da5415).
+List Sync still rejects the incomplete snapshot to preserve saved links.
 
 </details>
 
