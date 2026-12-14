@@ -107,7 +107,7 @@ test('OpenProject worklog export marks repeated IDs and mismatched self links as
 test('exports comments after work package creation and reports unconfirmed writes separately', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
-  const notes = ['Draft **ready**', 'Rejected', 'Connection lost', 'Wrong link', 'Wrong prefix', 'Wrong activity', 'Wrong type'];
+  const notes = ['Draft **ready**', 'Rejected', 'Connection lost', 'Wrong link', 'Wrong prefix', 'Wrong activity', 'Wrong type', 'Repeated activity'];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
     { ...cards[0], comments: notes.map(text => ({ text })) }, cards[1],
   ], async (url, options) => {
@@ -126,7 +126,7 @@ test('exports comments after work package creation and reports unconfirmed write
   });
   assert.deepEqual(sent, notes);
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }],
-    remaining: 0, skippedComments: 1, unknownComments: 5 });
+    remaining: 0, skippedComments: 1, unknownComments: 6 });
 });
 
 test('OpenProject descriptions and comments keep WeKan attachment links when files are omitted', async () => {

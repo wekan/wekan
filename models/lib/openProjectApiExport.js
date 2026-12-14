@@ -737,13 +737,15 @@ async function exportWorkPackageComments(base, headers, id, comments, request) {
   const path = `/api/v3/work_packages/${id}`;
   let skipped = 0;
   let unknown = 0;
+  const confirmedIds = new Set();
   for (const { text } of comments) {
     if (typeof text !== 'string' || !text.trim()) continue;
     try {
       const result = await request(`${base}${path}/activities?notify=false`, {
         method: 'POST', headers, body: { comment: { raw: text } },
       });
-      if (!confirmsOpenProjectComment(result, text, base, id)) unknown += 1;
+      if (!confirmsOpenProjectComment(result, text, base, id) || confirmedIds.has(result.id)) unknown += 1;
+      else confirmedIds.add(result.id);
     } catch (error) {
       if (requestFailure(error).outcome === 'rejected') skipped += 1;
       else unknown += 1;
