@@ -587,6 +587,11 @@ export function normalizeOpenProjectWorkPackagePaths(workPackage, servicePath) {
       if (normalized !== value) links[source] = normalized;
     }
   }
+  for (const [field, { valid }] of Object.entries(openProjectDurations.OPENPROJECT_PEOPLE_FIELDS)) {
+    const link = workPackage._links[field];
+    const href = openProjectApiPath(link?.href, servicePath);
+    if (href !== link?.href && valid(href)) links[field] = { ...link, href };
+  }
   const normalizeChoice = link => {
     const href = openProjectApiPath(link?.href, servicePath);
     return href !== link?.href && (customChoicePath.test(href) || openProjectChoicePath(href)?.startsWith('/api/v3/custom_field_items/'))

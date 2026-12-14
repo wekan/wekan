@@ -1224,6 +1224,33 @@ test('OpenProject Sync confirms prefixed status and type choices', async () => {
   }
 });
 
+test('OpenProject Sync writes prefixed assignee and responsible choices only after confirmation', async () => {
+  const prefix = '/tracker';
+  const source = { ...config, url: new URL(prefix, config.url).href };
+  const assignee = { href: '/api/v3/users/9' };
+  const responsible = { href: '/api/v3/groups/10' };
+  const form = (field, href) => ({ body: { _type: 'Form', _embedded: {
+    schema: { [field]: { writable: true } }, payload: { _links: { [field]: { href } } },
+  } } });
+  for (const allowed of [true, false]) {
+    const saved = { assignee: { href: prefix + assignee.href } };
+    if (allowed) saved.responsible = { href: prefix + responsible.href };
+    const { context, calls } = harness([
+      form('assignee', prefix + assignee.href),
+      form('responsible', (allowed ? prefix : '/other') + responsible.href),
+      { body: { id: 41, _links: saved } },
+    ]);
+    const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' },
+      { id: 41, lockVersion: 7 }, { assignee: assignee.href, responsible: responsible.href });
+    assert.equal(calls.at(-1).options.method, 'PATCH');
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), {
+      lockVersion: 7, _links: { assignee, ...(allowed ? { responsible } : {}) },
+    });
+    if (allowed) assert.equal(warning, undefined);
+    else assert.match(warning, /did not allow this responsible assignment/);
+  }
+});
+
 test('OpenProject priority write-back ignores choices outside the priority resource', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7 };

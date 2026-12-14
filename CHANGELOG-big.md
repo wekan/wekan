@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.57 2026-12-14 WeKan ® release
 
 **In short:** The Jira Cloud description check verifies block link cards
 inside expandable sections while checking that existing media and managed

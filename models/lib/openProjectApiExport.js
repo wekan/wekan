@@ -1178,7 +1178,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const loadAssigneeChoices = path => {
     if (!assigneeChoices.has(path)) {
       assigneeChoices.set(path, readWorkspaceChoices(request, credentials.url, path, headers, row => {
-        const href = row?._links?.self?.href;
+        const href = openProjectApiPath(row?._links?.self?.href, servicePath);
         return typeof href === 'string' && /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d*$/.test(href) && href;
       }).catch(() => undefined));
     }
@@ -1456,7 +1456,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           continue;
         }
         let property = schema?.[field];
-        const path = property?._links?.allowedValues?.href;
+        const path = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
         if (property?.writable === true && assigneePaths.includes(path)) {
           const allowedValues = await loadAssigneeChoices(path);
           if (allowedValues) property = { ...property, _embedded: { allowedValues } };
@@ -1466,12 +1466,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const byLogin = field === 'assignee' && property?.writable === true &&
             OPENPROJECT_TEXT_FIELDS.priority.valid(assigneeLogin) && Array.isArray(embedded)
           ? embedded.filter(row => row?.login === assigneeLogin &&
-              typeof row._links?.self?.href === 'string' && userPath.test(row._links.self.href))
+              userPath.test(openProjectApiPath(row._links?.self?.href, servicePath)))
           : [];
         // A visible login that disagrees with the name must not fall through
         // to a different person with the requested display name.
-        const link = !byLogin.length ? allowedWorkLink(people[field], property, userPath)
-          : byLogin.length === 1 && byLogin[0].name === people[field] ? { href: byLogin[0]._links.self.href } : undefined;
+        const link = !byLogin.length ? allowedWorkLink(people[field], property, userPath, 'name', servicePath)
+          : byLogin.length === 1 && byLogin[0].name === people[field] ? { href: openProjectApiPath(byLogin[0]._links.self.href, servicePath) } : undefined;
         if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }
@@ -1481,12 +1481,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const userPath = /^\/api\/v3\/users\/[1-9]\d{0,15}$/;
         const offered = schema.author._links?.allowedValues || schema.author._embedded?.allowedValues;
         if (Array.isArray(offered)) {
-          authorLink = allowedWorkLink(authorName, { ...schema.author, writable: true }, userPath);
+          authorLink = allowedWorkLink(authorName, { ...schema.author, writable: true }, userPath, 'name', servicePath);
         } else {
-          const path = offered?.href || schema.assignee?._links?.allowedValues?.href;
+          const path = openProjectApiPath(offered?.href || schema.assignee?._links?.allowedValues?.href, servicePath);
           if (assigneePaths.includes(path)) {
             const allowedValues = await loadAssigneeChoices(path);
-            authorLink = allowedWorkLink(authorName, { writable: true, _embedded: { allowedValues } }, userPath);
+            authorLink = allowedWorkLink(authorName, { writable: true, _embedded: { allowedValues } }, userPath, 'name', servicePath);
           }
         }
         // Some versions describe Author as read-only even for administrator
@@ -1526,7 +1526,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           return false;
         });
         if (authorLink && (preview?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
-            payload?._links?.author?.href !== authorLink.href)) {
+            openProjectApiPath(payload?._links?.author?.href, servicePath) !== authorLink.href)) {
           delete body._links.author;
           authorLink = undefined;
         }

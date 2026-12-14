@@ -1338,8 +1338,9 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
   let reads = 0;
+  const prefix = '/subpath';
   const path = '/api/v3/workspaces/5/available_assignees';
-  const user = (name, href) => ({ name, _links: { self: { href } } });
+  const user = (name, href) => ({ name, _links: { self: { href: prefix + href } } });
   const result = await createOpenProjectWorkPackages(credentials, '5', [
     { cardId: 'one', title: 'First', assigneeName: 'Alex', responsibleName: 'Jordan' },
     { cardId: 'two', title: 'Second', assigneeName: 'Taylor', responsibleName: 'Taylor' },
@@ -1353,8 +1354,8 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
       assert.equal(body.assigneeName, undefined);
       assert.equal(body.assigneeLogin, undefined);
       return { _type: 'Form', _embedded: { schema: {
-        assignee: { writable: true, _links: { allowedValues: { href: path } } },
-        responsible: { writable: true, _links: { allowedValues: { href: path } } },
+        assignee: { writable: true, _links: { allowedValues: { href: prefix + path } } },
+        responsible: { writable: true, _links: { allowedValues: { href: prefix + path } } },
       } } };
     }
     if (method === 'GET') {
@@ -1367,7 +1368,8 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
     }
     sent.push(body);
     const confirmed = body.subject === 'Seventh' ? { assignee: { href: '/api/v3/users/12' } } : body._links;
-    return { ...packageResponse(sent.length), _links: confirmed };
+    return { ...packageResponse(sent.length), _links: confirmed && Object.fromEntries(Object.entries(confirmed)
+      .map(([field, { href }]) => [field, { href: prefix + href }])) };
   });
   assert.equal(reads, 1);
   assert.deepEqual(sent, [
