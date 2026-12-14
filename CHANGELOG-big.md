@@ -659,6 +659,15 @@ the version used to build and verify the staged Node.js runtime.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/faddda1b8148c89894d8083cd426c6de70cf3a2c">Verify the OpenProject project before sending comments and time entries</a>. Thanks to xet7.</summary>
+
+Write-back accepts links to the same project through the projects and
+workspaces API paths, including absolute links under an installation
+prefix. It checks the current work package before sending the write.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
