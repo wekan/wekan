@@ -114,7 +114,10 @@ This release improves List Sync previews and tests:
 - [Confirm OpenProject version exports under URL prefixes](https://github.com/wekan/wekan/commit/640ec163fb599e163f436c3f75cc42ee2b18fbb2).
   Chromium verified that a card export can read a paginated destination
   catalog and confirm two target versions and one observed version when
-  the server uses a URL prefix. Thanks to xet7.
+  the server uses a URL prefix.
+  [Create and finalize new releases under the same prefix](https://github.com/wekan/wekan/commit/4e6458afaa26d1b4593174c0ea26588cab4ed122).
+  Chromium verified that the export assigns the release before locking it.
+  Thanks to xet7.
 
 - Preserve OpenProject work-package source paths in API import, List Sync,
   and JSON export when the server uses a URL prefix. Selecting path fields
