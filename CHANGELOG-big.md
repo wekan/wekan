@@ -110,6 +110,13 @@ and meeting agenda records.
 
 This release improves List Sync previews and tests:
 
+- Queue overlapping development builds and test runs in the same checkout.
+  The runner keeps the shared bundle and dependencies available until the
+  active test run finishes. Two Chromium runs started together on macOS
+  built and passed in order.
+  [Implementation](https://github.com/wekan/wekan/commit/7f4df314089785bacdafd9f3f610209bfbb319a7).
+  Thanks to xet7.
+
 - Preserve OpenProject work package meeting agenda items and outcomes in
   import, List Sync, and JSON export. Chromium verified that a denied
   read keeps the saved items and a complete empty report clears them.
