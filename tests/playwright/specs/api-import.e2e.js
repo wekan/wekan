@@ -1730,8 +1730,11 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
   const writes = [];
   let nextWorkPackageId = 21;
   const project = { href: '/api/v3/projects/7' };
+  const prefix = preserveSharing ? '/tracker' : '';
+  const wireProject = { href: prefix + project.href };
   const server = http.createServer((request, response) => {
-    const path = new URL(request.url, 'http://localhost').pathname;
+    const wirePath = new URL(request.url, 'http://localhost').pathname;
+    const path = wirePath.startsWith(prefix + '/api/v3/') ? wirePath.slice(prefix.length) : '';
     const json = (status, data) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
     if (path === '/api/v3/projects') return json(200, {
       total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
@@ -1739,7 +1742,7 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
     if (request.method === 'GET' && path === '/api/v3/workspaces/7/versions') {
       return json(200, { _type: 'Collection', total: versions.length, _embedded: { elements: versions } });
     }
-    const versionIndex = versions.findIndex(version => version._links.self.href === path.replace(/\/form$/, ''));
+    const versionIndex = versions.findIndex(version => version._links.self.href === wirePath.replace(/\/form$/, ''));
     if (request.method === 'GET' && versionIndex >= 0) return json(200, versions[versionIndex]);
     let raw = '';
     request.on('data', chunk => { raw += chunk; });
@@ -1753,12 +1756,12 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
         versions[versionIndex] = { ...versions[versionIndex], ...body };
         return json(200, versions[versionIndex]);
       }
-      if (path === '/api/v3/versions/form') return json(200, { _type: 'Form', _embedded: { payload: body } });
+      if (path === '/api/v3/versions/form') return json(200, { _type: 'Form', _embedded: { payload: { ...body, _links: { definingProject: wireProject } } } });
       if (path === '/api/v3/versions') {
         writes.push(body);
         const id = 41 + versions.length;
         const version = { ...body, _type: 'Version', id,
-          _links: { ...body._links, self: { href: `/api/v3/versions/${id}` } } };
+          _links: { definingProject: wireProject, self: { href: `${prefix}/api/v3/versions/${id}` } } };
         versions.push(version);
         return json(201, version);
       }
@@ -1769,12 +1772,15 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
       } } });
       if (path === '/api/v3/projects/7/work_packages') {
         writes.push(body);
-        return json(201, { _type: 'WorkPackage', id: nextWorkPackageId++, _links: body._links });
+        return json(201, { _type: 'WorkPackage', id: nextWorkPackageId++, _links: {
+          project: wireProject, ...(body._links?.targetVersions ? { targetVersions: body._links.targetVersions
+            .map(({ href }) => ({ href: prefix + href })) } : {}),
+        } });
       }
       return json(404, { _type: 'Error' });
     });
   });
-  const url = await listenReachable(server);
+  const url = await listenReachable(server) + prefix;
   const releaseId = db.uid('openproject-release');
   const unassignedId = db.uid('openproject-unassigned');
   try {

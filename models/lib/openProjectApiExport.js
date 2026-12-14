@@ -958,7 +958,7 @@ async function applyAutomaticScheduling(base, headers, id, request) {
   }
 }
 
-async function createMissingVersions(credentials, projectId, candidates, request, headers) {
+async function createMissingVersions(credentials, projectId, candidates, request, headers, servicePath) {
   if (!candidates.length) return {};
   const projectPath = `/api/v3/projects/${projectId}`;
   const workspacePath = `/api/v3/workspaces/${projectId}`;
@@ -966,10 +966,10 @@ async function createMissingVersions(credentials, projectId, candidates, request
   let existing;
   try {
     try {
-      existing = await readOpenProjectVersionChoices(get, workspacePath + '/versions', projectId);
+      existing = await readOpenProjectVersionChoices(get, workspacePath + '/versions', projectId, servicePath);
     } catch (error) {
       if (![404, 405, 410].includes(error.status)) throw error;
-      existing = await readOpenProjectVersionChoices(get, projectPath + '/versions', projectId);
+      existing = await readOpenProjectVersionChoices(get, projectPath + '/versions', projectId, servicePath);
     }
   } catch {
     // A missing catalog is not proof that any version is missing.
@@ -1012,7 +1012,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
       continue;
     }
     const { validationErrors, payload } = form?._embedded || {};
-    const owner = payload?._links?.definingProject?.href;
+    const owner = openProjectApiPath(payload?._links?.definingProject?.href, servicePath);
     if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length || payload?.name !== body.name ||
         payload.status !== 'open' || payload.sharing !== sharing || ![projectPath, workspacePath].includes(owner) ||
         (startDate && payload.startDate !== startDate) || (endDate && payload.endDate !== endDate) ||
@@ -1022,12 +1022,14 @@ async function createMissingVersions(credentials, projectId, candidates, request
     }
     try {
       const version = await request(endpoint, { method: 'POST', headers, body });
+      const href = openProjectApiPath(version?._links?.self?.href, servicePath);
+      const definingProject = openProjectApiPath(version?._links?.definingProject?.href, servicePath);
       if (version?._type === 'Version' && version.name === body.name && Number.isSafeInteger(version.id) &&
-          version.id > 0 && version.sharing === sharing && version._links?.self?.href === `/api/v3/versions/${version.id}` &&
-          [projectPath, workspacePath].includes(version._links?.definingProject?.href)) {
+          version.id > 0 && version.sharing === sharing && href === `/api/v3/versions/${version.id}` &&
+          [projectPath, workspacePath].includes(definingProject)) {
         createdVersions += 1;
         if (['locked', 'closed'].includes(candidate.status)) {
-          pendingVersionStatuses.set(candidate.name, { version, status: candidate.status });
+          pendingVersionStatuses.set(candidate.name, { id: version.id, href, definingProject, status: candidate.status });
         }
       } else {
         uncertain = true;
@@ -1042,11 +1044,12 @@ async function createMissingVersions(credentials, projectId, candidates, request
     ...(uncertain ? { versionOutcomeUnknown: true } : {}), pendingVersionStatuses };
 }
 
-async function finalizeVersionStatus(credentials, headers, request, version, status) {
-  const endpoint = credentials.url + version._links.self.href;
-  const owner = version._links.definingProject.href;
-  const matchesVersion = candidate => candidate?._type === 'Version' && candidate.id === version.id &&
-    candidate._links?.definingProject?.href === owner && candidate._links?.self?.href === version._links.self.href;
+async function finalizeVersionStatus(credentials, headers, request, pending, servicePath) {
+  const { id, href, definingProject, status } = pending;
+  const endpoint = credentials.url + href;
+  const matchesVersion = candidate => candidate?._type === 'Version' && candidate.id === id &&
+    openProjectApiPath(candidate._links?.definingProject?.href, servicePath) === definingProject &&
+    openProjectApiPath(candidate._links?.self?.href, servicePath) === href;
   const body = { status };
   try {
     const current = await request(endpoint, { method: 'GET', headers });
@@ -1056,9 +1059,9 @@ async function finalizeVersionStatus(credentials, headers, request, version, sta
     // The version-scoped form can return only writable fields in its payload.
     if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length || payload?.status !== status ||
         (payload._type !== undefined && payload._type !== 'Version') ||
-        (payload.id !== undefined && payload.id !== version.id) ||
-        (Object.hasOwn(payload._links || {}, 'definingProject') && payload._links.definingProject?.href !== owner) ||
-        (Object.hasOwn(payload._links || {}, 'self') && payload._links.self?.href !== version._links.self.href)) return false;
+        (payload.id !== undefined && payload.id !== id) ||
+        (Object.hasOwn(payload._links || {}, 'definingProject') && openProjectApiPath(payload._links.definingProject?.href, servicePath) !== definingProject) ||
+        (Object.hasOwn(payload._links || {}, 'self') && openProjectApiPath(payload._links.self?.href, servicePath) !== href)) return false;
   } catch {
     return false;
   }
@@ -1138,7 +1141,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (const ancestor of chain.reverse()) order.add(ancestor);
   }
   const { pendingVersionStatuses = new Map(), ...versionResult } =
-    await createMissingVersions(credentials, projectId, releaseCandidates, request, headers);
+    await createMissingVersions(credentials, projectId, releaseCandidates, request, headers, servicePath);
   const versionsWithUnconfirmedCards = new Set();
   let skippedWorkFields = 0;
   let skippedDueComplete = 0;
@@ -1647,7 +1650,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       for (const reference of cards[index].workFields?.targetVersions || []) {
         const pending = pendingVersionStatuses.get(reference);
         if (!pending) continue;
-        const href = pending.version._links.self.href;
+        const { href } = pending;
         if (!submitted.some(link => link?.href === href) || !confirmed.some(link => link.href === href)) {
           versionsWithUnconfirmedCards.add(reference);
         }
@@ -1690,10 +1693,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skippedWorkFields -= 1;
     }
   }
-  for (const [name, { version, status }] of pendingVersionStatuses) {
+  for (const [name, pending] of pendingVersionStatuses) {
     if (versionsWithUnconfirmedCards.has(name)) continue;
     try {
-      if (await finalizeVersionStatus(credentials, headers, request, version, status)) {
+      if (await finalizeVersionStatus(credentials, headers, request, pending, servicePath)) {
         pendingVersionStatuses.delete(name);
       }
     } catch (error) {

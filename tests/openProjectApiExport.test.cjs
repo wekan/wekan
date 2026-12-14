@@ -2115,25 +2115,31 @@ test('OpenProject can create a scoped, private version and assign it to exported
 
 test('OpenProject API export finalizes newly created versions only after confirming every assignment', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
-  const links = { definingProject: { href: '/api/v3/projects/5' } };
+  const href = '/api/v3/versions/8';
   for (const [status, mode] of [['locked', 'confirmed'], ['closed', 'confirmed'],
     ['locked', 'compact-form'], ['locked', 'wrong-form'], ['locked', 'missing'],
-    ['locked', 'defaulted'], ['locked', 'malformed']]) {
-    const keepOpen = !['confirmed', 'compact-form'].includes(mode);
+    ['locked', 'defaulted'], ['locked', 'malformed'],
+    ['locked', 'prefixed'], ['closed', 'prefixed'], ['locked', 'foreign-form']]) {
+    const keepOpen = !['confirmed', 'compact-form', 'prefixed'].includes(mode);
+    const prefix = ['prefixed', 'foreign-form'].includes(mode) ? '/subpath' : '';
+    const links = { definingProject: { href: prefix + '/api/v3/projects/5' } };
     let version;
     const writes = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', workFields: { targetVersions: ['Release'] } },
       { cardId: 'two', title: 'Second', workFields: { targetVersions: ['Release'] } },
     ], async (url, { method, body }) => {
+      assert.ok(url.startsWith(credentials.url + '/api/v3/'));
       if (url.endsWith('/workspaces/5/versions')) {
-        return { _type: 'Collection', total: 0, _embedded: { elements: [] } };
+        const elements = prefix ? [{ _type: 'Version', id: 2, name: 'Existing',
+          _links: { self: { href: prefix + '/api/v3/versions/2' } } }] : [];
+        return { _type: 'Collection', total: elements.length, _embedded: { elements } };
       }
-      if (url.endsWith('/versions/form')) return { _type: 'Form', _embedded: { payload: body } };
+      if (url.endsWith('/versions/form')) return { _type: 'Form', _embedded: { payload: { ...body, _links: links } } };
       if (url.endsWith('/versions')) {
         writes.push('create version');
         assert.equal(body.status, 'open');
-        version = { ...body, _type: 'Version', id: 8, _links: { ...links, self: { href: '/api/v3/versions/8' } } };
+        version = { ...body, _type: 'Version', id: 8, _links: { ...links, self: { href: prefix + href } } };
         return version;
       }
       if (url.endsWith('/work_packages/form')) return { _type: 'Form', _embedded: { schema: {
@@ -2143,7 +2149,7 @@ test('OpenProject API export finalizes newly created versions only after confirm
       if (url.endsWith('/work_packages')) {
         writes.push(body.subject);
         const second = body.subject === 'Second';
-        assert.deepEqual(body._links, mode === 'defaulted' && second ? undefined : { targetVersions: [version._links.self] });
+        assert.deepEqual(body._links, mode === 'defaulted' && second ? undefined : { targetVersions: [{ href }] });
         const targetVersions = second && mode === 'missing' ? [] : [version._links.self];
         if (second && mode === 'malformed') targetVersions.push(version._links.self);
         return { _type: 'WorkPackage', id: writes.length + 10, _links: { targetVersions } };
@@ -2151,6 +2157,7 @@ test('OpenProject API export finalizes newly created versions only after confirm
       if (url.endsWith('/versions/8/form')) {
         const payload = mode === 'compact-form' ? body : { ...version, ...body };
         if (mode === 'wrong-form') payload.id = 9;
+        if (mode === 'foreign-form') payload._links = { ...payload._links, self: { href: '/other' + href } };
         return { _type: 'Form', _embedded: { payload } };
       }
       if (method === 'GET') return version;
