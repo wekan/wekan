@@ -162,6 +162,8 @@ details; WeKan's are below.
   locally. Its recorded ZIP hash and entry point match the staged ZIP.
   It also started on native macOS ARM64 with a temporary local FerretDB
   database and served the health and sign-in endpoints.
+  The x64 single file also served both endpoints under Rosetta on macOS
+  ARM64 with a temporary local FerretDB database.
   Attach the tested artifacts to the GitHub release.
 
   - macOS in `.tools/recovery/v13.56-bun-macos-arm64/` and
