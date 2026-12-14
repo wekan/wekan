@@ -240,7 +240,9 @@ that point to another server, prefix, or work package.
 
 Install the explicit emulator before registering Docker ARM emulation.
 The v13.57 ARMHF smoke job had packed the AppImage but failed to start
-the ARM container shell. The workflow test checks the setup order.
+the ARM container shell.
+[Launch the shell through the mounted emulator](https://github.com/wekan/wekan/commit/12f18598809d0447e9731524d11a3c444cd58b6c)
+and keep both HTTP startup checks before upload.
 
 </details>
 
