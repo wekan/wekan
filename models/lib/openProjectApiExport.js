@@ -699,9 +699,12 @@ async function updateAttachmentDescription(base, headers, id, original, raw, req
     const current = await request(url, { method: 'GET', headers });
     if (current?._type !== 'WorkPackage' || current.id !== id || current.description?.raw !== original ||
         !Number.isSafeInteger(current.lockVersion) || current.lockVersion < 0) return false;
+    openProjectDurations.validateOpenProjectWorkPackageIdentity(current, base);
     const body = { lockVersion: current.lockVersion, description: { raw } };
     const updated = await request(`${url}?notify=false`, { method: 'PATCH', headers, body });
-    return updated?._type === 'WorkPackage' && updated.id === id && updated.description?.raw === raw;
+    if (updated?._type !== 'WorkPackage' || updated.id !== id || updated.description?.raw !== raw) return false;
+    openProjectDurations.validateOpenProjectWorkPackageIdentity(updated, base);
+    return true;
   } catch {
     return false;
   }

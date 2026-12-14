@@ -204,7 +204,8 @@ test('updates exported description links only for confirmed uploads and preserve
     attachments: [{ id: 'saved', name: 'saved.png' }, { id: 'missing', name: 'missing.png' }],
   };
   const path = '/api/v3/work_packages/1';
-  for (const scenario of ['confirmed', 'changed', 'conflict', 'unconfirmed', 'wrong-prefix', 'wrong-self']) {
+  for (const scenario of ['confirmed', 'changed', 'conflict', 'unconfirmed', 'wrong-prefix', 'wrong-self',
+    'wrong-current', 'wrong-receipt']) {
     const calls = [];
     const confirmedUpload = !['unconfirmed', 'wrong-prefix', 'wrong-self'].includes(scenario);
     const result = await createOpenProjectWorkPackages(credentials, '5', [card],
@@ -219,22 +220,26 @@ test('updates exported description links only for confirmed uploads and preserve
           } };
         }
         if (method === 'POST') return packageResponse(1);
-        if (method === 'GET') return {
-          ...packageResponse(1), lockVersion: 4, description: { raw: scenario === 'changed' ? 'Remote edit' : original },
-        };
+        if (method === 'GET') {
+          const current = packageResponse(1);
+          current._links.self = { href: credentials.url + (scenario === 'wrong-current' ? '/api/v3/work_packages/9' : path) };
+          return { ...current, lockVersion: 4, description: { raw: scenario === 'changed' ? 'Remote edit' : original } };
+        }
         if (scenario === 'conflict') throw Object.assign(new Error(), { status: 409 });
-        return { ...packageResponse(1), description: body.description };
+        const updated = packageResponse(1);
+        updated._links.self = { href: credentials.url + (scenario === 'wrong-receipt' ? '/api/v3/work_packages/9' : path) };
+        return { ...updated, description: body.description };
       }, { attachmentSourceUrl: source, readAttachment: async (cardId, id) => id === 'saved' ? Buffer.from('x') : null });
     assert.equal(calls[0].body.description.raw, original);
     assert.deepEqual(calls.slice(1), [
       { endpoint: path + '/attachments', method: 'POST', body: undefined },
       ...(!confirmedUpload ? [] : [{ endpoint: path, method: 'GET', body: undefined }]),
-      ...(['confirmed', 'conflict'].includes(scenario) ? [{
+      ...(['confirmed', 'conflict', 'wrong-receipt'].includes(scenario) ? [{
         endpoint: path + '?notify=false', method: 'PATCH', body: { lockVersion: 4, description: { raw: rewritten } },
       }] : []),
     ]);
     assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0, skippedAttachments: 1,
-      ...(['changed', 'conflict'].includes(scenario) ? { skippedWorkFields: 1 } : {}),
+      ...(['changed', 'conflict', 'wrong-current', 'wrong-receipt'].includes(scenario) ? { skippedWorkFields: 1 } : {}),
       ...(!confirmedUpload ? { unknownAttachments: 1 } : {}),
     });
   }
