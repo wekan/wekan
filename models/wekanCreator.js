@@ -1026,7 +1026,7 @@ export class WekanCreator {
   }
 
   parseActivities(wekanBoard) {
-    this.attachments = importedAttachmentsByCard(wekanBoard);
+    this.attachments = importedAttachmentsByCard(wekanBoard, typeof this.attachmentStream === 'function');
     wekanBoard.activities.forEach(activity => {
       switch (activity.activityType) {
         case 'addComment': {

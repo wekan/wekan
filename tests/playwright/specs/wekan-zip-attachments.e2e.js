@@ -1,0 +1,65 @@
+'use strict';
+
+const { test, expect } = require('../fixtures');
+const { navigateInApp } = require('../helpers/auth');
+const db = require('../helpers/db');
+
+test('WeKan ZIP restores same-name attachments to their original cards', async ({ loggedInPage: page, user, board }) => {
+  test.setTimeout(120000);
+  const headers = { Authorization: `Bearer ${user.token}` };
+  const fileName = 'meeting-notes.txt';
+  const cards = db.find('cards', { boardId: board.boardId, title: { $in: ['Alpha Card', 'Beta Card'] } });
+  expect(cards).toHaveLength(2);
+  for (const card of cards) {
+    const query = new URLSearchParams({
+      boardId: board.boardId, swimlaneId: card.swimlaneId, listId: card.listId,
+      cardId: card._id, fileName, fileType: 'text/plain',
+    });
+    const upload = await page.request.post(`/api/attachment/upload?${query}`, {
+      headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+      data: Buffer.from(card.title),
+    });
+    expect(upload.status()).toBe(200);
+  }
+
+  const token = encodeURIComponent(user.token);
+  const zip = await page.request.get(`/api/boards/${board.boardId}/exportZip?authToken=${token}`);
+  expect(zip.status()).toBe(200);
+  const importZip = async query => {
+    const result = await page.request.post(`/api/import/zip?${query}&authToken=${token}`, {
+      headers: { 'Content-Type': 'application/zip' }, data: await zip.body(),
+    });
+    expect(result.status()).toBe(200);
+    return result.json();
+  };
+  const target = db.seedBoard({ ownerId: user.id });
+  const boardIds = [target.boardId];
+  try {
+    const { counts } = await importZip(`boardId=${target.boardId}`);
+    expect(counts.attachments).toBe(2);
+    const created = await importZip('newBoard=1&membersMode=me');
+    expect(created.boardId).toBeTruthy();
+    boardIds.push(created.boardId);
+    for (const boardId of boardIds) {
+      const restored = db.find('cards', { boardId });
+      const files = db.find('attachments', { 'meta.boardId': boardId });
+      expect(files).toHaveLength(2);
+      for (const card of cards) {
+        const copy = restored.find(c => c.title === card.title);
+        expect(copy).toBeDefined();
+        const file = files.find(f => f.meta.cardId === copy._id);
+        expect(file).toMatchObject({ name: fileName });
+        const download = await page.request.get(`/api/attachment/download/${file._id}?raw=1`, { headers });
+        expect(download.status()).toBe(200);
+        expect(await download.body()).toEqual(Buffer.from(card.title));
+      }
+    }
+
+    const { slug } = db.findOne('boards', { _id: created.boardId });
+    const cardId = db.findCardIdByTitle({ boardId: created.boardId, title: cards[0].title });
+    await navigateInApp(page, `/b/${created.boardId}/${slug}/${cardId}`);
+    await expect(page.locator('.attachment-item', { hasText: fileName })).toBeVisible();
+  } finally {
+    db.cleanup({ boardIds });
+  }
+});
