@@ -1375,6 +1375,31 @@ test('Jira export can create missing destination versions before reading issue t
   }
 });
 
+test('Jira stops creating versions on a reused destination ID and still exports issues', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'fixture' };
+  const existing = [{ name: 'Existing', id: 2 }];
+  const releaseCandidates = ['First', 'Repeated', 'Remaining'].map(name => ({ name }));
+  for (const repeatedId of ['2', '3']) {
+    const attempts = [];
+    const result = await createJiraIssues(credentials, 'PROJ', '10000', [{ cardId: 'one', title: 'Card' }],
+      async (address, { body }) => {
+        const path = new URL(address).pathname;
+        if (path.endsWith('/project/PROJ/versions')) return existing;
+        if (path.endsWith('/project/PROJ')) return { id: '7', key: 'PROJ' };
+        if (path.endsWith('/version')) {
+          attempts.push(body.name);
+          return { ...body, id: attempts.length === 1 ? '3' : repeatedId };
+        }
+        assert.ok(path.endsWith('/issue'));
+        return { key: 'PROJ-9', id: '10003' };
+      }, undefined, { releaseCandidates });
+    assert.deepEqual(attempts, ['First', 'Repeated']);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+      createdVersions: 1, skippedVersions: 2, versionOutcomeUnknown: true });
+  }
+});
+
 test('Jira export archives new versions only after confirming every issue assignment', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };

@@ -419,6 +419,7 @@ async function createMissingJiraVersions(client, base, projectKey, candidates) {
   }
   const byName = name => name.trim().toLowerCase();
   const names = new Set(existing.map(row => byName(row.name)));
+  const versionIds = new Set(existing.map(row => String(row.id)));
   const unique = new Map();
   for (const candidate of candidates) {
     const key = byName(candidate.name);
@@ -442,7 +443,8 @@ async function createMissingJiraVersions(client, base, projectKey, candidates) {
     try {
       const result = await post(`${base}/version`, body);
       if (result?.name === version.name && String(result.projectId) === String(projectId) &&
-          typeof result.id === 'string' && /^[1-9]\d{0,15}$/.test(result.id)) {
+          typeof result.id === 'string' && /^[1-9]\d{0,15}$/.test(result.id) && !versionIds.has(result.id)) {
+        versionIds.add(result.id);
         createdVersions += 1;
         if (version.archived) pendingArchives.set(version.name, { id: result.id, projectId });
       } else {
