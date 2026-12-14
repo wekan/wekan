@@ -681,6 +681,8 @@ when the API includes those links.
 Export accepts absolute work package links on the configured server.
 A duplicate relation ID or a self link to a different relation stops
 dependency export and preserves the confirmed work packages.
+[Parent links in creation receipts accept the same absolute URL format](https://github.com/wekan/wekan/commit/66bd932789085b89dbf1ca8dc5744ef28b23e095)
+when the link identifies the expected parent on the configured server.
 
 </details>
 
