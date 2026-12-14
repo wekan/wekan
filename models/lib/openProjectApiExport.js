@@ -17,7 +17,7 @@ export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FI
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_CLEARABLE_METADATA_LINKS, openProjectHasClearedLink } = openProjectDurations;
 const { openProjectChoicePath, openProjectHierarchyTrail, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_CHOICE_TYPES_BY_RESOURCE, sameOpenProjectLabels } = openProjectVersions;
-const { hasOpenProjectScalarType, openProjectHasClearedMappedValue, validOpenProjectTimestamp } = openProjectDurations;
+const { hasOpenProjectScalarType, openProjectHasClearedMappedValue, sameOpenProjectDuration, validOpenProjectTimestamp } = openProjectDurations;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
 function matchesCustomFieldName(key, property, name, aliases) {
@@ -1577,6 +1577,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     if (wantsAuthor && (!authorLink || result._links?.author?.href !== authorLink.href)) skipped += 1;
     if (body._links?.labels && !sameOpenProjectLabels(result._links?.labels, body._links.labels, true)) skippedLabels = true;
+    for (const field of ['startDate', 'dueDate', 'date', 'scheduleManually', 'ignoreNonWorkingDays']) {
+      if (Object.hasOwn(body, field) && result[field] !== body[field]) skipped += 1;
+    }
+    // A cleared duration is already checked with the form-confirmed scalars.
+    if (typeof body.duration === 'string' && !sameOpenProjectDuration(result.duration, body.duration)) skipped += 1;
     for (const field of confirmedWorkLinks) {
       if (field === 'status' && completionStatus) continue;
       const expected = body._links?.[field];

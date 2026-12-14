@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const credentials = { url: 'https://projects.example.test/subpath', token: 'test-token' };
 const cards = [
-  { cardId: 'one', title: ' First  ', description: '## Details', startAt: new Date('2026-12-03T22:17:00Z'), dueAt: '2026-12-09' },
+  { cardId: 'one', title: ' First  ', description: '## Details' },
   { cardId: 'two', title: 'Second', dueAt: 'invalid' },
   { cardId: 'three', title: 'Third' },
 ];
@@ -211,9 +211,12 @@ test('updates exported description links only for confirmed uploads and preserve
 test('creates work packages in the chosen project in card order', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
-  const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (url, options) => {
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { ...cards[0], startAt: new Date('2026-12-03T22:17:00Z'), dueAt: '2026-12-09' },
+    ...cards.slice(1),
+  ], async (url, options) => {
     sent.push({ url, ...options });
-    return packageResponse(sent.length);
+    return { ...packageResponse(sent.length), ...options.body };
   });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }, { cardId: 'three', id: 3 }], remaining: 0 });
   assert.ok(sent.every(call => call.url === 'https://projects.example.test/subpath/api/v3/projects/5/work_packages' &&
@@ -628,13 +631,35 @@ test('exports mapped scheduling fields only when consistent and writable', async
       duration: { writable: true }, ignoreNonWorkingDays: { writable: body.subject === 'First' },
     } } };
     created.push(body);
-    return { _type: 'WorkPackage', id: created.length };
+    return { _type: 'WorkPackage', id: created.length, ...body };
   });
   assert.deepEqual(created, [
     { subject: 'First', startDate: '2026-12-03', duration: 'P4D', ignoreNonWorkingDays: false },
     { subject: 'Second', startDate: '2026-12-03', dueDate: '2026-12-09' },
   ]);
   assert.equal(result.skippedWorkFields, 2);
+});
+
+test('reports changed or missing scheduling values in a confirmed creation receipt', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'dates', title: 'Calendar dates', startAt: '2026-12-03', dueAt: '2026-12-09' },
+    { cardId: 'duration', title: 'Duration', workFields: {
+      duration: 'P4D', scheduleManually: true, ignoreNonWorkingDays: false,
+    } },
+  ], async (url, { body }) => {
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+      duration: { writable: true }, scheduleManually: { writable: true }, ignoreNonWorkingDays: { writable: true },
+    } } };
+    if (body.subject === 'Calendar dates') return { ...packageResponse(1), startDate: '2026-12-04' };
+    assert.deepEqual(body, { subject: 'Duration', duration: 'P4D', scheduleManually: true, ignoreNonWorkingDays: false });
+    return { ...packageResponse(2), duration: 'P4DT0H', scheduleManually: false };
+  });
+  assert.deepEqual(result, {
+    created: [{ cardId: 'dates', id: 1 }, { cardId: 'duration', id: 2 }],
+    remaining: 0,
+    skippedWorkFields: 4,
+  });
 });
 
 test('exports a cleared scheduled duration only when the create form confirms it', async () => {
@@ -1326,8 +1351,9 @@ test('exports a milestone date only when the selected type confirms the date fie
   assert.deepEqual(workFields, { milestone: true, type: 'Gate' });
   const type = { href: '/api/v3/types/8' };
   const form = schema => ({ _type: 'Form', _embedded: { schema } });
-  for (const [schema, dateFields, skipped] of [
+  for (const [schema, dateFields, skipped, returnedDate] of [
     [{ date: { type: 'Date', writable: true } }, { date: '2026-12-09' }, undefined],
+    [{ date: { type: 'Date', writable: true } }, { date: '2026-12-09' }, 1, '2026-12-10'],
     [{ date: { type: 'Date', writable: false } }, {}, 1],
     [{ dueDate: { type: 'Date', writable: true } }, { dueDate: '2026-12-09' }, 1],
   ]) {
@@ -1348,7 +1374,7 @@ test('exports a milestone date only when the selected type confirms the date fie
       }
       assert.equal(url, credentials.url + '/api/v3/projects/5/work_packages');
       assert.deepEqual(body, { subject: 'Release gate', _links: { type }, ...dateFields });
-      return { ...packageResponse(1), _links: body._links };
+      return { ...packageResponse(1), ...body, ...(returnedDate && { date: returnedDate }) };
     });
     assert.equal(count, 3);
     assert.equal(result.skippedWorkFields, skipped);
