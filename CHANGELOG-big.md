@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing MeisterTask cards between mapped sections](https://github.com/wekan/wekan/commit/7266da574bd1b4d245d852d1ce723fc720b2b278).
+  A confirmed move keeps the card ID, local edits, and parent link, even
+  when a subtask moves on its own. Later write-back uses the destination
+  mapping. Thanks to xet7.
+
 - [Move existing Teamwork cards between mapped task lists](https://github.com/wekan/wekan/commit/25a92a8635778bde6db5827d72d547a4da9e8662).
   A confirmed move preserves card IDs, parent links, and local edits.
   Later write-back uses the destination list mapping. Thanks to xet7.

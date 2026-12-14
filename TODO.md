@@ -353,8 +353,9 @@ not have:
   discussions, and work intervals. Verify write-back for titles, notes,
   completion, and due dates against the same account. Verify how the API
   clears a due date before enabling clear write-back. Verify section
-  mapping against a live project with duplicate section names and tasks
-  moved between sections.
+  mappings on a live project with duplicate section names. Move a subtask
+  independently and run Sync for the old section first. Check that the
+  destination keeps the card ID, parent link, and later write-back.
 - Verify Quire API import and List Sync against a live project with multiple
   task pages, nested subtasks, and custom completion statuses. Verify
   separate mappings for completed statuses with different numeric values.
