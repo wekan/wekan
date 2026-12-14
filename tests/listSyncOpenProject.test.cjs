@@ -2343,16 +2343,20 @@ test('OpenProject uses the writable category link shape and rejects ambiguous ch
   const { allowedWorkLink, sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const title = 'Independent edit';
   const original = { href: '/api/v3/categories/1', title: 'Old' };
-  for (const mode of ['legacy', 'legacy-clear', 'multiple', 'multiple-clear', 'ambiguous']) {
+  for (const mode of ['legacy', 'legacy-clear', 'multiple', 'multiple-clear', 'ambiguous', 'absolute', 'foreign']) {
     const single = mode.startsWith('legacy');
     const field = single ? 'category' : 'categories';
     const clear = mode.endsWith('clear');
     const names = clear ? [] : mode === 'multiple' ? ['New', 'Other'] : ['New'];
     const desired = single ? { href: clear ? null : '/api/v3/categories/2' }
-      : clear ? [] : [{ href: '/api/v3/categories/2' }, { href: '/api/v3/categories/3' }];
+      : clear ? [] : names.map((_, index) => ({ href: `/api/v3/categories/${index + 2}` }));
     const allowedValues = [{ href: '/api/v3/categories/2', title: 'New' }, { href: '/api/v3/categories/3', title: 'Other' }];
     if (mode === 'ambiguous') allowedValues.push({ href: '/api/v3/categories/4', title: 'New' });
-    const wroteCategory = mode !== 'ambiguous';
+    if (mode === 'absolute' || mode === 'foreign') {
+      allowedValues[0].href = new URL(allowedValues[0].href,
+        mode === 'foreign' ? 'https://other.invalid' : config.url).href;
+    }
+    const wroteCategory = !['ambiguous', 'foreign'].includes(mode);
     const patch = { lockVersion: 7, subject: title, ...(wroteCategory ? { _links: { [field]: desired } } : {}) };
     const workPackage = { id: 41, lockVersion: 7, _links: { [field]: single ? original : [original] } };
     const responses = [

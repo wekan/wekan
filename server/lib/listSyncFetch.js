@@ -1667,7 +1667,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (stillCurrent && !await stillCurrent()) return;
       if (!allowedValues) property = undefined;
     }
-    const links = names.map(name => allowedWorkLink(name, property, pathPattern, 'name', servicePath));
+    const links = names.map(name => allowedWorkLink(name, property, pathPattern, 'name', servicePath, base));
     if (property?.writable !== true || (!links.length && property.required === true) ||
         links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) {
       warnings.push(`OpenProject could not resolve the requested ${nickname}.`);
