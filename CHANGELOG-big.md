@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Complete and reopen ordinary Todoist tasks from independent Sync scopes](https://github.com/wekan/wekan/commit/63d8fcde37e3471d043d660d5202aa33010bb6de).
+  With the archive and restore option enabled, Card or Swimlane Sync can
+  complete a Todoist task after a local archive and reopen it after the card
+  is restored. Thanks to xet7.
+
 - [Complete Todoist recurring occurrences from independent Sync scopes](https://github.com/wekan/wekan/commit/520df97bd5e5ea265b0d09efcab9bdc6e11fe3a7).
   With the recurring archive option enabled, a card or swimlane Sync can
   complete the confirmed Todoist occurrence and restore the card when
