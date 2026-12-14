@@ -406,6 +406,15 @@ the catalog unavailable.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4e5ba2fe4d31bb701ed535934e3e2ef2dd3982b7">Resolve absolute OpenProject custom-field choices</a>. Thanks to xet7.</summary>
+
+API import and export resolve untitled custom options, version choices,
+and people from absolute links under the configured OpenProject URL.
+Each lookup checks that the returned resource matches the reference.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
