@@ -2978,3 +2978,33 @@ require('node:test').test('editing a Jira Cloud expansion preserves its embedded
   }
   assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
 });
+
+require('node:test').test('editing Jira Cloud text preserves external media in its original container', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/jiraAdfPlainText.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const image = { type: 'mediaSingle', attrs: { layout: 'center' }, content: [{
+    type: 'media', attrs: { type: 'external', url: 'https://assets.example.test/diagram.png',
+      width: 640, height: 480, alt: 'Architecture diagram', localId: 'diagram' },
+    marks: [{ type: 'border', attrs: { color: '#091e4224', size: 2 } }],
+  }] };
+  const doc = { version: 1, type: 'doc', content: [
+    paragraph('Review this'),
+    image,
+    { type: 'expand', attrs: { title: 'Details' }, content: [paragraph('Review details'), image] },
+    { type: 'table', content: [{ type: 'tableRow', content: [{
+      type: 'tableCell', content: [paragraph('Review table'), image],
+    }] }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.equal((markdown.match(/\[Jira media 1\]/g) || []).length, 2);
+  assert.match(markdown, /\[Jira table media 1\]/);
+  assert.doesNotMatch(markdown, /assets\.example\.test/);
+  const updated = jiraCloudDescription(markdown.replaceAll('Review', 'Check'), doc);
+  assert.deepEqual(updated, JSON.parse(JSON.stringify(doc).replaceAll('Review', 'Check')));
+  assert.throws(() => jiraCloudDescription(markdown.replace('`[Jira media 1]`', ''), doc), /formatting|does not support/);
+  const invalid = structuredClone(doc);
+  invalid.content[1].content[0].attrs.url = 'javascript:example';
+  assert.throws(() => jiraCloudDescription(markdown, invalid), /formatting|does not support/);
+});
