@@ -440,7 +440,14 @@ test('OpenProject uses one schema request per work package type and preserves na
     if (pathname.endsWith('/activities_emoji_reactions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     assert.equal(origin, 'https://example.test');
     if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Project' };
-    if (pathname.endsWith('/work_packages')) return { total: 4, _embedded: { elements: [1, 2, 3, 4].map(id => ({
+    if (pathname.endsWith('/work_packages')) return { total: 5, _embedded: { schemas: [{
+      _links: { self: { href: 'https://other.test/work/api/v3/work_packages/schemas/1-2' } },
+      customField7: { name: 'Other server field', type: 'Integer' },
+    }], elements: [1, 2, 3, 4, 5].map(id => ({
+      ...(id === 1 ? { _embedded: { schema: {
+        _links: { self: { href: '/work/api/v3/work_packages/schemas/1-3' } },
+        customField7: { name: 'Other type field', type: 'Integer' },
+      } } } : {}),
       id, customField7: id === 3 ? '2028-02-29' : id * 2,
       _links: { schema: { href: `https://ignored.test/api/v3/work_packages/schemas/1-${Math.max(id, 2)}` } },
     })) } };
@@ -456,18 +463,23 @@ test('OpenProject uses one schema request per work package type and preserves na
       schemaRequests += 1;
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     }
+    if (pathname.endsWith('/schemas/1-5')) {
+      schemaRequests += 1;
+      return { _links: { self: { href: '/work/api/v3/work_packages/schemas/1-3' } },
+        customField7: { name: 'Wrong response field', type: 'Integer' } };
+    }
     if (pathname.endsWith('/time_entries')) return { total: 0, _embedded: { elements: [] } };
     assert.fail(pathname);
   };
   const result = await client.fetch(credentials, '1', request, ['custom-fields']);
   const tasks = parseOpenProject(result).tasks;
   assert.deepEqual(tasks.map(task => task.custom_fields), [
-    { Effort: 2 }, { Effort: 4 }, { 'Review date': '2028-02-29' }, { customField7: 8 },
+    { Effort: 2 }, { Effort: 4 }, { 'Review date': '2028-02-29' }, { customField7: 8 }, { customField7: 10 },
   ]);
   assert.deepEqual(tasks[2].custom_field_types, { 'Review date': 'openProjectDate' });
-  assert.equal(schemaRequests, 3);
+  assert.equal(schemaRequests, 4);
   await client.fetch(credentials, '1', request, ['dates']);
-  assert.equal(schemaRequests, 3);
+  assert.equal(schemaRequests, 4);
 });
 
 test('OpenProject resolves priority and category names for custom-fields-only API import', async () => {

@@ -320,12 +320,21 @@ async function readSelectedCustomOptions(get, workPackages, schemas, versionCata
   return { options, unavailable };
 }
 
-export async function readOpenProjectHierarchyMetadata(get, projectId, workPackages, schemas = new Map(), servicePath = '') {
+function matchesOpenProjectSchema(schema, path, base) {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return false;
+  const href = schema._links?.self?.href;
+  if (href === undefined) return true;
+  return base ? openProjectResourcePath(href, base) === path : openProjectSchemaPath({ href }) === path;
+}
+
+export async function readOpenProjectHierarchyMetadata(get, projectId, workPackages, schemas = new Map(), servicePath = '', base) {
   for (const workPackage of workPackages) {
     const path = openProjectSchemaPath(workPackage._links?.schema);
     if (!path || schemas.has(path)) continue;
     try {
-      schemas.set(path, normalizeCustomChoiceSchema(workPackage._embedded?.schema || await get(path), servicePath));
+      const embedded = workPackage._embedded?.schema;
+      const schema = matchesOpenProjectSchema(embedded, path, base) ? embedded : await get(path);
+      schemas.set(path, matchesOpenProjectSchema(schema, path, base) ? normalizeCustomChoiceSchema(schema, servicePath) : null);
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
       schemas.set(path, null);
@@ -1349,13 +1358,23 @@ export async function fetch(credentials, id, request, fields) {
     if (!Array.isArray(rows)) return;
     for (const schema of rows) {
       const path = openProjectSchemaPath(schema?._links?.self);
-      if (path) schemas.set(path, normalizeCustomChoiceSchema(schema, servicePath));
+      if (path && matchesOpenProjectSchema(schema, path, credentials.url)) {
+        schemas.set(path, normalizeCustomChoiceSchema(schema, servicePath));
+      }
     }
   };
   const servicePath = new URL(credentials.url).pathname.replace(/\/+$/, '');
   const rows = await collection(get, `${path}/work_packages`, [],
     includeCustomFields ? rememberSchemas : undefined, undefined, `/api/v3/workspaces/${id}/work_packages`);
-  const workPackages = rows.map(workPackage => normalizeEmbeddedRelations(workPackage, servicePath, credentials.url));
+  const workPackages = rows.map(row => {
+    const workPackage = normalizeEmbeddedRelations(row, servicePath, credentials.url);
+    const schema = workPackage._embedded?.schema;
+    const path = openProjectSchemaPath(workPackage._links?.schema);
+    if (!path || !schema || matchesOpenProjectSchema(schema, path, credentials.url)) return workPackage;
+    const embedded = { ...workPackage._embedded };
+    delete embedded.schema;
+    return { ...workPackage, _embedded: embedded };
+  });
   const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
     const embedded = workPackage._embedded?.relations;
     const rows = openProjectDurations.openProjectRelationRows(embedded);
@@ -1387,7 +1406,7 @@ export async function fetch(credentials, id, request, fields) {
     includeStatusMetadata: includeCustomFields,
   });
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
-    ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas, servicePath) : {};
+    ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas, servicePath, credentials.url) : {};
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
