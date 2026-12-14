@@ -108,7 +108,9 @@ This release fixes List Sync test coverage:
 
 - [Restore the Google Tasks and Zenkit parent Sync tests](https://github.com/wekan/wekan/commit/3fca0aa35ad9ac07397ab7511e5c620ba28c1ab9).
   Both tests now use the same mapped-list identity check as the running app.
-  Thanks to xet7.
+- [Verify durable List Sync routing through the shared project lease](https://github.com/wekan/wekan/commit/2c9169446ba80751ace925bbc63dff82b2fa09c1).
+  The test checks that both manual and scheduled runs use the lease before
+  reconciling a list. Thanks to xet7.
 
 This release improves Jira Cloud verification:
 
