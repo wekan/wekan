@@ -369,6 +369,18 @@ test('OpenProject time entries must reference a work package on the configured s
     entries.slice(0, accepted.length));
   assert.deepEqual(await readOpenProjectTimeEntries(async () => page(entries.slice(0, accepted.length)), 7, [9], base),
     entries.slice(0, accepted.length));
+  for (const [prefix, projectId, matches] of [
+    [base, 7, true], [base, 8, false], ['https://other.example.test/tracker', 7, false],
+  ]) {
+    const row = { ...entries[0], _links: { ...entries[0]._links, project: { href: prefix + '/api/v3/workspaces/' + projectId } } };
+    assert.deepEqual(await readOpenProjectTimeEntries(async () => page([row]), 7, undefined, base), matches ? [row] : []);
+    if (matches) {
+      assert.deepEqual(await readOpenProjectTimeEntries(async () => page([row]), 7, [9], base), [row]);
+    } else {
+      await assert.rejects(readOpenProjectTimeEntries(async () => page([row]), 7, [9], base),
+        /Unexpected or repeated OpenProject time entry/);
+    }
+  }
   for (const entry of entries.slice(accepted.length)) {
     await assert.rejects(readOpenProjectTimeEntries(async () => page([entry]), 7, [9], base),
       /Unexpected or repeated OpenProject time entry/);

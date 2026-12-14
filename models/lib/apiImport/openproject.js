@@ -451,8 +451,13 @@ export async function readOpenProjectTimeEntries(get, projectId, workPackageIds,
     { entity_type: { operator: '=', values: ['WorkPackage'] } },
   ];
   const read = filters => collection(get, '/api/v3/time_entries', filters, undefined, [['id', 'asc']]);
+  const projects = [`/api/v3/projects/${id}`, `/api/v3/workspaces/${id}`];
+  const belongsToProject = row => {
+    const href = row._links?.project?.href;
+    return href === undefined || projects.includes(base ? openProjectResourcePath(href, base) : href);
+  };
   if (workPackageIds === undefined) {
-    return (await read(projectFilters)).filter(row => timeEntryWorkPackageId(row, base));
+    return (await read(projectFilters)).filter(row => belongsToProject(row) && timeEntryWorkPackageId(row, base));
   }
 
   const ids = [...new Set(workPackageIds.map(String))];
@@ -465,8 +470,7 @@ export async function readOpenProjectTimeEntries(get, projectId, workPackageIds,
     const batch = new Set(values);
     const rows = await read([...projectFilters, { entity_id: { operator: '=', values } }]);
     for (const row of rows) {
-      if (!batch.has(timeEntryWorkPackageId(row, base))
-          || entries.has(row.id)) {
+      if (!belongsToProject(row) || !batch.has(timeEntryWorkPackageId(row, base)) || entries.has(row.id)) {
         throw new Error('Unexpected or repeated OpenProject time entry');
       }
       entries.set(row.id, row);
