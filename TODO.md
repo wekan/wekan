@@ -124,11 +124,9 @@ details; WeKan's are below.
   All eight rebuilt Snaps passed strict snapd startup and are staged with
   their verified checksums in `.tools/recovery/v13.54-snap/`. Attach the
   packages and checksums to the GitHub release. Keep newer builds in the Store.
-- Verify strict snapd startup for the v13.55 RISC-V WeKan and Ondra Snaps
-  staged with SHA-256 files in `.tools/recovery/v13.55-riscv64-snap/`.
-  Attach both packages and their checksums to the
-  [v13.55 release](https://github.com/wekan/wekan/releases/tag/v13.55)
-  after verification.
+- Attach the strict-tested v13.55 RISC-V WeKan and Ondra Snaps and their
+  SHA-256 files from `.tools/recovery/v13.55-riscv64-snap/` to the
+  [v13.55 release](https://github.com/wekan/wekan/releases/tag/v13.55).
 - Attach the strict-tested v13.56 RISC-V WeKan and Ondra Snaps and their
   SHA-256 files from `.tools/recovery/v13.56-riscv64-snap/` to the
   [v13.56 release](https://github.com/wekan/wekan/releases/tag/v13.56).
