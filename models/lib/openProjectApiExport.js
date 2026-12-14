@@ -1256,6 +1256,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const created = [];
   const createdIds = new Map();
   const workspaceLabelsPath = `/api/v3/workspaces/${projectId}/labels`;
+  const matchesDestinationProject = workPackage => {
+    const href = workPackage?._links?.project?.href;
+    return href === undefined || [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`]
+      .includes(openProjectDurations.openProjectResourcePath(href, credentials.url));
+  };
   const assigneePaths = [`/api/v3/projects/${projectId}/available_assignees`,
     `/api/v3/workspaces/${projectId}/available_assignees`];
   const assigneeChoices = new Map();
@@ -1656,6 +1661,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { validationErrors, payload } = preview?._embedded || {};
         if (preview?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
+            !matchesDestinationProject(payload) ||
             openProjectDurations.openProjectResourcePath(payload?._links?.status?.href, credentials.url) !== body._links.status.href) {
           delete body._links.status;
           if (!Object.keys(body._links).length) delete body._links;
@@ -1667,7 +1673,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const form = await postToCollection('/form', body).catch(() => undefined);
           const { validationErrors, payload } = form?._embedded || {};
           return form?._type === 'Form' && !Object.keys(validationErrors || {}).length &&
-            sameOpenProjectLabels(normalizeOpenProjectWorkPackagePaths(payload, servicePath, credentials.url)?._links?.labels,
+            matchesDestinationProject(payload) && sameOpenProjectLabels(normalizeOpenProjectWorkPackagePaths(payload, servicePath, credentials.url)?._links?.labels,
               body._links.labels, false);
         };
         if (!await checkLabels()) {
@@ -1726,11 +1732,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       // Return the confirmed progress for failures with an uncertain outcome.
       return { created, stoppedAt: cardId, ...requestFailure(error), remaining: requests.length - position - 1, ...omissions() };
     }
-    const projectPath = result?._links?.project?.href;
     if (result?._type !== 'WorkPackage' || !Number.isSafeInteger(result.id) || result.id < 1 ||
-        created.some(entry => entry.id === result.id) ||
-        (projectPath !== undefined && projectPath !== `/api/v3/projects/${projectId}` &&
-          projectPath !== `/api/v3/workspaces/${projectId}`)) {
+        created.some(entry => entry.id === result.id) || !matchesDestinationProject(result)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
     }
     if (parentId !== undefined &&

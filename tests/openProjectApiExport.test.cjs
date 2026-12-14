@@ -1381,7 +1381,7 @@ test('resolves labels from the destination workspace collection', async () => {
 test('OpenProject API export reports labels rejected by the form or omitted from the saved package', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const label = { href: '/api/v3/labels/8' };
-  for (const confirmForm of [false, true]) {
+  for (const mode of ['missing-label', 'confirmed', 'wrong-project']) {
     const result = await createOpenProjectWorkPackages(credentials, '5', [
       { cardId: 'one', title: 'First', workFields: { labels: ['Urgent'] } },
     ], async (url, { method, body }) => {
@@ -1390,9 +1390,10 @@ test('OpenProject API export reports labels rejected by the form or omitted from
         if (!body._links) return { _type: 'Form', _embedded: { schema: {
           labels: { writable: true, _links: { allowedValues: [{ ...label, title: 'Urgent' }] } },
         } } };
-        return { _type: 'Form', _embedded: { payload: { _links: { labels: confirmForm ? [{ href: credentials.url + label.href }] : [] } } } };
+        return { _type: 'Form', _embedded: { payload: { _links: { labels: mode === 'missing-label' ? [] : [{ href: credentials.url + label.href }],
+          project: { href: credentials.url + '/api/v3/workspaces/' + (mode === 'wrong-project' ? 6 : 5) } } } } };
       }
-      assert.deepEqual(body._links, confirmForm ? { labels: [label] } : undefined);
+      assert.deepEqual(body._links, mode === 'confirmed' ? { labels: [label] } : undefined);
       return { _type: 'WorkPackage', id: 1 };
     });
     assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
