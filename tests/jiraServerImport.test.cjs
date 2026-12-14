@@ -2889,6 +2889,26 @@ require('node:test').test('editing Jira Cloud list prose preserves a leading emp
   ]);
 });
 
+require('node:test').test('editing Jira Cloud prose preserves a list item that starts with a nested list', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/jiraAdfPlainText.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const item = content => ({ type: 'listItem', content });
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const list = { type: 'bulletList', content: [item([
+    { type: 'orderedList', attrs: { order: 4 }, content: [item([paragraph('Before')])] },
+  ])] };
+  const table = { type: 'table', content: [{ type: 'tableRow', content: [
+    { type: 'tableCell', content: [list] },
+  ] }] };
+  for (const block of [list, table]) {
+    const doc = { type: 'doc', version: 1, content: [block] };
+    const markdown = jiraTextToMarkdown(doc, adfPlainText);
+    assert.deepEqual(jiraCloudDescription(markdown.replace('Before', 'After'), doc),
+      JSON.parse(JSON.stringify(doc).replace('Before', 'After')));
+  }
+});
+
 require('node:test').test('editing Jira Cloud panel prose preserves code blocks and link cards in descriptions and table cells', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

@@ -718,11 +718,12 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
     }).join('');
     const [first = '', ...rest] = body.split('\n');
     const indent = ' '.repeat(marker.length);
-    if (listId || itemId) {
+    const nestedFirst = (startsWithNestedList && firstContent === 0) || undefined;
+    if (listId || itemId || nestedFirst) {
       const codeFirst = visibleChildren[0]?.type === 'codeBlock' || undefined;
-      const metadata = encodeURIComponent(JSON.stringify({ listId, itemId, codeFirst }));
+      const metadata = encodeURIComponent(JSON.stringify({ listId, itemId, codeFirst, nestedFirst }));
       const ids = `<span data-jira-list-ids="${metadata}"></span>`;
-      return codeFirst ? [marker + ids, '', ...[first, ...rest].map(line => line ? indent + line : '')].join('\n')
+      return codeFirst || nestedFirst ? [marker + ids, '', ...[first, ...rest].map(line => line ? indent + line : '')].join('\n')
         : [marker + ids + first, ...rest.map(line => line ? indent + line : '')].join('\n');
     }
     return [marker + first, ...rest.map(line => line ? indent + line : '')].join('\n');

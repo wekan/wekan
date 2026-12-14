@@ -46,7 +46,7 @@ function isListMedia(block) {
 
 function supportedListItem(blocks, wiki = false, allowMedia = !wiki) {
   const first = blocks?.[0]?.type;
-  return Array.isArray(blocks) && (first === 'paragraph' || (!wiki && first === 'codeBlock') ||
+  return Array.isArray(blocks) && (first === 'paragraph' || (!wiki && ['codeBlock', 'bulletList', 'orderedList'].includes(first)) ||
       (allowMedia && isListMedia(blocks[0]))) &&
     blocks.every(block => listItemBlocks.includes(block?.type) || (allowMedia && isListMedia(block)));
 }
@@ -1106,6 +1106,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           const marker = !wiki && open?.type === 'html_inline' && jiraListIdsTag.exec(open.content);
           let itemId;
           let codeFirst;
+          let nestedFirst;
           if (marker) {
             if (end?.type !== 'html_inline' || end.content !== '</span>') unsupported();
             let ids;
@@ -1115,22 +1116,27 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
               unsupported();
             }
             if (!ids || typeof ids !== 'object' || Array.isArray(ids) ||
-                Object.keys(ids).some(key => !['listId', 'itemId', 'codeFirst'].includes(key)) ||
+                Object.keys(ids).some(key => !['listId', 'itemId', 'codeFirst', 'nestedFirst'].includes(key)) ||
                 (Object.hasOwn(ids, 'listId') && (items.length || !validJiraAdfLocalId(ids.listId))) ||
                 (Object.hasOwn(ids, 'itemId') && !validJiraAdfLocalId(ids.itemId)) ||
-                (Object.hasOwn(ids, 'codeFirst') && ids.codeFirst !== true) || !(ids.listId || ids.itemId)) unsupported();
+                (Object.hasOwn(ids, 'codeFirst') && ids.codeFirst !== true) ||
+                (Object.hasOwn(ids, 'nestedFirst') && ids.nestedFirst !== true) ||
+                (ids.nestedFirst && ids.codeFirst) || !(ids.listId || ids.itemId || ids.nestedFirst)) unsupported();
             listId = ids.listId ?? listId;
             itemId = ids.itemId;
             codeFirst = ids.codeFirst;
+            nestedFirst = ids.nestedFirst;
             inline.children = inline.children.slice(2);
-            if (codeFirst) {
+            if (codeFirst || nestedFirst) {
               if (inline.children.length || tokens[index + 2]?.type !== 'paragraph_close') unsupported();
               index += 3;
             }
           }
           const children = readBlocks('list_item_close');
           if (codeFirst && children[0]?.type !== 'codeBlock') unsupported();
-          if (!wiki && (!children.length || ['bulletList', 'orderedList'].includes(children[0].type))) {
+          const startsWithList = ['bulletList', 'orderedList'].includes(children[0]?.type);
+          if (nestedFirst && !startsWithList) unsupported();
+          if (!wiki && (!children.length || (startsWithList && !nestedFirst))) {
             children.unshift({ type: 'paragraph' });
           }
           if (!supportedListItem(children, wiki)) unsupported();
