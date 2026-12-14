@@ -255,6 +255,7 @@
       "plankaSyncedMemberIds",
       "repositorySyncedMemberIds",
       "syncArchivedFromSourceAt",
+      "syncChecklistSourceKey",
       "syncDependencyKeys",
       "syncMsTodoPreviousStatus",
       "syncParentId",
