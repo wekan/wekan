@@ -303,9 +303,11 @@ lists. Run `node releases/live-tests/run.mjs teamworkapi-import`.
 3. Edit a linked test card's title and completion state in WeKan with
    write-back enabled. Verify the edits in Teamwork and run Sync again
    to check that the state stays consistent.
-4. Move the source task to the other Teamwork list, rerun the read-only
-   check, and verify that the old mapping skips write-back for the moved
-   task. Keep at least one task in each list for the read-only check.
+4. Record the card URL and move the source task to the other Teamwork list.
+   Sync the old list first and confirm that the card stays in place. Sync
+   the destination and check the same card URL, subtask links, and local
+   edits. Edit its title and verify that write-back uses the destination.
+   Keep at least one task in each list for the read-only check.
 
 ## KanbanFlow member Sync
 

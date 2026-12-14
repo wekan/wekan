@@ -26,6 +26,7 @@ const projectLeasePrefixes = {
   wrikeapi: 'wrike-folder:',
   notionapi: 'notion-source:',
   onenote: 'onenote-notebook:',
+  teamworkapi: 'teamwork-project:',
 };
 
 function mappedTarget(source) {
