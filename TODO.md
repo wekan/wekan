@@ -200,8 +200,11 @@ details; WeKan's are below.
   [hosted test matrix](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49346393375).
   Go setup warned on all three platforms that it searched for dependency
   files at the checkout root. The local workflow now points the cache
-  at the plugin's nested `go.sum`. The hosted Go test step also failed
-  on all three platforms and needs verification separately from caching.
+  at the plugin's nested `go.sum`. Local Go 1.27.5 vet passed. The test
+  suite still reported query audit findings, stale settings schema entries
+  and unsynced translations. The private-board visibility assertion also
+  failed because it matched a class in the shared error page; the corrected
+  test passed locally. Verify hosted tests separately from caching.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
