@@ -6,8 +6,7 @@
 // shows one). It goes only into the Authorization header of requests to
 // graph.microsoft.com.
 
-const GRAPH = 'https://graph.microsoft.com/v1.0';
-const GRAPH_HOST = 'graph.microsoft.com';
+import { GRAPH, graphNext } from './graph.js';
 export const ALL_LISTS = 'all';
 export const MAX_MSTODO_PAGES = 1000;
 export const MAX_MSTODO_TASKS = 50000;
@@ -16,17 +15,6 @@ function headersFor(credentials) {
   const token = credentials && typeof credentials.token === 'string' ? credentials.token.trim() : '';
   if (!token) throw new Error('token is required');
   return { Authorization: `Bearer ${token}`, Accept: 'application/json' };
-}
-
-// Graph pages with @odata.nextLink; a next link that leaves Graph would take
-// the token with it, so it is refused.
-function graphNext(link) {
-  let url;
-  try { url = new URL(link); } catch (error) { throw new Error('Microsoft Graph sent a next page link that is not a URL'); }
-  if (url.protocol !== 'https:' || url.hostname !== GRAPH_HOST || url.username || url.password) {
-    throw new Error('Microsoft Graph sent a next page link to another host');
-  }
-  return url.href;
 }
 
 async function getAll(url, headers, request, state, what) {

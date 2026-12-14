@@ -4,7 +4,7 @@
 // Node; `request` is passed in (models/lib/apiImportServices.js).
 
 export const GRAPH = 'https://graph.microsoft.com/v1.0';
-const GRAPH_HOST = 'graph.microsoft.com';
+const GRAPH_ORIGIN = new URL(GRAPH).origin;
 
 export function graphHeaders(credentials, accept = 'application/json') {
   const token = credentials && typeof credentials.token === 'string' ? credentials.token.trim() : '';
@@ -15,7 +15,7 @@ export function graphHeaders(credentials, accept = 'application/json') {
 export function graphNext(link) {
   let url;
   try { url = new URL(link); } catch (error) { throw new Error('Microsoft Graph sent a next page link that is not a URL'); }
-  if (url.protocol !== 'https:' || url.hostname !== GRAPH_HOST || url.username || url.password) {
+  if (url.origin !== GRAPH_ORIGIN || url.username || url.password) {
     throw new Error('Microsoft Graph sent a next page link to another host');
   }
   return url.href;

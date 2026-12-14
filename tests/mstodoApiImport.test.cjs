@@ -145,7 +145,7 @@ async function main() {
 
   await test('negative: a next link to another host is refused before it is requested', async () => {
     for (const next of ['https://evil.example/v1.0/me/todo/lists?$skip=1', 'http://graph.microsoft.com/v1.0/me/todo/lists',
-      'https://graph.microsoft.com.evil.example/x', 'https://user:pw@graph.microsoft.com/x', 'not a url']) {
+      'https://graph.microsoft.com.evil.example/x', 'https://graph.microsoft.com:8443/x', 'https://user:pw@graph.microsoft.com/x', 'not a url']) {
       const { request, calls } = fakeGraph({ [`${GRAPH}/me/todo/lists`]: { value: [], '@odata.nextLink': next } });
       await assert.rejects(client.list({ token: TOKEN }, request), /next page link/, next);
       assert.equal(calls.length, 1, `${next} is not requested`);
