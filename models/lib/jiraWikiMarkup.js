@@ -803,14 +803,15 @@ function adfTableCellMarkdown(cell, readText) {
     (block?.type === 'heading' && /^[1-6]$/.test(block.attrs?.level)) ||
     (isList(block) && Array.isArray(block.content) && block.content.every(item =>
       item?.type === 'listItem' && Array.isArray(item.content) && item.content.every(child => child?.[mediaMarker] || isCellBlock(child))));
+  const isBlockCard = block => block?.type === 'blockCard' && jiraAdfUrlCardAttributes(block.attrs);
   const isPanel = block => block?.type === 'panel' && jiraAdfPanelTypes.includes(block.attrs?.panelType) &&
     Array.isArray(block.content) && block.content.length > 0 &&
     block.content.every(child => child?.[mediaMarker] ||
-      (jiraAdfPanelBlocks.includes(child?.type) && (child.type === 'rule' || isCellBlock(child))));
+      (jiraAdfPanelBlocks.includes(child?.type) && (child.type === 'rule' || isBlockCard(child) || isCellBlock(child))));
   const isQuote = block => block?.type === 'blockquote' && Array.isArray(block.content) &&
     block.content.length > 0 && block.content.every(child => child?.[mediaMarker] || (jiraAdfQuoteBlocks.includes(child?.type) && isCellBlock(child)));
   const isSupportedBlock = block => Boolean(block?.[mediaMarker]) || isCellBlock(block) || isPanel(block) || isQuote(block) ||
-    block?.type === 'rule' || (block?.type === 'blockCard' && jiraAdfUrlCardAttributes(block.attrs)) ||
+    block?.type === 'rule' || isBlockCard(block) ||
     (block?.type === 'nestedExpand' &&
       Array.isArray(block.content) && block.content.every(child => child?.[mediaMarker] || child?.type === 'rule' || isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
@@ -1140,7 +1141,7 @@ export function jiraAdfPanelOverrides(attrs) {
 }
 
 export const jiraAdfQuoteBlocks = Object.freeze(['paragraph', 'bulletList', 'orderedList', 'codeBlock']);
-export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList', 'codeBlock', 'rule']);
+export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList', 'codeBlock', 'rule', 'blockCard']);
 
 function jiraAdfQuoteOpenTag(attrs) {
   return validJiraAdfLocalId(attrs?.localId)

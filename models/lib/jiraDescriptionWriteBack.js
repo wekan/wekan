@@ -126,10 +126,6 @@ function readPanelOverrides(encoded) {
 // information from Jira, even when the readable text matches the baseline.
 function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand, mediaByContainer, mediaByCell) {
   const assertBlock = block => {
-    if (block?.type === 'blockCard') {
-      if (!jiraAdfUrlCardAttributes(block.attrs) || block.marks || block.content) unsupported();
-      return;
-    }
     if (block?.type === 'table') return assertEditableTable(block, inlineCards, mediaByCell);
     const kind = block?.type === 'blockquote' ? 'quote' : block?.type === 'panel' ? 'panel' : undefined;
     if (!kind) return assertEditableBlock(block, inlineCards, false, false, mediaByContainer.list);
@@ -192,7 +188,7 @@ function assertEditableTable(table, inlineCards, mediaByCell) {
       for (const block of cell.content) {
         if (media?.includes(block)) continue;
         if (block?.type === 'blockCard') {
-          if (!jiraAdfUrlCardAttributes(block.attrs) || block.marks || block.content) unsupported();
+          assertEditableBlock(block, inlineCards);
         } else if (block?.type === 'nestedExpand') {
           if (!block.attrs || block.marks?.length || !validExpandAttributes(block.attrs) ||
               !Array.isArray(block.content) || !block.content.length) unsupported();
@@ -210,6 +206,8 @@ function assertEditableTable(table, inlineCards, mediaByCell) {
 function assertEditableBlock(block, inlineCards, inTableCell = false, allowContainerMedia = false, listMedia) {
   if (block?.type === 'table') {
     assertEditableTable(block, inlineCards);
+  } else if (block?.type === 'blockCard') {
+    if (!jiraAdfUrlCardAttributes(block.attrs) || block.marks || block.content) unsupported();
   } else if (block?.type === 'rule') {
     if ((block.attrs && (Object.keys(block.attrs).length !== 1 || !validJiraAdfLocalId(block.attrs.localId))) ||
         block.marks || block.content) unsupported();
@@ -224,7 +222,7 @@ function assertEditableBlock(block, inlineCards, inTableCell = false, allowConta
           !(allowContainerMedia && jiraAdfMediaBlock(child)))) unsupported();
     for (const child of block.content) {
       if (allowContainerMedia && jiraAdfMediaBlock(child)) continue;
-      if (inTableCell && !['bulletList', 'orderedList'].includes(child.type)) assertEditableCellBlock(child, inlineCards);
+      if (inTableCell && !['bulletList', 'orderedList', 'blockCard'].includes(child.type)) assertEditableCellBlock(child, inlineCards);
       else assertEditableBlock(child, inlineCards, inTableCell, false, listMedia);
     }
   } else if (block?.type === 'blockquote') {
@@ -584,7 +582,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia, nextMediaGro
     if (panel) {
       const blocks = [];
       const media = cellMediaReader('table panel');
-      while (index < tokens.length && !isHtml(tokens[index], '</div>')) blocks.push(media.read() ?? readCellBlock(false));
+      while (index < tokens.length && !isHtml(tokens[index], '</div>')) blocks.push(media.read() ?? readCellBlock(false, true));
       media.verify();
       if (!isHtml(tokens[index++], '</div>')) unsupported();
       return jiraPanelFromMarkup(panel, blocks, true);
@@ -964,8 +962,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const type = token.type === 'heading_open' ? 'heading' : 'paragraph';
         const inline = tokens[index++];
         if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
-        if (!wiki && !endType && type === 'paragraph' && inline.children?.length === 3) {
-          const embed = !inExpand && !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
+        if (!wiki && (!endType || endType === 'jira_cloud_panel_close') &&
+            type === 'paragraph' && inline.children?.length === 3) {
+          const embed = !endType && !inExpand && !mediaReferencesAsText && readEmbeddedLinkMarker(inline.children);
           if (embed) {
             const node = media[nextMedia];
             if (embed.scope !== 'root' || embed.number !== nextMedia + 1 ||

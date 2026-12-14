@@ -2888,14 +2888,15 @@ require('node:test').test('editing Jira Cloud list prose preserves a leading emp
   ]);
 });
 
-require('node:test').test('editing Jira Cloud panel prose preserves code blocks in descriptions and table cells', async () => {
+require('node:test').test('editing Jira Cloud panel prose preserves code blocks and link cards in descriptions and table cells', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const code = { type: 'codeBlock', attrs: { language: 'js', localId: 'example' },
     content: [{ type: 'text', text: 'const label = "<value>|";\n  log(label);' }] };
+  const card = { type: 'blockCard', attrs: { url: 'https://example.test/guide', localId: 'guide-card' } };
   const panel = { type: 'panel', attrs: { panelType: 'note' }, content: [
-    { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }, code,
+    { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }, code, card,
   ] };
   const table = { type: 'table', content: [{ type: 'tableRow', content: [
     { type: 'tableHeader', content: [panel] },
@@ -2906,8 +2907,9 @@ require('node:test').test('editing Jira Cloud panel prose preserves code blocks 
     const written = jiraCloudDescription(markdown, doc);
     const writtenPanel = block === table ? written.content[0].content[0].content[0].content[0] : written.content[0];
     assert.deepEqual(writtenPanel.content, [
-      { type: 'paragraph', content: [{ type: 'text', text: 'After' }] }, code,
+      { type: 'paragraph', content: [{ type: 'text', text: 'After' }] }, code, card,
     ]);
     assertEquivalentDescription(markdown, jiraTextToMarkdown(written, adfPlainText));
+    assert.throws(() => jiraCloudDescription(markdown.replace('guide-card', 'different-card'), doc), /formatting/);
   }
 });
