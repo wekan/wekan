@@ -256,6 +256,11 @@ a paragraph and text in a table cell. With this variable set, the check
 uses the alignment issue and verifies the marks at their original
 positions after preparing a local edit.
 
+Set `WEKAN_LIVE_JIRA_INDENTATION_ISSUE` to check indentation separately.
+Use at least two indentation levels, including an indented heading,
+paragraph and table cell. The indentation issue takes precedence when
+both optional issue keys are set.
+
 To verify Jira accepts the write, separately use a scratch issue and run
 the write-back from WeKan.
 

@@ -2848,4 +2848,21 @@ require('node:test').test('Jira Cloud preserves indentation in headings, paragra
   assert.deepEqual(jiraCloudDescription(input, doc), edited);
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-indent="2"', 'data-jira-text-indent="3"'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-text-indent="2"', 'data-jira-text-indent="7"'), null), /formatting/);
+
+  const { default: liveCheck } = await import('../releases/live-tests/jira-cloud-description.mjs');
+  const log = [];
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',
+    WEKAN_LIVE_JIRA_TOKEN: 'fixture',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test',
+    WEKAN_LIVE_JIRA_INDENTATION_ISSUE: 'test-9',
+  };
+  const read = async target => {
+    assert.equal(new URL(target).pathname, '/rest/api/3/issue/TEST-9');
+    return { key: 'TEST-9', fields: { description: doc } };
+  };
+  assert.equal(await liveCheck({ env, read, log: message => log.push(message) }), 'passed');
+  assert.match(log[0], /preserves indented headings, paragraphs and table text/);
+  doc.content.pop();
+  await assert.rejects(liveCheck({ env, read }), /including an indented heading, paragraph and text in a table cell/);
 });

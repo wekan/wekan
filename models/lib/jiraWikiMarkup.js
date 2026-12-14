@@ -745,10 +745,6 @@ export function jiraAdfTextLayout(node) {
       mark.attrs.level >= 1 && mark.attrs.level <= 6) return mark;
 }
 
-export function jiraAdfTextAlignment(node) {
-  return jiraAdfTextLayout(node)?.attrs.align;
-}
-
 function jiraAdfTextLayoutAttribute(node) {
   const mark = jiraAdfTextLayout(node);
   if (!mark) return '';
