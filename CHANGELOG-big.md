@@ -650,6 +650,8 @@ when a release already contains a matching BSD asset.
 [Release All Missing rebuilds missing BSD ZIPs](https://github.com/wekan/wekan/commit/615b0dede5060329b2f47793c1fb3fd2f9cf7aa0)
 before looking for single-file outputs. Its manifest also includes the
 v13.57 FreeBSD ARM64 target, which uses the same staged Node.js version.
+[BSD builds retry downloads of the source ZIP and its checksum](https://github.com/wekan/wekan/commit/f4ffb9669c4fbacb2e5411a7521a4409e342dd31)
+and verify the download before unpacking it.
 
 </details>
 
