@@ -1118,6 +1118,14 @@ steps are incomplete.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/52483bcc9d4beb2b901d02dbdb50e5af5871cb2b">Respect excluded Basecamp checklists during board import</a>. Thanks to xet7.</summary>
+
+When checklists are excluded from a Basecamp import, WeKan skips the
+subtask API and removes embedded steps from cards and to-dos.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
