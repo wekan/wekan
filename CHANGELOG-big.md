@@ -544,6 +544,10 @@ Attachment import and List Sync use the configured OpenProject
 installation prefix for API content paths. Links that already include
 the prefix keep it once.
 
+Chromium tests on a fresh build verified attachment replacement and
+preservation after denied reads. They also verified comment delivery
+and work package project checks.
+
 </details>
 
 Thanks to above GitHub users for their contributions.
