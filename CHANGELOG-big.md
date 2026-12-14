@@ -104,7 +104,7 @@ assignments on servers installed under a URL prefix. Export resolves
 assignees and responsible users from the destination catalog, and List
 Sync checks that the edit form and saved work package confirm the change.
 Export also preserves workspace label IDs when labels share a name.
-The database guide and Docker Compose cover Amazon DocumentDB through FerretDB.
+The database guide and Compose cover Amazon DocumentDB and Azure Cosmos DB.
 
 This release fixes the following import, export and Sync behavior:
 
@@ -1425,6 +1425,16 @@ and the WeKan connection settings for an existing cluster.
 
 The database guide links to the deployment steps and documents the
 verification status separately from the live database test matrix.
+
+</details>
+
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e60bcc1037e38a57d62cfc9f26a1e9a2298ef585">Document Azure Cosmos DB for MongoDB in Compose</a>. Thanks to xet7.</summary>
+
+The commented example connects directly over TLS and uses polling for
+Meteor reactivity. The database guide links to the setup and records
+the verification status.
 
 </details>
 

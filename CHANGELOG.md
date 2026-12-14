@@ -12,7 +12,7 @@ assignments on servers installed under a URL prefix. Export resolves
 assignees and responsible users from the destination catalog, and List
 Sync checks that the edit form and saved work package confirm the change.
 Export also preserves workspace label IDs when labels share a name.
-The database guide and Docker Compose cover Amazon DocumentDB through FerretDB.
+The database guide and Compose cover Amazon DocumentDB and Azure Cosmos DB.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
