@@ -1,5 +1,5 @@
 import Cards from '/models/cards';
-import { mappedListSourceKeyPattern, zenkitCollectionStageKeyPattern } from '/models/lib/listSyncSourceIdentity';
+import { mappedListSourceKeyPattern, zenkitCollectionStageKeyPattern, taigaProjectStatusKeyPattern } from '/models/lib/listSyncSourceIdentity';
 const { cardParentIds, parentFields, collectAllAncestorIds, wouldCreateParentCycle } = require('/models/lib/cardParents');
 
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
@@ -16,6 +16,7 @@ export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSour
   }).fetchAsync();
   const mappedState = mappedListSourceKeyPattern(sourceKey);
   const mappedReferenceKeys = zenkitCollectionStageKeyPattern(sourceKey) ||
+    (sourceType === 'taiga' ? taigaProjectStatusKeyPattern(sourceKey) : undefined) ||
     (sourceType === 'redmineapi' ? mappedState : undefined);
   const referenceScope = mappedReferenceKeys
     ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: mappedReferenceKeys } } : listScope;

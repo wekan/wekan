@@ -64,7 +64,7 @@ import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, scopedLabelWriteBackFields, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
-const { msListsSyncTargetPattern, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { taigaSyncSourceUrls, msListsSyncTargetPattern, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { basecampSyncAccount, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
@@ -330,9 +330,7 @@ function notionBoardSyncOverlapPattern(projectKey) {
 }
 
 function boardSyncSourceUrls(source) {
-  if (source.type !== 'taiga') return [source.url];
-  const base = source.url.replace(/\/api\/v1$/, '');
-  return [base, base + '/api/v1'];
+  return source.type === 'taiga' ? taigaSyncSourceUrls(source.url) : [source.url];
 }
 
 async function saveBoardSyncMappings(invocation, boardId, source, mappings, token, username, imported) {

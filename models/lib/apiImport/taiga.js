@@ -202,11 +202,19 @@ async function fetchProject(credentials, projectId, request, fields, selectedRes
   const priorities = nameById(project.priorities);
   const severities = nameById(project.severities);
   const storyRefs = new Map(items.userstories.map(item => [String(item.id), item.ref]));
-  const epicIds = new Set(items.epics.map(item => String(item.id)));
+  const orderedEpics = [...items.epics].sort((a, b) => (Number(a.epics_order) || 0) - (Number(b.epics_order) || 0));
+  const epicRefs = new Map(orderedEpics.map((item, index) => [String(item.id), { ref: item.ref, index }]));
+  const scopedEpicRefs = story => {
+    if (!selectedResource || !Array.isArray(story.epics) ||
+        story.epics.some(epic => !isId(epic?.project?.id) ||
+          (String(epic.project.id) === projectId && !epicRefs.has(String(epic.id))))) return;
+    return story.epics.filter(epic => String(epic.project.id) === projectId).map(epic => epicRefs.get(String(epic.id)))
+      .sort((a, b) => a.index - b.index).map(epic => epic.ref);
+  };
   const storiesByEpic = new Map();
   for (const story of items.userstories) {
     for (const epic of rows(story.epics)) {
-      if (!epicIds.has(String(epic?.id)) || String(epic?.project?.id) !== projectId) continue;
+      if (!epicRefs.has(String(epic?.id)) || String(epic?.project?.id) !== projectId) continue;
       const refs = storiesByEpic.get(String(epic.id)) || [];
       refs.push({ user_story: story.ref });
       storiesByEpic.set(String(epic.id), refs);
@@ -233,6 +241,7 @@ async function fetchProject(credentials, projectId, request, fields, selectedRes
   }));
   return {
     name: project.name,
+    ...(selectedResource ? { syncResource: selectedResource } : {}),
     ...(memberSnapshots ? { memberSnapshots } : {}),
     us_statuses: orderedMetadata(project.us_statuses),
     epic_statuses: orderedMetadata(project.epic_statuses),
@@ -242,11 +251,12 @@ async function fetchProject(credentials, projectId, request, fields, selectedRes
     default_issue_status: lookup(names.issues, project.default_issue_status),
     user_stories: scopedItems.userstories.map(item => ({
       ...common(item, 'userstories'), swimlane: lookup(swimlanes, item.swimlane),
+      syncEpicRefs: scopedEpicRefs(item),
       kanban_order: item.kanban_order, finish_date: item.finish_date,
       client_requirement: item.client_requirement, team_requirement: item.team_requirement,
     })),
     tasks: scopedItems.tasks.map(item => ({
-      ...common(item, 'tasks'), user_story: lookup(storyRefs, item.user_story),
+      ...common(item, 'tasks'), user_story: selectedResource && item.user_story === null ? null : lookup(storyRefs, item.user_story),
       us_order: item.us_order, finished_date: item.finished_date, is_iocaine: item.is_iocaine,
     })),
     issues: scopedItems.issues.map(item => ({

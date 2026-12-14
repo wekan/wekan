@@ -248,6 +248,7 @@ const mappedListKeySuffixes = new Map([
   ['zenkit', '(?:[1-9][0-9]{0,15}|~)'],
   ['focalboardapi', '(?:[A-Za-z0-9_-]{1,100}|~)'],
   ['redmineapi', '[1-9][0-9]{0,14}'],
+  ['taiga', '[1-9][0-9]{0,15}'],
   ['wrikeapi', '[A-Z0-9]{16}'],
   ['onenote', '[A-Za-z0-9!_.+@=:-]{1,256}'],
   ['notionapi', "(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}"],
@@ -255,11 +256,15 @@ const mappedListKeySuffixes = new Map([
 
 function mappedListSourceKeyPattern(sourceKey) {
   const source = linkedSyncSource(sourceKey);
-  if (!source || source.projectKey.split('/').length !== (['mslistsapi', 'zenkit', 'focalboardapi'].includes(source.type) ? 3 : 2)) return;
+  if (!source || source.projectKey.split('/').length !== (['mslistsapi', 'zenkit', 'focalboardapi', 'taiga'].includes(source.type) ? 3 : 2)) return;
   const suffix = mappedListKeySuffixes.get(source.type);
   if (!suffix) return;
-  const prefix = sourceKey.slice(0, sourceKey.lastIndexOf('/'));
-  return '^' + RegExp.escape(prefix) + '/' + suffix + '"\\]$';
+  const keys = source.type === 'taiga' ? taigaSyncSourceUrls(source.url).map(url => syncSourceKey({ ...source, url })) : [sourceKey];
+  const alternatives = keys.map(key => {
+    const prefix = key.slice(0, key.lastIndexOf('/'));
+    return RegExp.escape(prefix) + '/' + suffix;
+  });
+  return '^(?:' + alternatives.join('|') + ')"\\]$';
 }
 
 function syncDetailSourceKey(sourceKey, originalKey) {
@@ -273,6 +278,20 @@ function zenkitCollectionStageKeyPattern(sourceKey) {
   const collection = source.projectKey.split('/')[0];
   const prefix = syncSourceKey({ ...source, projectKey: collection }).slice(0, -2);
   return '^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/[A-Za-z0-9_-]{1,64}/(?:[1-9]\\d{0,15}|~)"\\]$';
+}
+
+function taigaSyncSourceUrls(url) {
+  const base = url.replace(/\/api\/v1$/, '');
+  return [base, base + '/api/v1'];
+}
+
+function taigaProjectStatusKeyPattern(sourceKey) {
+  const source = linkedSyncSource(sourceKey, 'taiga');
+  if (source?.projectKey.split('/').length !== 3) return;
+  const projectKey = source.projectKey.split('/')[0];
+  const prefixes = taigaSyncSourceUrls(source.url).map(url =>
+    RegExp.escape(syncSourceKey({ ...source, url, projectKey }).slice(0, -2)));
+  return '^(?:' + prefixes.join('|') + ')/(?:userstories|tasks|issues|epics)/[1-9][0-9]{0,15}"\\]$';
 }
 
 function plannedApiImportSource(type, url, projectKey) {
@@ -291,4 +310,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { msListsSyncTargetPattern, validMsListsSyncTarget, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern };
+module.exports = { msListsSyncTargetPattern, validMsListsSyncTarget, validMeisterTaskTarget, validNotionSyncTarget, normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource, mappedListSourceKeyPattern, syncDetailSourceKey, zenkitCollectionStageKeyPattern, taigaProjectStatusKeyPattern, taigaSyncSourceUrls };

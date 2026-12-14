@@ -312,7 +312,9 @@ export function parseTaiga(input) {
       const ref = refOf(story.ref);
       const status = addColumn(str(story.status).trim() || defaultStatus);
       const statusInfo = statuses.get(status) || {};
-      const storyEpics = ref ? epicsOfStory.get(ref) || [] : [];
+      const scopedEpics = dump.syncResource === 'userstories' && Array.isArray(story.syncEpicRefs);
+      const storyEpics = scopedEpics ? uniq(story.syncEpicRefs.map(refOf).filter(Boolean)).map(id => 'epic-' + id)
+        : ref ? epicsOfStory.get(ref) || [] : [];
       const dependencies = storyEpics.slice(1).map(epicRef => ({ ref: epicRef, type: 'related-to' }));
       if (refOf(story.generated_from_issue)) dependencies.push({ ref: `issue-${refOf(story.generated_from_issue)}`, type: 'related-to' });
       if (refOf(story.generated_from_task)) dependencies.push({ ref: `task-${refOf(story.generated_from_task)}`, type: 'related-to' });
@@ -323,7 +325,7 @@ export function parseTaiga(input) {
         swimlane_name: storyLane(story.swimlane),
         tags: tags(story),
         ...(ref ? { ref: `us-${ref}` } : {}),
-        ...(storyEpics.length ? { parent_ref: storyEpics[0] } : {}),
+        ...(storyEpics.length || scopedEpics ? { parent_ref: storyEpics[0] ?? null } : {}),
         ...(dependencies.length ? { dependencies } : {}),
         ...(statusInfo.is_archived === true ? { archived: true } : {}),
         date_creation: date(story.created_date, `${at}/created_date`),
@@ -356,7 +358,8 @@ export function parseTaiga(input) {
         swimlane_name: story ? story.swimlane_name : swimlanes[0],
         tags: tags(item),
         ...(ref ? { ref: `task-${ref}` } : {}),
-        ...(storyRef ? { parent_ref: `us-${storyRef}` } : {}),
+        ...(storyRef ? { parent_ref: `us-${storyRef}` }
+          : dump.syncResource === 'tasks' && item.user_story === null ? { parent_ref: null } : {}),
         date_creation: date(item.created_date, `${at}/created_date`),
         date_end: date(item.finished_date, `${at}/finished_date`),
         date_due: date(item.due_date, `${at}/due_date`),

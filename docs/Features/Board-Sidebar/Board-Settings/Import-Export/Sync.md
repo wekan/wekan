@@ -2172,6 +2172,12 @@ synced copy after a successful download. Deleted copies can be recovered
 from card history.
 Files added directly in WeKan stay on the card. Changes flow from Taiga to WeKan.
 
+Map statuses for the same Taiga work-item type in **Board Settings → Sync**
+to follow an upstream move. Sync keeps the card, its local data, and its
+copied attachments. With **Subtasks** selected, Sync resolves an epic or
+user-story parent in another mapped list in that project. When the source
+read omits the parent record, the existing relationship stays in place.
+
 Since 2026-11-28 a list can be kept in step, one way, with a **Microsoft To
 Do** list, a **Google Tasks** task list, a **KanbanFlow** board, a
 **Planka** board or a **Trello** list (`models/lib/apiSyncSources.js`). For

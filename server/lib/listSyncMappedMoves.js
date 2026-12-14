@@ -13,7 +13,7 @@ import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-const { normalizeSyncSource, syncSourceKey, mappedListSourceKeyPattern } = require('/models/lib/listSyncSourceIdentity');
+const { normalizeSyncSource, syncSourceKey, mappedListSourceKeyPattern, taigaSyncSourceUrls } = require('/models/lib/listSyncSourceIdentity');
 
 const projectLeasePrefixes = {
   azuredevopsapi: 'azure-project:',
@@ -39,6 +39,7 @@ const projectLeasePrefixes = {
   zenkit: 'zenkit-collection:',
   focalboardapi: 'focalboard-board:',
   redmineapi: 'redmine-project:',
+  taiga: 'taiga-project:',
 };
 
 function mappedTarget(source) {
@@ -53,7 +54,7 @@ function mappedTarget(source) {
 }
 
 function mappingGroup(type, target) {
-  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit', 'focalboardapi'].includes(type) ? 2 : 1).join('/');
+  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit', 'focalboardapi', 'taiga'].includes(type) ? 2 : 1).join('/');
 }
 
 // Take the project lease before fetching. Otherwise two lists can read opposite
@@ -61,7 +62,8 @@ function mappingGroup(type, target) {
 export function withMappedProjectSyncLease(list, options, lease, run) {
   const target = mappedTarget(list.syncSource);
   if (!target || list.syncSource.enabled === false || options.dryRun || options.resolution || options.targetCard || options.targetSwimlane) return run(lease);
-  const scope = [list.boardId, list.syncSource.url, target.split('/')[0]];
+  const sourceUrl = list.syncSource.type === 'taiga' ? taigaSyncSourceUrls(list.syncSource.url)[0] : list.syncSource.url;
+  const scope = [list.boardId, sourceUrl, target.split('/')[0]];
   const key = projectLeasePrefixes[list.syncSource.type] + createHash('sha256').update(JSON.stringify(scope)).digest('hex');
   return withListSyncLease(key, projectLease => run({ assertCurrent: async () => {
     await lease.assertCurrent();
@@ -107,8 +109,9 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   }
   if (![...byExternalId.values()].some(cards => cards.every(card => card.listId !== list._id))) return result;
 
+  const sourceUrls = list.syncSource.type === 'taiga' ? taigaSyncSourceUrls(list.syncSource.url) : [list.syncSource.url];
   const mappings = await Lists.find({ boardId: list.boardId,
-    'syncSource.type': list.syncSource.type, 'syncSource.url': list.syncSource.url }).fetchAsync();
+    'syncSource.type': list.syncSource.type, 'syncSource.url': { $in: sourceUrls } }).fetchAsync();
   const relatedLists = new Set([list._id]);
   const byList = new Map();
   const countsByTarget = new Map();
@@ -168,7 +171,8 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
         await assertOrigin();
         await assertCurrent();
         // Checklist IDs and attachment metadata use the pre-move source key.
-        if (card.syncSourceKey !== sourceKey && sourceChecklistSync[list.syncSource.type] && !card.syncChecklistSourceKey) {
+        if (card.syncSourceKey !== sourceKey && (sourceChecklistSync[list.syncSource.type] || list.syncSource.type === 'taiga') &&
+            !card.syncChecklistSourceKey) {
           fields.syncChecklistSourceKey = card.syncSourceKey;
         }
         if (!await Cards.updateAsync(selector, { $set: { ...fields, syncSourceKey: sourceKey, lastMoveReason: '', dateLastActivity: new Date() } })) {

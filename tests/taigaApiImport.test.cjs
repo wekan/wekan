@@ -175,3 +175,34 @@ test('Taiga Board Sync maps status IDs separately for each work-item type', asyn
   await assert.rejects(() => fetchForSync(credentials, '25/tasks/4', request), /did not confirm the selected status/);
   await assert.rejects(() => fetchForSync(credentials, '25/files/3', request), /Choose a Taiga project/);
 });
+
+test('Taiga mapped reads distinguish cleared parents from parents outside the visible result', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/taiga.js');
+  const { parseTaiga } = await import('../models/lib/taigaFormat.js');
+  const fullProject = { ...project, task_statuses: [{ id: 5, name: 'Ready' }] };
+  const story = { id: 101, ref: 61, project: 25, subject: 'Story', status: 3, description: '',
+    epics: [{ id: 102, project: { id: 25 } }] };
+  const task = { id: 103, ref: 63, project: 25, subject: 'Task', status: 5, description: '', user_story: story.id };
+  const epic = { id: 102, ref: 62, project: 25, subject: 'Epic', status: 7, description: '' };
+  let epics = [epic];
+  const request = async address => {
+    const path = new URL(address).pathname;
+    if (path.endsWith('/projects/25')) return fullProject;
+    if (path.endsWith('/userstories')) return [story];
+    if (path.endsWith('/tasks')) return [task];
+    if (path.endsWith('/epics')) return epics;
+    assert.ok(path.endsWith('/issues'));
+    return [];
+  };
+  const parentOf = async scope => parseTaiga(await fetchForSync(credentials, scope, request, ['subtasks'])).tasks[0].parent_ref;
+  assert.equal(await parentOf('25/userstories/3'), 'epic-62');
+  assert.equal(await parentOf('25/tasks/5'), 'us-61');
+  epics = [];
+  task.user_story = 404;
+  assert.equal(await parentOf('25/userstories/3'), undefined);
+  assert.equal(await parentOf('25/tasks/5'), undefined);
+  story.epics = [];
+  task.user_story = null;
+  assert.equal(await parentOf('25/userstories/3'), null);
+  assert.equal(await parentOf('25/tasks/5'), null);
+});

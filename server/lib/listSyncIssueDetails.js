@@ -75,7 +75,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { _id: 1, syncExternalId: 1, syncChecklistSourceKey: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   const assertCardCurrent = async card => {
     await assertCurrent();
-    if ((cardScope || openProjectAttachments || basecampAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,
+    if ((cardScope || openProjectAttachments || basecampAttachments || taigaAttachments) && !await Cards.findOneAsync({ ...scope, _id: card._id,
       syncExternalId: card.syncExternalId }, { fields: { _id: 1 } })) {
       throw new Error('The synced card moved.');
     }
@@ -329,7 +329,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       counts.comments += removed;
       if (removed) markChanged?.(card._id);
     }
-    const attachmentSourceKey = basecampAttachments ? syncDetailSourceKey(sourceKey, card.syncChecklistSourceKey) : sourceKey;
+    const attachmentSourceKey = (basecampAttachments || taigaAttachments) ? syncDetailSourceKey(sourceKey, card.syncChecklistSourceKey) : sourceKey;
     const mirrored = mirroredAttachmentProvider
       ? planMirroredAttachments(task, files.filter(file => file.meta?.cardId === card._id), attachmentSourceKey, mirroredAttachmentProvider)
       : undefined;
