@@ -205,9 +205,9 @@ test('OpenProject confirms a new comment only for the requested work package', a
   const { confirmsOpenProjectComment } = await import('../models/lib/apiImport/openproject.js');
   const source = { ...config, url: new URL('/tracker', config.url).href };
   const item = { id: 41, _links: { project: { href: '/api/v3/projects/7' } } };
-  const send = href => {
+  const send = (href, project = '/tracker/api/v3/projects/7') => {
     const { context, calls } = harness([
-      { body: { ...item, _links: { project: { href: '/tracker/api/v3/projects/7' } } } },
+      { body: { ...item, _links: { project: { href: project } } } },
       { body: { id: 53, comment: { raw: 'Example' }, _links: { workPackage: { href } } } },
     ], { confirmsOpenProjectComment });
     const result = context.addOpenProjectComment(source, { token: 'fixture' }, item, 'Example', async () => true);
@@ -217,6 +217,11 @@ test('OpenProject confirms a new comment only for the requested work package', a
   assert.equal(await result, '53');
   assert.equal(new URL(calls[1].url).pathname, '/tracker/api/v3/work_packages/41/activities');
   assert.deepEqual(JSON.parse(calls[1].options.body), { comment: { raw: 'Example' } });
+  const absolute = send('/api/v3/work_packages/41', 'https://openproject.example/tracker/api/v3/workspaces/7/');
+  assert.equal(await absolute.result, '53');
+  const foreign = send('/api/v3/work_packages/41', 'https://other.example/tracker/api/v3/projects/7');
+  assert.equal(await foreign.result, null);
+  assert.equal(foreign.calls.length, 1);
   for (const href of ['https://other.example/tracker/api/v3/work_packages/41', '/other/api/v3/work_packages/41',
     '/api/v3/work_packages/141', '/api/v3/work_packages/41/activities', 41]) {
     await assert.rejects(send(href).result, /did not confirm the comment/);

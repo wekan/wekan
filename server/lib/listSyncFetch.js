@@ -1115,17 +1115,24 @@ export async function addJiraServiceRequestComment(source, credential, issue, bo
   return `jira:${comment.id}`;
 }
 
+function openProjectWriteBackProjectId(item, base) {
+  const path = openProjectResourcePath(item?._links?.project?.href, base);
+  return /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/.exec(path)?.[1];
+}
+
 export async function addOpenProjectComment(source, credential, item, text, claim) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   if (!Number.isSafeInteger(item?.id) || item.id < 1) throw new Error('Invalid OpenProject work package ID.');
   const base = source.url.replace(/\/+$/, '');
-  const servicePath = new URL(base).pathname.replace(/\/+$/, '');
-  const projectHref = openProjectApiPath(item._links?.project?.href, servicePath);
-  if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) return null;
+  const projectId = openProjectWriteBackProjectId(item, base);
+  if (!projectId) return null;
+  validateOpenProjectWorkPackageIdentity(item, base);
   const url = `${base}/api/v3/work_packages/${item.id}`;
   const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const { body: current } = await fetchJson(url, { ...auth, Accept: 'application/hal+json' });
-  if (current?.id !== item.id || openProjectApiPath(current._links?.project?.href, servicePath) !== projectHref || !await claim()) return null;
+  if (current?.id !== item.id || openProjectWriteBackProjectId(current, base) !== projectId) return null;
+  validateOpenProjectWorkPackageIdentity(current, base);
+  if (!await claim()) return null;
   const comment = await writeSyncJson(`${url}/activities`, 'POST', auth, { comment: { raw: text } });
   if (!confirmsOpenProjectComment(comment, text, base, item.id)) {
     throw new Error('OpenProject did not confirm the comment.');
@@ -1140,11 +1147,14 @@ export async function addOpenProjectTimeEntry(source, credential, item, entry, a
   if (!payload) return null;
   const base = source.url.replace(/\/+$/, '');
   const servicePath = new URL(base).pathname.replace(/\/+$/, '');
-  const projectHref = openProjectApiPath(item._links?.project?.href, servicePath);
-  if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) return null;
+  const projectId = openProjectWriteBackProjectId(item, base);
+  if (!projectId) return null;
+  validateOpenProjectWorkPackageIdentity(item, base);
   const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const { body: current } = await fetchJson(`${base}/api/v3/work_packages/${item.id}`, { ...auth, Accept: 'application/hal+json' });
-  if (current?.id !== item.id || openProjectApiPath(current._links?.project?.href, servicePath) !== projectHref || !await claim()) return null;
+  if (current?.id !== item.id || openProjectWriteBackProjectId(current, base) !== projectId) return null;
+  validateOpenProjectWorkPackageIdentity(current, base);
+  if (!await claim()) return null;
   const saved = await writeSyncJson(`${base}/api/v3/time_entries`, 'POST', auth, payload);
   return confirmedOpenProjectTimeEntry(normalizeOpenProjectTimeEntryLinks(saved, servicePath), payload);
 }
