@@ -678,6 +678,7 @@ function requestFailure(error) {
 
 function exportWorkPackageAttachments(base, headers, id, card, readAttachment, request) {
   const path = `/api/v3/work_packages/${id}`;
+  const confirmedIds = new Set();
   return exportCardAttachments(card, {
     readAttachment, jsonMetadata: true,
     send: (body, multipartBoundary) => request(`${base}${path}/attachments`, { method: 'POST', headers, body, multipartBoundary }),
@@ -687,7 +688,9 @@ function exportWorkPackageAttachments(base, headers, id, card, readAttachment, r
           result.fileSize !== size || (result.status !== undefined && result.status !== 'uploaded') ||
           openProjectDurations.openProjectResourcePath(result._links?.container?.href, base) !== path) return undefined;
       const attachmentPath = `/api/v3/attachments/${result.id}`;
-      if (self !== undefined && openProjectDurations.openProjectResourcePath(self, base) !== attachmentPath) return undefined;
+      if (confirmedIds.has(result.id) ||
+          (self !== undefined && openProjectDurations.openProjectResourcePath(self, base) !== attachmentPath)) return undefined;
+      confirmedIds.add(result.id);
       return `${base}${attachmentPath}/content`;
     },
   });
