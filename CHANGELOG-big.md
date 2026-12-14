@@ -107,6 +107,12 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify anonymous Jira Cloud access to public attachments. One-byte
+  requests returned HTTP 206 with a Content-Range matching the reported
+  file size for four public issues, including
+  [AMPS-1616](https://ecosystem.atlassian.net/browse/AMPS-1616).
+  Thanks to xet7.
+
 - Preserve Helm release archives that GitHub Pages serves before their
   index entries appear. Release recovery now requires both the index
   entry and the public archive to be missing before treating a chart as
