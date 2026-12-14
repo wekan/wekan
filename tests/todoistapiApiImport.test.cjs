@@ -231,7 +231,7 @@ test('Todoist Sync completes the recorded occurrence then restores the card for 
   const fs = require('node:fs');
   const vm = require('node:vm');
   const since = new Date('2026-11-30T00:00:00Z');
-  const { pendingTodoistArchive, pendingTodoistOccurrence } = require('../models/lib/todoistScopedOccurrence');
+  const { SCOPED_ARCHIVE_SOURCES, pendingScopedTaskArchive, pendingTodoistOccurrence } = require('../models/lib/scopedTaskArchive');
   const card = { _id: 'card', syncExternalId: 'Task1', syncSourceType: 'todoistapi', swimlaneId: 'lane', archived: false };
   const task = { id: 'Task1', project_id: 'P1', checked: false, due: { is_recurring: true, date: '2026-12-01' } };
   const raw = { tasks: [task] };
@@ -279,7 +279,7 @@ test('Todoist Sync completes the recorded occurrence then restores the card for 
   assert.equal(pendingTodoistOccurrence({ ...card, deletedAt: card.archivedAt }, options.source), false);
   const scopeCards = vm.runInNewContext(`(async function scopedWriteBackCards${read('../server/listSync.js')
     .split('async function scopedWriteBackCards')[1].split('async function reconcileList')[0]})`,
-  { Cards, pendingTodoistArchive });
+  { Cards, SCOPED_ARCHIVE_SOURCES, pendingScopedTaskArchive });
   const targets = [
     [{ cardId: 'card', externalId: 'Task1' }, undefined],
     [undefined, { swimlaneId: 'lane' }],

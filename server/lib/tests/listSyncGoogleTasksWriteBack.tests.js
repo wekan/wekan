@@ -25,6 +25,7 @@ describe('List Sync Google Tasks write-back', function () {
     const remoteTasks = () => [...(task.deleted ? [] : [{ ...task }]), { ...other }];
     const writes = [];
     const moves = [];
+    let rejectCompletion = false;
     const request = async (url, options) => {
       const { pathname, searchParams } = new URL(url);
       if (pathname.endsWith('/users/@me/lists/L1')) return { id: 'L1', title: 'Pumps' };
@@ -51,6 +52,10 @@ describe('List Sync Google Tasks write-back', function () {
       assert.equal(pathname, '/tasks/v1/lists/L1/tasks/T1');
       assert.equal(options.method, 'PATCH');
       assert.equal(options.headers['If-Match'], '"version-1"');
+      if (rejectCompletion && options.body.status === 'completed') {
+        task.status = 'completed';
+        throw Object.assign(new Error('Google Tasks precondition failed'), { status: 412 });
+      }
       writes.push(options.body);
       Object.assign(task, options.body);
       return { ...task };
@@ -208,6 +213,65 @@ describe('List Sync Google Tasks write-back', function () {
       assert.equal((await runSwimlane()).error, undefined);
       assert.equal(moves.length, confirmedMoves + 2);
       assert.equal(other.position, '0001');
+
+      const setArchive = async (at, remote = false) => Cards.rawCollection().updateOne({ _id: local._id }, {
+        $set: { archived: true, archivedAt: at, ...(remote ? { syncArchivedFromSourceAt: at } : {}) },
+      });
+      const restore = async () => Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      const originalArchive = new Date(Date.now() - 60000);
+      for (const [type, id, runScope] of [['card', local._id, runCard], ['swimlane', swimlaneId, runSwimlane]]) {
+        const canRun = () => as(() => Meteor.server.method_handlers.canRunScopedSync.call(context, type, id));
+        await setArchive(originalArchive);
+        await runScope();
+        assert.equal(writes.length, 3);
+
+        await restore();
+        const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, [type, id]));
+        await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, [type, id, listId, {
+          key: settings.key, version: settings.version, fields: ['title', 'subtasks', 'taskOrder'],
+          archiveCards: false, writeBack: true, googleTasksCompletionWriteBack: true,
+        }]));
+        await setArchive(originalArchive);
+        await runScope();
+        assert.equal(writes.length, 3);
+
+        await setArchive(new Date(), true);
+        await runScope();
+        assert.equal(writes.length, 3);
+        await Cards.rawCollection().updateOne({ _id: local._id }, { $unset: { syncArchivedFromSourceAt: '' } });
+        await setArchive(new Date());
+        assert.equal(await canRun(), true);
+        const etag = task.etag;
+        delete task.etag;
+        assert.equal((await runScope()).error, undefined);
+        assert.equal(writes.length, 3);
+        assert.equal((await card('T1')).syncClosedByWeKan, undefined);
+        task.etag = etag;
+        rejectCompletion = true;
+        assert.match((await runScope()).error, /precondition failed/);
+        rejectCompletion = false;
+        assert.equal((await card('T1')).syncClosedByWeKan, undefined);
+        await restore();
+        assert.equal((await runScope()).error, undefined);
+        assert.equal(task.status, 'completed');
+        assert.equal(writes.length, 3);
+
+        task.status = 'needsAction';
+        await setArchive(new Date());
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await runScope()).error, undefined);
+        assert.equal(writes.length, 4);
+        assert.deepEqual(writes.at(-1), { status: 'completed' });
+        assert.equal((await card('T1')).syncClosedByWeKan, true);
+        await restore();
+        assert.equal((await runScope()).error, undefined);
+        assert.equal((await runScope()).error, undefined);
+        assert.equal(writes.length, 5);
+        assert.deepEqual(writes.at(-1), { status: 'needsAction' });
+        assert.equal((await card('T1')).syncClosedByWeKan, undefined);
+        assert.equal(other.status, 'needsAction');
+        writes.splice(3);
+      }
 
     } finally {
       await Cards.rawDatabase().collection('scopedSyncSettings').deleteMany({ _id: { $in: scopeKeys } });

@@ -68,7 +68,7 @@ import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
 import { sourceChecklistSync } from '/server/lib/listSyncChecklists';
 import { syncGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrder';
-const { pendingTodoistArchive } = require('/models/lib/todoistScopedOccurrence');
+const { SCOPED_ARCHIVE_SOURCES, pendingScopedTaskArchive } = require('/models/lib/scopedTaskArchive');
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
 import { writeBackToBasecamp, writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToVikunja, writeBackToTeamwork, writeBackToMeisterTask, writeBackToPlanner, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
@@ -199,14 +199,14 @@ async function scopedWriteBackCards(list, source, sourceKey, targetCard, targetS
   }).fetchAsync();
   const counts = new Map();
   for (const card of existing) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
-  const selected = existing.filter(card => (!card.archived || pendingTodoistArchive(card, source)) && !card.deletedAt &&
+  const selected = existing.filter(card => (!card.archived || pendingScopedTaskArchive(card, source)) && !card.deletedAt &&
     (targetCard ? card._id === targetCard.cardId && card.syncExternalId === targetCard.externalId
       : card.swimlaneId === targetSwimlane.swimlaneId));
   if (selected.some(card => counts.get(card.syncExternalId) !== 1)) {
     throw new Error('Duplicate local Sync identity. Resolve duplicate card mappings before retrying.');
   }
   if (!selected.length) return null;
-  return { ...(source.type !== 'todoistapi' ? { archived: false } : {}), deletedAt: null, syncSourceType: source.type,
+  return { ...(!SCOPED_ARCHIVE_SOURCES.includes(source.type) ? { archived: false } : {}), deletedAt: null, syncSourceType: source.type,
     ...(targetSwimlane ? { swimlaneId: targetSwimlane.swimlaneId } : {}),
     $or: selected.map(card => ({ _id: card._id, syncExternalId: card.syncExternalId, archived: Boolean(card.archived) })) };
 }
@@ -676,14 +676,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     ...(dryRun && jiraVoterSnapshots?.size ? { jiraSyncedVoterIds: c.jiraSyncedVoterIds } : {}),
     ...(dryRun && selectedSourceLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
     archived: c.archived,
-    ...(scoped && source.type === 'todoistapi' ? { archivedAt: c.archivedAt, syncArchivedFromSourceAt: c.syncArchivedFromSourceAt,
+    ...(scoped && SCOPED_ARCHIVE_SOURCES.includes(source.type) ? { archivedAt: c.archivedAt, syncArchivedFromSourceAt: c.syncArchivedFromSourceAt,
       syncTodoistOccurrence: c.syncTodoistOccurrence } : {}),
     deletedAt: c.deletedAt,
   }));
 
   if (targetCard && (existingCards.length !== 1 || existingCards[0]._id !== targetCard.cardId ||
       existingCards[0].syncSourceKey !== targetCard.sourceKey ||
-      (existingCards[0].archived && !pendingTodoistArchive(existingCards[0], source)) || existingCards[0].deletedAt)) {
+      (existingCards[0].archived && !pendingScopedTaskArchive(existingCards[0], source)) || existingCards[0].deletedAt)) {
     return { error: 'This card no longer has a unique active Sync mapping in the list.' };
   }
 
@@ -698,7 +698,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const counts = new Map();
       for (const card of existingCards) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
       existingCards = existingCards.filter(card => card.swimlaneId === targetSwimlane.swimlaneId &&
-        (!card.archived || pendingTodoistArchive(card, source)) && !card.deletedAt);
+        (!card.archived || pendingScopedTaskArchive(card, source)) && !card.deletedAt);
       if (existingCards.some(card => counts.get(card.syncExternalId) !== 1)) {
         return { error: 'Duplicate local Sync identity. Resolve duplicate card mappings before retrying.' };
       }

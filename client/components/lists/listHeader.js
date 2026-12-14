@@ -994,6 +994,13 @@ Template.scopedSyncSettingsPopup.helpers({
     const choice = scopedDraftChoice(Template.instance(), this);
     return choice?.key === this.sourceKey && this.jiraServicePublicComments === true;
   },
+  scopeGoogleTasksCompletionWriteBack() {
+    return scopedDraftChoice(Template.instance(), this)?.googleTasksCompletionWriteBack === true;
+  },
+  scopeGoogleTasksCompletionSelected() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return choice?.key === this.sourceKey && this.googleTasksCompletionWriteBack === true;
+  },
   scopeTodoistOccurrenceWriteBack() {
     return scopedDraftChoice(Template.instance(), this)?.todoistOccurrenceWriteBack === true;
   },
@@ -1055,6 +1062,7 @@ Template.scopedSyncSettingsPopup.events({
     const estimateSourceField = entries.get('estimateSourceField');
     const openProjectTimeActivityId = entries.get('openProjectTimeActivityId');
     const publicCommentsOption = form.elements.namedItem('jiraServicePublicComments');
+    const googleCompletionOption = form.elements.namedItem('googleTasksCompletionWriteBack');
     const occurrenceOption = form.elements.namedItem('todoistOccurrenceWriteBack');
     const completionOption = form.elements.namedItem('todoistCompletionWriteBack');
     const archiveCards = entries.has('archiveCards');
@@ -1073,6 +1081,7 @@ Template.scopedSyncSettingsPopup.events({
         ...(publicCommentsOption ? {
           jiraServicePublicComments: writeBack && fields.includes('comments') && publicCommentsOption.checked,
         } : {}),
+        ...(googleCompletionOption ? { googleTasksCompletionWriteBack: writeBack && googleCompletionOption.checked } : {}),
         ...(occurrenceOption ? { todoistOccurrenceWriteBack: writeBack && occurrenceOption.checked } : {}),
         ...(completionOption ? { todoistCompletionWriteBack: writeBack && completionOption.checked } : {}),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),

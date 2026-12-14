@@ -358,25 +358,37 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
       tasks, targets, credential, request, assertCurrent, remaining: MAX_WRITES_PER_RUN - writes,
       selected: cardScope ? new Set(cards.map(card => card.syncExternalId)) : undefined, cardScope });
   }
-  const stateSince = cardScope ? undefined : source.googleTasksStateSince;
+  const stateSince = cardScope ? source.googleTasksCompletionSince : source.googleTasksStateSince;
   for (const card of stateSince ? cards : []) {
     if (writes >= MAX_WRITES_PER_RUN) break;
     const { listId, task } = targets.get(card.syncExternalId);
-    if (task.deleted || !['completed', 'needsAction'].includes(task.status)) continue;
+    if (task.deleted || !['completed', 'needsAction'].includes(task.status) || (cardScope && !task.etag)) continue;
     const close = card.archived === true && task.status === 'needsAction' && card.archivedAt >= stateSince &&
       card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
-    const reopen = card.archived !== true && card.syncClosedByWeKan === true;
+    const reopen = card.archived !== true && card.syncClosedByWeKan === true &&
+      (!cardScope || card.archivedAt >= stateSince);
     if (!close && !reopen) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'archived', 'archivedAt', 'syncClosedByWeKan', 'syncArchivedFromSourceAt']) };
+    const claimClose = close && !card.syncClosedByWeKan;
     await assertCurrent();
-    const stillCurrent = close && !card.syncClosedByWeKan
+    const stillCurrent = claimClose
       ? await Cards.updateAsync(selector, { $set: { syncClosedByWeKan: true } })
       : await Cards.findOneAsync(selector, { fields: { _id: 1 } });
     if (!stillCurrent) continue;
     if (close || task.status === 'completed') {
       await assertCurrent();
-      await patchGoogleTask(credential, listId, task, request, { status: close ? 'completed' : 'needsAction' });
+      try {
+        await patchGoogleTask(credential, listId, task, request, { status: close ? 'completed' : 'needsAction' });
+      } catch (error) {
+        // A precondition failure confirms this request did not complete the task.
+        if (claimClose && error.status === 412) {
+          await assertCurrent();
+          await Cards.updateAsync({ ...listScope, _id: card._id, syncExternalId: card.syncExternalId,
+            archivedAt: card.archivedAt, syncClosedByWeKan: true }, { $unset: { syncClosedByWeKan: '' } });
+        }
+        throw error;
+      }
       writes += 1;
     }
     await assertCurrent();

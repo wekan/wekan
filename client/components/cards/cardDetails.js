@@ -13,7 +13,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { resolveShowCardLabelText } from '/client/lib/minicardLabelText';
 const { isCardFieldHiddenOnBoard } = require('/models/lib/cardFieldVisibility');
 const { syncSourceKey, linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
-const { isLocallyArchivedTodoistTask } = require('/models/lib/todoistScopedOccurrence');
+const { isLocallyArchivedSyncTask } = require('/models/lib/scopedTaskArchive');
 import { cardBoardView } from '/client/components/cards/cardAddFields';
 import { hasUnreadComments } from '/models/lib/unreadComments';
 import {
@@ -2110,7 +2110,7 @@ Template.cardSyncPreviewPopup.events({
 Template.cardDetailsActionsPopup.onCreated(function () {
   this.canSyncArchivedCard = new ReactiveVar(false);
   const card = this.data?.card || this.data;
-  if (!isLocallyArchivedTodoistTask(card) || !card.syncSourceKey || !Utils.canModifyCard(card)) return;
+  if (!isLocallyArchivedSyncTask(card) || !card.syncSourceKey || !Utils.canModifyCard(card)) return;
   Meteor.callAsync('canRunScopedSync', 'card', card._id).then(allowed => {
     if (!this.view.isDestroyed) this.canSyncArchivedCard.set(allowed);
   }).catch(() => {

@@ -47,7 +47,7 @@ import { listSyncStatuses as listJiraSyncStatuses, listSyncSavedFilters as listJ
 import { listSyncStatuses as listOpenProjectSyncStatuses, listSyncSavedFilters as listOpenProjectSyncSavedFilters } from '/models/lib/apiImport/openproject';
 import CustomFields from '/models/customFields';
 const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
-const { pendingTodoistArchive } = require('/models/lib/todoistScopedOccurrence');
+const { SCOPED_ARCHIVE_SOURCES, pendingScopedTaskArchive } = require('/models/lib/scopedTaskArchive');
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
@@ -155,7 +155,7 @@ async function readCardSyncTarget(userId, cardId, forSettings = false) {
   await authorize();
   const source = linkedScopedSource(card.syncSourceKey, card.syncSourceType);
   const effective = await effectiveScopedSyncSource(list, 'card', cardId);
-  if (card.archived && (forSettings || !pendingTodoistArchive(card, effective))) {
+  if (card.archived && (forSettings || !pendingScopedTaskArchive(card, effective))) {
     throw new Meteor.Error('not-authorized');
   }
   if (!source || (!forSettings && configuredSyncSourceKey(effective) !== card.syncSourceKey)) {
@@ -185,7 +185,7 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
   if (assignedOnlyCardScope(board, userId)) throw new Meteor.Error('not-authorized');
   const cards = await Cards.find({ swimlaneId, boardId: swimlane.boardId,
     deletedAt: null, syncExternalId: { $type: 'string' },
-    $or: [{ archived: { $ne: true } }, { syncSourceType: 'todoistapi', archivedAt: { $exists: true } }] },
+    $or: [{ archived: { $ne: true } }, { syncSourceType: { $in: SCOPED_ARCHIVE_SOURCES }, archivedAt: { $exists: true } }] },
   { fields: { listId: 1, syncExternalId: 1, syncSourceType: 1, syncSourceKey: 1, archived: 1,
     archivedAt: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 } }).fetchAsync();
   const lists = await Lists.find({ _id: { $in: [...new Set(cards.map(card => card.listId))] },
@@ -207,7 +207,7 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
     const source = await effectiveScopedSyncSource(list, 'swimlane', swimlaneId);
     const sourceKey = configuredSyncSourceKey(source);
     if (sources.some(([key]) => key === sourceKey) && cards.some(card => card.listId === list._id &&
-        card.syncSourceKey === sourceKey && (!card.archived || pendingTodoistArchive(card, source)))) return { list, sourceKey };
+        card.syncSourceKey === sourceKey && (!card.archived || pendingScopedTaskArchive(card, source)))) return { list, sourceKey };
     return null;
   }))).filter(Boolean);
   const authorize = async list => {
@@ -1061,6 +1061,7 @@ const listSyncMethods = {
       } : {}),
         estimateSettings: current?.estimateSettings || {},
         ...(canSetCredential && current?.jiraServicePublicCommentsSince ? { jiraServicePublicComments: true } : {}),
+        ...(canSetCredential && current?.googleTaskWriteBack?.completionSince ? { googleTasksCompletionWriteBack: true } : {}),
         ...(canSetCredential && current?.todoistStateSince ? { todoistOccurrenceWriteBack: true } : {}),
         ...(canSetCredential && current?.todoistCompletionSince ? { todoistCompletionWriteBack: true } : {}),
         ...(canSetCredential && current?.openProjectTimeSettings?.activityId
@@ -1085,7 +1086,7 @@ const listSyncMethods = {
       username: Match.Optional(String), sourceKey: Match.Optional(String),
       estimateCustomFieldId: Match.Optional(String), openProjectTimeActivityId: Match.Optional(String),
       todoistOccurrenceWriteBack: Match.Optional(Boolean), todoistCompletionWriteBack: Match.Optional(Boolean),
-      jiraServicePublicComments: Match.Optional(Boolean),
+      jiraServicePublicComments: Match.Optional(Boolean), googleTasksCompletionWriteBack: Match.Optional(Boolean),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
@@ -1128,6 +1129,11 @@ const listSyncMethods = {
         throw new Meteor.Error('invalid-sync-source', 'Choose Comments on an independent Jira source.');
       }
       const publicComments = settings.jiraServicePublicComments ?? previousPublicComments;
+      const previousGoogleCompletion = !changingSource && current?.googleTaskWriteBack?.completionSince instanceof Date;
+      if (settings.googleTasksCompletionWriteBack && !policy.googleTasksCompletionWriteBack) {
+        throw new Meteor.Error('invalid-sync-source', 'Choose an independent Google Tasks source.');
+      }
+      const googleCompletion = settings.googleTasksCompletionWriteBack ?? previousGoogleCompletion;
       const previousOccurrenceWriteBack = !changingSource && Boolean(current?.todoistStateSince);
       const previousCompletionWriteBack = !changingSource && Boolean(current?.todoistCompletionSince);
       if ((settings.todoistOccurrenceWriteBack || settings.todoistCompletionWriteBack) && !policy.todoistOccurrenceWriteBack) {
@@ -1137,7 +1143,7 @@ const listSyncMethods = {
       const completionWriteBack = settings.todoistCompletionWriteBack ?? previousCompletionWriteBack;
       if (settings.token !== undefined || changingSource || changingIndependentWrites || changingActivity ||
           publicComments !== previousPublicComments || occurrenceWriteBack !== previousOccurrenceWriteBack ||
-          completionWriteBack !== previousCompletionWriteBack) {
+          completionWriteBack !== previousCompletionWriteBack || googleCompletion !== previousGoogleCompletion) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
         if (changingSource && alternate) {
@@ -1176,6 +1182,9 @@ const listSyncMethods = {
           ? (!changingSource && current?.[field]) || new Date() : null,
       ]));
       const googleTaskWriteBack = alternate?.type === 'googletasks' && writeBackSince ? {
+        ...(googleCompletion ? {
+          completionSince: (previousGoogleCompletion && current.googleTaskWriteBack.completionSince) || new Date(),
+        } : {}),
         ...(selectedFields.includes('subtasks') ? {
           parentSince: (!changingSource && current?.googleTaskWriteBack?.parentSince) || new Date(),
         } : {}),

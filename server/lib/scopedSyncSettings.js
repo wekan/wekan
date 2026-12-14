@@ -47,6 +47,7 @@ export function scopedSourcePolicy(parent, independent, definitions = [], savedM
   return {
     ...(independent?.type === 'jira' && fields.includes('comments') ? { jiraServicePublicComments: true } : {}),
     ...(independent?.type === 'openproject' && fields.includes('timeEntries') ? { openProjectTimeActivity: true } : {}),
+    ...(independent?.type === 'googletasks' ? { googleTasksCompletionWriteBack: true } : {}),
     ...(independent?.type === 'todoistapi' ? { todoistOccurrenceWriteBack: true, todoistCompletionWriteBack: true } : {}),
     ...(estimateFields.length ? { estimateFields, ...(type === 'gitlab' ? { gitlabEstimate: true } : {}) } : {}),
     fields: independent ? fields.filter(field => {
@@ -104,6 +105,11 @@ export function applyScopedSyncSettings(source, settings) {
       ? source.writeBackSince : publicCommentsSince;
   }
   if (independent?.type === 'googletasks') {
+    const completionSince = settings.googleTaskWriteBack?.completionSince;
+    if (completionSince instanceof Date) {
+      base.googleTasksCompletionSince = policy.usesListPolicy && source.writeBackSince > completionSince
+        ? source.writeBackSince : completionSince;
+    }
     for (const [field, key, option] of [
       ['subtasks', 'googleTaskParentWriteBackSince', 'parentSince'],
       ['taskOrder', 'googleTaskOrderWriteBackSince', 'orderSince'],
