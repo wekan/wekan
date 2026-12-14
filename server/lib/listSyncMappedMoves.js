@@ -176,12 +176,15 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
     await mappedDestinationSwimlane(list, card);
     checkedLanes.add(lane);
   };
-  if (byOriginList.size && !dryRun) {
+  if (byOriginList.size) {
     await assertNoPendingListSyncOperation(list._id);
-    // Reject a batch with an unavailable destination before moving any card.
-    // Each move still rechecks availability after taking the origin lease.
-    for (const cards of byOriginList.values()) {
-      for (const card of cards) await validateDestination(card);
+    // Check every origin before moving the first card. Recheck under each
+    // origin lease in case a stored operation appeared after preflight.
+    for (const [from, cards] of byOriginList) {
+      await assertNoPendingListSyncOperation(from._id);
+      if (!dryRun) {
+        for (const card of cards) await validateDestination(card);
+      }
     }
   }
   for (const [from, cards] of byOriginList) {

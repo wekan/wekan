@@ -82,9 +82,10 @@ export async function readPendingListSyncOperation(listId) {
     actorId: intent.actorId, trigger: intent.trigger ?? null };
 }
 
-// The caller holds the list lease. Scoped Sync leaves recovery to a list run.
+// Presence is sufficient to block a move or scoped Sync. Recovery separately
+// loads the intent. Writers recheck this under the list lease.
 export async function assertNoPendingListSyncOperation(listId) {
-  if (await readPendingListSyncOperation(listId)) {
+  if (await operations.rawCollection().findOne({ _id: listId }, { projection: { _id: 1 } })) {
     throw new Meteor.Error('sync-busy', 'A stored list Sync is pending. Try again after it completes.');
   }
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { DDP } from 'meteor/ddp';
 import { Meteor } from 'meteor/meteor';
+import { MongoInternals } from 'meteor/mongo';
 import { Random } from 'meteor/random';
 import Boards from '/models/boards';
 import Cards from '/models/cards';
@@ -25,7 +26,9 @@ describe('Azure DevOps mapped state List Sync', function () {
     const activeList = Random.id();
     const doneList = Random.id();
     const bugList = Random.id();
-    const listIds = [activeList, doneList, bugList];
+    const qaList = Random.id();
+    const listIds = [activeList, doneList, bugList, qaList];
+    const operations = MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection('listSyncOperations');
     const project = { id: '00000000-0000-4000-8000-000000000001', name: 'Engineering' };
     const sourceUrl = 'https://dev.azure.com/example';
     const target = (type, state) => project.id + '/' + azureStateKey(type, state);
@@ -41,7 +44,7 @@ describe('Azure DevOps mapped state List Sync', function () {
     const hidden = item(12, 'Eventually inaccessible');
     const archived = item(13, 'Locally archived');
     const workItemTypes = [
-      { name: 'Task', states: [{ name: 'Review', category: 'InProgress' }, { name: 'Ready to ship', category: 'Completed' }] },
+      { name: 'Task', states: [{ name: 'Review', category: 'InProgress' }, { name: 'QA', category: 'InProgress' }, { name: 'Ready to ship', category: 'Completed' }] },
       { name: 'Bug', states: [{ name: 'Review', category: 'InProgress' }] },
     ];
     let items = [moving, parent, hidden, archived];
@@ -84,6 +87,7 @@ describe('Azure DevOps mapped state List Sync', function () {
         [activeList, lane, 'Task review', target('Task', 'Review')],
         [doneList, destinationLane, 'Ready to ship', target('Task', 'Ready to ship')],
         [bugList, lane, 'Bug review', target('Bug', 'Review')],
+        [qaList, lane, 'QA', target('Task', 'QA')],
       ]) {
         await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title, archived: false, sort: 0 });
         const invocation = context(actor);
@@ -138,6 +142,26 @@ describe('Azure DevOps mapped state List Sync', function () {
       await Cards.rawCollection().updateOne({ _id: originalParent._id }, { $set: { swimlaneId: lane } });
       await Lists.rawCollection().updateOne({ _id: doneList }, { $set: { swimlaneId: destinationLane } });
       await Swimlanes.rawCollection().updateOne({ _id: destinationLane }, { $set: { archived: false } });
+
+      parent.fields['System.State'] = 'QA';
+      assert.equal((await sync(qaList)).moved, 1);
+      parent.fields['System.State'] = 'Ready to ship';
+      // Try both origins so the regression covers the later group regardless
+      // of the order in which the database returns the two cards.
+      for (const originId of [activeList, qaList]) {
+        await operations.insertOne({ _id: originId, state: 'preparing' });
+        try {
+          for (const options of [{ dryRun: true }, {}]) {
+            assert.match((await sync(doneList, options)).error, /stored list Sync is pending/);
+            assert.equal((await one(10)).listId, activeList);
+            assert.equal((await one(11)).listId, qaList);
+          }
+        } finally {
+          await operations.deleteOne({ _id: originId });
+        }
+      }
+      parent.fields['System.State'] = 'Review';
+      assert.equal((await sync(activeList)).moved, 1);
 
       const preview = await sync(doneList, { dryRun: true });
       assert.equal(preview.preview.created, 0);
