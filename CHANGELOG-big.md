@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Preserve OpenProject program and portfolio source paths](https://github.com/wekan/wekan/commit/ce2559edd19334d4425496ef42c844331435b3f4).
+  Import, JSON export, and List Sync retain these work package references
+  in the source workspace field. Thanks to xet7.
+
 - [Block scoped Sync while list recovery is pending](https://github.com/wekan/wekan/commit/b40e20fd1aaefa2bf70d37f39f242e96beac1aa3).
   Card and swimlane previews and runs now report the pending list operation
   before contacting the source. Thanks to xet7.
