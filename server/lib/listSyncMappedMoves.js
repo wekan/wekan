@@ -40,6 +40,7 @@ const projectLeasePrefixes = {
   focalboardapi: 'focalboard-board:',
   redmineapi: 'redmine-project:',
   taiga: 'taiga-project:',
+  kanboard: 'kanboard-project:',
 };
 
 function mappedTarget(source) {

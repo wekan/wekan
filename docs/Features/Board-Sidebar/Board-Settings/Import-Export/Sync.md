@@ -189,7 +189,11 @@ removed, or duplicated, select a unique rule again before syncing.
 For Kanboard, enter the URL, username and API token to look up
 projects. Choose a project and look up its columns, then map separate
 WeKan lists using the `project/column` IDs. A whole-project mapping
-blocks mappings for that project's columns. For Notion, enter an integration token to look up data
+blocks mappings for that project's columns. When a Kanboard task changes
+to another mapped column, the destination sync moves the existing card.
+It keeps local data and uses the new mapping for later write-back.
+
+For Notion, enter an integration token to look up data
 sources the integration can access, then assign them to selected
 WeKan lists. Choose a data source and look up its Status options to
 map lists by `data-source/status` ID. When the destination confirms the
