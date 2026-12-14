@@ -16,8 +16,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(DIR, '../..');
 const wanted = process.argv.slice(2);
-const tests = fs.readdirSync(DIR).filter(file => file.endsWith('.mjs') && file !== 'run.mjs').sort()
-  .filter(file => !wanted.length || wanted.includes(file.replace(/\.mjs$/, '')));
+const available = fs.readdirSync(DIR).filter(file => file.endsWith('.mjs') && file !== 'run.mjs').sort();
+const unknown = wanted.filter(name => !available.includes(name + '.mjs'));
+if (unknown.length) {
+  console.error('Unknown live test: ' + JSON.stringify(unknown));
+  console.error('Available tests: ' + available.map(file => file.slice(0, -4)).join(', '));
+  process.exit(1);
+}
+const tests = available.filter(file => !wanted.length || wanted.includes(file.slice(0, -4)));
 
 const stamp = new Date().toISOString().replace(/T/, '_').replace(/:/g, '-').slice(0, 19);
 const logDir = path.join(ROOT, '.tools', 'log', stamp);

@@ -8,6 +8,7 @@ node releases/live-tests/run.mjs              # every test
 node releases/live-tests/run.mjs planka-import # one
 ```
 
+An unknown test name stops the command before any tests run.
 A test whose login is not set is skipped, not failed. The log goes to
 `.tools/log/<datetime>/live-tests.log`. Keep the variables out of the
 repository, for example in your shell's profile.
