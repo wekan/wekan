@@ -213,6 +213,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Reject incomplete Plane workflow state responses during Sync](https://github.com/wekan/wekan/commit/f339ad4994d4d6cae76c1e653aef9289fb2a9a3b).
+  State-scoped Sync stops when the selected state has no name or a returned
+  work item lacks a valid state ID, preserving linked cards. Thanks to xet7.
+
 - [Resolve embedded observed versions during OpenProject Sync](https://github.com/wekan/wekan/commit/5c6bba12c28d5c81d81ea3a1b4b4c60e37571668).
   Two-way Sync checks observed version IDs in embedded records, including when
   rechecking that the remote assignments have stayed the same before writing.
