@@ -421,6 +421,13 @@ async function main() {
       { externalId: '10', title: 'Sketch', sort: 1, isFinished: false, dueAt: null },
     ]);
     assert.deepEqual(parsed.tasks[1].basecampSteps, []);
+    const boardImport = parseBasecampApi(await client.fetch(credentials, '77', request));
+    assert.deepEqual(boardImport.tasks[0].checklists[0].items.map(item => item.title), ['Sketch', 'Review']);
+    const duplicatePositions = { ...table, [cardPage]: [{ ...table[cardPage][0],
+      steps: table[cardPage][0].steps.map(step => ({ ...step, position: 1 })) }] };
+    const unsorted = parseBasecampApi(await client.fetch(credentials, '77', fakeRequest(duplicatePositions).request));
+    assert.deepEqual(unsorted.tasks[0].checklists[0].items.map(item => item.title), ['Review', 'Sketch']);
+
     assert.equal(parsed.tasks[2].basecampSteps, undefined, 'to-dos are cards and do not have steps');
     assert.equal(parseBasecampApi(await client.fetchForSync(credentials, '77', request, ['title'])).tasks[0].basecampSteps, undefined);
     const endpoint = ROOT + '/recordings/501/subtasks.json';

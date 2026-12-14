@@ -65,6 +65,12 @@ function matchesBasecampStepCounts(card, steps) {
       card.subtasks_completed_count === steps.filter(step => step?.completed === true).length);
 }
 
+function hasUniqueStepPositions(steps) {
+  const positions = steps.map(step => step?.position);
+  return positions.every(position => Number.isSafeInteger(position) && position > 0) &&
+    new Set(positions).size === positions.length;
+}
+
 function basecampCardSteps(card) {
   if (!Array.isArray(card.steps) || !matchesBasecampStepCounts(card, card.steps)) return undefined;
   const steps = card.steps.map((step, index) => {
@@ -76,9 +82,8 @@ function basecampCardSteps(card) {
     return { externalId: id, title, sort: index, isFinished: step.completed, ...(due !== undefined ? { dueAt: due } : {}) };
   });
   if (steps.some(step => !step) || new Set(steps.map(step => step.externalId)).size !== steps.length) return undefined;
-  const positions = card.steps.map(step => step.position);
-  if (positions.every(position => Number.isSafeInteger(position) && position > 0) && new Set(positions).size === positions.length) {
-    steps.forEach((step, index) => { step.sort = positions[index]; });
+  if (hasUniqueStepPositions(card.steps)) {
+    steps.forEach((step, index) => { step.sort = card.steps[index].position; });
   }
   return steps;
 }
@@ -223,8 +228,10 @@ export function parseBasecampApi(input) {
   };
 
   const addSteps = (recording, task, at) => {
-    const items = (Array.isArray(recording.steps) ? recording.steps : [])
-      .filter(step => isObject(step) && text(step.title).trim())
+    const rawSteps = Array.isArray(recording.steps) ? recording.steps : [];
+    const ordered = hasUniqueStepPositions(rawSteps)
+      ? [...rawSteps].sort((a, b) => a.position - b.position) : rawSteps;
+    const items = ordered.filter(step => isObject(step) && text(step.title).trim())
       // A step's own due date and first assignee are its checklist item's.
       .map(step => {
         const due = isoDate(step.due_on);
@@ -232,7 +239,7 @@ export function parseBasecampApi(input) {
         return { title: text(step.title).trim(), done: step.completed === true, ...(due ? { due } : {}), ...(person ? { assignee: person } : {}) };
       });
     if (items.length) task.checklists = [{ title: STEPS_CHECKLIST, items }];
-    if (data.basecampSync !== true && !matchesBasecampStepCounts(recording, Array.isArray(recording.steps) ? recording.steps : [])) {
+    if (data.basecampSync !== true && !matchesBasecampStepCounts(recording, rawSteps)) {
       unsupported.push({ path: `${at}/steps`, reason: 'Basecamp did not provide a complete step list.' });
     }
     if (data.syncCardSteps === true) {
