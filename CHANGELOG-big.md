@@ -217,7 +217,8 @@ This release adds an integration improvement:
   Assign individual work item types and states to WeKan lists. States with the
   same name under different work item types can be mapped independently.
   Existing whole-project Sync continues to use the same work item identities.
-  Thanks to xet7.
+  A Chromium test verified that Board Settings saves separate mappings after
+  fixture-based discovery. Thanks to xet7.
 
 This release records completed build verification:
 

@@ -235,3 +235,44 @@ for (const mode of ['manual', 'filter']) test('Board Settings looks up Vikunja b
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Board Settings saves separate Azure DevOps work item types with the same state name', async ({ boardPage: page, board }) => {
+  const { createHash } = require('node:crypto');
+  const project = { id: '00000000-0000-4000-8000-000000000001', name: 'Engineering' };
+  const types = ['Task', 'Bug'];
+  const targets = types.map(type => ({
+    id: project.id + '/' + createHash('sha256').update(JSON.stringify([type, 'Active'])).digest('hex'),
+    name: type + ' · Active',
+  }));
+  // Discovery uses fixture responses. Submission still calls the app's DDP method.
+  await page.evaluate(({ project, targets }) => {
+    const call = Meteor.callAsync;
+    window.azureLookup = [];
+    Meteor.callAsync = function (method, ...args) {
+      if (method === 'apiImportList' && args[0] === 'azuredevopsapi') return Promise.resolve([project]);
+      if (method === 'listBoardSyncColumns' && args[1] === 'azuredevopsapi') {
+        window.azureLookup.push(args.slice(0, 3));
+        return Promise.resolve(targets);
+      }
+      return call.call(this, method, ...args);
+    };
+  }, { project, targets });
+  const form = await openSyncSettings(page);
+  await form.locator('select[name="type"]').selectOption('azuredevopsapi');
+  await expect(form.locator('input[name="lookupProject"]')).toBeVisible();
+  await fillLookupFields(form, { url: 'https://dev.azure.com/Example/', token: 'fixture' });
+  const lookup = form.locator('.js-board-sync-find-lists');
+  await lookup.click();
+  await expect(form.locator('#board-sync-lookup-projects option')).toHaveAttribute('value', project.id);
+  await form.locator('input[name="lookupProject"]').fill(project.id);
+  await lookup.click();
+  expect(await page.evaluate(() => window.azureLookup)).toEqual([[board.boardId, 'azuredevopsapi', project.id]]);
+  for (const [index, target] of targets.entries()) {
+    await expect(form.locator('#board-sync-source-lists option[label="' + target.name + '"]'))
+      .toHaveAttribute('value', target.id);
+    await form.locator('input[data-list-id="' + board.listIds[index] + '"]').fill(target.id);
+  }
+  await form.locator('button[type="submit"]').click();
+  await expect.poll(() => board.listIds.slice(0, 2).map(_id => db.findOne('lists', { _id })?.syncSource?.projectKey))
+    .toEqual(targets.map(({ id }) => id));
+});
