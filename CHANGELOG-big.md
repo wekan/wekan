@@ -110,6 +110,13 @@ and meeting agenda records.
 
 This release improves List Sync previews and tests:
 
+- Preserve author, project, and revision references when importing or
+  syncing repository revisions from OpenProject servers with a URL prefix.
+  Chromium verified that OpenProject JSON export keeps the references and
+  the prefixed path to the repository view.
+  [Implementation](https://github.com/wekan/wekan/commit/4e408fe2a869868b3e9f129f6b9d2d35ba00efe0).
+  Thanks to xet7.
+
 - Preserve external file-link metadata in API import, List Sync, and
   OpenProject JSON export when OpenProject uses a URL prefix. Chromium
   verified that Sync keeps saved links when access is denied and clears
