@@ -1489,6 +1489,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skipped += scalarFields.length - customScalars.length;
       appliedChoices = [...principals, ...await applyChoiceFields(body, choiceFields, schema, loadChoices)];
       if (appliedScalars.length || appliedChoices.length || authorLink) {
+        const defaultType = form?._embedded?.payload?._links?.type?.href;
+        // OpenProject 18 resolves custom fields against the type in the request.
+        const useDefaultType = !body._links?.type && (customScalars.length || appliedChoices.length) &&
+          typeof defaultType === 'string' && linkedFields.type.test(defaultType);
+        if (useDefaultType) (body._links ||= {}).type = { href: defaultType };
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { payload, schema: previewSchema, validationErrors } = preview?._embedded || {};
@@ -1516,6 +1521,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           delete body._links.author;
           authorLink = undefined;
         }
+        if (useDefaultType && !appliedScalars.length && !appliedChoices.length) delete body._links.type;
         if (body._links && !Object.keys(body._links).length) delete body._links;
       }
       skipped += choiceFields.length + principalFields.length - appliedChoices.length;

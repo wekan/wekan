@@ -2554,6 +2554,7 @@ test('exports principal choices from later pages and skips incomplete catalogs',
   for (const complete of [true, false]) {
     const offsets = [];
     let submitted;
+    const defaultType = { href: '/api/v3/types/1' };
     const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], principalFields }],
       async (address, options) => {
         const url = new URL(address);
@@ -2565,11 +2566,14 @@ test('exports principal choices from later pages and skips incomplete catalogs',
           return { _type: 'Collection', total: 2, count: elements.length, offset, _embedded: { elements } };
         }
         if (url.pathname.endsWith('/form')) {
-          return { _type: 'Form', _embedded: { schema, payload: options.body, validationErrors: {} } };
+          const payload = options.body._links?.type?.href === defaultType.href
+            ? options.body : { _links: { type: defaultType, customField40: { href: null } } };
+          return { _type: 'Form', _embedded: { schema, payload, validationErrors: {} } };
         }
         submitted = options.body._links?.customField40;
+        assert.deepEqual(options.body._links?.type, complete ? defaultType : undefined);
         const created = packageResponse(1);
-        return { ...created, _links: { ...created._links, customField40: submitted } };
+        return { ...created, _links: { ...created._links, ...options.body._links } };
       });
     assert.deepEqual(offsets, [1, 1, 2]);
     assert.deepEqual(submitted, complete ? { href: '/api/v3/users/12' } : undefined);
