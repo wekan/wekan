@@ -1005,6 +1005,15 @@ both card-table cards and to-dos before reporting success.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5ebbb88d11371f1bef38c9d6abadea140cee673f">Compare Basecamp board import and List Sync source reads</a>. Thanks to xet7.</summary>
+
+The read-only Basecamp check can compare separate import and List Sync
+reads for task IDs, titles, dates and completion without writing to
+either service.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
