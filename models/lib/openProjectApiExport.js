@@ -40,7 +40,8 @@ const clearableWorkBaselines = new Map([
   ['duration', { field: 'duration', unit: 'duration' }],
   ['storyPoints', { field: 'estimate', source: 'openproject:storyPoints', unit: 'points' }],
 ]);
-const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS, 'categories', 'assignee', 'responsible'];
+const confirmedWorkLinks = [...OPENPROJECT_CLEARABLE_METADATA_LINKS,
+  'categories', 'assignee', 'responsible', 'type', 'status', 'priority'];
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
@@ -1576,12 +1577,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     if (wantsAuthor && (!authorLink || result._links?.author?.href !== authorLink.href)) skipped += 1;
     if (body._links?.labels && !sameOpenProjectLabels(result._links?.labels, body._links.labels, true)) skippedLabels = true;
-    for (const field of ['type', 'status', 'priority']) {
-      const expected = field === 'type' ? type : otherWork[field];
-      if (expected?.href && body._links?.[field]?.href === expected.href &&
-          result._links?.[field]?.href !== expected.href) skipped += 1;
-    }
     for (const field of confirmedWorkLinks) {
+      if (field === 'status' && completionStatus) continue;
       const expected = body._links?.[field];
       if (!expected) continue;
       const actual = result._links?.[field];

@@ -717,7 +717,7 @@ test('exports uniquely matched destination status and priority links', async () 
   ] }, mappings);
   assert.deepEqual(workFields, { status: 'New', priority: 'High' });
   const result = await createOpenProjectWorkPackages(credentials, '5',
-    [{ cardId: 'one', title: 'First', workFields }], async (url, { body }) => {
+    ['Confirmed', 'Substituted', 'Omitted'].map(title => ({ cardId: title, title, workFields })), async (url, { body }) => {
       if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
         status: { writable: true, _links: { allowedValues: [
           { title: 'New', href: '/api/v3/statuses/8' }, { title: 'New', href: '/api/v3/statuses/9' },
@@ -728,10 +728,14 @@ test('exports uniquely matched destination status and priority links', async () 
           { title: 'High', href: 'https://invalid.example/api/v3/priorities/3' },
         ] } },
       } } };
-      assert.deepEqual(body, { subject: 'First', _links: { priority: { href: '/api/v3/priorities/4' } } });
-      return { _type: 'WorkPackage', id: 1 };
+      assert.deepEqual(body._links, { priority: { href: '/api/v3/priorities/4' } });
+      const confirmed = body.subject === 'Confirmed';
+      const substituted = body.subject === 'Substituted';
+      return { _type: 'WorkPackage', id: confirmed ? 1 : substituted ? 2 : 3,
+        _links: confirmed ? body._links : substituted ? { priority: { href: '/api/v3/priorities/3' } } : {} };
     });
-  assert.equal(result.skippedWorkFields, 1);
+  assert.equal(result.created.length, 3);
+  assert.equal(result.skippedWorkFields, 5);
 });
 
 test('exports a status from the advertised collection only when the create form confirms it', async () => {
@@ -757,7 +761,7 @@ test('exports a status from the advertised collection only when the create form 
         } } };
       }
       assert.deepEqual(body._links, allowed ? { status } : undefined);
-      return { _type: 'WorkPackage', id: 1 };
+      return { ...packageResponse(1), _links: body._links };
     });
     assert.deepEqual(calls, [
       '/api/v3/projects/5/work_packages/form', '/api/v3/statuses',
@@ -782,7 +786,7 @@ test('exports a priority from the collection advertised by the destination form'
       } };
     }
     assert.deepEqual(body._links, { priority: { href: '/api/v3/priorities/4' } });
-    return { _type: 'WorkPackage', id: 1 };
+    return { ...packageResponse(1), _links: body._links };
   });
   assert.equal(result.skippedWorkFields, undefined);
 });
@@ -794,7 +798,7 @@ test('uses the matched work package type to resolve the rest of the create schem
     { cardId: 'bug', title: 'Bug', workFields: { type: 'Bug', status: 'Open' } },
   ], async (url, { body }) => {
     calls.push(structuredClone(body));
-    if (!url.endsWith('/form')) return { _type: 'WorkPackage', id: 1 };
+    if (!url.endsWith('/form')) return { ...packageResponse(1), _links: body._links };
     const schema = body._links?.type ? {
       status: { writable: true, _links: { allowedValues: [{ title: 'Open', href: '/api/v3/statuses/9' }] } },
     } : {
@@ -830,7 +834,7 @@ test('exports types advertised through the destination collection and rejects a 
         ] } };
       }
       assert.deepEqual(body._links, workspace === 5 ? { type: { href: '/api/v3/types/3' } } : undefined);
-      return { _type: 'WorkPackage', id: 1 };
+      return { ...packageResponse(1), _links: body._links };
     });
     assert.deepEqual(calls, workspace === 5 ? [path] : []);
     assert.equal(result.skippedWorkFields, workspace === 5 ? undefined : 1);
@@ -1344,7 +1348,7 @@ test('exports a milestone date only when the selected type confirms the date fie
       }
       assert.equal(url, credentials.url + '/api/v3/projects/5/work_packages');
       assert.deepEqual(body, { subject: 'Release gate', _links: { type }, ...dateFields });
-      return packageResponse(1);
+      return { ...packageResponse(1), _links: body._links };
     });
     assert.equal(count, 3);
     assert.equal(result.skippedWorkFields, skipped);
