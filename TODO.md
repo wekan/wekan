@@ -202,9 +202,10 @@ details; WeKan's are below.
   files at the checkout root. The local workflow now points the cache
   at the plugin's nested `go.sum`. Rerun the corrected matrix on all three
   hosted platforms.
-- Resolve the Caddy plugin's remaining Jira and OpenProject export
-  differences and OpenProject parser parity failures against WeKan. Rerun
-  the full local suite after these pass.
+- Resolve the Caddy plugin's remaining OpenProject parser parity failures
+  against WeKan. The native and round-trip fixtures still differ in
+  source reference metadata, choice values, date and priority fields,
+  and optional output fields. Rerun the full suite after parity passes.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
