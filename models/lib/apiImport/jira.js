@@ -1084,8 +1084,11 @@ async function readJiraProjectPriorities(get, cloud, project, fieldName) {
     const byId = new Map(catalog.map(row => [row.id, row]));
     const defaultId = String(scheme.defaultOptionId ?? '');
     const hasDefault = rows.some(row => row.id === defaultId);
-    const priorities = rows.map(row => ({ ...row, ...byId.get(row.id),
-      ...(hasDefault ? { isDefault: row.id === defaultId } : {}) }));
+    const priorities = rows.map(row => {
+      const { name, description, statusColor } = byId.get(row.id) || {};
+      return { ...row, name, description, statusColor,
+        ...(hasDefault ? { isDefault: row.id === defaultId } : {}) };
+    });
     const normalized = jiraProjectIdentity({ key: project.key, priorities, priorityCatalogName: scheme.name,
       prioritySchemeId: String(scheme.id ?? '') });
     return { priorities: normalized.priorities,

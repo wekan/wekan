@@ -1229,7 +1229,7 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
   for (const [cloud, mode] of [
     [true, 'match'], [true, 'partial'], [true, 'embedded'], [true, 'embedded-partial'],
     [false, 'match'], [false, 'catalog-denied'], [false, 'embedded'], [false, 'embedded-catalog-denied'],
-    [false, 'embedded-mismatch'],
+    [false, 'embedded-mismatch'], [false, 'default-outside-scheme'],
   ]) {
     const base = `/rest/api/${cloud ? 3 : 2}`;
     const credentials = { url: cloud ? 'https://jira.atlassian.net' : 'https://jira.example.test',
@@ -1257,15 +1257,17 @@ test('Jira project priority import preserves scoped Cloud pages and Data Center 
           startAt: offset, total: 2, isLast: offset === 1 };
       }
       if (url.pathname === base + '/project/84/priorityscheme') return {
-        id: 51, name: 'Engineering priorities', optionIds: ['2', '1'], defaultOptionId: '2',
+        id: 51, name: 'Engineering priorities', optionIds: ['2', '1'],
+        defaultOptionId: mode === 'default-outside-scheme' ? '3' : '2',
       };
       assert.equal(url.pathname, base + '/priority');
       if (['catalog-denied', 'embedded-catalog-denied'].includes(mode)) throw Object.assign(new Error('Forbidden'), { status: 403 });
-      return [urgency, normal, { id: '3', name: 'Other scheme' }];
+      return [{ ...urgency, isDefault: true }, normal, { id: '3', name: 'Other scheme' }];
     }, ['description', 'scrum']);
     const { priorities, priorityCatalogName, prioritySchemeId } = result.board.projectIdentity;
     assert.deepEqual(priorities, cloud ? (['partial', 'embedded-partial'].includes(mode) ? embedded : [urgency, { ...normal, isDefault: true }])
       : mode === 'embedded-mismatch' ? embedded
+        : mode === 'default-outside-scheme' ? [normal, urgency]
         : ['catalog-denied', 'embedded-catalog-denied'].includes(mode) ? [
           { ...(embedded?.[0] || { id: '2' }), isDefault: true }, { id: '1', isDefault: false },
         ] : [{ ...normal, isDefault: true }, { ...urgency, isDefault: false }]);

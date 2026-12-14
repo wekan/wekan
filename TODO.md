@@ -543,6 +543,8 @@ not have:
   projects using credentials with and without access to role details.
 - Verify project priority import against live Jira Cloud and Data Center
   projects with a restricted priority catalog and a configured default.
+  The public projects checked returned HTTP 401 for the priority metadata
+  endpoints. Use credentials that can read the project's priority settings.
 - Verify workflow scheme import against live Jira Cloud and Data Center
   projects using a default scheme and a project-specific scheme.
 - Verify dated worklog export against live Jira Cloud and Data Center projects

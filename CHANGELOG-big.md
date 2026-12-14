@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Use the assigned priority scheme to identify the default priority in
+  Jira Data Center imports. If the scheme does not identify a default among
+  its options, WeKan leaves the default unset. Thanks to xet7.
+
 - Continue Jira import when the optional Agile catalog requires sign-in.
   WeKan marks sprint catalog data as unavailable and can still import
   visible issues and project metadata. Live checks verified that selected
