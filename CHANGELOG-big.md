@@ -1178,6 +1178,14 @@ emulated shell fails to start.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6ca59bdd3680c41908f31a166f5165814735fea5">Retry and report FreeBSD ARM64 smoke VM package failures</a>. Thanks to xet7.</summary>
+
+FreeBSD ARM64 single-file startup tests retry installing curl up to five
+times and report package setup failures separately from startup failures.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
