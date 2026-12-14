@@ -107,6 +107,13 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify OpenProject relation records with a live work package pair.
+  Import, JSON export, and List Sync retain the original direction and the
+  Includes and Part of relation types in the source relation field.
+  WeKan also shows the link as a related card.
+  [OpenProject relation](https://community.openproject.org/api/v3/relations/71842).
+  Thanks to xet7.
+
 - Verify that Jira imports continue when project role details require
   sign-in. A public [Cloud project](https://ecosystem.atlassian.net/browse/ABD)
   supplied issues and project metadata. A public
