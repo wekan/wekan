@@ -109,7 +109,7 @@ const validOpenProjectDisplayId = value => typeof value === 'string' && value.le
   value.length > 0 && value.trim() === value && !/[\x00-\x1f\x7f]/.test(value);
 
 const OPENPROJECT_WORKSPACE_PATH = /^\/api\/v3\/(?:projects|workspaces|programs|portfolios)\/([1-9]\d{0,15})$/;
-function openProjectQueryWorkspaceId(href, base) {
+function openProjectResourcePath(href, base) {
   if (typeof href !== 'string' || (!href.startsWith('/') && !/^https?:/i.test(href)) ||
       href.startsWith('//') || /[\\\s]/.test(href)) return undefined;
   try {
@@ -119,10 +119,14 @@ function openProjectQueryWorkspaceId(href, base) {
     const prefix = server.pathname.endsWith('/') ? server.pathname.slice(0, -1) : server.pathname;
     const path = prefix && link.pathname.startsWith(prefix + '/')
       ? link.pathname.slice(prefix.length) : link.pathname;
-    return OPENPROJECT_WORKSPACE_PATH.exec(path.endsWith('/') ? path.slice(0, -1) : path)?.[1];
+    return path.endsWith('/') ? path.slice(0, -1) : path;
   } catch {
     return undefined;
   }
+}
+
+function openProjectQueryWorkspaceId(href, base) {
+  return OPENPROJECT_WORKSPACE_PATH.exec(openProjectResourcePath(href, base))?.[1];
 }
 
 const OPENPROJECT_PACKAGE_PATH = /^\/api\/v3\/work_packages\/[1-9]\d{0,15}$/;
@@ -1124,5 +1128,5 @@ function openProjectBacklogPosition(workPackage) {
   return original === null || validOpenProjectBacklogPosition(original) ? original : workPackage?.position;
 }
 
-module.exports = { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
+module.exports = { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectResourcePath, openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
   OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_COST_TOTAL_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_LINK_COLLECTION_PATHS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, openProjectMeetingAgendaRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, isOpenProjectCustomFieldObjectRecord, clearedOpenProjectCustomFieldObjects, mergeOpenProjectCustomFieldObjects, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };

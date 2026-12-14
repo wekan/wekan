@@ -1839,7 +1839,7 @@ export async function fetchOpenProjectCardTimeEntries(source, credential, extern
   };
   const get = async path => (await fetchJson(base + path, headers)).body;
   const projectId = /^\d+$/.test(project) ? project : (await readOpenProjectProject(get, project))?.id;
-  return readOpenProjectTimeEntries(get, projectId, [externalId]);
+  return readOpenProjectTimeEntries(get, projectId, [externalId], base);
 }
 
 export async function fetchOpenProjectWorkPackages(syncSource, credential) {
@@ -1931,7 +1931,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       const readTimeEntries = async () => {
         if (!needsTimeEntries) return undefined;
         try {
-          return await readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id));
+          return await readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id), base);
         } catch (error) {
           if (![403, 404].includes(error.status)) throw error;
           return null;

@@ -334,6 +334,29 @@ test('OpenProject scopes time entries to work package batches and checks the res
   await assert.rejects(readOpenProjectTimeEntries(async () => response(1, 2), 7, [1]), /Unexpected/);
 });
 
+test('OpenProject time entries must reference a work package on the configured service', async () => {
+  const { readOpenProjectTimeEntries } = await import('../models/lib/apiImport/openproject.js');
+  const base = 'https://openproject.example.test/tracker';
+  const workPackage = '/api/v3/work_packages/9';
+  const accepted = [workPackage, '/tracker' + workPackage, base + workPackage];
+  const rejected = [
+    '/other' + workPackage, 'https://other.example.test/tracker' + workPackage,
+    '//openproject.example.test/tracker' + workPackage, workPackage + '?other=9',
+  ];
+  const entries = [...accepted, ...rejected].map((href, index) => ({
+    id: index + 1, _links: { entity: { href } },
+  }));
+  const page = elements => ({ total: elements.length, _embedded: { elements } });
+  assert.deepEqual(await readOpenProjectTimeEntries(async () => page(entries), 7, undefined, base),
+    entries.slice(0, accepted.length));
+  assert.deepEqual(await readOpenProjectTimeEntries(async () => page(entries.slice(0, accepted.length)), 7, [9], base),
+    entries.slice(0, accepted.length));
+  for (const entry of entries.slice(accepted.length)) {
+    await assert.rejects(readOpenProjectTimeEntries(async () => page([entry]), 7, [9], base),
+      /Unexpected or repeated OpenProject time entry/);
+  }
+});
+
 test('OpenProject Sync keeps the newest 500 valid entries without failing other cards', async () => {
   const { openProjectTimeEntriesByPackage } = await import('../models/lib/externalParsers.js');
   const make = (id, spentOn, workPackage = 1) => ({

@@ -2,7 +2,7 @@ import openProjectDurations from '../openProjectDurations.js';
 
 import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectEmbeddedObservedVersions, openProjectPlanningAssignmentId, matchesOpenProjectPlanningResource, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
-const { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectMeetingAgendaRecords } = openProjectDurations;
+const { OPENPROJECT_MERGE_REQUEST_COUNTS, OPENPROJECT_REPOSITORY_FIELDS, OPENPROJECT_WORKSPACE_PATH, openProjectQueryWorkspaceId, openProjectResourcePath, openProjectMeetingAgendaRecords } = openProjectDurations;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
@@ -403,12 +403,14 @@ async function optionalCollection(get, path, filters, fallbackPath) {
   }
 }
 
-function workPackageId(link) {
-  return typeof link?.href === 'string'
-    && /\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(link.href)?.[1];
+function timeEntryWorkPackageId(row, base) {
+  const links = row?._links;
+  const href = links?.entity?.href || links?.workPackage?.href;
+  const path = base ? openProjectResourcePath(href, base) : href;
+  return /^\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(path)?.[1];
 }
 
-export async function readOpenProjectTimeEntries(get, projectId, workPackageIds) {
+export async function readOpenProjectTimeEntries(get, projectId, workPackageIds, base) {
   const id = String(projectId);
   if (!/^[1-9]\d*$/.test(id)) throw new Error('Invalid OpenProject time entry project ID');
   const projectFilters = [
@@ -416,7 +418,9 @@ export async function readOpenProjectTimeEntries(get, projectId, workPackageIds)
     { entity_type: { operator: '=', values: ['WorkPackage'] } },
   ];
   const read = filters => collection(get, '/api/v3/time_entries', filters, undefined, [['id', 'asc']]);
-  if (workPackageIds === undefined) return read(projectFilters);
+  if (workPackageIds === undefined) {
+    return (await read(projectFilters)).filter(row => timeEntryWorkPackageId(row, base));
+  }
 
   const ids = [...new Set(workPackageIds.map(String))];
   if (ids.some(value => !/^[1-9]\d*$/.test(value))) {
@@ -428,8 +432,7 @@ export async function readOpenProjectTimeEntries(get, projectId, workPackageIds)
     const batch = new Set(values);
     const rows = await read([...projectFilters, { entity_id: { operator: '=', values } }]);
     for (const row of rows) {
-      const links = row._links;
-      if (!batch.has(workPackageId(links?.entity?.href ? links.entity : links?.workPackage))
+      if (!batch.has(timeEntryWorkPackageId(row, base))
           || entries.has(row.id)) {
         throw new Error('Unexpected or repeated OpenProject time entry');
       }
@@ -1350,7 +1353,7 @@ export async function fetch(credentials, id, request, fields) {
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
-      timeEntries = await readOpenProjectTimeEntries(get, id);
+      timeEntries = await readOpenProjectTimeEntries(get, id, undefined, credentials.url);
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
       timeEntriesUnavailable = true;
