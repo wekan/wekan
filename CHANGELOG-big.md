@@ -122,6 +122,11 @@ This release fixes List Sync test coverage:
 
 This release improves API import and verification:
 
+- [Keep OpenProject reference baselines in the card schema](https://github.com/wekan/wekan/commit/c1674a5db7b7085ff40b0271bffa141a3b60e479).
+  List Sync saves source references and their field mappings for later
+  comparisons. This covers versions, categories, project metadata, and
+  work package links. Thanks to xet7.
+
 - [Preserve OpenProject source label references](https://github.com/wekan/wekan/commit/289098dd9b334f4028df24bb7267445a60cbbfdf).
   Import, JSON export, and List Sync retain source label paths and titles
   independently of editable WeKan card labels. The board JSON round trip
