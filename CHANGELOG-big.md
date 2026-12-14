@@ -759,6 +759,8 @@ before using them in a write-back.
 Export skips the automatic scheduling update if the preview keeps
 manual scheduling or identifies another work package. It also checks
 the work package identity in the saved response.
+[List Sync also verifies the work package in edit previews](https://github.com/wekan/wekan/commit/858e8ffd93771f14f338b89d54ba0a39a752ea0f)
+before writing planning and custom field changes.
 
 </details>
 
