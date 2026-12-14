@@ -1416,6 +1416,14 @@ in UTC and reports a field as unconfirmed if Jira returns a rounded value.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9bc9ef9b455d1d727e75decec927ce7237b186e1">Use bundled libraries in the ARMHF AppImage Node probe</a>. Thanks to xet7.</summary>
+
+The ARMHF AppImage smoke test gives its Node.js version probe access
+to the bundled runtime libraries, as the WeKan launcher does.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 This release updates Docker Compose:
