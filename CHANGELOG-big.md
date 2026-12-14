@@ -276,6 +276,15 @@ to a release still requires a successful smoke test.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/35ab084bba981f601edbfcdda18862feb83d0206">Recognize absolute OpenProject attachment owner links in List Sync</a>. Thanks to xet7.</summary>
+
+List Sync accepts attachment metadata that links to its work package on
+the configured server, including absolute links under an installation
+prefix. Downloads still use the OpenProject attachment content endpoint.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
