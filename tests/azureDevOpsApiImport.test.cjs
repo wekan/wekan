@@ -158,22 +158,24 @@ test('Azure DevOps List Sync maps the same state name separately for each work i
   const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
   const active = { name: 'Active', category: 'InProgress' };
   const types = [
-    { name: 'Task', states: [active, { name: 'Empty state', category: 'Proposed' }] },
+    { name: 'Task', states: [active, { name: 'Empty state', category: 'Proposed' }, { name: 'Complete', category: 'Completed' }] },
     { name: 'Bug', states: [active] },
   ];
   const workItems = [
     items[1],
     { ...items[2], fields: { ...items[2].fields, 'System.WorkItemType': 'Bug' } },
+    items[0],
   ];
   const request = async address => {
     const path = new URL(address).pathname;
+    if (path.endsWith('/projects')) return { value: new URL(address).searchParams.get('$skip') === '0' ? [project] : [] };
     if (path.endsWith('/projects/' + project.id)) return project;
     if (path.endsWith('/wiql')) return { asOf, workItems };
     if (path.endsWith('/workitemsbatch')) return { value: workItems };
     if (path.endsWith('/workitemtypes')) return { value: types };
     assert.fail('Unexpected Azure DevOps request: ' + path);
   };
-  const [task, empty, bug] = await listSyncAzureStates(credentials, project.id, request);
+  const [task, empty, , bug] = await listSyncAzureStates(credentials, project.id, request);
   assert.deepEqual([task.name, empty.name, bug.name], ['Task · Active', 'Task · Empty state', 'Bug · Active']);
   assert.notEqual(task.id, bug.id);
   for (const [target, expected] of [[task, [workItems[0]]], [bug, [workItems[1]]], [empty, []]]) {
@@ -185,4 +187,13 @@ test('Azure DevOps List Sync maps the same state name separately for each work i
   assert.deepEqual((await fetchForSync(credentials, project.id, request)).workItems, workItems);
   await assert.rejects(() => fetchForSync(credentials, project.id + '/' + '0'.repeat(64), request), /did not confirm/);
   await assert.rejects(() => fetchForSync(credentials, project.id + '/bogus', () => assert.fail('Unexpected request')), /Choose an Azure DevOps/);
+
+  const { default: runLive } = await import('../releases/live-tests/azuredevopsapi-import.mjs');
+  const logs = [];
+  assert.equal(await runLive({ read: request, log: message => logs.push(message), env: {
+    WEKAN_LIVE_AZURE_DEVOPS_URL: credentials.url,
+    WEKAN_LIVE_AZURE_DEVOPS_TOKEN: credentials.token,
+    WEKAN_LIVE_AZURE_DEVOPS_PROJECT: project.id,
+  } }), 'passed');
+  assert.match(logs[0], /same state name under two work item types/);
 });

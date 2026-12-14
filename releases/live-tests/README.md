@@ -105,8 +105,11 @@ a secondary select or multi-select value can also scope the list.
 ## Azure DevOps Boards import and Sync
 
 Use a test project containing work items in custom states, including one in a
-completed category. Run `node releases/live-tests/run.mjs azuredevopsapi-import`
+completed category. Include work items from two types with the same state name
+to check both mappings. Run `node releases/live-tests/run.mjs azuredevopsapi-import`
 with a personal access token that can read the project and its work items.
+Keep the source project unchanged during the check so the full and filtered
+reads can be compared.
 
 1. Import the project through the WeKan import wizard and check that each
    work item lands in its state list with the expected completion flag.
@@ -127,7 +130,9 @@ On a separate board, choose a project in Board Settings → Sync and look up its
 work item states. Map two work item types that share a state name to different
 lists. Run List Sync and verify each list only receives the work items of its
 selected type and state. If an Azure DevOps administrator renames a work item
-type or state, choose the new target for that list.
+type or state, choose the new target for that list. When a work item changes
+state, its old list retains the card. List Sync handles each list separately
+and can create a card in the destination list.
 
 ## TickTick import and Sync
 

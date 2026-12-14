@@ -218,7 +218,9 @@ This release adds an integration improvement:
   same name under different work item types can be mapped independently.
   Existing whole-project Sync continues to use the same work item identities.
   A Chromium test verified that Board Settings saves separate mappings after
-  fixture-based discovery. Thanks to xet7.
+  fixture-based discovery. The read-only live check now compares scoped
+  results to the project snapshot, including same-name states when the project
+  contains them. Thanks to xet7.
 
 This release records completed build verification:
 

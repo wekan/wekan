@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { pathToFileURL } from 'node:url';
-import { fetch as fetchProject, list } from '../../models/lib/apiImport/azuredevopsapi.js';
+import assert from 'node:assert/strict';
+import { fetch as fetchProject, fetchForSync, list, listSyncAzureStates } from '../../models/lib/apiImport/azuredevopsapi.js';
 import { azureProjectId, parseAzureDevOpsApi } from '../../models/lib/azureDevOpsApiFormat.js';
 
 // Azure DevOps uses read-only POSTs for WIQL and batched work item reads.
@@ -38,9 +39,10 @@ export default async function run({ log = console.log, read = request, env = pro
   if (!projects.some(project => project.id === id)) {
     throw new Error('The configured project was not returned by discovery.');
   }
-  let board;
+  let board, snapshot;
   try {
-    board = parseAzureDevOpsApi(await fetchProject(credentials, id, read));
+    snapshot = await fetchProject(credentials, id, read);
+    board = parseAzureDevOpsApi(snapshot);
   } catch {
     throw new Error('Azure DevOps could not read and parse the configured project. Check work item read permission and project size.');
   }
@@ -56,7 +58,33 @@ export default async function run({ log = console.log, read = request, env = pro
   if (!board.tasks.some(task => task.dueComplete === true)) {
     throw new Error('No completed work item was recognized. Check that the project contains one and the token can read its workflow metadata.');
   }
-  log('PASS azuredevopsapi-import: project discovered, work items parsed into workflow-state lists, completed state verified');
+  const states = await listSyncAzureStates(credentials, id, read);
+  const itemsByTarget = new Map(states.map(({ id, name }) => [name, { id, items: [] }]));
+  for (const { id, fields } of snapshot.workItems) {
+    const type = fields['System.WorkItemType'];
+    const state = fields['System.State'];
+    itemsByTarget.get(type + ' · ' + state)?.items.push({ id, type, state });
+  }
+  const populated = [...itemsByTarget.values()].filter(target => target.items.length);
+  assert.ok(populated.length, 'Use a project containing a work item with readable workflow metadata.');
+  // Check two disjoint targets with the same state name when the fixture has them.
+  let pair;
+  const byState = new Map();
+  for (const target of populated) {
+    const [{ state }] = target.items;
+    if (byState.has(state)) {
+      pair = [byState.get(state), target];
+      break;
+    }
+    byState.set(state, target);
+  }
+  for (const target of pair || populated.slice(0, 1)) {
+    const scoped = await fetchForSync(credentials, target.id, read);
+    assert.deepEqual(scoped.workItems.map(item => item.id).sort(), target.items.map(item => item.id).sort(),
+      'The state mapping must select exactly the work items of its type and state.');
+  }
+  log('PASS azuredevopsapi-import: project discovery, workflow-state lists, completion and scoped List Sync reads' +
+    (pair ? ', including the same state name under two work item types' : ''));
   return 'passed';
 }
 
