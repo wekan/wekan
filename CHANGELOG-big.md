@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing monday.com cards and subitems between mapped groups](https://github.com/wekan/wekan/commit/60edc0fd608c59e9ea424ae5743a9df98a9f9168).
+  When the destination confirms the new group, Sync keeps the card IDs,
+  parent links, and local edits. Missing items stay in their current list.
+  Thanks to xet7.
+
 - [Move existing Linear cards between mapped workflow states](https://github.com/wekan/wekan/commit/6e221339d341f7b9fe90d28f0319bc2fb72a4842).
   When the destination confirms the state change, Sync keeps the card ID,
   local edits, parent link, and tracked dependencies. An issue missing

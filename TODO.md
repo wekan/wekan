@@ -387,7 +387,9 @@ not have:
   keeps the card ID, local edits, parent link, and dependencies. Repeat with
   a token that cannot see the issue and check that its card stays in place.
 - Verify monday.com group mappings on a live board with paginated items,
-  subitems, duplicate group names, and items moved between groups.
+  subitems, and duplicate group names. Move an item with a subitem and
+  sync the old group first. Check that the destination keeps both card IDs,
+  their parent link, and local edits. Confirm that a hidden item stays put.
 - Verify ClickUp status mappings on a live list, including closed tasks,
   status changes, and tasks shared across lists with different workflows.
 - Verify Asana section mappings on a live project in both list and board
