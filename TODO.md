@@ -67,10 +67,9 @@ details; WeKan's are below.
   release while keeping v13.53 in the s390x Snap Store channels.
   All four staged v13.51 ARMHF and s390x Snaps matched their SHA-256
   checksum files on December 12.
-  The v13.51
-  [RISC-V Launchpad build](https://launchpad.net/~xet7/xet7-craft-remote-build/+snap/snapcraft-wekan-fff919ba874d8cb00b34d633aa5d8664/+build/3381574)
-  was still queued on December 12. Recover it after Launchpad finishes. The current workflow's Launchpad
-  retry and variant planner fixtures both pass.
+  Verify strict snapd startup for the v13.51 RISC-V WeKan and Ondra Snaps
+  staged with SHA-256 files in `.tools/recovery/v13.51-riscv64-snap/`.
+  Attach both packages and their checksums to the GitHub release after verification.
 - Finish the remaining v13.52 release assets. Verify strict snapd startup
   for the RISC-V WeKan and Ondra Snaps staged with their SHA-256 files in
   `.tools/recovery/v13.52-riscv64-snap/`. Attach both packages and their
@@ -122,12 +121,9 @@ details; WeKan's are below.
   still lacked those assets on December 13. Verify default startup on native
   LoongArch before uploading its two packages. The release also lacks the WeKan and Ondra Snaps for armhf, ppc64el, s390x
   and riscv64 after the [Launchpad matrix was skipped](https://github.com/wekan/wekan/actions/runs/48997247304/job/150713502898).
-  The six rebuilt ARMHF, PowerPC and s390x Snaps and their checksums are
-  staged in `.tools/recovery/v13.54-snap/`. All six passed strict snapd
-  startup and can be attached. The standard RISC-V Snap is staged there
-  with its verified checksum and passed strict startup. The Ondra RISC-V
-  Snap is built. Finish strict startup verification and staging for Ondra,
-  then attach the RISC-V pair and checksums. Keep newer builds in the Store.
+  All eight rebuilt Snaps passed strict snapd startup and are staged with
+  their verified checksums in `.tools/recovery/v13.54-snap/`. Attach the
+  packages and checksums to the GitHub release. Keep newer builds in the Store.
 - Verify strict snapd startup for the v13.55 RISC-V WeKan and Ondra Snaps
   staged with SHA-256 files in `.tools/recovery/v13.55-riscv64-snap/`.
   Attach both packages and their checksums to the
