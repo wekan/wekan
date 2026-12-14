@@ -1241,8 +1241,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     return assigneeChoices.get(path);
   };
   const principalChoices = new Map();
-  const loadPrincipalCollection = href => {
-    if (typeof href !== 'string' || !/^\/api\/v3\/principals(?:\?[^#\s]*)?$/.test(href)) return undefined;
+  const loadPrincipalCollection = address => {
+    if (typeof address !== 'string' || /[#\s\\]/.test(address)) return undefined;
+    const separator = address.indexOf('?');
+    const resource = separator === -1 ? address : address.slice(0, separator);
+    if (openProjectDurations.openProjectResourcePath(resource, credentials.url) !== '/api/v3/principals') return undefined;
+    const href = '/api/v3/principals' + (separator === -1 ? '' : address.slice(separator));
     if (!principalChoices.has(href)) {
       principalChoices.set(href, request(credentials.url + href, { method: 'GET', headers }).then(async page => {
         let elements = page?._embedded?.elements;
@@ -1266,7 +1270,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       ? allowed.filter(choice => typeof choice?.href === 'string')
         .map(({ href, title }) => ({ href: openProjectDurations.openProjectResourcePath(href, credentials.url), titles: [title] }))
       : allowed == null && Array.isArray(embedded) ? principalChoicesFromResources(embedded, credentials.url)
-        : await loadPrincipalCollection(openProjectApiPath(allowed?.href, servicePath));
+        : await loadPrincipalCollection(allowed?.href);
     if (!candidates) return undefined;
     const eligible = candidates.filter(choice => kinds.has(principalPath.exec(choice.href)?.[1]));
     const named = new Set(eligible.filter(choice => choice.titles.some(title =>

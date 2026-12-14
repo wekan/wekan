@@ -424,7 +424,7 @@ test('exports imported user-valued fields using writable destination schemas and
   const schema = {
     customField38: { name: 'Reviewer', type: 'String', writable: true },
     customField39: { name: 'Review team', type: 'User', writable: true },
-    customField40: { name: 'Reviewer', type: 'User', writable: true, _links: { allowedValues: { href: principals } } },
+    customField40: { name: 'Reviewer', type: 'User', writable: true, _links: { allowedValues: { href: credentials.url + principals } } },
     customField41: { name: 'Reviewer', type: '[]User', writable: true, _links: { allowedValues: { href: principals } } },
   };
   const sent = [];
