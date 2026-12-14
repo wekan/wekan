@@ -26,8 +26,9 @@ export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSour
   for (const card of references) {
     ids.set(card.syncExternalId, checkReferences && ids.has(card.syncExternalId) ? undefined : card._id);
   }
-  // An Azure parent may still be linked on a different mapped state list.
-  const hasMissingParent = parent => (checkReferences || sourceType === 'azuredevopsapi') && parent && !ids.get(parent);
+  // The parent may still be linked on a different mapped state list.
+  const mappedPlaneState = sourceType === 'planeapi' && list.syncSource?.projectKey?.includes('/');
+  const hasMissingParent = parent => (checkReferences || sourceType === 'azuredevopsapi' || mappedPlaneState) && parent && !ids.get(parent);
   const updated = new Set();
 
   async function write(card, parents, owned) {

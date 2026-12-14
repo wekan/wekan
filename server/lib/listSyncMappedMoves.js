@@ -12,12 +12,13 @@ import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-const { normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
+const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 
 const projectLeasePrefixes = {
   azuredevopsapi: 'azure-project:',
   ticktickapi: 'ticktick-project:',
   youtrackapi: 'youtrack-project:',
+  planeapi: 'plane-project:',
 };
 
 function mappedTarget(source) {
@@ -63,12 +64,17 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
   if (!target || list.syncSource.enabled === false || !tasks.length) return result;
   const listGuardForTarget = listGuard(list);
   const group = mappingGroup(list.syncSource.type, target);
+  // Plane cards keep state-specific keys. Look across state mappings while
+  // leaving the whole-project projection independent.
+  const sourceKeyMatch = list.syncSource.type === 'planeapi'
+    ? { $regex: '^' + RegExp.escape(syncSourceKey({ ...list.syncSource, projectKey: group }).slice(0, -2)) + '/[0-9a-f-]{36}"\\]$' }
+    : sourceKey;
   const position = {
-    boardId: list.boardId, syncSourceType: list.syncSource.type, syncSourceKey: sourceKey,
+    boardId: list.boardId, syncSourceType: list.syncSource.type, syncSourceKey: sourceKeyMatch,
     syncExternalId: { $in: tasks.map(task => String(task.externalId)) }, deletedAt: null,
   };
   const tracked = await Cards.find(position, { fields: {
-    title: 1, syncExternalId: 1, listId: 1, swimlaneId: 1, archived: 1, sort: 1,
+    title: 1, syncExternalId: 1, syncSourceKey: 1, listId: 1, swimlaneId: 1, archived: 1, sort: 1,
   } }).fetchAsync();
   const byExternalId = new Map();
   for (const card of tracked) {
@@ -103,7 +109,8 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
     // Keep an ambiguous, archived or inaccessible match where it is. In
     // particular, it must not turn into a second card in the destination.
     if (cards.length !== 1 || card.archived || !from || countsByTarget.get(target) !== 1 ||
-        countsByTarget.get(mappedTarget(from.syncSource)) !== 1 || !canMove(board, actor, from, list)) {
+        countsByTarget.get(mappedTarget(from.syncSource)) !== 1 ||
+        card.syncSourceKey !== syncSourceKey(from.syncSource) || !canMove(board, actor, from, list)) {
       result.retained.add(externalId);
       continue;
     }
@@ -133,11 +140,11 @@ export async function syncMappedListMoves({ list, sourceKey, tasks, actor, dryRu
           throw new Meteor.Error('sync-settings-changed', 'The destination swimlane changed. Retry Sync.');
         }
         const selector = { ...position, _id: card._id, listId: from._id, archived: { $ne: true },
-          syncExternalId: card.syncExternalId, ...exactFieldSelector(card, ['swimlaneId', 'sort']) };
+          syncExternalId: card.syncExternalId, syncSourceKey: card.syncSourceKey, ...exactFieldSelector(card, ['swimlaneId', 'sort']) };
         const fields = computeCardMoveModifier(card, { listId: list._id, swimlaneId: swimlane._id, sort: -1 });
         await assertOrigin();
         await assertCurrent();
-        if (!await Cards.updateAsync(selector, { $set: { ...fields, lastMoveReason: '', dateLastActivity: new Date() } })) {
+        if (!await Cards.updateAsync(selector, { $set: { ...fields, syncSourceKey: sourceKey, lastMoveReason: '', dateLastActivity: new Date() } })) {
           throw new Meteor.Error('sync-settings-changed', 'A synced card changed while moving. Retry Sync.');
         }
         result.moved.add(card._id);

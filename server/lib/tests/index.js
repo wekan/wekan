@@ -160,6 +160,7 @@ import './listSyncMicrosoftToDoWriteBack.tests';
 import './listSyncTrelloWriteBack.tests';
 import './listSyncAzureStateMoves.tests';
 import './listSyncTickTickColumnMoves.tests';
+import './listSyncPlaneStateMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';
 import './listSyncPlannerWriteBack.tests';

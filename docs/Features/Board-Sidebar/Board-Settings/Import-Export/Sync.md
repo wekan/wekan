@@ -2086,7 +2086,9 @@ work item UUIDs and can mirror titles, descriptions, start and target
 dates, completion, labels, and parent links. Select **Members** to match
 Plane assignees with verified WeKan board-member emails. Missing emails
 keep existing assignments. A confirmed unassignment removes only the
-assignments added by Sync.
+assignments added by Sync. When a destination state confirms a move, Sync
+keeps the existing card ID, local edits, and parent links. A work item
+missing from the state response stays in its current list.
 
 For **Vikunja**, enter the instance URL and an API token with permission
 to read projects and their tasks, then select a project. WeKan reads an
