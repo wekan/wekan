@@ -342,6 +342,15 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia, mediaRefer
       index += 1;
       continue;
     }
+    const proseSpacing = wiki && token.type === 'html_inline' &&
+      /^<span data-jira-wiki-prose-spacing="((?:%20|%09)+)">$/.exec(token.content);
+    if (proseSpacing) {
+      if (active.length || tokens[index + 1]?.type !== 'html_inline' ||
+          tokens[index + 1].content !== '</span>') unsupported();
+      content.push({ type: 'text', text: decodeURIComponent(proseSpacing[1]) });
+      index += 1;
+      continue;
+    }
     const anchor = wiki && token.type === 'html_inline' && wikiAnchorTag.exec(token.content);
     if (anchor) {
       const name = decodeJiraWikiAnchor(anchor[1]);

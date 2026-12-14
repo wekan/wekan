@@ -1705,6 +1705,16 @@ require('node:test').test('Jira Data Center preserves panel options and nested l
     /does not support this formatting/);
 });
 
+require('node:test').test('Jira Data Center preserves spaced prose next to literal blocks', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const before = 'Before\n +Check the log+ \t\n{noformat}\n  log entry\n{noformat}\n Next step ';
+  const edit = jiraWikiToMarkdown(before).replace('Before', 'After');
+  const written = jiraDataCenterDescription(edit, before, jiraWikiToMarkdown);
+  assert.equal(written, before.replace('Before', 'After'));
+  assertEquivalentDescription(edit, jiraWikiToMarkdown(written));
+});
+
 require('node:test').test('Jira Data Center preserves indentation inside multiline panels', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

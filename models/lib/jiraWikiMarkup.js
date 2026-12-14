@@ -163,7 +163,7 @@ function wikiBlockAdjacency(source, start, end) {
   const previousLine = source.slice(previousLineStart, start - 1);
   const nextLineEnd = source[end] === '\n' ? source.indexOf('\n', end + 1) : end;
   const nextLine = source.slice(end + 1, nextLineEnd === -1 ? undefined : nextLineEnd);
-  const startsProse = /^[^\s{\u0000]/;
+  const startsProse = /^[ \t]*[^\s{\u0000]/;
   const joinBefore = startsProse.test(previousLine) || /\{(?:panel|color|code|noformat)\}$/.test(previousLine);
   const joinAfter = startsProse.test(nextLine) || /^\{(?:(?:panel|code|noformat)(?=[:}])|color:)/.test(nextLine);
   return (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
@@ -624,6 +624,10 @@ function wikiBlocks(text, renderInline, preserveTableLiterals) {
       const [, leading, , , trailing] = match;
       const spacing = [leading, trailing].map(encodeURIComponent).join(':');
       out.push('<span data-jira-wiki-image-spacing="' + spacing + '"></span>' + renderInline(line.trim()));
+    } else if ((match = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(line)) && (match[1] || match[3])) {
+      const [, leading, prose, trailing] = match;
+      const spacing = value => value ? '<span data-jira-wiki-prose-spacing="' + encodeURIComponent(value) + '"></span>' : '';
+      out.push(spacing(leading) + renderInline(prose) + spacing(trailing));
     } else {
       out.push(renderInline(line));
     }
