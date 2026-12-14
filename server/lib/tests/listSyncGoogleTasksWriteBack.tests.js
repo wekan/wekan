@@ -29,6 +29,15 @@ describe('List Sync Google Tasks write-back', function () {
       const { pathname, searchParams } = new URL(url);
       if (pathname.endsWith('/users/@me/lists/L1')) return { id: 'L1', title: 'Pumps' };
       if (pathname.endsWith('/lists/L1/tasks')) return { items: remoteTasks() };
+      if (pathname === '/tasks/v1/lists/L1/tasks/T2/move') {
+        assert.equal(options.method, 'POST');
+        assert.equal(options.headers['If-Match'], '"version-1"');
+        assert.equal(searchParams.has('previous'), false);
+        moves.push(null);
+        other.position = '0001';
+        task.position = '0002';
+        return { ...other };
+      }
       if (pathname === '/tasks/v1/lists/L1/tasks/T1/move') {
         assert.equal(options.method, 'POST');
         assert.equal(options.headers['If-Match'], '"version-1"');
@@ -49,7 +58,7 @@ describe('List Sync Google Tasks write-back', function () {
     const fetchers = { googletasks: async () => ({ googletasks: true, lists: [{ id: 'L1', title: 'Pumps', tasks: remoteTasks() }] }) };
     const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
-    let scopeKey;
+    const scopeKeys = [];
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `google-tasks-${actor}`, profile: {} });
       await Boards.rawCollection().insertOne({ _id: boardId, title: 'Pumps', permission: 'private', archived: false,
@@ -153,12 +162,15 @@ describe('List Sync Google Tasks write-back', function () {
         $set: { sort: 2 }, $unset: { googleTaskOrderBaseline: '', googleTaskParentBaseline: '' },
       });
       task.position = '0001';
-      const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, ['card', local._id]));
-      scopeKey = settings.key;
-      await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, ['card', local._id, listId, {
-        key: settings.key, version: settings.version, sourceKey: local.syncSourceKey, token: 'fixture',
-        fields: ['title', 'subtasks', 'taskOrder'], archiveCards: false, writeBack: true,
-      }]));
+      const enableScope = async (type, id) => {
+        const [settings] = await as(() => Meteor.server.method_handlers.getScopedSyncSettings.apply(context, [type, id]));
+        scopeKeys.push(settings.key);
+        await as(() => Meteor.server.method_handlers.setScopedSyncSettings.apply(context, [type, id, listId, {
+          key: settings.key, version: settings.version, sourceKey: local.syncSourceKey, token: 'fixture',
+          fields: ['title', 'subtasks', 'taskOrder'], archiveCards: false, writeBack: true,
+        }]));
+      };
+      await enableScope('card', local._id);
       assert.equal((await runCard()).error, undefined);
       const scoped = await card('T1');
       assert.ok(scoped.googleTaskOrderBaseline?.since);
@@ -173,8 +185,32 @@ describe('List Sync Google Tasks write-back', function () {
       assert.equal((await runCard()).error, undefined);
       assert.equal(moves.at(-1), 'T2');
       assert.equal((await card('T1')).googleTaskParentBaseline.parent, 'T2');
+
+      await enableScope('swimlane', swimlaneId);
+      const runSwimlane = () => run({
+        targetSwimlane: { swimlaneId, sourceKey: local.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
+      const confirmedMoves = moves.length;
+      assert.equal((await runSwimlane()).error, undefined);
+      assert.equal(moves.length, confirmedMoves);
+      assert.equal((await card('T1')).googleTaskParentBaseline.parent, 'T2');
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { parentId: '', parentIds: [] } });
+      assert.equal((await runSwimlane()).error, undefined);
+      assert.equal(moves.length, confirmedMoves + 1);
+      assert.equal(moves.at(-1), null);
+      assert.equal(task.parent, undefined);
+
+      const anchor = await card('T2');
+      assert.ok(anchor.googleTaskOrderBaseline?.since);
+      await Cards.rawCollection().updateOne({ _id: anchor._id }, { $set: { sort: (await card('T1')).sort - 1 } });
+      assert.equal((await runSwimlane()).error, undefined);
+      assert.equal(moves.length, confirmedMoves + 2);
+      assert.equal(other.position, '0001');
+
     } finally {
-      if (scopeKey) await Cards.rawDatabase().collection('scopedSyncSettings').deleteOne({ _id: scopeKey });
+      await Cards.rawDatabase().collection('scopedSyncSettings').deleteMany({ _id: { $in: scopeKeys } });
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });
       await Cards.rawCollection().deleteMany({ boardId });
