@@ -667,6 +667,7 @@ workspaces API paths, including absolute links under an installation
 prefix. It checks the current work package before sending the write.
 [Comment export and write-back verify the activity type and self link](https://github.com/wekan/wekan/commit/c5962efd392a684c2da6fae03ac92812761e9591)
 when the API includes them.
+[Export treats a repeated comment activity ID as an unconfirmed write](https://github.com/wekan/wekan/commit/2845489999835c3c5e44035e372196d8d452a31d).
 [Editing and removing sent time entries verify the same project](https://github.com/wekan/wekan/commit/125bfca22d3407f17c3406e7cf38df65d6e8d83c)
 and accept absolute action links on the configured server.
 [Time-entry export accepts absolute links in forms and creation receipts](https://github.com/wekan/wekan/commit/ca0b34625d4e3d20cf771ccf46298e45c5e01030)
