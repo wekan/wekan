@@ -1202,7 +1202,7 @@ test('OpenProject board JSON preserves planning records with no work package ass
   try {
     const boardId = await importBoard(source);
     const readReport = id => page.evaluate(boardId => Meteor.callAsync('importReportForBoard', boardId), id);
-    expect(JSON.stringify(await readReport(boardId))).toContain("did not allow reading the project's sprints catalog");
+    expect(JSON.stringify(await readReport(boardId))).toContain("did not provide the complete project sprints catalog");
     const board = db.findOne('boards', { _id: boardId });
     const release = db.findOne('scrumReleases', { boardId, name: 'Unassigned version' });
     await openBoard(page, boardId, board.slug);

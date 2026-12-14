@@ -1140,7 +1140,7 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
   const scrum = openProjectScrumPlanning(data, elements);
   const unavailable = Array.isArray(data.planningCatalogUnavailable) ? data.planningCatalogUnavailable : [];
   const scrumLosses = [...scrum.losses, ...['sprints', 'versions'].filter(kind => unavailable.includes(kind))
-    .map(kind => ({ path: `/_embedded/${kind}`, reason: `OpenProject did not allow reading the project's ${kind} catalog.` }))];
+    .map(kind => ({ path: `/_embedded/${kind}`, reason: `OpenProject did not provide the complete project ${kind} catalog.` }))];
   return {
     board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject',
       ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}),

@@ -324,7 +324,7 @@ test('OpenProject lists projects and imports all pages of the selected project',
   assert.equal(board.board.name, 'Selected project');
   assert.equal(board.scrumTransfer.releases[0].name, 'Project version');
   assert.deepEqual(board.scrumLosses, [{ path: '/_embedded/sprints',
-    reason: "OpenProject did not allow reading the project's sprints catalog." }]);
+    reason: "OpenProject did not provide the complete project sprints catalog." }]);
   assert.deepEqual(board.tasks.map(task => task.title), ['Task 1', 'Task 2']);
   assert.equal(board.tasks[0].spent_hours, 1.5);
   assert.deepEqual(board.tasks[0].worklogs, [{ seconds: 5400, day: '2026-11-30', note: 'Work', author: 'Alice' }]);
@@ -905,6 +905,23 @@ test('OpenProject API import resolves shared sprint and version links using the 
   assert.ok(cards.every(card => card.scrum.sprintId && card.scrum.releaseId));
   assert.equal(paths.filter(path => path.endsWith('/sprints/3')).length, 1);
   assert.equal(paths.filter(path => path.endsWith('/versions/2')).length, 1);
+
+  const readIncomplete = async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (!pathname.endsWith('/projects/1/sprints')) return request(url);
+    return { total: 2, _embedded: { elements: [{ id: 9, name: 'Partial sprint' }] },
+      offset: Number(searchParams.get('offset')) };
+  };
+  const partial = parseOpenProject(await client.fetch({ url: 'https://example.test', token: 'fixture' },
+    '1', readIncomplete, ['scrum']));
+  assert.deepEqual(partial.scrumTransfer.sprints.map(sprint => sprint.name), ['Sprint']);
+  assert.deepEqual(partial.scrumTransfer.releases.map(release => release.name), ['Release', 'Unassigned version']);
+  assert.equal(partial.scrumTransfer.cards.length, 2);
+  assert.deepEqual(partial.scrumLosses, [{
+    path: '/_embedded/sprints', reason: 'OpenProject did not provide the complete project sprints catalog.',
+  }]);
+  await assert.rejects(client.readOpenProjectPlanningCatalog(path =>
+    readIncomplete(new URL(path, 'https://example.test')), '1', ['sprint']), /Invalid or repeated OpenProject item/);
 });
 
 test('OpenProject disambiguates custom fields with the same display name', async () => {

@@ -1314,14 +1314,19 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
   });
 }
 
-export async function readOpenProjectPlanningCatalog(get, projectId, fields, servicePath = '', base) {
+export async function readOpenProjectPlanningCatalog(get, projectId, fields, servicePath = '', base,
+  { allowIncomplete = false } = {}) {
   if (!/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject catalog project ID');
+  const handleInvalidCatalog = error => {
+    if (!allowIncomplete || !(error instanceof InvalidOpenProjectCollection)) throw error;
+    return undefined;
+  };
   const [sprints, versions] = await Promise.all([
     fields.includes('sprint')
-      ? readOpenProjectAssignableSprints(get, projectId, servicePath, base)
+      ? readOpenProjectAssignableSprints(get, projectId, servicePath, base).catch(handleInvalidCatalog)
       : [],
     fields.includes('releases') ? optionalCollection(get, `/api/v3/projects/${projectId}/versions`, [],
-      `/api/v3/workspaces/${projectId}/versions`) : [],
+      `/api/v3/workspaces/${projectId}/versions`).catch(handleInvalidCatalog) : [],
   ]);
   return {
     sprints: sprints || [],
@@ -1552,7 +1557,8 @@ export async function fetch(credentials, id, request, fields) {
   const [versions, sprints, catalog] = await Promise.all([
     planning || includeLabels ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !planning, base: credentials.url }) : [],
     planning ? readOpenProjectPlanning(get, elements, 'sprint', { base: credentials.url }) : [],
-    planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases'], servicePath, credentials.url) : {},
+    planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases'], servicePath, credentials.url,
+      { allowIncomplete: true }) : {},
   ]);
   const mergeCatalog = (linked, records = []) => [...new Map([...linked, ...records]
     .map(record => [String(record.id), record])).values()];
