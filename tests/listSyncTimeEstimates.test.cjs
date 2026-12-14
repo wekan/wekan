@@ -819,3 +819,19 @@ test('OpenProject Sync reads author and reporter paths without assigning users',
   assert.equal(read({ _links: { reporter: { href: '/api/v3/groups/2' } } }).reporterReference, undefined);
   assert.equal(read({}).reporterReference, undefined);
 });
+
+test('OpenProject source label mappings distinguish empty, omitted and invalid references', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['labelReferences'] }, [
+    { _id: 'labels', name: 'OpenProject source labels', type: 'text' },
+  ]);
+  const read = links => time.addSyncTimeEstimates([{ externalId: '16' }], {
+    _embedded: { elements: [{ id: 16, _links: links }] },
+  }, mappings)[0].labelReferences;
+  const first = { href: '/api/v3/labels/1' };
+  const second = { href: '/api/v3/labels/2', title: 'Same title' };
+  assert.equal(read({ labels: [second, first] }), JSON.stringify([first, second]));
+  assert.equal(read({ labels: [] }), '[]');
+  assert.equal(read({}), undefined);
+  assert.equal(read({ labels: [first, first] }), undefined);
+  assert.equal(read({ labels: [first, { href: 'https://example.test/api/v3/labels/2' }] }), undefined);
+});

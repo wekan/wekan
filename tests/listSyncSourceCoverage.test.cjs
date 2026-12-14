@@ -489,3 +489,18 @@ test('OpenProject coverage attributes source person paths to the read-only refer
   assert.equal(row(result, '/_embedded/elements/*/wekanSourceReporter', 'converted').target, 'reporterReference');
   assert.doesNotMatch(JSON.stringify(result), /users\/|Source name/);
 });
+
+test('OpenProject coverage reports label references independently of card labels', () => {
+  const raw = { _embedded: { elements: [
+    { id: 1, _links: { labels: [{ href: '/api/v3/labels/9', title: 'Source label' }] } },
+    { id: 2, _links: { labels: [] } },
+    { id: 3, _links: { labels: [{ title: 'Missing path' }] } },
+  ] } };
+  const path = '/_embedded/elements/*/_links/labels';
+  const result = report('openproject', raw, ['labelReferences'], null, { labelReferences: {} });
+  assert.equal(row(result, path, 'converted').target, 'labelReferences');
+  assert.equal(row(result, path, 'converted').count, 2);
+  assert.equal(result.rows.find(row => row.path === path && row.reason === 'unmapped' &&
+    row.target === 'labelReferences').count, 1);
+  assert.doesNotMatch(JSON.stringify(result), /Source label|Missing path|api\/v3/);
+});

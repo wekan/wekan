@@ -202,6 +202,21 @@ async function main() {
 
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const label = { href: '/api/v3/labels/9', title: 'Source label' };
+    const source = [{ id: 1, subject: 'Labeled work', _links: { labels: [label] } }];
+    const name = 'OpenProject source labels';
+    const [task] = parseOpenProject(source).tasks;
+    assert.equal(task.custom_fields[name], JSON.stringify([label]));
+    assert.equal(parseOpenProject(source, ['labels']).tasks[0].custom_fields[name], undefined);
+    const doc = formatters.openproject({ items: [{ cardId: 'ref', title: 'Labeled work',
+      labels: ['Local label'], customFields: task.custom_fields }] });
+    const [row] = doc._embedded.elements;
+    assert.equal(row.labelReferences, JSON.stringify([label]));
+    assert.deepEqual(parseOpenProject(doc).tasks[0].tags, ['Local label']);
+    assert.equal(parseOpenProject(doc).tasks[0].custom_fields[name], row.labelReferences);
+  }
+  {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const customFields = { 'OpenProject assignee reference': '/api/v3/users/5',
       'OpenProject responsible reference': null, 'OpenProject author name': 'Source Author' };
     const document = formatters.openproject({ items: [{ cardId: 'ref', title: 'Assigned work',

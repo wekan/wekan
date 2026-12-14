@@ -115,6 +115,7 @@ function pruneOpenProject(doc, wanted) {
       delete row.wekanSourceMarkdown;
       delete row.wekanSourceFileLinks;
       delete row.categoryReferences;
+      delete row.labelReferences;
       delete row.targetVersionReferences;
       delete row.observedVersionReferences;
       delete row.wekanSourceRelations;

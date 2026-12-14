@@ -1928,6 +1928,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         if (fields.includes(field) && !linkFields.includes(field)) linkFields.push(field);
       }
       if (fields.includes('category') && !linkFields.includes('categories')) linkFields.push('categories');
+      if (fields.includes('labelReferences') && !linkFields.includes('labels')) linkFields.push('labels');
       if (fields.includes('targetVersionReferences')) linkFields.push('targetVersions', 'version');
       if (fields.includes('observedVersionReferences') && !linkFields.includes('observedInVersions')) {
         linkFields.push('observedInVersions');

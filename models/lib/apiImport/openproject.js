@@ -1084,7 +1084,7 @@ export async function fetch(credentials, id, request, fields) {
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');
   const planning = !fields?.length || fields.includes('scrum');
-  if (includeLabels) linkFields.push('labels');
+  if (includeLabels || includeCustomFields) linkFields.push('labels');
   if (includeLabels || includeCustomFields) linkFields.push('categories', 'category', 'priority');
   if (includeLabels || includeCustomFields) linkFields.push('observedInVersions');
   if (includeCustomFields) {

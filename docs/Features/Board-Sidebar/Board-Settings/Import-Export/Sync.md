@@ -1210,6 +1210,13 @@ and **OpenProject source reporter path** carry the original user references
 as read-only text. Import and export include those paths with **People**.
 The paths do not change the WeKan card's author or members.
 
+Select **OpenProject source labels** to mirror the original label paths and
+any supplied titles in a board-visible text field. An empty source label
+list replaces the saved references with an empty list. An omitted or
+invalid response leaves the saved references intact. OpenProject JSON
+keeps these references with custom fields, independently of editable card
+labels.
+
 Select **OpenProject source budget path** to mirror the original budget
 reference into a board text field. JSON import and export preserve this path
 even when OpenProject omits the budget name. In Sync, an explicit null clears

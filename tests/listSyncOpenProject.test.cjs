@@ -2668,3 +2668,19 @@ test('OpenProject version write-back checks embedded identity when assignment li
     { targetVersions: desired }), /target versions changed before write-back/);
   assert.equal(changed.calls.length, 2);
 });
+
+test('OpenProject source label references resolve title by ID with card labels disabled', async () => {
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const href = '/api/v3/labels/9';
+  const { context, calls } = harness([
+    { body: { total: 1, _embedded: { elements: [
+      { ...wp(1, 'Assigned'), _links: { labels: [{ href }] } },
+    ] } } },
+    { body: { id: 9, _type: 'Label', name: 'Source label', _links: { self: { href } } } },
+  ]);
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config,
+    fields: ['labelReferences'] }, { token: 'fixture' });
+  assert.deepEqual(JSON.parse(openProjectTextValue(raw._embedded.elements[0], 'labelReferences')),
+    [{ href, title: 'Source label' }]);
+  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [href]);
+});

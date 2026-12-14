@@ -117,13 +117,14 @@ const OPENPROJECT_VERSION_REFERENCE_FIELDS = {
 const OPENPROJECT_LINK_COLLECTION_PATHS = {
   ...Object.fromEntries(Object.keys(OPENPROJECT_VERSION_REFERENCE_FIELDS).map(field => [field, OPENPROJECT_VERSION_PATH])),
   categoryReferences: OPENPROJECT_CATEGORY_PATH,
+  labelReferences: /^\/api\/v3\/labels\/[1-9]\d{0,15}$/,
   ancestors: OPENPROJECT_PACKAGE_PATH,
   children: OPENPROJECT_PACKAGE_PATH,
   allocatedPrincipals: /^\/api\/v3\/(?:users|placeholder_users)\/[1-9]\d{0,15}$/,
   customActions: /^\/api\/v3\/(?:custom_actions\/[1-9]\d{0,15}|work_packages\/[1-9]\d{0,15}\/custom_actions\/[1-9]\d{0,15}\/execute)$/,
 };
 const OPENPROJECT_LINK_COLLECTION_FIELDS = Object.keys(OPENPROJECT_LINK_COLLECTION_PATHS)
-  .filter(field => field !== 'categoryReferences' && !Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field));
+  .filter(field => !['categoryReferences', 'labelReferences'].includes(field) && !Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field));
 const OPENPROJECT_UNDISCLOSED_PRINCIPAL = 'urn:openproject-org:api:v3:undisclosed';
 // Match the imported custom text field limit so stored JSON stays whole.
 const OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT = 10000;
@@ -174,7 +175,7 @@ function openProjectLinks(links, field) {
       ...(hasWorkPackageDisplayId && validOpenProjectDisplayId(link.displayId) ? { displayId: link.displayId } : {}),
     });
   }
-  const isUnorderedReference = field === 'categoryReferences' || Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field);
+  const isUnorderedReference = ['categoryReferences', 'labelReferences'].includes(field) || Object.hasOwn(OPENPROJECT_VERSION_REFERENCE_FIELDS, field);
   if (isUnorderedReference) {
     if (new Set(result.map(link => link.href)).size !== result.length) return undefined;
     result.sort((first, second) => first.href.localeCompare(second.href));
@@ -605,6 +606,8 @@ const OPENPROJECT_TEXT_FIELDS = {
   category: { name: 'OpenProject work package category', linked: true, valid: validLinkTitle },
   categoryReferences: { name: 'OpenProject source categories',
     valid: value => Boolean(readOpenProjectLinkCollection(value, 'categoryReferences')) },
+  labelReferences: { name: 'OpenProject source labels',
+    valid: value => Boolean(readOpenProjectLinkCollection(value, 'labelReferences')) },
   displayId: { name: 'OpenProject work package identifier', valid: validOpenProjectDisplayId },
   parentDisplayId: { name: 'OpenProject source parent identifier', valid: validOpenProjectDisplayId },
   parentReference: { name: 'OpenProject source parent path', linked: true,
@@ -747,6 +750,13 @@ function openProjectTextValue(workPackage, field, { allowSingleCategoryCollectio
   if (field === 'parentReference' && !Object.hasOwn(workPackage || {}, 'wekanSourceParent')) {
     const parent = workPackage?._links?.parent;
     if (parent === null || parent?.href === null) return null;
+  }
+  if (field === 'labelReferences') {
+    const links = Object.hasOwn(workPackage || {}, field) ? readOpenProjectLinkCollection(workPackage[field], field)
+      : openProjectLinks(workPackage?._links?.labels, field);
+    if (!links) return undefined;
+    const value = JSON.stringify(links);
+    return value.length <= OPENPROJECT_WORK_PACKAGE_LINK_TEXT_LIMIT ? value : undefined;
   }
   if (field === 'categoryReferences') {
     const links = workPackage?._links || {};

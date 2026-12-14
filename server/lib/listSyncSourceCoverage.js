@@ -407,7 +407,9 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
           }
         }
       }
-      for (const [field, { link }] of Object.entries(OPENPROJECT_VERSION_REFERENCE_FIELDS)) {
+      for (const [field, { link }] of Object.entries({ ...OPENPROJECT_VERSION_REFERENCE_FIELDS,
+        labelReferences: { link: 'labels' },
+      })) {
         const value = openProjectTextValue(issue, field);
         if (Object.hasOwn(issue, field)) {
           rules[field] = value === undefined ? { reason: 'unmapped' }
