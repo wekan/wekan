@@ -126,7 +126,9 @@ This release improves API import and verification:
 - [Move Jira and OpenProject cards between mapped statuses](https://github.com/wekan/wekan/commit/0090abfbcf4b5537a820d1ecd69230d7b94c1c03).
   The destination status moves the same card and keeps its local data.
   Missing cards stay in their current list while the destination is
-  unconfirmed. Saved queries keep separate cards. Thanks to xet7.
+  unconfirmed. Saved queries keep separate cards. Verified against OpenProject
+  18.0.2 with a real status change and a restricted project credential.
+  Thanks to xet7.
 
 - [Preserve omitted OpenProject custom field objects during Sync](https://github.com/wekan/wekan/commit/4e5f22541728b63c16aa3a444ee7401e928fcdbd).
   Sync updates objects by field ID and clears a saved object when the source

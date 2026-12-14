@@ -232,11 +232,10 @@ Completed import, export and sync changes are recorded in the
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. Extend board-wide
   mapping to additional provider-specific filters.
-  - **Jira and OpenProject** need live verification of moves between
-    mapped statuses. Change an issue or work package to another mapped
-    status and run Sync on the origin first. Verify that the destination
-    keeps the same WeKan card ID and local data, including after a source
-    read with reduced visibility.
+  - **Jira Cloud and Data Center** need live verification of moves between
+    mapped statuses. Change an issue to another mapped status and run
+    Sync on the origin first. Verify that the destination keeps the same
+    WeKan card ID and local data after a source read with reduced visibility.
   - **Zenkit** needs a live API import and List Sync check with a
     collection containing more than one page of entries. Use the
     `zenkit-import` [live check](releases/live-tests/README.md#zenkit-import-and-sync). Verify a rename
