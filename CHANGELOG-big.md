@@ -1066,6 +1066,15 @@ incomplete discussion when comment pages overlap.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1f2a2aae6f004430658daed202ccce9048c07590">Verify Basecamp board import project and item membership</a>. Thanks to xet7.</summary>
+
+Basecamp import verifies the selected project and card tables. When
+Basecamp supplies parent or project information for a card or to-do,
+import and List Sync reject an item that belongs to another list or project.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
