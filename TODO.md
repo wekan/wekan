@@ -167,6 +167,11 @@ details; WeKan's are below.
   returns HTTP 404. Release All Missing now preserves the existing package
   on gh-pages in this case. Redeploy Pages and run
   `python3 releases/verify-published-chart.py 13.56` to verify both public URLs.
+- Verify and attach the v13.57 ARMHF AppImage and its checksums. The
+  [hosted job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151923779144)
+  packed the AppImage, but the smoke-test container could not execute its
+  ARM shell. The workflow now installs the explicit emulator before
+  registering Docker ARM emulation. Verify startup on the hosted runner.
 - Verify CodeQL closure for caddy-wekan-plugin alerts 176–179 after hosted
   scans cover the local history selector and date-picker fixes. The
   December 14 18:41 alert snapshot still lists all four as open, and

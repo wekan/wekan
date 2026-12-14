@@ -235,6 +235,15 @@ that point to another server, prefix, or work package.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4ccbf6bbc76803e155eb03692a91ee174123d62b">Preserve Docker ARM emulation in the AppImage smoke test</a>. Thanks to xet7.</summary>
+
+Install the explicit emulator before registering Docker ARM emulation.
+The v13.57 ARMHF smoke job had packed the AppImage but failed to start
+the ARM container shell. The workflow test checks the setup order.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
