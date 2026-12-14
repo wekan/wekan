@@ -38,6 +38,7 @@ const projectLeasePrefixes = {
   mslistsapi: 'mslists-list:',
   zenkit: 'zenkit-collection:',
   focalboardapi: 'focalboard-board:',
+  redmineapi: 'redmine-project:',
 };
 
 function mappedTarget(source) {

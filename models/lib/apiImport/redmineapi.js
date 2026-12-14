@@ -127,7 +127,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     throw new Error('Redmine returned an issue outside the selected status');
   }
   if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues, id, forSync);
-  const result = { project, issues };
+  const result = { project, issues, ...(forSync && statusId ? { syncStatusId: statusId } : {}) };
   if ((!fields?.length || fields.includes('dates') || fields.includes('dueComplete')) &&
       issues.some(issue => validId(issue.status?.id))) {
     const statuses = scopedStatuses || await readStatusCatalog(credentials, request).catch(error => {

@@ -3,10 +3,15 @@ import { REDMINE_RELATIONS } from './redmineCsvFormat.js';
 const relationTypes = new Map(REDMINE_RELATIONS.map(relation =>
   [relation.key.slice('relation_'.length), relation]));
 
-function importRelations(issues, tasks) {
+function importRelations(issues, tasks, statusScoped) {
   const byId = new Map(tasks.map(task => [task.ref, task]));
   const seen = new Set();
   const unsupported = [];
+  if (statusScoped) {
+    for (const issue of issues) {
+      if (Array.isArray(issue.relations)) byId.get(String(issue.id)).dependencies = [];
+    }
+  }
   for (const issue of issues) {
     for (const relation of Array.isArray(issue.relations) ? issue.relations : []) {
       const from = String(relation?.issue_id);
@@ -18,7 +23,10 @@ function importRelations(issues, tasks) {
       seen.add(key);
       const path = `/issues/${issue.id}/relations`;
       const mapping = relationTypes.get(relation.relation_type);
-      if (!byId.has(from) || !byId.has(to)) {
+      // A filtered Sync result can omit the other endpoint. The Sync
+      // resolver checks for its card in mappings of the same project.
+      if (statusScoped && !byId.has(from)) continue;
+      if (!byId.has(from) || (!statusScoped && !byId.has(to))) {
         unsupported.push({ path, reason: 'Redmine relation points outside the imported project' });
         continue;
       }
@@ -35,7 +43,7 @@ function importRelations(issues, tasks) {
   return unsupported;
 }
 
-export function parseRedmineApi({ project, issues, issueStatuses }, fields) {
+export function parseRedmineApi({ project, issues, issueStatuses, syncStatusId }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
   const columns = new Set();
@@ -83,6 +91,6 @@ export function parseRedmineApi({ project, issues, issueStatuses }, fields) {
       custom_fields: customFields,
     };
   });
-  const unsupported = include('dependencies') ? importRelations(issues, tasks) : [];
+  const unsupported = include('dependencies') ? importRelations(issues, tasks, Boolean(syncStatusId)) : [];
   return { unsupported, board: { name: project.name }, columns: [...columns].map(title => ({ title })), tasks };
 }

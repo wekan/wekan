@@ -14,11 +14,13 @@ export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSour
     transform: null, fields: { ...fields, syncExternalId: 1, syncParentId: 1,
       ...(googleTaskParentSince ? { googleTaskParentBaseline: 1 } : {}) },
   }).fetchAsync();
-  const zenkitStages = zenkitCollectionStageKeyPattern(sourceKey);
-  const referenceScope = zenkitStages
-    ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: zenkitStages } } : listScope;
-  const referenceIds = zenkitStages ? [...new Set(tasks.map(task => task.parent_ref).filter(Boolean))] : [...taskById.keys()];
-  const checkReferences = cardScope || zenkitStages;
+  const mappedState = mappedListSourceKeyPattern(sourceKey);
+  const mappedReferenceKeys = zenkitCollectionStageKeyPattern(sourceKey) ||
+    (sourceType === 'redmineapi' ? mappedState : undefined);
+  const referenceScope = mappedReferenceKeys
+    ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: mappedReferenceKeys } } : listScope;
+  const referenceIds = mappedReferenceKeys ? [...new Set(tasks.map(task => task.parent_ref).filter(Boolean))] : [...taskById.keys()];
+  const checkReferences = cardScope || mappedReferenceKeys;
   const references = checkReferences ? await Cards.find({ ...referenceScope, deletedAt: null, syncSourceType: sourceType,
     syncExternalId: { $in: referenceIds },
   }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
@@ -27,7 +29,6 @@ export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSour
     ids.set(card.syncExternalId, checkReferences && ids.has(card.syncExternalId) ? undefined : card._id);
   }
   // The parent may still be linked on a different mapped state list.
-  const mappedState = mappedListSourceKeyPattern(sourceKey);
   const hasMissingParent = parent => (checkReferences || sourceType === 'azuredevopsapi' || mappedState) && parent && !ids.get(parent);
   const updated = new Set();
 

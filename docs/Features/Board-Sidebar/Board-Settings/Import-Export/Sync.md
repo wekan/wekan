@@ -1271,6 +1271,13 @@ Select **Due complete** to mirror the open or closed flag for the issue's
 current Redmine status. Reopening an issue clears the WeKan completion
 flag. Missing or unavailable status information leaves it as it was.
 
+Map two statuses from the same Redmine project in **Board Settings → Sync**
+to follow an issue between them. The destination sync moves the existing
+card by issue ID. On a status mapping, Sync keeps a card if its issue leaves
+the filtered read before the destination is synced. With **Subtasks** and
+**Dependencies** selected, Sync can resolve the parent and dependency cards
+in other mapped statuses of the same project.
+
 For Jira, Linear and OpenProject, select **Due Date** to mirror the issue or work
 package's calendar date, including OpenProject milestone dates. WeKan stores
 these dates at midnight UTC. An explicitly cleared date clears the card's
