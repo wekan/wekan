@@ -167,14 +167,11 @@ details; WeKan's are below.
   returns HTTP 404. Release All Missing now preserves the existing package
   on gh-pages in this case. Redeploy Pages and run
   `python3 releases/verify-published-chart.py 13.56` to verify both public URLs.
-- Verify that a hosted CodeQL scan of the new caddy-wekan-plugin history
-  selector closes alerts 176, 177 and 178. The December 13 alert snapshot
-  lists all three as open. The
-  [December 14 scheduled CodeQL scan](https://github.com/wekan/caddy-wekan-plugin/actions/runs/49226248435)
-  succeeded on hosted main at `0ee8e96414`, before the local fix. Verify
-  alert closure with authenticated access after a scan of a revision that
-  contains the fix. The local Go 1.27.4 tests passed for date-field history
-  filtering, invalid fields, and time-correction history.
+- Verify CodeQL closure for caddy-wekan-plugin alerts 176–179 after hosted
+  scans cover the local history selector and date-picker fixes. The
+  December 14 18:41 alert snapshot still lists all four as open, and
+  hosted `main` was at `aee3fb07` before the date-picker fix. Check the
+  alert states with authenticated access after scanning the fixed revision.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,

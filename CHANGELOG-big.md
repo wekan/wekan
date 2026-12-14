@@ -4854,11 +4854,16 @@ The related Caddy WeKan plugin matches WeKan's settings.
   The global scalar fields, card settings table, and board view settings
   passed their checks against the current WeKan checkout. Thanks to xet7.
 
-The related Caddy WeKan plugin hardens history queries.
+The Caddy WeKan plugin hardens history queries and date-picker submissions.
 
 - [Use explicit equality in history selectors](https://github.com/wekan/caddy-wekan-plugin/commit/7475bd6644192fd1ab65ae6eda5a72504ce86673).
   History reads and updates pass scalar values as operands of fixed
   query operators. Thanks to xet7.
+
+- [Restrict date-picker submissions to local date routes](https://github.com/wekan/caddy-wekan-plugin/commit/21f683dd510fa36bcd3cebeb8a61a94b6c1dea07).
+  Local checks covered card, checklist, item, and custom-field date routes,
+  preserved the board return parameters, and rejected unrelated URLs.
+  The date and history Go tests passed. Thanks to xet7.
 
 The December 9 dependency snapshots confirm the Babel runtime fixes.
 
