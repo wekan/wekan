@@ -25,6 +25,7 @@ const projectLeasePrefixes = {
   asana: 'asana-project:',
   wrikeapi: 'wrike-folder:',
   notionapi: 'notion-source:',
+  onenote: 'onenote-notebook:',
 };
 
 function mappedTarget(source) {

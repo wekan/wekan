@@ -201,8 +201,10 @@ current list.
 For OneNote or Teams, use one Microsoft Graph access token to look up
 notebooks or conversations and map them to selected WeKan lists.
 Choose a OneNote notebook and look up its sections, including those
-inside nested section groups. Map by `notebook/section` ID. A whole
-notebook mapping blocks its section mappings.
+inside nested section groups. Map by `notebook/section` ID. When Graph
+returns the same page ID in the destination section, Sync moves the
+existing card and keeps its local edits. A page with a new Graph ID gets
+its own card. A whole notebook mapping blocks its section mappings.
 Enable **Comments** in a Teams list's Sync settings to include messages.
 For Google Keep, enter an access token and choose the all-notes source
 for one WeKan list. Sync reads the notes visible to that token.

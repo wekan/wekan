@@ -218,6 +218,7 @@ const mappedListKeySuffixes = new Map([
   ['clickupapi', '[A-Za-z0-9_-]{1,128}'],
   ['asana', '[0-9]{1,32}'],
   ['wrikeapi', '[A-Z0-9]{16}'],
+  ['onenote', '[A-Za-z0-9!_.+@=:-]{1,256}'],
   ['notionapi', "(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}"],
 ]);
 
