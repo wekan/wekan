@@ -1692,38 +1692,43 @@ test('OpenProject member snapshots verify user identity and distinguish unavaila
 
 test('OpenProject combines selected people roles and keeps partial snapshots', async () => {
   const { readOpenProjectMemberSnapshots } = await import('../models/lib/apiImport/openproject.js');
-  const assigned = { href: '/api/v3/users/23' };
+  const servicePath = '/tracker';
+  const assigned = { href: servicePath + '/api/v3/users/23' };
   const responsible = { href: '/api/v3/users/24' };
   const cleared = { href: null };
   const lookups = [];
   const get = async href => {
     lookups.push(href);
     const id = Number(href.split('/').at(-1));
-    return { _type: 'User', id, email: id + '@example.test', _links: { self: { href } } };
+    return { _type: 'User', id, email: id + '@example.test', _links: { self: { href: servicePath + href } } };
   };
   const rows = [
     { id: 1, _links: { assignee: assigned, responsible } },
     { id: 2, _links: { assignee: assigned, responsible: assigned } },
     { id: 3, _links: { responsible } },
     { id: 4, _links: { assignee: cleared, responsible: cleared } },
+    { id: 5, _links: { assignee: { href: '/other/api/v3/users/23' } } },
   ];
-  assert.deepEqual(await readOpenProjectMemberSnapshots(get, rows, ['assignee', 'responsible']), new Map([
+  assert.deepEqual(await readOpenProjectMemberSnapshots(get, rows, ['assignee', 'responsible'], servicePath), new Map([
     ['1', { emails: ['23@example.test', '24@example.test'], complete: true }],
     ['2', { emails: ['23@example.test'], complete: true }],
     ['3', { emails: ['24@example.test'], complete: false }],
     ['4', { emails: [], complete: true }],
   ]));
-  assert.deepEqual(lookups, [assigned.href, responsible.href]);
-  assert.deepEqual(await readOpenProjectMemberSnapshots(get, rows.slice(0, 1), ['responsible']), new Map([
+  assert.deepEqual(lookups, ['/api/v3/users/23', responsible.href]);
+  assert.deepEqual(await readOpenProjectMemberSnapshots(get, rows.slice(0, 1), ['responsible'], servicePath), new Map([
     ['1', { emails: ['24@example.test'], complete: true }],
   ]));
 });
 
 test('OpenProject watcher snapshots distinguish empty, partial and unavailable lists', async () => {
   const { readOpenProjectWatcherSnapshots } = await import('../models/lib/apiImport/openproject.js');
+  const servicePath = '/tracker';
   const watchPath = id => `/api/v3/work_packages/${id}/watchers`;
-  const watcher = (id, email) => ({ _type: 'User', id, email, _links: { self: { href: `/api/v3/users/${id}` } } });
-  const workPackages = [1, 2, 3].map(id => ({ id, _links: { watchers: { href: watchPath(id) } } }));
+  const watcher = (id, email) => ({ _type: 'User', id, email, _links: { self: { href: `${servicePath}/api/v3/users/${id}` } } });
+  const workPackages = [1, 2, 3, 4].map(id => ({
+    id, _links: { watchers: { href: (id === 4 ? '/other' : servicePath) + watchPath(id) } },
+  }));
   const requests = [];
   const snapshots = await readOpenProjectWatcherSnapshots(async url => {
     requests.push(url);
@@ -1734,13 +1739,14 @@ test('OpenProject watcher snapshots distinguish empty, partial and unavailable l
       return { total: 2, _embedded: { elements: [row] } };
     }
     throw Object.assign(new Error('Unavailable'), { status: 403 });
-  }, workPackages);
+  }, workPackages, servicePath);
   assert.deepEqual(snapshots, new Map([
     ['1', { emails: [], complete: true }],
     ['2', { emails: ['known@example.test'], complete: false }],
   ]));
   assert.ok(requests.some(url => url.startsWith(`${watchPath(2)}?offset=2&`)));
   assert.ok(requests.includes('/api/v3/users/12'));
+  assert.ok(requests.every(url => url.startsWith('/api/v3/') && !url.startsWith(watchPath(4))));
 });
 
 test('OpenProject preserves formatted cost totals and respects the selected import fields', async () => {

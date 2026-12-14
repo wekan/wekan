@@ -401,6 +401,8 @@ removes the assignment made by Sync. Locally assigned members remain.
 Select **OpenProject responsible · Members** to include the responsible
 person, with or without the assignee. When both roles are selected, Sync
 keeps existing assignments until it can resolve both roles.
+Member and watcher Sync support servers installed under a URL prefix,
+such as `/openproject`. Enter the OpenProject URL including that prefix.
 
 For Jira, select **Members** to match an unrestricted issue's assignee
 to an active board member by verified email. If Jira hides the email or

@@ -3297,15 +3297,15 @@ test('OpenProject List Sync mirrors allocated time, backlog position and source 
 test('OpenProject List Sync preserves local watchers and reconciles verified source watchers', async ({ boardPage: page, user, board }) => {
   const listId = board.listIds[0];
   const address = 'openproject-watcher@example.test';
-  const remote = { _type: 'User', id: 23, email: address, _links: { self: { href: '/api/v3/users/23' } } };
-  writablePackage = { id: 41, subject: 'Watched work', _links: { watchers: { href: '/api/v3/work_packages/41/watchers' } } };
-  secondaryOpenProjectPackage = { id: 42, subject: 'Other work', _links: { watchers: { href: '/api/v3/work_packages/42/watchers' } } };
+  const remote = { _type: 'User', id: 23, email: address, _links: { self: { href: '/tracker/api/v3/users/23' } } };
+  writablePackage = { id: 41, subject: 'Watched work', _links: { watchers: { href: '/tracker/api/v3/work_packages/41/watchers' } } };
+  secondaryOpenProjectPackage = { id: 42, subject: 'Other work', _links: { watchers: { href: '/tracker/api/v3/work_packages/42/watchers' } } };
   openProjectWatchers = [];
   const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
   try {
     db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: true }] } });
     await call(page, 'setListSyncSource', listId, {
-      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectWatchers'],
+      type: 'openproject', url: base + '/tracker', projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectWatchers'],
     });
     await openSync(page, listId);
     await expect(page.locator('[data-field="openProjectWatchers"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -3350,7 +3350,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
 test('OpenProject List Sync maps assignees to verified board members', async ({ boardPage: page, user, board }) => {
   const listId = board.listIds[0];
   const address = 'openproject-assignee@example.test';
-  const href = '/api/v3/users/23';
+  const href = '/tracker/api/v3/users/23';
   const assignee = { _type: 'User', id: 23, email: address, _links: { self: { href } } };
   writablePackage = { id: 41, subject: 'Assigned work', _links: { assignee: { href, title: 'Source User' } } };
   openProjectAssignee = { ...assignee, id: 24 };
@@ -3358,7 +3358,7 @@ test('OpenProject List Sync maps assignees to verified board members', async ({ 
   try {
     db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: true }] } });
     await call(page, 'setListSyncSource', listId, {
-      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectPeople'],
+      type: 'openproject', url: base + '/tracker', projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectPeople'],
     });
     await openSync(page, listId);
     await expect(page.locator('[data-field="openProjectPeople"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -3376,7 +3376,7 @@ test('OpenProject List Sync maps assignees to verified board members', async ({ 
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectPeopleUpdated: 1 });
     expect(card()).toMatchObject({ members: [], openProjectSyncedMemberIds: [] });
     await call(page, 'setListSyncSource', listId, {
-      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
+      type: 'openproject', url: base + '/tracker', projectKey: 'writeback', token: 'fixture',
       fields: ['title', 'openProjectPeople', 'openProjectResponsiblePeople'],
     });
     openProjectAssignee = assignee;

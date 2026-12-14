@@ -1813,6 +1813,7 @@ export async function fetchOpenProjectCardTimeEntries(source, credential, extern
 
 export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const base = String(syncSource.url || '').replace(/\/+$/, '');
+  const servicePath = new URL(base).pathname.replace(/\/+$/, '');
   const project = String(syncSource.projectKey || '').trim();
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(project)) throw new Error('Invalid OpenProject project identifier');
   const headers = inGrain() ? { Accept: 'application/hal+json' } : {
@@ -1911,7 +1912,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
           ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !fields.includes('releases') }) : [],
         (fields.includes('dependencies') || fields.includes('relationRecords'))
           ? readOpenProjectRelations(get, elements, {
-            optional: !fields.includes('dependencies'), servicePath: new URL(base).pathname.replace(/\/+$/, ''),
+            optional: !fields.includes('dependencies'), servicePath,
           }) : elements,
         readTimeEntries(),
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
@@ -1922,7 +1923,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       const withDetails = detailFields.length
         ? await readOpenProjectWorkPackageDetails(get, workPackages, detailFields, {
           requireComplete: true,
-          servicePath: new URL(base).pathname.replace(/\/+$/, ''),
+          servicePath,
         }) : workPackages;
       const linkFields = fields.includes('labels')
         ? ['labels', 'categories', 'category', 'priority', 'projectPhase', 'observedInVersions'] : [];
@@ -1950,9 +1951,9 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       const memberRoles = [];
       if (fields.includes('openProjectPeople')) memberRoles.push('assignee');
       if (fields.includes('openProjectResponsiblePeople')) memberRoles.push('responsible');
-      const memberSnapshots = memberRoles.length ? await readOpenProjectMemberSnapshots(get, withCompletion, memberRoles) : undefined;
+      const memberSnapshots = memberRoles.length ? await readOpenProjectMemberSnapshots(get, withCompletion, memberRoles, servicePath) : undefined;
       const watcherSnapshots = fields.includes('openProjectWatchers')
-        ? await readOpenProjectWatcherSnapshots(get, withCompletion) : undefined;
+        ? await readOpenProjectWatcherSnapshots(get, withCompletion, servicePath) : undefined;
       return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings,
         ...(watcherSnapshots ? { watcherSnapshots } : {}), ...(memberSnapshots ? { memberSnapshots } : {}), ...(timeEntries ? { timeEntries } : {}),
         ...(timeEntries === null ? { timeEntriesUnavailable: true } : {}),
