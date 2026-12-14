@@ -26,6 +26,9 @@ async function main() {
   assert.ok(task.description.startsWith(expected.description));
   assert.ok(task.description.endsWith('Source: https://app.asana.com/0/2/1'));
   assert.equal(task.column_name, 'Audit list');
+  const completion = parseAsana({ data: [{ completed: true }, { completed: false }, {}] });
+  assert.deepEqual(completion.tasks.map(entry => entry.due_complete), [true, false, undefined]);
+
   assert.equal(task.owner_username, 'asana-a@example.com');
   assert.deepEqual(task.tags, [expected.label]);
   assert.deepEqual(task.custom_fields, { 'Audit points': 5, 'Audit stage': 'Review' });

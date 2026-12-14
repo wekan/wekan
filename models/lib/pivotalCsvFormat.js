@@ -215,6 +215,7 @@ export function parsePivotalCsv(text) {
       title,
       description: get(cells, 'description'),
       column_name: listTitle(state),
+      ...(state === 'accepted' ? { due_complete: true } : {}),
       swimlane_name: 'Default',
       tags,
       ...(id ? { ref: id } : {}),

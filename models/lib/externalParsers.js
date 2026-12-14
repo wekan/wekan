@@ -1536,6 +1536,7 @@ export function parseAsana(data) {
       date_started: t.start_at || t.start_on,
       // Asana's time tracking: the minutes logged on the task.
       ...(Number(t.actual_time_minutes) > 0 ? { spent_hours: Math.round(Number(t.actual_time_minutes) / 0.6) / 100 } : {}),
+      ...(typeof t.completed === 'boolean' ? { due_complete: t.completed } : {}),
       date_end: t.completed ? t.completed_at : undefined,
       date_creation: t.created_at,
       owner_username: asanaUser(t.assignee),

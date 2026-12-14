@@ -32,7 +32,7 @@ const KEEPS = {
   forgejo: ['created', 'owner', 'requester'],
   gitlab: ['created', 'spent', 'owner', 'requester'],
   jira: ['owner', 'requester'],
-  asana: ['start', 'created', 'spent', 'owner', 'customFields'],
+  asana: ['start', 'created', 'spent', 'dueComplete', 'owner', 'customFields'],
   zenkit: ['start', 'created', 'owner', 'customFields'],
   markdown: [],
   todotxt: ['start', 'created'],

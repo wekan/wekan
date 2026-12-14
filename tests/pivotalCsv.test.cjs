@@ -55,6 +55,7 @@ async function main() {
     assert.equal(reset.date_creation, '2023-11-11T00:00:00.000Z');
     assert.deepEqual(reset.custom_fields, { [STORY_POINTS_FIELD]: 2, Priority: 'p3 - Low' });
     assert.equal(login.date_end, '2023-11-09T00:00:00.000Z', 'Accepted at is the end date');
+    assert.equal(login.due_complete, true, 'an accepted story is complete');
     assert.equal(login.custom_fields[STORY_POINTS_FIELD], undefined, '-1 is unestimated');
     assert.equal(login.custom_fields.Priority, 'p0 - Critical');
     assert.equal(release.date_due, '2023-12-01T00:00:00.000Z', 'Deadline is the due date');
