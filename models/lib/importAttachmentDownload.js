@@ -82,7 +82,7 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
  *
  * @returns {Promise<{buffer: Buffer, type: string|null} | {lost: string}>}
  */
-export async function downloadImportAttachment(source, attachment, auth, { allowPrivateHost, useServiceBase = false } = {}) {
+export async function downloadImportAttachment(source, attachment, auth, { allowPrivateHost } = {}) {
   // Embedded in the export as base64: nothing to fetch.
   if (attachment && typeof attachment.file === 'string' && attachment.file) {
     if (source === 'jira' || source === 'openproject') {
@@ -109,9 +109,7 @@ export async function downloadImportAttachment(source, attachment, auth, { allow
   const { attachmentRequest } = require('./importAttachmentAuth');
   const openProjectContentPath = source === 'openproject' &&
     /^\/api\/v3\/attachments\/[1-9]\d{0,15}\/content$/.test(attachment?.path || '');
-  const downloadTarget = openProjectContentPath && useServiceBase && auth?.url
-    ? { url: auth.url.trim().replace(/\/+$/, '') + attachment.path } : attachment;
-  const request = attachmentRequest(source, downloadTarget, auth);
+  const request = attachmentRequest(source, attachment, auth);
   if (request.lost) return { lost: request.lost };
   if (request.then === 'basecamp') {
     try {

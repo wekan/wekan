@@ -375,7 +375,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         const downloaded = jiraAttachments ? await fetchImportedAttachment(file.url, { maxRedirects: 0, maxResponseBytes: file.size })
           : selectedAttachments
           ? await downloadImportAttachment(source.type, file, { url: source.url, token: credential.token },
-            openProjectAttachments ? { allowPrivateHost: operatorAllowedHost, useServiceBase: true } : undefined)
+            openProjectAttachments ? { allowPrivateHost: operatorAllowedHost } : undefined)
           : await fetchImportedAttachment(file.url);
         if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length ||
             ((openProjectAttachments || jiraAttachments) && downloaded.buffer.length !== file.size) ||

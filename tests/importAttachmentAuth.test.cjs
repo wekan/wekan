@@ -134,8 +134,39 @@ test('Deck: v1.0 for files kept in Deck, v1.1 for Nextcloud Files', () => {
 test('OpenProject: the download link is relative to the instance', () => {
   const r = attachmentRequest('openproject', { name: 'a', path: '/api/v3/attachments/1/content' }, { url: 'https://op.example.test', token: 'k' });
   assert.deepEqual(r, { url: 'https://op.example.test/api/v3/attachments/1/content', headers: { Authorization: basic('apikey', 'k') } });
+  const auth = { url: 'https://op.example.test/tracker/', token: 'k' };
+  const path = '/api/v3/attachments/1/content';
+  const expected = { url: 'https://op.example.test/tracker' + path, headers: { Authorization: basic('apikey', 'k') } };
+  assert.deepEqual(attachmentRequest('openproject', { path }, auth), expected);
+  assert.deepEqual(attachmentRequest('openproject', { path: '/tracker' + path }, auth), expected);
+  assert.deepEqual(attachmentRequest('openproject', { url: expected.url }, auth), expected);
   // negative: a protocol-relative "path" would name another host
   assert.match(attachmentRequest('openproject', { name: 'a', path: '//evil.example/x' }, { url: 'https://op.example.test', token: 'k' }).lost, /not a path/);
+});
+
+require('node:test').test('OpenProject attachment downloads use the configured install path', async () => {
+  const source = read('models/lib/importAttachmentDownload.js')
+    .replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const auth = { url: 'https://op.example.test/tracker', token: 'k' };
+  const path = '/api/v3/attachments/1/content';
+  const address = auth.url + path;
+  const bytes = Buffer.from([0, 10, 255]);
+  const requireDependency = id => {
+    if (id === './importAttachmentAuth') return { attachmentRequest };
+    assert.equal(id, '/server/lib/apiImportRequest');
+    return {
+      operatorAllowedImportHost: url => url === address,
+      apiImportRequest: async (url, options) => {
+        assert.equal(url, address);
+        assert.equal(options.binary, true);
+        assert.equal(options.inspectBinaryRedirect, true);
+        assert.deepEqual(options.headers, { Authorization: basic('apikey', 'k') });
+        return { buffer: bytes, type: 'application/octet-stream' };
+      },
+    };
+  };
+  const download = new Function('require', source + '\nreturn downloadImportAttachment;')(requireDependency);
+  assert.deepEqual(await download('openproject', { path }, auth), { buffer: bytes, type: 'application/octet-stream' });
 });
 
 test('Asana: the record first, then its short-lived download_url without the token', () => {

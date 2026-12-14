@@ -214,8 +214,11 @@ function attachmentRequest(source, attachment, auth) {
   if (att.path) {
     if (!signIn) return { lost: 'not downloaded: give the service address and sign-in on the import page' };
     if (!/^\/(?!\/)/.test(String(att.path))) return { lost: 'not downloaded: not a path on the service' };
-    // A relative link is the instance's own: OpenProject's start at its root.
-    const url = `${signIn.origin}${att.path}`;
+    // Canonical OpenProject content paths are relative to its API install
+    // path. Links that already include the prefix are origin-relative.
+    const openProjectContentPath = source === 'openproject' &&
+      /^\/api\/v3\/attachments\/[1-9]\d{0,15}\/content$/.test(att.path);
+    const url = `${openProjectContentPath ? signIn.base : signIn.origin}${att.path}`;
     return { url, headers: withHeaders(url) };
   }
   if (att.deck) {
