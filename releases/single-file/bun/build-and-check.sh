@@ -15,16 +15,23 @@ trap 'rm -rf "$cache"' EXIT
 # It names itself.
 "$exe" --version | grep -F "WeKan $VERSION (Bun single file, $TARGET)"
 
-# It refuses to start without a database, as bundle/start-wekan.sh does.
-if env -u MONGO_URL -u ROOT_URL "$exe" >/dev/null 2>&1; then
-  echo "::error::$TARGET: started without MONGO_URL"; exit 1
-fi
-
-# It extracts the bundle - without a second Bun - and the extraction is reused.
 cache_for_exe="$cache"
 if [[ "$TARGET" == windows-* ]]; then
   cache_for_exe="$(cygpath -aw "$cache")"
 fi
+
+# It must refuse startup for the missing database, and its first extraction
+# must use the same disposable cache as the checks that follow.
+if refusal="$(env -u MONGO_URL -u ROOT_URL WEKAN_SINGLE_FILE_CACHE="$cache_for_exe" "$exe" 2>&1)"; then
+  echo "::error::$TARGET: started without MONGO_URL"; exit 1
+fi
+if ! grep -Fq 'Set MONGO_URL:' <<< "$refusal"; then
+  echo "::error::$TARGET: launcher failed before checking MONGO_URL"
+  printf '%s\n' "$refusal"
+  exit 1
+fi
+
+# It extracts the bundle without a second Bun and reuses the extraction.
 extract_bundle() {
   local extracted
   extracted="$(WEKAN_SINGLE_FILE_CACHE="$cache_for_exe" "$exe" --extract-only)" || return
