@@ -20,6 +20,17 @@
 #   WEKAN_MONGO_URL=mongodb://USER:PASSWORD@ferretdb.example.com:27017/wekan?authSource=admin&directConnection=true
 #   WEKAN_MONGO_OPLOG_URL=mongodb://USER:PASSWORD@mongo.example.com:27017/local?authSource=admin&replicaSet=rs0&tls=true
 #
+# Azure Cosmos DB for MongoDB (RU), direct connection to an existing account.
+# Copy the Azure portal URI into .env with /wekan as the database and keep
+# its authentication, TLS and driver options. URL-encode credentials.
+#   FERRETDB_REPLICAS=0
+#   WEKAN_MONGO_URL='mongodb://ACCOUNT:URL_ENCODED_PASSWORD@ACCOUNT.mongo.cosmos.azure.com:10255/wekan?authSource=admin&tls=true&replicaSet=globaldb&retryWrites=false&maxIdleTimeMS=120000&appName=@ACCOUNT@'
+#   WEKAN_MONGO_OPLOG_URL=
+#   WEKAN_REACTIVITY=polling
+# Use the portal's exact appName and authentication settings for your account.
+# Start WeKan with: docker compose up -d wekan
+# See docs/Databases/Supported.md for setup details and verification status.
+#
 # Multitenancy option (MongoDB, separate tenant databases and file volumes):
 #   docker compose --profile multitenancy up -d wekan-tenant1 wekan-tenant2
 # Change the tenant ROOT_URL and PORT values below before using this example.

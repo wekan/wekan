@@ -12,6 +12,7 @@ MongoDB coverage.
 | --- | --- |
 | [FerretDB/1/](FerretDB/1/) | FerretDB v1 — the default, with SQLite and [tested external backends](Supported.md#ferretdb-v1-versions-tested-with-wekan) |
 | [Amazon DocumentDB 8.0](Supported.md#amazon-documentdb-80) | External AWS cluster via FerretDB v1 proxy mode |
+| [Azure Cosmos DB for MongoDB (RU)](Supported.md#azure-cosmos-db-for-mongodb-ru) | External MongoDB-compatible service with a direct connection example |
 | [FerretDB/2/](FerretDB/2/) | FerretDB 2 — PostgreSQL with the DocumentDB extension |
 | [MongoDB/](MongoDB/) | MongoDB itself: drivers, versions, the OpLog, and old CPUs |
 | [Migrations/](Migrations/) | WeKan's own schema migrations and how they are verified |

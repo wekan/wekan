@@ -194,10 +194,10 @@ inside FerretDB. That is not a backend, it is a database.
 **MongoDB, Amazon DocumentDB, Azure Cosmos DB (Mongo API), Percona Server for
 MongoDB.**
 
-**Missing: nothing.** WeKan points `MONGO_URL` straight at them —
-[docker-compose.yml mongodb profile](https://github.com/wekan/wekan/blob/main/docker-compose.yml)
-does exactly that. The reason this page exists is that on ppc64le, s390x, riscv64
-and loong64 this family has no members.
+MongoDB-compatible services can accept WeKan's MongoDB wire traffic directly.
+See the [database support matrix](../../Supported.md) for tested versions and
+the status of [Azure Cosmos DB for MongoDB](../../Supported.md#azure-cosmos-db-for-mongodb-ru)
+and [Amazon DocumentDB](../../Supported.md#amazon-documentdb-80).
 
 ## What FerretDB v1 would need for another database
 

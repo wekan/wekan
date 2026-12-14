@@ -48,3 +48,22 @@ test('the version examples include every tested version of Firebird and the new 
     'mcr.microsoft.com/mssql/server:2019-latest', 'mcr.microsoft.com/mssql/server:2025-latest',
   ]) assert.ok(compose.includes(image), image);
 });
+
+test('Cosmos DB example connects directly over TLS with polling', () => {
+  const block = compose.match(/^# Azure Cosmos DB for MongoDB \(RU\)[^\n]*\n([\s\S]*?)^# Multitenancy option/m);
+  assert.ok(block, 'commented Cosmos DB example');
+  const env = new Map(Array.from(block[1].matchAll(/^#   ([A-Z_]+)=(.*)$/gm),
+    ([, key, value]) => [key, value.replace(/^'(.*)'$/, '$1')]));
+
+  assert.equal(env.get('FERRETDB_REPLICAS'), '0');
+  assert.equal(env.get('WEKAN_MONGO_OPLOG_URL'), '');
+  assert.equal(env.get('WEKAN_REACTIVITY'), 'polling');
+  const uri = new URL(env.get('WEKAN_MONGO_URL'));
+  assert.equal(uri.protocol, 'mongodb:');
+  assert.equal(uri.hostname.toLowerCase(), 'account.mongo.cosmos.azure.com');
+  assert.equal(uri.port, '10255');
+  assert.equal(uri.pathname, '/wekan');
+  assert.equal(uri.searchParams.get('tls'), 'true');
+  assert.equal(uri.searchParams.get('retryWrites'), 'false');
+  assert.equal(uri.searchParams.get('appName'), '@ACCOUNT@');
+});

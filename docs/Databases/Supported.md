@@ -17,6 +17,19 @@ The proxy has mock TLS test coverage. Live WeKan and Meteor reconnect
 verification on AWS remain open, so this configuration is listed separately
 from the tested databases below.
 
+## Azure Cosmos DB for MongoDB (RU)
+
+The [Compose example](../../docker-compose.yml) connects WeKan directly to
+an existing Cosmos DB for MongoDB account using the URI from the Azure
+portal. Use `WEKAN_REACTIVITY=polling` and leave `WEKAN_MONGO_OPLOG_URL`
+empty. Microsoft's change streams omit hard-delete events, so the example
+uses polling for subscription updates.
+
+The [Cosmos DB connection guide](https://github.com/wekan/FerretDB/blob/main-v1/docs/azure-cosmos-db.md)
+also describes the generic FerretDB proxy option. Live WeKan validation for
+Cosmos DB remains open. Azure DocumentDB (formerly Cosmos DB for MongoDB
+vCore) and Cosmos DB for NoSQL are separate services.
+
 ## FerretDB v1 versions tested with WeKan
 
 The December 9, 2026 live runs checked exact documents and counts for four
