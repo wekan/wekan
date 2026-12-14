@@ -453,6 +453,8 @@ export function allowedWorkLink(value, property, path, titleField = 'name', serv
     ...(Array.isArray(links) ? links : []),
     ...(Array.isArray(embedded) ? embedded.flatMap(item => {
       const self = item?._links?.self;
+      const href = base ? openProjectDurations.openProjectResourcePath(self?.href, base) : self?.href;
+      if (base && principalPath.test(href) && !principalResourceHref(item, base)) return [];
       return [{ title: item?.[titleField], href: self?.href }, { title: self?.title, href: self?.href }];
     }) : []),
   ];
@@ -1542,8 +1544,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           : [];
         // A visible login that disagrees with the name must not fall through
         // to a different person with the requested display name.
+        const loginHref = byLogin.length === 1 && byLogin[0].name === people[field]
+          ? principalResourceHref(byLogin[0], credentials.url) : undefined;
         const link = !byLogin.length ? allowedWorkLink(people[field], property, userPath, 'name', servicePath, credentials.url)
-          : byLogin.length === 1 && byLogin[0].name === people[field] ? { href: openProjectDurations.openProjectResourcePath(byLogin[0]._links.self.href, credentials.url) } : undefined;
+          : loginHref ? { href: loginHref } : undefined;
         if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }

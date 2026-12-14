@@ -1526,6 +1526,23 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
   assert.equal(result.skippedWorkFields, 7);
 });
 
+test('OpenProject export ignores mismatched user IDs in embedded people choices', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const record = { id: 12, name: 'Alex', login: 'alex', _links: { self: { href: '/api/v3/users/11' } } };
+  for (const assigneeLogin of [undefined, 'alex']) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'Card', assigneeName: 'Alex', assigneeLogin },
+    ], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        assignee: { writable: true, _embedded: { allowedValues: [record] } },
+      } } };
+      assert.equal(body._links, undefined);
+      return packageResponse(1);
+    });
+    assert.equal(result.skippedWorkFields, 1);
+  }
+});
+
 test('exports assignees from complete workspace collections without pagination metadata', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const path = '/api/v3/workspaces/5/available_assignees';
