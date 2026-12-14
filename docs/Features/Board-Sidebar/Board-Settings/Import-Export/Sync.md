@@ -49,7 +49,11 @@ blank. Use a different status for each selected list.
 Use **List what can be imported** to find projects, then choose a
 project and run the lookup again to find status IDs by name. Jira
 shows statuses for the selected project. OpenProject shows its
-instance-wide status catalog.
+instance-wide status catalog. When an issue or work package moves between
+mapped statuses in the same project, Sync on the destination list moves the
+existing WeKan card and keeps its local data. The old list retains a missing
+card until a destination mapping confirms the move. Saved-query and
+whole-project lists keep their own cards.
 To map saved queries, select **Filter**, choose the project, and select
 **List what can be imported** again. Start typing the saved filter or query
 name in a list's mapping field and choose a suggestion. You can also enter
@@ -275,8 +279,8 @@ every 15 minutes, fetches each synced list's current items
 - a new external item creates a WeKan card;
 - upstream title/description changes update the card when local text still
   matches the last synchronized source value; local-only text edits are retained;
-- an external item that disappeared is **archived**, never deleted - "old
-  entries are at list history", per the request this implements.
+- whole-project Sync can **archive** missing items. Status mappings keep
+  missing cards in place while they wait for a confirmed destination.
 
 For Jira, select **Jira · History** to mirror the history of unrestricted
 issues. The card displays source events under **Jira · History**. WeKan's

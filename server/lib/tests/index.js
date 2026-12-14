@@ -181,6 +181,7 @@ import './listSyncFocalboardColumnMoves.tests';
 import './listSyncRedmineStatusMoves.tests';
 import './listSyncTaigaStatusMoves.tests';
 import './listSyncKanboardColumnMoves.tests';
+import './listSyncProjectStatusMoves.tests';
 import './listSyncDeckStackMoves.tests';
 import './listSyncPlankaListMoves.tests';
 import './listSyncKanbanFlowColumnMoves.tests';

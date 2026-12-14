@@ -45,7 +45,7 @@ import { plankaMemberSnapshots } from '/models/lib/plankaApiFormat';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
 import { withListSyncLease } from '/server/lib/listSyncLease';
-import { syncMappedListMoves, withMappedProjectSyncLease } from '/server/lib/listSyncMappedMoves';
+import { isProjectStatusMapping, syncMappedListMoves, withMappedProjectSyncLease } from '/server/lib/listSyncMappedMoves';
 import { applyScopedSyncSettings, readScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import ListSyncTargets from '/server/lib/listSyncTargets';
@@ -630,7 +630,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
-  const mappedMoves = !scoped && !resolution && !conflictScope && ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi', 'mondayapi', 'clickupapi', 'asana', 'wrikeapi', 'notionapi', 'onenote', 'teamworkapi', 'meistertaskapi', 'businessmapapi', 'quireapi', 'plannerapi', 'fizzyapi', 'todoistapi', 'basecamp', 'mslistsapi', 'zenkit', 'focalboardapi', 'redmineapi', 'taiga', 'kanboard', 'deck', 'planka', 'kanbanflow', 'vikunjaapi'].includes(source.type)
+  const projectStatusMapping = isProjectStatusMapping(source);
+  const mappedMoves = !scoped && !resolution && !conflictScope && (projectStatusMapping || ['azuredevopsapi', 'ticktickapi', 'youtrackapi', 'planeapi', 'linearapi', 'mondayapi', 'clickupapi', 'asana', 'wrikeapi', 'notionapi', 'onenote', 'teamworkapi', 'meistertaskapi', 'businessmapapi', 'quireapi', 'plannerapi', 'fizzyapi', 'todoistapi', 'basecamp', 'mslistsapi', 'zenkit', 'focalboardapi', 'redmineapi', 'taiga', 'kanboard', 'deck', 'planka', 'kanbanflow', 'vikunjaapi'].includes(source.type))
     ? await syncMappedListMoves({ list, sourceKey, tasks: parsed.tasks, actor: currentSyncActor(), dryRun, assertCurrent })
     : undefined;
 
@@ -766,7 +767,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // An absent task may have moved. Todoist can independently confirm recent completions.
     if (source.archiveCards === false || listSyncProvider(source.type)?.archiveMissing === false) {
       plan.toArchive = [];
-    } else if (mappedListSourceKeyPattern(sourceKey)) {
+    } else if (projectStatusMapping || mappedListSourceKeyPattern(sourceKey)) {
       if (source.type === 'todoistapi' && plan.toArchive.length) {
         const candidates = new Set(plan.toArchive.map(id => byId.get(id).syncExternalId));
         const confirmed = await confirmedTodoistSectionCompletions(credential, source.projectKey,
