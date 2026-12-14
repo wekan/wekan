@@ -97,6 +97,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **OpenProject** API export and List Sync handle people
+assignments on servers installed under a URL prefix. Export resolves
+assignees and responsible users from the destination catalog, and List
+Sync checks that the edit form and saved work package confirm the change.
+
+This release fixes the following import, export and Sync behavior:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fcf5ecb056734446fafc035b5d97d53dc8416fd0">Preserve OpenProject people assignments under URL prefixes</a>. Thanks to xet7.</summary>
+
+The assignment fix entered the v13.57 preparation commit. Local tests
+cover prefixed assignment catalogs, login matching, and people fields
+confirmed by both the edit form and the saved work package.
+
+</details>
+
+Thanks to above GitHub users for their contributions.
+
 # v13.57 2026-12-14 WeKan ® release
 
 **In short:** The Jira Cloud description check verifies block link cards

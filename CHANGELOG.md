@@ -5,6 +5,15 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**OpenProject** API export and List Sync handle people
+assignments on servers installed under a URL prefix. Export resolves
+assignees and responsible users from the destination catalog, and List
+Sync checks that the edit form and saved work package confirm the change.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.57 2026-12-14 WeKan ® release
 
 The Jira Cloud description check verifies block link cards
