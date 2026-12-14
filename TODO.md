@@ -252,7 +252,10 @@ Completed import, export and sync changes are recorded in the
     rename one item, clear a
     date and run List Sync. Check that the existing card ID stays the same.
     Repeat with a token that cannot see one of the imported items and
-    confirm that its card stays in place. Verify API export of titles,
+    confirm that its card stays in place. Map two values from a choice
+    column to different WeKan lists and verify a source choice change moves
+    the existing card. Check case-sensitive values and the empty mapping.
+    Verify API export of titles,
     plain-text descriptions and dates into writable columns of a scratch
     list, including the item IDs and skipped-field counts. Verify title,
     description and date write-back, including date clears, a read-only

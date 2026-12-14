@@ -152,6 +152,11 @@ This release improves API import and verification:
   confirms it stays on the board after it disappears from the source read.
   Thanks to xet7.
 
+- [Map Microsoft Lists choice values to WeKan lists](https://github.com/wekan/wekan/commit/bc263bd85f93e0de0be76ff07bcd2699317bfec0).
+  Board Sync can map dropdown and radio button choices separately. A remote
+  choice change moves the existing card between lists and keeps local data.
+  Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
