@@ -30,7 +30,8 @@ const blockLinks = node => positionedNodes(node, (child, parent) =>
   child.type === 'blockCard' && ['expand', 'tableCell', 'tableHeader'].includes(parent.type));
 const embeddedLinks = node => positionedNodes(node, child => child.type === 'embedCard');
 const externalMedia = node => positionedNodes(node, child =>
-  child.type === 'mediaSingle' && child.content?.[0]?.attrs?.type === 'external');
+  ['mediaSingle', 'mediaGroup'].includes(child.type) && Array.isArray(child.content) &&
+  child.content.some(media => media?.type === 'media' && media.attrs?.type === 'external'));
 const positionedTextLayout = node => positionedNodes(node, jiraAdfTextLayout);
 const panelBlockTypes = ['codeBlock', 'rule', 'blockCard'];
 const positionedPanelBlocks = node => positionedNodes(node, (child, parent) =>

@@ -2989,17 +2989,23 @@ require('node:test').test('editing Jira Cloud text preserves external media in i
       width: 640, height: 480, alt: 'Architecture diagram', localId: 'diagram' },
     marks: [{ type: 'border', attrs: { color: '#091e4224', size: 2 } }],
   }] };
+  const group = { type: 'mediaGroup', content: [
+    { type: 'media', attrs: { type: 'file', id: 'existing-file', collection: '' } },
+    image.content[0],
+  ] };
   const doc = { version: 1, type: 'doc', content: [
     paragraph('Review this'),
     image,
-    { type: 'expand', attrs: { title: 'Details' }, content: [paragraph('Review details'), image] },
+    group,
+    { type: 'expand', attrs: { title: 'Details' }, content: [paragraph('Review details'), group] },
     { type: 'table', content: [{ type: 'tableRow', content: [{
-      type: 'tableCell', content: [paragraph('Review table'), image],
+      type: 'tableCell', content: [paragraph('Review table'), group],
     }] }] },
   ] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
   assert.equal((markdown.match(/\[Jira media 1\]/g) || []).length, 2);
   assert.match(markdown, /\[Jira table media 1\]/);
+  assert.match(markdown, /\[Jira media 2\]/);
   assert.doesNotMatch(markdown, /assets\.example\.test/);
   const updated = jiraCloudDescription(markdown.replaceAll('Review', 'Check'), doc);
   assert.deepEqual(updated, JSON.parse(JSON.stringify(doc).replaceAll('Review', 'Check')));
@@ -3026,6 +3032,6 @@ require('node:test').test('editing Jira Cloud text preserves external media in i
   }) }), /expandable section and in a table cell/);
   assert.throws(() => jiraCloudDescription(markdown.replace('`[Jira media 1]`', ''), doc), /formatting|does not support/);
   const invalid = structuredClone(doc);
-  invalid.content[1].content[0].attrs.url = 'javascript:example';
+  invalid.content[2].content[1].attrs.url = 'invalid-url';
   assert.throws(() => jiraCloudDescription(markdown, invalid), /formatting|does not support/);
 });

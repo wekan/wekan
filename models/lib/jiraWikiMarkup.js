@@ -1102,7 +1102,7 @@ export function jiraAdfMediaBlock(node) {
       if (child?.type !== 'media') return false;
       const attrs = child.attrs;
       if (attrs?.type !== 'external') return typeof attrs?.id === 'string';
-      return node.type === 'mediaSingle' && !child.content &&
+      return !child.content &&
         Boolean(jiraAdfUrlCardAttributes({ url: attrs.url })) &&
         Object.keys(attrs).every(key => {
           if (key === 'type' || key === 'url') return true;
