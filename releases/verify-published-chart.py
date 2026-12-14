@@ -9,7 +9,12 @@ import time
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-import yaml
+try:
+    import yaml
+except ModuleNotFoundError as error:
+    if error.name != "yaml":
+        raise
+    sys.exit("Helm chart verification needs PyYAML in the environment used by python3.")
 
 
 CHARTS_URL = "https://wekan.github.io/charts"

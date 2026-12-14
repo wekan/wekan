@@ -169,6 +169,16 @@ if (!hasPyYaml) {
   });
 }
 
+test('chart tooling reports a missing YAML parser before image or chart checks', () => {
+  const verifier = spawnSync('python3', ['-I', '-S', '-B', path.join(repoRoot, 'releases/verify-published-chart.py'), '13.56'],
+    { encoding: 'utf8' });
+  assert.strictEqual(verifier.status, 1);
+  assert.match(verifier.stderr, /Helm chart verification needs PyYAML/);
+  assert.doesNotMatch(verifier.stderr, /Traceback/);
+  assert.ok(script.indexOf("python3 -c 'import yaml'") >= 0);
+  assert.ok(script.indexOf("python3 -c 'import yaml'") < script.indexOf('verdict = mod.image_exists'));
+});
+
 test('branch publication waits for the public archive and recovery verifies indexed archives', () => {
   const branchPublish = script.indexOf('./release2.sh "$VERSION"');
   const publicVerify = script.indexOf('verify-published-chart.py" "$VERSION" --wait');

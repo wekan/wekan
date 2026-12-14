@@ -83,6 +83,11 @@ sedi() {
 CHART_YAML="$CHARTS_DIR/wekan/Chart.yaml"
 CHART_VALUES="$CHARTS_DIR/wekan/values.yaml"
 
+if ! python3 -c 'import yaml' >/dev/null 2>&1; then
+  echo "Error: Helm chart publication needs PyYAML in the environment used by python3." >&2
+  exit 1
+fi
+
 echo "=== Helm chart release: WeKan v$VERSION (chart $CHART_VERSION) ==="
 
 # ── 0. Is there an image for this version to point AT? ───────────────────────
