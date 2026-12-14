@@ -174,6 +174,12 @@ for a completed login without recording the credential or verifier.
 [The Caddy plugin’s History view shows legacy attachment filenames and standalone dates](https://github.com/wekan/caddy-wekan-plugin/commit/c1e428bf7ba983287d8e1d9193fa9e1ef5933b43).
 The History and time-correction tests passed locally.
 
+This release fixes the source audit on development checkouts:
+
+- [Allow the exact Preact funding URL in Meteor's generated FullCalendar shrinkwrap](https://github.com/wekan/wekan/commit/d7ae3cc47d53de53296e2809e148d5e23b0104db).
+  The audit still flags the URL in application code and flags unreviewed URLs
+  in the same shrinkwrap. Thanks to xet7.
+
 This release records completed build verification:
 
 - [Preserve protection on Excel notes when reading XLSX files](https://github.com/wekan/wekan/commit/cb14d6a01634081509992bf3345c64f675bcac5d).
