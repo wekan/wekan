@@ -14,10 +14,13 @@ const packageResponse = id => ({ _type: 'WorkPackage', id, _links: { project: { 
 test('validates a unique OpenProject activity default offered by the time-entry form schema', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const href = '/api/v3/time_entries/activities/7';
-  const defaultActivity = { _type: 'TimeEntriesActivity', default: true, _links: { self: { href: '/subpath' + href } } };
+  const absolute = path => credentials.url + path + '/';
+  const defaultActivity = { _type: 'TimeEntriesActivity', default: true, _links: { self: { href: absolute(href) } } };
+  const foreignActivity = { ...defaultActivity, _links: { self: { href: 'https://other.invalid/subpath' + href } } };
   for (const [mode, allowed, expected] of [
     ['accepted', [defaultActivity], true],
     ['ambiguous', [defaultActivity, { ...defaultActivity, _links: { self: { href: href + '1' } } }], false],
+    ['foreign', [foreignActivity], false],
     ['changed', [defaultActivity], false],
   ]) {
     const previews = [];
@@ -30,8 +33,8 @@ test('validates a unique OpenProject activity default offered by the time-entry 
       if (url.endsWith('/form')) {
         previews.push(activity);
         return { _type: 'Form', _embedded: {
-          payload: { ...body, _links: { ...body._links, entity: { href: '/subpath' + body._links.entity.href },
-            activity: { href: activity ? '/subpath' + activity + (mode === 'changed' ? '1' : '') : null } } },
+          payload: { ...body, _links: { ...body._links, entity: { href: absolute(body._links.entity.href) },
+            activity: { href: activity ? absolute(activity + (mode === 'changed' ? '1' : '')) : null } } },
           schema: { activity: { hasDefault: true, _embedded: { allowedValues: allowed } } },
           validationErrors: {},
         } };
@@ -39,10 +42,10 @@ test('validates a unique OpenProject activity default offered by the time-entry 
       posts++;
       assert.equal(activity, href);
       return { _type: 'TimeEntry', id: 11, ...body, _links: {
-        entity: { href: '/subpath' + body._links.entity.href }, activity: { href: '/subpath' + activity },
+        entity: { href: absolute(body._links.entity.href) }, activity: { href: absolute(activity) },
       } };
     });
-    assert.deepEqual(previews, mode === 'ambiguous' ? [undefined] : [undefined, href]);
+    assert.deepEqual(previews, ['ambiguous', 'foreign'].includes(mode) ? [undefined] : [undefined, href]);
     assert.equal(posts, expected ? 1 : 0);
     assert.equal(result.skippedWorklogs, expected ? undefined : 1);
     assert.equal(result.unknownWorklogs, undefined);

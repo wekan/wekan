@@ -749,7 +749,7 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
       if (!activityId && form?._type === 'Form' && !payload?._links?.activity?.href &&
           !Object.keys(validationErrors || {}).length && schema?.activity?.hasDefault === true && Array.isArray(allowed)) {
         const defaults = allowed.filter(option => option?._type === 'TimeEntriesActivity' && option.default === true);
-        const href = openProjectApiPath(defaults[0]?._links?.self?.href, servicePath);
+        const href = openProjectDurations.openProjectResourcePath(defaults[0]?._links?.self?.href, base);
         if (defaults.length === 1 && typeof href === 'string' && activityPath.test(href)) {
           body._links.activity = { href };
           form = await request(base + path + '/form', { method: 'POST', headers, body });
@@ -760,9 +760,9 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
       continue;
     }
     const { validationErrors, payload } = form?._embedded || {};
-    const activity = openProjectApiPath(payload?._links?.activity?.href, servicePath);
+    const activity = openProjectDurations.openProjectResourcePath(payload?._links?.activity?.href, base);
     if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
-        openProjectApiPath(payload?._links?.entity?.href, servicePath) !== body._links.entity.href || payload.spentOn !== date ||
+        openProjectDurations.openProjectResourcePath(payload?._links?.entity?.href, base) !== body._links.entity.href || payload.spentOn !== date ||
         openProjectDurations.isoDurationHours(payload.hours, 10000) !== hours ||
         typeof activity !== 'string' || !activityPath.test(activity) ||
         (body._links.activity && activity !== body._links.activity.href)) {
@@ -772,7 +772,7 @@ async function exportWorkPackageTimeEntries(base, headers, id, entries, spentTim
     body._links.activity = { href: activity };
     try {
       const saved = await request(base + path, { method: 'POST', headers, body });
-      if (!matchesOpenProjectTimeEntry(normalizeOpenProjectTimeEntryLinks(saved, servicePath), body)) unknown++;
+      if (!matchesOpenProjectTimeEntry(normalizeOpenProjectTimeEntryLinks(saved, servicePath, base), body)) unknown++;
     } catch (error) {
       if (requestFailure(error).outcome === 'rejected') skipped++;
       else unknown++;
