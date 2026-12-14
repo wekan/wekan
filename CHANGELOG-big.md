@@ -867,6 +867,15 @@ progress and avoids adding the next card's data to an earlier issue.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0890d133cc617f8aa5826ec47e6e2bdc8c912bc6">Keep original links for duplicate Jira attachment receipts</a>. Thanks to xet7.</summary>
+
+Jira Cloud and Data Center export report an upload as unconfirmed if its
+response repeats a previously confirmed attachment ID. Comments keep the
+original WeKan file link for the unconfirmed upload.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
