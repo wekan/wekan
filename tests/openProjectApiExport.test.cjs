@@ -936,7 +936,7 @@ test('exports target and observed versions from a complete paginated destination
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const catalog = '/api/v3/workspaces/5/versions';
   const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: { href: '/api/v3/versions/' + id } } });
-  for (const mode of ['complete', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one']) {
+  for (const mode of ['complete', 'prefixed', 'foreign-catalog', 'foreign-version', 'ambiguous', 'denied', 'unstable', 'wrong-type', 'changed-before-page-one', 'unexpected-first-offset', 'replaced-before-page-one', 'renamed-before-page-one']) {
     const offsets = [];
     const sent = [];
     const result = await createOpenProjectWorkPackages(credentials, '5', [
@@ -945,7 +945,8 @@ test('exports target and observed versions from a complete paginated destination
     ], async (url, { method, body }) => {
       const parsed = new URL(url);
       if (parsed.pathname.endsWith('/form')) {
-        const property = { writable: true, _links: { allowedValues: { href: catalog } } };
+        const href = mode === 'prefixed' ? '/subpath' + catalog : mode === 'foreign-catalog' ? '/other' + catalog : catalog;
+        const property = { writable: true, _links: { allowedValues: { href } } };
         return { _type: 'Form', _embedded: { schema: { targetVersions: property, observedInVersions: property } } };
       }
       if (method === 'GET') {
@@ -958,23 +959,32 @@ test('exports target and observed versions from a complete paginated destination
         const rows = offset !== 2 ? [version(firstId, firstName)] : [
           { ...version(8, 'Previous'), ...(mode === 'wrong-type' ? { _type: 'Category' } : {}) }, ...(mode === 'ambiguous' ? [version(9, 'Next')] : []),
         ];
+        if (mode === 'prefixed' || mode === 'foreign-version') {
+          for (const row of rows) row._links.self.href = (mode === 'prefixed' ? '/subpath' : '/other') + row._links.self.href;
+        }
         const total = mode === 'ambiguous' || (mode === 'unstable' && offset === 2) ||
           (mode === 'changed-before-page-one' && offset === 0) ? 3 : 2;
         return { _type: 'Collection', offset: mode === 'unexpected-first-offset' ? 2 : offset || 1,
           total, count: rows.length, _embedded: { elements: rows } };
       }
       sent.push(body._links);
-      return { _type: 'WorkPackage', id: sent.length, _links: body._links };
+      const confirmed = mode === 'prefixed' ? {
+        project: { href: '/subpath/api/v3/projects/5' },
+        ...Object.fromEntries(Object.entries(body._links).map(([field, links]) =>
+          [field, links.map(link => ({ href: '/subpath' + link.href }))])),
+      } : body._links;
+      return { _type: 'WorkPackage', id: sent.length, _links: confirmed };
     });
-    const expected = mode === 'complete' || mode === 'ambiguous' ? {
-      ...(mode === 'complete' ? { targetVersions: [{ href: '/api/v3/versions/4' }] } : {}),
+    const complete = ['complete', 'prefixed'].includes(mode);
+    const expected = complete || mode === 'ambiguous' ? {
+      ...(complete ? { targetVersions: [{ href: '/api/v3/versions/4' }] } : {}),
       observedInVersions: [{ href: '/api/v3/versions/8' }],
     } : undefined;
     assert.deepEqual(offsets, {
-      'changed-before-page-one': [0, 1], 'unexpected-first-offset': [0],
+      'foreign-catalog': [], 'changed-before-page-one': [0, 1], 'unexpected-first-offset': [0],
     }[mode] || [0, 1, 2]);
     assert.deepEqual(sent, [expected, expected]);
-    assert.equal(result.skippedWorkFields, mode === 'complete' ? undefined : mode === 'ambiguous' ? 2 : 4);
+    assert.equal(result.skippedWorkFields, complete ? undefined : mode === 'ambiguous' ? 2 : 4);
   }
 });
 
@@ -1258,13 +1268,13 @@ for (const field of ['targetVersions', 'observedInVersions']) {
     const titles = (versions = embeddedVersions) => ({
       _links: { [field]: titleLinks }, _embedded: { [field]: versions },
     });
-    for (const mode of ['accepted', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded']) {
+    for (const mode of ['accepted', 'prefixed', 'foreign-confirmation', 'rejected', 'truncated', 'unstable', 'substituted', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded']) {
       let checked = 0;
       const result = await createOpenProjectWorkPackages(credentials, '5', [
         { cardId: 'one', title: 'First', workFields: { [field]: ['Next', 'Later'] } },
       ], async (url, { body }) => {
         if (!url.endsWith('/form')) {
-          const expected = ['accepted', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded'].includes(mode) ? links : mode === 'truncated' ? links.slice(0, 1) : null;
+          const expected = ['accepted', 'prefixed', 'reordered', 'missing-on-create', 'truncated-on-create', 'embedded', 'ambiguous-embedded'].includes(mode) ? links : mode === 'truncated' ? links.slice(0, 1) : null;
           assert.deepEqual(body._links, expected ? { [field]: expected } : undefined);
           const saved = mode === 'missing-on-create' ? undefined
             : mode === 'truncated-on-create' ? links.slice(0, 1)
@@ -1277,19 +1287,21 @@ for (const field of ['targetVersions', 'observedInVersions']) {
         }
         if (!body._links) return { _type: 'Form', _embedded: { schema: {
           [field]: { writable: true, _links: { allowedValues: links.map((link, index) =>
-            ({ ...link, title: index ? 'Later' : 'Next' })) } },
+            ({ href: (mode === 'prefixed' ? '/subpath' : '') + link.href, title: index ? 'Later' : 'Next' })) } },
         } } };
         checked += 1;
         const submitted = body._links[field];
         const confirmed = mode === 'truncated' || (mode === 'unstable' && checked === 1)
           ? submitted.slice(0, 1) : mode === 'substituted' ? [{ href: '/api/v3/versions/99' }] : mode === 'reordered' ? [...submitted].reverse() : submitted;
+        const replyLinks = ['prefixed', 'foreign-confirmation'].includes(mode)
+          ? confirmed.map(link => ({ href: (mode === 'prefixed' ? '/subpath' : '/other') + link.href })) : confirmed;
         return { _type: 'Form', _embedded: {
           validationErrors: mode === 'rejected' || (mode === 'unstable' && checked === 2) ? { [field]: {} } : {},
-          payload: mode === 'embedded' ? titles() : { _links: { [field]: confirmed } },
+          payload: mode === 'embedded' ? titles() : { _links: { [field]: replyLinks } },
         } };
       });
       assert.equal(checked, ['truncated', 'unstable'].includes(mode) ? 2 : 1);
-      assert.equal(result.skippedWorkFields, ['accepted', 'reordered', 'embedded'].includes(mode) ? undefined : 1);
+      assert.equal(result.skippedWorkFields, ['accepted', 'prefixed', 'reordered', 'embedded'].includes(mode) ? undefined : 1);
     }
   });
 }

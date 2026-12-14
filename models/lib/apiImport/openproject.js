@@ -159,7 +159,7 @@ export function openProjectVersionChoicePath(path, projectId) {
     [`/api/v3/projects/${projectId}/versions`, `/api/v3/workspaces/${projectId}/versions`].includes(path);
 }
 
-export async function readOpenProjectVersionChoices(get, path, projectId) {
+export async function readOpenProjectVersionChoices(get, path, projectId, servicePath = '') {
   if (!openProjectVersionChoicePath(path, projectId)) return undefined;
   const first = await get(path);
   const elements = first?._embedded?.elements;
@@ -173,7 +173,7 @@ export async function readOpenProjectVersionChoices(get, path, projectId) {
   if (!rows) return undefined;
   const refs = new Map();
   for (const row of rows) {
-    const href = row?._links?.self?.href;
+    const href = openProjectApiPath(row?._links?.self?.href, servicePath);
     if (typeof href !== 'string' || !/^\/api\/v3\/versions\/[1-9]\d{0,15}$/.test(href) ||
         (row._type !== undefined && row._type !== 'Version') ||
         (row.id !== undefined && href !== '/api/v3/versions/' + row.id) || refs.has(href)) return undefined;
@@ -183,12 +183,12 @@ export async function readOpenProjectVersionChoices(get, path, projectId) {
   if (rows !== elements) {
     const initialRefs = new Set();
     for (const row of elements) {
-      const href = row?._links?.self?.href;
+      const href = openProjectApiPath(row?._links?.self?.href, servicePath);
       if (!refs.has(href) || refs.get(href) !== row.name || initialRefs.has(href)) return undefined;
       initialRefs.add(href);
     }
   }
-  return rows;
+  return normalizeOpenProjectApiRecordLinks(rows, servicePath);
 }
 
 async function readCustomVersionCatalogs(get, projectId, schemas) {
@@ -529,7 +529,7 @@ function legacyGitHubMergeRequests(rows) {
   });
 }
 
-function openProjectApiPath(href, servicePath) {
+export function openProjectApiPath(href, servicePath) {
   return servicePath && typeof href === 'string' && href.startsWith(servicePath + '/api/v3/')
     ? href.slice(servicePath.length) : href;
 }

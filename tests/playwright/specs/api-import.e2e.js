@@ -1828,10 +1828,12 @@ test('OpenProject API exports target and observed versions from a paginated cata
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const labels = [
     { _id: db.uid('op-export-target'), name: 'version:Next', color: 'blue' },
+    { _id: db.uid('op-export-later'), name: 'version:Later', color: 'blue' },
     { _id: db.uid('op-export-observed'), name: 'observed-in:Previous', color: 'blue' },
   ];
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: labels } } });
   db.updateOne('cards', { _id: card._id }, { $set: { labelIds: labels.map(label => label._id) } });
+  const prefix = '/tracker';
   const catalog = '/api/v3/workspaces/7/versions';
   const create = '/api/v3/projects/7/work_packages';
   const offsets = [];
@@ -1839,35 +1841,39 @@ test('OpenProject API exports target and observed versions from a paginated cata
   const server = http.createServer(async (request, response) => {
     const reply = (status, data) => response.writeHead(status, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(data));
     const url = new URL(request.url, 'http://localhost');
-    if (url.pathname === catalog && request.method === 'GET') {
+    if (url.pathname === prefix + catalog && request.method === 'GET') {
       const offset = Number(url.searchParams.get('offset')) || 0;
       offsets.push(offset);
-      const id = offset === 2 ? 8 : 4;
-      return reply(200, { _type: 'Collection', offset: offset || 1, total: 2, count: 1, _embedded: { elements: [
-        { _type: 'Version', id, name: offset === 2 ? 'Previous' : 'Next', _links: { self: { href: '/api/v3/versions/' + id } } },
+      const [id, name] = { 2: [8, 'Previous'], 3: [9, 'Later'] }[offset] || [4, 'Next'];
+      return reply(200, { _type: 'Collection', offset: offset || 1, total: 3, count: 1, _embedded: { elements: [
+        { _type: 'Version', id, name, _links: { self: { href: prefix + '/api/v3/versions/' + id } } },
       ] } });
     }
-    if (url.pathname === create + '/form') {
-      const property = { writable: true, _links: { allowedValues: { href: catalog } } };
-      return reply(200, { _type: 'Form', _embedded: { schema: { targetVersions: property, observedInVersions: property } } });
-    }
-    if (url.pathname === create && request.method === 'POST') {
+    if ([prefix + create, prefix + create + '/form'].includes(url.pathname) && request.method === 'POST') {
       let raw = '';
       for await (const chunk of request) raw += chunk;
       const body = JSON.parse(raw);
+      const links = Object.fromEntries(Object.entries(body._links || {}).map(([field, values]) =>
+        [field, values.map(link => ({ href: prefix + link.href }))]));
+      if (url.pathname.endsWith('/form')) {
+        const property = { writable: true, _links: { allowedValues: { href: prefix + catalog } } };
+        return reply(200, { _type: 'Form', _embedded: { schema: { targetVersions: property, observedInVersions: property },
+          payload: { _links: links } } });
+      }
       sent.push(body._links);
-      return reply(201, { _type: 'WorkPackage', id: 21, _links: body._links });
+      return reply(201, { _type: 'WorkPackage', id: 21, _links: { ...links,
+        project: { href: prefix + '/api/v3/projects/7' } } });
     }
     return reply(404, { _type: 'Error' });
   });
-  const url = await listenReachable(server);
+  const url = await listenReachable(server) + prefix;
   try {
     const result = await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportOpenProject',
       boardId, { cardId }, { url, token: 'fixture-token' }, '7', ['title', 'labels']), { boardId: board.boardId, cardId: card._id, url });
     expect(result.created).toEqual([{ cardId: card._id, id: 21 }]);
     expect(result.skippedWorkFields).toBeUndefined();
-    expect(offsets).toEqual([0, 1, 2]);
-    expect(sent).toEqual([{ targetVersions: [{ href: '/api/v3/versions/4' }], observedInVersions: [{ href: '/api/v3/versions/8' }] }]);
+    expect(offsets).toEqual([0, 1, 2, 3]);
+    expect(sent).toEqual([{ targetVersions: [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/9' }], observedInVersions: [{ href: '/api/v3/versions/8' }] }]);
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
