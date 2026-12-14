@@ -1271,6 +1271,10 @@ The plugin normalizes OpenProject card colors and preserves completion,
 time spent, and the source priority label in the parsed card.
 [Plugin card fields](https://github.com/wekan/caddy-wekan-plugin/commit/46e0c5c37b6b1048cd0f3e36856508ddcb8b228d).
 
+The plugin keeps the original offsets on valid OpenProject timestamps and
+omits end, received, and reminder dates when the import excludes dates.
+[Plugin timestamp change](https://github.com/wekan/caddy-wekan-plugin/commit/8c4016fd781b8af762ab684299abc8b59e18bb46).
+
 </details>
 
 Thanks to above GitHub users for their contributions.

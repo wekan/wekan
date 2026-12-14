@@ -204,8 +204,7 @@ details; WeKan's are below.
   hosted platforms.
 - Resolve the Caddy plugin's remaining OpenProject parser parity failures
   against WeKan. The native and round-trip fixtures still differ in
-  choice values and date representation,
-  and optional output fields. Rerun the full suite after parity passes.
+  choice values and optional output fields. Rerun the full suite after parity passes.
 - Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
   minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
