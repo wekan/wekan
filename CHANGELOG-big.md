@@ -733,6 +733,8 @@ for categories, phases, versions, and other linked fields.
 when they identify the expected resources on the configured server.
 [Export follows the absolute type catalog link offered by the create form](https://github.com/wekan/wekan/commit/1623ac0cfe0693dd851d44d6e944a456e0b8a32c)
 when it belongs to the selected destination project.
+[List Sync skips inactive priorities in embedded choices and lookup results](https://github.com/wekan/wekan/commit/2b99746ec8b919f080eabd1f257194605bcd6f83)
+before writing a priority change.
 [Workspace label export also resolves absolute catalog and record links](https://github.com/wekan/wekan/commit/07fddec6c637a290126972cfad8433910bcecee6)
 on the configured server.
 [Export verifies embedded phase choices against the destination project](https://github.com/wekan/wekan/commit/365947caf3afe771358601d27d32fbde7171c2f5)
