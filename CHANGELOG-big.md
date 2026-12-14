@@ -617,6 +617,14 @@ invalid status, List Sync stops before applying the snapshot.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ae6634d57c89bb439c0cf932e956a6da6ca0b0f6">Verify OpenProject work package identities during import and Sync</a>. Thanks to xet7.</summary>
+
+Import and List Sync reject a work package response with an explicit
+type or self link that identifies a different resource.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
