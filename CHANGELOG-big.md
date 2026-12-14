@@ -748,6 +748,7 @@ before writing a priority change.
 [Export skips an inactive priority even if the form offers a titled link for it](https://github.com/wekan/wekan/commit/585f15b8b378c054d588536dea5225f20dc643e9).
 [Workspace label export also resolves absolute catalog and record links](https://github.com/wekan/wekan/commit/07fddec6c637a290126972cfad8433910bcecee6)
 on the configured server.
+[Label and status previews must match the selected project when they identify one](https://github.com/wekan/wekan/commit/85e5dc672d5258465efef7415401495e51b20965).
 [Export verifies embedded phase choices against the destination project](https://github.com/wekan/wekan/commit/365947caf3afe771358601d27d32fbde7171c2f5)
 before using their names.
 [List Sync also verifies embedded phase choices](https://github.com/wekan/wekan/commit/764a7649997a51e6bac93c483328cdeffddae13a)
