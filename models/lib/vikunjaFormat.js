@@ -619,6 +619,9 @@ export function parseVikunjaApi(data) {
     if (isObject(raw.related_tasks)) {
       task.parent_ref ??= null;
       task.dependencies ??= [];
+      // A manual bucket read can omit the reciprocal task. Use the same
+      // lower-ID owner as a complete, ID-sorted Sync result.
+      if (data.syncManualBucket) task.dependencies = task.dependencies.filter(edge => Number(task.ref) < Number(edge.ref));
     }
     for (const [field, remote] of [['startDate', 'start_date'], ['dueDate', 'due_date']]) {
       const value = raw[remote];

@@ -189,8 +189,11 @@ that project's states. For Vikunja, enter
 the instance URL and API token. Choose a project and look up its Kanban
 buckets. Assign a bucket using the value offered by lookup. A whole-project
 mapping blocks bucket mappings for that project. Manual buckets use their
-`project/view/bucket` IDs. Filter-based buckets require the Vikunja v2
-task-list API and use a key derived from the query and search term.
+`project/view/bucket` IDs. A task move between mapped manual buckets of
+the same view keeps the WeKan card and its parent and dependency links.
+Subsequent write-back uses the destination mapping. Filter-based buckets
+can overlap. They require the Vikunja v2 task-list API and use a key
+derived from the query and search term.
 Renaming or reordering rules preserves a mapping. When a rule is edited,
 removed, or duplicated, select a unique rule again before syncing.
 For Kanboard, enter the URL, username and API token to look up

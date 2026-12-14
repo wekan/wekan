@@ -253,6 +253,7 @@ const mappedListKeySuffixes = new Map([
   ['deck', '[1-9][0-9]{0,15}'],
   ['planka', '[A-Za-z0-9_-]{1,64}'],
   ['kanbanflow', '[A-Za-z0-9_-]{1,64}'],
+  ['vikunjaapi', '[1-9][0-9]{0,14}'],
   ['wrikeapi', '[A-Z0-9]{16}'],
   ['onenote', '[A-Za-z0-9!_.+@=:-]{1,256}'],
   ['notionapi', "(?:[A-Za-z0-9_.~!*'()-]|%[A-F0-9]{2}){1,384}"],
@@ -260,7 +261,8 @@ const mappedListKeySuffixes = new Map([
 
 function mappedListSourceKeyPattern(sourceKey) {
   const source = linkedSyncSource(sourceKey);
-  if (!source || source.projectKey.split('/').length !== (['mslistsapi', 'zenkit', 'focalboardapi', 'taiga'].includes(source.type) ? 3 : 2)) return;
+  if (!source || source.projectKey.split('/').length !== (['mslistsapi', 'zenkit', 'focalboardapi', 'taiga', 'vikunjaapi'].includes(source.type) ? 3 : 2)) return;
+  if (source.type === 'vikunjaapi' && source.projectKey.includes('/rule-')) return;
   const suffix = mappedListKeySuffixes.get(source.type);
   if (!suffix) return;
   const keys = source.type === 'taiga' ? taigaSyncSourceUrls(source.url).map(url => syncSourceKey({ ...source, url })) : [sourceKey];

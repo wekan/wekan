@@ -17,7 +17,7 @@ export async function syncSubtasks({ list, sourceKey, sourceType = list.syncSour
   const mappedState = mappedListSourceKeyPattern(sourceKey);
   const mappedReferenceKeys = zenkitCollectionStageKeyPattern(sourceKey) ||
     (sourceType === 'taiga' ? taigaProjectStatusKeyPattern(sourceKey) : undefined) ||
-    (sourceType === 'redmineapi' ? mappedState : undefined);
+    (['redmineapi', 'vikunjaapi'].includes(sourceType) ? mappedState : undefined);
   const referenceScope = mappedReferenceKeys
     ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: mappedReferenceKeys } } : listScope;
   const referenceIds = mappedReferenceKeys ? [...new Set(tasks.map(task => task.parent_ref).filter(Boolean))] : [...taskById.keys()];

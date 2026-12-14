@@ -21,7 +21,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
     transform: null, fields: { syncExternalId: 1, cardDependencies: 1, syncDependencyKeys: 1 },
   }).fetchAsync();
   const mappedReferenceKeys = zenkitCollectionStageKeyPattern(sourceKey) ||
-    (list.syncSource?.type === 'redmineapi' ? mappedListSourceKeyPattern(sourceKey) : undefined);
+    (['redmineapi', 'vikunjaapi'].includes(list.syncSource?.type) ? mappedListSourceKeyPattern(sourceKey) : undefined);
   const resolveOmittedTargets = mappedReferenceKeys || ['quireapi', 'businessmapapi'].includes(list.syncSource?.type);
   const referenceScope = mappedReferenceKeys
     ? { boardId: list.boardId, archived: { $ne: true }, syncSourceKey: { $regex: mappedReferenceKeys } } : listScope;

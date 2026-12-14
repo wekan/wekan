@@ -184,6 +184,7 @@ import './listSyncKanboardColumnMoves.tests';
 import './listSyncDeckStackMoves.tests';
 import './listSyncPlankaListMoves.tests';
 import './listSyncKanbanFlowColumnMoves.tests';
+import './listSyncVikunjaBucketMoves.tests';
 import './listSyncTodoistSectionMoves.tests';
 import './listSyncYouTrackWorkflowMoves.tests';
 import './listSyncChecklists.tests';

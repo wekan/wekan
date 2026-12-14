@@ -212,6 +212,7 @@ test('Vikunja maps manual Kanban buckets and refuses write-back to a task moved 
   const task = { id: 30, project_id: 12, title: 'Task', buckets: [bucket] };
   let wrongBucket = false;
   let moved = false;
+  let duplicateBucket = false;
   const request = async (address, options) => {
     const url = new URL(address);
     if (options.method === 'PATCH') {
@@ -230,7 +231,7 @@ test('Vikunja maps manual Kanban buckets and refuses write-back to a task moved 
     assert.equal(url.searchParams.get('filter'), 'bucket_id = 20');
     assert.equal(url.searchParams.get('expand'), 'buckets');
     assert.equal(options.pagination, true);
-    return { data: [{ ...task, buckets: [wrongBucket ? other : bucket] }], totalPages: 1, resultCount: 1 };
+    return { data: [{ ...task, buckets: duplicateBucket ? [bucket, other] : [wrongBucket ? other : bucket] }], totalPages: 1, resultCount: 1 };
   };
   assert.deepEqual(await listSyncVikunjaBuckets(credentials, '12', request), [
     { id: '12/5/20', name: 'Workflow · Review' }, { id: '12/5/21', name: 'Workflow · Done' },
@@ -241,8 +242,23 @@ test('Vikunja maps manual Kanban buckets and refuses write-back to a task moved 
   assert.equal(updated.title, 'Changed');
   moved = true;
   await assert.rejects(() => updateTask(credentials, '12/5/20', task, request, { title: 'Changed' }, () => true), /moved out/);
+  duplicateBucket = true;
+  await assert.rejects(() => fetchForSync(credentials, '12/5/20', request), /out-of-scope item/);
+  duplicateBucket = false;
   wrongBucket = true;
   await assert.rejects(() => fetchForSync(credentials, '12/5/20', request), /out-of-scope item/);
+});
+
+test('Vikunja move scope includes only manual buckets of one view', () => {
+  const { mappedListSourceKeyPattern, syncDetailSourceKey, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const key = projectKey => syncSourceKey({ type: 'vikunjaapi', url: 'https://vikunja.example.test', projectKey });
+  const ready = key('12/5/20');
+  const filter = key('12/5/rule-' + 'a'.repeat(64));
+  assert.equal(mappedListSourceKeyPattern(filter), undefined);
+  assert.equal(syncDetailSourceKey(ready, key('12/5/21')), key('12/5/21'));
+  for (const other of [filter, key('12/6/20'), key('13/5/20'), key('12')]) {
+    assert.equal(syncDetailSourceKey(ready, other), ready);
+  }
 });
 
 test('Vikunja filter bucket mappings survive reordering and reject ambiguous or changed scopes', async () => {

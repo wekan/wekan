@@ -178,8 +178,9 @@ export async function listSyncVikunjaBuckets(credentials, id, request) {
 }
 
 function inBucket(task, viewId, bucketId) {
-  return Array.isArray(task?.buckets) && task.buckets.some(bucket =>
-    idOf(bucket?.project_view_id) === viewId && idOf(bucket.id) === bucketId);
+  if (!Array.isArray(task?.buckets)) return false;
+  const buckets = task.buckets.filter(bucket => idOf(bucket?.project_view_id) === viewId);
+  return buckets.length === 1 && idOf(buckets[0].id) === bucketId;
 }
 
 async function fetchProject(get, id, viewId, bucketId) {
@@ -200,7 +201,8 @@ async function fetchProject(get, id, viewId, bucketId) {
   const tasks = await collection(get, `/projects/${projectId}/views/${view.id}/tasks${query}`, MAX_VIKUNJA_TASKS,
     task => idOf(task?.project_id) === projectId && typeof task.title === 'string' && task.title.trim() &&
       (!bucketId || inBucket(task, viewId, bucketId)) ? idOf(task.id) : undefined);
-  return { vikunjaApi: true, project: { id: project.id, title: project.title },
+  return { vikunjaApi: true, ...(bucketId ? { syncManualBucket: true } : {}),
+    project: { id: project.id, title: project.title },
     tasks: tasks.map(({ comments, ...task }) => task) };
 }
 

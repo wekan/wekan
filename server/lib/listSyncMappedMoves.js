@@ -44,6 +44,7 @@ const projectLeasePrefixes = {
   deck: 'deck-board:',
   planka: 'planka-board:',
   kanbanflow: 'kanbanflow-board:',
+  vikunjaapi: 'vikunja-project:',
 };
 
 function mappedTarget(source) {
@@ -51,6 +52,7 @@ function mappedTarget(source) {
   try {
     const target = normalizeSyncSource(source).projectKey;
     if (source.type === 'basecamp' && target.split('/').length !== 2) return;
+    if (source.type === 'vikunjaapi' && target.includes('/rule-')) return;
     if (target.includes('/')) return target;
   } catch {
     // Invalid configurations are reported by List Sync.
@@ -58,7 +60,7 @@ function mappedTarget(source) {
 }
 
 function mappingGroup(type, target) {
-  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit', 'focalboardapi', 'taiga'].includes(type) ? 2 : 1).join('/');
+  return target.split('/').slice(0, ['youtrackapi', 'mslistsapi', 'zenkit', 'focalboardapi', 'taiga', 'vikunjaapi'].includes(type) ? 2 : 1).join('/');
 }
 
 // Take the project lease before fetching. Otherwise two lists can read opposite
