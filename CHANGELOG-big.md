@@ -686,6 +686,8 @@ A duplicate relation ID or a self link to a different relation stops
 dependency export and preserves the confirmed work packages.
 [Parent links in creation receipts accept the same absolute URL format](https://github.com/wekan/wekan/commit/66bd932789085b89dbf1ca8dc5744ef28b23e095)
 when the link identifies the expected parent on the configured server.
+[Import and List Sync verify relation types and self links when present](https://github.com/wekan/wekan/commit/7f63604a77c876268e949cc642731139bd50a78d)
+before attaching dependency records to cards.
 
 </details>
 
