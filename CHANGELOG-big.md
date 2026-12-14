@@ -242,7 +242,9 @@ This release records completed build verification:
   redirects without the bearer token. A live self-hosted Fizzy test verified
   the exact disk-backed attachment bytes in import and List Sync, published
   card states, steps, comments, capped assignees, and stable mappings when
-  a column was renamed and a card moved. Thanks to xet7.
+  a column was renamed and a card moved. A separate local test confirmed
+  Fizzy returned a signed SeaweedFS S3 redirect and the storage endpoint
+  served the exact bytes without a Fizzy bearer token. Thanks to xet7.
 
 - [Verify live Focalboard import and List Sync](https://github.com/wekan/wekan/commit/74c8b87d39fd951d0125c5596f18416742a2f16b).
   Chromium verified WeKan API import and Sync with Focalboard 7.11.3
