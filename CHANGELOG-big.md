@@ -1383,6 +1383,10 @@ OpenProject API export and List Sync compare all fractional second digits
 when checking a DateTime field. Equivalent timestamps with different
 timezone offsets still match.
 
+[The write-back regression check](https://github.com/wekan/wekan/commit/88b9312bff8591eade4b6e902c308cffe0fe934d)
+confirms that List Sync preserves a newer remote timestamp while still
+sending an unrelated edit in the same update.
+
 </details>
 
 Thanks to above GitHub users for their contributions.
