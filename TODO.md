@@ -142,9 +142,9 @@ details; WeKan's are below.
   [node-patches release](https://github.com/wekan/node-patches/releases/tag/v26.15.0).
   The [v13.57 standard BSD job](https://github.com/wekan/wekan/actions/runs/49358681827/job/151908563637)
   skipped FreeBSD ARM64 because the exact Node.js runtime was unavailable.
-  After publishing the runtime, run the BSD workflow for v13.57 with
-  `["freebsd-arm64"]`, then build and verify its standard single-file
-  executable using the published BSD ZIP.
+  After publishing the runtime, run Release All Missing for v13.57.
+  Verify the recovered FreeBSD ARM64 ZIP and standard single-file
+  executable with their SHA-256 files.
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
   The [v13.56 release workflow](https://github.com/wekan/wekan/actions/runs/49150430507)

@@ -647,6 +647,9 @@ so a slow or cancelled sibling does not hold up finished targets.
 The audit lists the recovered v13.56 FreeBSD ARM64 ZIP and single-file
 executable until they are attached. It also checks the ZIP and checksum
 when a release already contains a matching BSD asset.
+[Release All Missing rebuilds missing BSD ZIPs](https://github.com/wekan/wekan/commit/615b0dede5060329b2f47793c1fb3fd2f9cf7aa0)
+before looking for single-file outputs. Its manifest also includes the
+v13.57 FreeBSD ARM64 target, which uses the same staged Node.js version.
 
 </details>
 
