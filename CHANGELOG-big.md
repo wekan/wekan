@@ -593,8 +593,9 @@ are also reported as skipped.
 <summary><a href="https://github.com/wekan/wekan/commit/3837cd904e63871b29c925e0c1bec2ef13359aab">Verify OpenProject project lookup responses before using their IDs</a>. Thanks to xet7.</summary>
 
 Import and List Sync reject project lookup responses that identify a
-different project, resource type, or server. This protects subsequent
-reads scoped to the returned project ID.
+different project, resource type, or server. They also
+[reject structured or out-of-range project IDs](https://github.com/wekan/wekan/commit/294bdb848170f5df0b44c22e757dc73df0fc6f59)
+before making reads scoped to the returned ID.
 
 </details>
 
