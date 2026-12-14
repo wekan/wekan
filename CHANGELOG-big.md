@@ -224,6 +224,12 @@ This release adds an integration improvement:
 
 This release records completed build verification:
 
+- Prepared v13.56 Windows ARM64 and x64 Bun bundles for native tests by
+  applying the shared npm security updates to the published ZIPs. All
+  bundled Windows executables and native addons matched the original bytes,
+  including the Bun executable for each architecture. Both updated ZIPs
+  passed CRC and SHA-256 verification. Thanks to xet7.
+
 - Rebuilt the v13.51–v13.53, v13.55 and v13.56 RISC-V WeKan and Ondra
   Snaps using each release's verified application bundle and the matching
   RISC-V core24 Snap recipe. All ten manifests identify the matching release

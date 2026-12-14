@@ -154,10 +154,11 @@ details; WeKan's are below.
     `.tools/recovery/v13.56-bun-android-x64/`.
   - FreeBSD in `.tools/recovery/v13.56-bun-freebsd-arm64/` and
     `.tools/recovery/v13.56-bun-freebsd-x64/`.
-- Rebuild and replace the published v13.56 Windows ARM64 and x64 Bun packages
-  and single-file executables on Windows. Both published ZIPs were verified
-  to contain `underscore` 1.13.7. Rebuild with the Bun dependency security
-  updates and run the native smoke checks before uploading their replacements.
+- Finish replacing the published v13.56 Windows ARM64 and x64 Bun packages
+  and single-file executables. Dependency-updated ZIP inputs and checksums
+  are staged for native tests in `.tools/recovery/v13.56-bun-windows-native-test/`.
+  Run the Windows native addon and startup checks, package the tested
+  bundles, then build and test their single-file executables before upload.
 - Restore the v13.56 Helm chart on GitHub Pages. The
   [Pages deployment](https://github.com/wekan/charts/actions/runs/49154294034/job/151208250741)
   timed out while syncing files. The charts repository’s gh-pages branch
