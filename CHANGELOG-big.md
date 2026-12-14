@@ -225,8 +225,8 @@ This release improves API import and verification:
 
 - [Move Vikunja cards between mapped manual buckets](https://github.com/wekan/wekan/commit/998828821da93bda6458ee142773b43a68991e36).
   A move within the same view keeps the card, its parent and its dependency
-  links. Later edits write back through the destination mapping.
-  Thanks to xet7.
+  links. Verified the move and title write-back through the destination
+  mapping on Vikunja 2.8.0. Thanks to xet7.
 
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
