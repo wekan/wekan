@@ -393,7 +393,11 @@ async function agilePages(get, path, parameters) {
   const ids = new Set();
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const query = new URLSearchParams({ ...parameters, startAt: String(rows.length), maxResults: '100' });
-    const result = await readOptionalIssueDetail(get, `${path}?${query}`);
+    const result = await readOptionalIssueDetail(get, `${path}?${query}`).catch(error => {
+      // Jira may expose issues and project metadata while requiring sign-in for Agile.
+      if (error.status !== 401) throw error;
+      return undefined;
+    });
     if (result === undefined) return null;
     if (!Array.isArray(result?.values) || result.startAt !== rows.length ||
         (result.isLast !== undefined && typeof result.isLast !== 'boolean') ||

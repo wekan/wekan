@@ -107,6 +107,13 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Continue Jira import when the optional Agile catalog requires sign-in.
+  WeKan marks sprint catalog data as unavailable and can still import
+  visible issues and project metadata. Live checks verified that selected
+  custom avatars survived import and Jira JSON export for
+  [Jira Cloud](https://ecosystem.atlassian.net/browse/ABD) and
+  [Jira Data Center](https://jira.atlassian.com/browse/SER). Thanks to xet7.
+
 - Verify Jira assignee List Sync mapping against live [Cloud](https://ecosystem.atlassian.net/browse/AMPS-536)
   and [Data Center](https://jira.atlassian.com/browse/JRASERVER-9) issue data.
   Cloud used account IDs when the API withheld email addresses. Data Center

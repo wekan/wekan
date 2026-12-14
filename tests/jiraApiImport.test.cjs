@@ -665,6 +665,26 @@ test('Jira Agile project sprint import rejects repeated IDs and still reads lega
   await assert.rejects(() => readJiraProjectSprints(get(true), 'DEMO'), /repeated Jira Agile record ID/);
 });
 
+test('Jira reports an Agile catalog requiring sign-in as unavailable', async () => {
+  const { readJiraProjectSprints } = await import('../models/lib/apiImport/jira.js');
+  const unauthorized = () => { throw Object.assign(new Error('Sign-in required'), { status: 401 }); };
+  assert.deepEqual(await readJiraProjectSprints(unauthorized, 'DEMO'), {
+    jiraProjectSprintsUnavailable: true,
+  });
+  const partial = async value => {
+    const { pathname } = new URL(value, 'https://jira.example.test');
+    if (pathname.endsWith('/board')) {
+      return { startAt: 0, isLast: true, values: [{ id: 1 }, { id: 2 }] };
+    }
+    if (pathname.endsWith('/1/sprint')) unauthorized();
+    return { startAt: 0, isLast: true, values: [{ id: 14, originBoardId: 2 }] };
+  };
+  assert.deepEqual(await readJiraProjectSprints(partial, 'DEMO'), {
+    jiraProjectSprints: [{ id: 14, originBoardId: 2 }],
+    jiraProjectSprintsUnavailable: true,
+  });
+});
+
 test('Jira excludes sprints reported as owned by more than one board', async () => {
   const { readJiraProjectSprints } = await import('../models/lib/apiImport/jira.js');
   const get = async value => {
