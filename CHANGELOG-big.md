@@ -107,6 +107,10 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- [Check undated completion in TickTick live reads](https://github.com/wekan/wekan/commit/4838069f3224c8ccd7273732d06869cf5d05424f).
+  Verify that a selected completed task produces an undated card from
+  both project and mapped column reads. Thanks to xet7.
+
 - [Verify attachment inventories in the Fizzy live check](https://github.com/wekan/wekan/commit/0d9131a934e642a6ca32a4fc37049e5cdee7fb5c).
   The checker compares the selected card’s attachments in the board and
   mapped column API reads. Thanks to xet7.
