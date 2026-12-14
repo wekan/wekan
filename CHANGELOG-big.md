@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Quire cards between mapped status values](https://github.com/wekan/wekan/commit/163452a0da3a8028990067227e6b84e41e695d30).
+  Sync preserves the card, parent and dependency links, and conversation
+  when a task moves between two completed statuses or reopens into a
+  mapped open status. Thanks to xet7.
+
 - [Move existing Businessmap cards between mapped columns](https://github.com/wekan/wekan/commit/a3279b2c0236b9e3bab264b4aa96afe32226d01b).
   Sync uses the confirmed column ID to move the card into the mapped
   WeKan swimlane. It preserves the card ID, local edits, parent link, and

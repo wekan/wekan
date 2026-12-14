@@ -357,8 +357,9 @@ not have:
   independently and run Sync for the old section first. Check that the
   destination keeps the card ID, parent link, and later write-back.
 - Verify Quire API import and List Sync against a live project with multiple
-  task pages, nested subtasks, and custom completion statuses. Verify
-  separate mappings for completed statuses with different numeric values.
+  task pages, nested subtasks, and custom completion statuses. Move a
+  subtask between completed statuses with different values, then reopen it.
+  Verify the card ID, parent, dependency, and comment history through both moves.
   Use the [Quire live check](releases/live-tests/README.md#quire-import-and-sync).
 - Verify Microsoft Planner API import and List Sync against a live basic
   plan shared with a work or school account. Check paginated buckets and
