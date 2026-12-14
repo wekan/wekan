@@ -204,16 +204,19 @@ test('updates exported description links only for confirmed uploads and preserve
     attachments: [{ id: 'saved', name: 'saved.png' }, { id: 'missing', name: 'missing.png' }],
   };
   const path = '/api/v3/work_packages/1';
-  for (const scenario of ['confirmed', 'changed', 'conflict', 'unconfirmed', 'wrong-prefix']) {
+  for (const scenario of ['confirmed', 'changed', 'conflict', 'unconfirmed', 'wrong-prefix', 'wrong-self']) {
     const calls = [];
-    const confirmedUpload = !['unconfirmed', 'wrong-prefix'].includes(scenario);
+    const confirmedUpload = !['unconfirmed', 'wrong-prefix', 'wrong-self'].includes(scenario);
     const result = await createOpenProjectWorkPackages(credentials, '5', [card],
       async (url, { method, body, multipartBoundary }) => {
         const endpoint = url.slice(credentials.url.length);
         calls.push({ endpoint, method, body: multipartBoundary ? undefined : body });
         if (multipartBoundary) {
           if (scenario === 'unconfirmed') return {};
-          return { _type: 'Attachment', id: 8, fileSize: 1, _links: { container: { href: (scenario === 'wrong-prefix' ? '/other' : '/subpath') + path } } };
+          return { _type: 'Attachment', id: 8, fileSize: 1, _links: {
+            container: { href: scenario === 'wrong-prefix' ? '/other' + path : credentials.url + path + '/' },
+            self: { href: credentials.url + '/api/v3/attachments/' + (scenario === 'wrong-self' ? 9 : 8) },
+          } };
         }
         if (method === 'POST') return packageResponse(1);
         if (method === 'GET') return {

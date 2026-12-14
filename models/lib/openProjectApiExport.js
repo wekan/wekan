@@ -676,15 +676,20 @@ function requestFailure(error) {
   return { outcome: status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown', status };
 }
 
-function exportWorkPackageAttachments(base, headers, id, card, readAttachment, request, servicePath) {
+function exportWorkPackageAttachments(base, headers, id, card, readAttachment, request) {
   const path = `/api/v3/work_packages/${id}`;
   return exportCardAttachments(card, {
     readAttachment, jsonMetadata: true,
     send: (body, multipartBoundary) => request(`${base}${path}/attachments`, { method: 'POST', headers, body, multipartBoundary }),
-    confirmed: (result, { size }) => result?._type === 'Attachment' && Number.isSafeInteger(result.id) && result.id > 0 &&
-      openProjectApiPath(result._links?.container?.href, servicePath) === path && result.fileSize === size &&
-      (result.status === undefined || result.status === 'uploaded')
-      ? `${base}/api/v3/attachments/${result.id}/content` : undefined,
+    confirmed: (result, { size }) => {
+      const self = result?._links?.self?.href;
+      if (result?._type !== 'Attachment' || !Number.isSafeInteger(result.id) || result.id < 1 ||
+          result.fileSize !== size || (result.status !== undefined && result.status !== 'uploaded') ||
+          openProjectDurations.openProjectResourcePath(result._links?.container?.href, base) !== path) return undefined;
+      const attachmentPath = `/api/v3/attachments/${result.id}`;
+      if (self !== undefined && openProjectDurations.openProjectResourcePath(self, base) !== attachmentPath) return undefined;
+      return `${base}${attachmentPath}/content`;
+    },
   });
 }
 
@@ -1719,7 +1724,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     createdIds.set(index, result.id);
     let attachmentLinks;
     if (readAttachment && cards[index].attachments?.length) {
-      const files = await exportWorkPackageAttachments(credentials.url, headers, result.id, cards[index], readAttachment, request, servicePath);
+      const files = await exportWorkPackageAttachments(credentials.url, headers, result.id, cards[index], readAttachment, request);
       skippedAttachments += files.skipped;
       unknownAttachments += files.unknown;
       attachmentLinks = files.links;
