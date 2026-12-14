@@ -1,5 +1,5 @@
 // Run by the bundled Bun on the target OS/CPU, including inside VMs/containers.
-import { readFileSync, writeSync } from 'node:fs';
+import { existsSync, readFileSync, writeSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { PASS_MARKER, STEP_PREFIX } from './native-check-verdict.mjs';
@@ -14,6 +14,11 @@ if (process.platform !== platform || process.arch !== arch) {
   throw new Error(`Wrong runtime: ${process.platform}/${process.arch}; expected ${platform}/${arch}`);
 }
 const packages = JSON.parse(readFileSync(resolve(bundle, 'bun-native-packages.json'), 'utf8'));
+// Recovery can start with an older ZIP whose manifest omitted Canvas.
+if (platform === 'win32' && !packages.some(pkg => pkg.name === '@napi-rs/canvas')) {
+  const dir = 'programs/server/npm/node_modules/@napi-rs/canvas';
+  if (existsSync(resolve(bundle, dir, 'package.json'))) packages.push({ name: '@napi-rs/canvas', dir });
+}
 for (const pkg of packages) {
   say(2, `${STEP_PREFIX}${pkg.name} (${pkg.dir})`);
   const loaded = require(resolve(bundle, pkg.dir));

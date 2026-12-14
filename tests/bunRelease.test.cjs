@@ -55,6 +55,9 @@ assert(workflow.includes('ref: refs/tags/${{ needs.plan.outputs.tag }}'));
 assert(workflow.includes('termux/termux-docker:$TERMUX_ARCH'));
 // Pinned to a commit since the workflow hardening (tests/workflowHardening.test.cjs).
 assert(/vmactions\/freebsd-vm@[0-9a-f]{40} # v1\./.test(workflow));
+const nativeCheck = fs.readFileSync('releases/bun/check-native.mjs', 'utf8');
+assert.match(nativeCheck, /platform === 'win32' && !packages\.some\(pkg => pkg\.name === '@napi-rs\/canvas'\)/);
+assert.match(nativeCheck, /existsSync\(resolve\(bundle, dir, 'package\.json'\)\)\) packages\.push/);
 assert(workflow.includes('fail-fast: false'));
 assert(!workflow.includes('continue-on-error:'));
 assert(!workflow.includes('self-hosted'));
