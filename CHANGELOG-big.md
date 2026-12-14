@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Write back Google Tasks parent and order changes from independent scopes](https://github.com/wekan/wekan/commit/4305f79dd939d58274b630d428689ce3121038cc).
+  Independent card and swimlane Sync establish their own baselines.
+  A scoped reorder checks all siblings and moves only selected cards.
+  Thanks to xet7.
+
 - [Enable Jira label write-back for independent Sync scopes](https://github.com/wekan/wekan/commit/04967e4d711398367d46b3ce89371c3d8e11f71e).
   Card and swimlane Sync establish a label baseline before sending edits
   to Jira. Re-enabling label write-back starts a fresh baseline.
