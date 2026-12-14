@@ -2864,6 +2864,35 @@ test('OpenProject confirms scalar custom changes with the lock version before wr
   assert.deepEqual(conflict.calls.map(call => call.options.method), ['POST']);
 });
 
+test('OpenProject write-back preserves DateTime edits below millisecond precision', async () => {
+  const { sameScalarWorkValue } = await import('../models/lib/openProjectApiExport.js');
+  const key = 'customField9';
+  const upstream = { id: 41, lockVersion: 7, [key]: '2028-03-01T00:00:00.123456780Z' };
+  const proposal = '2028-03-02T00:00:00.000Z';
+  for (const [currentValue, applies] of [
+    ['2028-03-01T02:00:00.12345678+02:00', true],
+    ['2028-03-01T00:00:00.123456781Z', false],
+  ]) {
+    const patch = { lockVersion: 7, subject: 'Independent edit', ...(applies ? { [key]: proposal } : {}) };
+    const { context, calls } = harness([
+      { body: { _type: 'Form', _embedded: {
+        schema: { [key]: { type: 'DateTime', writable: true } }, payload: { [key]: proposal },
+      } } },
+      { body: { ...upstream, [key]: currentValue } },
+      { body: { id: 41, ...patch } },
+    ], { sameScalarWorkValue });
+
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, upstream, {
+      title: 'Independent edit', openProjectCustomFields: [{ key, type: 'DateTime', value: proposal }],
+    }, async () => true);
+
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), patch);
+    if (applies) assert.equal(warning, undefined);
+    else assert.match(warning, /custom field customField9 changed before write-back/);
+  }
+});
+
 test('OpenProject confirms linked custom changes and uses the form cardinality and optionality', async () => {
   const { sameCustomChoice } = await import('../models/lib/openProjectApiExport.js');
   const key = 'customField14';
