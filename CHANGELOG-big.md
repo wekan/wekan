@@ -1262,6 +1262,11 @@ differ from source statuses. Its OpenProject parser fixtures now cover
 preserved project and card metadata.
 [Plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/6a50b372d64f049d5eb99ef6b429dc8eb6e86251).
 
+Caddy imports retain validated OpenProject source references for authors,
+reporters, work package types, statuses, priorities, and attachments, as
+well as the original creation and update timestamps.
+[Plugin import change](https://github.com/wekan/caddy-wekan-plugin/commit/56b3fbb8cfec7dae9bb26d688f5987cafc8c6c2c).
+
 </details>
 
 Thanks to above GitHub users for their contributions.
