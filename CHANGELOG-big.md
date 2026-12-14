@@ -111,6 +111,11 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
+- [Confirm OpenProject version exports under URL prefixes](https://github.com/wekan/wekan/commit/640ec163fb599e163f436c3f75cc42ee2b18fbb2).
+  Chromium verified that a card export can read a paginated destination
+  catalog and confirm two target versions and one observed version when
+  the server uses a URL prefix. Thanks to xet7.
+
 - Preserve OpenProject work-package source paths in API import, List Sync,
   and JSON export when the server uses a URL prefix. Selecting path fields
   keeps source references without requesting the linked collections.
@@ -7030,23 +7035,5 @@ The Bun patch preserves Meteor's own WebSocket dependencies and adds
 [Allow the Basecamp List Sync addresses in the release audit](https://github.com/wekan/wekan/commit/8cf4d013771b0b5d4806c25f4cbf82d9ace11123).
 The audit accepts the documented API address and account URL example
 in the two files that display them.
-
-</details>
-
-# v13.49 2026-12-08 WeKan ® release
-
-**In short:** The vendored **ExcelJS** package uses a patched unzipper release
-in standalone installations.
-
-This release fixes the following CRITICAL SECURITY ISSUE in a dependency:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/72d9b56ec1a6dd42877bd9a2f516e702f2df90b4">Update vendored ExcelJS to unzipper 0.12.5</a>. Thanks to moizxsec, dependabot and xet7.</summary>
-
-[CVE-2026-59972](https://wekan.fi/hall-of-fame/cve-2026-59972/) is a high-severity
-path traversal issue in unzipper's disk extraction helpers. The standalone
-ExcelJS lockfile now uses the same patched version as WeKan's root lockfile.
-This dependency update has no attributable refusal to record in Admin Panel /
-Problems.
 
 </details>
