@@ -277,6 +277,9 @@ Completed import, export and sync changes are recorded in the
     Check that moving and closing a task keeps the same WeKan card, and
     that a later local title edit writes back through the destination
     mapping.
+  - **Nextcloud Deck** needs live verification of moves between mapped
+    stacks. Check same-name stacks, date and completion updates on a move,
+    and preservation of the card ID and local data.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).

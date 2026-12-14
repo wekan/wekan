@@ -186,6 +186,11 @@ This release improves API import and verification:
   The destination sync keeps the card and its local data. Later title and
   description write-back uses the destination mapping. Thanks to xet7.
 
+- [Move Nextcloud Deck cards between mapped stacks](https://github.com/wekan/wekan/commit/1ccb141492d5bb67e7b2636a8c446457c1d21a66).
+  The destination sync keeps the card and its local data, including moves
+  between stacks with the same title or lists in separate swimlanes.
+  Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
