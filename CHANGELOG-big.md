@@ -694,6 +694,8 @@ before attaching dependency records to cards.
 while the other board data is imported.
 [Board import also warns when attachment pagination is invalid](https://github.com/wekan/wekan/commit/7cb28d5bf070baab36db73d6f8a6a2bdfd46b539)
 and continues without the affected work package's attachments.
+[Invalid comment pagination produces an import warning](https://github.com/wekan/wekan/commit/1e8488d17aa8de9740b3c1572c157887d8107115)
+while the work package and its other data are imported.
 List Sync still rejects the incomplete snapshot to preserve saved links.
 
 </details>
