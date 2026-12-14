@@ -217,6 +217,12 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Complete and restore Microsoft To Do tasks from independent Sync scopes](https://github.com/wekan/wekan/commit/267760a088215e721d25da5a7a4d59cc9498b64f).
+  Card or Swimlane Sync can complete a non-recurring task after a local
+  archive. Restoring the card returns a task completed by WeKan to its
+  previous status. The option uses the task's ETag and is off by default.
+  Thanks to xet7.
+
 - [Complete and reopen Google Tasks from independent Sync scopes](https://github.com/wekan/wekan/commit/51c41d97251c41f5464384420cdfd7eb1a4d9dac).
   With the archive and restore option enabled, Card or Swimlane Sync can
   send new local archive and restore actions using Google's task ETag.
