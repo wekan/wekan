@@ -208,6 +208,15 @@ matching destination user at most once.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fc71c83fa0e62a7bfa420eecf2840582d5e73506">Report unconfirmed OpenProject parent relationships on export</a>. Thanks to xet7.</summary>
+
+API export checks whether the saved child confirms the expected parent,
+including on servers under a URL prefix. Missing or different parent
+links are reported as skipped relationships.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
