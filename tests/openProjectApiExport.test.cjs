@@ -1304,13 +1304,13 @@ test('resolves labels from the destination workspace collection', async () => {
       return { _type: 'Form', _embedded: { payload: { _links: body._links } } };
     }
     if (pathname.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
-      labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/5/labels' } } },
+      labels: { writable: true, _links: { allowedValues: { href: credentials.url + '/api/v3/workspaces/5/labels/' } } },
     } } };
     if (method === 'GET') {
       const offset = Number(searchParams.get('offset'));
       const id = offset === 1 ? 3 : 8;
       return { _type: 'Collection', offset, total: 2, _embedded: { elements: [
-        { _type: 'Label', id, name: offset === 1 ? 'Other' : 'Urgent', _links: { self: { href: '/api/v3/labels/' + id } } },
+        { _type: 'Label', id, name: offset === 1 ? 'Other' : 'Urgent', _links: { self: { href: credentials.url + '/api/v3/labels/' + id + '/' } } },
       ] } };
     }
     assert.deepEqual(body._links, { labels: [{ href: '/api/v3/labels/8' }] });
