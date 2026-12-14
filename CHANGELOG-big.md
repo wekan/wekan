@@ -1241,6 +1241,17 @@ Jira import updates Scrum snapshots through the Scrum persistence code.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/16a37126a541da878638b266337619bf91789e0e">Preserve completion in Asana and Pivotal imports</a>. Thanks to xet7.</summary>
+
+Asana exports include the project name and section IDs. Asana imports keep
+explicit completion states, and Pivotal imports mark accepted stories as
+complete. The Caddy plugin also preserves Kanboard task IDs, normalized
+dates, and estimates and matches WeKan's fixtures for these formats.
+[Plugin change](https://github.com/wekan/caddy-wekan-plugin/commit/e874b2f66816f999792d94050dd11efe4cdae589).
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
