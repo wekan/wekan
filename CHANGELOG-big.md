@@ -641,6 +641,15 @@ so a slow or cancelled sibling does not hold up finished targets.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ff6d9795abaa09bd7b98f6f4f33c1f536a44ec87">Report missing BSD packages in release asset audits</a>. Thanks to xet7.</summary>
+
+The audit lists the recovered v13.56 FreeBSD ARM64 ZIP and single-file
+executable until they are attached. It also checks the ZIP and checksum
+when a release already contains a matching BSD asset.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
