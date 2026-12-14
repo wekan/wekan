@@ -415,6 +415,15 @@ Each lookup checks that the returned resource matches the reference.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e0e32ce3217fc0cc00970b14d407a58fc1ee9f9a">Preserve OpenProject hierarchy choice branches with absolute links</a>. Thanks to xet7.</summary>
+
+API import and export use absolute hierarchy choice and parent links
+under the configured OpenProject URL. Choices with the same name can
+still be distinguished by their parent branch.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
