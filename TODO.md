@@ -266,6 +266,10 @@ Completed import, export and sync changes are recorded in the
   - **Focalboard** needs live verification of moves between mapped options
     of the same property. Verify the existing card and checklist keep
     their IDs on a move to another option or to the empty mapping.
+  - **Redmine** needs live verification of moves between mapped statuses.
+    Close and reopen an issue across two mapped lists. Verify the same
+    card keeps its parent, dependencies and local data, and survives
+    temporary loss of visibility.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).

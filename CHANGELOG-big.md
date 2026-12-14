@@ -173,6 +173,10 @@ This release improves API import and verification:
   A change to a single mapped option or a mapped empty value keeps the
   existing card and its checklist items. Thanks to xet7.
 
+- [Move Redmine cards between mapped issue statuses](https://github.com/wekan/wekan/commit/76d21f6a00e230f68783c64c855af0760d2a2a61).
+  The destination sync keeps the card, its local data, and its links to
+  parent and dependency cards in the same project. Thanks to xet7.
+
 - [Keep Microsoft Graph pagination on the configured origin](https://github.com/wekan/wekan/commit/573ad888c654be911d3c50d09edc307a7c24f1f4).
   Microsoft To Do now uses the shared Graph pagination check, which also
   rejects next-page links with a different HTTPS port.
@@ -7012,39 +7016,3 @@ audit groups retain their keys.
 and updates the following dependencies:
 
 - [Update DOMPurify to 3.5.1](https://github.com/wekan/wekan/commit/2428d2833894ec4b7dd93763e2504632c7419b3d). Fixes [CVE-2026-144292](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j). Thanks to dependabot and xet7.
-
-# v13.44 2026-12-04 WeKan ® release
-
-**In short:** Opened cards show thumbnails for PDFs, Word documents, Excel
-sheets, PowerPoint slides and OpenDocument attachments. IFC building models
-keep their original extensions when WeKan detects their STEP file format.
-
-This release adds the following new features:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/14fd0a6f639ed31ebb3c7a55f05431d03b31c1ff">Show document thumbnails on cards</a>. Thanks to SylcoDev and xet7.</summary>
-
-Card attachment tiles use cached WebP previews for the first PDF or Word page,
-the first PowerPoint slide and the first Excel worksheet. OpenDocument tiles
-use the embedded preview when present or render the initial text or cell
-values. Thumbnails retain attachment permissions and follow the board's
-attachment preview setting. Unavailable previews show the file extension.
-
-[Issue #6992](https://github.com/wekan/wekan/issues/6992).
-
-</details>
-
-and fixes the following bugs:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/79ecea1e1a34008b7837c796a3a0eb20a6b680a8">Preserve IFC attachment extensions</a>. Thanks to SylcoDev and xet7.</summary>
-
-WeKan recognizes `.ifc` as a valid extension for STEP-formatted IFC models
-and preserves the original case. A different detected format can still
-correct a mislabeled attachment.
-
-[Issue #6991](https://github.com/wekan/wekan/issues/6991).
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
