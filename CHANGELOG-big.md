@@ -463,6 +463,15 @@ URL. Category choices that identify another project are excluded.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/37dad1dc9b8972e7ef72a37d0f6db7374d015e48">Resolve OpenProject phase and sprint choices with absolute links</a>. Thanks to xet7.</summary>
+
+WeKan reads sprint catalogs and resolves project phase choices when
+OpenProject supplies absolute links under its configured URL. Export
+still checks the selected project's phase and sprint choices.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
