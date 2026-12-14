@@ -246,6 +246,16 @@ and keep both HTTP startup checks before upload.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/50357802c3e4666c0a53a117358d967949de5849">Validate OpenProject time entry work package links</a>. Thanks to xet7.</summary>
+
+API import and List Sync recognize work package links from the configured
+OpenProject server, including installations under a URL prefix. Import
+skips entries linked outside that server or prefix. List Sync rejects an
+unexpected entry before applying the batch.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
