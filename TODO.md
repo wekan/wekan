@@ -510,7 +510,8 @@ not have:
   a supported read-only custom field.
 - Verify hierarchy and weighted dropdown write-back against a live
   OpenProject workspace, including destination option restrictions and
-  optional clears.
+  optional clears. Local fixtures cover prefixed catalog import, form and
+  save confirmations, and optional clears.
 - Verify hierarchy choice export on a live OpenProject workspace with duplicate
   leaf labels in different branches and destination IDs that differ from the
   source. The local API fixture confirmed branch selection with a URL prefix.

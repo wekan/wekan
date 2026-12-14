@@ -111,6 +111,12 @@ MongoDB driver, WebSocket driver, and CSS parser security updates.
 
 This release improves List Sync previews and tests:
 
+- [Preserve prefixed OpenProject hierarchy choices in import and Sync](https://github.com/wekan/wekan/commit/1bffd9a3000eb232389df6cc9af3a88c29790d14).
+  Import keeps hierarchy item IDs, parents, and exact weights when the
+  server uses a URL prefix. List Sync verifies assignments and optional
+  clears through the edit form and the saved work package.
+  Thanks to xet7.
+
 - [Preserve OpenProject custom choice export under URL prefixes](https://github.com/wekan/wekan/commit/e2d817aa2edff947ad87e0a5ad9dc4fe71aaf7e7).
   Export reads prefixed destination choice links and verifies the saved
   choices. Hierarchy options with identical leaf labels still require a
