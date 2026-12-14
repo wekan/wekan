@@ -16,6 +16,14 @@ function isoDurationHours(value, precision = 100) {
   return Number.isFinite(result) ? result : undefined;
 }
 
+function sameOpenProjectEffort(actual, expected) {
+  if (expected === null) return actual === null;
+  const actualHours = isoDurationHours(actual, null);
+  const expectedHours = isoDurationHours(expected, null);
+  return actualHours !== undefined && expectedHours !== undefined &&
+    Math.abs(actualHours - expectedHours) <= Number.EPSILON * Math.max(1, expectedHours);
+}
+
 function sameOpenProjectDuration(left, right) {
   if (left === right) return true;
   const integral = /^P(?:\d+D)?(?:T(?:\d+H)?(?:\d+M)?(?:\d+S)?)?$/;
@@ -832,4 +840,4 @@ function openProjectBacklogPosition(workPackage) {
 }
 
 module.exports = { openProjectStatusMetadata, hasOpenProjectScalarType, isOpenProjectSourceTimestampField, openProjectScopedFieldIdentity, openProjectBacklogPosition, openProjectHasClearedMappedValue, importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectTimestamp, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_ORIGIN_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_PERSON_FIELD_KEYS, OPENPROJECT_CLEARABLE_METADATA_LINKS, OPENPROJECT_CLEARABLE_JSON_FIELDS, OPENPROJECT_LINK_COLLECTION_FIELDS, OPENPROJECT_VERSION_REFERENCE_FIELDS, readOpenProjectLinkCollection, readOpenProjectRevisionRecords, readOpenProjectCustomActionRecords, readOpenProjectFileLinks, readOpenProjectActivityReactions, OPENPROJECT_REPOSITORY_FIELDS, readOpenProjectRepositoryRecords, readOpenProjectRelationRecords, isKnownOpenProjectRelationType, openProjectRelationRows, openProjectHasClearedLink, isOpenProjectCustomFieldObject, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort, validOpenProjectTimestamp, validOpenProjectWorkValue };

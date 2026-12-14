@@ -27,7 +27,7 @@ import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudg
 import { JIRA_SPRINT_FIELDS, jiraSprintCatalogValues, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { allowedWorkLink, sameScalarWorkValue, sameCustomChoice } from '/models/lib/openProjectApiExport';
 import { openProjectSprintAssignment, openProjectVersionReferenceLinks, openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection, sameOpenProjectLabels, OPENPROJECT_LABEL_PATH, OPENPROJECT_VERSION_PATH, OPENPROJECT_CATEGORY_PATH, validOpenProjectLabelName } from '/models/lib/openProjectVersions';
-import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
+import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, OPENPROJECT_REPOSITORY_FIELDS, isoDurationHours, sameOpenProjectDuration, sameOpenProjectEffort } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraSyncWebLinks, readJiraCloudIssueHistories, readJiraDataCenterIssueHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
 import { JIRA_COMPUTED_TIME_FIELDS } from '/models/lib/jiraVotes';
@@ -1771,14 +1771,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
-      estimates.some(([remote, expected]) => {
-        if (!Object.hasOwn(payload, remote)) return false;
-        if (expected === null) return updated[remote] !== null;
-        const actualHours = isoDurationHours(updated[remote], null);
-        const sentHours = isoDurationHours(payload[remote], null);
-        return actualHours === undefined ||
-          Math.abs(actualHours - sentHours) > Number.EPSILON * Math.max(1, sentHours);
-      })) {
+      estimates.some(([remote]) => Object.hasOwn(payload, remote) &&
+        !sameOpenProjectEffort(updated[remote], payload[remote]))) {
     warnings.push(`OpenProject did not confirm the update for work package ${id}.`);
   }
   return warnings.join(' ') || undefined;

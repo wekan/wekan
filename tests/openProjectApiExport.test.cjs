@@ -558,13 +558,27 @@ test('uses the work package create schema for mapped estimates and progress', as
       if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
         estimatedTime: { writable: true }, storyPoints: { writable: true }, percentageDone: { writable: false },
       } } };
-      return { _type: 'WorkPackage', id: 41 };
+      return { _type: 'WorkPackage', id: 41, estimatedTime: 'PT0H', storyPoints: 0 };
     });
   assert.deepEqual(calls, [
     ['/api/v3/projects/7/work_packages/form', 'POST', { subject: 'First' }],
     ['/api/v3/projects/7/work_packages', 'POST', { subject: 'First', estimatedTime: 'PT0S', storyPoints: 0 }],
   ]);
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
+});
+
+test('reports changed or missing effort and progress in the creation receipt', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const workFields = { estimatedTime: 1.5, remainingTime: 0, percentageDone: 30, storyPoints: 0 };
+  const result = await createOpenProjectWorkPackages(credentials, '5',
+    [{ cardId: 'one', title: 'Card', workFields }], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema:
+        Object.fromEntries(Object.keys(workFields).map(field => [field, { writable: true }])) } };
+      assert.deepEqual(body, { subject: 'Card', estimatedTime: 'PT5400S', remainingTime: 'PT0S',
+        percentageDone: 30, storyPoints: 0 });
+      return { ...packageResponse(1), estimatedTime: 'PT1H30M', remainingTime: null, percentageDone: 29 };
+    });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], remaining: 0, skippedWorkFields: 3 });
 });
 
 test('exports synced effort clears only when the create form confirms optional writable fields', async () => {
