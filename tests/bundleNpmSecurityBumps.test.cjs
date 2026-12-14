@@ -46,6 +46,7 @@ test('the manifest lists the packages the scan found, at fixed versions', () => 
     'uuid': '11.1.1', 'postcss-selector-parser': '6.1.5',
     'cookie': '0.7', 'on-headers': '1.1', 'tmp': '0.2', 'diff': '3.5',
     '@babel/runtime': '7.', 'underscore': '1.13.8',
+    'css-what': '8.1.0', 'mongodb@6': '7.10.0', 'websocket-driver': '0.8.3',
     // Artifact Hub's Trivy report of the v12.38 image: same-major fixes.
     'browserslist': '4.28.7', 'baseline-browser-mapping': '2.11', 'colord': '2.9.4',
     'compression': '1.8', 'source-map-js': '1.2.2', 'lodash.template': '4.18',
@@ -56,6 +57,11 @@ test('the manifest lists the packages the scan found, at fixed versions', () => 
     assert.ok(got.startsWith(prefix),
       `${name} is pinned at ${got}, which does not fix what was reported`);
   }
+});
+
+test('css-what is bumped after svgo installs its selector dependencies', () => {
+  const order = Object.keys(manifest.minimums);
+  assert.ok(order.indexOf('css-what') > order.indexOf('svgo'));
 });
 
 test('uuid is bumped to 11.1.1 and the entry point the bundle recorded is written back', () => {

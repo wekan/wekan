@@ -27,6 +27,9 @@
     "so its shim marks lib/ as CommonJS and forwards lib/nodemailer.js and every",
     "lib/<name> directory its exports map lists to dist/cjs.",
     "",
+    "The Meteor MongoDB 6.x driver advances to 7.10.0 for the SRV fix.",
+    "Apply css-what after svgo so it covers every nested selector dependency.",
+    "",
     "Applied by releases/bump-bundle-npm-deps.mjs, pinned by",
     "tests/bundleNpmSecurityBumps.test.cjs. A package NOT listed here is a package",
     "no advisory has been reported against, or one whose fix needs a new major -",
@@ -45,6 +48,7 @@
     "diff": "3.5.1",
     "lodash": "4.18.1",
     "lodash.template": "4.18.1",
+    "mongodb@6": "7.10.0",
     "nanoid": "3.3.18",
     "nodemailer": "10.3.1",
     "on-headers": "1.1.0",
@@ -55,9 +59,11 @@
     "qs": "6.16.1",
     "source-map-js": "1.2.2",
     "svgo": "2.8.4",
+    "css-what": "8.1.0",
     "tmp": "0.2.7",
     "underscore": "1.13.8",
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "websocket-driver": "0.8.3"
   },
   "notFixable": {
     "postcss-selector-parser": [
