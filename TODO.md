@@ -394,8 +394,10 @@ not have:
   task between mapped statuses and check its card ID, parent link, and
   local edits. Share a task across lists with different workflows and
   verify the home-list status mapping and whole-list visibility.
-- Verify Asana section mappings on a live project in both list and board
-  views, including tasks in several projects and moves between sections.
+- Verify Asana section mappings on live projects in list and board views.
+  Move a task with inherited subtasks and memberships in several projects.
+  Sync the old section first. Check that the destination keeps the card
+  IDs, parent link, and local edits, and that other projects' cards stay put.
 - Verify Plane workflow state mappings against a live API v2 workspace.
   Rename a state and move a work item between mapped states. Sync the old
   state first, then confirm the destination keeps the card ID, local edits,

@@ -217,6 +217,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Move existing Asana cards between mapped project sections](https://github.com/wekan/wekan/commit/2e2cdfe56ad839ef70f2f732047f5ffb69db9ce3).
+  Sync preserves the card and its inherited subtasks when the destination
+  confirms the new section. The same task's cards in other projects stay
+  in their own lists. Thanks to xet7.
+
 - [Move existing ClickUp cards between home-list statuses](https://github.com/wekan/wekan/commit/185e028da7f0ac7cb0f54ca41fc9566f506a3a09).
   Status mappings use the home list's workflow, including closed tasks.
   A confirmed move keeps the card ID, parent link, and local edits.
