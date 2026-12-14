@@ -1308,6 +1308,18 @@ test('OpenProject writes a category from the current workspace edit form', async
   assert.equal(new URL(changed.calls[2].url).pathname, '/api/v3/work_packages/41');
   assert.equal(changed.calls[2].options.method ?? 'GET', 'GET');
 
+  const prefix = '/tracker';
+  const prefixed = harness([form(prefix + path), { body: { _type: 'Collection', total: 1, count: 1,
+    _embedded: { elements: [{ _type: 'Category', id: 12, name: 'Operations',
+      _links: { self: { href: prefix + href }, project: { href: prefix + '/api/v3/projects/10' } } }] },
+  } }, { body: workPackage }, { body: { id: 41, _links: { category: { href: prefix + href } } } }],
+  { openProjectCategoryLinks, sameCustomChoice });
+  const response = await prefixed.context.updateOpenProjectWorkPackage({ ...config, url: new URL(prefix, config.url).href },
+    { token: 'fixture' }, workPackage, { category: 'Operations' });
+  assert.equal(response, undefined);
+  assert.equal(new URL(prefixed.calls[1].url).pathname, prefix + path);
+  assert.deepEqual(JSON.parse(prefixed.calls[3].options.body), { lockVersion: 7, _links: { category: { href } } });
+
   const foreign = harness([form('/api/v3/workspaces/11/categories')]);
   assert.match(await foreign.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
     { category: 'Operations' }), /not report this category/);

@@ -1009,6 +1009,34 @@ test('exports categories and project phase from imported labels', async () => {
   }
 });
 
+test('OpenProject category export validates prefixed destination catalogs for both category shapes', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const path = '/api/v3/workspaces/5/categories';
+  const href = '/api/v3/categories/4';
+  for (const [field, owner] of [['category', 5], ['categories', 5], ['categories', 6]]) {
+    const link = { href };
+    const expected = owner !== 5 ? undefined : { [field]: field === 'category' ? link : [link] };
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { categories: ['Incident'] } },
+    ], async (url, { method, body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        [field]: { writable: true, _links: { allowedValues: { href: '/subpath' + path } } },
+      } } };
+      if (method === 'GET') {
+        assert.equal(new URL(url).pathname, '/subpath' + path);
+        return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [{
+          _type: 'Category', id: 4, name: 'Incident', _links: { self: { href: '/subpath' + href },
+            project: { href: '/subpath/api/v3/projects/' + owner } },
+        }] } };
+      }
+      assert.deepEqual(body._links, expected);
+      const saved = { href: '/subpath' + href };
+      return { _type: 'WorkPackage', id: 1, _links: expected ? { [field]: field === 'category' ? saved : [saved] } : undefined };
+    });
+    assert.equal(result.skippedWorkFields, owner === 5 ? undefined : 1);
+  }
+});
+
 test('exports the mapped OpenProject phase instead of its older label', async () => {
   const { createOpenProjectWorkPackages, openProjectExportLabelValues, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');

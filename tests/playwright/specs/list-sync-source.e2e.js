@@ -79,6 +79,7 @@ test.beforeAll(async () => {
     const url = new URL(req.url, 'http://localhost');
     const prefixedOpenProject = url.pathname.startsWith('/tracker/api/v3/');
     if (prefixedOpenProject) url.pathname = url.pathname.slice('/tracker'.length);
+    const openProjectPrefix = prefixedOpenProject ? '/tracker' : '';
     const gitlabPath = '/api/v4/projects/team%2Fapp/issues';
     if (gitlabScopedIssue && [gitlabPath, gitlabPath + '/7'].includes(url.pathname)) {
       if (!['fixture', 'lane-fixture'].includes(req.headers['private-token'])) {
@@ -715,7 +716,8 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         _type: 'Collection', total: categories.length, count: categories.length,
         _embedded: { elements: categories.map(([id, name]) => ({ _type: 'Category', id, name,
-          _links: { self: { href: '/api/v3/categories/' + id } } })) },
+          _links: { self: { href: openProjectPrefix + '/api/v3/categories/' + id },
+            project: { href: openProjectPrefix + '/api/v3/projects/10' } } })) },
       }));
       return;
     }
@@ -724,8 +726,10 @@ test.beforeAll(async () => {
       req.on('data', chunk => { raw += chunk; });
       req.on('end', () => {
         const payload = JSON.parse(raw);
-        if (prefixedOpenProject && payload._links?.observedInVersions) {
-          payload._links.observedInVersions = payload._links.observedInVersions.map(link => ({ href: '/tracker' + link.href }));
+        if (prefixedOpenProject) {
+          for (const field of ['observedInVersions', 'categories']) {
+            if (payload._links?.[field]) payload._links[field] = payload._links[field].map(link => ({ href: openProjectPrefix + link.href }));
+          }
         }
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
           _type: 'Form',
@@ -736,9 +740,9 @@ test.beforeAll(async () => {
             dueDate: { type: 'Date' },
             observedInVersions: { writable: true, required: false, _links: { allowedValues: writablePackage?.observedVersionChoices } },
             budget: { writable: true, required: writablePackage?.requireBudget === true, _links: { allowedValues: { href: '/api/v3/projects/10/budgets' } } },
-            category: { writable: true, required: false, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
+            category: { writable: true, required: false, _links: { allowedValues: { href: openProjectPrefix + '/api/v3/projects/10/categories' } } },
             ...(writablePackage?.categoryLabelChoices ? {
-              categories: { writable: true, required: false, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
+              categories: { writable: true, required: false, _links: { allowedValues: { href: openProjectPrefix + '/api/v3/projects/10/categories' } } },
             } : {}),
             projectPhase: { writable: true, required: false, _links: { allowedValues: [{ href: '/api/v3/project_phases/9', title: 'Delivery' }] } },
             type: { writable: true, _links: { allowedValues: [{ href: '/api/v3/types/9', title: 'Bug' }] } },
@@ -812,7 +816,8 @@ test.beforeAll(async () => {
         }
         if (body._links?.categories) {
           const titles = new Map(writablePackage.categoryLabelChoices.map(([id, title]) => ['/api/v3/categories/' + id, title]));
-          writablePackage._links.categories = body._links.categories.map(link => ({ ...link, title: titles.get(link.href) }));
+          writablePackage._links.categories = body._links.categories.map(link =>
+            ({ href: openProjectPrefix + link.href, title: titles.get(link.href) }));
         }
         if (body._links?.observedInVersions) {
           writablePackage._links.observedInVersions = body._links.observedInVersions.map(link =>
@@ -7765,24 +7770,25 @@ test('OpenProject scoped category label edits use the workspace catalog and prot
   const second = { _id: db.uid('op-category-support'), name: 'OpenProject category: Support', color: 'blue' };
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: [first, second] } } });
   writablePackage = { id: 41, lockVersion: 7, subject: 'Tracked package',
-    _links: { project: { href: '/api/v3/projects/10' }, categories: [{ href: '/api/v3/categories/10', title: 'Original' }] },
+    _links: { project: { href: '/tracker/api/v3/projects/10' }, categories: [{ href: '/tracker/api/v3/categories/10', title: 'Original' }] },
     categoryLabelChoices: [[10, 'Original'], [11, 'Docs'], [12, 'Support'], [13, 'Concurrent']] };
   openProjectWrites = [];
   try {
-    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base + '/tracker', projectKey: 'writeback',
       token: 'fixture', fields: ['title', 'labels'], writeBack: true });
     expect(await syncWhenIdle(page, listId)).toMatchObject({ created: 1 });
     expect(card().syncLabelIds).toHaveLength(1);
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [first._id, second._id] } });
     const preview = await call(page, 'previewCardListSync', card()._id);
     expect(preview.preview.items).toContainEqual(expect.objectContaining({ externalId: '41', openProjectLabelWriteBack: true }));
-    await call(page, 'syncCardNow', card()._id);
+    const written = await syncWhenIdle(page, card()._id, 'syncCardNow');
+    expect(written).not.toHaveProperty('error');
     expect(openProjectWrites.map(row => row.body)).toEqual([
       { lockVersion: 7, _links: { categories: [{ href: '/api/v3/categories/11' }, { href: '/api/v3/categories/12' }] } },
     ]);
     expect(card().syncLabelIds).toEqual(expect.arrayContaining([first._id, second._id]));
 
-    writablePackage._links.categories.push({ href: '/api/v3/categories/13', title: 'Concurrent' });
+    writablePackage._links.categories.push({ href: '/tracker/api/v3/categories/13', title: 'Concurrent' });
     writablePackage.lockVersion++;
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
     await syncWhenIdle(page, listId);

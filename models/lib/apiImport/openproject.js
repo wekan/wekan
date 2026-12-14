@@ -65,18 +65,24 @@ export function openProjectBudgetLinks(page) {
   return rows.map(row => ({ title: row.subject, href: row._links.self.href }));
 }
 
-export function openProjectCategoryLinks(page) {
+export function openProjectCategoryLinks(page, { servicePath = '', projectId } = {}) {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
       rows.length !== page.count || rows.length > 10000) return undefined;
   const ids = new Set();
+  const links = [];
   for (const row of rows) {
+    const href = openProjectApiPath(row?._links?.self?.href, servicePath);
+    const project = openProjectApiPath(row?._links?.project?.href, servicePath);
     if (row?._type !== 'Category' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        row._links?.self?.href !== '/api/v3/categories/' + row.id ||
+        href !== '/api/v3/categories/' + row.id ||
+        (projectId && project !== undefined &&
+          ![`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`].includes(project)) ||
         !openProjectDurations.OPENPROJECT_TEXT_FIELDS.category.valid(row.name)) return undefined;
     ids.add(row.id);
+    links.push({ title: row.name, href });
   }
-  return rows.map(row => ({ title: row.name, href: row._links.self.href }));
+  return links;
 }
 
 export function openProjectApiHeaders(token) {

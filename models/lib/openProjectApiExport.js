@@ -504,7 +504,7 @@ function applyVersionAssignments(body, field, references, schema, servicePath) {
   return links.every(Boolean);
 }
 
-function applyWorkField(body, field, value, schema) {
+function applyWorkField(body, field, value, schema, servicePath = '') {
   const collection = labelCollections[field];
   if (collection) {
     const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
@@ -516,7 +516,7 @@ function applyWorkField(body, field, value, schema) {
       return true;
     }
     if (single && value.length !== 1) return false;
-    const links = value.map(reference => allowedWorkLink(reference, schema?.[target], collection.path));
+    const links = value.map(reference => allowedWorkLink(reference, schema?.[target], collection.path, 'name', servicePath));
     if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) return false;
     (body._links ||= {})[target] = single ? links[0] : links;
     return true;
@@ -1415,10 +1415,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (otherWork.categories?.length) {
         const field = schema?.categories?.writable === true ? 'categories' : 'category';
         const property = schema?.[field];
-        const path = property?._links?.allowedValues?.href;
+        const path = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
         if (property?.writable === true && isOpenProjectCategoryCollection(path, projectId)) {
           if (!categoryChoices.has(path)) categoryChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
-            .then(openProjectCategoryLinks).catch(() => undefined));
+            .then(page => openProjectCategoryLinks(page, { servicePath, projectId })).catch(() => undefined));
           const allowedValues = await categoryChoices.get(path);
           if (allowedValues) schema = { ...schema, [field]: { ...property, _links: { allowedValues } } };
         }
@@ -1450,7 +1450,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             if (!(field === 'duration' && milestone) && property?.required === false && property.location == null &&
                 applyWorkField(body, field, null, schema)) appliedScalars.push([field, property.type]);
             else skipped += 1;
-          } else if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
+          } else if (!applyWorkField(body, field, otherWork[field], schema, field === 'categories' ? servicePath : '')) skipped += 1;
           continue;
         }
         let property = schema?.[field];

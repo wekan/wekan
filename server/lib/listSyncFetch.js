@@ -1365,10 +1365,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (field === 'category' && property?.writable === true) {
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
-        const categoriesPath = links?.href;
+        const categoriesPath = openProjectApiPath(links?.href, servicePath);
         if (isOpenProjectCategoryCollection(categoriesPath, projectId)) {
           links = await fetchJson(base + categoriesPath, { ...auth, Accept: 'application/hal+json' })
-            .then(({ body }) => openProjectCategoryLinks(body)).catch(() => undefined);
+            .then(({ body }) => openProjectCategoryLinks(body, { servicePath, projectId })).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;
         }
       }
@@ -1425,7 +1425,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         ...(Array.isArray(links) ? links : []),
         ...(Array.isArray(embedded) ? embedded.map(value => ({ title: field === 'budget' ? value?.subject : value?.name, href: value?._links?.self?.href })) : []),
       ];
-      const eligible = candidates.filter(link => typeof link?.href === 'string' && path.test(link.href));
+      const eligible = candidates.flatMap(link => {
+        const href = field === 'category' ? openProjectApiPath(link?.href, servicePath) : link?.href;
+        return typeof href === 'string' && path.test(href) ? [{ ...link, href }] : [];
+      });
       const hasTitle = link => typeof link.title === 'string' && !!link.title.trim();
       const names = new Set(eligible.filter(hasTitle).map(link => link.href));
       const unnamed = [...new Set(eligible.map(link => link.href).filter(href => !names.has(href)))];
@@ -1433,11 +1436,12 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         const choices = await readOpenProjectLinkTitles(
           async href => {
             const { body } = await fetchJson(base + href, { ...auth, Accept: 'application/hal+json' });
-            return body?._links?.self?.href === href && !(field === 'priority' && body.active === false)
+            const self = field === 'category' ? openProjectApiPath(body?._links?.self?.href, servicePath) : body?._links?.self?.href;
+            return self === href && !(field === 'priority' && body.active === false)
               ? body : undefined;
           },
           unnamed.map(href => ({ _links: { [field]: { href } } })),
-          [field],
+          [field], { servicePath: field === 'category' ? servicePath : '' },
         );
         if (stillCurrent && !await stillCurrent()) return;
         for (const choice of choices) {
@@ -1622,8 +1626,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     if (stillCurrent && !await stillCurrent()) return;
     let property = form?._type === 'Form' ? form._embedded?.schema?.[field] : undefined;
-    const allowedPath = observed ? openProjectApiPath(property?._links?.allowedValues?.href, servicePath)
-      : property?._links?.allowedValues?.href;
+    const allowedPath = openProjectApiPath(property?._links?.allowedValues?.href, servicePath);
     const projectId = /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/.exec(workPackage._links?.project?.href || '')?.[1];
     if (names.length && property?.writable === true && allowedPath) {
       const get = async path => (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body;
@@ -1633,7 +1636,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
           allowedValues = await readOpenProjectVersionChoices(get, allowedPath, projectId, servicePath);
           if (allowedValues) property = { ...property, _embedded: { ...property._embedded, allowedValues } };
         } else if (isOpenProjectCategoryCollection(allowedPath, projectId)) {
-          allowedValues = openProjectCategoryLinks(await get(allowedPath));
+          allowedValues = openProjectCategoryLinks(await get(allowedPath), { servicePath, projectId });
           if (allowedValues) property = { ...property, _links: { ...property._links, allowedValues } };
         }
       } catch (error) {
@@ -1642,7 +1645,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (stillCurrent && !await stillCurrent()) return;
       if (!allowedValues) property = undefined;
     }
-    const links = names.map(name => allowedWorkLink(name, property, pathPattern, 'name', observed ? servicePath : ''));
+    const links = names.map(name => allowedWorkLink(name, property, pathPattern, 'name', servicePath));
     if (property?.writable !== true || (!links.length && property.required === true) ||
         links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) {
       warnings.push(`OpenProject could not resolve the requested ${nickname}.`);
