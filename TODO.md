@@ -153,9 +153,10 @@ details; WeKan's are below.
   binary. The node-patches full and recovery workflows now schedule that
   runtime and require a native smoke test. The local workflow checks pass,
   and the full patch set applied cleanly to the exact Node.js v26.15.0 tag.
-  Run the hosted Node.js build before rebuilding the standard ZIP and
-  single-file executable. The FreeBSD ARM64 Bun recovery
-  has its own runtime and is tracked below.
+  The FreeBSD 14.5 ARM64 build exposed and verified a fix for the runtime's
+  zlib link error. Finish the Node.js runtime smoke test before rebuilding the
+  standard ZIP and single-file executable. The FreeBSD ARM64 Bun recovery has
+  its own runtime and is tracked below.
 - Publish the staged v13.56 Bun ZIPs and single-file executables for macOS
   and Linux ARM64 and x64, plus the Android and FreeBSD ARM64 and x64 ZIPs.
   Each directory contains the packages and checksums for its target.

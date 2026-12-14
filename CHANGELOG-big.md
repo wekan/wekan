@@ -180,6 +180,11 @@ This release fixes the source audit on development checkouts:
   The audit still flags the URL in application code and flags unreviewed URLs
   in the same shrinkwrap. Thanks to xet7.
 
+This release records a FreeBSD ARM64 build fix:
+
+- [Fix the Node.js v26.15.0 zlib link on FreeBSD ARM64](https://github.com/wekan/node-patches/commit/c3576148f8aa431deae834dcf68843504341d155).
+  The patched OpenSSL CLI linked and ran on FreeBSD 14.5 ARM64. Thanks to xet7.
+
 This release records completed build verification:
 
 - [Preserve protection on Excel notes when reading XLSX files](https://github.com/wekan/wekan/commit/cb14d6a01634081509992bf3345c64f675bcac5d).
