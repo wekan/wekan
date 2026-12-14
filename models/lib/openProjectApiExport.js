@@ -1,6 +1,6 @@
 import { exportCardAttachments, rewriteAttachmentComments, sourceAttachmentLinkExporter } from './apiAttachmentExport.js';
 import { wekanAttachmentLinkExporter } from './portableAttachments.js';
-import { openProjectApiHeaders, openProjectApiPath, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectApiPath, matchesOpenProjectPhase, normalizeOpenProjectWorkPackagePaths, readOpenProjectAssignableSprints, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, readOpenProjectCustomOption, readOpenProjectCustomPrincipal, readOpenProjectCustomVersion, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -502,13 +502,10 @@ async function resolveOpenProjectPhaseChoices(request, base, headers, projectId,
   }
   const missing = [...new Set(offered.map(link => link.href).filter(href => !known.has(href)))];
   if (missing.length > 1000) return undefined;
-  const owners = [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`];
   for (let offset = 0; offset < missing.length; offset += 4) {
     const rows = await Promise.all(missing.slice(offset, offset + 4).map(async href => {
       const phase = await request(base + href, { method: 'GET', headers }).catch(() => undefined);
-      if (phase?._type !== 'ProjectPhase' || phase.active === false || href !== '/api/v3/project_phases/' + phase.id ||
-          openProjectApiPath(phase._links?.self?.href, servicePath) !== href ||
-          !owners.includes(openProjectApiPath(phase._links?.project?.href, servicePath)) ||
+      if (!matchesOpenProjectPhase(phase, href, projectId, servicePath) ||
           typeof phase.name !== 'string' || !phase.name.trim()) return undefined;
       return { href, title: phase.name };
     }));

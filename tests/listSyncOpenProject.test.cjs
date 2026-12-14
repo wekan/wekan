@@ -1806,6 +1806,33 @@ test('OpenProject phase write-back requires a unique allowed phase on the versio
   }
 });
 
+test('OpenProject phase write-back resolves untitled choices only in its workspace', async () => {
+  const { matchesOpenProjectPhase, readOpenProjectLinkTitles } = await import('../models/lib/apiImport/openproject.js');
+  const prefix = '/tracker';
+  const source = { ...config, url: new URL(prefix, config.url).href };
+  const href = '/api/v3/project_phases/9';
+  const item = { id: 41, lockVersion: 7, _links: { project: { href: prefix + '/api/v3/workspaces/5' } } };
+  const form = { body: { _type: 'Form', _embedded: { schema: {
+    projectPhase: { writable: true, _links: { allowedValues: [{ href: prefix + href }] } },
+  } } } };
+  for (const [owner, active] of [[5, true], [8, true], [5, false]]) {
+    const allowed = owner === 5 && active;
+    const phase = { _type: 'ProjectPhase', id: 9, name: 'Delivery', active, _links: {
+      self: { href: prefix + href }, project: { href: prefix + '/api/v3/projects/' + owner },
+    } };
+    const saved = { id: 41, _links: { projectPhase: { href: prefix + href } } };
+    const { context, calls } = harness([form, { body: phase }, ...(allowed ? [{ body: item }, { body: saved }] : [])],
+      { matchesOpenProjectPhase, readOpenProjectLinkTitles });
+    const warning = await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, item, { projectPhase: 'Delivery' });
+    assert.equal(new URL(calls[1].url).pathname, prefix + href);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', ...(allowed ? ['GET', 'PATCH'] : [])]);
+    if (allowed) {
+      assert.equal(warning, undefined);
+      assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, _links: { projectPhase: { href } } });
+    } else assert.match(warning, /not report this projectPhase/);
+  }
+});
+
 test('OpenProject keeps concurrent budget, phase, priority and status changes while sending independent edits', async () => {
   for (const [field, resource, label] of [['budget', 'budgets', 'budget'], ['projectPhase', 'project_phases', 'project phase'], ['priority', 'priorities', 'priority'], ['status', 'statuses', 'status']]) {
     const item = { id: 41, lockVersion: 7, _links: { [field]: { href: '/api/v3/' + resource + '/1' } } };

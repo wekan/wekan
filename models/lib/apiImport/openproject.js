@@ -51,6 +51,14 @@ export function openProjectPriorityChoices(page, servicePath = '') {
     ?.filter(row => row.isActive === true);
 }
 
+export function matchesOpenProjectPhase(phase, href, projectId, servicePath) {
+  return Boolean(projectId && phase?._type === 'ProjectPhase' && phase.active !== false &&
+    href === '/api/v3/project_phases/' + phase.id &&
+    openProjectApiPath(phase._links?.self?.href, servicePath) === href &&
+    [`/api/v3/projects/${projectId}`, `/api/v3/workspaces/${projectId}`]
+      .includes(openProjectApiPath(phase._links?.project?.href, servicePath)));
+}
+
 export function openProjectBudgetLinks(page, servicePath = '') {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
