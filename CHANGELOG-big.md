@@ -107,6 +107,13 @@ named attachments from older exports.
 
 This release improves List Sync previews and tests:
 
+- Verify Jira Data Center comment attachment mapping with live issue data.
+  Ten inline images and two named file references resolved to their
+  corresponding local links. A duplicate filename stayed unresolved.
+  [Named files and images](https://jira.atlassian.com/browse/JRASERVER-1391)
+  and [duplicate filename](https://jira.atlassian.com/browse/JRACLOUD-3156).
+  Thanks to xet7.
+
 - Preserve indentation at the start and end of multiline Jira Data Center
   wiki panels. A read-only edit check on
   [JRASERVER-61600](https://jira.atlassian.com/browse/JRASERVER-61600)

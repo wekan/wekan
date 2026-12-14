@@ -301,14 +301,12 @@ Completed import, export and sync changes are recorded in the
     an inline image with a Unicode filename, spaces, a thumbnail, a colored
     border, and a hover title. Check a clickable image in a table cell with
     the [read-only Data Center description check](releases/live-tests/README.md#jira-data-center-description).
-    Verify inline comment images and file references from a live Data Center
-    export with attachments, including duplicate filenames. Confirm that a
-    failed download leaves a same-name reference unresolved. Confirm an
-    exact attachment URL resolves to the corresponding imported file using
-    the Data Center check’s optional attachment issue. Include site-relative
-    links and inline images in the live import, including a clickable table
-    thumbnail that points to another attachment. The read-only check can
-    verify both destinations in the thumbnail from a comment table.
+    Verify downloading and copying files referenced by Jira Data Center
+    comments in the running app. Confirm that a failed download leaves
+    a same-name reference unresolved and that an exact attachment URL
+    resolves to the corresponding imported file. Use the Data Center
+    check’s optional attachment issue to verify site-relative links and a
+    clickable table thumbnail that points to another attachment.
 - **More Jira project records**: verify supplied SprintOpenClose events with
   a real Jira Data Center audit export. Verify supplied sprint dates,
   membership events, status intervals, and historical estimates from a
