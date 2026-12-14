@@ -455,6 +455,7 @@ jobs:
           if [ "$MATRIX_APPIMAGE_ARCH" = armhf ]; then
             docker run --rm --platform linux/arm/v7 \
               -v "$PWD/$app:/input/WeKan.AppImage:ro" \
+              -v "$PWD/AppDir/usr/lib/wekan/bundle:/bundle:ro" \
               -v "$(command -v qemu-arm-static):/emulator/qemu-arm-static:ro" \
               -v "$PWD/releases/apt-install.sh:/input/apt-install.sh:ro" \
               -v "$PWD/smoke-logs:/smoke-logs" \
@@ -462,6 +463,10 @@ jobs:
               ubuntu:24.04 /bin/bash -ec '
                 if ! /bin/true; then
                   echo "::error::The ARMHF shell started under QEMU, but binfmt cannot run its ARM subprocesses."
+                  exit 1
+                fi
+                if ! /bundle/node --version; then
+                  echo "::error::The ARMHF shell started, but the bundled Node.js could not run in the smoke-test userspace."
                   exit 1
                 fi
                 bash /input/apt-install.sh --no-install-recommends curl ca-certificates
