@@ -213,6 +213,11 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Reject OpenProject version catalog changes between reads](https://github.com/wekan/wekan/commit/8baceb81e1aefe08f846a2baa6f1d8bff6938ef7).
+  Import and export reject a paginated catalog when the first response
+  contains a version that disappeared or changed names before pagination,
+  even when the reported total stays the same. Thanks to xet7.
+
 - [Support compact OpenProject version update forms](https://github.com/wekan/wekan/commit/44779a76fd05e6e8af6cdbfadbbf2af871e113e4).
   OpenProject 18.0.2 confirmed the work package assignment, then accepted the
   change from open to locked through a form that returned only writable fields.
