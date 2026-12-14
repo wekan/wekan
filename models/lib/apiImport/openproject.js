@@ -1260,6 +1260,7 @@ function normalizeEmbeddedRelations(workPackage, servicePath, base) {
 
 export async function readOpenProjectRelations(get, workPackages, { optional = false, servicePath = '', base } = {}) {
   const relationsById = new Map();
+  const incomplete = new Set();
   for (const workPackage of workPackages) {
     const id = String(workPackage?.id);
     if (!/^[1-9]\d*$/.test(id) || relationsById.has(id)) throw new Error('Invalid OpenProject work package ID');
@@ -1281,7 +1282,10 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
       const to = relationWorkPackageId(relation._links?.to, servicePath, base);
       if (!batch.has(from) || !to || typeof relation.type !== 'string' ||
           !validOpenProjectRelationIdentity(relation, servicePath, base)) {
-        throw new Error('Invalid OpenProject work package relation');
+        if (!optional) throw new Error('Invalid OpenProject work package relation');
+        if (batch.has(from)) incomplete.add(from);
+        else values.forEach(id => incomplete.add(id));
+        continue;
       }
       relationsById.get(from).push(normalizeRelationLinks(relation, from, to));
     }
@@ -1289,12 +1293,9 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
   return workPackages.map(workPackage => {
     const relations = relationsById.get(String(workPackage.id));
     const embedded = { ...workPackage._embedded };
-    if (relations) {
-      embedded.relations = relations;
-      delete embedded.relationsUnavailable;
-    } else {
-      embedded.relationsUnavailable = true;
-    }
+    if (relations) embedded.relations = relations;
+    if (!relations || incomplete.has(String(workPackage.id))) embedded.relationsUnavailable = true;
+    else delete embedded.relationsUnavailable;
     return { ...workPackage, _embedded: embedded };
   });
 }

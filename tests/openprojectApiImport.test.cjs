@@ -689,6 +689,7 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const calls = [];
   let relationsForbidden = false;
+  let malformedRelation = false;
   const reverse = { id: 2, type: 'duplicates', _links: {
     from: { href: '/api/v3/work_packages/2' }, to: { href: '/api/v3/work_packages/1' },
   } };
@@ -708,7 +709,9 @@ test('OpenProject fetches advertised relations and watchers from the configured 
       assert.deepEqual(JSON.parse(searchParams.get('filters')), [{ from: { operator: '=', values: ['1'] } }]);
       return page([{ id: 1, type: 'blocks', _links: {
         from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' },
-      } }]);
+      } }, ...(malformedRelation ? [{ ...reverse, _links: { ...reverse._links,
+        from: { href: '/api/v3/work_packages/1' }, self: { href: '/api/v3/relations/3' },
+      } }] : [])]);
     }
     if (pathname.endsWith('/watchers')) return page([{ id: 1, name: 'Alice' }]);
     assert.fail(pathname);
@@ -732,6 +735,12 @@ test('OpenProject fetches advertised relations and watchers from the configured 
     path: '/_embedded/elements/0/_embedded/relations',
     reason: 'OpenProject did not provide all work package relations.',
   }]);
+  relationsForbidden = false;
+  malformedRelation = true;
+  const mixed = parseOpenProject(await client.fetch(credentials, '1', request, ['dependencies', 'people']));
+  assert.deepEqual(mixed.tasks[0].dependencies, [{ ref: '2', type: 'blocks' }]);
+  assert.deepEqual(mixed.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
+  assert.deepEqual(mixed.warnings, partial.warnings);
 });
 
 test('OpenProject retains fetched relation records with the configured installation prefix', async () => {
