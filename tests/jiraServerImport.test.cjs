@@ -2866,3 +2866,19 @@ require('node:test').test('Jira Cloud preserves indentation in headings, paragra
   doc.content.pop();
   await assert.rejects(liveCheck({ env, read }), /including an indented heading, paragraph and text in a table cell/);
 });
+
+require('node:test').test('editing Jira Cloud list prose preserves a leading empty paragraph with layout', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const blank = { type: 'paragraph', content: [], marks: [{ type: 'alignment', attrs: { align: 'center' } }] };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'bulletList', content: [
+    { type: 'listItem', content: [blank, { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }] },
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /data-jira-text-align="center"/);
+  const updated = jiraCloudDescription(markdown.replace('Before', 'After'), doc);
+  assert.deepEqual(updated.content[0].content[0].content, [
+    blank, { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
+  ]);
+});

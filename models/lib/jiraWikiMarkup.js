@@ -673,7 +673,8 @@ function adfMarkedText(text, marks, wrapLink = true, htmlEmphasis = false) {
 }
 
 function isEmptyAdfParagraph(node) {
-  return node?.type === 'paragraph' && !node.content?.length && !validJiraAdfLocalId(node.attrs?.localId);
+  return node?.type === 'paragraph' && !node.content?.length &&
+    !validJiraAdfLocalId(node.attrs?.localId) && !jiraAdfTextLayout(node);
 }
 
 function adfListToMarkdown(node, readText, alternateMarker = false) {
