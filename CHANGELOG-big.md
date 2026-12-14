@@ -213,6 +213,10 @@ This release records the v13.54 Snap recovery:
 
 This release adds integration improvements:
 
+- [Exclude deleted cards from OpenProject write-back](https://github.com/wekan/wekan/commit/f2504a68c8176aa7f9d139a2096074186405a6cb).
+  Sync leaves out deleted cards when selecting changes and checks again before
+  sending edits to OpenProject. Thanks to xet7.
+
 - [Reject OpenProject version catalog changes between reads](https://github.com/wekan/wekan/commit/8baceb81e1aefe08f846a2baa6f1d8bff6938ef7).
   Import and export reject a paginated catalog when the first response
   contains a version that disappeared or changed names before pagination,
