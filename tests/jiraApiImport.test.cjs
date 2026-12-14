@@ -1822,3 +1822,40 @@ test('the live Jira metadata checker verifies avatars, Cloud classification and 
     }
   }
 });
+
+test('Jira Cloud attachment visibility check requires anonymous public content and denies the restricted control', async () => {
+  const { default: run } = await import('../releases/live-tests/jira-cloud-attachment-visibility.mjs');
+  const env = {
+    WEKAN_LIVE_JIRA_URL: 'https://fixture.atlassian.net',
+    WEKAN_LIVE_JIRA_USERNAME: 'maintainer@example.test',
+    WEKAN_LIVE_JIRA_TOKEN: 'fixture-secret',
+    WEKAN_LIVE_JIRA_ATTACHMENT_ISSUE: 'APP-7',
+    WEKAN_LIVE_JIRA_PUBLIC_ATTACHMENT: '17',
+    WEKAN_LIVE_JIRA_RESTRICTED_ATTACHMENT: '18',
+  };
+  const log = [];
+  let anonymousRestricted = { status: 404 };
+  const readRequest = async (address, headers, json) => {
+    const url = new URL(address);
+    assert.equal(url.origin, env.WEKAN_LIVE_JIRA_URL);
+    if (json) {
+      assert.equal(url.pathname, '/rest/api/3/issue/APP-7');
+      assert.ok(headers.Authorization);
+      return { status: 200, data: { key: 'APP-7', fields: { attachment: [
+        { id: '17', size: 23 }, { id: '18', size: 25 },
+      ] } } };
+    }
+    assert.equal(url.searchParams.get('redirect'), 'false');
+    assert.equal(headers.Range, 'bytes=0-0');
+    if (url.pathname === '/rest/api/3/attachment/content/17') return { status: 206, range: 'bytes 0-0/23' };
+    assert.equal(url.pathname, '/rest/api/3/attachment/content/18');
+    return headers.Authorization ? { status: 206, range: 'bytes 0-0/25' } : anonymousRestricted;
+  };
+  const options = { env, readRequest, log: message => log.push(message) };
+  assert.equal(await run(options), 'passed');
+  anonymousRestricted = { status: 206, range: 'bytes 0-0/25' };
+  await assert.rejects(run(options), /deny an anonymous read/);
+  anonymousRestricted = { status: 303 };
+  await assert.rejects(run(options), /without redirecting/);
+  assert.doesNotMatch(log.join('\n'), /fixture|maintainer|APP-7/);
+});

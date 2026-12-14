@@ -24,6 +24,7 @@ repository, for example in your shell's profile.
 | `azuredevopsapi-import` | discovers the configured project and parses its work items into workflow-state lists | `WEKAN_LIVE_AZURE_DEVOPS_URL`, `WEKAN_LIVE_AZURE_DEVOPS_TOKEN`, `WEKAN_LIVE_AZURE_DEVOPS_PROJECT` (project UUID) |
 | `ticktickapi-import` | checks Kanban column lookup, unassigned tasks and column-scoped reads | `WEKAN_LIVE_TICKTICK_TOKEN` (tasks:read), `WEKAN_LIVE_TICKTICK_PROJECT` (project ID) |
 | `fizzyapi-import` | checks card states, steps, comments, assignees and a column-scoped read | `WEKAN_LIVE_FIZZY_URL`, `WEKAN_LIVE_FIZZY_TOKEN`, `WEKAN_LIVE_FIZZY_BOARD` (board ID) |
+| `jira-cloud-attachment-visibility` | compares authenticated and anonymous one-byte reads of public and restricted Jira Cloud attachment controls | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_USERNAME`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_ATTACHMENT_ISSUE`, `WEKAN_LIVE_JIRA_PUBLIC_ATTACHMENT`, `WEKAN_LIVE_JIRA_RESTRICTED_ATTACHMENT` |
 | `jira-cloud-description` | reads a real issue and checks an in-memory ADF edit around embedded links, inline media, managed link metadata and block links in expandable sections and tables | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN`, `WEKAN_LIVE_JIRA_USERNAME`, `WEKAN_LIVE_JIRA_DESCRIPTION_ISSUE` |
 | `jira-data-center-description` | checks a linked image in Jira’s rendered table and preserves its wiki markup in a local edit | `WEKAN_LIVE_JIRA_URL`, `WEKAN_LIVE_JIRA_TOKEN` (Data Center personal access token), `WEKAN_LIVE_JIRA_DC_DESCRIPTION_ISSUE` |
 | `openproject-custom-field-objects` | checks an object-valued custom field through API import, JSON export and re-import, List Sync planning, and the coverage report | `WEKAN_LIVE_OPENPROJECT_URL`, `WEKAN_LIVE_OPENPROJECT_TOKEN`, `WEKAN_LIVE_OPENPROJECT_PROJECT` (numeric project ID) |
@@ -40,6 +41,18 @@ repository, for example in your shell's profile.
 
 The import tests only read. The GitLab test writes, to the scratch issue it
 creates and removes.
+
+## Jira Cloud attachment visibility
+
+Use an existing issue that anonymous visitors can read. The issue should
+have two nonempty attachments. Put one on the issue where anonymous
+visitors can download it and one on a restricted comment. Use a test
+account that can read both files. Set the variables in the table and run
+`node releases/live-tests/run.mjs jira-cloud-attachment-visibility`.
+The check asks for one byte from each attachment with and without the
+credential. It discards the response bodies and rejects redirects.
+This verifies the controls for anonymous access. A denial alone cannot
+distinguish a private project from a private comment.
 
 ## YouTrack import and Sync
 
