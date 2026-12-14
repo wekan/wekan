@@ -1100,6 +1100,15 @@ keeps the available steps and reports the incomplete list.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a536a7d6dda2b12f1583092bc8fc652dcf732b9a">Recover missing Basecamp card steps from the paginated subtask API</a>. Thanks to xet7.</summary>
+
+Basecamp import and List Sync read the card's subtask endpoint when
+embedded steps are missing or incomplete. WeKan accepts the returned
+steps only after checking their IDs, card, project and count.
+
+</details>
+
 Thanks to above GitHub users for their contributions.
 
 # v13.57 2026-12-14 WeKan ® release
