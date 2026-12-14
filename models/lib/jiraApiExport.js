@@ -14,7 +14,7 @@ import { importedCustomFieldName, planImportedLinks } from './importedTaskPlan.j
 import { jiraPersonUpdate, jiraResolutionOption, JIRA_SYNC_PEOPLE_FIELDS, validJiraResolution, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
-import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { isCalendarDate, sameTimestampInstant } from './listSyncIssueDueDates.js';
 
 import { jiraRemoteLinkRecords, reservedJiraCustomFieldNames, jiraCustomFieldSchemaMatches, validJiraCustomUrl } from './jiraIssueExtras.js';
 
@@ -145,7 +145,10 @@ function jiraCustomFieldAssignments(values, targets, fields, cloud) {
 
 function sameJiraCustomFieldValue(actual, expected, type) {
   if (expected === null) return actual === null;
-  if (type === 'jiraDateTime') return validJiraResolutionTimestamp(actual) && Date.parse(actual) === Date.parse(expected);
+  if (type === 'jiraDateTime') {
+    return validJiraResolutionTimestamp(actual) && validJiraResolutionTimestamp(expected) &&
+      sameTimestampInstant(actual, expected);
+  }
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual) || actual.length !== expected.length) return false;
     if (typeof expected[0] === 'string') return expected.every(label => actual.includes(label));

@@ -4,6 +4,12 @@ function isCalendarDate(date) {
   return Number.isFinite(epoch) && new Date(epoch).toISOString().slice(0, 10) === date;
 }
 
+// Compare validated timestamps without losing digits beyond milliseconds.
+function sameTimestampInstant(actual, expected) {
+  const fraction = value => (value.match(/\.(\d+)/)?.[1] || '').padEnd(9, '0');
+  return Date.parse(actual) === Date.parse(expected) && fraction(actual) === fraction(expected);
+}
+
 function addIssueDueDates(type, raw, tasks, syncField = 'dueDate') {
   const jira = type === 'jira';
   const redmine = type === 'redmineapi';
@@ -100,4 +106,4 @@ function addTodoistSyncDates(raw, tasks, fields = []) {
   });
 }
 
-module.exports = { isCalendarDate, addIssueDueDates, addAsanaSyncDates, addTodoistSyncDates };
+module.exports = { isCalendarDate, sameTimestampInstant, addIssueDueDates, addAsanaSyncDates, addTodoistSyncDates };

@@ -1651,6 +1651,33 @@ test('Jira export preserves explicit nulls for optional scalar custom fields', a
   }
 });
 
+test('Jira export verifies the full precision of saved DateTime fields', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const field = {
+    fieldId: 'customfield_10', name: 'Scheduled', operations: ['set'],
+    schema: { type: 'datetime', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:datetime' },
+  };
+  const customFieldValues = [{ name: 'Scheduled', type: 'jiraDateTime', value: '2026-12-15T10:00:00.123Z' }];
+  for (const [url, metadataKey] of [['https://example.atlassian.net', 'fields'], ['https://jira.example.test/jira', 'values']]) {
+    for (const [saved, skippedWorkFields] of [
+      ['2026-12-15T12:00:00.123000000+0200', 0],
+      ['2026-12-15T10:00:00.123000001Z', 1],
+    ]) {
+      const result = await createJiraIssues({ url, token: 'fixture', username: 'name@example.com' }, 'PROJ', '10000',
+        [{ cardId: 'one', title: 'Card', customFieldValues }], async (target, options) => {
+          if (target.includes('/createmeta/')) return { startAt: 0, total: 1, [metadataKey]: [field] };
+          if (options.method === 'POST') {
+            assert.equal(options.body.fields.customfield_10, '2026-12-15T10:00:00.123+0000');
+            return { id: '101', key: 'PROJ-9' };
+          }
+          return { id: '101', key: 'PROJ-9', fields: { project: { key: 'PROJ' }, customfield_10: saved } };
+        });
+      assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+        ...(skippedWorkFields ? { skippedWorkFields } : {}) });
+    }
+  }
+});
+
 test('Jira export sends custom labels as strings and checks the saved values', async () => {
   const { createJiraIssues, jiraExportCustomFields } = await import('../models/lib/jiraApiExport.js');
   const schema = { type: 'array', items: 'string',
