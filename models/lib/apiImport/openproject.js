@@ -720,8 +720,8 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   const embedded = { ...workPackage._embedded };
   const costsPath = path + '/summarized_costs_by_type';
   const resourcePath = href => base ? openProjectResourcePath(href, base) : openProjectApiPath(href, servicePath);
-  const activitiesBelongToWorkPackage = rows => rows.every(row => {
-    const owner = row?._links?.workPackage?.href;
+  const belongsToWorkPackage = (rows, key) => rows.every(row => {
+    const owner = row?._links?.[key]?.href;
     return owner === undefined || resourcePath(owner) === path;
   });
   const costsLink = workPackage._links?.costsByType;
@@ -747,6 +747,7 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
   ]) {
     if (fields?.length && !fields.includes(field)) continue;
     const initial = embedded[key];
+    if (key === 'attachments') delete embedded.attachmentsUnavailable;
     if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
     if (key === 'revisions') delete embedded.revisionsUnavailable;
     if (key === 'revisions' && !hasRevisions) {
@@ -755,10 +756,12 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
       continue;
     }
     const initialRows = Array.isArray(initial) ? initial
-      : ['activities', 'revisions'].includes(key) ? initial?._embedded?.elements ?? initial?.elements : initial?.elements;
+      : ['activities', 'attachments', 'revisions'].includes(key) ? initial?._embedded?.elements ?? initial?.elements : initial?.elements;
     if (!requireComplete && Array.isArray(initialRows) &&
         (Array.isArray(initial) || initial.total === initialRows.length) &&
-        (key !== 'activities' || activitiesBelongToWorkPackage(initialRows))) {
+        (key !== 'activities' || belongsToWorkPackage(initialRows, 'workPackage')) &&
+        (key !== 'attachments' || belongsToWorkPackage(initialRows, 'container'))) {
+      if (key === 'attachments') embedded.attachments = initialRows;
       if (key === 'revisions' && (base || servicePath)) {
         embedded.revisions = normalizeOpenProjectApiRecordLinks(initialRows, servicePath, revisionLinkPath);
       }
@@ -767,11 +770,14 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
     const read = requireComplete && !['revisions', 'attachments'].includes(key) ? collection : optionalCollection;
     const rows = await read(get, `${path}/${key}`);
     if (rows) {
-      if (key === 'activities' && !activitiesBelongToWorkPackage(rows)) {
+      if (key === 'activities' && !belongsToWorkPackage(rows, 'workPackage')) {
         throw new Error('OpenProject returned activity for a different work package');
       }
       if (key === 'revisions') {
         embedded.revisions = normalizeOpenProjectApiRecordLinks(rows, servicePath, revisionLinkPath);
+      } else if (key === 'attachments' && !belongsToWorkPackage(rows, 'container')) {
+        delete embedded.attachments;
+        embedded.attachmentsUnavailable = true;
       } else if (key === 'attachments' && (base || servicePath)) {
         embedded.attachments = rows.map(row => {
           const container = row._links?.container;
@@ -780,12 +786,16 @@ async function readWorkPackageDetails(get, workPackage, fields, { requireComplet
             ? { ...row, _links: { ...row._links, container: { ...container, href: path } } } : row;
         });
       } else embedded[key] = rows;
-    } else if (key === 'activities' && Array.isArray(initialRows) && !activitiesBelongToWorkPackage(initialRows)) {
+    } else if (key === 'activities' && Array.isArray(initialRows) && !belongsToWorkPackage(initialRows, 'workPackage')) {
       delete embedded.activities;
     } else if (key === 'revisions') {
       delete embedded.revisions;
       embedded.revisionsUnavailable = true;
-    } else if (requireComplete && key === 'attachments') delete embedded[key];
+    } else if (key === 'attachments') {
+      const wrongOwner = Array.isArray(initialRows) && !belongsToWorkPackage(initialRows, 'container');
+      if (requireComplete || wrongOwner) delete embedded.attachments;
+      if (wrongOwner) embedded.attachmentsUnavailable = true;
+    }
   }
   if (!fields?.length || fields.includes(requireComplete ? 'meetingAgendaRecords' : 'custom-fields')) {
     const meetings = workPackage._links?.meetings?.href;

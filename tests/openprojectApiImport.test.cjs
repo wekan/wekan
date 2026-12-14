@@ -2648,6 +2648,28 @@ test('OpenProject attachment Sync requires complete and correctly scoped attachm
     }] } }), [{ id: 9 }], ['attachments'], { requireComplete: true, servicePath: '/openproject', base });
     assert.deepEqual(openProjectSyncAttachmentSnapshot(row._embedded.attachments, 9), result);
   }
+  const path = '/api/v3/work_packages/9';
+  const content = '/api/v3/attachments/12/content';
+  const attachment = owner => ({ ...file, _links: {
+    container: { href: owner }, downloadLocation: { href: content },
+  } });
+  const page = (...elements) => ({ total: elements.length, _embedded: { elements } });
+  const options = { servicePath: '/openproject', base };
+  for (const owner of [base + '/api/v3/work_packages/91', 'https://other.example.test/openproject' + path]) {
+    const source = { id: 9, subject: 'Package', _embedded: { attachments: page(attachment(owner)) } };
+    const [recovered] = await readOpenProjectWorkPackageDetails(async () => page(attachment(base + path)),
+      [source], ['attachments'], options);
+    assert.deepEqual(parseOpenProject([recovered]).tasks[0].attachments, [{ name: file.fileName, path: content }]);
+    const [unavailable] = await readOpenProjectWorkPackageDetails(async () => page(attachment(owner)),
+      [source], ['attachments'], options);
+    const parsed = parseOpenProject([unavailable]);
+    assert.equal(parsed.tasks[0].attachments, undefined);
+    assert.match(parsed.warnings[0].reason, /did not provide attachments for this work package/);
+  }
+  const [embedded] = await readOpenProjectWorkPackageDetails(assert.fail, [{
+    id: 9, subject: 'Package', _embedded: { attachments: page(attachment(base + path)) },
+  }], ['attachments'], options);
+  assert.deepEqual(parseOpenProject([embedded]).tasks[0].attachments, [{ name: file.fileName, path: content }]);
   const parse = attachments => parseOpenProject([{ id: 9, subject: 'Package', _embedded: { attachments } }],
     undefined, { forSync: true }).tasks[0].attachments;
   assert.deepEqual(parse([file]), expected);

@@ -965,6 +965,9 @@ export function parseOpenProject(data, importFields, { forSync = false } = {}) {
       return /^https?:\/\//i.test(href) ? { name, url: href } : { name, path: href };
     }).filter(Boolean);
     if (!forSync && includesField('attachments')) {
+      if (wp._embedded?.attachmentsUnavailable) {
+        warnings.push({ path: at + '/_embedded/attachments', reason: 'OpenProject did not provide attachments for this work package.' });
+      }
       files.push(...importedPortableAttachments(wp.wekanAttachments, at + '/wekanAttachments', unsupported));
     }
 
