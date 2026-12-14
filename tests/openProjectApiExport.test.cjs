@@ -2731,6 +2731,8 @@ test('OpenProject API export confirms saved same-name label IDs in the destinati
       labelReferences: baseline, labelReferencesMapping: '["labels","labelReferences","text"]',
     } };
   const expected = { labels: source.map(({ href }) => ({ href })) };
+  const prefix = '/subpath';
+  const returned = { labels: source.map(({ href }) => ({ href: prefix + href })) };
   const labelValues = { labels: ['urgent'] };
   const workFields = openProjectExportWorkValues(card, mappings, credentials.url, labelValues);
   assert.deepEqual(workFields, expected);
@@ -2746,19 +2748,20 @@ test('OpenProject API export confirms saved same-name label IDs in the destinati
           if (body?._links) {
             assert.equal(complete, true);
             assert.deepEqual(body._links, expected);
-            return { _type: 'Form', _embedded: { payload: { _links: expected } } };
+            return { _type: 'Form', _embedded: { payload: { _links: returned } } };
           }
           return { _type: 'Form', _embedded: { schema: {
-            labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/5/labels' } } },
+            labels: { writable: true, _links: { allowedValues: { href: prefix + '/api/v3/workspaces/5/labels' } } },
           } } };
         }
         if (method === 'GET') return { _type: 'Collection', offset: 1, total: choices.length, _embedded: {
           elements: choices.map(({ href, title }) => ({ _type: 'Label', id: Number(href.split('/').at(-1)),
-            name: title, _links: { self: { href } } })),
+            name: title, _links: { self: { href: prefix + href } } })),
         } };
         assert.deepEqual(body._links, complete ? expected : undefined);
-        return { _type: 'WorkPackage', id: 1, _links: body._links };
+        return { _type: 'WorkPackage', id: 1, _links: complete ? returned : undefined };
       });
+    assert.equal(result.created.length, 1);
     assert.equal(result.skippedWorkFields, complete ? undefined : 1);
   }
 });

@@ -466,9 +466,9 @@ export function allowedWorkLink(value, property, path, titleField = 'name', serv
 
 const labelNameKey = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
 
-function applyWorkspaceLabels(body, names, catalog) {
+function applyWorkspaceLabels(body, names, catalog, servicePath) {
   if (names.every(value => typeof value?.href === 'string')) {
-    const allowed = new Set(catalog.map(row => row._links.self.href));
+    const allowed = new Set(catalog.map(row => openProjectApiPath(row._links.self.href, servicePath)));
     const paths = new Set(names.map(({ href }) => href));
     if (paths.size !== names.length || names.some(({ href }) => !allowed.has(href))) return false;
     (body._links ||= {}).labels = names.map(({ href }) => ({ href }));
@@ -480,7 +480,7 @@ function applyWorkspaceLabels(body, names, catalog) {
     const key = labelNameKey(title);
     const matches = catalog.filter(row => labelNameKey(row.name) === key);
     if (matches.length > 1 || links.some(link => labelNameKey(link.title) === key)) return false;
-    links.push({ href: matches[0]?._links.self.href ?? null, title });
+    links.push({ href: openProjectApiPath(matches[0]?._links.self.href, servicePath) ?? null, title });
   }
   (body._links ||= {}).labels = links.map(link => link.href === null ? link : { href: link.href });
   return true;
@@ -1401,9 +1401,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       let labelCatalog;
       if (workKeys.includes('labels') && schema?.labels?.writable === true &&
-          schema.labels._links?.allowedValues?.href === workspaceLabelsPath) {
+          openProjectApiPath(schema.labels._links?.allowedValues?.href, servicePath) === workspaceLabelsPath) {
         workspaceLabels ??= readWorkspaceChoices(request, credentials.url, workspaceLabelsPath, headers,
-          row => row?._type === 'Label' && row._links?.self?.href === `/api/v3/labels/${row.id}` &&
+          row => row?._type === 'Label' && openProjectApiPath(row._links?.self?.href, servicePath) === `/api/v3/labels/${row.id}` &&
             labelNameKey(row.name) && Number.isSafeInteger(row.id) && row.id > 0 && row.id).catch(() => undefined);
         labelCatalog = await workspaceLabels;
       }
@@ -1441,7 +1441,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           if (field === 'targetVersions' || field === 'observedInVersions') {
             if (!applyVersionAssignments(body, field, otherWork[field], schema, servicePath)) skippedVersionFields.add(field);
           } else if (field === 'labels' && labelCatalog) {
-            if (!applyWorkspaceLabels(body, otherWork.labels, labelCatalog)) skipped += 1;
+            if (!applyWorkspaceLabels(body, otherWork.labels, labelCatalog, servicePath)) skipped += 1;
           } else if (sourceTimestamps.includes(field)) {
             const property = schema?.[field];
             if (property?.type === 'DateTime' && property.location == null &&
@@ -1551,7 +1551,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const form = await postToCollection('/form', body).catch(() => undefined);
           const { validationErrors, payload } = form?._embedded || {};
           return form?._type === 'Form' && !Object.keys(validationErrors || {}).length &&
-            sameOpenProjectLabels(payload?._links?.labels, body._links.labels, false);
+            sameOpenProjectLabels(normalizeOpenProjectWorkPackagePaths(payload, servicePath)?._links?.labels,
+              body._links.labels, false);
         };
         if (!await checkLabels()) {
           skippedLabels = true;
