@@ -1745,12 +1745,17 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (link?.href !== undefined) return link.href;
     return link?.title ?? item?.[field];
   };
-  if (assignmentFields.length || customUpdates.length) {
+  if (assignmentFields.length || customUpdates.length || payload._links?.type) {
     // OpenProject may change assignments without incrementing the work
     // package's lock version. Recheck them just before sending the update.
     const { body: currentResponse } = await fetchJson(`${base}/api/v3/work_packages/${id}`, { ...auth, Accept: 'application/hal+json' });
     const current = normalize(currentResponse);
     if (stillCurrent && !await stillCurrent()) return;
+    if (payload._links?.type && (current?.id !== id ||
+        scalarAssignment(current, 'type') !== scalarAssignment(workPackage, 'type'))) {
+      warnings.push('OpenProject work package type changed before write-back; the edit form may have changed.');
+      return warnings.join(' ');
+    }
     for (const field of assignmentFields) {
       const expected = workPackage._links?.[field];
       const actual = current?._links?.[field];

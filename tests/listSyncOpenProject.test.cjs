@@ -1217,7 +1217,7 @@ test('OpenProject Sync confirms prefixed status and type choices', async () => {
       schema: { dueDate: { type: 'Date' } }, payload: { _links: links }, validationErrors: {},
     } } };
     const { context, calls } = harness([initial, catalog, ...(field === 'priority' ? [] : [preview]),
-      ...(field === 'type' ? [] : [{ body: workPackage }]), { body: { id: 41, _links: links } }],
+      { body: workPackage }, { body: { id: 41, _links: links } }],
     { openProjectWorkspaceResourceChoices, openProjectPriorityChoices });
     assert.equal(await context.updateOpenProjectWorkPackage(source, { token: 'fixture' }, workPackage,
       { [field]: 'Selected' }), undefined, field);
@@ -1296,7 +1296,7 @@ test('OpenProject priority write-back uses the advertised collection and skips i
 
 test('OpenProject writes a work package type only after the versioned form confirms it', async () => {
   const credential = { token: 'fixture' };
-  const workPackage = { id: 41, lockVersion: 7 };
+  const workPackage = { id: 41, lockVersion: 7, _links: { type: { href: '/api/v3/types/5' } } };
   const href = '/api/v3/types/6';
   const type = { href };
   const choices = { body: { _embedded: { schema: {
@@ -1306,13 +1306,20 @@ test('OpenProject writes a work package type only after the versioned form confi
     schema, validationErrors: {}, payload: { _links: { type } },
   } } });
   const valid = harness([choices, confirmed({ dueDate: { type: 'Date' } }),
-    { body: { id: 41, _links: { type } } }]);
+    { body: workPackage }, { body: { id: 41, _links: { type } } }]);
   assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { type: 'Bug' }), undefined);
-  assert.deepEqual(valid.calls.map(call => [call.options.method, JSON.parse(call.options.body)]), [
+  assert.deepEqual(valid.calls.map(call => [call.options.method || 'GET', call.options.body && JSON.parse(call.options.body)]), [
     ['POST', { lockVersion: 7 }],
     ['POST', { lockVersion: 7, _links: { type } }],
+    ['GET', undefined],
     ['PATCH', { lockVersion: 7, _links: { type } }],
   ]);
+  const changed = harness([choices, confirmed({ dueDate: { type: 'Date' } }), {
+    body: { ...workPackage, _links: { type: { href: '/api/v3/types/8' } } },
+  }]);
+  assert.match(await changed.context.updateOpenProjectWorkPackage(config, credential, workPackage,
+    { type: 'Bug', title: 'Independent edit' }), /type changed before write-back/);
+  assert.deepEqual(changed.calls.map(call => call.options.method || 'GET'), ['POST', 'POST', 'GET']);
   const incompatible = harness([choices, confirmed({ date: { type: 'Date' } }),
     { body: { id: 41, subject: 'Independent edit' } }]);
   assert.match(await incompatible.context.updateOpenProjectWorkPackage(config, credential, workPackage,
@@ -1338,11 +1345,11 @@ test('OpenProject confirms a type from the destination workspace collection befo
   const confirmed = { body: { _type: 'Form', _embedded: {
     schema: { dueDate: { type: 'Date' } }, validationErrors: {}, payload: { _links: { type } },
   } } };
-  const valid = harness([choices(10), catalog, confirmed, { body: { id: 41, _links: { type } } }],
+  const valid = harness([choices(10), catalog, confirmed, { body: workPackage }, { body: { id: 41, _links: { type } } }],
     { openProjectWorkspaceResourceChoices });
   assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { type: 'Bug' }), undefined);
-  assert.deepEqual(valid.calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'POST', 'PATCH']);
-  assert.deepEqual(JSON.parse(valid.calls[3].options.body), { lockVersion: 7, _links: { type } });
+  assert.deepEqual(valid.calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'POST', 'GET', 'PATCH']);
+  assert.deepEqual(JSON.parse(valid.calls.at(-1).options.body), { lockVersion: 7, _links: { type } });
   const foreign = harness([choices(11)]);
   assert.match(await foreign.context.updateOpenProjectWorkPackage(config, credential, workPackage, { type: 'Bug' }),
     /unique allowed value/);
