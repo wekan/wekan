@@ -13,11 +13,7 @@ import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { listCan } = require('/models/lib/listPermissions');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-const { normalizeSyncSource, syncSourceKey, mappedListSourceKeyPattern, taigaSyncSourceUrls } = require('/models/lib/listSyncSourceIdentity');
-
-export function isProjectStatusMapping(source) {
-  return ['jira', 'openproject'].includes(source?.type) && Boolean(source.statusId) && !source.filterId;
-}
+const { normalizeSyncSource, syncSourceKey, mappedListSourceKeyPattern, taigaSyncSourceUrls, isProjectStatusMapping } = require('/models/lib/listSyncSourceIdentity');
 
 const projectLeasePrefixes = {
   jira: 'jira-project:',

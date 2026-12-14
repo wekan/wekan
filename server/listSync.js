@@ -45,14 +45,14 @@ import { plankaMemberSnapshots } from '/models/lib/plankaApiFormat';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
 import { withListSyncLease } from '/server/lib/listSyncLease';
-import { isProjectStatusMapping, syncMappedListMoves, withMappedProjectSyncLease } from '/server/lib/listSyncMappedMoves';
+import { syncMappedListMoves, withMappedProjectSyncLease } from '/server/lib/listSyncMappedMoves';
 import { applyScopedSyncSettings, readScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 const { withSyncRunReport } = require('/server/lib/syncRunReport');
 const { canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
-const { syncSourceKey, normalizeSyncSource, mappedListSourceKeyPattern, syncDetailSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { syncSourceKey, normalizeSyncSource, mappedListSourceKeyPattern, syncDetailSourceKey, isProjectStatusMapping } = require('/models/lib/listSyncSourceIdentity');
 const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
   planCardPlanning, planJiraCatalogSprintEdits } = require('/models/lib/listSyncPlanning');
 import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, recordPlanningHistory } from '/server/lib/listSyncPlanning';

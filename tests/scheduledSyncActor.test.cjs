@@ -144,7 +144,6 @@ test('board Sync runs every eligible list and keeps other scopes out of the batc
 
 test('manual board setup rejects duplicate mappings before writing and keeps configured lists', async () => {
   const { runInNewContext } = require('node:vm');
-  const { normalizeSyncSource, validMeisterTaskTarget, validNotionSyncTarget } = require('../models/lib/listSyncSourceIdentity');
   const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
   const start = text.indexOf('  async configureBoardSync(');
   const end = text.indexOf('  async syncRecoveryReport(', start);
@@ -153,6 +152,7 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
   const validation = text.slice(text.indexOf('const boardSyncTargetPatterns'), text.indexOf('async function saveBoardSyncMappings'));
   const { businessmapOrigin } = await import('../models/lib/apiImport/businessmapapi.js');
   const { configureBoardSync } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
+    ...require('../models/lib/listSyncSourceIdentity'),
     check() {},
     Match: { OneOf() {}, Optional() {} },
     assertWriteAccess: async () => ({ _id: 'board' }),
@@ -160,9 +160,6 @@ test('manual board setup rejects duplicate mappings before writing and keeps con
     Meteor: { Error },
     URL,
     businessmapOrigin,
-    normalizeSyncSource,
-    validMeisterTaskTarget,
-    validNotionSyncTarget,
     Lists: { find: () => ({ fetchAsync: async () => [
       { _id: 'ready' }, { _id: 'done' },
       { _id: 'configured', syncSource: { ...config, statusId: '23', enabled: false } },
@@ -547,7 +544,6 @@ test('GitHub board setup saves each repository without a status or saved import 
 
 test('board repository lookup authorizes before fetching and lists only unique valid paths', async () => {
   const { runInNewContext } = require('node:vm');
-  const { normalizeSyncSource } = require('../models/lib/listSyncSourceIdentity');
   const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
   const start = text.indexOf('  async listBoardSyncRepositories(');
   const end = text.indexOf('  async syncRecoveryReport(', start);
@@ -556,6 +552,7 @@ test('board repository lookup authorizes before fetching and lists only unique v
   let allowed = true;
   let revokeDuringFetch = false;
   const { listBoardSyncRepositories } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
+    ...require('../models/lib/listSyncSourceIdentity'),
     check() {},
     Match: { OneOf() {} },
     Meteor: { Error },
@@ -564,7 +561,6 @@ test('board repository lookup authorizes before fetching and lists only unique v
       return { _id: 'board' };
     },
     assignedOnlyCardScope: () => false,
-    normalizeSyncSource,
     assertSyncUrlAllowed: async url => calls.push(url),
     fetchSyncRepositoryChoices: async (source, token) => {
       assert.equal(source.type, 'gitlab');
@@ -589,7 +585,6 @@ test('board repository lookup authorizes before fetching and lists only unique v
 
 test('board column lookup returns unique valid Notion status targets and rechecks access', async () => {
   const { runInNewContext } = require('node:vm');
-  const { validNotionSyncTarget } = require('../models/lib/listSyncSourceIdentity');
   const text = require('node:fs').readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
   const start = text.indexOf('  async listBoardSyncColumns(');
   const end = text.indexOf('  async listBoardSyncStatuses(', start);
@@ -605,10 +600,10 @@ test('board column lookup returns unique valid Notion status targets and recheck
   let revoke = false;
   let allowed = true;
   const { listBoardSyncColumns } = runInNewContext(validation + '({' + text.slice(start, end) + '})', {
+    ...require('../models/lib/listSyncSourceIdentity'),
     check() {},
     Match: { OneOf() {} },
     Meteor: { Error },
-    validNotionSyncTarget,
     cleanApiImportCredentials: (_type, credentials) => credentials,
     apiImportRequest() {},
     assertWriteAccess: async () => {
